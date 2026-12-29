@@ -187,7 +187,7 @@ pub(super) const MEANT: [Meant; 26] = [
     },
     Meant {
         nr: "29",
-        name: "a key that ended a dictation, or was down as it ended, until its release is heard",
+        name: "a key that ended a dictation, or was down as it ended or as another app came to the front, until its release is heard",
         today: "it is the app's in front again at once, where the workflow has no use for it",
         then: "it stays taken until it goes up, or the app would get its repeats",
     },

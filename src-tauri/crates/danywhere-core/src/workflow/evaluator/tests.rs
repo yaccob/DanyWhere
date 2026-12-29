@@ -683,12 +683,17 @@ fn a_key_that_leaves_a_state_as_any_other_does_what_it_does_behind_it() {
 }
 
 /// ⌃F1 records secretly, and any other key leads on to a state where ⌃F2 starts
-/// a recording. Let go of, ⌃F1 leads there too, or to rest: a library that holds
-/// it back tells that release first, so ⌃F2 is registered only where both lead
-/// to the same, and else is any other key, for the app in front.
+/// a recording. Let go of, ⌃F1 leads there too, or to rest, or to a state that
+/// has no box for ⌃F2. Whoever holds ⌃F1 back tells that release first, so ⌃F2
+/// does what it does where that leads, and is registered for it; where it does
+/// nothing there, it is any other key.
 #[test]
-fn a_key_that_leaves_a_state_as_any_other_does_no_more_where_a_tap_leads_elsewhere() {
-    for (tapped, does) in [(3, &["other", "starts"][..]), (0, &["other"][..])] {
+fn a_key_that_leaves_a_secret_recording_does_what_it_does_where_a_tap_leads() {
+    for (tapped, does, begins) in [
+        (3, &["other", "starts"][..], true),
+        (0, &["typed", "at-rest"][..], true),
+        (4, &["other"][..], false),
+    ] {
         let typed = |keys: &str| Step::with_key(Action::PassKey, keys);
         let up = vec![Step::of(Action::DiscardRecording), typed("ctrl+f1")];
         let other = [&up[..], &[typed(OTHER_KEY)]].concat();
@@ -701,12 +706,13 @@ fn a_key_that_leaves_a_state_as_any_other_does_no_more_where_a_tap_leads_elsewhe
             exit("at-rest", 0, On::Press, Some("ctrl+f2"), 2, start()),
             exit("starts", 3, On::Press, Some("ctrl+f2"), 2, start()),
             exit("ends", 2, On::Press, Some("ctrl+f2"), 0, ending()),
+            exit("back", 4, On::Press, Some("ctrl+f3"), 0, vec![]),
         ]);
         let mut run = Run::of(&workflow);
         run.press("ctrl+f1");
         let evaluator = Evaluator::of(&workflow);
         let taken = evaluator.pressed_exit(&run.place, "ctrl+f2", |_| false);
-        let registered = (does.len() == 2).then_some("starts");
+        let registered = does.last().filter(|_| begins).copied();
         assert_eq!(taken.map(|exit| exit.id.as_str()), registered);
         assert_eq!(run.press("ctrl+f2").taken, does);
     }

@@ -1077,7 +1077,8 @@ fn no_start_that_waited_begins_once_the_way_back_to_rest_was_asked_for() {
 /// While a key holds a recording, the system reports another combination on it
 /// down and up, as with ⇧ tapped meanwhile: only the key's own release ends it.
 /// Where the other one is a key of the workflow too (the factory's on Linux),
-/// today's flow forgets which key holds, and the recording runs on.
+/// today's flow forgets which key holds, and the recording runs on. Our own
+/// library reports nothing of a combination on a key that is down.
 #[test]
 fn another_combination_on_the_key_that_holds_ends_nothing() {
     const PAIRS: [(&str, &str); 3] = [
@@ -1092,20 +1093,27 @@ fn another_combination_on_the_key_that_holds_ends_nothing() {
     ];
     for made in [|settings: AppSettings, _| settings, the_user_s] {
         let differ = on_each("another combination", made, |desk, found| {
+            let (platform, library) = desk.shared.app().machine();
+            let on = format!("{platform:?} with {library:?}");
+            let ours = library == KeyboardImplementation::HandyKeys;
             for (held, other) in PAIRS {
                 for line in LINES {
                     let mut both = Both::at(desk, KEYS_ALONE);
-                    let line = line.replace("held", held).replace("other", other);
+                    let line = match ours {
+                        true => line.replace("+other -other ", ""),
+                        false => line.replace("other", other),
+                    };
+                    let line = line.replace("held", held);
                     let done = read(&line);
                     let (last, before) = done.split_last().unwrap();
                     before.iter().for_each(|does| both.does(does));
                     let [today, new] = [&both.old, &both.new].map(|desk| desk.records());
-                    assert_eq!(new, today, "until then: {line}");
+                    assert_eq!(new, today, "{on}, until then: {line}");
                     both.does(last);
-                    assert!(!both.new.records(), "it ends: {line}");
+                    assert!(!both.new.records(), "{on}, it ends: {line}");
                     found.sequences += 1;
                     let runs_on = new && both.old.records();
-                    assert!(!runs_on || other == "ctrl+alt+shift+space", "{line}");
+                    assert!(!runs_on || other == "ctrl+alt+shift+space", "{on}: {line}");
                     if let Some(what) = both.differ().filter(|_| !runs_on) {
                         found.differs(what, &done);
                     }
@@ -1374,8 +1382,14 @@ fn while_a_start_waits_the_keys_of_the_profile_in_front_are_registered() {
                     let only = a.iter().filter(|key| !b.contains(key));
                     only.cloned().collect::<Vec<_>>()
                 };
-                let (gone, more) = (only(&today, &new), only(&new, &today));
-                found.differs(format!("{line}: without {gone:?}, with {more:?}"), &done);
+                let (gone, mut more) = (only(&today, &new), only(&new, &today));
+                // Today the key that is down takes the place of the one the
+                // lists of the profile in front have under the same name.
+                let is_down = line.starts_with(&format!("+{MINE}")) && !line.contains('-');
+                more.retain(|key| !is_down || key != other);
+                if !gone.is_empty() || !more.is_empty() {
+                    found.differs(format!("{line}: without {gone:?}, with {more:?}"), &done);
+                }
             }
             both.does(&Does::Worked);
             if let Some(what) = both.differ() {

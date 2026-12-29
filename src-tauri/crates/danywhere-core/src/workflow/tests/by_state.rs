@@ -148,7 +148,9 @@ fn expect(
         exit.on == On::Press && named.is_some_and(|named| identical_press(named, keys))
     });
     let ignores = taken.is_some_and(|exit| exit.steps.is_empty() && exit.to == exit.from);
-    let does = does && (drawn || !ignores);
+    // The instruction's key never does, for it would leave the text's field.
+    let instructs = taken.is_some_and(|exit| evaluator.is_the_instruction_s(exit));
+    let does = does && (drawn || instructs || !ignores);
     let from_rest = taken.is_some_and(|exit| exit.from == REST);
     let mac = (platform, library) == (KeyPlatform::Macos, HandyKeys);
     let types = from_rest && !has_typing_guard(keys);

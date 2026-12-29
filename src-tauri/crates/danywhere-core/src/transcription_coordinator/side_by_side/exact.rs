@@ -338,9 +338,11 @@ pub(super) fn exactly(
             let began = &kept[1];
             let cuts = |keys: &str| cuts_beside(began, keys, &down);
             let by_its_box = |keys: &str| during && cuts_by_its_box_alone(began, keys, &down);
+            // Nobody would hear it go up else.
+            let is_down = |keys: &str| down.contains(&keys);
             let known = |keys: &&String| {
                 let of_a_box = || !cuts(keys) && (with_its(keys) || on_a_key_down(keys));
-                still(keys) || ahead(keys) || by_its_box(keys) || of_a_box()
+                still(keys) || is_down(keys) || ahead(keys) || by_its_box(keys) || of_a_box()
             };
             if !more.iter().all(|keys| known(&keys)) {
                 return None;
@@ -361,7 +363,7 @@ pub(super) fn exactly(
                 "5"
             } else if more.is_empty() {
                 return None;
-            } else if more.iter().all(|keys| still(keys)) {
+            } else if more.iter().all(|keys| still(keys) || is_down(keys)) {
                 "29"
             } else if more.iter().all(|keys| still(keys) || ahead(keys)) {
                 "28"

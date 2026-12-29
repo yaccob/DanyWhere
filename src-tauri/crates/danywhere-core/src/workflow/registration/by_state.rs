@@ -124,9 +124,11 @@ impl KeysNow {
             let exit = evaluator.pressed_exit(place, combo, |_| false);
             // One nobody drew is taken from the app in front for what it does
             // only: a box that ignores its key says nothing of that key with
-            // more modifiers.
+            // more modifiers. But the instruction's stays one key: with Ctrl
+            // still held, a second Tab would leave the field the text is for.
             let ignored = |exit: &&Exit| exit.steps.is_empty() && exit.to == exit.from;
-            if let Some(exit) = exit.filter(|exit| drawn || !ignored(exit)) {
+            let is_one = |exit: &Exit| drawn || evaluator.is_the_instruction_s(exit);
+            if let Some(exit) = exit.filter(|exit| is_one(exit) || !ignored(exit)) {
                 found.put(KeyNow::of(evaluator, exit, combo));
             }
         };
@@ -329,6 +331,39 @@ pub fn how(
         .collect()
 }
 
+/// Two profiles may have one entry of their lists on different keys. Where the
+/// key of such a binding of `registered` is down, one of `held`, it stays
+/// registered under that name ([`keep_held`]), so the other combination `wanted`
+/// has there gets one of its own, and is registered beside it.
+pub fn beside_held(
+    registered: &BTreeMap<String, ShortcutBinding>,
+    held: &[String],
+    wanted: &mut BTreeMap<String, ShortcutBinding>,
+    how: &mut BTreeMap<String, How>,
+) {
+    for down in registered.values() {
+        let is_down = |one: &ShortcutBinding| {
+            let mut held = held.iter();
+            held.any(|keys| same_press(keys, &one.current_binding))
+        };
+        if !is_a_dictations(&down.id) || !is_down(down) {
+            continue;
+        }
+        let another =
+            |one: &ShortcutBinding| !same_press(&one.current_binding, &down.current_binding);
+        if !wanted.get(&down.id).is_some_and(another) {
+            continue;
+        }
+        if let Some(moved) = wanted.remove(&down.id).map(|one| own(&one.current_binding)) {
+            // What stays under the name is said by [`keep_how`].
+            if let Some(its) = how.remove(&down.id) {
+                how.insert(moved.id.clone(), its);
+            }
+            wanted.insert(moved.id.clone(), moved);
+        }
+    }
+}
+
 /// `how`, with each of `registered` that is down, one of `held`, and stays
 /// ([`keep_held`]) as it is registered ([`how`] of then, `was`).
 pub fn keep_how(
@@ -337,14 +372,16 @@ pub fn keep_how(
     held: &[String],
     how: &mut BTreeMap<String, How>,
 ) {
-    for (id, how) in how.iter_mut() {
-        let down = registered.get(id).is_some_and(|one| {
-            let mut held = held.iter();
-            held.any(|keys| same_press(keys, &one.current_binding))
-        });
-        if down {
-            *how = was.get(id).copied().unwrap_or_default();
+    for (id, one) in registered {
+        let mut held = held.iter();
+        let down = held.any(|keys| same_press(keys, &one.current_binding));
+        if !down || !is_a_dictations(id) {
+            continue;
         }
+        match was.get(id) {
+            Some(was) => how.insert(id.clone(), *was),
+            None => how.remove(id),
+        };
     }
 }
 
@@ -407,15 +444,17 @@ pub(super) fn registered(
             .iter()
             .find(|one| identical_press(&one.current_binding, &key.combo))
             .filter(|one| !wanted.contains_key(&one.id));
-        let own = || {
-            let id = format!("key:{}", normalized(&key.combo));
-            binding(crate::workflow::decide::binding_in_state(&id), &key.combo)
-        };
-        let binding = named.cloned().unwrap_or_else(own);
+        let binding = named.cloned().unwrap_or_else(|| own(&key.combo));
         taken.push(keys);
         wanted.insert(binding.id.clone(), binding);
     }
     wanted
+}
+
+/// The binding of `combo` that is named after itself.
+fn own(combo: &str) -> ShortcutBinding {
+    let id = format!("key:{}", normalized(combo));
+    binding(crate::workflow::decide::binding_in_state(&id), combo)
 }
 
 /// The bindings the lists have for the combinations of the workflow `kept`,

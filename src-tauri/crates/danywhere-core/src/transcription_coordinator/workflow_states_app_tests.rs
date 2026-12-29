@@ -4,7 +4,9 @@
 
 use super::*;
 use crate::workflow::during_recording;
-use crate::workflow::registration::by_state::{alike, how, keep_how, with_way_out, How};
+use crate::workflow::registration::by_state::{
+    alike, beside_held, how, keep_how, with_way_out, How,
+};
 use crate::workflow::registration::{keep_held, library_takes, registered_now, with_held};
 
 /// Works a workflow out for the run by the rules, or for the coordinator, as
@@ -259,8 +261,12 @@ impl App {
         } else {
             wanted
         };
-        let wanted = keep_held(&self.registered, wanted, &standing.held);
+        let mut wanted = wanted;
         let mut now = how(&wanted, by_state, platform, library);
+        if by_state.is_some() {
+            beside_held(&self.registered, &standing.held, &mut wanted, &mut now);
+        }
+        let wanted = keep_held(&self.registered, wanted, &standing.held);
         keep_how(&self.registered, &self.how, &standing.held, &mut now);
         let mut taken: Vec<String> = Vec::new();
         let wanted: BTreeMap<_, _> = wanted

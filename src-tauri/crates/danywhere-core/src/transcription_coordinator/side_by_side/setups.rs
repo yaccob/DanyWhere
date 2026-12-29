@@ -363,7 +363,6 @@ pub(super) fn with_another_key(
         steps: steps.to_vec(),
         like: None,
     };
-    let does_nothing = |from: Target, keys: &str| does(from, On::Press, keys, from, &[]);
     let start = [Step::of(Action::StartRecording)];
     let typed = [
         Step::of(Action::DiscardRecording),
@@ -400,7 +399,7 @@ pub(super) fn with_another_key(
     let reveals = [Step::of(Action::RevealRecording)];
     let other =
         |from: Target, to: Target, steps: &[Step]| does(from, On::Press, OTHER_KEY, to, steps);
-    let drawn: [(&str, &str, Vec<Edit>); 6] = [
+    let drawn: [(&str, &str, Vec<Edit>); 5] = [
         (
             "idle-other-starts",
             "ctrl+f9",
@@ -431,8 +430,11 @@ pub(super) fn with_another_key(
             "chain",
             "ctrl+x",
             [
-                &secret[..],
+                // A tap leads there too: out of a secret recording a key does
+                // what it does where a tap leads (`with_a_box_behind`).
+                &secret[..3],
                 &[
+                    does(first, On::Release, "ctrl+x", behind, &typed),
                     other(first, behind, &typed_both),
                     other(behind, ends, &start),
                     does(behind, On::Press, "ctrl+x", REST_, &[]),
@@ -452,25 +454,102 @@ pub(super) fn with_another_key(
             ]
             .concat(),
         ),
-        (
-            "ignored-behind",
-            "ctrl+x",
-            [
-                &secret[..],
-                &[
-                    other(first, behind, &typed_both),
-                    does_nothing(behind, "ctrl+g"),
-                    does(behind, On::Press, "ctrl+x", REST_, &[]),
-                ],
-            ]
-            .concat(),
-        ),
     ];
     let each = drawn.into_iter().map(|(name, pressed_first, mut edits)| {
         edits.extend(of_g.clone());
         (pressed_first, changed(name, platform, library, edits))
     });
     each.collect()
+}
+
+/// ⌃X records, and any other key leads out of that to a state in which ⌃G has a
+/// box: it starts there, only leads on, or does nothing. Letting go of ⌃X leads to that state
+/// too, or to rest, where ⌃G starts. With `secret` ⌃X is the hold shortcut that
+/// records secretly until its hold time passed; none where no key can be held
+/// back ([`secret`]).
+pub(super) fn with_a_box_behind(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    secret: bool,
+) -> Vec<Arc<Setup>> {
+    let base = if secret {
+        let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space", "f8"], &[]];
+        with_keys(platform, library, keys)
+    } else {
+        factory(platform, library)
+    };
+    let end = known(&base, platform).end;
+    let boxes = exits(&base, platform);
+    let does = |exit: &Exit, action: Action| exit.steps.iter().any(|step| step.action == action);
+    let starts_secret = boxes.iter().find(|exit| does(exit, Action::StartSecret));
+    if secret && starts_secret.is_none() {
+        return Vec::new();
+    }
+    let [behind, records, on, first] = [1, 2, 3, 4].map(Target::New);
+    let press = |from: Target, keys: &str, to: Target, does: &[Action]| {
+        doing(exit(from, On::Press, keys, to), does)
+    };
+    let mut all = Vec::new();
+    for (tap_leads_there, what) in [true, false]
+        .into_iter()
+        .flat_map(|there| ["starts", "leads on", "ignores"].map(|what| (there, what)))
+    {
+        let up = if tap_leads_there { behind } else { REST_ };
+        let mut edits = if let Some(start) = starts_secret.filter(|_| secret) {
+            // Not the boxes of rest's own keys, which start anew.
+            let drops = |exit: &&Exit| {
+                exit.from == start.to
+                    && does(exit, Action::DiscardRecording)
+                    && !does(exit, Action::StartRecording)
+                    && !does(exit, Action::StartSecret)
+            };
+            let leads = |exit: &Exit| Edit::SetTarget {
+                exit: exit.id.clone(),
+                to: match exit.on {
+                    On::Release => up,
+                    _ => behind,
+                },
+            };
+            boxes.iter().filter(drops).map(leads).collect()
+        } else {
+            vec![
+                press(REST_, "ctrl+x", first, &[Action::StartRecording]),
+                letting_go(first, "ctrl+x", up, &end),
+                ending(first, OTHER_KEY, behind, &end),
+            ]
+        };
+        edits.extend([
+            press(REST_, "ctrl+g", records, &[Action::StartRecording]),
+            ending(records, "ctrl+g", REST_, &end),
+            press(behind, "ctrl+x", REST_, &[]),
+            named(behind, "Behind"),
+        ]);
+        match what {
+            "starts" => edits.push(press(behind, "ctrl+g", records, &[Action::StartRecording])),
+            "leads on" => edits.extend([
+                press(behind, "ctrl+g", on, &[]),
+                press(on, "ctrl+g", REST_, &[]),
+                named(on, "Further on"),
+            ]),
+            _ => edits.push(press(behind, "ctrl+g", behind, &[])),
+        }
+        let words = [
+            if secret { "secret" } else { "shows" },
+            match tap_leads_there {
+                true => "up leads there",
+                false => "up leads to rest",
+            },
+            what,
+        ];
+        let settings = edited(&base, DEFAULT_PROFILE_ID, edits, platform);
+        all.push(setup(
+            words.join(", "),
+            platform,
+            library,
+            with_profiles(settings, platform),
+        ));
+    }
+    all
 }
 
 /// ⌃F9 switches into a state and back; there T starts and ends.

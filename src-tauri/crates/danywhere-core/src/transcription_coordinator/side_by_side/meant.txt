@@ -365,7 +365,7 @@ a key of the state behind, before the first is up, waits-for-a-release on macos 
   2000 finished                  => nothing
 
 
-# 29. a key that ended a dictation, or was down as it ended, until its release is heard
+# 29. a key that ended a dictation, or was down as it ended or as another app came to the front, until its release is heard
 # today: it is the app's in front again at once, where the workflow has no use for it
 # then:  it stays taken until it goes up, or the app would get its repeats
 

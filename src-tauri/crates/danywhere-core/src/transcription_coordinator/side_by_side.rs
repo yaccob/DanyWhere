@@ -24,6 +24,8 @@
 //!   their cause and by exactly what differs.
 //! - [`faults`]: known faults of the new flow, each a test that fails until it
 //!   is put right.
+//! - [`elsewhere`]: a box for any other key with another one behind it, and a
+//!   command once another profile is in front.
 //! - [`places`]: every line of the rules that is about a dictation, and every
 //!   rule of today's flow that has none, with what was played there
 //!   (`side_by_side/places.tsv`).
@@ -45,6 +47,8 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 
 #[path = "side_by_side/always.rs"]
 mod always;
+#[path = "side_by_side/elsewhere.rs"]
+mod elsewhere;
 #[path = "side_by_side/exact.rs"]
 mod exact;
 #[path = "side_by_side/exact_tests.rs"]

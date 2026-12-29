@@ -269,6 +269,9 @@ pub struct Evaluator {
     cut_with: CutWith,
     /// The modifiers, by kind, of each key that holds a recording.
     holding: Vec<u8>,
+    /// The keys that go on to the instruction somewhere, which count with those;
+    /// where the lists are known, only the ones they have.
+    instructs: HashSet<String>,
     /// The starts whose key holds nothing ([`only_starts`]).
     only_starts: Vec<(u32, String)>,
 }
@@ -307,18 +310,27 @@ impl Evaluator {
                 .into_iter()
                 .map(super::keys::kinds)
                 .collect(),
+            instructs: cutting_keys(workflow),
             only_starts: only_starts(workflow),
         }
     }
 
     /// The run of `workflow` in the app, where the lists of `values` it was made
     /// from say beside which of its starts an instruction's key counts with
-    /// their modifiers added (`registration::holding_in_lists`). [`Self::of`]
-    /// has only the workflow, and lets it count beside each.
+    /// their modifiers added (`registration::holding_in_lists`), and which key
+    /// is one: a box drawn on another key counts with those only while the
+    /// key that has them is down. [`Self::of`] has only the workflow, and lets
+    /// each count beside each.
     pub fn with_lists(workflow: &Workflow, values: &ProfileValues, platform: KeyPlatform) -> Self {
         let holding = super::registration::holding_in_lists(workflow, values, platform);
+        let mut instructs = cutting_keys(workflow);
+        instructs.retain(|keys| {
+            let mut listed = values.instruction_keys.iter();
+            listed.any(|key| crate::key_sides::same_press(key.shortcut.trim(), keys))
+        });
         Self {
             holding: holding.into_iter().map(super::keys::kinds).collect(),
+            instructs,
             ..Self::of(workflow)
         }
     }
@@ -778,14 +790,20 @@ impl Evaluator {
     pub fn modifiers_more(&self, place: &Place, exit: &Exit) -> Vec<u8> {
         let named = exit.keys.as_deref().and_then(|keys| self.read(keys));
         let own = named.map_or(0, |keys| keys.modifiers());
-        if self.recording(place.state) == Recording::Text {
-            if let Some(more) = self.holding_more(exit) {
+        let recording = self.recording(place.state);
+        let shows = matches!(recording, Recording::Text | Recording::Instruction);
+        if shows && self.cut_with == CutWith::ModifiersOfAHoldingKey {
+            if self.is_the_instruction_s(exit) {
+                return self.of_the_holding(own);
+            }
+            if cuts(exit) {
+                let down = self.modifiers_from_before(place, false);
+                let mut more = self.of_the_holding(own);
+                more.retain(|more| more & !down == 0);
                 return more;
             }
         }
-        let mut steps = exit.steps.iter();
-        let cuts = steps.any(|step| step.action == Action::StartInstruction);
-        let free = self.modifiers_from_before(place, cuts) & !own;
+        let free = self.modifiers_from_before(place, cuts(exit)) & !own;
         (1..=free).filter(|some| some & !free == 0).collect()
     }
 
@@ -793,15 +811,25 @@ impl Evaluator {
     /// to the instruction, where a key's that holds a recording count
     /// (`cut_with`); none for any other exit.
     pub fn holding_more(&self, exit: &Exit) -> Option<Vec<u8>> {
-        let mut steps = exit.steps.iter();
-        let cuts = steps.any(|step| step.action == Action::StartInstruction);
-        if !cuts || self.cut_with != CutWith::ModifiersOfAHoldingKey {
+        let by_holding = self.cut_with == CutWith::ModifiersOfAHoldingKey;
+        if !by_holding || !cuts(exit) || !self.is_the_instruction_s(exit) {
             return None;
         }
         let named = exit.keys.as_deref().and_then(|keys| self.read(keys));
-        let own = named.map_or(0, |keys| keys.modifiers());
+        Some(self.of_the_holding(named.map_or(0, |keys| keys.modifiers())))
+    }
+
+    /// The modifiers of each key that holds a recording, without `own`.
+    fn of_the_holding(&self, own: u8) -> Vec<u8> {
         let more = self.holding.iter().map(|held| held & !own);
-        Some(more.filter(|more| *more != 0).collect())
+        more.filter(|more| *more != 0).collect()
+    }
+
+    /// Whether the key of `exit` is the instruction's: all through a recording it
+    /// counts with the modifiers of a key that holds one, whatever it does there.
+    pub fn is_the_instruction_s(&self, exit: &Exit) -> bool {
+        let named = exit.keys.as_deref();
+        named.is_some_and(|named| self.instructs.contains(named))
     }
 
     /// The modifiers, by kind, that count at `place` as down from an earlier
@@ -853,9 +881,10 @@ impl Evaluator {
     /// The exit a press takes that leaves a secret recording by `exit`, the one
     /// for any other key, and has one of its own where that leads: the recording
     /// was none, so the press does there what it does there, and is handed on to
-    /// nobody. Where a recording shows or none runs, `exit` is all it does, and
-    /// so it is where the release of the key that records leads elsewhere: a
-    /// library that holds that key back tells its release first.
+    /// nobody. Where a tap of the key that records leads elsewhere, the press
+    /// does what it does there instead: whoever holds that key back tells its
+    /// release first (`held_back`). Where a recording shows or none runs, `exit`
+    /// is all it does.
     fn behind<'e>(
         &self,
         answer: &mut Answer,
@@ -871,9 +900,14 @@ impl Evaluator {
             return None;
         }
         let records = answer.place.down.iter().find(|down| down.began)?;
-        let tapped = self.let_go(&answer.place, &records.reported);
-        if tapped.state != left.place.state {
-            return None;
+        let mut tapped = answer.clone();
+        self.release(&mut tapped, &records.reported);
+        if tapped.place.state != left.place.state {
+            // One that shows is held back by nobody.
+            if self.recorded_at(&answer.place) != Recording::Secret {
+                return None;
+            }
+            left = tapped;
         }
         let own = find(&left.place).filter(|own| !is_other(own))?;
         let hands_it_on = |act: &Act| {
@@ -1229,6 +1263,19 @@ fn hands_on(workflow: &Workflow, recorded: &HashMap<u32, Recording>) -> HashSet<
     };
     let found = presses().filter(hands_on);
     found.map(|exit| exit.id.clone()).collect()
+}
+
+/// The keys whose press goes on to the spoken instruction somewhere.
+fn cutting_keys(workflow: &Workflow) -> HashSet<String> {
+    let presses = workflow.exits.iter().filter(|exit| exit.on == On::Press);
+    let cutting = presses.filter(|exit| cuts(exit));
+    cutting.filter_map(|exit| exit.keys.clone()).collect()
+}
+
+/// Whether `exit` goes on to the spoken instruction.
+fn cuts(exit: &Exit) -> bool {
+    let mut steps = exit.steps.iter();
+    steps.any(|step| step.action == Action::StartInstruction)
 }
 
 /// Whether `exit` is one for any other key.

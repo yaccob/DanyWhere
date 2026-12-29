@@ -397,6 +397,44 @@ fn pass_to(following: &mut Following, wanted: &[(&str, &str, How)], held: &[&str
     log.lines()
 }
 
+/// Two profiles have one hold shortcut of the lists on different keys, and the
+/// other one comes to the front while its key is down: that one stays registered
+/// until it is up, and the other profile's is registered beside it.
+#[test]
+fn one_entry_on_another_key_is_registered_beside_the_one_that_is_down() {
+    const ID: &str = "hold_key:space";
+    let back = How::HeldBack(300);
+    let mut following = Following::new();
+    let mut to = |keys, held: &[&str]| pass_to(&mut following, &[(ID, keys, back)], held);
+    assert_eq!(to("ctrl+space", &[]).len(), 1);
+    // The one that is down is left alone, or nobody would hear it go up.
+    let beside = to("alt+space", &["ctrl+space"]);
+    assert_eq!(beside.len(), 1, "{beside:?}");
+    assert!(beside[0].starts_with("handy_keys: register workflow_state:key:"));
+    assert!(beside[0].ends_with(" alt+space, held back for 300 ms"));
+    assert_eq!(to("alt+space", &["ctrl+space"]), Vec::<String>::new());
+    let last = to("alt+space", &[]);
+    assert!(last.contains(&format!("handy_keys: unregister {ID} ctrl+space")));
+    assert_eq!(
+        last.last().unwrap(),
+        &format!("handy_keys: register {ID} alt+space, held back for 300 ms")
+    );
+}
+
+/// A key that is down stays as it is registered where the profile in front has
+/// no key under its name.
+#[test]
+fn a_key_that_is_down_stays_held_back_where_nothing_has_its_name() {
+    let back = How::HeldBack(300);
+    let mut following = Following::new();
+    let wanted = [("hold_key:space", "ctrl+space", back)];
+    assert_eq!(pass_to(&mut following, &wanted, &[]).len(), 1);
+    let other = [("hold_key:f5", "f5", back)];
+    let told = pass_to(&mut following, &other, &["ctrl+space"]);
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(told[0].contains("register hold_key:f5"));
+}
+
 /// A key held back in one state and taken at once in the next is registered
 /// anew, once it is up; one registered alike is left alone.
 #[test]

@@ -831,7 +831,9 @@ impl ByRules {
                 let end = end.and_then(|end| match began {
                     Some(began) if !Arc::ptr_eq(&began, &ready) => {
                         let (began, here) = (&began.kept.values, &ready.kept.values);
-                        crate::end_keys::as_begun(began, here, &end)
+                        let begun = crate::end_keys::as_begun(began, here, &end);
+                        // A command's is the one the app reads in front.
+                        begun.or((from.on == On::Command).then_some(end))
                     }
                     _ => Some(end),
                 });
