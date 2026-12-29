@@ -105,6 +105,9 @@ interface Part {
 export const BoxField: React.FC<
   FieldProps & {
     box: DrawnBox;
+    /** The exits it isn't for, though the box may stand for one of them by now
+     * (`Chosen`). */
+    theirs?: ReadonlySet<string>;
     /** What the program says of a box alone. */
     notesOf: (box: DrawnBox) => string[];
     prompts: { id: string; name: string }[];
@@ -122,6 +125,7 @@ export const BoxField: React.FC<
   }
 > = ({
   box,
+  theirs,
   editing,
   drawn,
   scope,
@@ -143,11 +147,12 @@ export const BoxField: React.FC<
 }) => {
   const { t, i18n } = useTranslation();
   const values = useLayerValues(scope);
-  const partOf = (of: DrawnBox): Part => ({
-    box: of,
-    exits: editing.exits.filter((exit) => of.exits.includes(exit.id)),
-  });
-  const tap = oneTapOf(drawn, box);
+  const partOf = (of: DrawnBox): Part => {
+    const all = editing.exits.filter((exit) => of.exits.includes(exit.id));
+    const own = all.filter(({ id }) => !theirs?.has(id));
+    return { box: of, exits: own.length > 0 ? own : all };
+  };
+  const tap = oneTapOf(drawn, box, theirs);
   /** Of a tap come to by its press what goes down. Its release is that of
    * those alone: the picture draws states alike as one, so the box of the
    * release may stand for other taps' too. */

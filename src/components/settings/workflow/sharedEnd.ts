@@ -11,10 +11,12 @@ import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { ownRunIn } from "@/lib/bidi";
 import { combinationNamer } from "@/lib/keyLock";
 import type { OSType } from "@/lib/utils/keyboard";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
 import type { AllMoved } from "./boxActions";
 import { circleName } from "./circleNames";
+import { boxOf, type Chosen, type Renamed } from "./followPicture";
+import { oneTapOf } from "./landing";
 import { POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
 import {
   commandAsTyped,
@@ -147,6 +149,94 @@ export const othersInto = (
       presses.some(({ to }) => to === exit.to) &&
       !presses.some(({ id }) => id === exit.id),
   );
+
+type ChosenBox = Extract<Chosen, { kind: "box" }>;
+interface Shown {
+  drawn: Drawn;
+  editing: WorkflowEditing;
+}
+
+/** The exits the field open at `chosen` isn't for, in the workflow `after` a
+ * change: those it wasn't opened with. The picture draws states that do the
+ * same as one, so a change may bring another key's exit into the box that is
+ * open, and the next one must not go for that too. An exit that is new is the
+ * field's own. The program may number exits and states anew, so the others are
+ * found by the keys that lead to them from rest, none of which is the field's;
+ * those come to only through it by their number. */
+const theirsThere = (
+  chosen: ChosenBox,
+  before: Shown,
+  after: Shown,
+  renamed?: Renamed | null,
+): ReadonlySet<string> => {
+  const [had, has] = [before.editing.exits, after.editing.exits];
+  const theirs = chosen.theirs ?? notOf(chosen, before);
+  const is = (one: EditableExit, from: number, was: EditableExit) =>
+    one.from === from &&
+    one.on === was.on &&
+    (one.keys === was.keys ||
+      (!!renamed && was.keys === renamed.from && one.keys === renamed.to));
+  const found = new Map<string, string>();
+  const walked: [was: number, now: number][] = [[0, 0]];
+  for (const [was, now] of walked)
+    for (const exit of had) {
+      if (exit.from !== was || !theirs.has(exit.id) || found.has(exit.id))
+        continue;
+      const there = has.find((one) => is(one, now, exit));
+      if (!there) continue;
+      found.set(exit.id, there.id);
+      walked.push([exit.to, there.to]);
+    }
+  for (const exit of had) {
+    if (!theirs.has(exit.id) || found.has(exit.id)) continue;
+    const there = has.find(({ id }) => id === exit.id);
+    if (there && is(there, exit.from, exit)) found.set(exit.id, there.id);
+  }
+  return new Set(found.values());
+};
+
+/** All exits but those of the box `chosen`, which has its field opened just
+ * now: with the other half of its tap, where that is this tap's alone. */
+const notOf = (
+  chosen: Chosen,
+  { drawn, editing }: Shown,
+): ReadonlySet<string> => {
+  const box = boxOf(drawn, chosen);
+  const tap = box && oneTapOf(drawn, box);
+  const own = new Set([...(box?.exits ?? []), ...(tap?.first.exits ?? [])]);
+  const presses = editing.exits.filter(({ id }) =>
+    tap?.first.exits.includes(id),
+  );
+  if (tap && othersInto(editing.exits, presses).length === 0)
+    for (const id of tap.release.exits) own.add(id);
+  return new Set(editing.exits.flatMap(({ id }) => (own.has(id) ? [] : [id])));
+};
+
+/** Where the field open at the box `chosen` is in the picture drawn after a
+ * change, `next` being where the picture's own way leads (`chosenThere`), and
+ * the exits it isn't for there (`theirsThere`). Drawn as one with another box
+ * and apart again, it goes with its own exits. */
+export const fieldThere = (
+  chosen: ChosenBox,
+  next: Chosen | null,
+  before: Shown,
+  after: Shown,
+  renamed?: Renamed | null,
+): Chosen | null => {
+  const theirs = theirsThere(chosen, before, after, renamed);
+  const own = (box: DrawnBox | undefined) =>
+    !!box?.exits.some((id) => !theirs.has(id));
+  const was = boxOf(before.drawn, chosen);
+  const box = boxOf(after.drawn, next);
+  const there = own(box)
+    ? box
+    : (after.drawn.boxes.find(
+        (one) =>
+          one.on === was?.on &&
+          one.exits.some((id) => was.exits.includes(id) && !theirs.has(id)),
+      ) ?? box);
+  return there ? { kind: "box", k: there.k, theirs } : null;
+};
 
 type Added = Extract<WorkflowEdit, { op: "add_exit" }>;
 

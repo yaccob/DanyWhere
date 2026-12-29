@@ -139,12 +139,16 @@ export const tapsOf = (drawn: Drawn, box: DrawnBox): KeyWay[] =>
 
 /** The tap `box` is a half of as its field shows it, whole: none where several
  * presses lead to the one release that was clicked, since none of them is
- * meant, or where its release is no exit that can be changed. */
+ * meant, or where its release is no exit that can be changed. `theirs`: the
+ * exits the field isn't for (`Chosen`), whose presses don't count. */
 export const oneTapOf = (
   drawn: Drawn,
   box: DrawnBox,
+  theirs?: ReadonlySet<string>,
 ): (KeyWay & { release: DrawnBox }) | null => {
-  const [tap, more] = tapsOf(drawn, box);
+  const [tap, more] = tapsOf(drawn, box).filter(
+    ({ first }) => !theirs || first.exits.some((id) => !theirs.has(id)),
+  );
   if (!tap?.release || more) return null;
   const { first, release } = tap;
   return first.exits.length > 0 && release.exits.length > 0

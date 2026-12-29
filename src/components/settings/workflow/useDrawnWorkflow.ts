@@ -20,6 +20,7 @@ import {
   type Followed,
   type Renamed,
 } from "./followPicture";
+import { fieldThere } from "./sharedEnd";
 import { endDrafts, holdsBegun, renumberDrafts } from "./newExitDrafts";
 import { partName, type BegunField } from "./useBegunFields";
 import type { AddedExit } from "./NewCommandField";
@@ -302,6 +303,15 @@ export const useDrawnWorkflow = (
         pending.current = null;
       const { scopeKey, editing } = read;
       const was = last.current?.scopeKey === scopeKey ? last.current : null;
+      const known = was?.known ?? null;
+      /** What was chosen, where it is now: its field stays for what it was
+       * opened with. */
+      const there = (followed: Followed): Chosen | null => {
+        const next = chosenThere(chosen, followed);
+        return chosen?.kind === "box" && known && drawn && editing
+          ? fieldThere(chosen, next, known, { drawn, editing }, change?.renamed)
+          : next;
+      };
       const stepsIn = (editing: WorkflowEditing | null, box?: DrawnBox) => {
         const exit = editing?.exits.find(({ id }) => box?.exits.includes(id));
         return exit && stepsOf(exit);
@@ -330,7 +340,6 @@ export const useDrawnWorkflow = (
         if (gone.length > 0) setLost(gone);
       }
       if (drawn) {
-        const known = was?.known ?? null;
         last.current = {
           scopeKey,
           drawn,
@@ -349,11 +358,7 @@ export const useDrawnWorkflow = (
       }
       if (!drawn || !before?.drawn || before.scopeKey !== scopeKey) {
         const next = drawn
-          ? was &&
-            chosenThere(
-              chosen,
-              followPicture(was.drawn, drawn, change?.renamed),
-            )
+          ? was && there(followPicture(was.drawn, drawn, change?.renamed))
           : chosen;
         setShown({ ...read, drawn });
         setChosen(next);
@@ -367,7 +372,7 @@ export const useDrawnWorkflow = (
       const plain = change?.renamed ? followPicture(before.drawn, drawn) : null;
       const follow =
         chosen && !chosenThere(chosen, followed) && plain ? plain : followed;
-      let next = chosenThere(chosen, follow);
+      let next = there(follow);
       const added = change?.added;
       let addedAt: Chosen | null = null;
       if (added && arrived) {
