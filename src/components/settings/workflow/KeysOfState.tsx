@@ -15,10 +15,12 @@ import { drawnName } from "./circleNames";
 import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
 import { keyWayOf, type KeyWay } from "./landing";
+import { notRunningSentence } from "./notRunning";
 import { AskedFirst, useAskedFirst } from "./OtherTarget";
 import { boxesFrom, circleNumbered } from "./pictureWalk";
 import { asDrawn, phaseOf, stepsOf } from "./stepsOfExit";
 import { actionsInWords, exitEvent, wayDoes, wayEvent } from "./wayWords";
+import { WarningSign } from "./WarningSign";
 import { removal, type WorkflowEdit } from "./workflowEdits";
 
 const K = "settings.workflow.keys";
@@ -242,6 +244,9 @@ const KeyRow: React.FC<
   const event = wayEvent(way, os, t);
   const lines = wayDoes(way, t);
   const target = circleNumbered(drawn, to);
+  // Once for the key: of a tap both halves are this row.
+  const lacking = [first, release].find((box) => box?.lacks?.length);
+  const lacks = lacking && notRunningSentence(lacking, { drawn, os, t });
   return (
     <li
       aria-label={event}
@@ -279,6 +284,11 @@ const KeyRow: React.FC<
           <span className="min-w-0 flex-1 break-words">{what}</span>
         </button>
       ))}
+      {lacks && (
+        <p className="px-2 py-0.5" data-testid="key-not-running">
+          <WarningSign /> {lacks}
+        </p>
+      )}
       <GoesOn
         from={first.from}
         target={target}

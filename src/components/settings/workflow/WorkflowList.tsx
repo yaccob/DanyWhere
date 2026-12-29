@@ -121,7 +121,13 @@ export const WorkflowList: React.FC<{
               </th>
               <td className="pe-3">
                 {box.event}
-                {box.muted && (
+                {!!box.lacks?.length && (
+                  <span className="text-ink-2">
+                    {" "}
+                    {t("settings.workflow.notRunning.short")}
+                  </span>
+                )}
+                {box.muted && !box.lacks?.length && (
                   <span className="text-ink-3">
                     {" "}
                     {t("settings.workflow.list.notHere")}

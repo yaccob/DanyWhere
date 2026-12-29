@@ -3700,6 +3700,23 @@
         "all": "Für alle: {{what}}",
         "ask": "Noch nicht geändert: Wofür soll „{{change}}“ gelten?",
         "noRest": "Nach „{{all}}“: {{what}} Dann beginnt nach diesen Kästen kein Diktat mehr, bis du im Tray-Menü „{{toRest}}“ wählst."
+      },
+      "notRunning": {
+        "runs": "Läuft.",
+        "says": "Läuft noch nicht: {{why}}",
+        "short": "(läuft noch nicht)",
+        "release": "Es fehlt „{{release}}“ in {{circle}}.",
+        "endOfRecording": "In der Ruhe liefe die Aufnahme weiter. Es fehlt eine Aktion, die sie abschließt oder verwirft.",
+        "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",
+        "recording": "„{{action}}“ geht hier nicht, weil keine Aufnahme läuft.",
+        "neverHappens": "Kommt hier nie vor.",
+        "stops_zero": "Nach „{{change}}“ laufen {{count}} Kästen nicht mehr: {{what}}.",
+        "stops_one": "Nach „{{change}}“ läuft {{count}} Kasten nicht mehr: {{what}}.",
+        "stops_two": "Nach „{{change}}“ laufen {{count}} Kästen nicht mehr: {{what}}.",
+        "stops_few": "Nach „{{change}}“ laufen {{count}} Kästen nicht mehr: {{what}}.",
+        "stops_many": "Nach „{{change}}“ laufen {{count}} Kästen nicht mehr: {{what}}.",
+        "stops_other": "Nach „{{change}}“ laufen {{count}} Kästen nicht mehr: {{what}}.",
+        "more": "{{n}} weitere"
       }
     }
   },

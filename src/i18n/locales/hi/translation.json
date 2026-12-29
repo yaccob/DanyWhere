@@ -3700,6 +3700,23 @@
         "all": "सभी के लिए: {{what}}",
         "ask": "अभी कुछ नहीं बदला है: “{{change}}” किस पर लागू हो?",
         "noRest": "“{{all}}” के बाद: {{what}} तब इन डिब्बों के बाद कोई डिक्टेशन शुरू नहीं होगा, जब तक आप ट्रे मेनू में “{{toRest}}” न चुनें।"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here.",
+        "stops_zero": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
+        "stops_one": "After “{{change}}”, {{count}} box no longer runs: {{what}}.",
+        "stops_two": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
+        "stops_few": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
+        "stops_many": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
+        "stops_other": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
+        "more": "{{n}} more"
       }
     }
   },

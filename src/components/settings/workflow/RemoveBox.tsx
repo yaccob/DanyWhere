@@ -6,6 +6,7 @@ import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { withoutEndInWords } from "./circleNames";
 import { FormFoot } from "./FormFoot";
+import { StopsRunning } from "./RunsHere";
 import { useAlongWords } from "./useAlongWords";
 import { WarningSign } from "./WarningSign";
 import { removal } from "./workflowEdits";
@@ -58,6 +59,11 @@ export const RemoveBox: React.FC<{
               {unseen}
             </p>
           )}
+          <StopsRunning
+            change={remove}
+            gone={exits}
+            {...{ foreseen, editing, drawn, os }}
+          />
           {endless.length > 0 && (
             <p data-testid="removal-leaves-no-end">
               <WarningSign />{" "}
