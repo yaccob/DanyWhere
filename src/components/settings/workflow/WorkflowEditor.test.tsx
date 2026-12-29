@@ -758,7 +758,7 @@ describe("the sentences", () => {
       ["post-process-place:x3", /right after the text is recognized/],
       ["post-process-never:x3", /never post-processes/],
       ["delivery-not-carried-out:x3", /“append a text” writes a letter/],
-      ["end-steps-differ:x3", /Change them alike/],
+      ["command-actions:x3", /actions of this command can't be changed/],
       ["exit-not-found:x3", /isn't there any more/],
       ["circle-not-found:9", /isn't there any more/],
       ["not-editable", /newer DanyWhere/],

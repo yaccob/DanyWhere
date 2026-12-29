@@ -3263,7 +3263,7 @@
         "postProcessNever": "Este perfil nunca posprocesa. Activa primero el posprocesamiento para él.",
         "postProcessNeverInDefaults": "El posprocesamiento está desactivado en la configuración básica. Actívalo primero.",
         "deliveryNotCarriedOut": "No guardado: una de las teclas no se puede pulsar después del texto. «{{typeText}}» escribe una letra.",
-        "endStepsDiffer": "Este final también sale de otros estados, y el final de la grabación hace las mismas acciones para todos. Cámbialas igual."
+        "commandActions": "Las acciones de este comando no se pueden cambiar aquí: un comando externo termina una grabación con las acciones del final al que pertenece en los ajustes."
       },
       "keyOfWorkflow": "Una tecla del flujo de trabajo ya usa este atajo",
       "keyOfWorkflowIn": "Una tecla del flujo de trabajo de «{{profile}}» ya usa este atajo",

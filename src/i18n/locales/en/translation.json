@@ -3263,7 +3263,7 @@
         "postProcessNever": "This profile never post-processes. Switch post-processing on for it first.",
         "postProcessNeverInDefaults": "Post-processing is off in the defaults. Switch it on first.",
         "deliveryNotCarriedOut": "Not saved: one of the keys can't be pressed after the text. “{{typeText}}” writes a letter.",
-        "endStepsDiffer": "This end also leaves from other states, and the recording's end carries out one set of actions for all of them. Change them alike."
+        "commandActions": "The actions of this command can't be changed here: a command from outside ends a recording with the actions of the end it belongs to in the settings."
       },
       "keyOfWorkflow": "A key of the workflow already uses this shortcut",
       "keyOfWorkflowIn": "A key of the workflow of “{{profile}}” already uses this shortcut",

@@ -3263,7 +3263,7 @@
         "postProcessNever": "Dit profiel bewerkt nooit na. Zet nabewerking er eerst voor aan.",
         "postProcessNeverInDefaults": "Naverwerking staat uit in de basisinstellingen. Zet die eerst aan.",
         "deliveryNotCarriedOut": "Niet opgeslagen: een van de toetsen kan na de tekst niet worden ingedrukt. „{{typeText}}” schrijft een letter.",
-        "endStepsDiffer": "Dit einde vertrekt ook vanuit andere toestanden, en het einde van de opname voert voor allemaal dezelfde acties uit. Wijzig ze gelijk."
+        "commandActions": "De acties van deze opdracht kunnen hier niet worden gewijzigd: een opdracht van buitenaf beëindigt een opname met de acties van het einde waar hij in de instellingen bij hoort."
       },
       "keyOfWorkflow": "Een toets van de workflow gebruikt deze sneltoets al",
       "keyOfWorkflowIn": "Een toets van de workflow van ‘{{profile}}’ gebruikt deze sneltoets al",

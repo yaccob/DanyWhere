@@ -3263,7 +3263,7 @@
         "postProcessNever": "Tento profil nikdy nezpracovává následně. Nejprve pro něj zapněte následné zpracování.",
         "postProcessNeverInDefaults": "Následné zpracování je v základním nastavení vypnuté. Nejprve ho zapněte.",
         "deliveryNotCarriedOut": "Neuloženo: jednu z kláves nelze po textu stisknout. Písmeno napíše „{{typeText}}“.",
-        "endStepsDiffer": "Tento konec vychází i z jiných stavů a konec nahrávky pro všechny provede stejné akce. Změňte je stejně."
+        "commandActions": "Akce tohoto příkazu zde nelze změnit: příkaz zvenčí ukončí nahrávku akcemi konce, ke kterému patří v nastavení."
       },
       "keyOfWorkflow": "Tuto zkratku už používá klávesa pracovního postupu",
       "keyOfWorkflowIn": "Tuto zkratku už používá klávesa pracovního postupu profilu „{{profile}}“",

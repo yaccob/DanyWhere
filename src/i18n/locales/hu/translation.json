@@ -3263,7 +3263,7 @@
         "postProcessNever": "Ez a profil soha nem végez utófeldolgozást. Először kapcsold be számára az utófeldolgozást.",
         "postProcessNeverInDefaults": "Az utófeldolgozás ki van kapcsolva az alapbeállításokban. Először kapcsold be.",
         "deliveryNotCarriedOut": "Nincs mentve: az egyik billentyű nem nyomható meg a szöveg után. Betűt ez ír: „{{typeText}}”.",
-        "endStepsDiffer": "Ez a befejezés más állapotokból is indul, és a felvétel vége mindegyiknél ugyanazokat a műveleteket hajtja végre. Módosítsd őket egyformán."
+        "commandActions": "Ennek a parancsnak a műveletei itt nem módosíthatók: egy külső parancs annak a befejezésnek a műveleteivel fejezi be a felvételt, amelyhez a beállításokban tartozik."
       },
       "keyOfWorkflow": "A munkafolyamat egyik billentyűje már használja ezt a billentyűparancsot",
       "keyOfWorkflowIn": "A(z) „{{profile}}” munkafolyamatának egyik billentyűje már használja ezt a billentyűparancsot",
