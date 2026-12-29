@@ -4,15 +4,10 @@ import type { Scope, WorkflowEditing } from "@/bindings";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
-import {
-  alongInWords,
-  circleName,
-  drawnName,
-  withoutEndInWords,
-} from "./circleNames";
-import { goesWith, useForeseen, type Went } from "./useForeseen";
+import { withoutEndInWords } from "./circleNames";
+import { useAlongWords } from "./useAlongWords";
 import { WarningSign } from "./WarningSign";
-import { listOf, removal } from "./workflowEdits";
+import { removal } from "./workflowEdits";
 
 /**
  * DanyWhere: the button that takes a key or a box away, with what comes of it
@@ -34,16 +29,14 @@ export const RemoveBox: React.FC<{
 }> = ({ scope, editing, drawn, os, exits, runs, onRemove }) => {
   const { t, i18n } = useTranslation();
   const says = useId();
-  const foreseen = useForeseen(scope, editing, removal([...exits]));
+  const { foreseen, goes, unseen } = useAlongWords(
+    { scope, editing, drawn, os },
+    removal([...exits]),
+  );
   const stays = (foreseen?.stays.length ?? 0) > 0;
   const remove = t("settings.workflow.form.removeBox");
   const list = (words: string[]) =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(words);
-  // The words the page has for it once it is done (`toldSentence`).
-  const inWords = (went: Went) =>
-    listOf(alongInWords(went, editing.exits, drawn, os, t), t, i18n.language);
-  const went = goesWith(foreseen);
-  const [goes, unseen] = [inWords(went), inWords(went.by_command)];
   const endless = withoutEndInWords(foreseen, editing, drawn, t);
   return (
     <>

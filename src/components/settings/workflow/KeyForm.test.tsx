@@ -33,6 +33,8 @@ import {
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
+import { hasBegun } from "./newExitDrafts";
+import { NOTHING_CHOSEN, type StateExit } from "./stateExit";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 
@@ -430,8 +432,8 @@ describe("a box is one entry", () => {
   test("a box that is there leads to a new state at once: an empty one, and nothing else goes with it", async () => {
     await show(PLAN);
     const before = ways();
-    await openBox("release Space");
-    expect(leadsTo()).toMatch(/^state 5/);
+    await openBox("release ⌥ Space", 1);
+    expect(leadsTo()).toMatch(/^rest/);
     await pick(list("Leads to"), "a new state");
     expect(edits()).toBe(1);
     const now = ways();
@@ -439,6 +441,82 @@ describe("a box is one entry", () => {
     expect(field().queryByRole("button", { name: "Add" }) === null).toBe(true);
     await press(button("Undo"));
     await settle();
+    expect(ways()).toEqual(before);
+  });
+
+  test("a target with which a part of the workflow would go changes nothing before one says so", async () => {
+    await show(PLAN);
+    const before = ways();
+    await openBox("press Space");
+    await pick(list("Leads to"), "a new state");
+    expect([edits(), leadsTo()]).toEqual([0, "state 4"]);
+    const asked = () => within(field().getByTestId("target-not-changed"));
+    expect(
+      asked().getByText(
+        "Not changed yet: No key leads to a part of the workflow afterwards.",
+      ),
+    ).toBeTruthy();
+    const lead = asked().getByRole("button") as HTMLButtonElement;
+    expect(lead.textContent).toMatch(
+      /^Lead to a New State; This Goes with It: state 4 .*state 5 .*state 6/,
+    );
+    await press(lead);
+    await settle();
+    expect(edits()).toBe(1);
+    expect(ways().filter((way) => way.startsWith("2 press space"))).toEqual([
+      "2 press space 7 start_recording",
+    ]);
+    expect(ways().length).toBe(before.length - 3);
+    expect(field().queryByTestId("target-not-changed") === null).toBe(true);
+    await undo();
+    expect(ways()).toEqual(before);
+  });
+
+  test("a target in which the recording runs on: one button takes the end's actions away and leads there", async () => {
+    await show(PLAN);
+    const before = ways();
+    await openBox("press Space", 1);
+    expect(leadsTo()).toMatch(/^state 6/);
+    await pick(list("Leads to"), /^state 4/);
+    expect(edits()).toBe(0);
+    const asked = within(field().getByTestId("target-not-changed"));
+    expect(asked.getByTestId("workflow-misfit").textContent).toContain(
+      "A recording runs in state 4, but not after these actions.",
+    );
+    const lead = asked.getByRole("button") as HTMLButtonElement;
+    expect(lead.textContent).toMatch(
+      /^Remove “finish text recording”, “post-process”, “insert”,? and “Enter” and Lead to state 4; This Goes with It: state 6/,
+    );
+    await press(lead);
+    await settle();
+    expect(edits()).toBe(1);
+    expect(ways()).toContain("5 press space 4");
+    expect(rawTextIn()).toEqual([]);
+    await undo();
+    expect(ways()).toEqual(before);
+  });
+
+  test("the end of a recording can't go alone where the box leads out of it: one button names all that goes", async () => {
+    await show(PLAN);
+    const before = ways();
+    await openBox("press Space", 1);
+    await removes("finish text recording");
+    expect([edits(), ways()]).toEqual([0, before]);
+    const said = within(field().getByTestId("action-not-changed"));
+    expect(
+      said.getByText(
+        "Not changed: The box leads to state 6, and no recording runs there. Choose another target first.",
+      ),
+    ).toBeTruthy();
+    const remove = said.getByRole("button") as HTMLButtonElement;
+    expect(remove.textContent).toMatch(
+      /^Remove with “post-process”, “insert”,? and “Enter” and Lead to a New State; This Goes with It: state 6/,
+    );
+    await press(remove);
+    await settle();
+    expect(edits()).toBe(1);
+    expect(ways()).toContain("5 press space 7");
+    await undo();
     expect(ways()).toEqual(before);
   });
 
@@ -451,6 +529,16 @@ describe("a box is one entry", () => {
     expect(ways().filter((way) => way.includes(" f8 ")).length).toBe(2);
     expect(title()).toBe("“press F8” in state 2 · Off");
   });
+});
+
+test("actions added to a new box and taken away again leave nothing begun", () => {
+  const begun = (part: Partial<StateExit>) =>
+    hasBegun({ ...NOTHING_CHOSEN, ...part }, NOTHING_CHOSEN);
+  expect([begun({}), begun({ own: [], late: [] })]).toEqual([false, false]);
+  expect([begun({ own: [{ do: "insert" }] }), begun({ to: "0" })]).toEqual([
+    true,
+    true,
+  ]);
 });
 
 describe("a new box", () => {

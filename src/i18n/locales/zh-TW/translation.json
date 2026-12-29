@@ -3226,7 +3226,9 @@
         "takesFromTyping": "此狀態生效期間，「{{keys}}」不會傳到其他應用程式。",
         "needsHeld": "在{{circle}}中，錄音以按住 {{keys}} 為前提。",
         "runsOnFree": "在{{circle}}中，不必按住按鍵，錄音也會繼續。",
-        "leadToFree": "通往{{circle}}"
+        "leadToFree": "通往{{circle}}",
+        "leadAndGoes": "{{lead}}；同時消失：{{what}}",
+        "notLedYet": "尚未變更：之後將沒有按鍵通向工作流程的一部分。"
       },
       "refused": {
         "holdTime": "按住時間可設為 {{min}} 到 {{max}} 毫秒。",
@@ -3387,7 +3389,6 @@
         "needsNone": "此按鍵現在通向的{{circle}}中正在錄音。",
         "replaces": "取代：{{what}}。",
         "movesToo": "隨之變更的有：{{what}}。",
-        "goesWithIt": "隨之消失的有：{{what}}。",
         "cannot": {
           "startsHere": "這個方框只是開始錄音。之後如何處理錄音，由後面的方框決定。",
           "goesOnSpoken": "錄音在這裡繼續錄製你的口頭指令。文字如何處理，由結束錄音的方框決定。",
@@ -3472,7 +3473,10 @@
         "leadToNew": "通向新狀態",
         "addAndLeadToNew": "新增並通向新狀態",
         "textMissing": "尚未儲存：缺少文字。",
-        "keyMissing": "尚未儲存：缺少按鍵。"
+        "keyMissing": "尚未儲存：缺少按鍵。",
+        "removeAndLeadToNew": "移除並通向新狀態",
+        "removeWithAndLeadToNew": "連同{{what}}一起移除並通向新狀態",
+        "removeAndLeadTo": "移除{{what}}並通往{{circle}}"
       },
       "templates": {
         "heading": "從範本開始",

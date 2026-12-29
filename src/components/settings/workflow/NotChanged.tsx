@@ -1,8 +1,8 @@
 /**
  * DanyWhere: why an action wasn't taken from a box or added to it: the box
  * leads to a state that doesn't fit what would run then. Nothing is changed and
- * no other target is looked for; the one button does what it says, the change
- * and a new state the box leads to, which is empty (user, 2026-12-29: "mit
+ * no other target is looked for; the one button names all it does, the change with
+ * the actions that go along and a new state the box leads to, which is empty (user, 2026-12-29: "mit
  * möglichst wenig Magic").
  */
 import React, { useEffect, useRef } from "react";
@@ -18,6 +18,7 @@ import { phaseOfCircle, type CirclePhase } from "./circleFacts";
 import { circleName } from "./circleNames";
 import { bringIntoSight } from "./fieldScroll";
 import { doingNow, type Changed } from "./stateExit";
+import { useAlongWords } from "./useAlongWords";
 import { useRefusal } from "./useRefusal";
 import {
   quotedList,
@@ -43,6 +44,29 @@ export const leadsElsewhere = (
   changed.exits.some(
     ({ to }) => phaseOfCircle(editing, to) !== runsAfter(editing, changed),
   );
+
+/** What is said where a change wasn't made, and the button that makes it:
+ * Escape leaves it, and it is brought into sight. */
+export const NotDone: React.FC<{
+  testId: string;
+  onCancel: () => void;
+  children: React.ReactNode;
+}> = ({ testId, onCancel, children }) => {
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
+  useEffect(() => cancelOnEscape(window, () => cancel.current()), []);
+  const here = useRef<HTMLDivElement>(null);
+  useEffect(() => bringIntoSight(here.current), []);
+  return (
+    <div
+      ref={here}
+      data-testid={testId}
+      className="mt-2 space-y-2 border-s-2 border-logo-primary ps-3"
+    >
+      {children}
+    </div>
+  );
+};
 
 export const NotChanged: React.FC<{
   changed: Changed;
@@ -78,23 +102,17 @@ export const NotChanged: React.FC<{
     `${B}.${phaseOfCircle(editing, to) === "idle" ? "noRecordingThere" : "recordingThere"}`,
     { circle: circleName(to, drawn, t, "to") },
   );
-  const cancel = useRef(onCancel);
-  cancel.current = onCancel;
-  useEffect(() => cancelOnEscape(window, () => cancel.current()), []);
-  const here = useRef<HTMLDivElement>(null);
-  useEffect(() => bringIntoSight(here.current), []);
+  const { goes } = useAlongWords({ scope, editing, drawn, os }, edit);
+  const does = adds
+    ? t(`${B}.addAndLeadToNew`)
+    : along.length > 0
+      ? t(`${B}.removeWithAndLeadToNew`, {
+          what: quotedList(along, t, i18n.language),
+        })
+      : t(`${B}.removeAndLeadToNew`);
   return (
-    <div
-      ref={here}
-      data-testid="action-not-changed"
-      className="mt-2 space-y-2 border-s-2 border-logo-primary ps-3"
-    >
+    <NotDone testId="action-not-changed" onCancel={onCancel}>
       <p role="status">{why}</p>
-      {along.length > 0 && (
-        <p className="text-ink-2">
-          {t(`${B}.goesWithIt`, { what: quotedList(along, t, i18n.language) })}
-        </p>
-      )}
       {code !== null && (
         <p role="status" className="text-error" data-testid="workflow-refused">
           {refusalSentence(code, t, scope.kind === "defaults", os)}
@@ -103,11 +121,14 @@ export const NotChanged: React.FC<{
       <Button
         variant="secondary"
         size="sm"
+        className="max-w-full text-start"
         disabled={code !== null}
         onClick={() => void onLead(edit)}
       >
-        {t(`${B}.${adds ? "addAndLeadToNew" : "leadToNew"}`)}
+        {goes === ""
+          ? does
+          : t("settings.workflow.edit.leadAndGoes", { lead: does, what: goes })}
       </Button>
-    </div>
+    </NotDone>
   );
 };

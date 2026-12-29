@@ -3226,7 +3226,9 @@
         "takesFromTyping": "While this state applies, “{{keys}}” doesn't reach other apps.",
         "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
         "runsOnFree": "In {{circle}} it runs on without a held key.",
-        "leadToFree": "Lead to {{circle}}"
+        "leadToFree": "Lead to {{circle}}",
+        "leadAndGoes": "{{lead}}; This Goes with It: {{what}}",
+        "notLedYet": "Not changed yet: No key leads to a part of the workflow afterwards."
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
@@ -3387,7 +3389,6 @@
         "needsNone": "A recording runs in {{circle}}, where this key leads now.",
         "replaces": "Replaces: {{what}}.",
         "movesToo": "Changes along with it: {{what}}.",
-        "goesWithIt": "This will go with it: {{what}}.",
         "cannot": {
           "startsHere": "This box only starts the recording. What becomes of it is up to the boxes after it.",
           "goesOnSpoken": "Here the recording goes on with your spoken instruction. What becomes of the text is up to the box that ends it.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "Lead to a New State",
         "addAndLeadToNew": "Add and Lead to a New State",
         "textMissing": "Not saved yet: the text is missing.",
-        "keyMissing": "Not saved yet: the key is missing."
+        "keyMissing": "Not saved yet: the key is missing.",
+        "removeAndLeadToNew": "Remove and Lead to a New State",
+        "removeWithAndLeadToNew": "Remove with {{what}} and Lead to a New State",
+        "removeAndLeadTo": "Remove {{what}} and Lead to {{circle}}"
       },
       "templates": {
         "heading": "Start From a Template",
