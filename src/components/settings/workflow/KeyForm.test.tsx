@@ -281,12 +281,13 @@ describe("a box is one entry", () => {
     expect(doesNow()).toBe(ONLY_LEADS);
     expect(edits()).toBe(1);
 
-    await add("insert");
+    await add("finish text recording, post-process, insert");
     await pick(list("Leads to"), /ON/);
     await press(button("Add"));
     await settle();
     expect(edits()).toBe(2);
-    const end = "4 release space 2 stop_recording recognize history insert";
+    const end =
+      "4 release space 2 stop_recording recognize post_process history insert";
     expect([mine(), others()]).toEqual([[START, end], true]);
     expect(title()).toBe("“release Space” in state 4");
     expect(field().queryByTestId("box-no-end") === null).toBe(true);
