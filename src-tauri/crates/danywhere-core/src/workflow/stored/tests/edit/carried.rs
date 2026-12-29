@@ -325,8 +325,10 @@ fn presses_enter(steps: &[Step]) -> bool {
         .any(|step| step.action == Action::SendKey && step.key.as_deref() == Some("Enter"))
 }
 
-/// Enter added to `exits` alone, in one change: refused as an end of the
-/// same entry would carry it out through an exit that doesn't say it.
+/// Enter added to `exits` alone, a command's, in one change: refused with the
+/// first of them, and nothing stored. A command ends a recording by the entry
+/// of the lists it shares with others, so an end of the same entry would carry
+/// Enter out through an exit that doesn't say it.
 /// Where it is taken, the test names what an end through `reads` in a
 /// text recording (`spoken`: after a spoken instruction) then carries out.
 fn enter_only_at_refused(
@@ -361,11 +363,8 @@ fn enter_only_at_refused(
             );
         }
         Err(refused) => {
-            assert!(
-                refused.code.starts_with("end-steps-differ:"),
-                "{}",
-                refused.code
-            );
+            let first = &exits[0].id;
+            assert_eq!(refused.code, format!("command-actions:{first}"));
             assert_eq!(serde_json::to_value(&*settings).unwrap(), before);
         }
     }

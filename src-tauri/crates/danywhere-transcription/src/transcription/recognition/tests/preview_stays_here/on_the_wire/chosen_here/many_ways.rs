@@ -130,13 +130,14 @@ impl ModelRemoval for Removal<'_> {
     }
 }
 
-/// The page Workflow gives Whisper for this computer to every end of `scope`
-/// that recognizes speech.
+/// The page Workflow gives Whisper for this computer to every box of `scope`
+/// that recognizes speech, in one change: a command's shares its end with keys'
+/// and can't say anything else than they do.
 fn with_step(settings: &mut AppSettings, scope: &Scope) -> Result<(), String> {
     use danywhere_core::workflow::page;
     let shown = page::editing(settings, scope, system_platform()).expect("a workflow");
     let shown = serde_json::to_value(shown).expect("its page");
-    let mut done = Vec::new();
+    let mut edits = Vec::new();
     for exit in shown["exits"].as_array().expect("its exits") {
         let mut steps = exit["steps"].clone();
         let recognizing = steps.as_array_mut().into_iter().flatten();
@@ -145,16 +146,13 @@ fn with_step(settings: &mut AppSettings, scope: &Scope) -> Result<(), String> {
             continue;
         };
         step["values"] = serde_json::json!({ "selected_model": on_this_computer(&id(TURBO)) });
-        if done.contains(&exit["end"]) {
-            continue;
-        }
-        done.push(exit["end"].clone());
-        let edit = serde_json::json!({
+        edits.push(serde_json::json!({
             "op": "set_steps_of_end", "exit": exit["id"], "steps": steps
-        });
-        page::edit(settings, scope, &edit, system_platform())?;
+        }));
     }
-    assert!(!done.is_empty(), "no end recognizes speech");
+    assert!(!edits.is_empty(), "no end recognizes speech");
+    let edit = serde_json::json!({ "op": "several", "edits": edits });
+    page::edit(settings, scope, &edit, system_platform())?;
     Ok(())
 }
 
