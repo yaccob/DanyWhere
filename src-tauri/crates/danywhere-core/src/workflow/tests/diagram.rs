@@ -840,7 +840,7 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                         let nothing = |exit: &&Exit| {
                             exit.on == On::Press && exit.to == exit.from && exit.steps.is_empty()
                         };
-                        if on.refused.is_none() && !on.taken.iter().all(|exit| nothing(exit)) {
+                        if on.refused.is_none() && !on.taken.iter().all(nothing) {
                             say(
                                 &mut found.run_not_drawn,
                                 &mut said,

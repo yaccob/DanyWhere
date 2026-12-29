@@ -1101,17 +1101,16 @@ fn the_action_that_ends_a_recording_goes_though_no_way_leads_to_rest_then() {
             let anew = led(&["discard_recording", "start_recording"], &[]);
             let refused = run(&made, &checks, anew).unwrap_err();
             assert!(refused.code.starts_with("unnamed:"), "{refused}");
-            for edit in [Edit::Several {
+            let edit = Edit::Several {
                 edits: vec![
                     added(recording, On::Press, "f8", new(0), &[]),
                     added(new(0), On::Release, "f8", new(1), &[]),
                     added(new(1), On::Press, "f8", new(2), &[]),
                     added(new(2), On::Release, "f8", new(1), &[]),
                 ],
-            }] {
-                let edited = run(&made, &checks, edit).unwrap();
-                assert_eq!(edited.told, Told::Changed);
-            }
+            };
+            let edited = run(&made, &checks, edit).unwrap();
+            assert_eq!(edited.told, Told::Changed);
         }
     }
 }
