@@ -3217,20 +3217,12 @@
         "needsHeld": "Di {{circle}} rekaman mengandaikan {{keys}} ditahan.",
         "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
         "leadToFree": "Arahkan ke {{circle}}",
-        "leadAndGoes": "{{lead}}; ini ikut hilang: {{what}}",
-        "notLedYet": "Belum diubah: Setelah itu tidak ada tombol yang menuju ke sebagian alur kerja.",
         "emptyState": "kosong"
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
         "breaks": {
           "keyTwice": "Tidak disimpan: tombol itu lalu akan melakukan dua hal dalam satu keadaan.",
-          "releaseWithoutPress": "Tidak disimpan: sebuah tombol akan dilepas di tempat ia tidak mungkin ditekan.",
-          "timeWhereNoneRuns": "Tidak disimpan: tidak ada tombol yang ditahan di sana, jadi waktu tahan tidak bisa berjalan.",
-          "noWayToRest": "Tidak disimpan: dari satu keadaan tidak akan ada jalan kembali ke diam.",
-          "recordingLeftRunning": "Tidak disimpan: sebuah rekaman akan terus berjalan tanpa cara mengakhirinya.",
-          "stepNeeds": "Tidak disimpan: sebuah tindakan akan berjalan di tempat yang kekurangan apa yang dibutuhkannya.",
-          "phaseConflict": "Tidak disimpan: setelah dua jalur ke satu keadaan, rekaman yang berjalan tidak akan sama, misalnya yang satu ada dan yang lain tidak ada.",
           "missingKey": "Tidak disimpan: jalur keluar membutuhkan tombol.",
           "unreadableKey": "Tidak disimpan: DanyWhere tidak bisa membaca tombol itu.",
           "checkNamesPlace": "Tidak disimpan: nama diperiksa sekali, tepat setelah teks dikenali.",
@@ -3444,15 +3436,9 @@
           "release": "saat tombol dilepas"
         },
         "keyOnlyThese": "Hanya tombol ini yang bisa ditekan di sini. “{{typeText}}” menulis huruf.",
-        "noRecordingThere": "Tidak diubah: Kotak ini menuju {{circle}}, dan di sana tidak ada rekaman yang berjalan. Pilih tujuan lain dahulu.",
-        "recordingThere": "Tidak diubah: Kotak ini menuju {{circle}}, dan di sana rekaman sedang berjalan. Pilih tujuan lain dahulu.",
         "leadToNew": "Arahkan ke Status Baru",
-        "addAndLeadToNew": "Tambahkan dan Arahkan ke Status Baru",
         "textMissing": "Belum tersimpan: teksnya belum ada.",
         "keyMissing": "Belum tersimpan: tombolnya belum ada.",
-        "removeAndLeadToNew": "Hapus dan Arahkan ke Status Baru",
-        "removeWithAndLeadToNew": "Hapus bersama {{what}} dan Arahkan ke Status Baru",
-        "removeAndLeadTo": "Hapus {{what}} dan Arahkan ke {{circle}}",
         "alwaysAlong": "Selalu termasuk: {{what}}",
         "moreSettings": "Pengaturan Lain untuk Tombol Ini…",
         "othersNeedIt": "Tidak diubah: Tanpa “{{action}}”, tindakan ini tidak dapat berjalan: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Tombol",
         "openBox": "Buka Kotak Itu",
         "taken": "{{keys}} sudah punya kotak untuk itu dalam keadaan ini. Pilih tombol lain atau ubah kotak itu.",
-        "restPress": "Diam baru dimulai setelah {{keys}} dilepas. Pada “ketuk”, melepas sudah termasuk.",
-        "restPressInstead": "Pilih “ketuk”",
-        "restKeys": "Diam baru dimulai setelah {{keys}} juga dilepas. Arahkan dulu jalur keluar ke keadaan baru dan tambahkan pelepasannya di sana.",
-        "restKeysInstead": "Arahkan ke Keadaan Baru",
         "textOnlyHistory": "hanya ke Riwayat",
         "earlier": "dengan dikte sebelumnya",
         "asThere": "Seperti pada “{{exit}}” di {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Nama tersimpan.",
         "rest": "Diam",
         "quoted": "“{{text}}”",
-        "removedWith": "Tersimpan. Yang tidak mungkin terjadi lagi ikut hilang: {{exits}}. “Urungkan” mengembalikannya.",
-        "refused": {
-          "keyStillDown": "Tidak disimpan: {{keys}} sudah ditekan dalam keadaan itu dan tidak bisa ditekan lagi di sana. Tombol itu harus dilepas dulu.",
-          "keyAlreadyHeld": "Tidak disimpan: waktu tahan {{keys}} sudah habis dalam keadaan itu. Di sana tombol itu hanya bisa dilepas.",
-          "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas.",
-          "pressUnseen": "Tidak diubah: di keadaan {{n}} masih tersimpan “{{press}}”. Itu tidak ada di diagram karena sampai sekarang tidak pernah bisa terjadi. Dengan tombol baru itu bisa terjadi dan akan mengarah ke diam saat sebuah tombol masih ditekan. Buka keadaan {{n}} dan hapus di sana."
-        }
+        "removedWith": "Tersimpan. Yang tidak mungkin terjadi lagi ikut hilang: {{exits}}. “Urungkan” mengembalikannya."
       },
       "addHere": {
         "hint": "Arahkan ke sebuah keadaan dan “+” akan muncul untuk menambahkan sebuah kotak di sana."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Hapus Kotak",
-        "removalEndless": "Setelah \"{{remove}}\", tidak ada tombol yang mengakhiri rekaman di {{circle}}.",
         "noAction": "Tidak ada tindakan.",
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Sudah ada rekaman yang berjalan di sini, jadi menahan tombol tidak memulai rekaman.",
           "twoBoxes": "Ini dua kotak: tekan dan lepas."
         },
-        "recordsThere": "Rekaman berjalan di {{circle}}, tetapi tidak setelah tindakan ini. Karena itu tombol tidak menuju ke sana.",
-        "recordsNoneThere": "Tidak ada yang direkam di {{circle}}, tetapi setelah tindakan ini ada. Karena itu tombol tidak menuju ke sana.",
-        "goesWithRemoval": "“{{remove}}” juga menghapus: {{what}}.",
         "addRelease": "Tambah Pelepasan",
         "noEndIn": "Belum ada akhir di {{circle}}.",
         "stillMissing": "Masih harus dipilih: {{what}}.",
         "notSaved": "Belum disimpan",
         "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
-        "changeKeyBoth": "Ubah Tombol (Tekan dan Lepas)",
         "sameEntry": "Entri yang sama ada di {{n}} tempat dalam gambar."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Profil ini punya alur kerja sendiri, tetapi juga mendapat tombol baru:"
         },
         "shared": "Jalan lain juga menuju {{circle}}, seluruhnya {{what}}. Di sana tombol baru mendapat lepasnya sendiri.",
-        "handingOn": "Kotak setelahnya yang meloloskan {{keys}} ({{n}}) kemudian meloloskan tombol baru.",
         "pressedAt": "Tombol ini ditekan di {{n}} tempat. Ubah di tempat tombol itu ditekan."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Pelepasan Sendiri Hanya setelah {{box}}",
         "only": "Hanya setelah {{box}}",
         "all": "Untuk Semua: {{what}}",
-        "ask": "Belum ada yang diubah: “{{change}}” berlaku untuk apa?",
-        "noRest": "Setelah “{{all}}”: {{what}} Maka tidak ada dikte yang dimulai setelah kotak-kotak ini sampai Anda memilih “{{toRest}}” di menu baki."
+        "ask": "Belum ada yang diubah: “{{change}}” berlaku untuk apa?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },

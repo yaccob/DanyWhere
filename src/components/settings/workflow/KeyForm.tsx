@@ -38,8 +38,6 @@ export const KeyForm: React.FC<{
   among?: readonly string[];
   captureId?: (now: number) => string;
   onKey: (keys: string) => void;
-  /** Another key goes for its press and its release: the button says so. */
-  changesBoth?: boolean;
   events: readonly EventHere[];
   /** Empty while none is chosen. */
   on: FormEvent | "";
@@ -48,8 +46,6 @@ export const KeyForm: React.FC<{
   taken: boolean;
   os: OSType;
   onCapturing: (capturing: boolean) => void;
-  /** What a change of the key does beside, said below its button. */
-  keyNote?: React.ReactNode;
   /** What is to be said of this key alone, and its hold time. */
   notes?: React.ReactNode;
   actions: React.ReactNode;
@@ -61,14 +57,12 @@ export const KeyForm: React.FC<{
   among = [],
   captureId,
   onKey,
-  changesBoth = false,
   events,
   on,
   onEvent,
   taken,
   os,
   onCapturing,
-  keyNote,
   notes,
   actions,
   leads,
@@ -95,9 +89,7 @@ export const KeyForm: React.FC<{
         ].join(" "),
     disabled: cannot !== null,
   }));
-  const change = t(
-    `settings.workflow.${changesBoth ? "form.changeKeyBoth" : "edit.changeKey"}`,
-  );
+  const change = t("settings.workflow.edit.changeKey");
   const chosen = options.find(({ value }) => value === on);
   return (
     <div className="space-y-2" data-testid={testId}>
@@ -137,7 +129,6 @@ export const KeyForm: React.FC<{
           />
         )}
       </FormRow>
-      {keyNote}
       <FormRow label={t("settings.workflow.edit.event")}>
         <Dropdown
           ariaLabel={t("settings.workflow.edit.event")}
