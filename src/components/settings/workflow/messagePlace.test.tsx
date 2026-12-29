@@ -186,9 +186,8 @@ const field = () => within(screen.getByTestId("workflow-field"));
 const title = () =>
   screen.queryByTestId("workflow-field")?.getAttribute("aria-label") ?? null;
 const button = (name: string) => field().getByRole("button", { name });
-/** Gives the box whose field is open the action `label`. */
-const act1 = async (label: string) => {
-  await press(inActions().getByRole("combobox", { name: ADD_ACTION }));
+const choose = async (from: HTMLElement, label: string) => {
+  await press(from);
   await press(
     screen
       .getAllByRole("option")
@@ -199,8 +198,11 @@ const act1 = async (label: string) => {
   );
   await settle();
 };
+/** Gives the box whose field is open the action `label`. */
+const act1 = (label: string) =>
+  choose(inActions().getByRole("combobox", { name: ADD_ACTION }), label);
 const type = async (name: string) => {
-  // The state's own name, above the form of a new exit.
+  // The state's own name.
   const text = field().getAllByRole("textbox")[0];
   await act(async () => {
     text.focus();
@@ -213,10 +215,18 @@ const rename = async (name: string) => {
   await act(async () => fireEvent.keyDown(text, { key: "Enter" }));
   await settle();
 };
-/** Begins an exit in the field that is open, by its key. */
+/** Begins a box in the field that is open, by its key. */
 const begin = async () => {
+  await press(button("Add a Box"));
   await press(button("Choose Key"));
   await pressKeys("F8");
+};
+/** Chooses in what is begun all that "Add" still waits for, and presses it. */
+const addIt = async () => {
+  const list = (name: string) => field().getByRole("combobox", { name });
+  await choose(list("Event"), "tap");
+  await choose(list("Leads to"), "a new state");
+  await press(button("Add"));
 };
 
 const saysIn = (part: Element | null) =>
@@ -251,7 +261,7 @@ describe("a form that waits for “Add”", () => {
 
   test("added at once after it, the second says so in the field of its own box", async () => {
     await askedForEnd();
-    await press(button("Add"));
+    await addIt();
     await until(() => screen.queryByTestId("workflow-box") !== null);
     expect(field().getByTestId("workflow-box")).toBeTruthy();
     expect([inField(), above()]).toEqual(["Saved.", null]);
@@ -276,7 +286,7 @@ describe("a form that waits for “Add”", () => {
   test("says itself why it wasn't added, and that goes once another one is begun", async () => {
     await askedForEnd();
     refuses = "key-already-held:f9";
-    await press(button("Add"));
+    await addIt();
     await settle();
     expect(inField()).toMatch(/^Not saved: /);
     expect(above()).toBe(null);
@@ -285,22 +295,32 @@ describe("a form that waits for “Add”", () => {
     expect([inField(), above()]).toEqual([null, null]);
   });
 
-  test("where the page asks for a way back to rest, another change of that field is said above too", async () => {
+  test("where no key leads back to rest none is begun by itself, so a change of that field is said in it", async () => {
     await show();
     await openState("Dead");
     await rename("End");
     expect(title()).toContain("End");
-    expect([inField(), above()]).toEqual([null, "Saved."]);
+    expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+    expect([inField(), above()]).toEqual(["Saved.", null]);
   });
 
-  test("begun after a change, it ends what was said of that one; a change made beside it is said above", async () => {
+  test("begun after a change, it ends what was said of that one; a change still under way then is said above", async () => {
     await show();
     await openState("Off");
     await rename("On");
     expect([inField(), above()]).toEqual(["Saved.", null]);
     await begin();
     expect([inField(), above()]).toEqual([null, null]);
+    await press(button("Cancel"));
+    await openState("On");
+    held = [];
     await rename("Off");
+    expect(held.length).toBe(1);
+    await begin();
+    expect([inField(), above()]).toEqual([null, null]);
+    await act(async () => held!.shift()!());
+    await settle();
+    expect(button("Add")).toBeTruthy();
     expect([inField(), above()]).toEqual([null, "Saved."]);
   });
 
