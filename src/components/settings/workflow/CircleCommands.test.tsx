@@ -203,6 +203,8 @@ const circleOne = (view: WorkflowView) => view.diagram.states[1].circle;
 
 const row = () => within(screen.getByTestId("workflow-commands"));
 const opener = (name: RegExp) => screen.getByRole("button", { name });
+/** The form of a new box in the open field at a circle. */
+const addBox = () => press(screen.getByRole("button", { name: "Add a Box" }));
 const openRow = () => press(opener(/^Commands from outside \(/));
 const choose = async (label: string | RegExp, option: string) => {
   await press(screen.getByRole("combobox", { name: label }));
@@ -313,6 +315,8 @@ describe("the row in a circle's field", () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
+    expect(screen.queryAllByTestId("workflow-add")).toHaveLength(0);
+    await addBox();
     expect(screen.queryAllByTestId("workflow-add")).toHaveLength(1);
     await press(screen.getByRole("combobox", { name: "Event" }));
     expect(
@@ -374,6 +378,7 @@ describe("the row in a circle's field", () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
+    await addBox();
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
     const target = (form: string) =>
@@ -381,7 +386,7 @@ describe("the row in a circle's field", () => {
         name: /leads( to)?$/i,
         hidden: true,
       }).textContent;
-    expect(target("workflow-add")).toContain("a new state");
+    expect(target("workflow-add")).toBe("Choose…");
     await press(
       within(screen.getByTestId("workflow-add-command")).getByRole("button", {
         name: "Choose in the Picture",
@@ -389,7 +394,7 @@ describe("the row in a circle's field", () => {
     );
     await clickCircle("1");
     expect(target("workflow-add-command")).toContain("state 1");
-    expect(target("workflow-add")).toContain("a new state");
+    expect(target("workflow-add")).toBe("Choose…");
     await press(
       within(screen.getByTestId("workflow-add")).getByRole("button", {
         name: "Choose in the Picture",
@@ -561,7 +566,7 @@ describe("where no key is heard", () => {
     expect(screen.getByTestId("workflow-box")).toBeTruthy();
     expect(note()).toContain("On Wayland the desktop hands out the shortcuts");
     const before = saved.exits.length;
-    await press(screen.getByRole("button", { name: /^Remove (Key|Box)$/ }));
+    await press(screen.getByRole("button", { name: "Delete Box" }));
     expect(saved.exits.length).toBeLessThan(before);
 
     await clickCircle("0");
@@ -630,13 +635,16 @@ test("a picture that can't be drawn has the commands in its place", async () => 
   expect(commandsStored()).toEqual([{ from: 0, keys: "toggle", to: 5 }]);
 });
 
-test("a key is still added at the circle beside the commands", async () => {
+test("a tapped key is still added at the circle beside the commands: its press and its release, and no way back", async () => {
   const view = viewOf("factory-macos");
   await show(view, [START("c1", "toggle")]);
   await drawnThere();
   await clickCircle("0");
+  await addBox();
   await press(screen.getByRole("button", { name: "Choose Key" }));
   await pressKeys("ControlLeft", "KeyE");
+  await choose("Event", "tap");
+  await choose("Leads to", "a new state");
   await press(
     within(screen.getByTestId("workflow-add")).getByRole("button", {
       name: "Add",
@@ -645,6 +653,6 @@ test("a key is still added at the circle beside the commands", async () => {
   const goes = (on: string) => ({ op: "add_exit", on, keys: "ctrl+e" });
   expect(edits()[0]).toMatchObject({
     op: "several",
-    edits: [goes("press"), goes("release"), goes("press"), goes("release")],
+    edits: [goes("press"), goes("release")],
   });
 });

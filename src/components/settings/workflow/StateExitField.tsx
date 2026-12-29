@@ -134,7 +134,7 @@ export const StateExitField: React.FC<
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
   const runs = phaseOfCircle(editing, from[0] ?? 0);
-  const events = eventsForNew(downHere, keys, runs);
+  const events = eventsForNew(downHere, keys);
   const cannot = events.find((event) => event.on === on)?.cannot ?? null;
   const unfit = misfit(editing, now);
   const lacks = lacking(now);

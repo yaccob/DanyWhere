@@ -172,17 +172,26 @@ const undo = async () => {
 
 const addList = (half?: "press" | "release") =>
   inActions(half).getByRole("combobox", { name: ADD_ACTION });
-const newKey = async (state: number, key: string) => {
+/** The form of a new box in `state` with its key and event, and where it leads
+ * unless that is null; nothing of it is added yet. */
+const newKey = async (
+  state: number,
+  key: string,
+  event = /^tap$/,
+  to: RegExp | null = /^a new state$/,
+) => {
   await openState(state);
+  await press(button("Add a Box"));
   await press(button("Choose Key"));
   await pressKeys(key);
   await settle();
+  await pick(list("Event"), event);
+  if (to) await pick(list(LEADS), to);
 };
 const has = (one: string) => ways().filter((way) => way.includes(one));
 
 const removeKey = async () => {
-  const all = field().getAllByRole("button", { name: /^Remove (Key|Box)/ });
-  await press(all[all.length - 1]);
+  await press(button("Delete Box"));
   await settle();
 };
 const add = async () => {
@@ -192,43 +201,43 @@ const add = async () => {
 const news = (was: string[]) => ways().filter((way) => !was.includes(way));
 
 describe("recordings over several states", () => {
-  test("a key held to talk leads back where it was pressed", async () => {
+  test("a key held to talk is two boxes: its release goes alone, and with its press what only that led to", async () => {
     await show(PLAN);
     const was = ways();
-    await newKey(2, "F9");
+    await newKey(2, "F9", /^hold$/, null);
     await pick(addList("press"), /^start text/);
-    await pick(addList("release"), /^finish text recording, insert|^finish/);
+    await pick(addList("release"), /^finish text recording, insert$/);
+    await pick(list(LEADS), /^state 2$/);
     await add();
     const stored = ways();
+    const release = "7 release f9 2 stop_recording recognize history insert";
+    const start = "2 press f9 7 start_recording";
+    expect(news(was)).toEqual([start, release]);
     await openBox("release F9");
     await removeKey();
-    expect(ways()).toEqual(was);
+    expect(news(was)).toEqual([start]);
     await undo();
     expect(ways()).toEqual(stored);
-    expect(news(was).filter((way) => way.startsWith("7 "))).toEqual([
-      "7 release f9 2 stop_recording recognize history insert",
-    ]);
+    await openBox("press F9");
+    await removeKey();
+    expect(ways()).toEqual(was);
   });
 
   test("a recording over three states goes from its middle and comes back", async () => {
     await show(PLAN);
     const was = ways();
     await newKey(5, "F7");
-    await clearAll("press");
-    await pick(list(LEADS), /new state/);
     await add();
-    const next = Math.max(
-      ...stored.exits
-        .filter((exit) => exit.on === "press")
-        .map((exit) => exit.from),
-    );
+    const next = stored.exits.find(
+      ({ on, keys }) => on === "release" && keys === "f7",
+    )!.to;
     await newKey(next, "F6");
-    await clearAll("press");
-    await pick(list(LEADS), /new state/);
     await add();
     const before = ways();
+    expect(news(was).length).toBe(4);
     await openBox("press F6");
     await removeKey();
+    expect(has("f6")).toEqual([]);
     await undo();
     expect(ways()).toEqual(before);
     await openBox("press F7");
@@ -243,9 +252,9 @@ describe("recordings over several states", () => {
     await newKey(2, "F9");
     await add();
     const first = has("f9");
-    await newKey(5, "F9");
-    await clearAll("press");
+    await newKey(5, "F9", /^tap$/, null);
     await pick(addList("press"), /discard/);
+    await pick(list(LEADS), /^rest/);
     await add();
     expect(has("f9")).toEqual(expect.arrayContaining(first));
     const both = has("f9");
@@ -268,26 +277,18 @@ describe("recordings over several states", () => {
     expect(doesNow("press")).toBe(chosen);
   });
 
-  test("where a box is to lead, begun and not confirmed, is there again at either half of its tap", async () => {
+  test("where a box leads, chosen at one that is there, counts at once: nothing of it waits, and Undo takes it back", async () => {
     await show(PLAN);
     const was = ways();
-    await openBox("press Space");
-    await pick(list(LEADS), /new state/);
-    const asks = () => field().queryAllByRole("button", { name: "Cancel" });
-    const open = asks().length;
-    expect(open).toBeGreaterThan(0);
-    await openState(5);
-    const waits = screen.getByTestId("workflow-begun");
-    expect(waits.textContent).toMatch(/Space.* in state/);
-    await press(waits);
-    expect(asks().length).toBe(open);
-    await openState(5);
     await openBox("release Space");
-    expect(asks().length).toBe(open);
+    await pick(list(LEADS), /^a new state$/);
+    const now = ways();
+    expect(news(was)).toEqual(["4 release space 7"]);
+    expect(field().queryAllByRole("button", { name: "Cancel" }).length).toBe(0);
+    await openState(2);
     expect(screen.queryByTestId("workflow-begun") === null).toBe(true);
-    await press(asks()[0]);
-    await openState(5);
-    expect(screen.queryByTestId("workflow-begun") === null).toBe(true);
+    expect(ways()).toEqual(now);
+    await undo();
     expect(ways()).toEqual(was);
   });
 
@@ -347,17 +348,22 @@ describe("a key taken away", () => {
   test("a state with no key left has its way out first, and the form no key", async () => {
     await show(made(WAYS.filter(([from]) => from !== 5 && from !== 6)));
     await openState(5);
-    const [first] = field().getAllByTestId(
-      /^(workflow-boxes-to-state|workflow-add)$/,
-    );
-    expect(first.dataset.testid).toBe("workflow-boxes-to-state");
-    expect(field().queryAllByText("No key chosen yet").length).toBe(1);
+    /** Whether how the state goes stands before the button for a new box. */
+    const goesFirst = () => {
+      const goes = field().getByTestId("workflow-boxes-to-state");
+      const after = goes.compareDocumentPosition(button("Add a Box"));
+      return (after & goes.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    };
+    expect(goesFirst()).toBe(true);
+    expect(field().getByText("No key yet.")).toBeTruthy();
     // One with keys has it last, as before.
     await openState(2);
-    expect(
-      field().getAllByTestId(/^(workflow-boxes-to-state|workflow-add)$/)[0]
-        .dataset.testid,
-    ).toBe("workflow-add");
+    expect(goesFirst()).toBe(false);
+    await openState(5);
+    await press(button("Add a Box"));
+    expect(field().getByTestId("workflow-still-missing").textContent).toContain(
+      "“Key”",
+    );
   });
 });
 
@@ -412,17 +418,3 @@ describe("the layer one sees", () => {
       }
     });
 });
-
-/** Takes every action of a half away. */
-async function clearAll(half: "press" | "release") {
-  for (let n = 0; n < 12; n += 1) {
-    const [first] = [
-      ...document.querySelectorAll<HTMLElement>(
-        `[data-testid="box-steps"][data-half="${half}"] [data-removes]`,
-      ),
-    ];
-    if (!first) return;
-    await press(first);
-    await settle();
-  }
-}

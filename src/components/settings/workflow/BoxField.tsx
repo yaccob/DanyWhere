@@ -20,7 +20,7 @@ import { HeldInstead } from "./HeldInstead";
 import { HoldTime } from "./HoldTime";
 import { KeyForm } from "./KeyForm";
 import { LeadsTo } from "./LeadsTo";
-import { asksFirst, OtherTarget } from "./OtherTarget";
+import { AskedFirst, asksFirst, OtherTarget, takesAway } from "./OtherTarget";
 import { circleNumbered } from "./pictureWalk";
 import {
   downAfter,
@@ -122,9 +122,13 @@ export const BoxField: React.FC<
   const exit: EditableExit | undefined = exits[0];
   const ids = exits.map(({ id }) => id);
 
-  // A target that changes more than where the box leads: asked first.
+  // A target or an event that changes more than the box: asked first.
   const [asked, setAsked] = useState<string | null>(null);
-  useEffect(() => setAsked(null), [editing, box.k]);
+  const [askedOn, setAskedOn] = useState<FormEvent | null>(null);
+  useEffect(() => {
+    setAsked(null);
+    setAskedOn(null);
+  }, [editing, box.k]);
   // The circle it couldn't lead to, to name one that will do.
   const [turnedDown, setTurnedDown] = useState<number | null>(null);
   const lead = async (to: string) => {
@@ -165,6 +169,25 @@ export const BoxField: React.FC<
       ? exit.from === 0
       : editing.exits.some((one) => one.from === 0 && one.keys === exit.keys);
   const on = exit.on as FormEvent;
+  const eventEdit = (to: FormEvent): WorkflowEdit =>
+    several(
+      exits.map(({ id, keys }) => ({
+        op: "set_event",
+        exit: id,
+        on: to,
+        keys,
+      })),
+    );
+  const changeEvent = (edit: WorkflowEdit) =>
+    void onEdit(edit).then((done) => {
+      if (done) onOpened({ ...opened, steps: [] });
+    });
+  const chooseEvent = async (to: FormEvent) => {
+    setAskedOn(null);
+    const edit = eventEdit(to);
+    if (takesAway(await foresee(scope, edit))) setAskedOn(to);
+    else changeEvent(edit);
+  };
   const stepsProps = {
     editing,
     picture: drawn,
@@ -205,20 +228,7 @@ export const BoxField: React.FC<
       onKey={(keys) => void onEdit({ op: "change_key", exits: ids, keys })}
       events={eventsForBox(keysDownAt(editing, [exit.from]), exit)}
       on={on}
-      onEvent={(to) =>
-        void onEdit(
-          several(
-            exits.map(({ id, keys }) => ({
-              op: "set_event",
-              exit: id,
-              on: to,
-              keys,
-            })),
-          ),
-        ).then((done) => {
-          if (done) onOpened({ ...opened, steps: [] });
-        })
-      }
+      onEvent={(to) => void chooseEvent(to)}
       taken={exit.on === "press" && exit.from !== 0 && !!exit.keys}
       os={os}
       onCapturing={onCapturing}
@@ -229,6 +239,18 @@ export const BoxField: React.FC<
       }
       notes={
         <>
+          {askedOn !== null && (
+            <AskedFirst
+              {...{ editing, drawn, scope, os }}
+              does={t("settings.workflow.box.ownValue", {
+                name: t("settings.workflow.edit.event"),
+                value: t(`settings.workflow.possible.events.${askedOn}`),
+              })}
+              edit={eventEdit(askedOn)}
+              onDo={changeEvent}
+              onCancel={() => setAskedOn(null)}
+            />
+          )}
           {places > 1 && (
             <p className="text-ink-2" data-testid="box-same-entry">
               {t("settings.workflow.form.sameEntry", { n: String(places) })}
@@ -267,7 +289,7 @@ export const BoxField: React.FC<
               key={asked}
               to={asked}
               {...{ exits, editing, drawn, scope, os, prompts }}
-              onLead={(edit) =>
+              onDo={(edit) =>
                 void onEdit(edit).then((done) => {
                   if (done) setAsked(null);
                 })
