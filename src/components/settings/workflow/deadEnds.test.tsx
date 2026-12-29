@@ -52,7 +52,7 @@ test("a workflow whose states all lead back has none", () => {
   >;
   for (const view of Object.values(others))
     if (view?.diagram) expect(dead(view)).toEqual([]);
-  expect(dead(noEnd!)).toEqual(["1 ctrl+space", "1"]);
+  expect(dead(noEnd!)).toEqual(["1 ctrl+space"]);
 });
 
 interface Shown {
@@ -260,13 +260,13 @@ test("the sentence of where one stands says it to a screen reader alone, once, a
 test("a recording no key ends keeps its own sentence, said in no note beside the line", async () => {
   const shown = without(5, "w4");
   const letter = target(shown, "w3");
-  expect(dead(shown.view)).toEqual([`${letter} t`, `${letter}`]);
+  expect(dead(shown.view)).toEqual([`${letter} t`]);
   shown.view.without_end = shown.view.no_way_to_rest.map(({ state }) => ({
     state,
     commands: [],
   }));
   await show(shown);
-  expect(marks()).toBe(2);
+  expect(marks()).toBe(1);
   expect(screen.queryByTestId("workflow-notes") === null).toBe(true);
   await press(line());
   expect(field()).toEndWith("inserts the text without a language model.");

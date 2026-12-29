@@ -311,7 +311,7 @@ describe("the row in a circle's field", () => {
     expectSame(row().queryByRole("button", { name: "Add a Command" }), null);
   });
 
-  test("the form for a key at rest offers no event of a key that is down, but to hold one", async () => {
+  test("the form for a key at rest offers no event of a key that is down", async () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
@@ -324,7 +324,7 @@ describe("the row in a circle's field", () => {
         .getAllByRole("option")
         .filter((one) => one.getAttribute("aria-disabled") !== "true")
         .map((one) => document.getElementById(`${one.id}-label`)!.textContent),
-    ).toEqual(["tap", "press down", "hold"]);
+    ).toEqual(["tap", "press down"]);
   });
 
   test("a refused change says why and leaves what is stored", async () => {
