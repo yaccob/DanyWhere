@@ -949,6 +949,7 @@ export const WorkflowSettings: React.FC = () => {
                   : null
               }
               onChoose={clickable ? open : undefined}
+              onAdd={(at) => openToAdd(at, false)}
               onFocused={setFocused}
             />
           )}

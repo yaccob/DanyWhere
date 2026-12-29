@@ -555,6 +555,37 @@ test("an entry that stands at several places in the picture says so in its field
   );
 });
 
+test("“Add a Box” in the list opens the new box itself, as at the state", async () => {
+  await show(PLAN);
+  await press(screen.getByText("As a List"));
+  await press(
+    within(screen.getByTestId("workflow-list")).getByRole("button", {
+      name: "New box in state 2 · Off",
+    }),
+  );
+  expect(title()).toBe("New box in state 2 · Off");
+  expect([kept(), event(), leadsTo()]).toEqual([
+    "Not saved yet",
+    "Choose…",
+    "Choose…",
+  ]);
+});
+
+test("a command from outside into a new state adds that one entry, and the state is empty", async () => {
+  await show(PLAN);
+  const before = ways();
+  await openState("Off");
+  await press(button(/^Commands from/));
+  await press(button("Add a Command"));
+  await pick(list("Where the new exit leads"), "a new state");
+  await press(button("Add"));
+  await settle();
+  expect(edits()).toBe(1);
+  expect(ways().filter((way) => !before.includes(way))).toEqual([
+    "2 command toggle 7",
+  ]);
+});
+
 test("actions added to a new box and taken away again leave nothing begun", () => {
   const begun = (part: Partial<StateExit>) =>
     hasBegun({ ...NOTHING_CHOSEN, ...part }, NOTHING_CHOSEN);
