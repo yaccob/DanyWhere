@@ -1102,11 +1102,14 @@ export const foreseenBy = (
     if (asked === edit || code !== "several-presses")
       return { status: "error", error: next };
     const told = { kind: "unchanged" as const };
-    const none = { stays: [], stays_to: [], without_end: [], shared: [] };
-    return {
-      status: "ok",
-      data: { told, ...none, handing_on: 0, pressed_at: +presses },
+    const none = {
+      stays: [],
+      stays_to: [],
+      without_end: [],
+      shared: [],
+      handing_on: 0,
     };
+    return { status: "ok", data: { told, ...none, pressed_at: +presses } };
   }
   const had = withoutEndIn(workflow.exits);
   const [stuckBefore, stuck] = [workflow, next].map(noWayToRestIn);
