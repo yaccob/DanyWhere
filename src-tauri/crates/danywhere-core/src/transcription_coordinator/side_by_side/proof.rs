@@ -716,12 +716,7 @@ fn every_way_of_the_rules_comes_out_alike_and_as_told() {
             }
             let of_it = |moment: &&Moment| moment.event == nr;
             let then = moments.iter().find(of_it).unwrap();
-            let records = match then.stands.records {
-                None => "none",
-                Some(super::Recorded::Secret) => "secret",
-                Some(super::Recorded::Text) => "text",
-                Some(super::Recorded::Instruction) => "instruction",
-            };
+            let records = recorded(then);
             if records != says {
                 let event = told::written(&sequence.events[nr..=nr]);
                 text.push_str(&format!(
@@ -733,6 +728,40 @@ fn every_way_of_the_rules_comes_out_alike_and_as_told() {
     told::hold_to_file("rules.txt", &text);
     assert!(later.is_empty(), "played from a later part on: {later:#?}");
     compared.ends("the ways of the rules");
+}
+
+/// What is recorded at `moment`, as `rules_cases.json` writes it.
+fn recorded(moment: &Moment) -> &'static str {
+    match moment.stands.records {
+        None => "none",
+        Some(super::Recorded::Secret) => "secret",
+        Some(super::Recorded::Text) => "text",
+        Some(super::Recorded::Instruction) => "instruction",
+    }
+}
+
+/// Today's flow has no such workflow, so the new one is held to what the rules
+/// say is recorded after each event: above all, the key drawn to end a
+/// recording ends it.
+#[test]
+fn a_workflow_without_a_way_back_records_what_the_rules_say() {
+    if super::new::today_alone() {
+        return;
+    }
+    let ways = files::ways_without_a_way_back();
+    assert_eq!(ways.len(), 8);
+    for way in &ways {
+        let events = &way.sequence.events;
+        let moments = played::<New>(&way.sequence);
+        for (nr, says) in way.records.iter().enumerate() {
+            let Some(says) = says else { continue };
+            // Once all of the event is carried out.
+            let then = moments.iter().rfind(|moment| moment.event == nr);
+            let name = &way.sequence.name;
+            let after = told::written(&events[..=nr]);
+            assert_eq!(recorded(then.unwrap()), says, "{name}: after {after}");
+        }
+    }
 }
 
 /// The player here and the one of the proof of today's workflow

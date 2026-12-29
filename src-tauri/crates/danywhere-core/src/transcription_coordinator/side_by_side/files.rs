@@ -32,10 +32,34 @@ pub(super) struct Way {
     pub records: Vec<Option<String>>,
 }
 
+/// The workflows of `rules_cases.json` with a recording that begins secretly
+/// and that letting go of its key doesn't end: the page took none while
+/// today's flow decided, which records the text at once and hands the key that
+/// ends it to the app in front. What the new one does with them is held to the
+/// rules alone ([`ways_without_a_way_back`]).
+const WITHOUT_A_WAY_BACK: [&str; 2] = ["secret-without-release", "secret-and-another-key"];
+
+/// The ways of [`WITHOUT_A_WAY_BACK`], on macOS.
+pub(super) fn ways_without_a_way_back() -> Vec<Way> {
+    let rules: Value = serde_json::from_str(RULES).unwrap();
+    let mut ways = Vec::new();
+    let mut left_out = Vec::new();
+    for case in rules["cases"].as_array().unwrap() {
+        let name = case["workflow"].as_str().unwrap();
+        if WITHOUT_A_WAY_BACK.contains(&name) {
+            let boxes: Vec<Exit> = serde_json::from_value(case["exits"].clone()).unwrap();
+            let setup = of_boxes(name, KeyPlatform::Macos, HandyKeys, &boxes);
+            ways.extend(ways_in(case, &setup.unwrap(), &mut left_out));
+        }
+    }
+    assert!(left_out.is_empty(), "{left_out:?}");
+    ways
+}
+
 /// Every way of `rules_cases.json`, on macOS, which its workflows are of;
 /// and those nothing can be played of, each with the reason: today no message
-/// tells the coordinator of a microphone that breaks off, or the page takes
-/// no such workflow.
+/// tells the coordinator of a microphone that breaks off, or today's flow has
+/// no such workflow ([`WITHOUT_A_WAY_BACK`]), or the page takes none.
 pub(super) fn ways_of_the_rules() -> (Vec<Way>, Vec<String>) {
     let rules: Value = serde_json::from_str(RULES).unwrap();
     let platform = KeyPlatform::Macos;
@@ -48,6 +72,10 @@ pub(super) fn ways_of_the_rules() -> (Vec<Way>, Vec<String>) {
             "f9-and-t" => f9_and_t(platform, HandyKeys),
             "option-space-and-back" => option_space(platform, HandyKeys),
             "secret" => secret(platform, HandyKeys),
+            _ if WITHOUT_A_WAY_BACK.contains(&name) => {
+                left_out.push(format!("{name}: today's flow has none without a way back"));
+                continue;
+            }
             _ => {
                 let boxes = serde_json::from_value(case["exits"].clone()).unwrap();
                 let boxes: Vec<Exit> = boxes;
@@ -60,31 +88,40 @@ pub(super) fn ways_of_the_rules() -> (Vec<Way>, Vec<String>) {
                 }
             }
         };
-        let at_work = case["at_work"].as_bool().unwrap_or_default();
-        for (nr, way) in case["ways"].as_array().unwrap().iter().enumerate() {
-            let way = way.as_array().unwrap();
-            if way.iter().any(|event| event["on"] == "fail") {
-                left_out.push(format!("{name}, way {}: the microphone breaks off", nr + 1));
-                continue;
-            }
-            let name = match case["names"][nr].as_str() {
-                Some(own) => format!("{name}, {own}"),
-                None => format!("{name}, way {}", nr + 1),
-            };
-            let (events, records) = way_played(way, at_work.then_some(name.as_str()));
-            ways.push(Way {
-                sequence: Sequence {
-                    name,
-                    setup: setup.clone(),
-                    events,
-                    at_once: !at_work,
-                },
-                step: case["step"].as_u64().unwrap(),
-                records,
-            });
-        }
+        ways.extend(ways_in(case, &setup, &mut left_out));
     }
     (ways, left_out)
+}
+
+/// The ways of `case`, one of `rules_cases.json`, with its workflow in
+/// `setup`; those nothing can be played of go into `left_out`.
+fn ways_in(case: &Value, setup: &Arc<Setup>, left_out: &mut Vec<String>) -> Vec<Way> {
+    let name = case["workflow"].as_str().unwrap();
+    let at_work = case["at_work"].as_bool().unwrap_or_default();
+    let mut ways = Vec::new();
+    for (nr, way) in case["ways"].as_array().unwrap().iter().enumerate() {
+        let way = way.as_array().unwrap();
+        if way.iter().any(|event| event["on"] == "fail") {
+            left_out.push(format!("{name}, way {}: the microphone breaks off", nr + 1));
+            continue;
+        }
+        let name = match case["names"][nr].as_str() {
+            Some(own) => format!("{name}, {own}"),
+            None => format!("{name}, way {}", nr + 1),
+        };
+        let (events, records) = way_played(way, at_work.then_some(name.as_str()));
+        ways.push(Way {
+            sequence: Sequence {
+                name,
+                setup: setup.clone(),
+                events,
+                at_once: !at_work,
+            },
+            step: case["step"].as_u64().unwrap(),
+            records,
+        });
+    }
+    ways
 }
 
 /// The ways of what whoever reports the keys is told (`reports`): a key

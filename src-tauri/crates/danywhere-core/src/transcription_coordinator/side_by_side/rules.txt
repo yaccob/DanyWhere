@@ -9,8 +9,8 @@
 # something else is recorded after an event. Not played:
 # - secret, way 8: the microphone breaks off
 # - secret, way 10: the microphone breaks off
-# - secret-without-release: the page refuses it, breaks:no-way-to-rest
-# - secret-and-another-key: the page refuses it, breaks:no-way-to-rest
+# - secret-without-release: today's flow has none without a way back
+# - secret-and-another-key: today's flow has none without a way back
 # - while-f9-is-down, way 4: the microphone breaks off
 
 option-space-and-back, way 1, option-space-and-back on macos with handy-keys
