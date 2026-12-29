@@ -373,17 +373,20 @@ test("a key held to talk leads where one chose, back to where it was pressed or 
   }
 });
 
-test("a text to append is open with the focus as it is chosen, a letter's key in it already", async () => {
+test("a text to append is open with the focus as it is chosen, and empty, on a letter's key too", async () => {
   const text = () =>
     field().getByRole("textbox", { name: "Text" }) as HTMLInputElement;
-  // A new key that is a letter, to be typed itself.
+  // Not even the letter of the key itself is filled in.
   await show(PLAN);
   await newBox(5);
   await chooseKey("KeyT");
   await pick(list("Event"), /^tap$/);
   await act1(/^finish text recording, insert$/, "press");
   await act1(/^append a text/, "press");
-  expect(text().value).toBe("t");
+  expect(text().value).toBe("");
+  expect(field().getByTestId("workflow-action-lacks").textContent).toBe(
+    "Not saved yet: the text is missing.",
+  );
   expect(document.activeElement === text()).toBe(true);
   // On another key nothing is there before one types, and nothing stored.
   cleanup();
