@@ -17,6 +17,7 @@ use crate::settings::AppSettings;
 use crate::workflow::diagram::{WorkflowMoves, WorkflowState};
 use crate::workflow::edit::{key_of_box, Edit, Told};
 use crate::workflow::keys::same_key;
+use crate::workflow::mend::dead_in;
 use crate::workflow::stored;
 use crate::workflow::view::Drawing;
 
@@ -34,6 +35,10 @@ pub struct WorkflowForeseen {
     /// The states in which a recording would run that no key ends with its
     /// text any more, though one does now, or that aren't there yet.
     pub without_end: Vec<StateForeseen>,
+    /// The states no key would lead back to rest from any more, though one does
+    /// now, or that aren't there yet: who comes there can't start a recording.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub without_rest: Vec<StateForeseen>,
     /// The states other boxes lead other keys to as well, in which a box's
     /// other key would get a release or a hold time of its own beside theirs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -119,6 +124,7 @@ pub fn foreseen(
                 stays: Vec::new(),
                 stays_to: Vec::new(),
                 without_end: Vec::new(),
+                without_rest: Vec::new(),
                 shared: Vec::new(),
                 handing_on: 0,
                 pressed_at,
@@ -140,6 +146,7 @@ pub fn foreseen(
         stays,
         stays_to,
         without_end: losing_their_end(&was, &is),
+        without_rest: newly((&was, &dead_in(&was)), (&is, &dead_in(&is))),
         shared,
         handing_on,
         pressed_at: 0,
@@ -217,10 +224,19 @@ fn staying(edit: &Edit, was: &Drawing, is: &Drawing) -> (Vec<String>, Vec<StateF
 }
 
 /// The states of `is` the page would warn of, for a recording no key ends, and
-/// doesn't warn of in `was`: one is the same with the same keys down, or, where
-/// `was` has none like it, as another state of its circle.
+/// doesn't warn of in `was`.
 fn losing_their_end(was: &Drawing, is: &Drawing) -> Vec<StateForeseen> {
-    let had = was.without_end();
+    let of = |drawing: &Drawing| -> Vec<u32> {
+        let ends = drawing.without_end().into_iter();
+        ends.map(|end| end.state).collect()
+    };
+    newly((was, &of(was)), (is, &of(is)))
+}
+
+/// The states `has` of `is`, by their indices, that aren't among the states
+/// `had` of `was`: one is the same with the same keys down, or, where `was` has
+/// none like it, as another state of its circle.
+fn newly((was, had): (&Drawing, &[u32]), (is, has): (&Drawing, &[u32])) -> Vec<StateForeseen> {
     let is_known = |state: &WorkflowState| {
         let states = was.diagram.states.iter().zip(0u32..);
         let of_circle: Vec<_> = states
@@ -231,11 +247,11 @@ fn losing_their_end(was: &Drawing, is: &Drawing) -> Vec<StateForeseen> {
         of_circle
             .iter()
             .filter(|(one, _)| !exact || alike(one))
-            .any(|(_, index)| had.iter().any(|end| end.state == *index))
+            .any(|(_, index)| had.contains(index))
     };
     let mut found: Vec<StateForeseen> = Vec::new();
-    for end in is.without_end() {
-        let state = &is.diagram.states[end.state as usize];
+    for &index in has {
+        let state = &is.diagram.states[index as usize];
         let one = StateForeseen {
             circle: state.circle,
             number: state.number,
