@@ -33,7 +33,7 @@ fn tap(page: &Page) -> EditableExit {
     found.expect("a release into the recording").clone()
 }
 
-fn told_of(told: &Told) -> (BTreeSet<u32>, BTreeSet<String>, ByCommand) {
+pub(super) fn told_of(told: &Told) -> (BTreeSet<u32>, BTreeSet<String>, ByCommand) {
     match told {
         Told::RemovedWith {
             circles,
@@ -89,47 +89,75 @@ fn a_state_only_a_command_still_reaches_is_told_by_its_name_and_boxes() {
 /// still there.
 #[test]
 fn whatever_leaves_the_picture_with_a_box_is_told() {
-    each_way(|page| {
-        let (states, shown) = (page.drawn_states(), page.drawn());
-        for exit in page.reads().exits {
-            let mut after = page.copy();
-            let done = after.remove(&exit.id).unwrap();
-            let (circles, exits, by_command) = told_of(&done.told);
-            let what = format!("{exit:?}: {:?}", done.told);
+    each_way(whatever_leaves_is_told);
+}
 
-            let mut told: BTreeSet<u32> = circles.intersection(&states).copied().collect();
-            told.extend(&by_command.circles);
-            let left = after.drawn_states();
-            let mut left: BTreeSet<u32> = states.difference(&left).copied().collect();
-            // The release of the key the box itself pressed is part of it.
-            let all = page.reads().exits;
-            let own = |id: u32| {
-                let mut out = all.iter().filter(|one| one.from == id).peekable();
-                let same = |one: &EditableExit| one.on == "release" && one.keys == exit.keys;
-                rests(&all, id) && out.peek().is_some() && out.all(same)
-            };
-            assert!(!told.iter().any(|circle| own(*circle)), "{what}");
-            let parts: BTreeSet<u32> = left.iter().copied().filter(|id| own(*id)).collect();
-            left.retain(|circle| !parts.contains(circle));
-            assert_eq!(told, left, "{what}");
+/// The same where ⌃Space starts and ⌃⇧Space holds, on one main key, and each
+/// ends: a state that waits for the one to go up is no part of the other one's
+/// box. Nothing is post-processed: an instruction would lead to both states
+/// another way too.
+#[test]
+fn whatever_leaves_the_picture_is_told_with_two_starts_on_one_main_key() {
+    let separate = Template::SeparateKeys;
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+        let page = || {
+            let mut page =
+                Page::with_keys_of(separate, platform, KeyboardImplementation::HandyKeys);
+            let values = page.settings.default_values.as_mut().unwrap();
+            values.post_process_mode = crate::settings::PostProcessMode::Never;
+            let mut end = values.end_keys[0].clone();
+            end.id = "second".to_string();
+            end.shortcut = values.hold_keys[0].shortcut.clone();
+            values.end_keys.push(end);
+            crate::profile_layers::propagate(&mut page.settings);
+            stored::settle(&mut page.settings, platform, None);
+            page
+        };
+        switched_off(|| whatever_leaves_is_told(page()));
+        switched_on(|| whatever_leaves_is_told(page()));
+    }
+}
 
-            let mut told: BTreeSet<String> = exits.intersection(&shown).cloned().collect();
-            told.extend(by_command.exits.iter().cloned());
-            let mut left: BTreeSet<String> = shown.difference(&after.drawn()).cloned().collect();
-            left.remove(&exit.id);
-            left.retain(|id| {
-                !all.iter()
-                    .any(|one| one.id == *id && parts.contains(&one.from))
-            });
-            assert_eq!(told, left, "{what}");
+fn whatever_leaves_is_told(page: Page) {
+    let (states, shown) = (page.drawn_states(), page.drawn());
+    for exit in page.reads().exits {
+        let mut after = page.copy();
+        let done = after.remove(&exit.id).unwrap();
+        let (circles, exits, by_command) = told_of(&done.told);
+        let what = format!("{exit:?}: {:?}", done.told);
 
-            let kept = after.reads();
-            let is_there = |id: &String| kept.exits.iter().any(|exit| exit.id == *id);
-            assert!(by_command.exits.iter().all(is_there), "{what}");
-            assert!(!exits.iter().any(is_there), "{what}");
-            let is_there = |circle: &u32| kept.circles.contains(circle);
-            assert!(by_command.circles.iter().all(is_there), "{what}");
-            assert!(!circles.iter().any(is_there), "{what}");
-        }
-    });
+        let mut told: BTreeSet<u32> = circles.intersection(&states).copied().collect();
+        told.extend(&by_command.circles);
+        let left = after.drawn_states();
+        let mut left: BTreeSet<u32> = states.difference(&left).copied().collect();
+        // The release of the key the box itself pressed is part of it.
+        let all = page.reads().exits;
+        let own = |id: u32| {
+            let mut out = all.iter().filter(|one| one.from == id).peekable();
+            let same = |one: &EditableExit| one.on == "release" && one.keys == exit.keys;
+            rests(&all, id) && out.peek().is_some() && out.all(same)
+        };
+        assert!(!told.iter().any(|circle| own(*circle)), "{what}");
+        let parts: BTreeSet<u32> = left.iter().copied().filter(|id| own(*id)).collect();
+        left.retain(|circle| !parts.contains(circle));
+        assert_eq!(told, left, "{what}");
+
+        let mut told: BTreeSet<String> = exits.intersection(&shown).cloned().collect();
+        told.extend(by_command.exits.iter().cloned());
+        let mut left: BTreeSet<String> = shown.difference(&after.drawn()).cloned().collect();
+        left.remove(&exit.id);
+        left.retain(|id| {
+            !all.iter()
+                .any(|one| one.id == *id && parts.contains(&one.from))
+        });
+        assert_eq!(told, left, "{what}");
+
+        let kept = after.reads();
+        let is_there = |id: &String| kept.exits.iter().any(|exit| exit.id == *id);
+        assert!(by_command.exits.iter().all(is_there), "{what}");
+        assert!(!exits.iter().any(is_there), "{what}");
+        let is_there = |circle: &u32| kept.circles.contains(circle);
+        assert!(by_command.circles.iter().all(is_there), "{what}");
+        assert!(!circles.iter().any(is_there), "{what}");
+    }
 }
