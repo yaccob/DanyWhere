@@ -454,7 +454,7 @@ describe("a box is one entry", () => {
     await openBox("press Space");
     await pick(list("Leads to"), "a new state");
     expect([edits(), leadsTo()]).toEqual([0, "state 4"]);
-    const asked = () => within(field().getByTestId("target-not-changed"));
+    const asked = () => within(field().getByTestId("box-asked-first"));
     expect(
       asked().getByText(
         "Not changed yet: No key leads to a part of the workflow afterwards.",
@@ -471,7 +471,35 @@ describe("a box is one entry", () => {
       "2 press space 7 start_recording",
     ]);
     expect(ways().length).toBe(before.length - 3);
-    expect(field().queryByTestId("target-not-changed") === null).toBe(true);
+    expect(field().queryByTestId("box-asked-first") === null).toBe(true);
+    await undo();
+    expect(ways()).toEqual(before);
+  });
+
+  test("an event with which another box could never happen changes nothing before one says so", async () => {
+    await show(
+      made([
+        [0, "press", "space", 1],
+        [1, "time", "space", 2, STARTS],
+        [2, "release", "space", 0, ENDS],
+      ]),
+    );
+    const before = ways();
+    await openBox("hold");
+    await pick(list("Event"), "let go");
+    expect([edits(), ways()]).toEqual([0, before]);
+    const change = within(field().getByTestId("box-asked-first")).getByRole(
+      "button",
+    );
+    expect(change.textContent).toMatch(
+      /^Event: let go; This Goes with It: .*release Space/,
+    );
+    await press(change);
+    await settle();
+    expect([edits(), ways()]).toEqual([
+      1,
+      ["0 press space 1", "1 release space 2 start_recording"],
+    ]);
     await undo();
     expect(ways()).toEqual(before);
   });
@@ -483,7 +511,7 @@ describe("a box is one entry", () => {
     expect(leadsTo()).toMatch(/^state 6/);
     await pick(list("Leads to"), /^state 4/);
     expect(edits()).toBe(0);
-    const asked = within(field().getByTestId("target-not-changed"));
+    const asked = within(field().getByTestId("box-asked-first"));
     expect(asked.getByTestId("workflow-misfit").textContent).toContain(
       "A recording runs in state 4, but not after these actions.",
     );
