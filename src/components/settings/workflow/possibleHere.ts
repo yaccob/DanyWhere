@@ -8,18 +8,15 @@
 import type { KeyDownAt, KeysAt, WorkflowEditing } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
-import type { CirclePhase } from "./circleFacts";
 import type { Step } from "./stepsOfExit";
 
-/** The events of an exit as the form offers them. `tap` and `hold` are the
- * form's alone: either is stored as a press, a state in which the key is down,
- * and its release. A key held to talk is no tap to a person: its press begins
- * a recording and its release ends it. `time` is a hold time that is over. */
-export type FormEvent = "tap" | "press" | "hold" | "time" | "release";
+/** The events of an exit as the form offers them. `tap` is the form's alone: it
+ * is stored as a press, a state in which the key is down, and its release.
+ * `time` is a hold time that is over. */
+export type FormEvent = "tap" | "press" | "time" | "release";
 
 /** Whether `on` is a key's press and its release at once. */
-export const isBothHalves = (on: FormEvent | ""): boolean =>
-  on === "tap" || on === "hold";
+export const isBothHalves = (on: FormEvent | ""): boolean => on === "tap";
 
 /** Where a tapped key does what it does, as the workflow's rules have it. */
 export const TAP_ACTS_ON = rules.editor.tap.steps_at;
@@ -165,7 +162,6 @@ export type EventCannot =
   | "isUp"
   | "holdFromUp"
   | "holdOver"
-  | "holdRecording"
   | "twoBoxes";
 
 /** One thing that can happen to a key, or why it can't. */
@@ -174,39 +170,27 @@ export interface EventHere {
   cannot: EventCannot | null;
 }
 
-/** All that can happen to a key, one name each: "hold" stands for either of
- * its two meanings, the one that is meant there. */
-const inOrder = (
-  held: "hold" | "time",
-  cannot: Record<"tap" | "press" | "held" | "release", EventCannot | null>,
-): EventHere[] => [
-  { on: "tap", cannot: cannot.tap },
-  { on: "press", cannot: cannot.press },
-  { on: held, cannot: cannot.held },
-  { on: "release", cannot: cannot.release },
-];
+/** All that can happen to a key. */
+const inOrder = (cannot: Record<FormEvent, EventCannot | null>): EventHere[] =>
+  (["tap", "press", "time", "release"] as const).map((on) => ({
+    on,
+    cannot: cannot[on],
+  }));
 
 /** What can happen to a new key where `down` are down, all of it: `keys` is
- * the one chosen; empty for none, and then what can happen to any. One that is
- * up can be held to talk, where nothing is recorded yet (`runs`). */
+ * the one chosen; empty for none, and then what can happen to any. A hold time
+ * runs out only for one that is down. */
 export const eventsForNew = (
   down: readonly KeyDownAt[],
   keys: string,
-  runs: CirclePhase,
 ): EventHere[] => {
   const those = keys ? down.filter((key) => sameKey(key, keys)) : down;
   const pressed = keys && stillDown(down, keys) ? "alreadyDown" : null;
   const timed = keysFor("time", those).length > 0;
-  return inOrder(timed || pressed ? "time" : "hold", {
+  return inOrder({
     tap: pressed,
     press: pressed,
-    held: timed
-      ? null
-      : pressed
-        ? "holdOver"
-        : runs === "idle"
-          ? null
-          : "holdRecording",
+    time: timed ? null : pressed ? "holdOver" : "holdFromUp",
     release: those.length ? null : "isUp",
   });
 };
@@ -219,10 +203,10 @@ export const eventsForBox = (
 ): EventHere[] => {
   const keys = of.keys ?? "";
   const key = down.find((one) => sameKey(one, keys));
-  return inOrder("time", {
+  return inOrder({
     tap: "twoBoxes",
     press: of.on === "press" || !stillDown(down, keys) ? null : "alreadyDown",
-    held:
+    time:
       of.on === "time" || (key && !key.held)
         ? null
         : key

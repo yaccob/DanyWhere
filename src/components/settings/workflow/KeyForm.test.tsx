@@ -206,6 +206,9 @@ const pick = async (from: HTMLElement, option: string | RegExp) => {
 const event = () => list("Event").textContent;
 const kept = () => field().getByTestId("workflow-kept").textContent;
 const leadsTo = () => list("Leads to").textContent;
+/** Whether the field's edge is dashed, as that of a box not added yet. */
+const isDashed = () =>
+  screen.getByTestId("workflow-field").className.includes("border-dashed");
 /** The names on the list "+ Add an action", those that can be chosen. */
 const add = async (action: string | RegExp) =>
   pick(inActions().getByRole("combobox", { name: ADD_ACTION }), action);
@@ -288,7 +291,7 @@ describe("a box is one entry", () => {
     await openState("ON");
     await press(button("Add a Box"));
     expect(title()).toBe("New box in state 2 · ON");
-    expect(kept()).toBe("Not saved yet");
+    expect([kept(), isDashed()]).toEqual(["Not saved yet", true]);
     expect([event(), leadsTo()]).toEqual(["Choose…", "Choose…"]);
     await press(button("Choose Key"));
     await pressKeys("Space");
@@ -302,7 +305,10 @@ describe("a box is one entry", () => {
     await settle();
     expect([edits(), mine(), others()]).toEqual([1, [START], true]);
     expect(title()).toBe("“press Space” in state 2 · ON");
-    expect(kept()).toBe("Saved. Changes apply at once.");
+    expect([kept(), isDashed()]).toEqual([
+      "Saved. Changes apply at once.",
+      false,
+    ]);
     expect(field().getByTestId("box-no-end").textContent).toContain(
       "An end is missing in state 4.",
     );
@@ -454,7 +460,7 @@ describe("a box is one entry", () => {
     await openBox("press Space");
     await pick(list("Leads to"), "a new state");
     expect([edits(), leadsTo()]).toEqual([0, "state 4"]);
-    const asked = () => within(field().getByTestId("target-not-changed"));
+    const asked = () => within(field().getByTestId("box-asked-first"));
     expect(
       asked().getByText(
         "Not changed yet: No key leads to a part of the workflow afterwards.",
@@ -471,7 +477,39 @@ describe("a box is one entry", () => {
       "2 press space 7 start_recording",
     ]);
     expect(ways().length).toBe(before.length - 3);
-    expect(field().queryByTestId("target-not-changed") === null).toBe(true);
+    expect(field().queryByTestId("box-asked-first") === null).toBe(true);
+    await undo();
+    expect(ways()).toEqual(before);
+  });
+
+  test("an event with which another box could never happen changes nothing before one says so", async () => {
+    await show(
+      made([
+        [0, "press", "space", 1],
+        [1, "time", "space", 2, STARTS],
+        [2, "release", "space", 0, ENDS],
+      ]),
+    );
+    const before = ways();
+    await openBox("hold");
+    await pick(list("Event"), "let go");
+    expect([edits(), ways()]).toEqual([0, before]);
+    // Nothing would end the recording then: said before too.
+    expect(field().getByTestId("action-leaves-no-end").textContent).toContain(
+      "After “Event: let go” no key ends the recording in state 2.",
+    );
+    const change = within(field().getByTestId("box-asked-first")).getByRole(
+      "button",
+    );
+    expect(change.textContent).toMatch(
+      /^Event: let go; This Goes with It: .*release Space/,
+    );
+    await press(change);
+    await settle();
+    expect([edits(), ways()]).toEqual([
+      1,
+      ["0 press space 1", "1 release space 2 start_recording"],
+    ]);
     await undo();
     expect(ways()).toEqual(before);
   });
@@ -483,7 +521,7 @@ describe("a box is one entry", () => {
     expect(leadsTo()).toMatch(/^state 6/);
     await pick(list("Leads to"), /^state 4/);
     expect(edits()).toBe(0);
-    const asked = within(field().getByTestId("target-not-changed"));
+    const asked = within(field().getByTestId("box-asked-first"));
     expect(asked.getByTestId("workflow-misfit").textContent).toContain(
       "A recording runs in state 4, but not after these actions.",
     );
@@ -622,6 +660,36 @@ describe("a new box", () => {
       "“press F9” in state 2 · Off",
       "press down",
     ]);
+  });
+
+  test("a key that is up can't be held there yet: grey, with the two boxes that do it", async () => {
+    await openNew();
+    const hold = await optionNamed(list("Event"), "hold");
+    expect(hold.grey).toBe(true);
+    await press(button("Choose Key"));
+    await pressKeys("F9");
+    const held = await optionNamed(list("Event"), "hold");
+    expect([held.grey, held.text.includes("isn't pressed here yet")]).toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  test("no text is proposed, also at a key that types a letter", async () => {
+    await show(
+      made([
+        [0, "press", "f1", 1, STARTS],
+        [1, "release", "f1", 2],
+        [2, "press", "t", 3, "stop_recording recognize history insert"],
+        [3, "release", "t", 0],
+      ]),
+    );
+    await openBox("press T");
+    await add("append a text");
+    expect(field().getByTestId("action-lacks").textContent).toMatch(
+      /^Not saved yet: the text is missing/,
+    );
+    expect(edits()).toBe(0);
   });
 
   test("an action without its key isn't left out: “Add” waits, and says what is missing", async () => {

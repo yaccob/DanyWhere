@@ -47,18 +47,13 @@ export const moved = (steps: Step[], at: number, by: number): Step[] => {
   return next;
 };
 
-/** A key that types a letter or a digit. */
-const LETTER = /^[\p{L}\p{N}]$/u;
-
-/** A step new on the page of a box on `keys`, as the file writes it. */
-const newStep = (action: string, keys: string | null): Step =>
+/** A step new on the page, as the file writes it: which text or which key the
+ * person says, and none is proposed (`lacks`). */
+const newStep = (action: string): Step =>
   action === "type_text"
-    ? // A letter that ends a recording is most often to be typed itself; else
-      // the person says what, and nothing is there before (`lacks`).
-      { do: action, text: keys && LETTER.test(keys) ? keys : "" }
+    ? { do: action, text: "" }
     : action === "send_key"
-      ? // Which one the person says too: none is proposed.
-        { do: action, key: "" }
+      ? { do: action, key: "" }
       : { do: action };
 
 /** What `step` still lacks: the text it appends or the key it presses. It is
@@ -72,12 +67,8 @@ export const lacks = (step: Step): "text" | "key" | null =>
 
 /** `steps` with one more: a delivering one last, the others right after the
  * recognition. */
-export const added = (
-  steps: Step[],
-  action: string,
-  keys: string | null = null,
-): Step[] => {
-  const step = newStep(action, keys);
+export const added = (steps: Step[], action: string): Step[] => {
+  const step = newStep(action);
   if (action === CHECK_NAMES) return withCheckNames(steps, () => step);
   if (!action.startsWith(POST_PROCESS)) return [...steps, step];
   const at = steps.findIndex((step) => step.do === "recognize");
