@@ -3712,7 +3712,9 @@
           "title": "Zmienić też w tych profilach?",
           "ask": "Te profile mają własny przepływ pracy, ale także otrzymają nowy klawisz:"
         },
-        "shared": "Do {{circle}} prowadzą też inne klawisze ({{n}}). Nowy klawisz dostaje tam własne puszczenie."
+        "shared": "Do {{circle}} prowadzą też inne klawisze ({{n}}). Nowy klawisz dostaje tam własne puszczenie.",
+        "handingOn": "Pola za nim, które przepuszczają {{keys}} ({{n}}), przepuszczą potem nowy klawisz.",
+        "pressedAt": "Ten klawisz jest naciskany w kilku miejscach ({{n}}). Zmień go tam, gdzie jest naciskany."
       }
     }
   },

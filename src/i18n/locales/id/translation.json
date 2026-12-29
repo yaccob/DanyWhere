@@ -3712,7 +3712,9 @@
           "title": "Ubah juga di profil ini?",
           "ask": "Profil ini punya alur kerja sendiri, tetapi juga mendapat tombol baru:"
         },
-        "shared": "Tombol lain ({{n}}) juga menuju {{circle}}. Di sana tombol baru mendapat lepasnya sendiri."
+        "shared": "Tombol lain ({{n}}) juga menuju {{circle}}. Di sana tombol baru mendapat lepasnya sendiri.",
+        "handingOn": "Kotak setelahnya yang meloloskan {{keys}} ({{n}}) kemudian meloloskan tombol baru.",
+        "pressedAt": "Tombol ini ditekan di {{n}} tempat. Ubah di tempat tombol itu ditekan."
       }
     }
   },

@@ -3712,7 +3712,9 @@
           "title": "Ändra även i de här profilerna?",
           "ask": "De här profilerna har ett eget arbetsflöde men får också den nya tangenten:"
         },
-        "shared": "Andra tangenter ({{n}}) leder också till {{circle}}. Där får den nya tangenten ett eget släpp."
+        "shared": "Andra tangenter ({{n}}) leder också till {{circle}}. Där får den nya tangenten ett eget släpp.",
+        "handingOn": "Rutor bakom som släpper igenom {{keys}} ({{n}}) släpper sedan igenom den nya tangenten.",
+        "pressedAt": "Den här tangenten trycks ned på {{n}} ställen. Ändra den där den trycks ned."
       }
     }
   },

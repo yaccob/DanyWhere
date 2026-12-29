@@ -3712,7 +3712,9 @@
           "title": "Cambiare anche in questi profili?",
           "ask": "Questi profili hanno un proprio flusso di lavoro, ma ricevono anch'essi il nuovo tasto:"
         },
-        "shared": "Anche altri tasti ({{n}}) portano {{circle}}. Lì il nuovo tasto riceve un rilascio proprio."
+        "shared": "Anche altri tasti ({{n}}) portano {{circle}}. Lì il nuovo tasto riceve un rilascio proprio.",
+        "handingOn": "I riquadri successivi che lasciano passare {{keys}} ({{n}}) lasceranno passare il nuovo tasto.",
+        "pressedAt": "Questo tasto viene premuto in {{n}} punti. Cambialo dove viene premuto."
       }
     }
   },
