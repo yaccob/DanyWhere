@@ -3226,7 +3226,9 @@
         "takesFromTyping": "Solange dieser Zustand gilt, kommt „{{keys}}“ in anderen Programmen nicht an.",
         "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
         "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
-        "leadToFree": "Zu {{circle}} führen"
+        "leadToFree": "Zu {{circle}} führen",
+        "leadAndGoes": "{{lead}}; dabei verschwindet: {{what}}",
+        "notLedYet": "Noch nicht geändert: Zu einem Teil des Workflows führt danach keine Taste mehr."
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
@@ -3387,7 +3389,6 @@
         "needsNone": "In {{circle}}, wohin diese Taste jetzt führt, läuft eine Aufnahme.",
         "replaces": "Ersetzt: {{what}}.",
         "movesToo": "Ändert sich mit: {{what}}.",
-        "goesWithIt": "Damit fällt weg: {{what}}.",
         "cannot": {
           "startsHere": "Dieser Kasten startet die Aufnahme erst. Was aus ihr wird, bestimmen die Kästen danach.",
           "goesOnSpoken": "Hier geht die Aufnahme mit deiner gesprochenen Anweisung weiter. Was aus dem Text wird, bestimmt der Kasten, der sie beendet.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "Zu einem neuen Zustand führen",
         "addAndLeadToNew": "Hinzufügen und zu einem neuen Zustand führen",
         "textMissing": "Noch nicht gespeichert: Text fehlt.",
-        "keyMissing": "Noch nicht gespeichert: Taste fehlt."
+        "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
+        "removeAndLeadToNew": "Entfernen und zu einem neuen Zustand führen",
+        "removeWithAndLeadToNew": "Mit {{what}} entfernen und zu einem neuen Zustand führen",
+        "removeAndLeadTo": "{{what}} entfernen und zu {{circle}} führen"
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",

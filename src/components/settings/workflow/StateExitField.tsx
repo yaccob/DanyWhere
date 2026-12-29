@@ -4,7 +4,7 @@ import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { phaseOfCircle } from "./circleFacts";
-import { circleName, stateOption } from "./circleNames";
+import { stateOption } from "./circleNames";
 import { bringAboveFeet } from "./fieldScroll";
 import type { Chosen } from "./followPicture";
 import { FormFoot } from "./FormFoot";
@@ -16,6 +16,7 @@ import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
 import { NewStateForm } from "./NewStateForm";
+import { Unfit } from "./OtherTarget";
 import {
   eventsForNew,
   isBothHalves,
@@ -189,14 +190,7 @@ export const StateExitField: React.FC<
         }}
         onPick={() => onPicking(true)}
       />
-      {unfit !== null && (
-        <p role="status" className="text-error" data-testid="workflow-misfit">
-          {t(
-            `settings.workflow.form.${phaseOfCircle(editing, unfit) === "idle" ? "recordsNoneThere" : "recordsThere"}`,
-            { circle: circleName(unfit, drawn, t, "in") },
-          )}
-        </p>
-      )}
+      {unfit !== null && <Unfit circle={unfit} {...{ editing, drawn }} />}
     </>
   );
   const foot = (

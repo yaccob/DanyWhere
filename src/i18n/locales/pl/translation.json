@@ -3226,7 +3226,9 @@
         "takesFromTyping": "Dopóki ten stan obowiązuje, „{{keys}}” nie dociera do innych aplikacji.",
         "needsHeld": "W {{circle}} nagrywanie zakłada, że {{keys}} jest przytrzymany.",
         "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",
-        "leadToFree": "Prowadź do {{circle}}"
+        "leadToFree": "Prowadź do {{circle}}",
+        "leadAndGoes": "{{lead}}; przy tym zniknie: {{what}}",
+        "notLedYet": "Jeszcze nic nie zmieniono: potem do części przepływu pracy nie prowadzi już żaden klawisz."
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
@@ -3387,7 +3389,6 @@
         "needsNone": "W {{circle}}, dokąd teraz prowadzi ten klawisz, trwa nagranie.",
         "replaces": "Zastępuje: {{what}}.",
         "movesToo": "Zmieni się też: {{what}}.",
-        "goesWithIt": "Razem z tym zniknie: {{what}}.",
         "cannot": {
           "startsHere": "To pole tylko rozpoczyna nagrywanie. Co się z nim stanie, określają pola po nim.",
           "goesOnSpoken": "Tu nagrywanie trwa dalej z wypowiedzianą instrukcją. Co się stanie z tekstem, określa pole, które je kończy.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "Prowadź do nowego stanu",
         "addAndLeadToNew": "Dodaj i prowadź do nowego stanu",
         "textMissing": "Jeszcze nie zapisano: brakuje tekstu.",
-        "keyMissing": "Jeszcze nie zapisano: brakuje klawisza."
+        "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
+        "removeAndLeadToNew": "Usuń i prowadź do nowego stanu",
+        "removeWithAndLeadToNew": "Usuń razem z {{what}} i prowadź do nowego stanu",
+        "removeAndLeadTo": "Usuń {{what}} i prowadź do {{circle}}"
       },
       "templates": {
         "heading": "Zacznij od szablonu",
