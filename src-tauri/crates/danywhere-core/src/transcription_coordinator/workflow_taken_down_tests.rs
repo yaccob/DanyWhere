@@ -32,7 +32,7 @@ use crate::workflow::diagram::{WorkflowDiagram, WorkflowMoves, WorkflowState, Wo
 use crate::workflow::edit::Edit;
 use crate::workflow::registration::{library_takes, registered_now};
 use crate::workflow::templates::Template;
-use crate::workflow::view::{view, WorkflowView};
+use crate::workflow::view::{view, view_by, WorkflowView};
 use crate::workflow::{stored, Kept, KeptWorkflows, On, Workflow, OTHER_KEY, REST};
 
 /// A key no list names.
@@ -227,6 +227,11 @@ impl Keyboard {
         self.did.append(&mut desk.did());
         self.reached.append(&mut desk.reached());
         true
+    }
+
+    /// What is registered now at the desk, where the rules decide.
+    pub(super) fn at_the_desk_registered(&self) -> Option<Vec<String>> {
+        self.desk.as_ref().map(|desk| desk.keys())
     }
 
     /// How often whoever decides came apart ([`Desk::differed`]).
@@ -554,7 +559,10 @@ impl Keyboard {
 
     /// The keys down for the run.
     pub(super) fn down_for_the_run(&self) -> Vec<String> {
-        self.state.follow.standing().held
+        match &self.desk {
+            Some(desk) => desk.held(),
+            None => self.state.follow.standing().held,
+        }
     }
 
     /// Whether a recording runs, and whether it shows.
@@ -830,8 +838,10 @@ impl Shown {
 
     /// What the page shows beside the keyboard `start`.
     pub(super) fn by(start: Keyboard) -> Self {
-        let view = worked_out(start.desk.is_some(), || {
-            view(&start.settings, &Scope::Defaults, start.platform, false)
+        let by_rules = start.desk.is_some();
+        let view = worked_out(by_rules, || {
+            let (settings, on) = (&start.settings, start.platform);
+            view_by(settings, &Scope::Defaults, on, false, by_rules)
         });
         Self {
             view: view.expect("the page shows it"),
