@@ -106,7 +106,7 @@ pub(super) fn setup(
     library: KeyboardImplementation,
     settings: AppSettings,
 ) -> Arc<Setup> {
-    let app = App::new(&settings, platform, library);
+    let app = App::new(&settings, platform, library).by_the_older_way();
     // Each profile's workflow once, for every sequence on this computer.
     let known = |mut app: App| {
         for profile in &settings.profiles {

@@ -179,7 +179,7 @@ impl Played {
             8 => {
                 self.desk.busy = !self.desk.busy;
                 self.steps.push(format!("busy {}", self.desk.busy));
-                if !self.desk.busy && self.desk.state.stage == Stage::Processing {
+                if !self.desk.busy && self.desk.is_at_work() {
                     self.desk.finish();
                 }
             }
@@ -244,17 +244,17 @@ impl Played {
         self.desk.until(self.desk.now + 2 * HOLD_MS);
         self.desk.busy = false;
         for _ in 0..2 {
-            if self.desk.state.stage == Stage::Processing {
+            if self.desk.is_at_work() {
                 self.desk.finish();
             }
             if self.desk.records() {
                 self.desk.command(Command::Cancel);
             }
         }
-        if self.desk.records() || self.desk.state.stage == Stage::Processing {
+        if self.desk.records() || self.desk.is_at_work() {
             return Some("still at it".to_string());
         }
-        let held = self.desk.state.follow.standing().held;
+        let held = self.desk.held();
         if !held.is_empty() {
             return Some(format!("still held: {held:?}"));
         }

@@ -948,7 +948,7 @@ fn begun_elsewhere(desk: &mut Desk, drawn: &mut Drawn, waiting: Waiting) -> Opti
     // Where an end leads in the other profile's workflow says that one.
     drawn.home[drawn.layer] = desk.circle();
     desk.did();
-    if desk.state.stage == Stage::Processing {
+    if desk.is_at_work() {
         desk.finish();
     }
     drawn.settle();
@@ -965,7 +965,7 @@ fn one_step(
 ) -> Option<String> {
     let keys = [SWITCH, "ctrl+f8", "ctrl+f7", "ctrl+alt+j", "t", "e", start];
     let is_down = |drawn: &Drawn, key: &str| drawn.down.iter().any(|down| down.key == key);
-    let at_work = desk.state.stage == Stage::Processing;
+    let at_work = desk.is_at_work();
     let now = desk.now;
     match does {
         Does::Press(key) if !is_down(drawn, keys[key]) => {

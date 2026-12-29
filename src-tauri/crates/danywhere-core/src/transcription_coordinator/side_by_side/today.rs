@@ -674,7 +674,7 @@ impl Today {
         let anew = App::new(&settings, platform, self.side.app.library);
         let anew = match self.side.app.by_rules {
             true => anew.by_rules(),
-            false => anew,
+            false => anew.by_the_older_way(),
         };
         let (standing, followed) = (
             self.side.app.standing.clone(),

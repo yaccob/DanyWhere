@@ -232,7 +232,7 @@ fn held(id: &str) -> String {
 
 /// Whether a recording runs and shows.
 fn shows(desk: &Desk) -> bool {
-    desk.state.phase().records_shown()
+    desk.phase().records_shown()
 }
 
 #[test]
@@ -249,7 +249,7 @@ fn a_hold_key_that_starts_a_recording_in_the_picture_starts_one_on_every_system(
             desk.release(key);
             let is = !desk.records() && desk.shared.app().did.last() == Some(&held(id));
             expect(&format!("{key} let go of"), is, &mut desk)?;
-            let is = desk.reached.is_empty() && desk.state.follow.differed == 0;
+            let is = desk.reached.is_empty() && desk.differed() == 0;
             expect(&format!("{key} is the shortcut's"), is, &mut desk)?;
             desk.did();
         }
@@ -349,12 +349,12 @@ fn a_tapped_hold_key_whose_picture_runs_on_starts_a_recording() {
         });
         let mut desk = Desk::new(&settings, to.platform, to.library);
         desk.tap(HOLDS);
-        let is = shows(&desk) && desk.state.is_recording_locked();
+        let is = shows(&desk) && desk.phase().locked();
         expect("it runs on", is, &mut desk)?;
         desk.tap(TAPS);
         let is = !desk.records();
         expect("its end ends it", is, &mut desk)?;
-        let is = desk.state.follow.differed == 0;
+        let is = desk.differed() == 0;
         expect("the run follows it", is, &mut desk)?;
         desk.did();
         desk.reached();
@@ -380,13 +380,13 @@ fn a_hold_key_whose_recording_outlives_it_in_the_picture_starts_on_every_system(
             let is = shows(&desk);
             expect("held", is, &mut desk)?;
             desk.release(HOLDS);
-            let is = shows(&desk) && desk.state.is_recording_locked();
+            let is = shows(&desk) && desk.phase().locked();
             expect("let go of, it runs on", is, &mut desk)?;
             desk.tap(TAPS);
             let is = !desk.records();
             expect("its end ends it", is, &mut desk)?;
             desk.tap(HOLDS);
-            let is = !desk.records() && desk.state.follow.differed == 0;
+            let is = !desk.records() && desk.differed() == 0;
             expect("tapped", is, &mut desk)?;
             let expected: &[&str] = if to.holds_back() { &[HOLDS] } else { &[] };
             let reached = desk.reached();

@@ -81,10 +81,11 @@ impl At {
     }
 
     fn desk(&self) -> Desk {
-        let mut desk = Desk::new(&self.settings, self.platform, self.library);
-        if self.who == DecidedBy::Rules {
-            desk = desk.by_rules();
-        }
+        let desk = Desk::new(&self.settings, self.platform, self.library);
+        let mut desk = match self.who {
+            DecidedBy::Rules => desk.by_rules(),
+            _ => desk.by_the_older_way(),
+        };
         if let Scope::Profile { id } = &self.scope {
             desk.profile(Some(id));
         }

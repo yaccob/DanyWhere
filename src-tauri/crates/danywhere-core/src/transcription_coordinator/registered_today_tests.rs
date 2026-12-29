@@ -47,7 +47,7 @@ fn all_keys() -> Vec<Keys> {
                         let desk = Desk::new(&settings, platform, library);
                         let mut desk = match who {
                             DecidedBy::Rules => desk.by_rules(),
-                            _ => desk,
+                            _ => desk.by_the_older_way(),
                         };
                         desk.may_be_taken_off = true;
                         desk.busy = true;
