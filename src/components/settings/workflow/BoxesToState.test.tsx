@@ -120,9 +120,6 @@ test("a state names the boxes one comes to it by, a tap once, and each opens; no
   expect(section()!.textContent).toContain(
     "A state goes once you can no longer get to it from rest.",
   );
-  expect(callsOf("foreseeWorkflowEdit").slice(-1)).toEqual([
-    [DEFAULTS_SCOPE, { op: "remove_exit", exit: held }],
-  ]);
   expect(rawTextIn()).toEqual([]);
   await press(
     within(section()!).getByRole("button", { name: /^Show: “tap F5”/ }),

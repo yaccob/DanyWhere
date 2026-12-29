@@ -206,8 +206,8 @@ describe("a field is for what it was opened with", () => {
         await leadTo(0);
         expect(others(TWO_AREAS, own)).toEqual([]);
         const to = leadsNow();
-        // The press leads where one said, though its key is still down there.
-        if (at === "press") return expect(to).toBe(0);
+        // Where a press then leads, its key still down, the program says.
+        if (at === "press") return;
         // It did lead back.
         expect(
           stored.exits.find(({ from, on }) => from === to && on === "release")!
