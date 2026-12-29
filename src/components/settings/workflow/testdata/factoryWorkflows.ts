@@ -158,7 +158,8 @@ export const drawnOf = (workflow: Pretended, os: OSType): Promise<Drawn> => {
 };
 
 /** Two keys lead to one state, which each leaves as it goes up: it is drawn
- * once for each, and its box on F7 stands at both. */
+ * once for each, and its box on F7 stands at
+ * each. */
 export const TWO_STARTS: Pretended = (() => {
   const box = (
     from: number,
@@ -182,7 +183,10 @@ export const TWO_STARTS: Pretended = (() => {
       box(0, "press", "f6", 1),
       box(1, "release", "f5", 0),
       box(1, "release", "f6", 0),
-      box(1, "press", "f7", 0),
+      box(1, "press", "f7", 2),
+      box(2, "release", "f5", 2),
+      box(2, "release", "f6", 2),
+      box(2, "release", "f7", 1),
     ],
   });
   if (typeof result === "string") throw new Error(result);
