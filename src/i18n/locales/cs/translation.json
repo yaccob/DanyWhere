@@ -3639,6 +3639,7 @@
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
           "holdFromUp": "Klávesa tu ještě není stisknutá. Chceš-li nahrávat při držení, vyber „{{tap}}“, spusť nahrávání pod „{{press}}“ a ukonči ho pod „{{release}}“.",
           "holdOver": "Doba podržení tady už uplynula.",
+          "holdRecording": "Tady už nahrávání běží, podržení tedy žádné nezačne.",
           "twoBoxes": "Jsou to dvě pole: stisknutí a puštění."
         },
         "recordsThere": "V {{circle}} běží nahrávání, po těchto akcích ale ne. Klávesa tam proto nevede.",

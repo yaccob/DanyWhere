@@ -3639,6 +3639,7 @@
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",
           "holdFromUp": "Tasten er ikke trykket ned her endnu. Vil du optage, mens du holder den, så vælg “{{tap}}”, start optagelsen under “{{press}}”, og afslut den under “{{release}}”.",
           "holdOver": "Holdetiden er allerede gået her.",
+          "holdRecording": "Her kører allerede en optagelse, så at holde tasten nede starter ingen.",
           "twoBoxes": "Det er to bokse: tryk ned og slip."
         },
         "recordsThere": "Der kører en optagelse i {{circle}}, men ikke efter disse handlinger. Derfor fører tasten ikke dertil.",

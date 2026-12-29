@@ -3639,6 +3639,7 @@
           "isUp": "The key isn't pressed here. It has to be pressed first.",
           "holdFromUp": "The key isn't pressed here yet. To record while you hold it, choose “{{tap}}”, start the recording under “{{press}}” and finish it under “{{release}}”.",
           "holdOver": "The hold time is already over here.",
+          "holdRecording": "A recording is already running here, so holding the key starts none.",
           "twoBoxes": "These are two boxes: press down and let go."
         },
         "recordsThere": "A recording runs in {{circle}}, but not after these actions. So the key doesn't lead there.",
