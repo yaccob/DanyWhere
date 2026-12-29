@@ -19,6 +19,12 @@ pub fn worked_out<T>(by_rules: bool, work_out: impl FnOnce() -> T) -> T {
     }
 }
 
+/// Whether the run by the rules decides in the app: it does, unless a test
+/// says otherwise (`DecidedBy::while_it_decides`).
+pub fn rules_decide() -> bool {
+    DecidedBy::chosen() == DecidedBy::Rules
+}
+
 /// The workflow of `keys` for the one of the two that decides ([`worked_out`]).
 pub fn workflow_for(
     by_rules: bool,
@@ -78,15 +84,13 @@ pub struct App {
 
 impl App {
     /// At rest, the defaults' keys registered, with the workflows of whoever
-    /// decides in the app ([`DecidedBy::chosen`]): the rules, unless a test
-    /// says otherwise.
+    /// decides in the app ([`rules_decide`]).
     pub fn new(
         settings: &AppSettings,
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Self {
-        let by_rules = DecidedBy::chosen() == DecidedBy::Rules;
-        Self::decided(by_rules, settings, platform, library)
+        Self::decided(rules_decide(), settings, platform, library)
     }
 
     fn decided(

@@ -120,6 +120,9 @@ pub(super) struct Desk {
     /// Keys follow each other as they are told, no time between that isn't
     /// said (`by_rules/tests.rs`).
     pub fast: bool,
+    /// A key handed to the app in front stands among what happened, too, as
+    /// the picture's boxes say it.
+    pub tells_passes: bool,
 }
 
 impl Desk {
@@ -152,6 +155,7 @@ impl Desk {
             may_be_taken_off: false,
             late_ms: 0,
             fast: false,
+            tells_passes: false,
         };
         match by_rules {
             true => desk.by_rules(),
@@ -196,6 +200,20 @@ impl Desk {
         }
     }
 
+    /// The shortcut registered now that `combo` is.
+    pub(super) fn hears(&self, combo: &str) -> Option<ShortcutBinding> {
+        let app = self.shared.app();
+        let comes_as = app.comes_as(combo);
+        let mut all = app.registered.values();
+        let found = all.find(|one| identical_press(&one.current_binding, &comes_as));
+        found.cloned()
+    }
+
+    /// The offer of "Insert" that stands, where the rules decide.
+    pub(super) fn offer(&self) -> Option<u32> {
+        self.control.as_ref().and_then(|control| control.offers())
+    }
+
     /// The keys whoever decides holds for down.
     pub(super) fn held(&self) -> Vec<String> {
         match &self.control {
@@ -227,14 +245,7 @@ impl Desk {
     /// The system repeats `combo`, which is down: another press, to whoever
     /// has it registered now.
     pub(super) fn comes_again(&mut self, combo: &str) {
-        let registered = {
-            let app = self.shared.app();
-            let comes_as = app.comes_as(combo);
-            let mut all = app.registered.values();
-            let is_it = |one: &&ShortcutBinding| identical_press(&one.current_binding, &comes_as);
-            all.find(is_it).cloned()
-        };
-        match registered {
+        match self.hears(combo) {
             Some(binding) => self.edge(&binding, combo, true),
             None => self.reached.push(combo.to_string()),
         }
@@ -342,7 +353,7 @@ impl Desk {
         self.now = self.now.max(ms);
     }
 
-    fn binding_of(&self, combo: &str) -> Option<ShortcutBinding> {
+    pub(super) fn binding_of(&self, combo: &str) -> Option<ShortcutBinding> {
         let down = self.down.iter().find(|down| down.combo == combo)?;
         down.binding.clone()
     }
@@ -362,6 +373,9 @@ impl Desk {
             phase,
         });
         if phase == TapThroughPhase::Tapped {
+            if self.tells_passes {
+                self.shared.app().did.push("pass_key".to_string());
+            }
             self.reached.push(combo.to_string());
         }
     }
@@ -420,15 +434,7 @@ impl Desk {
             let mut app = self.shared.app();
             (!app.kept().has_states()).then(|| app.layer_name())
         };
-        let binding = {
-            let app = self.shared.app();
-            let comes_as = app.comes_as(combo);
-            let found = app
-                .registered
-                .values()
-                .find(|binding| identical_press(&binding.current_binding, &comes_as));
-            found.cloned()
-        };
+        let binding = self.hears(combo);
         let held_back_for = binding.as_ref();
         let held_back_for = held_back_for.and_then(|one| self.shared.app().holds_back(one));
         self.down.push(Down {

@@ -76,10 +76,7 @@ fn after_x(shown: &Keyboard, held: bool, at_work: bool) -> Keyboard {
     }
     keyboard.release("ctrl+x");
     if at_work {
-        keyboard.works_on = false;
-        let next = keyboard.state.on_processing_finished();
-        keyboard.took(next);
-        keyboard.state.settle_follow();
+        keyboard.finishes();
     }
     keyboard
 }
@@ -151,6 +148,8 @@ fn turn_into(keyboard: &mut Keyboard, other: &Keyboard, layer: &'static str) {
 /// once and with its text, and the next one is as drawn in the layer then.
 #[test]
 fn a_recording_ends_with_its_text_whatever_its_workflow_becomes_meanwhile() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     on_every_machine(|platform, library, name| {
         let mut settings = lists(platform, library, false);
         let values = ProfileValues::from_settings(&settings);

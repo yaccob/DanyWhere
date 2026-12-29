@@ -26,7 +26,7 @@ fn through_the_fallback(
     settings: &AppSettings,
 ) -> (BTreeMap<String, ShortcutBinding>, Vec<String>) {
     let (platform, library) = LOCKED;
-    let kept = workflow_for(false, settings, platform, library);
+    let kept = workflow_for(rules_decide(), settings, platform, library);
     let starting =
         crate::start_keys::bindings_to_register(&settings.start_keys, &settings.hold_keys);
     let wanted = registered_now(starting, settings, true, REST, platform, library, &kept);
@@ -157,6 +157,8 @@ fn the_overlay_tells_exactly_the_ends_that_dont_come() {
 /// its box, not the entry's first one.
 #[test]
 fn a_key_widened_to_either_side_ends_by_its_box() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     if !on_macos() {
         return;
     }
@@ -206,6 +208,8 @@ fn a_key_widened_to_either_side_ends_by_its_box() {
 /// where the press came for either side and the release names its side.
 #[test]
 fn a_key_widened_to_either_side_is_up_once_it_is_let_go_of() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     if !on_macos() {
         return;
     }
@@ -253,7 +257,7 @@ fn a_workflow_nobody_changed_has_no_binding_of_a_box() {
                 let mut settings = stored.clone();
                 random_values(&mut numbers, &base).apply_to(&mut settings);
                 let settings = settled(settings, platform);
-                let kept = workflow_for(false, &settings, platform, library);
+                let kept = workflow_for(rules_decide(), &settings, platform, library);
                 let of = |recording| registered(&settings, &kept, platform, library, recording);
                 looked += 1;
                 for one in of(true) {
@@ -277,6 +281,8 @@ fn a_workflow_nobody_changed_has_no_binding_of_a_box() {
 /// what is registered for a recording is gone at rest.
 #[test]
 fn each_recording_begins_once_and_ends_once() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     if !on_macos() {
         return;
     }
