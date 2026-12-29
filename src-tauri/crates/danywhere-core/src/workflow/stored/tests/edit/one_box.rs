@@ -175,6 +175,39 @@ fn other_changes(workflow: &Workflow, exit: &Exit) -> Vec<(String, Edit)> {
     all
 }
 
+/// One box more on a key of its own beside `exit` of `workflow`: one that does
+/// the same as it, and, once for each state, one that does nothing and leads to
+/// rest, to a new state or stays.
+fn boxes_more(workflow: &Workflow, exit: &Exit) -> Vec<(String, Edit)> {
+    let more = |name: &str, on: On, to: Target, steps: Vec<Step>, like: Option<String>| {
+        let edit = Edit::AddExit {
+            from: Target::Circle(exit.from),
+            on,
+            keys: Some("f6".to_string()),
+            ms: None,
+            to,
+            steps,
+            like,
+        };
+        (format!("add {name}"), edit)
+    };
+    let mut all = Vec::new();
+    if exit.on == On::Press {
+        let to = match waits_by_form(workflow).contains(&exit.to) {
+            true => Target::Circle(REST),
+            false => Target::Circle(exit.to),
+        };
+        let like = Some(exit.id.clone());
+        all.push(more("like it", On::Press, to, exit.steps.clone(), like));
+    }
+    let first = workflow.exits_from(exit.from).next();
+    if first.is_some_and(|first| first.id == exit.id) {
+        let to = [Target::Circle(REST), Target::Circle(exit.from), Target::New(1)];
+        all.extend(to.map(|to| more("idle", On::Press, to, Vec::new(), None)));
+    }
+    all
+}
+
 /// A box as it stands in the file and as it runs.
 #[derive(Clone, PartialEq, Debug)]
 struct AsTold {
@@ -427,6 +460,9 @@ fn made_at(
     if !left.is_empty() {
         return Err(format!("UNREACHABLE: {left:?}"));
     }
+    let new = is.keys().find(|id| !was.contains_key(*id)).cloned();
+    let added = new.filter(|_| matches!(edit, Edit::AddExit { .. }));
+    let exit = added.as_deref().unwrap_or(exit);
     let gone: Vec<String> = match told {
         super::Told::RemovedWith { exits, .. } => exits,
         _ => Vec::new(),
@@ -445,7 +481,7 @@ fn made_at(
             None => return Err(format!("{one} went untold")),
         }
     }
-    if let Some(new) = is.keys().find(|id| !was.contains_key(*id)) {
+    if let Some(new) = is.keys().find(|id| !was.contains_key(*id) && *id != exit) {
         return Err(format!("{new} came"));
     }
     let played = {
@@ -681,6 +717,13 @@ fn where_a_box_leads_its_key_and_its_going_leave_the_others_as_they_are() {
     tally.moves_none_beside();
 }
 
+#[test]
+fn a_box_more_leaves_the_others_as_they_are() {
+    let tally = go_through(boxes_more);
+    assert!(tally.made > 0);
+    tally.moves_none_beside();
+}
+
 /// Two changes at random, one upon the other, at any boxes: the second leaves
 /// every other entry as the first left it, and every ordinary dictation comes to
 /// rest as before, and another begins there.
@@ -697,6 +740,7 @@ fn a_second_change_leaves_the_others_as_the_first_left_them() {
             let exit = drawn[numbers.below(drawn.len())].clone();
             let mut all = changes_of_steps(&exit);
             all.extend(other_changes(workflow, &exit));
+            all.extend(boxes_more(workflow, &exit));
             let (what, edit) = all[numbers.below(all.len())].clone();
             (exit.id, what, edit)
         };

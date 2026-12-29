@@ -186,10 +186,11 @@ pub(super) struct Dictations {
     pub changed: usize,
 }
 
-/// Every ordinary dictation of `workflow`: a start pressed at rest, tapped or
-/// held past its time, ended by its release or by a press of Space or Enter,
-/// with the boxes taken and whether it came to rest and a second one began.
-fn dictations(workflow: &Workflow) -> Vec<(String, BTreeSet<String>, bool)> {
+/// Every ordinary dictation by the keys of `named`, played in `workflow`: a
+/// start pressed at rest, tapped or held past its time, ended by its release or
+/// by a press of Space or Enter, with the boxes taken and whether it came to rest
+/// and a second one began.
+fn dictations(workflow: &Workflow, named: &Workflow) -> Vec<(String, BTreeSet<String>, bool)> {
     let evaluator = Evaluator::of(workflow);
     let main = |keys: &str| keys.parse::<Hotkey>().ok().map(|hotkey| hotkey.key);
     const STARTS: [Action; 3] = [
@@ -199,7 +200,7 @@ fn dictations(workflow: &Workflow) -> Vec<(String, BTreeSet<String>, bool)> {
     ];
     let starts = |act: &Act| STARTS.contains(&act.step.action);
     let presses = |from: Option<u32>| -> BTreeSet<&str> {
-        let on_it = workflow.exits.iter().filter(|exit| exit.on == On::Press);
+        let on_it = named.exits.iter().filter(|exit| exit.on == On::Press);
         let on_it = on_it.filter(|exit| from.is_none_or(|from| exit.from == from));
         on_it.filter_map(|exit| exit.keys.as_deref()).collect()
     };
@@ -244,18 +245,14 @@ pub(super) fn dictations_alike(
     after: &Workflow,
     changed: &BTreeSet<String>,
 ) -> Result<Dictations, String> {
-    let now = dictations(after);
+    // A key of the changed box alone is pressed all the same.
+    let now = dictations(after, before);
     let mut all = Dictations::default();
-    for (way, taken, to_rest) in dictations(before) {
-        let is = now.iter().find(|(other, _, _)| *other == way);
-        match is {
+    for ((way, taken, to_rest), (_, takes, still)) in dictations(before, before).iter().zip(&now) {
+        match still {
             _ if !to_rest => {}
-            Some((_, _, true)) => all.to_rest += 1,
-            Some((_, takes, _)) if !taken.is_disjoint(changed) || !takes.is_disjoint(changed) => {
-                all.changed += 1;
-            }
-            // Its key went with the changed box.
-            None if !taken.is_disjoint(changed) => all.changed += 1,
+            true => all.to_rest += 1,
+            _ if !taken.is_disjoint(changed) || !takes.is_disjoint(changed) => all.changed += 1,
             _ => return Err(format!("no way to rest or no second start: {way}")),
         }
     }
@@ -265,7 +262,7 @@ pub(super) fn dictations_alike(
 /// How many ordinary dictations `workflow` has, and how many of them come to
 /// rest with a second one after them.
 pub(super) fn count_dictations(workflow: &Workflow) -> (usize, usize) {
-    let all = dictations(workflow);
+    let all = dictations(workflow, workflow);
     (
         all.len(),
         all.iter().filter(|(_, _, to_rest)| *to_rest).count(),
