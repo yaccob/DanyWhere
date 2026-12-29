@@ -47,10 +47,10 @@
   "deferred": {
     "step": 4,
     "events": ["press", "command"],
-    "in": {"recording": ["none"], "exits": ["release"]},
+    "in": {"recording": ["none"]},
     "at_most_ms": 0,
     "emptied_by": ["cancel", "reset", "edit", "away"],
-    "says": "In a state from which only releases lead on, what has no exit there but one in the state they lead to happens in that state. The keys still down are let go of for it, the last one pressed first, each by the exit of its release; where that has steps, nothing is let go of, since only the release itself does them. With at_most_ms above 0 it waits that long for their real release first; what waits then happens in its order and with its own release."
+    "says": "Where nothing is recorded and a key is still down, what has no exit in the state but one in the state the release leads to happens in that state already, whatever other exits the state has; an exit of its own there comes first. The keys still down are let go of for it, the last one pressed first, each by the exit of its release; where that has steps, nothing is let go of, since only the release itself does them. With at_most_ms above 0 it waits that long for their real release first; what waits then happens in its order and with its own release."
   },
 
   "queue": {
