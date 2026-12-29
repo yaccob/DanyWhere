@@ -204,7 +204,7 @@ const removeBranch = async (key: string) => {
   await settle();
   await press(
     within(screen.getByTestId("workflow-field")).getByRole("button", {
-      name: /^Remove (Key|Box)$/,
+      name: "Delete Box",
     }),
   );
   await settle();
@@ -283,7 +283,7 @@ test("a change answered once the page was left is a step of its workflow", async
     fireEvent.pointerUp(box.querySelector("rect")!, where);
   });
   await settle();
-  await press(screen.getByRole("button", { name: /^Remove (Key|Box)$/ }));
+  await press(screen.getByRole("button", { name: "Delete Box" }));
   await go(null);
   await act(async () => answer());
   await tell();

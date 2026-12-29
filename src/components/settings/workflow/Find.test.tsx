@@ -446,7 +446,8 @@ test("a click leads there with the field open too, itself opened by a click", as
   });
   await settle();
   expect(screen.queryAllByTestId("workflow-field").length).toBe(1);
-  // One is in its form.
+  // One is in the form of a new box.
+  await press(screen.getByRole("button", { name: "Add a Box" }));
   await press(
     within(screen.getByTestId("workflow-add")).getAllByRole("combobox")[0],
   );
