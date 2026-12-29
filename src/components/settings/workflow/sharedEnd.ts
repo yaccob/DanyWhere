@@ -1,142 +1,24 @@
 /**
- * DanyWhere: what a box says of its end where other keys reach it too: a
- * dictation's end reads every exit of the same end alike
- * (`set_steps_of_end`), so a change of its steps or pieces goes for their
- * dictations as well. The box names them before one changes anything, the
- * choice of a step says what it does there, and the page says it again once
- * the change is saved.
+ * DanyWhere: which exits a change at a box is made of. It goes for the exits
+ * that box stands for and for no other, also where another end does the same
+ * (`set_steps_of_end`).
  */
 import { createContext, useContext } from "react";
-import type { EditableExit, WorkflowEditing } from "@/bindings";
-import { ownRunIn } from "@/lib/bidi";
-import { combinationNamer } from "@/lib/keyLock";
-import type { OSType } from "@/lib/utils/keyboard";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
-import { OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
+import type { EditableExit } from "@/bindings";
 import type { AllMoved } from "./boxActions";
-import { circleName } from "./circleNames";
-import { boxOf, type Chosen, type Renamed } from "./followPicture";
-import { oneTapOf } from "./landing";
-import { POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
+import type { Step } from "./stepsOfExit";
 import {
-  commandAsTyped,
   several,
   type WorkflowEdit,
   type WorkflowTarget,
 } from "./workflowEdits";
 
-const B = "settings.workflow.box";
-/** How many ways are named; of more, one fewer and how many are left. */
-const NAMED = 3;
-
-/** The steps whose adding reaches further than the text here: what the
- * choice says of each, and the page once it is saved. */
-const FAR: Record<string, { before: string; after: string }> = {
-  [POST_PROCESS]: { before: "sharedPostProcess", after: "nowPostProcess" },
-  send_key: { before: "sharedSendKey", after: "nowSendKey" },
-};
-
-/** The other ways to the end of `exits`, those of one box, in words: their
- * keys, a command from outside last; empty where there are none. */
-export const otherWays = (
-  exits: EditableExit[],
-  editing: WorkflowEditing,
-  drawn: Drawn,
-  os: OSType,
-  t: T,
-  language: string,
-): string => {
-  const own = exits[0];
-  if (!own?.end) return "";
-  const keysOf = combinationNamer(os, t, language);
-  const named = (exit: EditableExit): string => {
-    const keys = exit.keys ?? "";
-    if (exit.on === "command")
-      return t(`${B}.sharedCommand`, {
-        command: ownRunIn(t(`${B}.sharedCommand`), commandAsTyped(keys)),
-      });
-    if (keys === OTHER_KEY) return t("settings.workflow.drawing.otherKey");
-    // Pressing it goes without saying, but where the box's own key is let
-    // go.
-    const plain =
-      exit.on === "press" && (exit.keys !== own.keys || own.on === "press");
-    const event = t(`settings.workflow.edit.events.${exit.on}`);
-    return plain ? keysOf(keys) : `${keysOf(keys)} (${event})`;
-  };
-  const last = (exit: EditableExit) => (exit.on === "command" ? 1 : 0);
-  const names = editing.exits
-    .filter((exit) => exit.end === own.end && !exits.includes(exit))
-    .sort((a, b) => last(a) - last(b))
-    .map((exit) =>
-      // The box's own key, out of another circle.
-      exit.on === own.on && exit.keys === own.keys
-        ? t("settings.workflow.edit.commandIn", {
-            command: named(exit),
-            circle: circleName(exit.from, drawn, t, "in"),
-          })
-        : named(exit),
-    );
-  const ways = [...new Set(names)];
-  const shown =
-    ways.length > NAMED
-      ? [
-          ...ways.slice(0, NAMED - 1),
-          t(`${B}.sharedMore`, { n: ways.length - NAMED + 1 }),
-        ]
-      : ways;
-  return new Intl.ListFormat(language, { type: "conjunction" }).format(shown);
-};
-
-/** What adding the step `action` does at the other `ways`. */
-export const doesThere = (
-  action: string,
-  ways: string,
-  t: T,
-): string | undefined =>
-  ways && FAR[action] ? t(`${B}.${FAR[action].before}`, { ways }) : undefined;
-
-/** What the page says once `edit`, one of the end of `exit`, is saved. */
-export const savedThere = (
-  edit: WorkflowEdit,
-  exit: EditableExit,
-  ways: string,
-  os: OSType,
-  t: T,
-  language: string,
-): string | undefined => {
-  if (!ways) return undefined;
-  const parts = edit.op === "several" ? edit.edits : [edit];
-  // One that leaves the end leaves the others as they are.
-  if (parts.some((one) => one.op === "remove_exit")) return undefined;
-  const [own] = parts;
-  const steps = own.op === "set_steps_of_end" ? (own.steps as Step[]) : [];
-  const of = (action: string, all: Step[]) =>
-    all.filter((step) => step.do === action);
-  const now = Object.keys(FAR).flatMap((action) => {
-    const after = of(action, steps);
-    if (after.length <= of(action, stepsOf(exit)).length) return [];
-    const key = String(after[after.length - 1].key ?? "");
-    const keys = combinationNamer(os, t, language)(key);
-    return [t(`${B}.${FAR[action].after}`, { keys })];
-  });
-  return [t(`${B}.savedShared`, { ways }), ...now].join(" ");
-};
-
-/** The change that gives every exit of a box the steps `steps`: one for each
- * end, which the program carries to all its exits, and one for each exit that
- * ends nothing. */
+/** The change that gives the exits of a box the steps `steps`, each by itself. */
 export const stepsOfBox = (
   exits: readonly EditableExit[],
   steps: Step[],
 ): WorkflowEdit =>
-  several(
-    exits
-      .filter(
-        ({ end }, at) =>
-          end === null || exits.findIndex((one) => one.end === end) === at,
-      )
-      .map(({ id }) => ({ op: "set_steps_of_end", exit: id, steps })),
-  );
+  several(exits.map(({ id }) => ({ op: "set_steps_of_end", exit: id, steps })));
 
 /** The ways into the states in which the key of a tap is down that aren't its
  * own `presses`: its release is theirs too. */
@@ -149,94 +31,6 @@ export const othersInto = (
       presses.some(({ to }) => to === exit.to) &&
       !presses.some(({ id }) => id === exit.id),
   );
-
-type ChosenBox = Extract<Chosen, { kind: "box" }>;
-interface Shown {
-  drawn: Drawn;
-  editing: WorkflowEditing;
-}
-
-/** The exits the field open at `chosen` isn't for, in the workflow `after` a
- * change: those it wasn't opened with. The picture draws states that do the
- * same as one, so a change may bring another key's exit into the box that is
- * open, and the next one must not go for that too. An exit that is new is the
- * field's own. The program may number exits and states anew, so the others are
- * found by the keys that lead to them from rest, none of which is the field's;
- * those come to only through it by their number. */
-const theirsThere = (
-  chosen: ChosenBox,
-  before: Shown,
-  after: Shown,
-  renamed?: Renamed | null,
-): ReadonlySet<string> => {
-  const [had, has] = [before.editing.exits, after.editing.exits];
-  const theirs = chosen.theirs ?? notOf(chosen, before);
-  const is = (one: EditableExit, from: number, was: EditableExit) =>
-    one.from === from &&
-    one.on === was.on &&
-    (one.keys === was.keys ||
-      (!!renamed && was.keys === renamed.from && one.keys === renamed.to));
-  const found = new Map<string, string>();
-  const walked: [was: number, now: number][] = [[0, 0]];
-  for (const [was, now] of walked)
-    for (const exit of had) {
-      if (exit.from !== was || !theirs.has(exit.id) || found.has(exit.id))
-        continue;
-      const there = has.find((one) => is(one, now, exit));
-      if (!there) continue;
-      found.set(exit.id, there.id);
-      walked.push([exit.to, there.to]);
-    }
-  for (const exit of had) {
-    if (!theirs.has(exit.id) || found.has(exit.id)) continue;
-    const there = has.find(({ id }) => id === exit.id);
-    if (there && is(there, exit.from, exit)) found.set(exit.id, there.id);
-  }
-  return new Set(found.values());
-};
-
-/** All exits but those of the box `chosen`, which has its field opened just
- * now: with the other half of its tap, where that is this tap's alone. */
-const notOf = (
-  chosen: Chosen,
-  { drawn, editing }: Shown,
-): ReadonlySet<string> => {
-  const box = boxOf(drawn, chosen);
-  const tap = box && oneTapOf(drawn, box);
-  const own = new Set([...(box?.exits ?? []), ...(tap?.first.exits ?? [])]);
-  const presses = editing.exits.filter(({ id }) =>
-    tap?.first.exits.includes(id),
-  );
-  if (tap && othersInto(editing.exits, presses).length === 0)
-    for (const id of tap.release.exits) own.add(id);
-  return new Set(editing.exits.flatMap(({ id }) => (own.has(id) ? [] : [id])));
-};
-
-/** Where the field open at the box `chosen` is in the picture drawn after a
- * change, `next` being where the picture's own way leads (`chosenThere`), and
- * the exits it isn't for there (`theirsThere`). Drawn as one with another box
- * and apart again, it goes with its own exits. */
-export const fieldThere = (
-  chosen: ChosenBox,
-  next: Chosen | null,
-  before: Shown,
-  after: Shown,
-  renamed?: Renamed | null,
-): Chosen | null => {
-  const theirs = theirsThere(chosen, before, after, renamed);
-  const own = (box: DrawnBox | undefined) =>
-    !!box?.exits.some((id) => !theirs.has(id));
-  const was = boxOf(before.drawn, chosen);
-  const box = boxOf(after.drawn, next);
-  const there = own(box)
-    ? box
-    : (after.drawn.boxes.find(
-        (one) =>
-          one.on === was?.on &&
-          one.exits.some((id) => was.exits.includes(id) && !theirs.has(id)),
-      ) ?? box);
-  return there ? { kind: "box", k: there.k, theirs } : null;
-};
 
 type Added = Extract<WorkflowEdit, { op: "add_exit" }>;
 

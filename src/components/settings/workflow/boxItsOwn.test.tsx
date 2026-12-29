@@ -18,6 +18,7 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
+import { addSentKey } from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { circleName } from "./circleNames";
@@ -175,14 +176,16 @@ describe("a field is for what it was opened with", () => {
         const lists = field().getAllByRole("combobox", {
           name: "Add an action",
         });
-        await press(lists[lists.length - 1]);
-        await press(screen.getByRole("option", { name: "press a key" }));
+        // The half that ends the recording: only there a key can follow.
+        await addSentKey(undefined, lists[0]);
         await drawnAnew();
       },
     ],
   ];
   for (const [name, between] of BETWEEN)
-    for (const at of ["release", "press"] as const)
+    for (const at of ["release", "press"] as const) {
+      // That release ends nothing, and no key can follow there.
+      if (at === "release" && name.includes("an action more")) continue;
       test(`opened at the ${at}: ${name}`, async () => {
         const { end, release, area } = await begin();
         const own = [end.id, release.id];
@@ -200,4 +203,5 @@ describe("a field is for what it was opened with", () => {
             .to,
         ).toBe(0);
       });
+    }
 });

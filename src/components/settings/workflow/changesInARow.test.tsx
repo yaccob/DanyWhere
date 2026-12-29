@@ -84,6 +84,7 @@ const show = async (workflow: Pretended) => {
     return foreseenBy(stored, edit as unknown as WorkflowEdit);
   });
   mockCommand("editWorkflow", async (_scope, edit) => {
+    if (thinks) await new Promise((done) => setTimeout(done, thinks));
     const was = stored;
     const next =
       (edit as { back?: Pretended }).back ??
@@ -188,9 +189,11 @@ test("actions taken away one right after the other all stay away", async () => {
       "insert",
     ]);
     await undo();
+    await later(100);
     expect(endNow()).toContain("send_key");
     expect(endNow()).not.toContain("post_process");
     await undo();
+    await later(100);
     expect(ways()).toEqual(waysOf(PLAN));
   } finally {
     thinks = 0;

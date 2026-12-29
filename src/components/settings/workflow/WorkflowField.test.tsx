@@ -6,7 +6,13 @@
 // here (`withSizes`), and where things lie is read from the styles the page
 // gives them. The program's side is a stand-in that stores what an edit
 // names and shows it in the next view.
-import { ADD_ACTION, actionsPart, inActions, LEADS } from "@/test/keyForm";
+import {
+  addSentKey,
+  ADD_ACTION,
+  actionsPart,
+  inActions,
+  LEADS,
+} from "@/test/keyForm";
 import { openPanel } from "@/test/workflowPanels";
 import {
   beforeEach,
@@ -1001,7 +1007,7 @@ describe("what stands in the field", () => {
     ).toEqual([3, "several"]);
   });
 
-  test("a change of an end another key reaches too says so once saved, with what it does there now", async () => {
+  test("a change of an end is this box's alone, also where another key's does the same", async () => {
     const said = () => inField().getByTestId("workflow-message").textContent;
     const add = async (step: string) => {
       await press(inActions().getByRole("combobox", { name: ADD_ACTION }));
@@ -1013,16 +1019,14 @@ describe("what stands in the field", () => {
     await press(
       inField().getByRole("button", { name: "Remove “post-process”" }),
     );
-    expect(said()).toBe("Saved, for F5 too.");
+    expect(said()).toBe("Saved.");
+    expect(document.body.textContent).not.toContain("F5");
     await add("post-process");
-    expect(said()).toBe(
-      "Saved, for F5 too. There too, the text now goes to a language model.",
-    );
-    await add("press a key");
-    expect(said()).toBe("Saved, for F5 too. There too, ↩ is now pressed.");
+    expect(said()).toBe("Saved.");
+    await addSentKey();
+    expect(said()).toBe("Saved.");
     await press(screen.getByRole("button", { name: "Undo" }));
     expect(said()).toBe("Undone.");
-    // Its key and where it leads are this box's alone.
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     expect(said()).toBe("Saved.");
@@ -1031,8 +1035,7 @@ describe("what stands in the field", () => {
   test("a change of an end reached one way alone says it is saved, no more", async () => {
     await show();
     await click(tapped());
-    await press(inActions().getByRole("combobox", { name: ADD_ACTION }));
-    await press(screen.getByRole("option", { name: "press a key" }));
+    await addSentKey();
     expect(inField().getByTestId("workflow-message").textContent).toBe(
       "Saved.",
     );

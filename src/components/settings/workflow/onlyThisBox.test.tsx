@@ -1,7 +1,8 @@
 // DanyWhere: a change at one box changes that box and nothing else. Every change
 // its field offers (`BoxField`) is made at the boxes of whole workflows, by the
-// page's own field, once and there and back again, and after each all other keys
-// do what they did (`testdata/otherWays.ts`). The program's side is
+// page's own field, once and there and back again, and after each every other
+// entry of the file is as it was, whatever the page says of it (`reached`), and
+// all other keys do what they did (`testdata/otherWays.ts`). The program's side is
 // `pretendCore.ts`; that the program makes exactly the change it is handed its
 // own test holds (`page/tests/taking_away/read_again/boxes_changed.rs`).
 //
@@ -19,7 +20,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { appendFileSync, readFileSync } from "node:fs";
 import { act, cleanup, screen } from "@testing-library/react";
 import { Component, useState, type ReactNode } from "react";
-import type { WorkflowEditing } from "@/bindings";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { mockCommand } from "@/test/bindings-mock";
@@ -29,7 +30,6 @@ import { BoxField, type Opened } from "./BoxField";
 import { canBeLedTo, phaseOfCircle } from "./circleFacts";
 import { boxOf, chosenThere, followPicture } from "./followPicture";
 import { oneTapOf } from "./landing";
-import { fieldThere } from "./sharedEnd";
 import {
   drawnOf,
   FACTORY,
@@ -63,8 +63,6 @@ interface Shown {
   editing: WorkflowEditing;
   drawn: Drawn;
   box: DrawnBox | undefined;
-  /** What its field isn't for (`fieldThere`). */
-  theirs?: ReadonlySet<string>;
 }
 
 let now: Shown;
@@ -103,10 +101,10 @@ const Field = ({ start, os }: { start: Shown; os: OSType }) => {
   const [opened, setOpened] = useState(CLOSED);
   now = shown;
   if (!shown.box) return null;
-  const { workflow, editing, drawn, box, theirs } = shown;
+  const { workflow, editing, drawn, box } = shown;
   return (
     <BoxField
-      {...{ box, theirs, editing, drawn, os, opened }}
+      {...{ box, editing, drawn, os, opened }}
       scope={DEFAULTS_SCOPE}
       onEdit={async (edit, says) => {
         let next: Pretended | string;
@@ -134,20 +132,13 @@ const Field = ({ start, os }: { start: Shown; os: OSType }) => {
         const renamed =
           edit.op === "rename_key" ? { from: edit.from, to: edit.to } : null;
         const editingNow = editingOf(next);
-        const at = { kind: "box", k: box.k, theirs } as const;
-        const there = fieldThere(
-          at,
-          chosenThere(at, followPicture(drawn, after, renamed)),
-          { drawn, editing },
-          { drawn: after, editing: editingNow },
-          renamed,
-        );
+        const at = { kind: "box", k: box.k } as const;
+        const there = chosenThere(at, followPicture(drawn, after, renamed));
         setShown({
           workflow: next,
           editing: editingNow,
           drawn: after,
           box: boxOf(after, there),
-          theirs: there?.kind === "box" ? there.theirs : undefined,
         });
         return true;
       }}
@@ -201,9 +192,13 @@ const optionsNow = () =>
     can: one.getAttribute("aria-disabled") !== "true",
     one,
   }));
-/** The question that stands open is answered as it proposes. */
+/** The question that stands open is answered as it proposes, and what can't be
+ * as long as the box leads where it does is made with a new state. */
 const confirm = async () => {
   await settle();
+  const lead = all("[data-testid=action-not-changed] button")[0];
+  if (lead?.hasAttribute("disabled")) refused.push("asked: a new state");
+  else if (lead) await press(lead);
   const yes = all("[data-testid=action-leads] [data-form-foot] button").find(
     (one) => /^(Add|Change|Remove Action)$/.test(one.textContent ?? ""),
   );
@@ -371,22 +366,32 @@ const offered = async (known = false): Promise<Change[]> => {
 };
 
 /** What a person means who changes something at `box`: that box, of a tap the
- * key as it is pressed there; and what the form names beforehand, the other
- * ways to the same end and every place of a renamed key. */
-const meantAt = ({ editing, drawn, box }: Shown): Meant => {
+ * key as it is pressed there. */
+const meantAt = ({ drawn, box }: Shown): Meant => ({
+  exits: new Set((oneTapOf(drawn, box!)?.first ?? box!).exits),
+});
+
+/** The entries of the file a change reached that aren't those of the box whose
+ * field is open: each stays as it is, also where the page says that it doesn't
+ * (user, 2026-12-29: a box is one entry). One that nothing leads to any more
+ * goes, and another key is that of the whole way, pressed, held and let go of. */
+const reached = (
+  { workflow, drawn, box }: Shown,
+  after: Pretended,
+  kind: string,
+): string[] => {
   const tap = oneTapOf(drawn, box!);
-  const shown = tap ? [...tap.first.exits, ...tap.release.exits] : box!.exits;
-  const ends = editing.exits
-    .filter(({ id, end }) => shown.includes(id) && end !== null)
-    .map(({ end }) => end);
-  return {
-    exits: new Set((tap?.first ?? box!).exits),
-    steps: new Set(
-      editing.exits
-        .filter(({ id, end }) => ends.includes(end) && !shown.includes(id))
-        .map(({ id }) => id),
-    ),
-  };
+  const own = tap ? [...tap.first.exits, ...tap.release.exits] : box!.exits;
+  const isKey = kind === "another key";
+  const entry = ({ from, on, keys, ms, to, steps, pieces }: EditableExit) =>
+    JSON.stringify([from, on, ms, to, pieces, ...(isKey ? [] : [keys, steps])]);
+  const now = new Map(after.exits.map((exit) => [exit.id, entry(exit)]));
+  return workflow.exits.flatMap((exit) => {
+    const is = now.get(exit.id);
+    return own.includes(exit.id) || is === undefined || is === entry(exit)
+      ? []
+      : [`${exit.id} was ${entry(exit)}, is ${is}`];
+  });
 };
 
 interface Found {
@@ -468,6 +473,13 @@ const played = async (
                   `${exit.id} of ${exit.from} leads to ${exit.to}, was ${was.to}`,
                 ]
               : [];
+          });
+        const entries = reached(start, now.workflow, change.kind);
+        if (entries.length > 0)
+          tally.found.push({
+            kind: `${turn}: ${change.kind}, another entry`,
+            dictates: true,
+            told: `${name}, box "${box.event}" out of ${box.from} [${box.exits}], ${turn}: ${change.what} => ${entries.length} other entries: ${entries[0]}`,
           });
         const others = otherwise(workflow, now.workflow, { ...meant, renamed });
         if (others.length === 0) return;
@@ -633,10 +645,7 @@ const playedOf = async (
         edit.op === "rename_key" ? [{ from: edit.from, to: edit.to }] : [],
       )[0];
       const others = otherwise(workflow, now.workflow, { ...meant, renamed });
-      // What the form is said to name beforehand counts here as well.
-      const named = meant.steps?.size
-        ? otherwise(workflow, now.workflow, { exits: meant.exits, renamed })
-        : others;
+      const named = others;
       // And of one there and back the box itself.
       const all =
         turn === "back" || (box.on === "release" && !tap)

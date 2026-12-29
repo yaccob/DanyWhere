@@ -54,16 +54,21 @@ const LETTER = /^[\p{L}\p{N}]$/u;
 const newStep = (action: string, keys: string | null): Step =>
   action === "type_text"
     ? // A letter that ends a recording is most often to be typed itself; else
-      // the person says what, and nothing is there before (`hasNoText`).
+      // the person says what, and nothing is there before (`lacks`).
       { do: action, text: keys && LETTER.test(keys) ? keys : "" }
     : action === "send_key"
-      ? { do: action, key: "Enter" }
+      ? // Which one the person says too: none is proposed.
+        { do: action, key: "" }
       : { do: action };
 
-/** Whether `step` appends a text that isn't typed yet: it is kept in the form
- * and never stored so. */
-export const hasNoText = (step: Step): boolean =>
-  step.do === "type_text" && !step.text;
+/** What `step` still lacks: the text it appends or the key it presses. It is
+ * kept in the form until the person says it, and never stored so. */
+export const lacks = (step: Step): "text" | "key" | null =>
+  step.do === "type_text" && !step.text
+    ? "text"
+    : step.do === "send_key" && !step.key
+      ? "key"
+      : null;
 
 /** `steps` with one more: a delivering one last, the others right after the
  * recognition. */
