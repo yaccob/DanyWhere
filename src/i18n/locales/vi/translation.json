@@ -3693,7 +3693,11 @@
         "others_many": "{{keys}} vẫn còn ở {{count}} ô khác.",
         "others_other": "{{keys}} vẫn còn ở {{count}} ô khác.",
         "thereToo": "Đổi cả ở đó",
-        "there": "Chưa lưu: trong trạng thái này, {{box}} đã dùng phím đó."
+        "there": "Chưa lưu: trong trạng thái này, {{box}} đã dùng phím đó.",
+        "inProfiles": {
+          "title": "Đổi cả trong các hồ sơ này?",
+          "ask": "Các hồ sơ này có quy trình riêng nhưng cũng nhận phím mới:"
+        }
       }
     }
   },

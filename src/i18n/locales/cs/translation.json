@@ -3693,7 +3693,11 @@
         "others_many": "{{keys}} zůstává u {{count}} dalšího pole.",
         "others_other": "{{keys}} zůstává u {{count}} dalších polí.",
         "thereToo": "Změnit i tam",
-        "there": "Neuloženo: v tomto stavu už tuto klávesu má {{box}}."
+        "there": "Neuloženo: v tomto stavu už tuto klávesu má {{box}}.",
+        "inProfiles": {
+          "title": "Změnit i v těchto profilech?",
+          "ask": "Tyto profily mají vlastní pracovní postup, ale novou klávesu dostanou také:"
+        }
       }
     }
   },
