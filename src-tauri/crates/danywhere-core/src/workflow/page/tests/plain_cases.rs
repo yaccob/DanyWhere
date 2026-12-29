@@ -1,0 +1,376 @@
+//! Places where the plain editor goes otherwise than usual, each on one small
+//! workflow drawn by hand beside the factory's (user, 2026-12-29: which test
+//! makes sense, and why).
+
+use super::taking_away::{Page, LIBRARIES, SYSTEMS};
+use super::*;
+use crate::workflow::view::{view, WorkflowView};
+
+const KEY: &str = "ctrl+alt+f7";
+const OTHER: &str = "ctrl+alt+f8";
+const ELSEWHERE: &str = "ctrl+alt+f9";
+const STARTS: [&str; 1] = ["start_recording"];
+const ENDS: [&str; 4] = ["stop_recording", "recognize", "history", "insert"];
+
+fn steps(steps: &[&str]) -> Value {
+    steps.iter().map(|step| json!({ "do": step })).collect()
+}
+
+fn adds(from: Value, on: &str, keys: &str, to: Value, does: &[&str]) -> Value {
+    json!({ "op": "add_exit", "from": from, "on": on, "keys": keys, "to": to,
+        "steps": steps(does), "like": null })
+}
+
+fn circle(circle: u32) -> Value {
+    json!({ "circle": circle })
+}
+
+fn new(nr: u32) -> Value {
+    json!({ "new": nr })
+}
+
+fn leads(exit: &EditableExit, to: u32) -> Value {
+    json!({ "op": "set_target", "exit": exit.id, "to": circle(to) })
+}
+
+/// Runs `check` on every system with every library, with a workflow that was
+/// changed once already: a state on [`ELSEWHERE`] and the way back.
+fn each(check: impl Fn(Page, KeyPlatform, &str)) {
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let mut page = Page::new(platform, library);
+            page.made(json!({ "op": "several", "edits": [
+                adds(circle(0), "press", ELSEWHERE, new(0), &[]),
+                adds(new(0), "release", ELSEWHERE, circle(0), &[]),
+            ]}));
+            check(page, platform, &format!("{platform:?} {library:?}"));
+        }
+    }
+}
+
+fn found(page: &Page, from: u32, on: &str, keys: &str) -> EditableExit {
+    let mut exits = page.reads().exits.into_iter();
+    let is = |exit: &EditableExit| {
+        exit.from == from && exit.on == on && exit.keys.as_deref() == Some(keys)
+    };
+    let exit = exits.find(is);
+    exit.unwrap_or_else(|| panic!("{on} {keys} in {from}"))
+}
+
+/// Every box, in no order.
+fn boxes(page: &Page) -> Vec<EditableExit> {
+    let mut exits = page.reads().exits;
+    exits.sort_by(|a, b| a.id.cmp(&b.id));
+    exits
+}
+
+fn shown(page: &Page, platform: KeyPlatform) -> WorkflowView {
+    view(&page.settings, &Scope::Defaults, platform, false).unwrap()
+}
+
+/// The file as DanyWhere reads it at its next start; it isn't written anew.
+fn starts_again(page: &mut Page, platform: KeyPlatform, name: &str) {
+    let file = serde_json::to_value(&page.settings).unwrap();
+    page.settings = serde_json::from_value(file.clone()).unwrap();
+    stored::settle(&mut page.settings, platform, None);
+    let after = serde_json::to_value(&page.settings).unwrap();
+    let of = |file: &Value| file["default_values"]["workflow"].clone();
+    assert!(of(&after) == of(&file), "{name}: the workflow stays");
+    let fields = file.as_object().unwrap().iter();
+    let other: Vec<&String> = fields
+        .filter(|(field, value)| after[field.as_str()] != **value)
+        .map(|(field, _)| field)
+        .collect();
+    assert_eq!(other, Vec::<&String>::new(), "{name}: the file stays");
+    assert!(page.reads().runs, "{name}: it is what runs");
+}
+
+/// A deleted state's number is free again: whatever is still kept for it would
+/// come to life in the next new state.
+#[test]
+fn a_new_state_with_the_number_of_a_deleted_one_is_empty() {
+    each(|mut page, _, name| {
+        let before = boxes(&page);
+        page.made(adds(circle(0), "press", KEY, new(0), &STARTS));
+        let press = found(&page, 0, "press", KEY);
+        page.made(adds(circle(press.to), "release", KEY, circle(0), &ENDS));
+        page.remove(&press.id).unwrap();
+        assert_eq!(boxes(&page), before, "{name}: nothing of it is left");
+
+        page.made(adds(circle(0), "press", OTHER, new(0), &STARTS));
+        let again = found(&page, 0, "press", OTHER);
+        assert_eq!(again.to, press.to, "{name}: the number comes again");
+        let of_it = boxes(&page).into_iter();
+        let of_it: Vec<_> = of_it.filter(|exit| exit.from == again.to).collect();
+        assert_eq!(of_it, [], "{name}");
+    });
+}
+
+/// A box that can never happen stands in the file and in no picture: nobody
+/// sees it go, so a change somewhere else has to leave it, letter for letter.
+#[test]
+fn a_box_the_picture_does_not_show_stays_through_a_change_elsewhere() {
+    each(|mut page, platform, name| {
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "release", KEY, circle(0), &ENDS),
+        ]}));
+        let state = found(&page, 0, "press", KEY).to;
+        // The key is down there, so it can't be pressed.
+        let hidden = json!({ "id": "x900", "from": state, "on": "press",
+            "keys": KEY, "steps": steps(&ENDS), "to": 0 });
+        let exits = |page: &mut Page| -> Vec<Value> {
+            let values = page.settings.default_values.as_mut().unwrap();
+            let exits = &values.workflow.as_ref().unwrap()["exits"];
+            exits.as_array().unwrap().clone()
+        };
+        let values = page.settings.default_values.as_mut().unwrap();
+        // The file has the workflow in use twice, and a load brings the second
+        // one in line with the layer's.
+        let twice = [values.workflow.as_mut(), page.settings.workflow.as_mut()];
+        for stored in twice {
+            let exits = stored.unwrap()["exits"].as_array_mut().unwrap();
+            exits.push(hidden.clone());
+        }
+        starts_again(&mut page, platform, name);
+        assert!(page.hidden().contains("x900"), "{name}: not in the picture");
+        let before = exits(&mut page);
+
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", OTHER, new(0), &STARTS),
+            adds(new(0), "release", OTHER, circle(0), &ENDS),
+        ]}));
+        let after = exits(&mut page);
+        assert!(after.contains(&hidden), "{name}: it stays as it was");
+        for exit in &before {
+            assert!(after.contains(exit), "{name}: {exit}");
+        }
+    });
+}
+
+/// Led to rest, an end shares the state in which its key is waited for with
+/// the ordinary dictations; led back, it has to leave that one to them (found
+/// on 2026-12-29: an ordinary dictation then ended where this one leads).
+#[test]
+fn an_end_led_to_rest_and_back_leaves_every_box_as_it_was() {
+    each(|mut page, _, name| {
+        let of_all = page.reads().exits.into_iter();
+        let mut releases = of_all.filter(|exit| exit.on == "release" && exit.phase == "idle");
+        let shared = releases.find(|exit| exit.to == 0 && exit.keys.as_deref() != Some(ELSEWHERE));
+        let end = shared.expect("a key ends and is waited for").keys.unwrap();
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &[]),
+            adds(new(0), "release", KEY, new(1), &[]),
+            adds(new(1), "press", OTHER, new(2), &STARTS),
+            adds(new(2), "release", OTHER, new(3), &[]),
+            adds(new(3), "press", &end, new(1), &ENDS),
+            adds(new(1), "press", KEY, new(4), &[]),
+            adds(new(4), "release", KEY, circle(0), &[]),
+        ]}));
+        let held = found(&page, 0, "press", KEY).to;
+        let on = found(&page, held, "release", KEY).to;
+        let recording = found(&page, on, "press", OTHER).to;
+        let free = found(&page, recording, "release", OTHER).to;
+        let ends = found(&page, free, "press", &end);
+        assert_eq!(ends.to, on, "{name}");
+        let was = boxes(&page);
+
+        page.made(leads(&ends, 0));
+        let to_rest = found(&page, free, "press", &end);
+        assert_eq!((&to_rest.id, to_rest.to), (&ends.id, 0), "{name}");
+        for exit in was.iter().filter(|exit| exit.id != ends.id) {
+            assert!(boxes(&page).contains(exit), "{name}, to rest: {exit:?}");
+        }
+        page.made(leads(&to_rest, on));
+        assert_eq!(boxes(&page), was, "{name}: and back");
+    });
+}
+
+/// What the page is told doesn't run: each place with its box, and what it
+/// lacks there.
+fn not_running(page: &Page, platform: KeyPlatform) -> Vec<(String, Value)> {
+    let told = serde_json::to_value(shown(page, platform)).unwrap();
+    let all = told["not_running"].as_array().expect("the page is told");
+    all.iter()
+        .map(|one| {
+            (
+                one["id"].as_str().unwrap().to_string(),
+                one["lacks"].clone(),
+            )
+        })
+        .collect()
+}
+
+/// The boxes among them, each once.
+fn boxes_not_running(page: &Page, platform: KeyPlatform) -> Vec<String> {
+    let all = not_running(page, platform).into_iter();
+    let mut ids: Vec<String> = all.map(|(id, _)| id).collect();
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+/// Its last end deleted, a state keeps the press that leads into it, which is
+/// told to lack the end; and since loading checks more strictly than a change
+/// does, and what it refuses is replaced by the key lists without a word, the
+/// file has to come through a restart as it is.
+#[test]
+fn a_state_whose_last_end_is_deleted_stays_and_only_its_way_stops() {
+    each(|mut page, platform, name| {
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "release", KEY, circle(0), &ENDS),
+        ]}));
+        assert_eq!(not_running(&page, platform), [], "{name}: drawn whole");
+        let press = found(&page, 0, "press", KEY);
+        let end = found(&page, press.to, "release", KEY);
+        let mut was = boxes(&page);
+        was.retain(|exit| exit.id != end.id);
+
+        page.remove(&end.id).unwrap();
+        let lacks = json!([{ "kind": "end-of-recording", "state": press.to }]);
+        for time in ["deleted", "started anew"] {
+            assert_eq!(boxes(&page), was, "{name}, {time}");
+            let told = not_running(&page, platform);
+            assert_eq!(told, [(press.id.clone(), lacks.clone())], "{name}, {time}");
+            starts_again(&mut page, platform, name);
+        }
+    });
+}
+
+/// One release many dictations end by, deleted by one click: it stops them
+/// all, none of them touched, and each is told to lack this one release; for
+/// one way alone it stops that one.
+#[test]
+fn a_shared_release_deleted_stops_what_leads_to_it_and_nothing_else_changes() {
+    each(|mut page, platform, name| {
+        let was = boxes(&page);
+        let into = |state: u32| was.iter().filter(move |exit| exit.to == state);
+        let shared = was.iter().find(|exit| {
+            exit.on == "release" && exit.phase == "idle" && into(exit.from).count() > 1
+        });
+        let shared = shared.expect("a release several boxes lead to").clone();
+        let ways: Vec<&str> = into(shared.from).map(|exit| exit.id.as_str()).collect();
+        let gone = json!({ "op": "remove_exit", "exit": shared.id });
+
+        let done = page.made(gone.clone());
+        let mut less = was.clone();
+        less.retain(|exit| exit.id != shared.id);
+        assert_eq!(boxes(&page), less, "{name}: only it is gone");
+        let lacks = json!([{ "kind": "release", "keys": shared.keys, "state": shared.from }]);
+        let told = not_running(&page, platform);
+        for way in &ways {
+            let of_it = told.iter().find(|(id, _)| id == way);
+            assert_eq!(of_it.map(|(_, lacks)| lacks), Some(&lacks), "{name}: {way}");
+        }
+        page.made(done.undo.expect("an undo"));
+        assert_eq!(boxes(&page), was, "{name}");
+        assert_eq!(not_running(&page, platform), [], "{name}");
+
+        page.made(json!({ "op": "own_state", "ways": [ways[0]], "edit": gone }));
+        let stopped = boxes_not_running(&page, platform);
+        assert!(
+            stopped.iter().any(|id| id == ways[0]),
+            "{name}: {stopped:?}"
+        );
+        for way in &ways[1..] {
+            assert!(!stopped.iter().any(|id| id == way), "{name}: {way}");
+        }
+    });
+}
+
+/// The one place where the program looked for a target by itself (found by the
+/// user on 2026-12-29): without the action that ends the recording, the box
+/// takes it along to where nothing records. It leads where it led.
+#[test]
+fn an_end_without_its_action_keeps_its_target_and_doesnt_run() {
+    each(|mut page, platform, name| {
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &[]),
+            adds(new(0), "release", KEY, new(1), &[]),
+            adds(new(1), "press", OTHER, new(2), &STARTS),
+            adds(new(2), "release", OTHER, new(1), &ENDS),
+            adds(new(1), "press", KEY, new(3), &[]),
+            adds(new(3), "release", KEY, circle(0), &[]),
+        ]}));
+        assert_eq!(not_running(&page, platform), [], "{name}: drawn whole");
+        let held = found(&page, 0, "press", KEY).to;
+        let on = found(&page, held, "release", KEY).to;
+        let start = found(&page, on, "press", OTHER);
+        let end = found(&page, start.to, "release", OTHER);
+        let was = boxes(&page);
+
+        page.made(json!({ "op": "set_steps_of_end", "exit": end.id, "steps": [] }));
+        let less = found(&page, start.to, "release", OTHER);
+        assert_eq!((&less.id, less.to), (&end.id, on), "{name}");
+        for exit in was.iter().filter(|exit| exit.id != end.id) {
+            assert!(boxes(&page).contains(exit), "{name}: {exit:?}");
+        }
+        let mut stopped = vec![start.id.clone(), end.id.clone()];
+        stopped.sort();
+        assert_eq!(boxes_not_running(&page, platform), stopped, "{name}");
+        let told = not_running(&page, platform);
+        let of_end = told.iter().find(|(id, _)| *id == end.id).unwrap();
+        let kinds: Vec<&Value> = of_end
+            .1
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| &one["kind"])
+            .collect();
+        assert_eq!(kinds, ["end-of-recording"], "{name}");
+    });
+}
+
+/// The only way out leads back into the state itself: there is an exit, so it
+/// looks like an end, and it is none.
+#[test]
+fn a_state_that_only_leads_to_itself_doesnt_run() {
+    each(|mut page, platform, name| {
+        page.made(adds(circle(0), "press", KEY, new(0), &[]));
+        let press = found(&page, 0, "press", KEY);
+        page.made(adds(
+            circle(press.to),
+            "release",
+            KEY,
+            circle(press.to),
+            &[],
+        ));
+        let back = found(&page, press.to, "release", KEY);
+        let mut both = vec![press.id.clone(), back.id];
+        both.sort();
+        assert_eq!(boxes_not_running(&page, platform), both, "{name}");
+        let told = not_running(&page, platform);
+        let of_press = told.into_iter().find(|(id, _)| *id == press.id).unwrap().1;
+        let lacks = json!([{ "kind": "way-to-rest", "state": press.to }]);
+        assert_eq!(of_press, lacks, "{name}");
+    });
+}
+
+/// Two ways into one state, one with a recording and one without: the way
+/// without is told which action has none there, the other runs.
+#[test]
+fn a_way_without_a_recording_is_told_which_action_needs_one() {
+    each(|mut page, platform, name| {
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "press", KEY, new(1), &ENDS),
+            adds(new(1), "release", KEY, circle(0), &[]),
+        ]}));
+        let with = found(&page, 0, "press", KEY);
+        let end = found(&page, with.to, "press", KEY);
+        page.made(adds(circle(0), "press", OTHER, circle(with.to), &[]));
+        let without = found(&page, 0, "press", OTHER);
+        assert_eq!(without.to, with.to, "{name}");
+        let mut stopped = vec![without.id, end.id.clone()];
+        stopped.sort();
+        assert_eq!(boxes_not_running(&page, platform), stopped, "{name}");
+        let told = not_running(&page, platform).into_iter();
+        let of_end: Vec<Value> = told
+            .filter(|(id, _)| *id == end.id)
+            .map(|(_, lacks)| lacks)
+            .collect();
+        let lacks = json!([{ "kind": "recording", "action": "stop_recording" }]);
+        assert_eq!(of_end, [lacks], "{name}: once, where none runs");
+    });
+}
