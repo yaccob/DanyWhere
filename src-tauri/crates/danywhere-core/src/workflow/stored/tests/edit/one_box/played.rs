@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeSet, HashSet, VecDeque};
 
+use crate::key_combo::Hotkey;
 use crate::workflow::complete::changing::waits;
 use crate::workflow::evaluator::{Act, Answer, Evaluator, Happening, Place};
 use crate::workflow::{Action, On, Workflow};
@@ -104,7 +105,10 @@ pub(super) fn apart(
         let down: BTreeSet<&String> = each.map(|down| &down.keys).collect();
         let mut events: Vec<(Happening, u64)> = Vec::new();
         if down.len() < MOST_DOWN {
-            let up = presses.iter().filter(|keys| !down.contains(keys));
+            // A main key that is down doesn't go down again.
+            let main = |keys: &String| keys.parse::<Hotkey>().ok().map(|hotkey| hotkey.key);
+            let is_down = |keys: &&String| down.iter().any(|down| main(down) == main(keys));
+            let up = presses.iter().filter(|keys| !is_down(keys));
             events.extend(up.map(|keys| (Happening::Press(keys.clone()), NOW)));
         }
         let releases = down.iter().map(|keys| Happening::Release((*keys).clone()));
@@ -123,7 +127,19 @@ pub(super) fn apart(
             }
             let on_it = || format!("{} then {event:?}", way.join(", "));
             let told = [0, 1].map(|nr| sides[nr].told(&answers[nr]));
-            for (was, is) in told[0].iter().zip(&told[1]) {
+            // The key of the changed box may be the app's in front by now.
+            let is_its = |keys: &String| {
+                let mut own = before
+                    .exits
+                    .iter()
+                    .filter(|exit| changed.contains(&exit.id));
+                own.any(|exit| exit.keys.as_ref() == Some(keys))
+            };
+            let its_key = matches!(&event, Happening::Press(keys) if is_its(keys));
+            for (nr, (was, is)) in told[0].iter().zip(&told[1]).enumerate() {
+                if nr == 2 && its_key {
+                    continue;
+                }
                 if was != is {
                     return Err(format!("{was} -> {is} on {}", on_it()));
                 }
@@ -159,4 +175,89 @@ pub(super) fn apart(
         }
     }
     Ok(ways)
+}
+
+/// What came of the ordinary dictations played after a change.
+#[derive(Default, Clone, Copy, Debug)]
+pub(super) struct Dictations {
+    /// Those that end at rest as before, and a second one begins there.
+    pub to_rest: usize,
+    /// Those the changed box itself is on the way of, and that end elsewhere.
+    pub changed: usize,
+}
+
+/// Every ordinary dictation of `workflow`: a start pressed at rest, tapped or
+/// held past its time, ended by its release or by a press of Space or Enter,
+/// with the boxes taken and whether it came to rest and a second one began.
+fn dictations(workflow: &Workflow) -> Vec<(String, BTreeSet<String>, bool)> {
+    let evaluator = Evaluator::of(workflow);
+    let main = |keys: &str| keys.parse::<Hotkey>().ok().map(|hotkey| hotkey.key);
+    let starts = |act: &Act| act.step.action == Action::StartRecording;
+    let presses = |from: Option<u32>| -> BTreeSet<&str> {
+        let on_it = workflow.exits.iter().filter(|exit| exit.on == On::Press);
+        let on_it = on_it.filter(|exit| from.is_none_or(|from| exit.from == from));
+        on_it.filter_map(|exit| exit.keys.as_deref()).collect()
+    };
+    let is_end = |keys: &&&str| [main("space"), main("return")].contains(&main(keys));
+    let press = |keys: &str| Happening::Press(keys.to_string());
+    let release = |keys: &str| Happening::Release(keys.to_string());
+    let mut found = Vec::new();
+    for start in presses(Some(0)) {
+        let mut ways = vec![vec![press(start), Happening::TimePassed, release(start)]];
+        for end in presses(None).iter().filter(is_end) {
+            ways.push(vec![press(start), release(start), press(end), release(end)]);
+            if main(end) != main(start) {
+                let held = [press(start), Happening::TimePassed, press(end)];
+                ways.push([&held[..], &[release(end), release(start)]].concat());
+            }
+        }
+        for way in ways {
+            let (mut place, mut now) = (Place::rest(), NOW);
+            let (mut taken, mut began, mut ended) = (BTreeSet::new(), false, false);
+            for event in way.iter().chain([&press(start)]) {
+                ended = place
+                    == still(Place {
+                        state: 0,
+                        down: Vec::new(),
+                        ..place.clone()
+                    });
+                now += if *event == Happening::TimePassed {
+                    5_000
+                } else {
+                    20
+                };
+                let answer = evaluator.step(&place, event, now);
+                began = answer.acts.iter().any(starts);
+                taken.extend(answer.taken);
+                place = answer.place;
+            }
+            found.push((format!("{way:?}"), taken, ended && began));
+        }
+    }
+    found
+}
+
+/// Every ordinary dictation of `before` that comes to rest does in `after`, and
+/// a second one begins; but for those that take one of `changed`.
+pub(super) fn dictations_alike(
+    before: &Workflow,
+    after: &Workflow,
+    changed: &BTreeSet<String>,
+) -> Result<Dictations, String> {
+    let now = dictations(after);
+    let mut all = Dictations::default();
+    for (way, taken, to_rest) in dictations(before) {
+        let is = now.iter().find(|(other, _, _)| *other == way);
+        match is {
+            _ if !to_rest => {}
+            Some((_, _, true)) => all.to_rest += 1,
+            Some((_, takes, _)) if !taken.is_disjoint(changed) || !takes.is_disjoint(changed) => {
+                all.changed += 1;
+            }
+            // Its key went with the changed box.
+            None if !taken.is_disjoint(changed) => all.changed += 1,
+            _ => return Err(format!("no way to rest or no second start: {way}")),
+        }
+    }
+    Ok(all)
 }
