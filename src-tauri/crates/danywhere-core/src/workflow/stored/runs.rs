@@ -5,12 +5,13 @@ use super::{beside_lists_of, body, checksum, from_lists_of, lists_make, lossless
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
-use crate::workflow::checks::{self, check, errors, CheckContext};
-use crate::workflow::complete::whole;
+use crate::workflow::checks::{self, check, CheckContext};
+use crate::workflow::complete::{as_it_runs, whole};
 use crate::workflow::edit::{self, noted_origins};
 use crate::workflow::from_lists::{from_lists, Made, Origin};
 use crate::workflow::model::{Defaults, Stored, Workflow};
 use crate::workflow::numbers::same_but_for_numbers;
+use crate::workflow::runnable::Runnable;
 
 /// Where the workflow that runs came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,9 +31,10 @@ pub enum Source {
 ///   very values, this system and this library, and is what they make in
 ///   this build, whatever its circles' numbers (else it is stale, and [`super::settle`] makes it anew).
 /// - One they can't say (a person changed it, W10) runs where it was
-///   changed beside these lists ([`beside_lists_of`]), no check finds an
-///   error in it and the app can carry out every exit
-///   ([`edit::nameable`]), with whichever library and on whichever system
+///   changed beside these lists ([`beside_lists_of`]), it can be read
+///   ([`checks::Problem::stops_all`]) and the app can carry out every exit
+///   that runs ([`edit::nameable`]). It is given as it is drawn; a box that
+///   doesn't run ([`runnable`]) keeps nothing else from running. It runs with whichever library and on whichever system
 ///   it is read: the fallback while another app holds the keys (macOS
 ///   Secure Input) reads it with Tauri's library, a switch of the library
 ///   or the settings of another computer with theirs. A key that library
@@ -80,6 +82,30 @@ pub fn runs(
     }
 }
 
+/// Which boxes of `workflow`, one [`runs`] gives, run: the one place that works
+/// it out, for the run, the keys registered and the picture.
+pub fn runnable(workflow: &Workflow) -> Runnable {
+    Runnable::of(&as_it_runs(workflow))
+}
+
+/// `made` without the boxes that run nowhere, and where the others do.
+pub fn what_runs(mut made: Made) -> (Made, Runnable) {
+    let runnable = leave_out_the_others(&mut made.workflow);
+    (made, runnable)
+}
+
+/// Takes the boxes that run nowhere out of `workflow`, and those no other one
+/// leads to any more; where the others run.
+fn leave_out_the_others(workflow: &mut Workflow) -> Runnable {
+    let runnable = runnable(workflow);
+    let exits = &mut workflow.exits;
+    exits.retain(|exit| runnable.runs_somewhere(exit));
+    let reached = checks::phases_of(workflow);
+    let exits = &mut workflow.exits;
+    exits.retain(|exit| reached.contains_key(&exit.from));
+    runnable
+}
+
 /// Why a workflow a person changed doesn't run.
 struct NotRun {
     /// The code the page has a sentence for.
@@ -107,29 +133,35 @@ fn runs_as_stored(
     context.never_post_processes =
         values.post_process_mode == crate::settings::PostProcessMode::Never;
     let problems = check(workflow, &context);
-    let found: Vec<&str> = errors(&problems)
-        .iter()
-        .map(|problem| problem.code())
-        .collect();
+    let unread = problems.iter().filter(|problem| problem.stops_all());
+    let found: Vec<&str> = unread.map(|problem| problem.code()).collect();
     if !found.is_empty() {
         return Err(NotRun {
             code: format!("breaks:{}", found.join(",")),
             log: format!("it has errors: {found:?}"),
         });
     }
-    let lists = lists_read_by(workflow, values, hold_ms, platform, library);
-    if let Err(code) = edit::carried_out(workflow, &lists, context.never_post_processes) {
+    // What a box that never runs says nobody has to carry out.
+    let mut running = workflow.clone();
+    leave_out_the_others(&mut running);
+    let lists = lists_read_by(&running, values, hold_ms, platform, library);
+    if let Err(code) = edit::carried_out(&running, &lists, context.never_post_processes) {
         return Err(NotRun {
             log: format!("it says what its end doesn't carry out ({code})"),
             code,
         });
     }
-    edit::nameable(workflow, &lists).map_err(|unnamed| NotRun {
+    edit::nameable(&running, &lists).map_err(|unnamed| NotRun {
         code: "previous-stands-for-nothing".to_string(),
         log: format!(
             "its exit {} stands for nothing the app can carry out",
             unnamed.exit
         ),
+    })?;
+    Ok(Made {
+        origins: edit::origins_of(workflow, &lists),
+        left_out: lists.left_out,
+        workflow: workflow.clone(),
     })
 }
 
@@ -279,6 +311,7 @@ pub fn end_steps(
     if source != Source::Stored {
         return None;
     }
+    let (made, _) = what_runs(made);
     changed_steps(&made, values, choice, spoken, hold_ms, platform, library)
 }
 

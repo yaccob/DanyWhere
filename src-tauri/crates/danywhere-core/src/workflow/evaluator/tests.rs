@@ -8,6 +8,7 @@ use super::super::tests::{ending, exit};
 use super::*;
 
 mod beside_a_key_down;
+mod not_running;
 
 /// Where a run is, for a test that hands it one event after the other.
 struct Run {
