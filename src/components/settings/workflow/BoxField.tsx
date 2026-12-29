@@ -32,7 +32,6 @@ import {
   surelyDownAt,
   type FormEvent,
 } from "./possibleHere";
-import { RemovalFoot } from "./RemovalFoot";
 import { RemoveBox } from "./RemoveBox";
 import { otherWays, savedThere } from "./sharedEnd";
 import {
@@ -496,7 +495,8 @@ export const BoxField: React.FC<
               })}
             </FieldSection>
           )}
-          <RemovalFoot>
+          {/* Last, and not kept in sight: it would cover where the key leads. */}
+          <div className="flex flex-wrap items-center gap-2">
             <RemoveBox
               {...{ scope, editing, drawn, os, whole }}
               // With its press goes the release nothing else leads to.
@@ -508,7 +508,7 @@ export const BoxField: React.FC<
                 })
               }
             />
-          </RemovalFoot>
+          </div>
         </>
       }
     />

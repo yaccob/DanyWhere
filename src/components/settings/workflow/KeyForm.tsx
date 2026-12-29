@@ -26,7 +26,9 @@ export const halfTitle = (
  * (`StateExitField`), which is there only with "Add" (user, 2026-12-28): its
  * key, what happens to it, all of it, what can't be grey with why, its
  * actions, of a tap apart as it goes down and as it goes up, and where it
- * leads. `actions` are `ActionsPart`s, `foot` what one does with the key.
+ * leads. `actions` are `ActionsPart`s, `foot` what one does with the key; for
+ * a new one where it leads stands there too, and `leads` is what a new state
+ * it leads to needs, if any.
  */
 export const KeyForm: React.FC<{
   testId: string;
@@ -144,7 +146,7 @@ export const KeyForm: React.FC<{
       {taken && <TakesFromTyping keys={keys} os={os} />}
       {notes}
       <FieldSection>{actions}</FieldSection>
-      <FieldSection>{leads}</FieldSection>
+      {leads && <FieldSection>{leads}</FieldSection>}
       {foot}
     </div>
   );
