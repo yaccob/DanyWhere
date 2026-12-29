@@ -4,10 +4,8 @@
 //!
 //! The workflow alone tells less: a circle a command from outside leads to
 //! stays in it, with its name, though the picture leaves it out once no key
-//! leads there ([`ByCommand`]); and a circle that only waits for a release goes
-//! with the end before it. Where only the changed box led there, that is the
-//! release of its own key: it belongs to the box and isn't told
-//! ([`of_its_own_key`]), also where a command leads there, which is no box.
+//! leads there ([`ByCommand`]). What nothing leads to any more, though it stays
+//! as it was drawn, isn't told: nothing of it went.
 
 use std::collections::BTreeSet;
 
@@ -16,12 +14,12 @@ use serde_json::Value;
 use super::values_of;
 use crate::profile_layers::Scope;
 use crate::settings::AppSettings;
-use crate::workflow::complete::changing::{puts_back, waits};
 use crate::workflow::complete::whole;
 use crate::workflow::diagram::diagram;
+use crate::workflow::edit::taken_away::only_removes;
 use crate::workflow::edit::{ByCommand, Edit, Told};
-use crate::workflow::keys::same_key;
-use crate::workflow::model::{On, Stored, Workflow, REST};
+use crate::workflow::happening::happening;
+use crate::workflow::model::{Stored, Workflow, REST};
 
 /// A workflow with what its picture shows of it.
 struct Shown {
@@ -55,8 +53,8 @@ impl Shown {
 }
 
 /// `told` of the change `edit`, as the window handed it over, which made
-/// `after` of `before`, with what left `scope`'s picture. An undo brings a
-/// picture back whole and tells nothing.
+/// `after` of `before`, with what left `scope`'s picture where it takes boxes
+/// away. Any other change is told by its own box alone.
 pub(super) fn told(
     told: Told,
     before: &AppSettings,
@@ -65,7 +63,7 @@ pub(super) fn told(
     edit: &Value,
 ) -> Told {
     let edit = serde_json::from_value::<Edit>(edit.clone()).ok();
-    let Some(edit) = edit.filter(|edit| told != Told::Unchanged && !puts_back(edit)) else {
+    let Some(edit) = edit.filter(|edit| told != Told::Unchanged && only_removes(edit)) else {
         return told;
     };
     let (Some(was), Some(is)) = (Shown::of(before, scope), Shown::of(after, scope)) else {
@@ -77,29 +75,34 @@ pub(super) fn told(
     };
     let mut meant = BTreeSet::new();
     touched(&edit, &mut meant);
-    let own = of_its_own_key(&was.workflow, &meant);
     let mut by_command = ByCommand::default();
     let there: BTreeSet<u32> = is.workflow.circle_numbers().into_iter().collect();
+    // Out of the picture, and it still comes: by a command alone.
+    let comes = happening(&is.workflow).unwrap_or_default();
+    let led_to = |circle: &u32| {
+        let mut into = is.workflow.exits.iter().filter(|exit| exit.to == *circle);
+        into.any(|exit| comes.contains(&exit.id))
+    };
     for circle in was.circles.difference(&is.circles) {
-        if own.contains(circle) {
-            continue;
-        }
         if there.contains(circle) {
-            by_command.circles.push(*circle);
+            if led_to(circle) {
+                by_command.circles.push(*circle);
+            }
         } else if !circles.contains(circle) {
             circles.push(*circle);
         }
     }
     for id in was.exits.difference(&is.exits) {
-        let of_own = was.exit(id).is_some_and(|exit| own.contains(&exit.from));
-        if of_own || meant.contains(id.as_str()) || exits.contains(id) {
+        if meant.contains(id.as_str()) || exits.contains(id) {
             continue;
         }
         match is.exit(id) {
             None => exits.push(id.clone()),
             // One the change itself made another is no longer drawn since it
             // does nothing now, and that is what was asked for.
-            Some(exit) if was.exit(id) == Some(exit) => by_command.exits.push(id.clone()),
+            Some(exit) if was.exit(id) == Some(exit) && comes.contains(id) => {
+                by_command.exits.push(id.clone())
+            }
             Some(_) => {}
         }
     }
@@ -112,26 +115,6 @@ pub(super) fn told(
         exits,
         by_command,
     }
-}
-
-/// The circles of `workflow` that only wait for the release of the key of one of
-/// the exits `meant` names, and that nothing but those leads to: they are part
-/// of that exit's box. One another box leads to is a state of its own; a
-/// command from outside that leads there is no box, and no picture shows it.
-fn of_its_own_key(workflow: &Workflow, meant: &BTreeSet<&str>) -> BTreeSet<u32> {
-    let exits = workflow.exits.iter();
-    let changed = exits.filter(|exit| meant.contains(exit.id.as_str()));
-    let own: Vec<&str> = changed.filter_map(|exit| exit.keys.as_deref()).collect();
-    let is_own = |keys: &str| own.iter().any(|own| same_key(own, keys));
-    let mut circles: BTreeSet<u32> = waits(workflow).into_iter().collect();
-    circles.retain(|circle| {
-        let mut out = workflow.exits_from(*circle);
-        let boxes = workflow.exits.iter().filter(|exit| exit.on != On::Command);
-        let mut into = boxes.filter(|exit| exit.to == *circle);
-        out.all(|exit| exit.keys.as_deref().is_some_and(is_own))
-            && into.all(|exit| meant.contains(exit.id.as_str()))
-    });
-    circles
 }
 
 /// The exits `edit` changes or takes away by name.

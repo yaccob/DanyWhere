@@ -3,7 +3,8 @@
 //! hand beside the factory's (user, 2026-12-29: which test makes sense, and
 //! why).
 
-use super::super::workflow_states::SWITCH;
+// What the page does, and nothing beside it.
+use super::super::workflow_states::{drawn_on_the_page as edited, SWITCH};
 use super::*;
 
 const KEY: &str = "ctrl+f7";

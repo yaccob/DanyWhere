@@ -86,7 +86,7 @@ use sha2::{Digest, Sha256};
 use super::checks::CheckContext;
 use super::complete::whole;
 use super::edit::{
-    apply, bare, noted_origins, origins_of, with_origins, Edit, EditContext, ListEntry, Refused,
+    bare, noted_origins, origins_of, with_origins, Edit, EditContext, Edited, ListEntry, Refused,
     Told,
 };
 use super::from_lists::{from_lists, Made, Origin};
@@ -1183,6 +1183,20 @@ fn key_stays(before: &Workflow, after: &Workflow, exits: &[String]) -> Option<Ke
     })
 }
 
+/// How a workflow is changed.
+type Apply = fn(&Workflow, &Edit, &EditContext) -> Result<Edited, Refused>;
+
+/// [`edit_layer`] for a person's change on the page "Workflow": the box they
+/// changed and nothing beside it ([`super::change::apply`]).
+pub fn change_layer(
+    settings: &mut AppSettings,
+    id: &str,
+    edit: &Edit,
+    platform: KeyPlatform,
+) -> Result<Done, Refused> {
+    layer_changed_by(super::change::apply, settings, id, edit, platform)
+}
+
 /// Changes layer `id`'s workflow by `edit` (W10), checked
 /// ([`super::edit::apply`]), and stores it ([`store_edited`]); nothing
 /// changes where it is refused. Called under `update_settings`' lock, so
@@ -1192,6 +1206,17 @@ fn key_stays(before: &Workflow, after: &Workflow, exits: &[String]) -> Option<Ke
 /// A change in a profile makes the workflow its own; only its undo couples
 /// again what the change took from the defaults ([`theirs_again`]).
 pub fn edit_layer(
+    settings: &mut AppSettings,
+    id: &str,
+    edit: &Edit,
+    platform: KeyPlatform,
+) -> Result<Done, Refused> {
+    layer_changed_by(super::edit::apply, settings, id, edit, platform)
+}
+
+/// [`edit_layer`], with the change made by `apply`.
+fn layer_changed_by(
+    apply: Apply,
     settings: &mut AppSettings,
     id: &str,
     edit: &Edit,

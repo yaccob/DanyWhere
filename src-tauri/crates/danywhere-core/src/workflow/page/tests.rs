@@ -480,6 +480,7 @@ mod taking_away;
 mod to_be_continued;
 mod undone_form;
 mod unheard_ends;
+mod verbatim;
 
 /// The entry of the lists an exit of `page` stands for, by list and id.
 fn entries_of(page: &WorkflowEditing) -> Vec<(String, String, String)> {

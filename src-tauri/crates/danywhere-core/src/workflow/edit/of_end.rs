@@ -82,7 +82,7 @@ pub(super) fn refused_for_a_command(
 /// ([`super::STANDS_FOR`]) and the box it is like ([`super::LIKE`]) go, for it
 /// alone. A command from outside has no end of its own, so its box stays with
 /// the others ([`refused_for_a_command`]).
-pub(super) fn untie(before: &Workflow, now: &mut Workflow, lists: &Made) {
+pub(in crate::workflow) fn untie(before: &Workflow, now: &mut Workflow, lists: &Made) {
     let changed: Vec<String> = saying_otherwise(before, now)
         .filter(|exit| exit.on != On::Command)
         .map(|exit| exit.id.clone())

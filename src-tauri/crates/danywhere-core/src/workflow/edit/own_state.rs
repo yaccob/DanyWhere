@@ -21,7 +21,7 @@ use crate::workflow::model::{Workflow, REST};
 use crate::workflow::numbers::drawn;
 
 /// The state made for some ways, and what in it is what in the shared one.
-struct Own {
+pub(in crate::workflow) struct Own {
     shared: u32,
     circle: u32,
     /// The copy of each exit out of the shared state, by that one's id.
@@ -89,7 +89,7 @@ fn told_of(workflow: &Workflow, told: Told) -> Told {
 
 /// `workflow` with `ways` led to a new state that does what the one they lead
 /// to does; as it is, and no such state, where only they lead there.
-fn split(
+pub(in crate::workflow) fn split(
     workflow: &Workflow,
     ways: &[String],
     lists: &Made,
@@ -169,7 +169,7 @@ fn stands_for_the_same(
 
 impl Own {
     /// `edit` with the new state and its exits in place of the shared one's.
-    fn at_its_copies(&self, edit: &Edit) -> Edit {
+    pub(in crate::workflow) fn at_its_copies(&self, edit: &Edit) -> Edit {
         let mut edit = edit.clone();
         self.lead(&mut edit);
         edit

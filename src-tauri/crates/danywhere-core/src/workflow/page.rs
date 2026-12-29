@@ -354,7 +354,7 @@ pub fn editing(
 
 /// Changes `scope`'s workflow by `edit` as the window hands it over
 /// (`Edit` in its JSON form); refused with the refusal's code, nothing
-/// changed: `edit::apply`'s, or `end-not-on-linux:<keys>` where it would
+/// changed: `change::apply`'s, or `end-not-on-linux:<keys>` where it would
 /// bring an end that never ends a recording on `platform`
 /// ([`brings_an_unheard_end`]), or `since::CHANGED_SINCE` for an undo that
 /// would write over what changed since. Called under
@@ -388,7 +388,7 @@ fn change(
         since::holds(handed, settings, layer_id(scope))?;
     }
     let mut next = settings.clone();
-    let done = stored::edit_layer(&mut next, layer_id(scope), &edit, platform)
+    let done = stored::change_layer(&mut next, layer_id(scope), &edit, platform)
         .map_err(|refused| refused.code)?;
     if let Some(keys) = brings_an_unheard_end(settings, &next, scope, &edit, platform) {
         return Err(format!("{}:{keys}", super::view::END_NOT_ON_LINUX));
