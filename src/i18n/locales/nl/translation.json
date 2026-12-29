@@ -3711,7 +3711,8 @@
         "inProfiles": {
           "title": "Ook in deze profielen wijzigen?",
           "ask": "Deze profielen hebben een eigen workflow, maar krijgen de nieuwe toets ook:"
-        }
+        },
+        "shared": "Andere toetsen ({{n}}) leiden ook naar {{circle}}. Daar krijgt de nieuwe toets een eigen loslaten."
       }
     }
   },

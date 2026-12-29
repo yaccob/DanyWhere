@@ -3711,7 +3711,8 @@
         "inProfiles": {
           "title": "Đổi cả trong các hồ sơ này?",
           "ask": "Các hồ sơ này có quy trình riêng nhưng cũng nhận phím mới:"
-        }
+        },
+        "shared": "Các phím khác ({{n}}) cũng dẫn đến {{circle}}. Ở đó phím mới có thao tác nhả riêng."
       }
     }
   },

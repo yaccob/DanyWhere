@@ -9484,6 +9484,14 @@ have_bytes: number | null;
  * Both speak of graphics memory.
  */
 graphics: boolean }
+/**
+ * A state of the picture as it is, which other boxes lead to as well.
+ */
+export type SharedState = { state: StateForeseen; 
+/**
+ * How many others there are.
+ */
+others: number }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
  * DanyWhere: why the shortcuts didn't do what the window asked of them (a
@@ -10927,7 +10935,12 @@ stays: string[];
  * The states in which a recording would run that no key ends with its
  * text any more, though one does now, or that aren't there yet.
  */
-without_end: StateForeseen[] }
+without_end: StateForeseen[]; 
+/**
+ * The states other boxes lead other keys to as well, in which a box's
+ * other key would get a release or a hold time of its own beside theirs.
+ */
+shared?: SharedState[] }
 /**
  * A hint of the checks, with the exit and its key where it names one.
  */

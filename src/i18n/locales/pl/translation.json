@@ -3711,7 +3711,8 @@
         "inProfiles": {
           "title": "Zmienić też w tych profilach?",
           "ask": "Te profile mają własny przepływ pracy, ale także otrzymają nowy klawisz:"
-        }
+        },
+        "shared": "Do {{circle}} prowadzą też inne klawisze ({{n}}). Nowy klawisz dostaje tam własne puszczenie."
       }
     }
   },

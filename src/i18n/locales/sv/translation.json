@@ -3711,7 +3711,8 @@
         "inProfiles": {
           "title": "Ändra även i de här profilerna?",
           "ask": "De här profilerna har ett eget arbetsflöde men får också den nya tangenten:"
-        }
+        },
+        "shared": "Andra tangenter ({{n}}) leder också till {{circle}}. Där får den nya tangenten ett eget släpp."
       }
     }
   },
