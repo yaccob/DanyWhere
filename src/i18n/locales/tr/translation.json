@@ -3224,7 +3224,9 @@
         "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” diğer uygulamalara ulaşmaz.",
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
         "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
-        "leadToFree": "{{circle}} götür"
+        "leadToFree": "{{circle}} götür",
+        "leadAndGoes": "{{lead}}; bununla birlikte kaybolur: {{what}}",
+        "notLedYet": "Henüz değişiklik yapılmadı: Bundan sonra iş akışının bir bölümüne hiçbir tuş götürmez."
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
@@ -3381,7 +3383,6 @@
         "down": "“{{step}}” adımını aşağı taşı",
         "addStep": "Eylem ekle",
         "replaces": "Şunun yerine geçer: {{what}}.",
-        "goesWithIt": "Bununla birlikte silinecek: {{what}}.",
         "cannot": {
           "startsHere": "Bu kutu kaydı yalnızca başlatır. Kayda ne olacağını sonraki kutular belirler.",
           "goesOnSpoken": "Burada kayıt sözlü talimatınızla sürer. Metne ne olacağını kaydı bitiren kutu belirler.",
@@ -3455,7 +3456,10 @@
         "leadToNew": "Yeni Bir Duruma Götür",
         "addAndLeadToNew": "Ekle ve Yeni Bir Duruma Götür",
         "textMissing": "Henüz kaydedilmedi: metin eksik.",
-        "keyMissing": "Henüz kaydedilmedi: tuş eksik."
+        "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
+        "removeAndLeadToNew": "Kaldır ve Yeni Bir Duruma Götür",
+        "removeWithAndLeadToNew": "{{what}} ile Birlikte Kaldır ve Yeni Bir Duruma Götür",
+        "removeAndLeadTo": "{{what}} Kaldır ve {{circle}} götür"
       },
       "templates": {
         "heading": "Bir şablonla başla",

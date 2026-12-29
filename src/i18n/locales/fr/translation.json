@@ -3224,7 +3224,9 @@
         "takesFromTyping": "Tant que cet état s'applique, « {{keys}} » n'arrive pas aux autres applications.",
         "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
         "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
-        "leadToFree": "Mener à {{circle}}"
+        "leadToFree": "Mener à {{circle}}",
+        "leadAndGoes": "{{lead}} ; disparaît alors : {{what}}",
+        "notLedYet": "Rien n’a encore changé : ensuite, aucune touche ne mènera plus à une partie du flux de travail."
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
@@ -3381,7 +3383,6 @@
         "down": "Descendre « {{step}} »",
         "addStep": "Ajouter une action",
         "replaces": "Remplace : {{what}}.",
-        "goesWithIt": "Disparaîtra avec cela : {{what}}.",
         "cannot": {
           "startsHere": "Cette boîte ne fait que lancer l'enregistrement. Ce qu'il devient dépend des boîtes suivantes.",
           "goesOnSpoken": "Ici, l'enregistrement continue avec votre instruction parlée. Ce que devient le texte dépend de la boîte qui le termine.",
@@ -3455,7 +3456,10 @@
         "leadToNew": "Mener à un nouvel état",
         "addAndLeadToNew": "Ajouter et mener à un nouvel état",
         "textMissing": "Pas encore enregistré : il manque le texte.",
-        "keyMissing": "Pas encore enregistré : il manque la touche."
+        "keyMissing": "Pas encore enregistré : il manque la touche.",
+        "removeAndLeadToNew": "Supprimer et mener à un nouvel état",
+        "removeWithAndLeadToNew": "Supprimer avec {{what}} et mener à un nouvel état",
+        "removeAndLeadTo": "Supprimer {{what}} et mener à {{circle}}"
       },
       "templates": {
         "heading": "Partir d'un modèle",

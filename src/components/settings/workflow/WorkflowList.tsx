@@ -21,9 +21,11 @@ export const WorkflowList: React.FC<{
   /** Opens the field at a box or a circle, `from` the button that takes the
    * focus again; none where nothing can be changed. */
   onChoose?: (chosen: Chosen, from: HTMLElement) => void;
+  /** Opens a new box at that state. */
+  onAdd: (circle: Chosen) => void;
   /** The box or circle whose button has the focus, null once none has. */
   onFocused?: (focused: Chosen | null) => void;
-}> = ({ drawn, warning, onChoose, onFocused }) => {
+}> = ({ drawn, warning, onChoose, onAdd, onFocused }) => {
   const { t } = useTranslation();
   const table = useRef<HTMLTableElement>(null);
   const tell = (at: Element | null) => {
@@ -106,15 +108,11 @@ export const WorkflowList: React.FC<{
                     aria-label={t("settings.workflow.edit.addFrom", {
                       circle: drawnName(box.from, drawn, t, "in"),
                     })}
-                    onClick={(event) => {
+                    onClick={() => {
                       const circle = drawn.states.find(
                         (state) => state.number === box.from,
                       );
-                      if (circle)
-                        onChoose(
-                          { kind: "circle", id: circle.id },
-                          event.currentTarget,
-                        );
+                      if (circle) onAdd({ kind: "circle", id: circle.id });
                     }}
                   >
                     {t("settings.workflow.edit.add")}

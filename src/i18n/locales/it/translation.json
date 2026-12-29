@@ -3224,7 +3224,9 @@
         "takesFromTyping": "Finché vale questo stato, «{{keys}}» non arriva alle altre app.",
         "needsHeld": "La registrazione {{circle}} presuppone che {{keys}} sia tenuto premuto.",
         "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
-        "leadToFree": "Porta {{circle}}"
+        "leadToFree": "Porta {{circle}}",
+        "leadAndGoes": "{{lead}}; così scompare: {{what}}",
+        "notLedYet": "Ancora nessuna modifica: dopo, nessun tasto porterà più a una parte del flusso di lavoro."
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",
@@ -3381,7 +3383,6 @@
         "down": "Sposta «{{step}}» in basso",
         "addStep": "Aggiungi un'azione",
         "replaces": "Sostituisce: {{what}}.",
-        "goesWithIt": "Con questo sparirà: {{what}}.",
         "cannot": {
           "startsHere": "Questo riquadro avvia soltanto la registrazione. Che cosa ne sarà lo decidono i riquadri successivi.",
           "goesOnSpoken": "Qui la registrazione continua con la tua istruzione parlata. Che cosa ne sarà del testo lo decide il riquadro che la termina.",
@@ -3455,7 +3456,10 @@
         "leadToNew": "Porta a un nuovo stato",
         "addAndLeadToNew": "Aggiungi e porta a un nuovo stato",
         "textMissing": "Non ancora salvato: manca il testo.",
-        "keyMissing": "Non ancora salvato: manca il tasto."
+        "keyMissing": "Non ancora salvato: manca il tasto.",
+        "removeAndLeadToNew": "Rimuovi e porta a un nuovo stato",
+        "removeWithAndLeadToNew": "Rimuovi insieme a {{what}} e porta a un nuovo stato",
+        "removeAndLeadTo": "Rimuovi {{what}} e porta {{circle}}"
       },
       "templates": {
         "heading": "Inizia da un modello",

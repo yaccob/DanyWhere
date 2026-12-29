@@ -3224,7 +3224,9 @@
         "takesFromTyping": "Enquanto este estado vale, “{{keys}}” não chega a outros aplicativos.",
         "needsHeld": "A gravação {{circle}} pressupõe que {{keys}} esteja pressionada.",
         "runsOnFree": "Sem tecla pressionada ela continua {{circle}}.",
-        "leadToFree": "Levar {{circle}}"
+        "leadToFree": "Levar {{circle}}",
+        "leadAndGoes": "{{lead}}; com isso desaparece: {{what}}",
+        "notLedYet": "Nada foi alterado ainda: depois, nenhuma tecla levará a uma parte do fluxo de trabalho."
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
@@ -3381,7 +3383,6 @@
         "down": "Mover “{{step}}” para baixo",
         "addStep": "Adicionar uma ação",
         "replaces": "Substitui: {{what}}.",
-        "goesWithIt": "Com isso desaparecerá: {{what}}.",
         "cannot": {
           "startsHere": "Esta caixa só inicia a gravação. O que acontece com ela é decidido pelas caixas seguintes.",
           "goesOnSpoken": "Aqui a gravação continua com a sua instrução falada. O que acontece com o texto é decidido pela caixa que a termina.",
@@ -3455,7 +3456,10 @@
         "leadToNew": "Levar a um novo estado",
         "addAndLeadToNew": "Adicionar e levar a um novo estado",
         "textMissing": "Ainda não foi salvo: falta o texto.",
-        "keyMissing": "Ainda não foi salvo: falta a tecla."
+        "keyMissing": "Ainda não foi salvo: falta a tecla.",
+        "removeAndLeadToNew": "Remover e levar a um novo estado",
+        "removeWithAndLeadToNew": "Remover junto com {{what}} e levar a um novo estado",
+        "removeAndLeadTo": "Remover {{what}} e levar {{circle}}"
       },
       "templates": {
         "heading": "Começar com um modelo",

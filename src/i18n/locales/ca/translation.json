@@ -3224,7 +3224,9 @@
         "takesFromTyping": "Mentre val aquest estat, «{{keys}}» no arriba a les altres aplicacions.",
         "needsHeld": "A {{circle}} l'enregistrament suposa que {{keys}} es manté premuda.",
         "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",
-        "leadToFree": "Porta {{circle}}"
+        "leadToFree": "Porta {{circle}}",
+        "leadAndGoes": "{{lead}}; amb això desapareix: {{what}}",
+        "notLedYet": "Encara no s’ha canviat res: després, cap tecla no portarà a una part del flux de treball."
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",
@@ -3381,7 +3383,6 @@
         "down": "Mou «{{step}}» avall",
         "addStep": "Afegeix una acció",
         "replaces": "Substitueix: {{what}}.",
-        "goesWithIt": "Amb això desapareixerà: {{what}}.",
         "cannot": {
           "startsHere": "Aquest requadre només comença la gravació. Què se'n fa ho decideixen els requadres següents.",
           "goesOnSpoken": "Aquí la gravació continua amb la instrucció parlada. Què se'n fa del text ho decideix el requadre que l'acaba.",
@@ -3455,7 +3456,10 @@
         "leadToNew": "Porta a un estat nou",
         "addAndLeadToNew": "Afegeix i porta a un estat nou",
         "textMissing": "Encara no s'ha desat: falta el text.",
-        "keyMissing": "Encara no s'ha desat: falta la tecla."
+        "keyMissing": "Encara no s'ha desat: falta la tecla.",
+        "removeAndLeadToNew": "Elimina i porta a un estat nou",
+        "removeWithAndLeadToNew": "Elimina juntament amb {{what}} i porta a un estat nou",
+        "removeAndLeadTo": "Elimina {{what}} i porta {{circle}}"
       },
       "templates": {
         "heading": "Començar amb una plantilla",
