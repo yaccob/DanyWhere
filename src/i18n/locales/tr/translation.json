@@ -3220,7 +3220,8 @@
         "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
         "leadToFree": "{{circle}} götür",
         "leadAndGoes": "{{lead}}; bununla birlikte kaybolur: {{what}}",
-        "notLedYet": "Henüz değişiklik yapılmadı: Bundan sonra iş akışının bir bölümüne hiçbir tuş götürmez."
+        "notLedYet": "Henüz değişiklik yapılmadı: Bundan sonra iş akışının bir bölümüne hiçbir tuş götürmez.",
+        "emptyState": "boş"
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Kaldır ve Yeni Bir Duruma Götür",
         "removeWithAndLeadToNew": "{{what}} ile Birlikte Kaldır ve Yeni Bir Duruma Götür",
         "removeAndLeadTo": "{{what}} Kaldır ve {{circle}} Götür",
-        "alwaysAlong": "Buna her zaman dahildir: {{what}}"
+        "alwaysAlong": "Buna her zaman dahildir: {{what}}",
+        "othersNeedIt": "Değişiklik yapılmadı. “{{action}}” olmadan bu eylemler çalışamaz: {{what}}.",
+        "removeAll": "Tümünü kaldır ({{n}})"
       },
       "templates": {
         "heading": "Bir şablonla başla",

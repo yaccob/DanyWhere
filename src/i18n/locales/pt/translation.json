@@ -3220,7 +3220,8 @@
         "runsOnFree": "Sem tecla pressionada ela continua {{circle}}.",
         "leadToFree": "Levar {{circle}}",
         "leadAndGoes": "{{lead}}; com isso desaparece: {{what}}",
-        "notLedYet": "Nada foi alterado ainda: depois, nenhuma tecla levará a uma parte do fluxo de trabalho."
+        "notLedYet": "Nada foi alterado ainda: depois, nenhuma tecla levará a uma parte do fluxo de trabalho.",
+        "emptyState": "vazio"
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Remover e levar a um novo estado",
         "removeWithAndLeadToNew": "Remover junto com {{what}} e levar a um novo estado",
         "removeAndLeadTo": "Remover {{what}} e levar {{circle}}",
-        "alwaysAlong": "Sempre faz parte: {{what}}"
+        "alwaysAlong": "Sempre faz parte: {{what}}",
+        "othersNeedIt": "Nada foi alterado: sem “{{action}}”, estas ações não podem ser executadas: {{what}}.",
+        "removeAll": "Remover todas ({{n}})"
       },
       "templates": {
         "heading": "Começar com um modelo",

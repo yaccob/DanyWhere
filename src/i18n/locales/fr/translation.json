@@ -3220,7 +3220,8 @@
         "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
         "leadToFree": "Mener à {{circle}}",
         "leadAndGoes": "{{lead}} ; disparaît alors : {{what}}",
-        "notLedYet": "Rien n'a encore changé : ensuite, aucune touche ne mènera plus à une partie du flux de travail."
+        "notLedYet": "Rien n'a encore changé : ensuite, aucune touche ne mènera plus à une partie du flux de travail.",
+        "emptyState": "vide"
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Supprimer et mener à un nouvel état",
         "removeWithAndLeadToNew": "Supprimer avec {{what}} et mener à un nouvel état",
         "removeAndLeadTo": "Supprimer {{what}} et mener à {{circle}}",
-        "alwaysAlong": "En fait toujours partie : {{what}}"
+        "alwaysAlong": "En fait toujours partie : {{what}}",
+        "othersNeedIt": "Rien n'a changé : sans « {{action}} », ces actions ne peuvent pas s'exécuter : {{what}}.",
+        "removeAll": "Tout supprimer ({{n}})"
       },
       "templates": {
         "heading": "Partir d'un modèle",

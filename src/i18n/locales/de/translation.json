@@ -3220,7 +3220,8 @@
         "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
         "leadToFree": "Zu {{circle}} führen",
         "leadAndGoes": "{{lead}}; dabei verschwindet: {{what}}",
-        "notLedYet": "Noch nicht geändert: Zu einem Teil des Workflows führt danach keine Taste mehr."
+        "notLedYet": "Noch nicht geändert: Zu einem Teil des Workflows führt danach keine Taste mehr.",
+        "emptyState": "leer"
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Entfernen und zu einem neuen Zustand führen",
         "removeWithAndLeadToNew": "Mit {{what}} entfernen und zu einem neuen Zustand führen",
         "removeAndLeadTo": "{{what}} entfernen und zu {{circle}} führen",
-        "alwaysAlong": "Dazu gehört immer: {{what}}"
+        "alwaysAlong": "Dazu gehört immer: {{what}}",
+        "othersNeedIt": "Nicht geändert: Ohne „{{action}}“ können diese Aktionen nicht laufen: {{what}}.",
+        "removeAll": "Alle {{n}} entfernen"
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",

@@ -3220,7 +3220,8 @@
         "runsOnFree": "{{circle}} では、キーを押し続けなくても録音が続きます。",
         "leadToFree": "{{circle}} へ進む",
         "leadAndGoes": "{{lead}}（同時になくなるもの: {{what}}）",
-        "notLedYet": "まだ変更していません。変更すると、ワークフローの一部へ進むキーがなくなります。"
+        "notLedYet": "まだ変更していません。変更すると、ワークフローの一部へ進むキーがなくなります。",
+        "emptyState": "空"
       },
       "refused": {
         "holdTime": "長押し時間は {{min}} ～ {{max}} ms の範囲で指定できます。",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "削除して新しい状態へ進める",
         "removeWithAndLeadToNew": "{{what}}と一緒に削除して新しい状態へ進める",
         "removeAndLeadTo": "{{what}}を削除して {{circle}} へ進める",
-        "alwaysAlong": "必ず含まれるもの: {{what}}"
+        "alwaysAlong": "必ず含まれるもの: {{what}}",
+        "othersNeedIt": "変更していません。「{{action}}」がないと、次のアクションは実行できません: {{what}}。",
+        "removeAll": "{{n}} 件すべて削除"
       },
       "templates": {
         "heading": "テンプレートから始める",

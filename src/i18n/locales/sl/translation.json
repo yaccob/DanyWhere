@@ -3220,7 +3220,8 @@
         "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
         "leadToFree": "Vodi v {{circle}}",
         "leadAndGoes": "{{lead}}; s tem izgine: {{what}}",
-        "notLedYet": "Še nič ni spremenjeno: potem do dela tega poteka dela ne vodi nobena tipka več."
+        "notLedYet": "Še nič ni spremenjeno: potem do dela tega poteka dela ne vodi nobena tipka več.",
+        "emptyState": "prazno"
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Odstrani in vodi v novo stanje",
         "removeWithAndLeadToNew": "Odstrani skupaj z dejanji {{what}} in vodi v novo stanje",
         "removeAndLeadTo": "Odstrani {{what}} in vodi v {{circle}}",
-        "alwaysAlong": "K temu vedno spada: {{what}}"
+        "alwaysAlong": "K temu vedno spada: {{what}}",
+        "othersNeedIt": "Nič ni spremenjeno: brez »{{action}}« se ta dejanja ne morejo izvesti: {{what}}.",
+        "removeAll": "Odstrani vse ({{n}})"
       },
       "templates": {
         "heading": "Začni s predlogo",

@@ -3220,7 +3220,8 @@
         "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
         "leadToFree": "Porta {{circle}}",
         "leadAndGoes": "{{lead}}; così scompare: {{what}}",
-        "notLedYet": "Ancora nessuna modifica: dopo, nessun tasto porterà più a una parte del flusso di lavoro."
+        "notLedYet": "Ancora nessuna modifica: dopo, nessun tasto porterà più a una parte del flusso di lavoro.",
+        "emptyState": "vuoto"
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Rimuovi e porta a un nuovo stato",
         "removeWithAndLeadToNew": "Rimuovi insieme a {{what}} e porta a un nuovo stato",
         "removeAndLeadTo": "Rimuovi {{what}} e porta {{circle}}",
-        "alwaysAlong": "Ne fa sempre parte: {{what}}"
+        "alwaysAlong": "Ne fa sempre parte: {{what}}",
+        "othersNeedIt": "Nessuna modifica: senza «{{action}}», queste azioni non possono essere eseguite: {{what}}.",
+        "removeAll": "Rimuovi tutte ({{n}})"
       },
       "templates": {
         "heading": "Inizia da un modello",

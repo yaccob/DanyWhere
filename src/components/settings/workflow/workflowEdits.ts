@@ -177,12 +177,28 @@ const NAMED_AT_MOST = 4;
 export const STATES_BY_KEYS = 6;
 
 /** What went with a change, or left the picture, in words, as it stood before:
- * each state with its keys and how many boxes it had, and the exits of states
+ * each state with its keys and how many boxes it had, or that it was `empty`, and the exits of states
  * that stay, each quoted with its state. */
 export interface Along {
-  states: { name: string; boxes: number; keys: string[] }[];
+  states: { name: string; boxes: number; keys: string[]; empty: boolean }[];
   exits: string[];
 }
+
+/** The marks of a quotation that stands within another one. */
+const WITHIN: Record<string, string> = {
+  "„": "‚",
+  "“": "‘",
+  "”": "’",
+  "«": "‹",
+  "»": "›",
+  "「": "『",
+  "」": "』",
+};
+
+/** `text` as it stands in quotation marks: with the text it appends an action has
+ * some of its own. */
+export const inQuotes = (text: string): string =>
+  text.replace(/[„“”«»「」]/g, (mark) => WITHIN[mark]);
 
 /** The actions `names` in one list, each in quotation marks. */
 export const quotedList = (
@@ -191,7 +207,9 @@ export const quotedList = (
   language: string,
 ): string =>
   new Intl.ListFormat(language, { type: "conjunction" }).format(
-    names.map((text) => t("settings.workflow.possible.quoted", { text })),
+    names.map((name) =>
+      t("settings.workflow.possible.quoted", { text: inQuotes(name) }),
+    ),
   );
 
 /** Each part of `along` in words, before the change as after it: a state by its
@@ -203,8 +221,12 @@ export const wordsOf = (along: Along, t: T): string[] => {
   // A whole branch is no list anybody reads.
   const isBranch = along.states.length > STATES_BY_KEYS;
   return [
-    ...along.states.map(({ name, boxes: count, keys }) => {
-      const has = isBranch ? count > 0 && boxes(count) : keys.join(", ");
+    ...along.states.map(({ name, boxes: count, keys, empty }) => {
+      const has = empty
+        ? t("settings.workflow.edit.emptyState")
+        : isBranch
+          ? count > 0 && boxes(count)
+          : keys.join(", ");
       return has ? `${name} (${has})` : name;
     }),
     ...(exits.length > NAMED_AT_MOST ? [boxes(exits.length)] : exits),

@@ -3220,7 +3220,8 @@
         "runsOnFree": "在{{circle}}中，无需按住按键录音也会继续。",
         "leadToFree": "通向{{circle}}",
         "leadAndGoes": "{{lead}}；同时消失：{{what}}",
-        "notLedYet": "尚未更改：之后将没有按键通向工作流的一部分。"
+        "notLedYet": "尚未更改：之后将没有按键通向工作流的一部分。",
+        "emptyState": "空"
       },
       "refused": {
         "holdTime": "按住时间可设为 {{min}} 到 {{max}} 毫秒。",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "移除并通向新状态",
         "removeWithAndLeadToNew": "连同{{what}}一起移除并通向新状态",
         "removeAndLeadTo": "移除{{what}}并通向{{circle}}",
-        "alwaysAlong": "始终包括：{{what}}"
+        "alwaysAlong": "始终包括：{{what}}",
+        "othersNeedIt": "未更改：没有“{{action}}”，这些操作无法运行：{{what}}。",
+        "removeAll": "移除全部 {{n}} 个"
       },
       "templates": {
         "heading": "从模板开始",

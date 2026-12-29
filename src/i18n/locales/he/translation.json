@@ -3220,7 +3220,8 @@
         "runsOnFree": "ב{{circle}} היא ממשיכה בלי מקש לחוץ.",
         "leadToFree": "להוביל אל {{circle}}",
         "leadAndGoes": "{{lead}}; יחד עם זה נעלם: {{what}}",
-        "notLedYet": "עדיין לא השתנה דבר: לאחר מכן אף מקש לא יוביל לחלק מתהליך העבודה."
+        "notLedYet": "עדיין לא השתנה דבר: לאחר מכן אף מקש לא יוביל לחלק מתהליך העבודה.",
+        "emptyState": "ריק"
       },
       "refused": {
         "holdTime": "זמן ההחזקה הוא בין {{min}} ל-{{max}} אלפיות שנייה.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "הסרה והובלה למצב חדש",
         "removeWithAndLeadToNew": "הסרה יחד עם {{what}} והובלה למצב חדש",
         "removeAndLeadTo": "הסרת {{what}} והובלה אל {{circle}}",
-        "alwaysAlong": "תמיד חלק מזה: {{what}}"
+        "alwaysAlong": "תמיד חלק מזה: {{what}}",
+        "othersNeedIt": "לא השתנה דבר: בלי „{{action}}” הפעולות האלה לא יכולות לרוץ: {{what}}.",
+        "removeAll": "הסרת כולן ({{n}})"
       },
       "templates": {
         "heading": "התחלה מתבנית",

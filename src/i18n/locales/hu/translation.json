@@ -3220,7 +3220,8 @@
         "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}.",
         "leadToFree": "Vezessen ide: {{circle}}",
         "leadAndGoes": "{{lead}}; ezzel eltűnik: {{what}}",
-        "notLedYet": "Még nem változott semmi: utána egyetlen billentyű sem vezet a munkafolyamat egy részéhez."
+        "notLedYet": "Még nem változott semmi: utána egyetlen billentyű sem vezet a munkafolyamat egy részéhez.",
+        "emptyState": "üres"
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Eltávolítás, és vezessen új állapotba",
         "removeWithAndLeadToNew": "Eltávolítás ezekkel együtt: {{what}}, és vezessen új állapotba",
         "removeAndLeadTo": "{{what}} eltávolítása, és vezessen ide: {{circle}}",
-        "alwaysAlong": "Mindig hozzátartozik: {{what}}"
+        "alwaysAlong": "Mindig hozzátartozik: {{what}}",
+        "othersNeedIt": "Nem változott semmi. „{{action}}” nélkül ezek a műveletek nem futhatnak: {{what}}.",
+        "removeAll": "Az összes eltávolítása ({{n}})"
       },
       "templates": {
         "heading": "Kezdés sablonból",

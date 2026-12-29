@@ -38,7 +38,9 @@ import {
   lacks,
   standsInNoBox,
 } from "./stepsOfExit";
+import { useNotDoneYet } from "./notDoneYet";
 import type { Values } from "./WorkflowDefaults";
+import { inQuotes } from "./workflowEdits";
 
 const B = "settings.workflow.box";
 
@@ -150,6 +152,7 @@ export const ActionRows: React.FC<
     t,
     valueWords,
   );
+  useNotDoneYet(steps.some((step) => !!lacks(step)));
   const separator = t("settings.workflow.steps.separator");
   // What stands in no box goes with the end it belongs to, as one says it.
   const goesAlong =
@@ -189,7 +192,9 @@ export const ActionRows: React.FC<
   const beside = only === "seen" ? drawn.filter((one) => !taken.has(one)) : [];
 
   const mover = (at: number, by: 1 | -1, name: string) => {
-    const label = t(`${B}.${by < 0 ? "up" : "down"}`, { step: name });
+    const label = t(`${B}.${by < 0 ? "up" : "down"}`, {
+      step: inQuotes(name),
+    });
     return (
       moves(steps, at, by) && (
         <button
@@ -257,8 +262,8 @@ export const ActionRows: React.FC<
                   aria-disabled={!goes}
                   aria-describedby={goes ? undefined : `${reasons}-${at}`}
                   className={`${FIELD_BUTTON} aria-disabled:opacity-50`}
-                  aria-label={t(`${B}.removeStep`, { step: name })}
-                  title={t(`${B}.removeStep`, { step: name })}
+                  aria-label={t(`${B}.removeStep`, { step: inQuotes(name) })}
+                  title={t(`${B}.removeStep`, { step: inQuotes(name) })}
                   onClick={() => goes && onRemove(at)}
                 >
                   ×
@@ -283,7 +288,8 @@ export const ActionRows: React.FC<
                 {why(cannot, (action) => {
                   // As the line it stands in calls it.
                   const other = steps.findIndex((one) => one.do === action);
-                  return actions[other]?.does;
+                  const does = actions[other]?.does;
+                  return does && inQuotes(does);
                 })}
               </p>
             )}

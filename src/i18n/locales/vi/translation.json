@@ -3220,7 +3220,8 @@
         "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
         "leadToFree": "Dẫn đến {{circle}}",
         "leadAndGoes": "{{lead}}; đồng thời mất đi: {{what}}",
-        "notLedYet": "Chưa thay đổi: Sau đó không còn phím nào dẫn đến một phần của quy trình."
+        "notLedYet": "Chưa thay đổi: Sau đó không còn phím nào dẫn đến một phần của quy trình.",
+        "emptyState": "trống"
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Xóa và dẫn đến trạng thái mới",
         "removeWithAndLeadToNew": "Xóa cùng với {{what}} và dẫn đến trạng thái mới",
         "removeAndLeadTo": "Xóa {{what}} và dẫn đến {{circle}}",
-        "alwaysAlong": "Luôn đi kèm: {{what}}"
+        "alwaysAlong": "Luôn đi kèm: {{what}}",
+        "othersNeedIt": "Không thay đổi: Không có “{{action}}” thì các hành động này không chạy được: {{what}}.",
+        "removeAll": "Xóa cả {{n}}"
       },
       "templates": {
         "heading": "Bắt đầu từ mẫu",
