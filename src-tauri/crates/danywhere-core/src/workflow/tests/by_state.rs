@@ -9,6 +9,7 @@ use super::super::keys_at::StatePhase;
 use super::super::registration::by_state::{how, How, KeysNow};
 use super::super::registration::{library_takes, registered_now, At};
 use super::super::*;
+use super::{ending, exit};
 use crate::append_text::KeyPlatform;
 use crate::key_combo::registration::has_typing_guard;
 use crate::key_sides::identical_press;
@@ -161,4 +162,33 @@ fn expect(
         .any(|act| act.step.action == Action::StartSecret);
     let held_back = matches!(hows[&there.id], How::HeldBack(_));
     assert_eq!(held_back, secret && mac, "{told}: {keys} held back");
+}
+
+/// F7 ends a recording F8 started only once F8 is up; F9 ends it with itself
+/// left down at rest.
+#[test]
+fn the_key_of_a_box_that_doesnt_run_here_stays_with_the_app_in_front() {
+    let start = || vec![Step::of(Action::StartRecording)];
+    let workflow = Workflow {
+        exits: vec![
+            exit("f8 starts", 0, On::Press, Some("f8"), 1, start()),
+            exit("f8 up", 1, On::Release, Some("f8"), 1, Vec::new()),
+            exit("f7 ends", 1, On::Press, Some("f7"), 2, ending()),
+            exit("f7 up", 2, On::Release, Some("f7"), 0, Vec::new()),
+            exit("f9 ends", 1, On::Press, Some("f9"), 0, ending()),
+        ],
+        ..Workflow::new(300)
+    };
+    let runnable = std::sync::Arc::new(crate::workflow::runnable::Runnable::of(&workflow));
+    let evaluator = Evaluator::of(&workflow).where_they_run(runnable);
+    let event = Happening::Press("f8".to_string());
+    let held = evaluator.step(&Place::rest(), &event, 1).place;
+    let free = evaluator.let_go(&held, "f8");
+    let keys = |place: &Place| {
+        let now = KeysNow::at(&evaluator, place, &[], KeyPlatform::Macos);
+        let keys = now.keys().iter().filter(|key| key.exit.is_some());
+        keys.map(|key| key.combo.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(keys(&held), Vec::<String>::new(), "while F8 is down");
+    assert_eq!(keys(&free), ["f7"], "once it is up");
 }

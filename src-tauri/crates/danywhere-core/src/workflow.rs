@@ -146,6 +146,7 @@ pub mod registration;
 pub mod roles;
 mod rules;
 pub mod run;
+pub mod runnable;
 mod states;
 pub mod step_values;
 pub mod stored;
