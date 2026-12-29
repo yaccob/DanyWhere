@@ -3584,8 +3584,7 @@
           "tap": "De toets indrukken en meteen weer loslaten.",
           "press": "Alleen het indrukken, als er bij ingedrukt houden en bij loslaten iets verschillends moet gebeuren.",
           "time": "De toets blijft ingedrukt tot de houdtijd voorbij is; dan gebeurt wat je hier kiest.",
-          "release": "De toets komt weer omhoog.",
-          "hold": "Indrukken start de opname, loslaten beëindigt haar."
+          "release": "De toets komt weer omhoog."
         },
         "whichKey": "Toets",
         "openBox": "Dat vak openen",
@@ -3640,7 +3639,6 @@
           "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",
           "holdFromUp": "De toets is hier nog niet ingedrukt. Wil je opnemen terwijl je hem ingedrukt houdt, kies dan “{{tap}}”, start de opname onder “{{press}}” en beëindig die onder “{{release}}”.",
           "holdOver": "De ingedrukthoudtijd is hier al voorbij.",
-          "holdRecording": "Hier loopt al een opname, dus ingedrukt houden start er geen.",
           "twoBoxes": "Dit zijn twee vakken: indrukken en loslaten."
         },
         "recordsThere": "In {{circle}} loopt een opname, maar na deze acties niet. Daarom leidt de toets daar niet heen.",

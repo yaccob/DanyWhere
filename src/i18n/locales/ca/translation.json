@@ -3584,8 +3584,7 @@
           "tap": "Prémer la tecla i deixar-la anar de seguida.",
           "press": "Només el moment de prémer, quan mantenir la tecla premuda i deixar-la anar han de fer coses diferents.",
           "time": "La tecla es queda premuda fins que s'acaba el temps de manteniment; llavors passa el que trieu aquí.",
-          "release": "La tecla torna a pujar.",
-          "hold": "Prémer inicia la gravació, deixar anar l'acaba."
+          "release": "La tecla torna a pujar."
         },
         "whichKey": "Tecla",
         "openBox": "Obre el requadre",
@@ -3640,7 +3639,6 @@
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",
           "holdFromUp": "La tecla encara no està premuda aquí. Per gravar mentre la manteniu premuda, trieu «{{tap}}», comenceu la gravació a «{{press}}» i acabeu-la a «{{release}}».",
           "holdOver": "Aquí el temps de manteniment ja ha passat.",
-          "holdRecording": "Aquí ja hi ha una gravació en marxa; mantenir premut no n'inicia cap.",
           "twoBoxes": "Són dos requadres: prémer i deixar anar."
         },
         "recordsThere": "A {{circle}} hi ha una gravació en curs, però no després d'aquestes accions. Per això la tecla no hi porta.",

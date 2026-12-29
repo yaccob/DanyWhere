@@ -3584,8 +3584,7 @@
           "tap": "Pressionar a tecla e soltá-la logo em seguida.",
           "press": "Só o momento de pressionar, quando segurar a tecla e soltá-la devem fazer coisas diferentes.",
           "time": "A tecla fica pressionada até o tempo de espera acabar; então acontece o que você escolher aqui.",
-          "release": "A tecla volta a subir.",
-          "hold": "Pressionar inicia a gravação, soltar a termina."
+          "release": "A tecla volta a subir."
         },
         "whichKey": "Tecla",
         "openBox": "Abrir essa caixa",
@@ -3640,7 +3639,6 @@
           "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",
           "holdFromUp": "A tecla ainda não está pressionada aqui. Para gravar enquanto a mantém pressionada, escolha “{{tap}}”, inicie a gravação em “{{press}}” e termine-a em “{{release}}”.",
           "holdOver": "Aqui o tempo de segurar já passou.",
-          "holdRecording": "Já há uma gravação em andamento aqui; segurar não inicia nenhuma.",
           "twoBoxes": "São duas caixas: pressionar e soltar."
         },
         "recordsThere": "Há uma gravação em andamento em {{circle}}, mas não depois destas ações. Por isso a tecla não leva para lá.",

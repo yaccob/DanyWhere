@@ -3584,8 +3584,7 @@
           "tap": "Premere il tasto e rilasciarlo subito.",
           "press": "Solo il momento in cui si preme, quando tenere premuto il tasto e rilasciarlo devono fare cose diverse.",
           "time": "Il tasto resta premuto finché non scade il tempo di pressione; poi succede ciò che scegli qui.",
-          "release": "Il tasto torna su.",
-          "hold": "Premere avvia la registrazione, rilasciare la termina."
+          "release": "Il tasto torna su."
         },
         "whichKey": "Tasto",
         "openBox": "Apri quel riquadro",
@@ -3640,7 +3639,6 @@
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",
           "holdFromUp": "Qui il tasto non è ancora premuto. Per registrare mentre lo tieni premuto, scegli «{{tap}}», avvia la registrazione sotto «{{press}}» e terminala sotto «{{release}}».",
           "holdOver": "Qui il tempo di pressione è già trascorso.",
-          "holdRecording": "Qui è già in corso una registrazione, quindi tenere premuto non ne avvia un'altra.",
           "twoBoxes": "Sono due riquadri: premere e rilasciare."
         },
         "recordsThere": "In {{circle}} è in corso una registrazione, ma non dopo queste azioni. Per questo il tasto non porta lì.",

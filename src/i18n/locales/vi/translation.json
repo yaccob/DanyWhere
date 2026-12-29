@@ -3584,8 +3584,7 @@
           "tap": "Nhấn phím rồi nhả ra ngay.",
           "press": "Chỉ riêng lúc nhấn, khi giữ phím và nhả phím cần làm những việc khác nhau.",
           "time": "Phím vẫn được giữ cho đến khi hết thời gian giữ; sau đó điều bạn chọn ở đây sẽ xảy ra.",
-          "release": "Phím bật lên trở lại.",
-          "hold": "Nhấn để bắt đầu ghi âm, thả ra để kết thúc."
+          "release": "Phím bật lên trở lại."
         },
         "whichKey": "Phím",
         "openBox": "Mở ô đó",
@@ -3640,7 +3639,6 @@
           "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",
           "holdFromUp": "Phím này chưa được nhấn ở đây. Để ghi âm trong khi giữ phím, hãy chọn “{{tap}}”, bắt đầu ghi âm ở “{{press}}” và kết thúc ở “{{release}}”.",
           "holdOver": "Thời gian giữ ở đây đã hết.",
-          "holdRecording": "Ở đây đã có bản ghi âm đang chạy, nên giữ phím không bắt đầu bản nào.",
           "twoBoxes": "Đây là hai ô: nhấn và nhả."
         },
         "recordsThere": "Trong {{circle}} có một bản ghi đang chạy, nhưng sau các hành động này thì không. Vì vậy phím không dẫn đến đó.",

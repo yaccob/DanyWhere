@@ -3584,8 +3584,7 @@
           "tap": "Pulsar la tecla y soltarla enseguida.",
           "press": "Solo el momento de pulsar, cuando mantener la tecla pulsada y soltarla deben hacer cosas distintas.",
           "time": "La tecla sigue pulsada hasta que acaba el tiempo de pulsación; entonces ocurre lo que elijas aquí.",
-          "release": "La tecla vuelve a subir.",
-          "hold": "Pulsar inicia la grabación, soltar la termina."
+          "release": "La tecla vuelve a subir."
         },
         "whichKey": "Tecla",
         "openBox": "Abrir ese recuadro",
@@ -3640,7 +3639,6 @@
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",
           "holdFromUp": "La tecla todavía no está pulsada aquí. Para grabar mientras la mantienes pulsada, elige «{{tap}}», inicia la grabación en «{{press}}» y termínala en «{{release}}».",
           "holdOver": "Aquí ya ha pasado el tiempo de mantener pulsado.",
-          "holdRecording": "Aquí ya hay una grabación en marcha; mantener pulsado no inicia ninguna.",
           "twoBoxes": "Son dos recuadros: pulsar y soltar."
         },
         "recordsThere": "En {{circle}} hay una grabación en curso, pero no después de estas acciones. Por eso la tecla no lleva allí.",

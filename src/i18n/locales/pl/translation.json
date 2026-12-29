@@ -3584,8 +3584,7 @@
           "tap": "Naciśnięcie klawisza i puszczenie go od razu.",
           "press": "Samo naciśnięcie, gdy przytrzymanie i puszczenie klawisza mają robić co innego.",
           "time": "Klawisz pozostaje wciśnięty, aż minie czas przytrzymania; wtedy dzieje się to, co tu wybierzesz.",
-          "release": "Klawisz wraca do góry.",
-          "hold": "Naciśnięcie zaczyna nagrywanie, puszczenie je kończy."
+          "release": "Klawisz wraca do góry."
         },
         "whichKey": "Klawisz",
         "openBox": "Otwórz to pole",
@@ -3640,7 +3639,6 @@
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
           "holdFromUp": "Klawisz nie jest tu jeszcze wciśnięty. Aby nagrywać podczas przytrzymywania, wybierz „{{tap}}”, rozpocznij nagranie w „{{press}}” i zakończ je w „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
-          "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
           "twoBoxes": "To dwa pola: naciśnięcie i puszczenie."
         },
         "recordsThere": "W {{circle}} trwa nagranie, ale po tych akcjach nie. Dlatego klawisz tam nie prowadzi.",
