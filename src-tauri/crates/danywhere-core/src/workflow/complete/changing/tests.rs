@@ -718,3 +718,70 @@ fn what_rest_does_as_a_key_goes_up_comes_back_once() {
     }
     assert!(played > 0);
 }
+
+/// A press at rest, and in the state it leads to the release of the key that
+/// starts and ends: it comes only where that key is still down at rest, and in
+/// a complete workflow it never is.
+fn only_with_the_end_s_key_down() -> Edit {
+    let (rest, new) = (Target::Circle(REST), Target::New(0));
+    let edits = vec![
+        adds(rest, On::Press, FREE, new, Vec::new()),
+        adds(new, On::Release, "ctrl+space", rest, Vec::new()),
+        adds(new, On::Press, "f18", rest, Vec::new()),
+    ];
+    Edit::Several { edits }
+}
+
+/// The exits of `was` that aren't in `now` as they were, but for those of
+/// `changed`, and the ones that came.
+fn others_changed(was: &Workflow, now: &Workflow, changed: &[&str]) -> Vec<String> {
+    let its = |exit: &&Exit| !changed.contains(&exit.id.as_str());
+    let of = |exit: &Exit, other: &Workflow| {
+        let mut there = other.exits.iter();
+        let same = there.find(|one| one.id == exit.id).map(|one| one.to);
+        (same != Some(exit.to)).then(|| format!("{}: {:?}, {same:?}", exit.id, exit.to))
+    };
+    let mut found: Vec<String> = was.exits.iter().filter(its).filter_map(|one| of(one, now)).collect();
+    let came = now.exits.iter().filter(its).filter(|one| was.exits.iter().all(|old| old.id != one.id));
+    found.extend(came.map(|one| format!("{} came out of {}", one.id, one.from)));
+    found
+}
+
+/// A box with which the circles that wait couldn't stay is refused; it takes
+/// none of them from the others.
+#[test]
+fn a_box_that_can_t_come_takes_no_waiting_state_from_the_others() {
+    let old = switched_on(|| whole(&factory(Macos)));
+    assert!(!made(&old).is_empty());
+    match switched_on(|| made_to(&old, &only_with_the_end_s_key_down(), Macos)) {
+        Err(refused) => assert!(
+            refused.code.contains("release-without-press"),
+            "{refused}"
+        ),
+        Ok(edited) => {
+            let new: Vec<&str> = edited.workflow.exits.iter().map(|exit| exit.id.as_str()).collect();
+            let new: Vec<&str> = new.into_iter().filter(|id| id.starts_with('w')).collect();
+            let others = others_changed(&old, &edited.workflow, &new);
+            panic!("stored, and at other boxes: {others:?}");
+        }
+    }
+}
+
+/// Where the ends of an older workflow lead to rest with their key down, they
+/// go on doing so once the box is gone that kept it from being completed.
+#[test]
+fn a_box_taken_away_gives_no_other_box_a_waiting_state() {
+    let changed = switched_off(|| made_to(&factory(Macos), &only_with_the_end_s_key_down(), Macos));
+    let old = switched_on(|| whole(&changed.unwrap().workflow));
+    assert!(made(&old).is_empty(), "one that can't be completed");
+    let press = found(&old, REST, On::Press, FREE);
+    let gone: Vec<String> = old.exits_from(press.to).map(|exit| exit.id.clone()).collect();
+    let mut gone: Vec<&str> = gone.iter().map(String::as_str).collect();
+    gone.push(&press.id);
+    let exit = press.id.clone();
+    let edited = switched_on(|| made_to(&old, &Edit::RemoveExit { exit }, Macos)).unwrap();
+    assert_eq!(others_changed(&old, &edited.workflow, &gone), Vec::<String>::new());
+    // Nor does the next change of another box.
+    let next = switched_on(|| made_to(&edited.workflow, &Edit::SetHoldMs { ms: 450 }, Macos));
+    assert_eq!(others_changed(&edited.workflow, &next.unwrap().workflow, &[]), Vec::<String>::new());
+}
