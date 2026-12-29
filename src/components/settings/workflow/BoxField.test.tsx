@@ -75,7 +75,7 @@ const DRAWN: Drawn = {
   states: [],
   missing: [],
   problems: [],
-  heads: { line: "", dead: "" },
+  heads: { line: "", dead: "", missing: "" },
   lines: [],
 };
 

@@ -42,56 +42,57 @@ export const RemoveBox: React.FC<{
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(words);
   const endless = withoutEndInWords(foreseen, editing, drawn, t);
   return (
-    <>
-      {/* Each names the button, which stays in sight below them: else they
-          would speak of what is already so. */}
-      <div id={says} role="status" className="space-y-1 empty:hidden">
-        {stays && (
-          <p className="text-ink-2" data-testid="removal-stays">
-            {[
-              t("settings.workflow.form.boxLeft", { remove }),
-              ...(foreseen?.stays_to ?? []).map(({ circle, number }) =>
-                leadsSentence(number ?? circle, drawn, t),
-              ),
-            ].join(" ")}
-          </p>
-        )}
-        {goes !== "" && (
-          <p className="text-ink-2" data-testid="removal-goes-along">
-            {t("settings.workflow.form.goesWithRemoval", {
-              remove,
-              what: goes,
-            })}
-          </p>
-        )}
-        {unseen !== "" && (
-          <p className="text-ink-2" data-testid="removal-leaves-picture">
-            {t("settings.workflow.edit.told.onlyByCommand", {
-              what: unseen,
-            })}
-          </p>
-        )}
-        {endless.length > 0 && (
-          <p data-testid="removal-leaves-no-end">
-            <WarningSign />{" "}
-            {t("settings.workflow.form.removalEndless", {
-              remove,
-              circle: list(endless),
-            })}
-          </p>
-        )}
-      </div>
-      <FormFoot says={null} reason={null}>
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-describedby={says}
-          onClick={onRemove}
-        >
-          {remove}
-        </Button>
-        {children}
-      </FormFoot>
-    </>
+    <FormFoot
+      reason={null}
+      says={
+        // Each names the button, or it would speak of what is already so.
+        <div id={says} role="status" className="space-y-1 empty:hidden">
+          {stays && (
+            <p className="text-ink-2" data-testid="removal-stays">
+              {[
+                t("settings.workflow.form.boxLeft", { remove }),
+                ...(foreseen?.stays_to ?? []).map(({ circle, number }) =>
+                  leadsSentence(number ?? circle, drawn, t),
+                ),
+              ].join(" ")}
+            </p>
+          )}
+          {goes !== "" && (
+            <p className="text-ink-2" data-testid="removal-goes-along">
+              {t("settings.workflow.form.goesWithRemoval", {
+                remove,
+                what: goes,
+              })}
+            </p>
+          )}
+          {unseen !== "" && (
+            <p className="text-ink-2" data-testid="removal-leaves-picture">
+              {t("settings.workflow.edit.told.onlyByCommand", {
+                what: unseen,
+              })}
+            </p>
+          )}
+          {endless.length > 0 && (
+            <p data-testid="removal-leaves-no-end">
+              <WarningSign />{" "}
+              {t("settings.workflow.form.removalEndless", {
+                remove,
+                circle: list(endless),
+              })}
+            </p>
+          )}
+        </div>
+      }
+    >
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-describedby={says}
+        onClick={onRemove}
+      >
+        {remove}
+      </Button>
+      {children}
+    </FormFoot>
   );
 };

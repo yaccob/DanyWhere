@@ -264,19 +264,24 @@ test("the field at a box has no button for another one: that stands at the state
 
 test("the box of a key going up that is no exit says why it is there, and has the button to give it something to do", async () => {
   const view = (stored as unknown as Record<string, WorkflowView>)[
-    "one-start-key"
+    "file-0.11.0-profile_1795300000001"
   ];
   const editing = editingOfView(view);
+  // Another key ends that recording: its own release is drawn, without an exit.
+  const { transitions, states } = view.diagram!;
+  const { keys, main_key, from } = transitions.find(
+    (way) => way.on === "release" && !way.exit,
+  )!;
   // What the program says of the state the key was pressed into.
   editing.keys_at = [
     {
-      circle: 1,
+      circle: states[from].circle,
       phase: "text",
       leads_to_rest: true,
       down: [
         {
-          keys: "ctrl+space",
-          main_key: "space",
+          keys,
+          main_key,
           always: true,
           held: false,
           pressable: true,
@@ -286,7 +291,13 @@ test("the box of a key going up that is no exit says why it is there, and has th
   ];
   await show({ view, editing });
   const before = edits().length;
-  await click(box("release"));
+  // The box that says nothing but that key's release.
+  const upAlone = /^release \S*U$/;
+  await click(
+    [...svg().querySelectorAll("[data-box]")].find((one) =>
+      upAlone.test(one.textContent!.trim()),
+    )!,
+  );
   expect(field()!.textContent).toContain("Here the key only goes up");
   expect(addButtons()).toEqual([]);
   await press(

@@ -206,6 +206,17 @@ const opener = (name: RegExp) => screen.getByRole("button", { name });
 /** The form of a new box in the open field at a circle. */
 const addBox = () => press(screen.getByRole("button", { name: "Add a Box" }));
 const openRow = () => press(opener(/^Commands from outside \(/));
+const newCommand = () => within(screen.getByTestId("workflow-add-command"));
+/** Chooses in the form for a new command, the first of a list for no name. */
+const chooseThere = async (list: string, option?: RegExp) => {
+  await press(newCommand().getByRole("combobox", { name: list }));
+  await press(
+    screen
+      .getAllByRole("option")
+      .find((one) => !option || option.test(one.textContent ?? ""))!,
+  );
+};
+const LEADS = "Where the new exit leads";
 const choose = async (label: string | RegExp, option: string) => {
   await press(screen.getByRole("combobox", { name: label }));
   await press(screen.getByRole("option", { name: option }));
@@ -285,12 +296,46 @@ describe("the row in a circle's field", () => {
     ).toBeTruthy();
   });
 
+  test("a new command begins empty, says what is still to be chosen, and can be added once nothing is", async () => {
+    await show(view, [FINISH("c2", one, "toggle")]);
+    await drawnThere();
+    await clickCircle("1");
+    await openRow();
+    await press(row().getByRole("button", { name: "Add a Command" }));
+    const add = () =>
+      newCommand().getByRole("button", { name: "Add" }) as HTMLButtonElement;
+    const missing = () =>
+      newCommand().queryByTestId("workflow-still-missing")?.textContent ?? "";
+    expect(
+      newCommand()
+        .getAllByRole("combobox")
+        .map((list) => list.textContent),
+    ).toEqual(["Choose…", "Choose…", "Choose…"]);
+    for (const [list, name, option] of [
+      ["Command", "Command", /^--toggle-post-process$/],
+      ["Does", "Does", undefined],
+      [LEADS, "Leads to", /rest/],
+    ] as const) {
+      expect(missing()).toContain(`“${name}”`);
+      expect(add().disabled).toBe(true);
+      await chooseThere(list, option);
+      expect(missing()).not.toContain(`“${name}”`);
+    }
+    expect(missing()).toBe("");
+    expect(add().disabled).toBe(false);
+    expect(edits()).toEqual([]);
+  });
+
   test("the missing command is added doing what the one there does, and the field stays", async () => {
     await show(view, [FINISH("c2", one, "toggle")]);
     await drawnThere();
     await clickCircle("1");
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
+    await chooseThere("Command", /^--toggle-post-process$/);
+    // What the command there does is the first of what can be.
+    await chooseThere("Does");
+    await chooseThere(LEADS, /rest/);
     await press(row().getByRole("button", { name: "Add" }));
     expect(commandsStored()).toEqual([
       { from: one, keys: "toggle", to: 0 },
@@ -311,7 +356,7 @@ describe("the row in a circle's field", () => {
     expectSame(row().queryByRole("button", { name: "Add a Command" }), null);
   });
 
-  test("the form for a key at rest offers no event of a key that is down, but to hold one", async () => {
+  test("the form for a key at rest offers no event of a key that is down", async () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
@@ -324,7 +369,7 @@ describe("the row in a circle's field", () => {
         .getAllByRole("option")
         .filter((one) => one.getAttribute("aria-disabled") !== "true")
         .map((one) => document.getElementById(`${one.id}-label`)!.textContent),
-    ).toEqual(["tap", "press down", "hold"]);
+    ).toEqual(["tap", "press down"]);
   });
 
   test("a refused change says why and leaves what is stored", async () => {
@@ -509,11 +554,14 @@ describe("the sentence under the closed row", () => {
     await undo();
     expect(commandsStored().length).toBe(1);
     expect(said()).toBe(CONTROLS);
-    // Added as the form proposes it, it does what an end of the circle does.
+    // Added with what an end of the circle does, it ends the recording there.
     await clickCircle("2");
     expect(said()).toBe(ENDS_NOTHING);
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
+    await chooseThere("Command", /^--toggle-transcription$/);
+    await chooseThere("Does");
+    await chooseThere(LEADS, /rest/);
     await press(row().getByRole("button", { name: "Add" }));
     expect(commandsStored().length).toBe(2);
     expect(said()).toBe(CONTROLS);

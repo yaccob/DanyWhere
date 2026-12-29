@@ -298,10 +298,6 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     tested: "here",
   },
   "components/settings/profiles/ProfileApps.tsx": { count: 1, tested: "here" },
-  "components/settings/workflow/ActionMoment.tsx": {
-    count: 1,
-    tested: "components/settings/workflow/addAction.test.tsx",
-  },
   "components/settings/workflow/AddAction.tsx": {
     count: 1,
     tested: "components/settings/workflow/addAction.test.tsx",
@@ -314,16 +310,12 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     count: 1,
     tested: "components/settings/workflow/WorkflowField.test.tsx",
   },
-  "components/settings/workflow/NewStateForm.tsx": {
-    count: 2,
-    tested: "components/settings/workflow/possibleHere.test.tsx",
-  },
   "components/settings/workflow/ExitPieces.tsx": {
     count: 1,
     tested: "components/settings/workflow/BoxField.test.tsx",
   },
   "components/settings/workflow/NewCommandField.tsx": {
-    count: 3,
+    count: 2,
     tested: "components/settings/workflow/CircleCommands.test.tsx",
   },
   "components/settings/workflow/SentKey.tsx": {

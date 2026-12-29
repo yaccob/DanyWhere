@@ -724,7 +724,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   );
   const headId = useId();
   const headIds = useMemo(
-    () => ({ line: `${headId}line`, dead: `${headId}dead` }),
+    () => ({
+      line: `${headId}line`,
+      dead: `${headId}dead`,
+      missing: `${headId}missing`,
+    }),
     [headId],
   );
   useLayoutEffect(() => {
