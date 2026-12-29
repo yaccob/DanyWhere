@@ -3677,6 +3677,14 @@
         "shared": "Other keys ({{n}}) lead to {{circle}} too. There the new key gets a release of its own.",
         "handingOn": "Boxes behind it that let {{keys}} through ({{n}}) then let the new key through.",
         "pressedAt": "This key is pressed in {{n}} places. Change it where it is pressed."
+      },
+      "sharedRelease": {
+        "says": "{{n}} boxes lead through this release. What you change here goes for all of them.",
+        "own": "Own Release Only after {{box}}",
+        "only": "Only after {{box}}",
+        "all": "For All {{n}} Boxes",
+        "ask": "Not changed yet: What should “{{change}}” go for?",
+        "noRest": "After “{{all}}”: {{what}} Then no dictation starts after these boxes until you choose “{{toRest}}” in the tray menu."
       }
     }
   },

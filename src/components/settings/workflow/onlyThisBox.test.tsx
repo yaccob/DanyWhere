@@ -167,6 +167,7 @@ const Field = ({ start, os }: { start: Shown; os: OSType }) => {
       onOpened={setOpened}
       endless={() => false}
       onAddRelease={() => {}}
+      onOwnRelease={() => {}}
       onRemoved={() => {}}
       onUndo={null}
     />
@@ -874,15 +875,10 @@ const holds = async (name: string, workflow: Pretended, os: OSType) => {
   );
   expect([name, "never made", never]).toEqual([name, "never made", []]);
   expect([name, "not played", ...tally.lacks]).toEqual([name, "not played"]);
-  // Of the boxes given another key some lead where others are on the same key,
-  // and some releases belong to several presses, which are changed there.
-  if (ANOTHER_KEY.includes(ONLY)) {
-    const several = `${ANOTHER_KEY} (several-presses`;
-    const isRefused = [...tally.refused.keys()].some((one) =>
-      one.startsWith(several),
-    );
-    expect([name, tally.beside > 0, isRefused]).toEqual([name, true, true]);
-  }
+  // Of the boxes given another key some lead where others are on the same key;
+  // a release that belongs to several presses offers none.
+  if (ANOTHER_KEY.includes(ONLY))
+    expect([name, tally.beside > 0]).toEqual([name, true]);
   // Every box played there is finds what the head says of it.
   if (!EVERY) expect(tally.fell).toEqual([]);
   expect(tally.found.map(({ told }) => told).slice(0, 20)).toEqual([]);

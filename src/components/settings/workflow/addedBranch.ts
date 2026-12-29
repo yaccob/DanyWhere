@@ -1,6 +1,8 @@
 import type { Drawn, DrawnAt, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { AddedExit } from "./NewCommandField";
-import { boxOf, type Chosen } from "./followPicture";
+import { boxOf, type Chosen, type Followed } from "./followPicture";
+import { releaseOf } from "./landing";
+import type { OwnRelease } from "./sharedWays";
 
 /** A box just added with what came along with it: the circles only it leads
  * to, and their boxes. Where they lie, the box itself first. */
@@ -24,6 +26,34 @@ export const boxAdded = (
           state.circles.some((circle) => added.from.includes(circle)),
       ),
   );
+
+/** What opens once a change went in: the box it `added`, or the state that one
+ * leads to; after `own_state` the release the box before it has of its own, or
+ * where that was deleted the state it is missing in. `before`: the picture the
+ * change was made in, `followed` in `drawn`. */
+export const opensNext = (
+  drawn: Drawn,
+  added: AddedExit | OwnRelease,
+  before: Drawn,
+  followed: Followed,
+): Chosen | null => {
+  const isOwn = "ways" in added;
+  const into = isOwn
+    ? drawn.boxes.find((box) =>
+        before.boxes.some(
+          ({ k, exits }) =>
+            exits.some((id) => added.ways.includes(id)) &&
+            followed.boxes.get(k) === box,
+        ),
+      )
+    : boxAdded(drawn, added);
+  if (!into) return null;
+  const box = isOwn ? releaseOf(drawn.boxes, into, () => added.keys) : into;
+  const isState = isOwn ? !box : added.thenState;
+  const state = isState && drawn.states.find((one) => one.number === into.to);
+  if (state) return { kind: "circle", id: state.id };
+  return box ? { kind: "box", k: box.k } : null;
+};
 
 /** The branch the box `at` begins, `changed` being the boxes that weren't
  * there before; a circle that was there belongs to none. */

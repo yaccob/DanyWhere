@@ -3677,6 +3677,14 @@
         "shared": "Tudi druge tipke ({{n}}) vodijo v {{circle}}. Tam nova tipka dobi svojo spustitev.",
         "handingOn": "Okvirčki za njim, ki spustijo {{keys}} skozi ({{n}}), nato spustijo skozi novo tipko.",
         "pressedAt": "Ta tipka se pritisne na več mestih ({{n}}). Spremenite jo tam, kjer se pritisne."
+      },
+      "sharedRelease": {
+        "says": "Skozi ta spust vodi več okvirov ({{n}}). Kar spremenite tukaj, velja za vse.",
+        "own": "Lasten spust samo po {{box}}",
+        "only": "Samo po {{box}}",
+        "all": "Za vse okvire ({{n}})",
+        "ask": "Nič še ni spremenjeno: za kaj naj velja »{{change}}«?",
+        "noRest": "Po »{{all}}«: {{what}} Potem se po teh okvirih narek ne začne, dokler v meniju v sistemski vrstici ne izberete »{{toRest}}«."
       }
     }
   },

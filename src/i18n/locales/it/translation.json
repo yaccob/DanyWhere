@@ -3677,6 +3677,14 @@
         "shared": "Anche altri tasti ({{n}}) portano {{circle}}. Lì il nuovo tasto riceve un rilascio proprio.",
         "handingOn": "I riquadri successivi che lasciano passare {{keys}} ({{n}}) lasceranno passare il nuovo tasto.",
         "pressedAt": "Questo tasto viene premuto in {{n}} punti. Cambialo dove viene premuto."
+      },
+      "sharedRelease": {
+        "says": "Attraverso questo rilascio passano {{n}} riquadri. Ciò che cambi qui vale per tutti.",
+        "own": "Rilascio proprio solo dopo {{box}}",
+        "only": "Solo dopo {{box}}",
+        "all": "Per tutti i {{n}} riquadri",
+        "ask": "Non è ancora cambiato nulla: per che cosa deve valere «{{change}}»?",
+        "noRest": "Dopo «{{all}}»: {{what}} Allora dopo questi riquadri non inizia più alcuna dettatura finché non scegli «{{toRest}}» nel menu della barra."
       }
     }
   },

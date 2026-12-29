@@ -3677,6 +3677,14 @@
         "shared": "In {{circle}} führen noch andere Tasten ({{n}}). Für die neue Taste kommt dort ein eigenes Loslassen dazu.",
         "handingOn": "Kästen dahinter, die {{keys}} durchlassen ({{n}}), lassen dann die neue Taste durch.",
         "pressedAt": "Diese Taste wird an {{n}} Stellen gedrückt. Ändere sie am Drücken."
+      },
+      "sharedRelease": {
+        "says": "Durch dieses Loslassen führen {{n}} Kästen. Was du hier änderst, gilt für alle.",
+        "own": "Eigenes Loslassen nur nach {{box}}",
+        "only": "Nur nach {{box}}",
+        "all": "Für alle {{n}} Kästen",
+        "ask": "Noch nicht geändert: Wofür soll „{{change}}“ gelten?",
+        "noRest": "Nach „{{all}}“: {{what}} Dann beginnt nach diesen Kästen kein Diktat mehr, bis du im Tray-Menü „{{toRest}}“ wählst."
       }
     }
   },
