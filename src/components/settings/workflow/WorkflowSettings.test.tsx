@@ -593,7 +593,7 @@ describe("the words of a box: text recording and instruction recording", () => {
     ).toEqual([
       { does: "Anweisungsaufnahme abschließen", with: [] },
       // It stands in the box for what it is done with.
-      { does: "erkennen", with: ['selected_model: "x"'] },
+      { does: "Sprache erkennen", with: ['selected_model: "x"'] },
       {
         does: "nachbearbeiten",
         with: ["mit Anweisung", "mit „gone“", "mit früheren Diktaten"],
