@@ -30,7 +30,8 @@ export const useAlongWords = (
   foreseen: WorkflowForeseen | null;
   /** What goes along; empty for nothing. */
   goes: string;
-  /** What leaves the picture, since only a command leads there then. */
+  /** What the page says of what leaves the picture, since only a command leads
+   * there then; empty for nothing. */
   unseen: string;
 } => {
   const { t, i18n } = useTranslation();
@@ -39,9 +40,10 @@ export const useAlongWords = (
   const inWords = (went: Went) =>
     listOf(alongInWords(went, editing.exits, drawn, os, t), t, i18n.language);
   const went = goesWith(foreseen);
+  const what = inWords(went.by_command);
   return {
     foreseen,
     goes: inWords(went),
-    unseen: inWords(went.by_command),
+    unseen: what && t("settings.workflow.edit.told.onlyByCommand", { what }),
   };
 };

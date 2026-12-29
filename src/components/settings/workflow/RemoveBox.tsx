@@ -66,9 +66,7 @@ export const RemoveBox: React.FC<{
         )}
         {unseen !== "" && (
           <p className="text-ink-2" data-testid="removal-leaves-picture">
-            {t("settings.workflow.edit.told.onlyByCommand", {
-              what: unseen,
-            })}
+            {unseen}
           </p>
         )}
         {endless.length > 0 && (
