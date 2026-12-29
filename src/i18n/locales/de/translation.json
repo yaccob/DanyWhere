@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Änderungen werden sofort gespeichert, ein neuer Kasten erst mit „Hinzufügen“.",
+      "description": "Was deine Tasten tun, als ein Diagramm aus Zuständen und Kästen: jeder Kasten eine Taste, die sich bewegt, und was folgt. Änderungen werden sofort gespeichert, ein neuer Kasten erst mit „Hinzufügen“.",
       "none": "Dieses Profil gibt es nicht mehr.",
       "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
       "ownWorkflow": "Dieses Profil hat einen eigenen Workflow; das Diagramm zeigt ihn.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} prüft die Namen neben der Nachbearbeitung, die die Wortlisten schon bekommt."
       },
       "edit": {
-        "clickHint": "Klick auf einen Kasten oder Kreis, um ihn zu ändern.",
+        "clickHint": "Klick auf einen Kasten oder Zustand, um ihn zu ändern.",
         "more": "Mehr",
         "undo": "Rückgängig",
         "startOver": "Ausgangsbild",
@@ -3171,7 +3171,7 @@
         "newStateName": "Name (freiwillig)",
         "whileDownAt": "solange die Taste unten ist: {{circle}}",
         "pickTarget": "Im Diagramm wählen",
-        "picking": "Klick auf den Kreis, zu dem es führen soll; Kreis 0 ist die Ruhe.",
+        "picking": "Klick auf den Zustand, zu dem es führen soll; Zustand 0 ist die Ruhe.",
         "add": "Kasten hinzufügen",
         "addFrom": "Neuer Kasten in {{circle}}",
         "removeState": "Zustand entfernen",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Befehle in Zuständen, die das Diagramm nicht zeigt ({{n}})",
         "addCommand": "Befehl hinzufügen",
         "onlySwitches": "nur in einen anderen Zustand wechseln",
-        "circleNameShown": "Steht im Diagramm am Kreis, und im Overlay und am Symbol von DanyWhere, solange dieser Zustand gilt. Ohne Namen steht dort die Nummer.",
-        "circleNameInPicture": "Steht im Diagramm am Kreis.",
+        "circleNameShown": "Steht im Diagramm am Zustand, und im Overlay und am Symbol von DanyWhere, solange dieser Zustand gilt. Ohne Namen steht dort die Nummer.",
+        "circleNameInPicture": "Steht im Diagramm am Zustand.",
         "takesFromTyping": "Solange dieser Zustand gilt, kommt „{{keys}}“ in anderen Programmen nicht an.",
         "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
         "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",

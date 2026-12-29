@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Alur Kerja",
-      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Perubahan disimpan seketika, kotak baru hanya dengan “Tambah”.",
+      "description": "Apa yang dilakukan tombolmu, dalam satu diagram berisi keadaan dan kotak: setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Perubahan disimpan seketika, kotak baru hanya dengan “Tambah”.",
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
       "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} memeriksa nama di samping pascaproses, yang sudah menerima daftar kata."
       },
       "edit": {
-        "clickHint": "Klik sebuah kotak atau lingkaran untuk mengubahnya.",
+        "clickHint": "Klik sebuah kotak atau keadaan untuk mengubahnya.",
         "more": "Lainnya",
         "undo": "Urungkan",
         "startOver": "Gambar Awal",
@@ -3171,7 +3171,7 @@
         "newStateName": "Nama (opsional)",
         "whileDownAt": "selama tombol ditekan: {{circle}}",
         "pickTarget": "Pilih di Gambar",
-        "picking": "Klik lingkaran tujuannya; lingkaran 0 adalah diam.",
+        "picking": "Klik keadaan tujuannya; keadaan 0 adalah diam.",
         "add": "Tambah Kotak",
         "addFrom": "Kotak baru di {{circle}}",
         "removeState": "Hapus Keadaan",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Perintah di keadaan yang tidak ada di gambar ({{n}})",
         "addCommand": "Tambah Perintah",
         "onlySwitches": "hanya beralih ke keadaan lain",
-        "circleNameShown": "Tampil di samping lingkaran pada diagram, serta di overlay dan pada ikon DanyWhere selama keadaan ini berlaku. Tanpa nama, yang tampil adalah nomornya.",
-        "circleNameInPicture": "Tampil di samping lingkaran pada diagram.",
+        "circleNameShown": "Tampil di samping keadaan pada diagram, serta di overlay dan pada ikon DanyWhere selama keadaan ini berlaku. Tanpa nama, yang tampil adalah nomornya.",
+        "circleNameInPicture": "Tampil di samping keadaan pada diagram.",
         "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak sampai ke aplikasi lain.",
         "needsHeld": "Di {{circle}} rekaman mengandaikan {{keys}} ditahan.",
         "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",

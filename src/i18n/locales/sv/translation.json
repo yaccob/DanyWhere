@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Arbetsflöde",
-      "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Ändringar sparas direkt, en ny ruta först med ”Lägg till”.",
+      "description": "Vad dina tangenter gör, i ett enda diagram med tillstånd och rutor: varje ruta är en tangent som för vidare, och det som följer. Ändringar sparas direkt, en ny ruta först med ”Lägg till”.",
       "none": "Den här profilen finns inte längre.",
       "follows": "Den här profilen följer grundinställningarnas arbetsflöde; diagrammet visar deras.",
       "ownWorkflow": "Den här profilen har ett eget arbetsflöde; diagrammet visar det.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} kontrollerar namnen bredvid efterbearbetningen, som redan får ordlistorna."
       },
       "edit": {
-        "clickHint": "Klicka på en ruta eller en cirkel för att ändra den.",
+        "clickHint": "Klicka på en ruta eller ett tillstånd för att ändra det.",
         "more": "Mer",
         "undo": "Ångra",
         "startOver": "Startbild",
@@ -3171,7 +3171,7 @@
         "newStateName": "Namn (valfritt)",
         "whileDownAt": "så länge tangenten är nedtryckt: {{circle}}",
         "pickTarget": "Välj i bilden",
-        "picking": "Klicka på cirkeln den ska leda till; cirkel 0 är vila.",
+        "picking": "Klicka på tillståndet den ska leda till; tillstånd 0 är vila.",
         "add": "Lägg till en ruta",
         "addFrom": "Ny ruta i {{circle}}",
         "removeState": "Ta bort tillstånd",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Kommandon i tillstånd som bilden inte visar ({{n}})",
         "addCommand": "Lägg till ett kommando",
         "onlySwitches": "växla bara till ett annat tillstånd",
-        "circleNameShown": "Står vid cirkeln i diagrammet, och i överlägget och vid DanyWheres ikon så länge tillståndet gäller. Utan namn är det numret.",
-        "circleNameInPicture": "Står vid cirkeln i diagrammet.",
+        "circleNameShown": "Står vid tillståndet i diagrammet, och i överlägget och vid DanyWheres ikon så länge tillståndet gäller. Utan namn är det numret.",
+        "circleNameInPicture": "Står vid tillståndet i diagrammet.",
         "takesFromTyping": "Så länge detta tillstånd gäller når ”{{keys}}” inte andra appar.",
         "needsHeld": "I {{circle}} förutsätter inspelningen att {{keys}} hålls nere.",
         "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt.",

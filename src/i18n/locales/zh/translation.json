@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "工作流",
-      "description": "你的按键会做什么，用一张图表示：每个圆是一种状态，每个方框是一个推动状态的按键及其后续。更改会立即保存，新方框只有点“添加”才会保存。",
+      "description": "你的按键会做什么，用一张由状态和方框组成的图表示：每个方框是一个推动状态的按键及其后续。更改会立即保存，新方框只有点“添加”才会保存。",
       "none": "此配置文件已不存在。",
       "follows": "此配置文件沿用基本设置的工作流；图中显示的是基本设置的工作流。",
       "ownWorkflow": "此配置文件有自己的工作流；图中显示的就是它。",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} 在后处理旁边检查名称，而后处理已经会收到词表。"
       },
       "edit": {
-        "clickHint": "点击方框或圆即可更改。",
+        "clickHint": "点击方框或状态即可更改。",
         "more": "更多",
         "undo": "撤销",
         "startOver": "初始图",
@@ -3171,7 +3171,7 @@
         "newStateName": "名称(可选)",
         "whileDownAt": "按住按键期间：{{circle}}",
         "pickTarget": "在图表中选择",
-        "picking": "点击它要通向的圆；圆 0 是空闲。",
+        "picking": "点击它要通向的状态；状态 0 是空闲。",
         "add": "添加方框",
         "addFrom": "{{circle}} 中的新方框",
         "removeState": "移除状态",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "图表中未显示的状态的命令（{{n}}）",
         "addCommand": "添加命令",
         "onlySwitches": "仅切换到另一个状态",
-        "circleNameShown": "显示在图中的圆旁；此状态生效期间，也显示在悬浮窗和 DanyWhere 图标处。没有名称时显示编号。",
-        "circleNameInPicture": "显示在图中的圆旁。",
+        "circleNameShown": "显示在图中的状态旁；此状态生效期间，也显示在悬浮窗和 DanyWhere 图标处。没有名称时显示编号。",
+        "circleNameInPicture": "显示在图中的状态旁。",
         "takesFromTyping": "此状态生效期间，“{{keys}}”不会传到其他应用。",
         "needsHeld": "在{{circle}}中，录音以按住 {{keys}} 为前提。",
         "runsOnFree": "在{{circle}}中，无需按住按键录音也会继续。",

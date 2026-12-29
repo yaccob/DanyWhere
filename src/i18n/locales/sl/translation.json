@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Potek dela",
-      "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Spremembe se shranijo takoj, nov okvir šele z »Dodaj«.",
+      "description": "Kaj počnejo tvoje tipke, v enem diagramu stanj in okvirov: vsak okvir je tipka, ki premakne naprej, in kar sledi. Spremembe se shranijo takoj, nov okvir šele z »Dodaj«.",
       "none": "Tega profila ni več.",
       "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
       "ownWorkflow": "Ta profil ima svoj potek dela; diagram prikazuje tega.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} preverja imena poleg naknadne obdelave, ki že dobi sezname besed."
       },
       "edit": {
-        "clickHint": "Klikni okvir ali krog, da ga spremeniš.",
+        "clickHint": "Klikni okvir ali stanje, da ga spremeniš.",
         "more": "Več",
         "undo": "Razveljavi",
         "startOver": "Začetna slika",
@@ -3171,7 +3171,7 @@
         "newStateName": "Ime (neobvezno)",
         "whileDownAt": "dokler je tipka pritisnjena: {{circle}}",
         "pickTarget": "Izberi na sliki",
-        "picking": "Klikni krog, kamor naj vodi; krog 0 je mirovanje.",
+        "picking": "Klikni stanje, kamor naj vodi; stanje 0 je mirovanje.",
         "add": "Dodaj okvir",
         "addFrom": "Nov okvir v {{circle}}",
         "removeState": "Odstrani stanje",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Ukazi v stanjih, ki jih na sliki ni ({{n}})",
         "addCommand": "Dodaj ukaz",
         "onlySwitches": "samo preklopi v drugo stanje",
-        "circleNameShown": "Stoji ob krogu v diagramu, dokler to stanje velja, pa je tudi v prekrivnem prikazu in ob ikoni DanyWhere. Brez imena je tam številka.",
-        "circleNameInPicture": "Stoji ob krogu v diagramu.",
+        "circleNameShown": "Stoji ob stanju v diagramu, dokler to stanje velja, pa je tudi v prekrivnem prikazu in ob ikoni DanyWhere. Brez imena je tam številka.",
+        "circleNameInPicture": "Stoji ob stanju v diagramu.",
         "takesFromTyping": "Dokler to stanje velja, »{{keys}}« ne pride do drugih aplikacij.",
         "needsHeld": "V {{circle}} snemanje predpostavlja, da držiš {{keys}}.",
         "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",

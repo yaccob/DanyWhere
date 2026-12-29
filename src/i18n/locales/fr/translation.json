@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flux de travail",
-      "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Les modifications sont enregistrées aussitôt, une nouvelle boîte seulement avec « Ajouter ».",
+      "description": "Ce que font vos touches, en un seul schéma d'états et de boîtes : chaque boîte est une touche qui fait avancer, et ce qui suit. Les modifications sont enregistrées aussitôt, une nouvelle boîte seulement avec « Ajouter ».",
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} vérifie les noms à côté du post-traitement, qui reçoit déjà les listes de mots."
       },
       "edit": {
-        "clickHint": "Cliquez sur une boîte ou un cercle pour le modifier.",
+        "clickHint": "Cliquez sur une boîte ou un état pour le modifier.",
         "more": "Plus",
         "undo": "Annuler",
         "startOver": "Schéma de départ",
@@ -3171,7 +3171,7 @@
         "newStateName": "Nom (facultatif)",
         "whileDownAt": "tant que la touche est enfoncée : {{circle}}",
         "pickTarget": "Choisir dans le schéma",
-        "picking": "Cliquez sur le cercle où elle doit mener ; le cercle 0 est le repos.",
+        "picking": "Cliquez sur l'état où elle doit mener ; l'état 0 est le repos.",
         "add": "Ajouter une boîte",
         "addFrom": "Nouvelle boîte dans {{circle}}",
         "removeState": "Supprimer l'état",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Commandes dans des états que le schéma ne montre pas ({{n}})",
         "addCommand": "Ajouter une commande",
         "onlySwitches": "passer seulement à un autre état",
-        "circleNameShown": "Affiché près du cercle dans le diagramme, ainsi que dans l'overlay et à l'icône de DanyWhere tant que cet état s'applique. Sans nom, c'est le numéro.",
-        "circleNameInPicture": "Affiché près du cercle dans le diagramme.",
+        "circleNameShown": "Affiché près de l'état dans le diagramme, ainsi que dans l'overlay et à l'icône de DanyWhere tant que cet état s'applique. Sans nom, c'est le numéro.",
+        "circleNameInPicture": "Affiché près de l'état dans le diagramme.",
         "takesFromTyping": "Tant que cet état s'applique, « {{keys}} » n'arrive pas aux autres applications.",
         "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
         "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",

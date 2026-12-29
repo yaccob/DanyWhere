@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Quy trình",
-      "description": "Các phím của bạn làm gì, trong một sơ đồ: mỗi vòng tròn là một trạng thái, mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Thay đổi được lưu ngay, ô mới chỉ được lưu khi nhấn “Thêm”.",
+      "description": "Các phím của bạn làm gì, trong một sơ đồ gồm các trạng thái và ô: mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Thay đổi được lưu ngay, ô mới chỉ được lưu khi nhấn “Thêm”.",
       "none": "Hồ sơ này không còn nữa.",
       "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
       "ownWorkflow": "Hồ sơ này có quy trình riêng; sơ đồ hiển thị quy trình đó.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} kiểm tra tên bên cạnh bước xử lý sau, vốn đã nhận danh sách từ."
       },
       "edit": {
-        "clickHint": "Nhấp vào một ô hoặc một vòng tròn để thay đổi.",
+        "clickHint": "Nhấp vào một ô hoặc một trạng thái để thay đổi.",
         "more": "Thêm",
         "undo": "Hoàn tác",
         "startOver": "Sơ đồ ban đầu",
@@ -3171,7 +3171,7 @@
         "newStateName": "Tên (không bắt buộc)",
         "whileDownAt": "khi phím đang được nhấn: {{circle}}",
         "pickTarget": "Chọn trong sơ đồ",
-        "picking": "Nhấp vào vòng tròn mà nó sẽ dẫn đến; vòng tròn 0 là nghỉ.",
+        "picking": "Nhấp vào trạng thái mà nó sẽ dẫn đến; trạng thái 0 là nghỉ.",
         "add": "Thêm ô",
         "addFrom": "Ô mới trong {{circle}}",
         "removeState": "Xóa trạng thái",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Lệnh trong các trạng thái không có trong sơ đồ ({{n}})",
         "addCommand": "Thêm lệnh",
         "onlySwitches": "chỉ chuyển sang trạng thái khác",
-        "circleNameShown": "Hiện cạnh vòng tròn trong sơ đồ, và trong lớp phủ cùng biểu tượng DanyWhere khi trạng thái này có hiệu lực. Không có tên thì hiện số.",
-        "circleNameInPicture": "Hiện cạnh vòng tròn trong sơ đồ.",
+        "circleNameShown": "Hiện cạnh trạng thái trong sơ đồ, và trong lớp phủ cùng biểu tượng DanyWhere khi trạng thái này có hiệu lực. Không có tên thì hiện số.",
+        "circleNameInPicture": "Hiện cạnh trạng thái trong sơ đồ.",
         "takesFromTyping": "Khi trạng thái này có hiệu lực, “{{keys}}” không đến được các ứng dụng khác.",
         "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
         "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",

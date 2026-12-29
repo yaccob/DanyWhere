@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Pracovní postup",
-      "description": "Co dělají tvé klávesy, v jednom diagramu: každý kruh je stav, každé pole klávesa, která posouvá dál, a to, co následuje. Změny se ukládají hned, nové pole až tlačítkem „Přidat“.",
+      "description": "Co dělají tvé klávesy, v jednom diagramu stavů a polí: každé pole je klávesa, která posouvá dál, a to, co následuje. Změny se ukládají hned, nové pole až tlačítkem „Přidat“.",
       "none": "Tento profil už neexistuje.",
       "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
       "ownWorkflow": "Tento profil má vlastní pracovní postup; diagram ukazuje ten.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} kontroluje jména vedle následného zpracování, které už seznamy slov dostává."
       },
       "edit": {
-        "clickHint": "Klikni na pole nebo kruh a změň ho.",
+        "clickHint": "Klikni na pole nebo stav a změň ho.",
         "more": "Více",
         "undo": "Zpět",
         "startOver": "Výchozí obraz",
@@ -3171,7 +3171,7 @@
         "newStateName": "Název (nepovinný)",
         "whileDownAt": "dokud je klávesa stisknutá: {{circle}}",
         "pickTarget": "Vybrat v diagramu",
-        "picking": "Klikni na kruh, do kterého má vést; kruh 0 je klid.",
+        "picking": "Klikni na stav, do kterého má vést; stav 0 je klid.",
         "add": "Přidat pole",
         "addFrom": "Nové pole {{circle}}",
         "removeState": "Odebrat stav",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Příkazy ve stavech, které diagram neukazuje ({{n}})",
         "addCommand": "Přidat příkaz",
         "onlySwitches": "jen přepnout do jiného stavu",
-        "circleNameShown": "Stojí u kruhu v diagramu, a dokud tento stav platí, také v překryvu a u ikony DanyWhere. Bez názvu je to číslo.",
-        "circleNameInPicture": "Stojí u kruhu v diagramu.",
+        "circleNameShown": "Stojí u stavu v diagramu, a dokud tento stav platí, také v překryvu a u ikony DanyWhere. Bez názvu je to číslo.",
+        "circleNameInPicture": "Stojí u stavu v diagramu.",
         "takesFromTyping": "Dokud tento stav platí, „{{keys}}“ se do ostatních aplikací nedostane.",
         "needsHeld": "Nahrávání {{circle}} předpokládá, že je {{keys}} podržena.",
         "runsOnFree": "Bez podržené klávesy běží dál {{circle}}.",

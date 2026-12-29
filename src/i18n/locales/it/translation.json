@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flusso di lavoro",
-      "description": "Che cosa fanno i tuoi tasti, in un unico diagramma: ogni cerchio è uno stato, ogni riquadro un tasto che fa avanzare, e ciò che segue. Le modifiche vengono salvate subito, un nuovo riquadro solo con «Aggiungi».",
+      "description": "Che cosa fanno i tuoi tasti, in un unico diagramma di stati e riquadri: ogni riquadro è un tasto che fa avanzare, e ciò che segue. Le modifiche vengono salvate subito, un nuovo riquadro solo con «Aggiungi».",
       "none": "Questo profilo non esiste più.",
       "follows": "Questo profilo segue il flusso di lavoro delle impostazioni di base; il diagramma mostra quello.",
       "ownWorkflow": "Questo profilo ha un proprio flusso di lavoro; il diagramma mostra quello.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} controlla i nomi accanto alla post-elaborazione, che riceve già gli elenchi di parole."
       },
       "edit": {
-        "clickHint": "Clicca un riquadro o un cerchio per modificarlo.",
+        "clickHint": "Clicca un riquadro o uno stato per modificarlo.",
         "more": "Altro",
         "undo": "Annulla modifica",
         "startOver": "Diagramma iniziale",
@@ -3171,7 +3171,7 @@
         "newStateName": "Nome (facoltativo)",
         "whileDownAt": "finché il tasto è premuto: {{circle}}",
         "pickTarget": "Scegli nel diagramma",
-        "picking": "Clicca il cerchio a cui deve portare; il cerchio 0 è il riposo.",
+        "picking": "Clicca lo stato a cui deve portare; lo stato 0 è il riposo.",
         "add": "Aggiungi un riquadro",
         "addFrom": "Nuovo riquadro {{circle}}",
         "removeState": "Rimuovi stato",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Comandi in stati che il diagramma non mostra ({{n}})",
         "addCommand": "Aggiungi un comando",
         "onlySwitches": "passa solo a un altro stato",
-        "circleNameShown": "Compare accanto al cerchio nel diagramma e, finché vale questo stato, nell'overlay e all'icona di DanyWhere. Senza nome è il numero.",
-        "circleNameInPicture": "Compare accanto al cerchio nel diagramma.",
+        "circleNameShown": "Compare accanto allo stato nel diagramma e, finché vale questo stato, nell'overlay e all'icona di DanyWhere. Senza nome è il numero.",
+        "circleNameInPicture": "Compare accanto allo stato nel diagramma.",
         "takesFromTyping": "Finché vale questo stato, «{{keys}}» non arriva alle altre app.",
         "needsHeld": "La registrazione {{circle}} presuppone che {{keys}} sia tenuto premuto.",
         "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
