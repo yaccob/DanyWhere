@@ -584,7 +584,11 @@ fn what_is_remembered_goes_with_its_box_and_nothing_but_a_choice_reads_it() {
             .exits
             .iter()
             .filter(|exit| remembered.contains(&exit.id));
-        let exit = exits.find(|exit| made.origins.get(&exit.id) == Some(&ends_with(id)));
+        let key = Some(EndChoice::Key(id.to_string()));
+        let exit = exits.find(|exit| {
+            made.origins.get(&exit.id) == Some(&ends_with(id))
+                || crate::workflow::edit::of_end::ended_as(exit) == key
+        });
         exit.unwrap().clone()
     };
     let (gone, other) = (of("return"), of("shift_space"));
