@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import type { Scope, WorkflowEditing, WorkflowForeseen } from "@/bindings";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
-import { foreseenName } from "./circleNames";
+import { circleName, drawnName } from "./circleNames";
 import { inWords, waysInto } from "./sharedWays";
 import { useForeseen } from "./useForeseen";
 import type { WorkflowEdit } from "./workflowEdits";
@@ -57,12 +57,15 @@ export const SharedStateNote: React.FC<{
     <>
       {shared.length > 0 && (
         <div className="text-ink-2" data-testid="key-shared-state">
-          {shared.map(({ state }) => (
-            <p key={state.circle}>
+          {shared.map(({ state: { circle, number } }) => (
+            <p key={circle}>
               {t("settings.workflow.onlyThisKey.shared", {
-                circle: foreseenName(state, drawn, t, "to"),
+                circle:
+                  number === null
+                    ? circleName(circle, drawn, t, "to")
+                    : drawnName(number, drawn, t, "to"),
                 what: inWords(
-                  waysInto(drawn, editing, { from: state.circle, keys }),
+                  waysInto(drawn, editing, { from: circle, keys }),
                   t,
                   i18n.language,
                 ),

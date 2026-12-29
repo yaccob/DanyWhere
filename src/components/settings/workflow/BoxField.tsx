@@ -11,7 +11,7 @@ import { AddRelease } from "./AddRelease";
 import { BoxSteps, UnseenSteps } from "./BoxSteps";
 import type { CommandRow } from "./CircleCommands";
 import { canBeLedTo } from "./circleFacts";
-import { drawnName, stateBehind, stateOption } from "./circleNames";
+import { drawnName, stateOption } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { placesOf } from "./entryPlaces";
 import { ExitPieces } from "./ExitPieces";
@@ -322,9 +322,7 @@ export const BoxField: React.FC<
                 value === NEW
                   ? { value, label: t("settings.workflow.edit.newCircle") }
                   : {
-                      ...(Number(value) === exit.to
-                        ? stateBehind(box, exit.to, drawn, t)
-                        : stateOption(Number(value), drawn, t)),
+                      ...stateOption(Number(value), drawn, t),
                       ...(value === "0" &&
                         noRest && {
                           description: impossibleWords(
