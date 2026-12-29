@@ -128,7 +128,6 @@ test("the buttons of a box that is there stay in sight at the form's end", async
     ).toBe(true);
 });
 
-
 test("where the release goes, only that no key ends the recording is said", async () => {
   await show({ without_end: [{ circle: 1, number: null }] });
   await click("box", "release Space");

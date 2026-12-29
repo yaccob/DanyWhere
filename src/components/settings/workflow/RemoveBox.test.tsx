@@ -11,7 +11,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import type { WorkflowForeseen, WorkflowView } from "@/bindings";
+import type { WorkflowForeseen } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -70,40 +70,6 @@ const LET_GO = made([
   [2, "release", "ctrl+space", 0, ENDS],
 ]);
 
-/** `view` with the release of each key that is down, as the program draws it
- * where nothing waits for it. */
-const withReleases = (view: WorkflowView): WorkflowView => {
-  const { states, transitions } = structuredClone(view.diagram);
-  view.diagram.states.forEach(({ circle, held, main_keys }, from) =>
-    held.forEach((keys, at) => {
-      const known = transitions.some(
-        (way) =>
-          way.from === from &&
-          way.on === "release" &&
-          way.main_key === main_keys[at],
-      );
-      if (known) return;
-      const to = states.push({
-        circle,
-        number: 9,
-        held: held.filter((_, i) => i !== at),
-        main_keys: main_keys.filter((_, i) => i !== at),
-      } as WorkflowView["diagram"]["states"][number]);
-      transitions.push({
-        from,
-        on: "release",
-        keys,
-        main_key: main_keys[at],
-        modifiers: [],
-        to: to - 1,
-        exit: null,
-        steps: [],
-      });
-    }),
-  );
-  return { ...view, diagram: { states, transitions, missing_ends: [] } };
-};
-
 const NOTHING: WorkflowForeseen = {
   told: { kind: "changed" },
   without_end: [],
@@ -118,9 +84,7 @@ const show = async (
 ) => {
   setOsType("macos");
   edits = callsOf("editWorkflow").length;
-  mockCommand("getWorkflowView", async () =>
-    ok(withReleases(viewOf(workflow))),
-  );
+  mockCommand("getWorkflowView", async () => ok(viewOf(workflow)));
   mockCommand("getWorkflowEditing", async () => editingOf(workflow));
   mockCommand("checkWorkflowEdit", async () => null);
   mockCommand("foreseeWorkflowEdit", async () =>
@@ -235,7 +199,16 @@ describe("a box that goes", () => {
 
 test("where a release is missing its place opens the form of the box for it", async () => {
   await show(LET_GO, NOTHING);
-  await press(document.querySelector<HTMLElement>("[data-missing]")!);
+  const places = document.querySelectorAll("svg [data-place]");
+  expect(places).toHaveLength(1);
+  // Another way leads on from there: no end is missing.
+  expect(places[0].textContent).not.toContain("Missing end");
+  const area = document.querySelector("[data-missing]")!;
+  await act(async () => {
+    const where = { button: 0, clientX: 10, clientY: 10 };
+    fireEvent.pointerDown(area, where);
+    fireEvent.pointerUp(area, where);
+  });
   await settle();
   expect(screen.getByTestId("workflow-field").getAttribute("aria-label")).toBe(
     "New box in state 1",

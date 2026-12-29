@@ -6,7 +6,12 @@ import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import { cleanup, render } from "@testing-library/react";
 import { placesOf } from "./entryPlaces";
 import { PictureMarks } from "./PictureMarks";
-import { drawnOf, FACTORY, withArea } from "./testdata/factoryWorkflows";
+import {
+  drawnOf,
+  FACTORY,
+  TWO_STARTS,
+  withArea,
+} from "./testdata/factoryWorkflows";
 import { editedBy, NOTHING_YET, type Pretended } from "./testdata/pretendCore";
 import type { WorkflowEdit } from "./workflowEdits";
 
@@ -83,7 +88,7 @@ for (const [name, workflow, os] of [
   });
 
 test("a box clicked has its frame at every place of its entry", async () => {
-  const drawn = await drawnOf(FACTORY.macos, "macos");
+  const drawn = await drawnOf(TWO_STARTS, "macos");
   const several = drawn.boxes.find(({ k }) => placesOf(drawn, k).length > 1)!;
   const once = drawn.boxes.find(
     ({ k, exits }) => exits.length > 0 && placesOf(drawn, k).length === 1,
