@@ -3220,7 +3220,8 @@
         "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets.",
         "leadToFree": "Naar {{circle}} leiden",
         "leadAndGoes": "{{lead}}; daarbij verdwijnt: {{what}}",
-        "notLedYet": "Nog niet gewijzigd: daarna leidt geen toets meer naar een deel van de workflow."
+        "notLedYet": "Nog niet gewijzigd: daarna leidt geen toets meer naar een deel van de workflow.",
+        "emptyState": "leeg"
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Verwijderen en naar een nieuwe toestand leiden",
         "removeWithAndLeadToNew": "Samen met {{what}} verwijderen en naar een nieuwe toestand leiden",
         "removeAndLeadTo": "{{what}} verwijderen en naar {{circle}} leiden",
-        "alwaysAlong": "Hoort er altijd bij: {{what}}"
+        "alwaysAlong": "Hoort er altijd bij: {{what}}",
+        "othersNeedIt": "Niet gewijzigd: zonder „{{action}}” kunnen deze acties niet worden uitgevoerd: {{what}}.",
+        "removeAll": "Alle {{n}} verwijderen"
       },
       "templates": {
         "heading": "Beginnen met een sjabloon",
@@ -3648,7 +3651,6 @@
         "addRelease": "Loslaten toevoegen",
         "noEndIn": "In {{circle}} ontbreekt een einde.",
         "stillMissing": "Nog te kiezen: {{what}}.",
-        "choose": "Kiezen…",
         "notSaved": "Nog niet opgeslagen",
         "savedAtOnce": "Opgeslagen. Wijzigingen gelden meteen.",
         "changeKeyBoth": "Toets wijzigen (indrukken en loslaten)",
@@ -3723,7 +3725,8 @@
     "copy": "Kopiëren",
     "clear": "Wissen",
     "noOptionsFound": "Geen opties gevonden",
-    "moreInformation": "Meer informatie"
+    "moreInformation": "Meer informatie",
+    "choose": "Kiezen…"
   },
   "errors": {
     "loadDirectory": "Fout bij laden van map: {{error}}",

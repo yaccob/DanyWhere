@@ -3220,7 +3220,8 @@
         "runsOnFree": "ב{{circle}} היא ממשיכה בלי מקש לחוץ.",
         "leadToFree": "להוביל אל {{circle}}",
         "leadAndGoes": "{{lead}}; יחד עם זה נעלם: {{what}}",
-        "notLedYet": "עדיין לא השתנה דבר: לאחר מכן אף מקש לא יוביל לחלק מתהליך העבודה."
+        "notLedYet": "עדיין לא השתנה דבר: לאחר מכן אף מקש לא יוביל לחלק מתהליך העבודה.",
+        "emptyState": "ריק"
       },
       "refused": {
         "holdTime": "זמן ההחזקה הוא בין {{min}} ל-{{max}} אלפיות שנייה.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "הסרה והובלה למצב חדש",
         "removeWithAndLeadToNew": "הסרה יחד עם {{what}} והובלה למצב חדש",
         "removeAndLeadTo": "הסרת {{what}} והובלה אל {{circle}}",
-        "alwaysAlong": "תמיד חלק מזה: {{what}}"
+        "alwaysAlong": "תמיד חלק מזה: {{what}}",
+        "othersNeedIt": "לא השתנה דבר: בלי „{{action}}” הפעולות האלה לא יכולות לרוץ: {{what}}.",
+        "removeAll": "הסרת כולן ({{n}})"
       },
       "templates": {
         "heading": "התחלה מתבנית",
@@ -3648,7 +3651,6 @@
         "addRelease": "הוספת השחרור",
         "noEndIn": "חסר סיום ב{{circle}}.",
         "stillMissing": "נותר לבחור: {{what}}.",
-        "choose": "בחירה…",
         "notSaved": "עדיין לא נשמר",
         "savedAtOnce": "נשמר. שינויים חלים מיד.",
         "changeKeyBoth": "שינוי מקש (לחיצה ושחרור)",
@@ -3723,7 +3725,8 @@
     "copy": "העתק",
     "clear": "נקה",
     "noOptionsFound": "לא נמצאו אפשרויות",
-    "moreInformation": "מידע נוסף"
+    "moreInformation": "מידע נוסף",
+    "choose": "בחירה…"
   },
   "errors": {
     "loadDirectory": "שגיאה בטעינת תיקייה: {{error}}",

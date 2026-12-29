@@ -3220,7 +3220,8 @@
         "runsOnFree": "En {{circle}} sigue sin ninguna tecla mantenida.",
         "leadToFree": "Llevar {{circle}}",
         "leadAndGoes": "{{lead}}; con ello desaparece: {{what}}",
-        "notLedYet": "Aún sin cambios: después, ninguna tecla llevará a una parte del flujo de trabajo."
+        "notLedYet": "Aún sin cambios: después, ninguna tecla llevará a una parte del flujo de trabajo.",
+        "emptyState": "vacío"
       },
       "refused": {
         "holdTime": "El tiempo de pulsación va de {{min}} a {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Quitar y llevar a un estado nuevo",
         "removeWithAndLeadToNew": "Quitar junto con {{what}} y llevar a un estado nuevo",
         "removeAndLeadTo": "Quitar {{what}} y llevar {{circle}}",
-        "alwaysAlong": "Siempre forma parte: {{what}}"
+        "alwaysAlong": "Siempre forma parte: {{what}}",
+        "othersNeedIt": "Sin cambios: sin «{{action}}», estas acciones no se pueden ejecutar: {{what}}.",
+        "removeAll": "Quitar todas ({{n}})"
       },
       "templates": {
         "heading": "Empezar con una plantilla",
@@ -3648,7 +3651,6 @@
         "addRelease": "Añadir el momento de soltar",
         "noEndIn": "Falta un final en {{circle}}.",
         "stillMissing": "Falta por elegir: {{what}}.",
-        "choose": "Elegir…",
         "notSaved": "Aún sin guardar",
         "savedAtOnce": "Guardado. Los cambios se aplican al momento.",
         "changeKeyBoth": "Cambiar tecla (pulsar y soltar)",
@@ -3723,7 +3725,8 @@
     "copy": "Copiar",
     "clear": "Limpiar",
     "noOptionsFound": "No se encontraron opciones",
-    "moreInformation": "Más información"
+    "moreInformation": "Más información",
+    "choose": "Elegir…"
   },
   "errors": {
     "loadDirectory": "Error al cargar el directorio: {{error}}",
