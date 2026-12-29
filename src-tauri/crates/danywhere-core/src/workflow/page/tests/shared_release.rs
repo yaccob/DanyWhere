@@ -45,10 +45,12 @@ fn asks(page: &Page, platform: KeyPlatform, change: &Value) -> WorkflowForeseen 
         .unwrap_or_else(|code| panic!("{change}: {code}"))
 }
 
-/// Through how many boxes the key of `exit` goes down.
+/// Through how many boxes the key of `exit` goes down; 0 for one alone, also
+/// where that one can't have another key.
 fn pressed_at(page: &Page, platform: KeyPlatform, exit: &EditableExit) -> u32 {
     let other_key = json!({ "op": "change_key", "exits": [exit.id], "keys": "" });
-    asks(page, platform, &other_key).pressed_at
+    let said = foreseen(&page.settings, &DEFAULTS, &other_key, platform, false, true);
+    said.map_or(0, |said| said.pressed_at)
 }
 
 fn find(page: &Page, is: impl Fn(&EditableExit) -> bool) -> EditableExit {
@@ -314,49 +316,80 @@ fn a_change_for_all_of_them_leaves_a_workflow_that_runs() {
     });
 }
 
-/// Each release several boxes lead to, those that end a recording among them,
-/// and each box before it.
+/// Gives each box before each release of `page` several boxes lead to a release
+/// of its own, and holds that it does the same and nothing else changed; how
+/// many of those releases end a recording.
+fn tells_each_apart(page: &Page, platform: KeyPlatform) -> usize {
+    let exits = page.reads().exits;
+    let releases = exits.iter().filter(|exit| exit.on == "release");
+    let mut ends = 0;
+    for release in releases.filter(|exit| pressed_at(page, platform, exit) > 1) {
+        ends += usize::from(release.end.is_some());
+        let ways = exits.iter().filter(|exit| exit.to == release.from);
+        for way in ways.filter(|way| way.from != release.from) {
+            let what = format!("{platform:?} {} by {}", release.id, way.id);
+            let mut page_then = Page::new(platform, KeyboardImplementation::HandyKeys);
+            page_then.settings = page.settings.clone();
+            page_then.made(json!({ "op": "own_state", "ways": [way.id], "edit": null }));
+            let now = page_then.reads();
+            assert!(now.runs, "{what}");
+            let own = find(&page_then, |exit| exit.id == way.id).to;
+            if own == release.from {
+                continue;
+            }
+            let kept = |exit: &&EditableExit| exit.id != way.id && exit.from != own;
+            let left: Vec<_> = now.exits.iter().filter(kept).collect();
+            let was: Vec<_> = exits.iter().filter(kept).collect();
+            assert_eq!(left, was, "{what}");
+            let does = |exits: &[EditableExit], circle: u32| -> Vec<_> {
+                let out = exits.iter().filter(|exit| exit.from == circle);
+                let leads = |to: u32| if to == circle { u32::MAX } else { to };
+                out.map(|exit| {
+                    let moved = (exit.on.clone(), exit.keys.clone(), exit.ms);
+                    let does = (exit.steps.clone(), exit.pieces.clone(), exit.phase.clone());
+                    (moved, leads(exit.to), does, exit.end.is_some())
+                })
+                .collect()
+            };
+            assert_eq!(does(&now.exits, own), does(&exits, release.from), "{what}");
+        }
+    }
+    ends
+}
+
 #[test]
 fn any_shared_release_can_be_told_apart_for_any_box_before_it() {
+    const OTHER: &str = "ctrl+alt+f8";
     for platform in SYSTEMS {
         switched_on(|| {
             let page = Page::new(platform, KeyboardImplementation::HandyKeys);
-            let exits = page.reads().exits;
-            let releases = exits.iter().filter(|exit| exit.on == "release");
-            let mut ends = 0;
-            for release in releases.filter(|exit| pressed_at(&page, platform, exit) > 1) {
-                ends += usize::from(release.end.is_some());
-                let ways = exits.iter().filter(|exit| exit.to == release.from);
-                for way in ways.filter(|way| way.from != release.from) {
-                    let what = format!("{platform:?} {} by {}", release.id, way.id);
-                    let mut bench = Page::new(platform, KeyboardImplementation::HandyKeys);
-                    bench.settings = page.settings.clone();
-                    let change = json!({ "op": "own_state", "ways": [way.id], "edit": null });
-                    bench.made(change);
-                    let now = bench.reads();
-                    assert!(now.runs, "{what}");
-                    let own = find(&bench, |exit| exit.id == way.id).to;
-                    if own == release.from {
-                        continue;
-                    }
-                    let kept = |exit: &&EditableExit| exit.id != way.id && exit.from != own;
-                    let left: Vec<_> = now.exits.iter().filter(kept).collect();
-                    let was: Vec<_> = exits.iter().filter(kept).collect();
-                    assert_eq!(left, was, "{what}");
-                    let does = |exits: &[EditableExit], circle: u32| -> Vec<_> {
-                        let out = exits.iter().filter(|exit| exit.from == circle);
-                        let leads = |to: u32| if to == circle { u32::MAX } else { to };
-                        out.map(|exit| {
-                            let moved = (exit.on.clone(), exit.keys.clone(), exit.ms);
-                            let does = (exit.steps.clone(), exit.pieces.clone(), exit.end.clone());
-                            (moved, leads(exit.to), does)
-                        })
-                        .collect()
-                    };
-                    assert_eq!(does(&now.exits, own), does(&exits, release.from), "{what}");
-                }
+            tells_each_apart(&page, platform);
+            // A recording the same key holds from two states: an end of its
+            // own, and one that stands for an entry of the lists.
+            let listed = find(&page, |exit| {
+                exit.end.is_some() && exit.on == "press" && exit.phase == "text"
+            });
+            let ends = json!(["stop_recording", "recognize", "history", "insert"]
+                .map(|step| json!({ "do": step })));
+            for (steps, like) in [(ends, Value::Null), (listed.steps, json!(listed.id))] {
+                let mut page = Page::new(platform, KeyboardImplementation::HandyKeys);
+                let starts = |from: Value| {
+                    let mut start = adds(from, "press", KEY, new(0));
+                    start["steps"] = json!([{ "do": "start_recording" }]);
+                    start
+                };
+                let mut ends = adds(new(0), "release", KEY, circle(0));
+                ends["steps"] = steps;
+                ends["like"] = like;
+                page.made(json!({ "op": "several", "edits": [
+                    starts(circle(0)),
+                    ends,
+                    adds(circle(0), "press", OTHER, new(1)),
+                    adds(new(1), "release", OTHER, new(2)),
+                    starts(new(2)),
+                ]}));
+                assert_eq!(tells_each_apart(&page, platform), 1, "{platform:?}");
             }
-            assert!(ends > 0, "{platform:?}");
         });
     }
 }
