@@ -706,21 +706,16 @@ impl<'w> Ways<'w> {
         asked.holds_a_secret_in.contains(&circle) && row.is_some_and(|row| row.to != Leads::Same)
     }
 
-    /// `state`, come to by `exit`, once its steps moved a key asked for
-    /// themselves: one handed on to the app in front is the workflow's no
-    /// more.
+    /// `state`, come to by `exit`, once its steps moved a key themselves: one
+    /// handed on to the app in front is the workflow's no more, whichever keys
+    /// are asked for.
     fn handed_on(&self, exit: &Exit, mut state: WalkState) -> WalkState {
         if self.asked.is_empty() {
             return state;
         }
         for step in &exit.steps {
             let named = step.key.as_deref().and_then(Keys::of);
-            let mut asked = self.asked.iter();
-            let asked = named.and_then(|named| asked.find(|asked| named.same_key(&asked.keys)));
-            let Some(asked) = asked else {
-                continue;
-            };
-            let found = self.found(&state, &asked.keys);
+            let found = named.and_then(|named| self.found(&state, &named));
             let name = found.map(|(name, _)| name.to_string());
             if let (Some(name), Some(now)) = (name, rules().moves_its_key(&step.action)) {
                 state.held = state.held_with(&name, now);

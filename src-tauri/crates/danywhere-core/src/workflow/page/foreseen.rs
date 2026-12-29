@@ -35,6 +35,18 @@ pub struct WorkflowForeseen {
     /// other key would get a release or a hold time of its own beside theirs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shared: Vec<SharedState>,
+    /// How many boxes of other keys would hand on a box's other key to the app
+    /// in front in place of the one it has.
+    #[serde(default, skip_serializing_if = "is_none")]
+    pub handing_on: u32,
+    /// The hold time or the release whose other key is asked about belongs to
+    /// as many presses, so it is changed at one of those; 0 where it isn't so.
+    #[serde(default, skip_serializing_if = "is_none")]
+    pub pressed_at: u32,
+}
+
+fn is_none(count: &u32) -> bool {
+    *count == 0
 }
 
 /// A state of the picture as it is, which other boxes lead to as well.
@@ -95,6 +107,17 @@ pub fn foreseen(
                 break;
             }
         }
+        let code = told.as_ref().err();
+        if let Some(pressed_at) = code.and_then(|code| key_of_box::several_presses(code)) {
+            return Ok(WorkflowForeseen {
+                told: Told::Unchanged,
+                stays: Vec::new(),
+                without_end: Vec::new(),
+                shared: Vec::new(),
+                handing_on: 0,
+                pressed_at,
+            });
+        }
         told?.told
     } else {
         super::edit(&mut next, scope, edit, platform)?.told
@@ -104,11 +127,14 @@ pub fn foreseen(
     let is = drawn(&next).ok_or("layer-not-found")?;
     let edit: Edit =
         serde_json::from_value(asked).map_err(|error| format!("unreadable:{error}"))?;
+    let (shared, handing_on) = beside(&edit, &was)?;
     Ok(WorkflowForeseen {
         told,
         stays: staying(&edit, &was, &is),
         without_end: losing_their_end(&was, &is),
-        shared: shared(&edit, &was)?,
+        shared,
+        handing_on,
+        pressed_at: 0,
     })
 }
 
@@ -118,25 +144,28 @@ fn is_open(edit: &Value) -> bool {
 }
 
 /// The states of `was` in which the other key `edit` gives a box would be let
-/// go of beside others, called as they are drawn.
-fn shared(edit: &Edit, was: &Drawing) -> Result<Vec<SharedState>, String> {
+/// go of beside others, called as they are drawn, and how many boxes of other
+/// keys would hand it on.
+fn beside(edit: &Edit, was: &Drawing) -> Result<(Vec<SharedState>, u32), String> {
     let Edit::ChangeKey { exits, keys } = edit else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), 0));
     };
     let mut changed = was.made.workflow.clone();
-    let shared = key_of_box::change(&mut changed, exits, keys);
+    let along = key_of_box::change(&mut changed, exits, keys);
     let named = |circle: u32| {
         let mut drawn = was.diagram.states.iter();
         let state = drawn.find(|state| state.circle == circle);
         let number = state.and_then(|state| state.number);
         StateForeseen { circle, number }
     };
-    let shared = shared.map_err(|refused| refused.code)?.into_iter();
+    let along = along.map_err(|refused| refused.code)?;
+    let count = |count: usize| u32::try_from(count).unwrap_or(u32::MAX);
     let of = |one: key_of_box::Shared| SharedState {
         state: named(one.circle),
-        others: u32::try_from(one.others).unwrap_or(u32::MAX),
+        others: count(one.others),
     };
-    Ok(shared.map(of).collect())
+    let shared = along.shared.into_iter().map(of).collect();
+    Ok((shared, count(along.handing_on.len())))
 }
 
 /// The exits `edit` names that `was` has and `is` hasn't, though `is` draws the
