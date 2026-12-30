@@ -473,7 +473,9 @@ impl Typing {
             debug!("handy-keys event: binding={binding_id}, hotkey={combo}, state={phase:?}");
         }
         self.reports.set(self.reports.get() + 1);
-        self.coordinator.send_tap_through(binding_id, combo, phase);
+        let now = std::time::Instant::now();
+        self.coordinator
+            .send_tap_through(binding_id, combo, phase, now);
     }
 
     /// Waits until the coordinator's thread took the press reported last.

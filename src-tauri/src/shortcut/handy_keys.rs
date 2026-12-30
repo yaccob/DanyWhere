@@ -371,6 +371,7 @@ impl HandyKeysState {
                                 &registered.binding_id,
                                 &registered.hotkey_string,
                                 tap_through_phase(event.state),
+                                event.at,
                             );
                         } else {
                             let is_pressed = event.state == HotkeyState::Pressed;
@@ -379,7 +380,9 @@ impl HandyKeysState {
                                 &registered.binding_id,
                                 &registered.hotkey_string,
                                 is_pressed,
-                                std::time::Instant::now(),
+                                // Of the clock of what is typed, which the
+                                // sluice lets out up to such a moment.
+                                event.at,
                                 // The library reports a release only when the
                                 // combination's main key goes up.
                                 None,

@@ -254,7 +254,7 @@ fn hand_on(app: &AppHandle, reported: memory::Reported) {
             if danywhere_core::tapped_key_log::key_event_logged(Some(phase)) {
                 debug!("handy-keys event: binding={id}, hotkey={combination}, state={phase:?}");
             }
-            super::handler::handle_tap_through_event(app, &id, &combination, phase);
+            super::handler::handle_tap_through_event(app, &id, &combination, phase, Instant::now());
         }
     }
 }

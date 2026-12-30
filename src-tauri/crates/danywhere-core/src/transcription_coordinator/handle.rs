@@ -135,15 +135,22 @@ impl TranscriptionCoordinator {
 
     /// DanyWhere: a report of the keyboard library on the tap-through press
     /// of hold shortcut `binding_id` (registered so by `handy_keys`). The
-    /// library decides tap or hold; nothing here measures it again.
-    pub fn send_tap_through(&self, binding_id: &str, hotkey_string: &str, phase: TapThroughPhase) {
+    /// library decides tap or hold; nothing here measures it again. `at` is
+    /// when that was, on the clock of what is typed (`typed_keys`).
+    pub fn send_tap_through(
+        &self,
+        binding_id: &str,
+        hotkey_string: &str,
+        phase: TapThroughPhase,
+        at: Instant,
+    ) {
         let input = InputEvent {
             binding_id: binding_id.to_string(),
             hotkey_string: hotkey_string.to_string(),
             is_pressed: phase == TapThroughPhase::Pressed,
             hold_threshold: Duration::ZERO,
             external: None,
-            received_at: Instant::now(),
+            received_at: at,
             roles: Roles::default(),
         };
         if self.tx.send(Command::TapThrough { input, phase }).is_err() {

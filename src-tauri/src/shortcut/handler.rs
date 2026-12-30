@@ -218,12 +218,13 @@ fn hand_on_shortcut_event(
 /// tap-through (`key_combo::registration`): the library decided tap or
 /// hold, the coordinator follows it. The library keeps such a press by its
 /// key and reports it released only when that key goes up; a lifted
-/// modifier decides nothing.
+/// modifier decides nothing. `at` is when it decided.
 pub fn handle_tap_through_event(
     app: &AppHandle,
     binding_id: &str,
     hotkey_string: &str,
     phase: danywhere_core::transcription_coordinator::TapThroughPhase,
+    at: Instant,
 ) {
     use danywhere_core::transcription_coordinator::TapThroughPhase;
     let edge = match phase {
@@ -237,12 +238,12 @@ pub fn handle_tap_through_event(
             binding_id.to_string(),
             hotkey_string.to_string(),
         );
-        Box::new(move || hand_on_tap_through(&app, &binding_id, &hotkey_string, phase)) as Release
+        Box::new(move || hand_on_tap_through(&app, &binding_id, &hotkey_string, phase, at)) as Release
     });
     if sent_by_danywhere(app, binding_id, hotkey_string, edge, release) {
         return;
     }
-    hand_on_tap_through(app, binding_id, hotkey_string, phase);
+    hand_on_tap_through(app, binding_id, hotkey_string, phase, at);
 }
 
 fn hand_on_tap_through(
@@ -250,9 +251,10 @@ fn hand_on_tap_through(
     binding_id: &str,
     hotkey_string: &str,
     phase: danywhere_core::transcription_coordinator::TapThroughPhase,
+    at: Instant,
 ) {
     match app.try_state::<TranscriptionCoordinator>() {
-        Some(coordinator) => coordinator.send_tap_through(binding_id, hotkey_string, phase),
+        Some(coordinator) => coordinator.send_tap_through(binding_id, hotkey_string, phase, at),
         None => warn!("TranscriptionCoordinator is not initialized"),
     }
 }

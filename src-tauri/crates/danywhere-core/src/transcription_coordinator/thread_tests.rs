@@ -132,9 +132,15 @@ struct FakeEffects {
     /// What the coordinator told of an instruction key that holds the
     /// recording, in order.
     instruction_holds: Arc<Mutex<Vec<String>>>,
+    /// When the last recording that ended was ended.
+    ended_at: Arc<Mutex<Option<Instant>>>,
 }
 
 impl EffectRunner for FakeEffects {
+    fn keep_keys(&mut self, kept: crate::workflow::orders::KeptKeys) {
+        *locked(&self.ended_at) = kept.until;
+    }
+
     fn instruction_key_holds(&mut self, instruction_id: &str) {
         locked(&self.instruction_holds).push(format!("holds {instruction_id}"));
     }
@@ -262,6 +268,7 @@ struct Running {
     /// What was told of an instruction key that holds the recording
     /// (`FakeEffects::instruction_holds`).
     instruction_holds: Arc<Mutex<Vec<String>>>,
+    ended_at: Arc<Mutex<Option<Instant>>>,
 }
 
 fn running(keys_ends: &[(&str, &str)], start_results: &[bool]) -> Running {
@@ -318,6 +325,7 @@ fn running_built(
     let phases = Arc::new(Mutex::new(Vec::new()));
     let taps = Arc::new(Mutex::new(Vec::new()));
     let instruction_holds = Arc::new(Mutex::new(Vec::new()));
+    let ended_at = Arc::default();
     let (open_microphone, start_gate) = if gated {
         let (open, gate) = mpsc::channel();
         (Some(open), Some(gate))
@@ -348,6 +356,7 @@ fn running_built(
         phases: Arc::clone(&phases),
         taps: Arc::clone(&taps),
         instruction_holds: Arc::clone(&instruction_holds),
+        ended_at: Arc::clone(&ended_at),
     };
     let coordinator = WHO.while_it_decides(|| TranscriptionCoordinator::with_runner(runner));
     Running {
@@ -361,6 +370,7 @@ fn running_built(
         phases,
         taps,
         instruction_holds,
+        ended_at,
     }
 }
 
@@ -472,7 +482,12 @@ impl Running {
 
     /// The library's report on the press of [`Self::holds_back`].
     fn tap_through(&self, phase: TapThroughPhase) {
-        self.coordinator.send_tap_through(HOLD_BINDING, KEYS, phase);
+        self.tap_through_at(phase, Instant::now());
+    }
+
+    fn tap_through_at(&self, phase: TapThroughPhase, at: Instant) {
+        self.coordinator
+            .send_tap_through(HOLD_BINDING, KEYS, phase, at);
     }
 
     /// A cancel as the app hands it in (Escape, the overlay, the tray, the
@@ -1104,6 +1119,28 @@ fn remote_control_and_the_services_are_no_tap_of_a_key() {
     run.coordinator.start_locked_recording(START_BINDING);
     run.next(4);
     assert!(run.taps().is_empty());
+}
+
+/// What is typed right before a key goes up belongs to the recording it ends,
+/// what is typed right after doesn't: the moment is the keyboard library's, not
+/// the one it is heard of.
+#[test]
+fn a_held_key_ends_the_recording_when_the_library_says_it_went_up() {
+    let run = running(&[], &[]);
+    run.holds_back();
+    let pressed = Instant::now() + Duration::from_secs(5);
+    let up = pressed + Duration::from_secs(2);
+    run.tap_through_at(TapThroughPhase::Pressed, pressed);
+    run.tap_through_at(TapThroughPhase::Held, pressed + Duration::from_millis(400));
+    run.tap_through_at(TapThroughPhase::Released, up);
+    let did = run.next(3);
+    assert!(
+        matches!(did.last(), Some(Did::Phase(RecordingPhase::Stopped))),
+        "{did:?}"
+    );
+    if WHO == DecidedBy::Rules {
+        assert_eq!(*locked(&run.ended_at), Some(up));
+    }
 }
 
 #[path = "one_state_tests.rs"]
