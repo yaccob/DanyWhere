@@ -116,7 +116,7 @@ export const missingOf = (
         return [
           {
             text: t(`${N}.step.${stepLack(lack.need)}`, {
-              action: actionInWords(lack.action, "idle", t),
+              action: actionInWords(String(lack.action), "idle", t),
               need: actionInWords(lack.need, "idle", t),
             }),
             release: null,
