@@ -21,14 +21,14 @@ The trigger is a key and what happens to it: **press**, **release**, **hold** fo
 
 Here are some transitions of a Mac with the shortcuts of a new installation, as the list below the diagram shows them:
 
-| State    | Key             | What happens                                                                | Leads to     |
-| -------- | --------------- | --------------------------------------------------------------------------- | ------------ |
-| Rest (0) | press ⌃ Space   | start text recording                                                        | state 1      |
-| state 1  | release ⌃ Space | text recording keeps running                                                | state 3      |
-| state 3  | press ⌃ Space   | finish text recording, post-process, with earlier dictations, insert, space | back to rest |
-| state 1  | hold ⌃ Space    | nothing                                                                     | state 2      |
-| state 2  | release ⌃ Space | finish text recording, insert, space                                        | back to rest |
-| state 1  | press ⇥         | finish text recording, start instruction recording                          | state 4      |
+| State    | Key             | What happens                                                                 | Leads to     |
+| -------- | --------------- | ---------------------------------------------------------------------------- | ------------ |
+| Rest (0) | press ⌃ Space   | start text recording                                                         | state 1      |
+| state 1  | release ⌃ Space | nothing                                                                      | state 3      |
+| state 3  | press ⌃ Space   | finish text recording, post-process (with earlier dictations), insert, space | back to rest |
+| state 1  | hold ⌃ Space    | nothing                                                                      | state 2      |
+| state 2  | release ⌃ Space | finish text recording, insert, space                                         | back to rest |
+| state 1  | press ⇥         | finish text recording, start instruction recording                           | state 4      |
 
 Read it from rest: tap <kbd>⌃ Space</kbd>, and the recording keeps running until you tap it again, which post-processes and inserts. Hold it past the hold time instead, and letting go inserts at once. <kbd>⇥</kbd> during the recording starts the [spoken instruction](../spoken-instruction/). On Windows the key is <kbd>Ctrl+Space</kbd>. On Linux the diagram starts with two keys, <kbd>Ctrl+Alt+Space</kbd> and <kbd>Ctrl+Alt+Shift+Space</kbd>.
 
@@ -42,11 +42,13 @@ Use **Smaller**, **Larger** and **Fit Width** above the diagram to change its si
 
 **In the corner** of the diagram stands the key that cancels a recording, where there is one, such as **esc: cancel**. The diagram shows no transition for it.
 
-**Grey and dashed** are the transitions, states and lines no key leads to at the moment: a key this computer doesn't register with the current settings, and everything only such a key would lead to. The same goes for what stays behind when you remove the transition of a key at rest. Nothing happens there. The field says so, and the list marks such transitions **(doesn't work here)**. What a command from outside leads to isn't grey.
+**Grey and dashed** are the transitions, states and lines no key leads to at the moment: a key this computer doesn't register with the current settings, and everything only such a key would lead to. The same goes for every transition that still lacks something, also for one whose state no running transition leads to; it has a warning triangle as well. Nothing happens there. The field says why. The list marks such transitions **(doesn't work here)** where no key leads there, and **(doesn’t run yet)** where something is missing. What a command from outside leads to isn't grey.
 
-**A warning triangle** at a state with a recording says that no key ends it with its text from there on. The recording still isn't lost: while it is in such a state, **Insert** stands in the overlay and in the tray menu. It ends the recording and puts the text in as you spoke it, without a language model; you can post-process it in History afterwards. If you have switched the overlay off, it shows for exactly as long as **Insert** is needed. On a Linux desktop where it would take the keyboard from the app in front, it stays off as long as the tray icon is there. The field of the state, the list and the sentence above the diagram say it too, and name the command from outside that ends the recording there, if there is one.
+**A warning triangle** stands at a transition that doesn't run because something is still missing, for example because no key ends the recording in the state behind it. Point at it to read what is missing; the transition's field says it after **Doesn’t run yet:**. Until then its key goes to the app in front. The list and the sentence above the diagram mark it **(doesn’t run yet)**, and the field of the state in which something is missing names it.
 
-**At a state without a recording** the warning triangle means that no key leads back to rest from there. Add a key there, or delete every transition that leads to it; if you are in it right now, **Back to Rest** in the tray menu takes you out.
+**If the transition leads to a state without a recording,** what is missing there is mostly the release of a key or the way back to rest. Add the missing transition there, or delete the one with the warning triangle.
+
+If a recording runs that no key can end with its text, for example because a command from outside began it, **Insert** stands in the overlay and in the tray menu. It ends the recording and puts the text in as you spoke it, without a language model; you can post-process it in History afterwards. If you have switched the overlay off, it shows for exactly as long as **Insert** is needed. On a Linux desktop where it would take the keyboard from the app in front, it stays off as long as the tray icon is there.
 
 **Between the buttons and the diagram** the page names what it left out: an entry that is in a list twice, a key that can't be read, and problems it found in the workflow. If there are several, it says how many, such as **3 notices**; a click shows them. What came of your last change stands there too.
 
@@ -88,15 +90,15 @@ You change a transition or a state right where it is: click it, and a small fiel
 
 1. Click a transition in the diagram, or **Change** in its row of the list.
 2. Change what you want in the field:
-   - **The key:** click **Change Key (Press and Release)** and press the new keys. Its press, its hold time and its release change together. If other transitions still have the old key, the page says so, and **Change There Too** changes it there as well.
+   - **The key:** click **Change Key** and press the new keys. That changes this transition alone. In the compact view, the press, the hold time and the release change together at **tap** and **hold**. If a transition before or after it still waits for the old key, the field names it, and a button such as **Use F9 Also at the Transition Still on F8** changes it there as well.
    - **What happens to it:** the **Event**. A key you tap has two transitions, one for pressing it and one for letting go, each with its own actions and its own target. What can't happen to the key in this state is grey and says why.
    - **The hold time,** at a transition with **hold**: how long the key has to stay down. **for all** changes it for every such transition, **only here** gives this one a time of its own.
    - **The actions:** they stand in the field as in the diagram, one per line. **×** takes an action away, **↑** and **↓** move it. Click an action to see what it does and what you can set for it; **post-process** has its prompt there, and whether earlier dictations go along.
-   - **Add an action** stands at every transition, also at one that only leads on so far: letting go of a key can start a recording, for example. What can't be there is grey and says why. If the state the transition leads to doesn't fit the new action, nothing changes and the field says why: choose where else it leads first, or press **Add and Lead to a New State**, which leads it to a new, empty state.
-   - **press a key** presses one of five keys after the text: <kbd>↩</kbd>, <kbd>⇧↩</kbd>, <kbd>⌃↩</kbd>, <kbd>⌘↩</kbd> (on the Mac only) or <kbd>⇥</kbd>. None is suggested: until you choose one, the line says that the key is missing, and nothing is saved. The list offers no other keys; **append a text** writes a letter.
-   - **An action that starts or finishes a recording** decides which states the transition can lead to. If you take one away and the transition leads to a state that doesn't fit then, nothing changes, and the field says why: choose where else it leads first, or press **Remove and Lead to a New State**. If other actions can't be without the one you take away, nothing changes yet: the line names them, and **Remove All 3**, with their number, takes them away together. A grey **×** has its reason beside it. The grey line **Always part of it** names what always goes with finishing a recording and can't be taken away.
-   - **Where it leads:** choose another state under **Leads to**, or click **Choose in the Picture** and then the state. While you choose, the field is one line, so it hides nothing. **a new state** makes an empty one at once. If the transition can't lead there with its actions, or if no key would lead to other transitions any more, nothing changes yet: the field says so, and the button below says all it will do. If only an empty state without a name would be left behind, it goes without a question.
-   - **The transition itself:** **Delete Transition** takes it away. You can delete every transition, even the last one of a branch or the last one that ends a recording. If something else still leads on from there, the diagram has a dashed place where a release was: letting go of the key does nothing there, and nothing is saved for it. Click it to add the release again. Every other transition stays, also one that can't happen any more: it says why, and you can change or delete it. A transition after which no key would end the recording doesn't run: it gets a warning triangle, its form says what is missing, and its key goes to the app in front. Behind this state, in place of the release, the diagram has a dashed place, **Missing end**. It is no transition, and nothing is saved for it. Click it, or **Add the Release** in the state's field, to add the release there. If no way leads out of a state without a recording, **Back to Rest** in the tray menu gets you out.
+   - **Add an action** stands at every transition, also at one that only leads on so far: letting go of a key can start a recording, for example. What can't be there is grey and says why. If the state the transition leads to doesn't fit the new action, the action is saved all the same, and the field says after **Doesn’t run yet:** what is missing. Then choose another state under **Leads to**.
+   - **press a key** presses a key after the text; where nothing records, it presses it at once. The list offers **the pressed key** first, which is the transition's own, then <kbd>↩</kbd>, <kbd>⇧↩</kbd>, <kbd>⌘↩</kbd> (on the Mac only), <kbd>⌃↩</kbd> and <kbd>⇥</kbd>. With **Choose Key** you take another one. None is suggested: until you choose one, the line says that the key is missing, and nothing is saved.
+   - **Taking an action away:** **×** takes this action away alone, all others stay. If one of them needs it, or if the target doesn't fit any more, the transition doesn't run, and the field says what is missing. The grey line **Always part of it** names what always goes with finishing a recording. It can't be taken away by itself; it goes with the finishing.
+   - **Where it leads:** choose another state under **Leads to**, or click **Choose in the Picture** and then the state. While you choose, the field is one line, so it hides nothing. **a new state** makes an empty one at once. **Leads to** offers every state, and the new target applies at once. If it doesn't fit the actions, or if no key leads to another state any more, the transitions that don't run for it get a warning triangle. An empty state no transition leads to any more goes away.
+   - **The transition itself:** **Delete Transition** takes it away. You can delete every transition, even the last one of a branch or the last one that ends a recording. Every other transition stays, also one that can't happen any more: it says why, and you can change or delete it. A transition after which no key would end the recording doesn't run: it gets a warning triangle, its field says what is missing, and its key goes to the app in front. If the field says that a release is missing, the diagram has a dashed place at its state, such as **release F9**. It is no transition, and nothing is saved for it. Click it, or **Add the Release** in the state's field, to add the release there.
    - **More Settings for This Key…** holds what you need less often: the name, the actions the diagram doesn't show, and the pieces.
 3. Close the field with its cross, with <kbd>Esc</kbd> or with a click on an empty place in the diagram. What you typed in it is saved.
 
@@ -109,10 +111,10 @@ In a state of your own, such as "Dictate", the space bar is to record as long as
 <Steps>
 
 1. Click the state, then **Add a Transition**. Choose the space bar and **press down**, add the action **start text recording**, and choose **a new state** under **Leads to**. Click **Add**.
-2. The new state has a warning triangle: nothing ends the recording there yet. Click **Add the Release**, add the actions **finish text recording**, **post-process** and **insert**, and choose "Dictate" under **Leads to**. Click **Add**. Now the space bar dictates.
+2. The transition has a warning triangle and doesn't run yet, since nothing ends the recording in the new state. Click the new state, then **Add a Transition**. Choose the space bar and **let go**, then **finish text recording, post-process, insert** with **Add an action**, and "Dictate" under **Leads to**. Click **Add**. Now the space bar dictates.
 3. If the text is to be inserted as you spoke it, click the transition in which the key is let go of, and there **×** beside **post-process**. Only this transition changes.
-4. **Delete Transition** takes this transition away with its actions and its target, and nothing else. The new state has its warning triangle again, and **Add the Release** begins a new, empty transition.
-5. For another key click **Change Key (Press and Release)** at one of the two transitions and press it. Both change.
+4. **Delete Transition** takes this transition away with its actions and its target, and nothing else. The transition that starts the recording then has its warning triangle again and runs only once you add an end at the new state again.
+5. For another key click **Change Key** at one of the two transitions and press it. The field then names the other one, which still has the space bar, and the button **Use … Also at the Transition Still on …** gives it the new key too.
 
 </Steps>
 
@@ -122,7 +124,7 @@ Point at a state and a “+” appears. It adds a transition there: a key and wh
 
 Click a state and its field lists every key the state has: what happens **on press** and **on release**, and where you are then. A key you tap stands there as one, though the diagram shows two transitions for it. Click its name or one of its lines to change it there, **then …** to go on to the next state, and **what works while it is down** to see what else can happen before you let go. A key that only leads on says so: **only switches to …**. A key that is saved but not shown in the diagram stands in the list too, and you can remove it there.
 
-**Add a Transition** stands beside each state in the list too. The form is the same as for a transition that is there, but it begins empty: choose the key, the event, the actions and where it leads; with **Choose in the Picture** you click the target there. **Add** saves the transition as soon as key, event and target are chosen; until then nothing is stored, and the diagram stays as it is. What you began stays at its state or transition when you click elsewhere or close the field: above the diagram the page then says **Begun, not added: …**, and a click there takes you back. **Cancel** throws it away, and so does leaving the page, which tells you when you come back.
+**Add a Transition** stands in the list too, beside each state that has a transition already. The form is the same as for a transition that is there, but it begins empty: choose the key, the event, the actions and where it leads; with **Choose in the Picture** you click the target there. **Add** saves the transition as soon as key, event and target are chosen; until then nothing is stored, and the diagram stays as it is. What you began stays at its state or transition when you click elsewhere or close the field: above the diagram the page then says **Begun, not added: …**, and a click there takes you back. **Cancel** throws it away, and so does leaving the page, which tells you when you come back.
 
 At its top the field says whether a change counts for the Defaults and every profile that follows them, or for this profile alone. A profile that follows the Defaults gets a workflow of its own with the first change.
 
@@ -137,10 +139,12 @@ Rest begins only once every key is let go of. If something you chose can't be, t
 
 What **Add an action** offers depends on the state:
 
-- **While nothing records**, at rest or in a state a key only switches to, the key switches to another state or starts a text or an instruction recording. [Switch with a key](#switch-with-a-key) says more.
+- **While nothing records**, at rest or in a state a key only switches to, the key switches to another state, starts a text or an instruction recording, or presses a key. [Switch with a key](#switch-with-a-key) says more.
 - **During a recording** the key ends it, discards it or only leads to another state. The first ends in the list are the ordinary ones: insert the text as you spoke it, or post-process it first. What you choose belongs to this transition alone. What the key can do instead of all it does stands in the same list, which says what it replaces.
 
-A **new state** is empty: no transition leads out of it, and it has a name only if you give it one. Where a key is down in a state and there is no transition for letting go of it, **Add the Release** stands in the field of the state and in the field of the transition that leads there. It opens a new transition in which only the key and **let go** are chosen. A state in which no key ends the recording is saved all the same; the warning triangle shows that something is missing there.
+Whether a recording runs in a state depends on the way you came into it. If two ways with something different come in, such as one with a recording and one without, the state stands in the diagram twice, and what **Add an action** offers goes by the one you clicked. Its field says what tells the two apart; a new transition is added in both places.
+
+A **new state** is empty: no transition leads out of it, and it has a name only if you give it one. Where the release of a key is missing in a state, the field of the transition that leads there says so; **Add the Release** then stands there and in the field of the state. It opens a new transition in which only the key and **let go** are chosen. A state in which no key ends the recording is saved all the same; the warning triangle at the transition that leads there shows that something is missing. You add the end there with **Add a Transition**.
 
 **Hold time (ms)** is how long a key has to stay down before that counts as **hold**. It takes 50 to 3000 ms. It stands in the field of every transition with **hold**, and for the whole workflow as **Hold Threshold** under **Defaults …** in the tab **Time**.
 
@@ -148,7 +152,7 @@ A **new state** is empty: no transition leads out of it, and it has a name only 
 
 Take away an action, and every other one stays. Where one of them needs it, the transition says so and doesn't run until it has it again. The page refuses a change that would have a key do two things in one state. A **post-process** action has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A transition that ends a recording has a **Name** under **More Settings for This Key…**; History shows it, and without one it is named by its key.
 
-**Undo** above the diagram, or <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux), takes your changes back one by one, until you quit DanyWhere: you may go to another page, to another profile or close the window meanwhile. The Defaults and each profile have their own steps, up to 100. If the workflow was changed elsewhere since, such as in the lists of your shortcuts, Undo stops there and leaves that change alone; the button is grey then, and a click on it says why. If you were on another page, the diagram is still where you were. After another choice under **Post Processing**, Undo takes back that choice first and then what you changed before it. As long as your workflow says no more than the lists of your keys, such a choice has no Undo, and then neither has what you changed before it. **Starting Picture**, under **Template …**, goes back to the beginning:
+**Undo** above the diagram, or <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux), takes your changes back one by one, until you quit DanyWhere: you may go to another page, to another profile or close the window meanwhile. The Defaults and each profile have their own steps, up to 100. If the workflow was changed elsewhere since, such as in the Defaults, Undo stops there and leaves that change alone; the button is grey then, and a click on it says why. If you were on another page, the diagram is still where you were. After another choice under **Post Processing**, Undo takes back that choice first and then what you changed before it. A choice that neither changes nor replaces a workflow you changed in the diagram has no Undo, and then neither has what you changed before it. **Starting Picture**, under **Template …**, goes back to the beginning:
 
 - In the **Defaults**, it brings back the factory's workflow, after a question. The Defaults' start, hold, end and instruction shortcuts go back to the factory's too.
 - In a **profile**, it brings back the Defaults' workflow. Where the profile has a workflow or shortcuts of its own, or has switched some shortcuts off, it asks first.
@@ -181,7 +185,7 @@ To add a state:
 Then you say what your keys do there: click the new state and add a key. Choose the key, and with **Add an action** choose **start text recording** or **start instruction recording**. For example, at rest tap <kbd>⌥ Space</kbd> (<kbd>Ctrl+F8</kbd> on Windows and Linux) and name the new state "Dictate"; add the space bar there with **start text recording**. Now the space bar dictates, but only there. Where the recording leads decides what applies after it:
 
 - to **a new state**: it is empty, so you add the transition there that ends the recording, with what becomes of the text and where you are afterwards. If it leads back to your state, that one stays over several dictations.
-- to a state that is there: the recording goes on like any other that leads there and ends like it, mostly at rest. If it expects a key to be held, the field says so and suggests the state where the recording runs on without one.
+- to a state that is there: the recording goes on like any other that leads there and ends like it, mostly at rest. If the release of your key is missing there, the field says so, and **Add the Release** begins a transition for it.
 
 **As a prefix** you use a state when each of its keys leads out of it: first <kbd>⌃F9</kbd>, then <kbd>T</kbd>, and a text recording begins that ends at rest. In a state a key may also be a single letter; at rest, on Windows and Linux, it may not. While the state applies that letter doesn't reach other apps; the field tells you which one.
 
@@ -191,7 +195,7 @@ Then you say what your keys do there: click the new state and add a key. Choose 
 
 **Where you see it:** the overlay shows the state's name as long as the state applies, and so does the tray. Clicks go through the name to what lies below it. While a dictation or a message is on the overlay, the name comes back after it. When you return to rest, the overlay says so for a moment and goes. A state that only lasts while you hold a key doesn't show there. With the overlay off and no icon in the tray, a notification says it. In the diagram the name is below the state. You change or clear it in the state's field; without a name you see the number. A state in which something records can have a name too; that one is only in the diagram.
 
-**To remove** a state, use the keys that lead to it: click it, and under **Remove State** each of them is a button, **Show: …**, that opens it. There, press **Delete Transition**. If nothing else leads there, the state goes with everything only it could reach. **Undo** brings it all back, the name too.
+**To remove** a state, use the keys that lead to it: click it, and under **Remove State** each of them is a button, **Show: …**, that opens it. There, press **Delete Transition**. Once nothing leads there and the state has no transitions of its own, it goes away. If it still has some, they stay with a warning triangle and don't run; delete them too. **Undo** brings back each change, the name too.
 
 ## Find a transition
 
@@ -206,15 +210,15 @@ Or click **Press a Key** and then press the key you are looking for: the list sh
 
 ## Use the diagram with the keyboard
 
-Everything in the diagram works without a mouse. Press <kbd>Tab</kbd> until the diagram has a frame; it is one stop, and <kbd>Tab</kbd> leads on from it. In it you stand on one transition or state at a time, which has a thick frame. The sentence above the diagram says where you are, such as **Release Control+Space: text recording keeps running. Leads to state 3. Transition 2 of 3 from state 1.** A screen reader reads the same sentence.
+Everything in the diagram works without a mouse. Press <kbd>Tab</kbd> until the diagram has a frame; it is one stop, and <kbd>Tab</kbd> leads on from it. In it you stand on one transition or state at a time, which has a thick frame. The sentence above the diagram says where you are, such as **Release Control+Space: nothing. Leads to state 3.**, and after it, which transition from state 1 it is. A screen reader reads the same sentence.
 
 | Key | What it does |
 | --- | --- |
 | <kbd>→</kbd> | goes along the line: from a state to its first transition, from a transition to the state it leads to |
 | <kbd>←</kbd> | goes back the way you came |
-| <kbd>↑</kbd> <kbd>↓</kbd> | go to the next transition of the same state, or from state to state by their numbers |
+| <kbd>↑</kbd> <kbd>↓</kbd> | go to the next transition of the same state, or from state to state, column by column from the top down |
 | <kbd>Home</kbd> (<kbd>fn ←</kbd> on a Mac) | goes to state 0, rest |
-| <kbd>Enter</kbd> | opens the field at the transition; at a state, the field for a new transition |
+| <kbd>Enter</kbd> | opens the field of the transition or the state you stand on |
 | <kbd>N</kbd> | opens the field for a new transition from the same state |
 | <kbd>⌫</kbd> or <kbd>Delete</kbd> | takes the transition away, without a question |
 | <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux) | takes the last change back |

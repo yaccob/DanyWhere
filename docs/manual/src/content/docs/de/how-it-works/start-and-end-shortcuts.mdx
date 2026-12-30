@@ -56,13 +56,13 @@ Eine gehaltene Kombination gilt als losgelassen, sobald du ihre Haupttaste losl�
 
 Was auf das Ende einer Aufnahme folgt, sind die Aktionen des Übergangs, der sie beendet hat, in ihrer Reihenfolge, etwa **beenden, Sprache erkennen, nachbearbeiten, mit früheren Diktaten, im Verlauf ablegen, einfügen, Leerzeichen**. Klick auf der Seite **Workflow** auf einen Übergang, und du siehst sie im Feld daneben; die Aktionen, die jedes Ende hat, etwa **Sprache erkennen**, stehen dort unter **Weitere Einstellungen für diese Taste …**:
 
-- **beenden**, **Sprache erkennen** und **im Verlauf ablegen** gehören zu jedem Ende; sie bleiben grau.
+- **Textaufnahme abschließen** beendet die Aufnahme. **Sprache erkennen** und **im Verlauf ablegen** gehören immer dazu; sie sind grau und lassen sich nicht einzeln wegnehmen.
 - **nachbearbeiten:** Der Text geht an ein KI-Modell, bevor er eingefügt wird, wie nach einer Anweisungstaste, ohne dass du eine Anweisung sprichst. Nach einer Anweisungstaste heißt die Aktion **mit der Anweisung nachbearbeiten**. Durch diese Aktion wird ein Diktat nur nachbearbeitet, solange **Nachbearbeitung** über dem Diagramm auf **Auf Wunsch** steht; bei **Nie** wird keins nachbearbeitet, bei **Immer** jedes. Ab Werk hat ihn nur das Ende auf der Tastenkombination der Starttaste.
 - **einfügen** setzt den Text dort ein, wo dein Cursor steht, oder stattdessen **in die Zwischenablage**.
 - **Text anhängen:** was nach dem Text kommt, etwa ein Leerzeichen, eine neue Zeile oder ein beliebiger Text. Er wird angehängt, wie auch immer das Diktat ankommt.
 - **Taste drücken:** ein Tastendruck wie Enter, gesendet, nachdem der Text drin ist, und danach noch einer, wenn du eine zweite Aktion hinzufügst.
 
-**Aktion hinzufügen** fügt eine Aktion hinzu, die einfügt, anhängt oder eine Taste drückt; **↑** und **↓** verschieben sie, und **×** nimmt sie weg. Eine Aktion kann mit einem eigenen Wert arbeiten: Klick sie an, und unter **Abweichen bei** wählst du etwa einen anderen Prompt für **nachbearbeiten**. Er kommt zu den Prompts des Profils dazu, an der Stelle einer gesprochenen Anweisung; Regeln wie deine Absatzregel gelten also weiter, und wo er ihnen widerspricht, gewinnt er. **Vorgabe** nimmt den Wert zurück. Die Aktionen eines Endes gelten für alle Wege, auf denen es erreicht wird.
+**Aktion hinzufügen** fügt eine Aktion hinzu, die einfügt, anhängt oder eine Taste drückt; **↑** und **↓** verschieben sie, und **×** nimmt sie weg. Eine Aktion kann mit einem eigenen Wert arbeiten: Klick sie an, und unter **Abweichen bei** wählst du etwa einen anderen Prompt für **nachbearbeiten**. Er kommt zu den Prompts des Profils dazu, an der Stelle einer gesprochenen Anweisung; Regeln wie deine Absatzregel gelten also weiter, und wo er ihnen widerspricht, gewinnt er. **Vorgabe** nimmt den Wert zurück. Was du änderst, gilt nur für diesen Übergang.
 
 Womit eine Aktion arbeitet, wo sie nichts anderes sagt, steht in den **Vorgaben des Workflows**, die **Vorgaben …** über dem Diagramm öffnet:
 
@@ -126,7 +126,7 @@ Das sind die Werkseinstellungen einer neuen Installation. Hast du DanyWhere scho
 
 Die Tasten änderst du auf der Seite **Workflow**, unter **Grundeinstellungen › Workflow** oder am eigenen Platz eines Profils. [Workflow](../workflow/) zeigt das Diagramm und sein Feld ganz; hier der kurze Weg.
 
-Um eine Taste zu ändern, klick auf ihren Übergang, dann im Feld auf **Taste ändern (Drücken und Loslassen)**, und drück die neue Tastenkombination. Um eine Taste hinzuzufügen, klick auf den Zustand, den sie verlassen soll, etwa den einer laufenden Aufnahme, und dann auf **Übergang hinzufügen**: Wähl die Taste und was mit ihr geschieht, mit **Aktion hinzufügen**, was sie bewirkt, und wohin sie führt; **Hinzufügen** speichert sie. Danach öffnet sich das Feld am neuen Übergang, mit demselben Formular. Was du an einem Übergang änderst, gilt nur für diesen. **Übergang löschen** nimmt einen weg. Ein Zustand, dessen Aufnahme keine Taste mehr beendet, bekommt ein Warndreieck.
+Um eine Taste zu ändern, klick auf ihren Übergang, dann im Feld auf **Taste ändern**, und drück die neue Tastenkombination. Wartet ein anderer Übergang noch auf die alte, etwa der für das Loslassen, nennt ihn das Feld, und ein Knopf setzt die neue auch dort ein. Um eine Taste hinzuzufügen, klick auf den Zustand, den sie verlassen soll, etwa den einer laufenden Aufnahme, und dann auf **Übergang hinzufügen**: Wähl die Taste und was mit ihr geschieht, mit **Aktion hinzufügen**, was sie bewirkt, und wohin sie führt; **Hinzufügen** speichert sie. Danach öffnet sich das Feld am neuen Übergang, mit demselben Formular. Was du an einem Übergang änderst, gilt nur für diesen. **Übergang löschen** nimmt einen weg. Ein Übergang, nach dem keine Taste die Aufnahme beenden würde, bekommt ein Warndreieck und läuft nicht.
 
 Das **Abbrechen-Tastenkürzel**, ab Werk <kbd>Esc</kbd>, steht in der Ecke des Diagramms: Es bricht eine laufende Aufnahme ab, und nichts wird eingefügt oder behalten. Du änderst es unter **Grundeinstellungen › Allgemein**. Linux hat keines.
 
@@ -140,7 +140,7 @@ In einem Chat willst du deine Nachricht meist sagen und abschicken, ohne zur Mau
 
 1. Öffne **Grundeinstellungen › Workflow** und klick auf den Zustand, in dem eine Aufnahme nach dem Tippen der Taste weiterläuft, den, zu dem das **loslassen** deiner Starttaste führt.
 
-2. Klick im Feld, das sich öffnet, auf **Taste wählen** und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Im Formular stehen schon die Aktionen eines gewöhnlichen Endes: die Aufnahme abschließen und den Text einfügen. Wähl mit **Aktion hinzufügen** **Taste drücken**; das drückt <kbd>↩</kbd> (Enter). Soll der Text vorher nachbearbeitet werden, füg auch **nachbearbeiten** hinzu. Dann **Hinzufügen**.
+2. Klick im Feld, das sich öffnet, auf **Übergang hinzufügen**, dann auf **Taste wählen**, und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Wähl als **Ereignis** **tippen**. Wähl unter **Beim Drücken** mit **Aktion hinzufügen** **Textaufnahme abschließen, einfügen** oder, wenn der Text vorher nachbearbeitet werden soll, **Textaufnahme abschließen, nachbearbeiten, einfügen**. Füg dort noch **Taste drücken** hinzu und wähl <kbd>↩</kbd> (Enter). Unter **Führt zu** wählst du **der Ruhe (0)**. Dann **Hinzufügen**.
 
 3. Das Feld öffnet sich am neuen Übergang, mit demselben Formular: Ändere dort, was du willst; es wird sofort gespeichert.
 
@@ -148,7 +148,7 @@ In einem Chat willst du deine Nachricht meist sagen und abschicken, ohne zur Mau
 
 </Steps>
 
-:::caution[Zwei Tasten können sich ein Ende teilen]
+:::caution[Jede Taste hat ihre eigenen Aktionen]
 Diese Aktionen gehören nur dieser Taste. Was du an ihnen änderst, ändert nichts am Ende deiner Starttaste, etwa <kbd>⌃ Leertaste</kbd>, oder eines Befehls von außen, und umgekehrt.
 :::
 
@@ -158,7 +158,7 @@ Willst du ein Diktat oft von deinen Prompts glätten lassen, ohne etwas dazu zu 
 
 <Steps>
 
-1. Füg wie im Rezept oben dem Zustand, in dem eine Aufnahme nach dem Tippen der Taste weiterläuft, eine Taste hinzu, mit einer Tastenkombination, die noch frei ist, etwa <kbd>⌘⌥↩</kbd> auf dem Mac, und gib ihr mit **Aktion hinzufügen** **nachbearbeiten**.
+1. Füg wie im Rezept oben dem Zustand, in dem eine Aufnahme nach dem Tippen der Taste weiterläuft, eine Taste hinzu, mit einer Tastenkombination, die noch frei ist, etwa <kbd>⌘⌥↩</kbd> auf dem Mac, und wähl mit **Aktion hinzufügen** **Textaufnahme abschließen, nachbearbeiten, einfügen**.
 
 2. Soll diese Taste etwas Eigenes tun, etwa ins Englische übersetzen, klick auf die Aktion **nachbearbeiten** und wähl einen anderen **Prompt**.
 
