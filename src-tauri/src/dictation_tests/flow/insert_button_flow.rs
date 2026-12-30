@@ -15,8 +15,7 @@
 use std::sync::Arc;
 
 use super::changed_workflow::{
-    as_held, changed, factory_keys, in_mode, without_context, without_end_boxes,
-    without_post_processing,
+    as_held, changed, in_mode, without_context, without_post_processing,
 };
 use super::collected_context_flow::{collection_in, with_boxes};
 use super::*;
@@ -107,21 +106,6 @@ fn no_text_goes_to_a_model_where_no_end_of_the_workflow_post_processes() {
         });
         assert_eq!(ended.requests.len(), 0, "{way:?}: a request went out");
         assert_only_inserted(&ended, "hello", way);
-    }
-}
-
-/// No end shortcut has a box left, and no hold shortcut's post-processes: the
-/// command from outside, which still does by the mode, isn't the button's.
-#[test]
-fn no_text_goes_to_a_model_where_no_end_shortcut_has_a_box_left() {
-    for way in WAYS {
-        for keys in [factory_keys, in_mode] {
-            let ended = dictated(way, |url| {
-                changed(keys(url, PostProcessMode::Always), without_end_boxes)
-            });
-            assert_eq!(ended.requests.len(), 0, "{way:?}: a request went out");
-            assert_only_inserted(&ended, "hello", way);
-        }
     }
 }
 

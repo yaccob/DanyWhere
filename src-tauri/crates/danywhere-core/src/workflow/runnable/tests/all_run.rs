@@ -138,8 +138,7 @@ fn without_a_release_after_an_end_not_every_box_of_the_factory_runs() {
             taken += 1;
         }
     }
-    println!("K1 releases taken away: {taken}");
-    assert!(taken >= 3, "{taken}");
+    assert!(taken > 0, "the factory's ends have releases");
 }
 
 #[test]

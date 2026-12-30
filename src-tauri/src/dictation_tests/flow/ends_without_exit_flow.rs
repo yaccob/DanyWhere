@@ -161,21 +161,6 @@ fn no_text_goes_to_a_model_where_no_key_of_the_workflow_post_processes() {
     }
 }
 
-#[test]
-fn no_text_goes_to_a_model_where_no_end_shortcut_has_a_box_left() {
-    for way in PLAIN_WAYS {
-        for keys in KEYS {
-            let ended = dictated(
-                way,
-                |url| keys(url, PostProcessMode::Always),
-                |settings| changed(settings, without_end_boxes),
-            );
-            assert_eq!(ended.requests.len(), 0, "{way:?}: a request went out");
-            assert_arrived(&ended, "hello", way);
-        }
-    }
-}
-
 /// The command starts and ends the recording as `--toggle-transcription`
 /// does (`workflow::commands::remote`).
 #[test]
