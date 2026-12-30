@@ -17,6 +17,7 @@ import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/work
 import type { CirclePhase, Here } from "./circleFacts";
 import {
   added,
+  DELIVERING,
   placed,
   POST_PROCESS,
   PRESSED,
@@ -357,6 +358,8 @@ export type Offer =
 /** What a box can do beside whatever else it does, called by its name alone. */
 export const BESIDE = ["send_key", PRESSED, "append_typed"];
 
+/** Those that need a recognized text. */
+const OF_THE_TEXT = [POST_PROCESS, CHECK_NAMES, ...DELIVERING];
 /** The actions a person knows, in the order of a dictation; the steps that
  * always go with one of them (recognizing, History) are none of their own. */
 const ACTIONS = [
@@ -367,23 +370,7 @@ const ACTIONS = [
   "stop_recording",
   "discard_recording",
   "pass_key",
-  POST_PROCESS,
-  CHECK_NAMES,
-  "insert",
-  "clipboard",
-  "type_text",
-  "send_key",
-  "append_typed",
-];
-/** Those that need a recognized text. */
-const OF_THE_TEXT = [
-  POST_PROCESS,
-  CHECK_NAMES,
-  "insert",
-  "clipboard",
-  "type_text",
-  "send_key",
-  "append_typed",
+  ...OF_THE_TEXT,
 ];
 
 /** What a box that leaves `here` and does `steps`, on the key `keys`, can do
@@ -450,9 +437,7 @@ export const offersAt = (
     for (const action of [
       CHECK_NAMES,
       POST_PROCESS,
-      "insert",
-      "clipboard",
-      "type_text",
+      ...DELIVERING.filter((one) => !BESIDE.includes(one)),
       ...beside,
     ])
       offer(

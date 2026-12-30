@@ -17,7 +17,7 @@ import { PRESSED_KEY } from "@/lib/workflowDiagram/fromView";
 export type Step = Record<string, unknown> & { do: string };
 
 /** The steps that deliver the text: moved freely among themselves. */
-const DELIVERING = [
+export const DELIVERING = [
   "insert",
   "clipboard",
   "type_text",

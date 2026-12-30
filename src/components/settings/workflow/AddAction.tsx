@@ -91,9 +91,8 @@ const ActionList: React.FC<{
   offers: readonly Offer[];
   options: ReturnType<typeof useOffered>["options"];
   scope: Scope;
-  selected?: string | null;
   onChoose: (value: string) => void;
-}> = ({ offers, options, scope, selected = null, onChoose }) => {
+}> = ({ offers, options, scope, onChoose }) => {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -103,7 +102,7 @@ const ActionList: React.FC<{
         placeholder={`+ ${t(`${B}.addStep`)}`}
         options={options}
         menuClassName={menuFor(options)}
-        selectedValue={selected}
+        selectedValue={null}
         onSelect={onChoose}
       />
       {/* What is grey for that alone is switched on there. */}
@@ -235,16 +234,13 @@ export const AddAction: React.FC<{
     await onEdit(several(doingNow({ exits, does })));
   };
   return (
-    <>
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <ActionList
-          offers={offers}
-          options={options}
-          scope={scope}
-          selected={null}
-          onChoose={(value) => void choose(value)}
-        />
-      </div>
-    </>
+    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <ActionList
+        offers={offers}
+        options={options}
+        scope={scope}
+        onChoose={(value) => void choose(value)}
+      />
+    </div>
   );
 };
