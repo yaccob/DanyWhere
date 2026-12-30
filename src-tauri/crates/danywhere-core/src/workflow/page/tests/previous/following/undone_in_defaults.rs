@@ -982,6 +982,38 @@ fn whatever_is_undone_leaves_every_profile_what_it_held() {
     assert!(counts.brought_back >= 2, "only {}", counts.brought_back);
 }
 
+/// A box that ends a recording is taken away in one profile and brought back:
+/// the profile's keys are what they were, each box by itself.
+#[test]
+fn a_box_taken_away_in_a_profile_and_brought_back_leaves_its_keys() {
+    let start = three_profiles();
+    let settings = crate::settings::load(&start);
+    let (mut tried, mut found) = (0, Vec::new());
+    for id in [OTHER, PROFILE, "default"] {
+        let page = editing(&settings, &scope_of(id), platform()).unwrap();
+        for exit in page.exits.iter().filter(|exit| exit.on == "press" && exit.from != 0) {
+            let memory = copy_of(&start);
+            let before = held(&memory);
+            let change = PlannedChange::EditWorkflow {
+                scope: scope_of(id),
+                edit: json!({ "op": "remove_exit", "exit": exit.id }),
+            };
+            let Ok(Some(undo)) = made(&memory, change) else {
+                continue;
+            };
+            undone(&memory, &scope_of(id), &undo).unwrap();
+            tried += 1;
+            let mut before = before;
+            before.get_mut(id).unwrap().lossless = held(&memory)[id].lossless;
+            for one in difference(&before, &held(&memory)) {
+                found.push(format!("{id}, {:?} from {}: {one}", exit.keys, exit.from));
+            }
+        }
+    }
+    assert!(tried > 5, "only {tried}");
+    assert!(found.is_empty(), "{} of {tried}: {found:#?}", found.len());
+}
+
 /// The same for longer, by hand: `cargo test … -- --ignored`.
 #[test]
 #[ignore = "takes minutes"]
