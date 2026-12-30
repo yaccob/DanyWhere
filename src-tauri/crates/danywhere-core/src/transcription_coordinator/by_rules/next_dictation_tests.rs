@@ -504,6 +504,97 @@ fn another_key_asks_anew_once_the_one_a_start_waits_with_is_up() {
     });
 }
 
+/// A person types while a key holds the recording: a key that types starts a
+/// dictation where that leads, does nothing in it, and goes to the app in
+/// front, also where the start is one that rest holds back. With no recording
+/// it starts one as ever.
+#[test]
+fn a_key_a_person_types_reaches_the_app_in_front_while_a_recording_is_held() {
+    const TYPED: [&str; 5] = ["space", "return", "tab", "a", "shift+a"];
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let name = format!("{} with {}", system_name(platform), library_name(library));
+            let factory_s = factory(platform, library);
+            let end = known(&factory_s, platform).end;
+            let ends = |from: Target, keys: &str, to: Target| Edit::AddExit {
+                from,
+                on: On::Release,
+                keys: Some(keys.to_string()),
+                ms: None,
+                to,
+                steps: end.steps.clone(),
+                like: None,
+            };
+            let starts = |from: Target, keys: &str, to: Target, does: Action| {
+                doing(exit(from, On::Press, keys, to), &[does])
+            };
+            // Any system takes a key alone in another state than rest.
+            let (holds, waits) = (Target::New(0), Target::New(1));
+            let mut drawn = vec![
+                starts(REST_, HOLD, holds, Action::StartRecording),
+                ends(holds, HOLD, waits),
+            ];
+            for (nr, keys) in (2..).zip(TYPED) {
+                drawn.push(starts(waits, keys, Target::New(nr), Action::StartRecording));
+                drawn.push(ends(Target::New(nr), keys, REST_));
+            }
+            let mut played = vec![(drawn, HOLD, TYPED.to_vec())];
+            if (platform, library) == (KeyPlatform::Macos, LIBRARIES[0]) {
+                let (secret, shown) = (Target::New(7), Target::New(8));
+                let mut drawn = workflow(&end);
+                drawn.extend([
+                    starts(REST_, "space", secret, Action::StartSecret),
+                    doing(
+                        exit(secret, On::Time, "space", shown),
+                        &[Action::RevealRecording],
+                    ),
+                    ends(shown, "space", REST_),
+                    Edit::AddExit {
+                        from: secret,
+                        on: On::Release,
+                        keys: Some("space".to_string()),
+                        ms: None,
+                        to: REST_,
+                        steps: vec![
+                            Step::of(Action::DiscardRecording),
+                            Step::with_key(Action::PassKey, "space"),
+                        ],
+                        like: None,
+                    },
+                ]);
+                played.push((drawn.clone(), HOLD, vec!["space"]));
+                played.push((drawn, SECRET, vec!["space"]));
+            }
+            for (drawn, by, typed) in played {
+                let settings = edited(&factory_s, DEFAULT_PROFILE_ID, drawn, platform);
+                let desk = Desk::new(&settings, platform, library).by_rules();
+                desk.shared.app().pass_takes_ms = PASS_MS;
+                for keys in typed {
+                    let name = format!("{name}, {keys} beside {by}");
+                    let mut desk = about_to_end(&desk, by, 0);
+                    desk.reached();
+                    for _ in 0..2 {
+                        desk.press_after(100, keys);
+                        desk.release_after(60, keys);
+                    }
+                    desk.until(desk.now + 500);
+                    assert_eq!(desk.reached(), [keys, keys], "{name}");
+                    assert_eq!(desk.did(), Vec::<String>::new(), "{name}");
+                    assert!(desk.records(), "{name}: it goes on");
+                    desk.release_after(0, by);
+                    desk.until(desk.now + 200);
+                    assert_eq!(came(&mut desk), (0, 1), "{name}");
+                    desk.press_after(0, keys);
+                    let pressed = desk.now;
+                    assert_eq!(came(&mut desk), (1, 0), "{name}: at rest");
+                    let went = ends_as_it_should(&mut desk, keys, pressed);
+                    assert_eq!(went, Ok(()), "{name}");
+                }
+            }
+        }
+    }
+}
+
 /// One way leads into a state with a recording and one without: whether the
 /// next key is heard there goes by the recording, not by the state. The key
 /// that holds it ends it there, and leads to rest or stays in that state, which

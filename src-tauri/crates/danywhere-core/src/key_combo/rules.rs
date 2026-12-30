@@ -2,8 +2,9 @@
 //! keyboard implementations: handy-keys (with Accessibility on macOS) and
 //! Tauri's global-shortcut plugin.
 
-use super::registration::has_keyboard_key;
+use super::registration::{has_keyboard_key, has_typing_guard};
 use super::{accelerator, Hotkey, Key, Modifiers};
+use crate::append_text::KeyPlatform;
 
 /// The rule of Tauri's global-shortcut plugin: at least one main key, no
 /// fn key, and a combination its parser takes ([`accelerator::parse`], after
@@ -121,6 +122,13 @@ pub fn may_be_typed_on_macos(combination: &str) -> bool {
             .intersects(Modifiers::CTRL | Modifiers::CMD)
 }
 
+/// Whether a tap of `combination` on `platform` may be a person typing
+/// ([`may_be_typed_on_macos`]). Elsewhere Alt types nothing either.
+pub fn may_be_typed(combination: &str, platform: KeyPlatform) -> bool {
+    may_be_typed_on_macos(combination)
+        && (platform == KeyPlatform::Macos || !has_typing_guard(combination))
+}
+
 /// Whether `key` types a character one sees: a letter, a digit, a sign.
 #[rustfmt::skip]
 fn types_a_character(key: Key) -> bool {
@@ -169,6 +177,12 @@ mod tests {
         ] {
             assert!(!may_be_typed_on_macos(shortcut), "{shortcut}");
         }
+        for platform in [KeyPlatform::Windows, KeyPlatform::Linux] {
+            assert!(may_be_typed("shift+space", platform));
+            assert!(!may_be_typed("alt+l", platform), "Alt types nothing there");
+            assert!(!may_be_typed("f8", platform));
+        }
+        assert!(may_be_typed("alt+l", KeyPlatform::Macos));
     }
 
     #[test]

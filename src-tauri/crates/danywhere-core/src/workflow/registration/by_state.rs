@@ -32,7 +32,9 @@
 //! - while letting go of the keys that are down ends the recording, what is
 //!   needed after that: the next dictation may begin before the release, which
 //!   waits for a bounce, counts, and a key pressed before it, held on, is known
-//!   to be down by then ([`KeysNow::put_next`]);
+//!   to be down by then ([`KeysNow::put_next`]); but for a key a person types
+//!   (`key_combo::rules::may_be_typed`), which stays with the app in front as
+//!   long as it does nothing here: whoever dictates may type meanwhile;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
 //!   (`key_lock`).
@@ -166,7 +168,12 @@ impl KeysNow {
             }
             let after = evaluator.once_all_are_up(place);
             if !after.records() {
-                found.put_next(&Self::at(evaluator, &after, &[], platform));
+                let mut next = Self::at(evaluator, &after, &[], platform);
+                next.keys.retain(|key| {
+                    let typed = crate::key_combo::rules::may_be_typed(&key.combo, platform);
+                    !typed || found.of(&key.combo).is_some()
+                });
+                found.put_next(&next);
             }
         }
         found

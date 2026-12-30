@@ -12,6 +12,7 @@ use super::super::*;
 use super::{ending, exit};
 use crate::append_text::KeyPlatform;
 use crate::key_combo::registration::has_typing_guard;
+use crate::key_combo::rules::may_be_typed;
 use crate::key_sides::identical_press;
 use crate::settings::KeyboardImplementation::{self, HandyKeys, Tauri};
 
@@ -76,8 +77,8 @@ fn made_of(which: usize, platform: KeyPlatform, library: KeyboardImplementation)
 /// In every place exactly those combinations are registered whose press does
 /// something there, that a key down is, or that a key down will be on once it
 /// went up, and, where letting go of the keys down ends the recording, whose
-/// press does something after that; held back only where the press begins
-/// secretly.
+/// press does something after that and is none a person types; held back only
+/// where the press begins secretly.
 #[test]
 fn a_place_registers_what_its_presses_do_and_nothing_else() {
     let mut looked = 0;
@@ -164,7 +165,7 @@ fn expect(
         true => press(&after),
         false => (false, false, false),
     };
-    let does = does_here || does_next;
+    let does = does_here || does_next && !may_be_typed(keys, platform);
     let secret = secret || secret_next && (!does_here || place.recording != Recording::Secret);
     let from_rest = if does_here { from_rest } else { next_from_rest };
     let mac = (platform, library) == (KeyPlatform::Macos, HandyKeys);
