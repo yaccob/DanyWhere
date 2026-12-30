@@ -6,6 +6,12 @@ use std::collections::BTreeSet;
 
 use super::taking_away::{Page, LIBRARIES, SYSTEMS};
 use super::*;
+use crate::workflow::complete::as_it_runs;
+use crate::workflow::diagram::WorkflowState;
+use crate::workflow::evaluator::Evaluator;
+use crate::workflow::kept;
+use crate::workflow::keys_at::StatePhase;
+use crate::workflow::tests::by_way::taps_in;
 use crate::workflow::view::{view, WorkflowView};
 
 const KEY: &str = "ctrl+alt+f7";
@@ -208,6 +214,39 @@ fn not_running(page: &Page, platform: KeyPlatform) -> Vec<(String, Value)> {
             )
         })
         .collect()
+}
+
+/// [`not_running`] with the state each doesn't run in and what is recorded
+/// there, by the box. The picture shows each of these places, once.
+fn places_not_running(page: &Page, platform: KeyPlatform) -> Vec<(Place, Value)> {
+    let view = shown(page, platform);
+    let told = view.not_running.iter().map(|one| {
+        let is = |state: &&WorkflowState| {
+            (state.circle, state.phase, &state.held) == (one.state, one.phase, &one.down)
+        };
+        let states = view.diagram.states.iter();
+        assert_eq!(states.filter(is).count(), 1, "{one:?}");
+        let lacks = serde_json::to_value(&one.lacks).unwrap();
+        ((one.id.clone(), one.state, one.phase), lacks)
+    });
+    let mut told: Vec<_> = told.collect();
+    told.sort_by_key(|((id, state, phase), _)| (id.clone(), *state, *phase as u8));
+    told
+}
+
+/// A box, the state it leaves and what is recorded there.
+type Place = (String, u32, StatePhase);
+
+/// The boxes the taps of `keys` take from rest, as the app runs the workflow,
+/// and the state they lead to.
+fn taps(page: &Page, platform: KeyPlatform, keys: &[&str]) -> (Vec<String>, u32) {
+    let values = page.settings.default_values.as_ref().unwrap();
+    let library = page.settings.keyboard_implementation;
+    let kept = kept::make(values, 300, platform, library);
+    let whole = as_it_runs(&kept.made.workflow);
+    let evaluator = Evaluator::of(&whole).where_they_run(kept.runnable.clone());
+    let (taken, place) = taps_in(&evaluator, keys);
+    (taken, place.state)
 }
 
 /// The boxes among them, each once.
@@ -416,7 +455,9 @@ fn a_box_drawn_on_a_key_its_state_ignores_takes_that_entry_s_place() {
 
 /// The one place where the program looked for a target by itself (found by the
 /// user on 2026-12-29): without the action that ends the recording, the box
-/// takes it along to where nothing records. It leads where it led.
+/// takes it along to where nothing records. It leads where it led. The state
+/// there is drawn once more, with the recording, and only there its boxes are
+/// told that it would go on; without one they run as they did.
 #[test]
 fn an_end_without_its_action_keeps_its_target_and_doesnt_run() {
     each(|mut page, platform, name| {
@@ -441,15 +482,34 @@ fn an_end_without_its_action_keeps_its_target_and_doesnt_run() {
         for exit in was.iter().filter(|exit| exit.id != end.id) {
             assert!(boxes(&page).contains(exit), "{name}: {exit:?}");
         }
-        let mut stopped = vec![start.id.clone(), end.id.clone()];
-        stopped.sort();
-        assert_eq!(boxes_not_running(&page, platform), stopped, "{name}");
-        let told = not_running(&page, platform);
-        let of_end = told.into_iter().find(|(id, _)| *id == end.id).unwrap().1;
-        // The recording runs on to where the next one starts.
-        let lacks = json!([{ "kind": "step", "action": "start_recording",
+        let leave = found(&page, on, "press", KEY);
+        let up = found(&page, leave.to, "release", KEY);
+        // The recording runs on to where the next one starts, or to rest.
+        let starts_again = json!([{ "kind": "step", "action": "start_recording",
             "need": "no_recording", "exit": start.id, "recorded": "shown" }]);
-        assert_eq!(of_end, lacks, "{name}");
+        let goes_on = json!([{ "kind": "end-of-recording", "state": leave.to }]);
+        let wanted = [
+            ((&start, StatePhase::Idle), &starts_again),
+            ((&start, StatePhase::Text), &starts_again),
+            ((&end, StatePhase::Text), &starts_again),
+            ((&leave, StatePhase::Text), &goes_on),
+            ((&up, StatePhase::Text), &goes_on),
+        ];
+        let wanted = wanted.map(|((exit, phase), lacks)| {
+            let place = (exit.id.clone(), exit.from, phase);
+            (place, lacks.clone())
+        });
+        assert_eq!(places_not_running(&page, platform), wanted, "{name}");
+
+        // On the way without a recording all goes on to rest as it was drawn,
+        // and the key that would start one is the app's in front.
+        let press = found(&page, 0, "press", KEY);
+        let release = found(&page, held, "release", KEY);
+        let way = [press.id, release.id, leave.id, up.id].to_vec();
+        for keys in [&[KEY, KEY][..], &[KEY, OTHER, KEY]] {
+            let (taken, state) = taps(&page, platform, keys);
+            assert_eq!((&taken, state), (&way, 0), "{name}: {keys:?}");
+        }
     });
 }
 
@@ -479,8 +539,8 @@ fn a_state_that_only_leads_to_itself_doesnt_run() {
 }
 
 /// Two ways into one state, one with a recording and one without: the way
-/// without is told which action has none there, the other runs, and so does
-/// the end, which stands in the picture once.
+/// without is told which action has none there, and so is the end where the
+/// picture shows its state without one. On the other way both run.
 #[test]
 fn a_way_without_a_recording_is_told_which_action_needs_one() {
     each(|mut page, platform, name| {
@@ -496,11 +556,20 @@ fn a_way_without_a_recording_is_told_which_action_needs_one() {
         let end = found(&page, with.to, "press", KEY);
         let lacks = json!([{ "kind": "step", "action": "stop_recording",
             "need": "shown_recording", "exit": end.id, "recorded": "on_other_ways" }]);
-        assert_eq!(
-            not_running(&page, platform),
-            [(without.id, lacks)],
-            "{name}"
-        );
+        let wanted = [
+            ((end.id.clone(), end.from, StatePhase::Idle), lacks.clone()),
+            ((without.id, 0, StatePhase::Idle), lacks),
+        ];
+        assert_eq!(places_not_running(&page, platform), wanted, "{name}");
+
+        let up = found(&page, end.to, "release", KEY);
+        let way = [with.id, end.id, up.id].to_vec();
+        for keys in [&[KEY, KEY][..], &[OTHER, KEY, KEY]] {
+            let (taken, state) = taps(&page, platform, keys);
+            assert_eq!((&taken, state), (&way, 0), "{name}: {keys:?}");
+        }
+        let (taken, state) = taps(&page, platform, &[OTHER]);
+        assert_eq!((taken, state), (Vec::new(), 0), "{name}");
     });
 }
 

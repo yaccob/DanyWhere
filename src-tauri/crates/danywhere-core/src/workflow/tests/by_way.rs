@@ -84,7 +84,12 @@ fn not_running(workflow: &Workflow) -> Vec<(String, StatePhase)> {
 
 /// The boxes the taps of `keys` take from rest, and where they lead.
 fn taps(workflow: &Workflow, keys: &[&str]) -> (Vec<String>, Place) {
-    let evaluator = Evaluator::of(workflow).where_they_run(Arc::new(Runnable::of(workflow)));
+    let runnable = Arc::new(Runnable::of(workflow));
+    taps_in(&Evaluator::of(workflow).where_they_run(runnable), keys)
+}
+
+/// [`taps`] in the workflow `evaluator` was made for.
+pub(in crate::workflow) fn taps_in(evaluator: &Evaluator, keys: &[&str]) -> (Vec<String>, Place) {
     let (mut place, mut taken) = (Place::rest(), Vec::new());
     for (nr, keys) in (1u64..).zip(keys) {
         for (event, at_ms) in [
