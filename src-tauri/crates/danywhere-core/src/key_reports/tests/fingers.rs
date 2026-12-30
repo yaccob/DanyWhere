@@ -270,10 +270,10 @@ fn a_release_the_next_press_follows_counts_before_it() {
         reports.report(down(0, "f1"));
         reports.report(up(1_000, "f1"));
         assert_eq!(take(&mut reports, 1_020, None), ["0 press f1"]);
-        assert_eq!(reports.going_up(), ["f1"]);
+        assert!(reports.is_going_up());
         if they_went_up {
             reports.they_went_up();
-            assert_eq!(reports.going_up(), Vec::<&str>::new());
+            assert!(!reports.is_going_up());
         }
         reports.report(down(1_020, "f2"));
         let mut events = take(&mut reports, 1_020, None);

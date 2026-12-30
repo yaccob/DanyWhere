@@ -571,14 +571,10 @@ impl KeyReports {
         self.down.iter().map(|key| key.name.as_str()).collect()
     }
 
-    /// The combinations whose releases were reported and may still be taken
-    /// back, in the order they went up.
-    pub fn going_up(&self) -> Vec<&str> {
-        let keys = self.down.iter().filter(|key| !key.silent);
-        let up = keys.filter_map(|key| Some((key.up.filter(|up| !up.settled)?, key)));
-        let mut up: Vec<_> = up.collect();
-        up.sort_by_key(|(up, _)| up.order);
-        up.into_iter().map(|(_, key)| key.name.as_str()).collect()
+    /// Whether a release was reported that may still be taken back.
+    pub fn is_going_up(&self) -> bool {
+        let mut keys = self.down.iter().filter(|key| !key.silent);
+        keys.any(|key| key.up.is_some_and(|up| !up.settled))
     }
 
     /// Those keys went up for good: the next press only means what it does
