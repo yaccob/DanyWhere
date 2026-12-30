@@ -16,7 +16,7 @@ const FOLLOWS: &str = "profile_1795300000003";
 const EVERY: [&str; 4] = [DEFAULT_PROFILE_ID, LISTS, DRAWN, FOLLOWS];
 
 /// Takes the step out of every workflow in `value`.
-fn without_the_step(value: &mut Value) {
+pub(in crate::workflow) fn without_the_step(value: &mut Value) {
     match value {
         Value::Array(all) => {
             all.retain(|one| one["do"] != "append_typed");
@@ -58,7 +58,7 @@ fn file_before(drawn: bool, schema: u32, forwarded: Value) -> MemoryFile {
 
 /// Whether layer `id`'s ends append what was typed, each as its last step:
 /// all of them, or no exit at all. Its stored workflow is the one that runs.
-fn appends(settings: &AppSettings, id: &str) -> bool {
+pub(in crate::workflow) fn appends(settings: &AppSettings, id: &str) -> bool {
     let values = layer(settings, id);
     let (made, source) = runs(
         &values,

@@ -17,7 +17,7 @@ mod not_running;
 mod older_file;
 mod own_keys;
 mod template;
-mod typed_meanwhile;
+pub(in crate::workflow) mod typed_meanwhile;
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 const LIBRARIES: [KeyboardImplementation; 2] = [

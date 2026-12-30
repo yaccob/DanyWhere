@@ -1863,7 +1863,7 @@ use runs::{readers, Reader};
 pub use start_over::start_over;
 pub use template::{apply_template, hold_as_it_was, undo_template, TemplateUndo};
 pub(in crate::workflow) use told_by_lists::{forget_changed, BESIDE_CHOICE};
-pub(crate) use typed_meanwhile::at_every_end;
+pub(crate) use typed_meanwhile::{at_every_end, at_every_end_kept};
 pub use whose::{changed_in, ChangedIn, Whose, WhoseNow};
 
 #[cfg(test)]

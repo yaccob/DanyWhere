@@ -148,7 +148,7 @@ pub(super) fn loaded_keeping_through(
     // DanyWhere: the workflow moves in from the four lists of shortcuts and
     // stays in step with them, after every migration of the lists above;
     // the lists stay as they are.
-    let settled =
+    let mut settled =
         crate::workflow::stored::settle_through(json, &mut settings, facts.platform(), kept);
     if settled.changed {
         changed = true;
@@ -159,6 +159,7 @@ pub(super) fn loaded_keeping_through(
     let renamed = super::key_names::migrate(&mut settings, facts.platform());
     if let Some(on) = forwarded {
         crate::workflow::stored::at_every_end(&mut settings, on, facts.platform());
+        crate::workflow::stored::at_every_end_kept(&mut settled.kept, on);
     }
     if renamed || forwarded.is_some() {
         let kept = Some(&settled.kept);
