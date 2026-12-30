@@ -59,6 +59,20 @@ const lacksReleaseAt = (
   );
 };
 
+/** Which sentence says what an action lacks: another action, its own key or
+ * text, or something no action gives it. */
+const stepLack = (need: string): string =>
+  need === "key" || need === "text"
+    ? need
+    : need === "history"
+      ? // It belongs to the box, not to the action the program names with it.
+        "missing"
+      : ["recognize", "insert", "stop_recording", "discard_recording"].includes(
+            need,
+          )
+        ? "needs"
+        : "other";
+
 /** What `box` lacks, one for each key whose release is missing. */
 export const missingOf = (
   { lacks, from, on }: Lacking,
@@ -102,6 +116,16 @@ export const missingOf = (
           {
             text: t(`${N}.recording`, {
               action: actionInWords(String(lack.action), "idle", t),
+            }),
+            release: null,
+          },
+        ];
+      case "step":
+        return [
+          {
+            text: t(`${N}.step.${stepLack(lack.need)}`, {
+              action: actionInWords(lack.action, "idle", t),
+              need: actionInWords(lack.need, "idle", t),
             }),
             release: null,
           },

@@ -3376,8 +3376,6 @@
           "standsAlready": "Je že v tem okviru.",
           "takeAwayFirst": "Ne gre skupaj z „{{action}}“. Najprej to odstranite.",
           "addFirst": "Najprej potrebuje „{{action}}“.",
-          "wholeBox": "Spada k temu okviru in izgine samo z njim („{{remove}}“).",
-          "neededBy": "Potrebuje ga „{{action}}“. Najprej to odstranite.",
           "afterEnd": "Gre samo po koncu snemanja."
         },
         "text": "Besedilo",
@@ -3632,6 +3630,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

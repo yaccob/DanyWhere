@@ -3376,8 +3376,6 @@
           "standsAlready": "이미 이 상자에 있습니다.",
           "takeAwayFirst": "“{{action}}”와(과) 함께 쓸 수 없습니다. 먼저 그것을 제거하세요.",
           "addFirst": "먼저 “{{action}}”이(가) 필요합니다.",
-          "wholeBox": "이 상자의 일부이며 상자와 함께만 사라집니다(“{{remove}}”).",
-          "neededBy": "“{{action}}”에 필요합니다. 먼저 그것을 제거하세요.",
           "afterEnd": "녹음이 끝난 뒤에만 됩니다."
         },
         "text": "텍스트",
@@ -3632,6 +3630,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",
