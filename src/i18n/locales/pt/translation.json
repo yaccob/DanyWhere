@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Salvo.",
           "unchanged": "Nada mudou.",
-          "removedWith": "Salvo. O que só podia ser alcançado por aqui foi junto; Desfazer traz de volta.",
           "wentWith": "Salvo. Foi junto: {{what}}. “Desfazer” traz de volta.",
-          "onlyByCommand": "Não está mais no diagrama: {{what}}; só um comando de fora ainda leva até lá.",
           "undone": "Desfeito.",
           "startedOver": "O diagrama inicial voltou.",
           "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Aparece junto ao estado no diagrama.",
         "takesFromTyping": "Enquanto este estado vale, “{{keys}}” não chega a outros aplicativos.",
         "needsHeld": "A gravação {{circle}} pressupõe que {{keys}} esteja pressionada.",
-        "runsOnFree": "Sem tecla pressionada ela continua {{circle}}.",
-        "emptyState": "vazio"
+        "runsOnFree": "Sem tecla pressionada ela continua {{circle}}."
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Ainda não salvo: saia do campo ou pressione Enter.",
         "nameStored": "Nome salvo.",
         "rest": "Repouso",
-        "quoted": "“{{text}}”",
-        "removedWith": "Salvo. O que não pode mais acontecer foi junto: {{exits}}. “Desfazer” traz de volta."
+        "quoted": "“{{text}}”"
       },
       "addHere": {
         "hint": "Aponte para um estado e aparece um “+”: ele adiciona ali uma caixa."

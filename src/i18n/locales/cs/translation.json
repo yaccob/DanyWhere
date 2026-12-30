@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Uloženo.",
           "unchanged": "Nic se nezměnilo.",
-          "removedWith": "Uloženo. Co šlo dosáhnout jen touto cestou, zmizelo s ní; Zpět to vrátí.",
           "wentWith": "Uloženo. Zároveň zmizelo: {{what}}. „Zpět“ to vrátí.",
-          "onlyByCommand": "Už není v diagramu: {{what}}; vede tam jen příkaz zvenčí.",
           "undone": "Vráceno zpět.",
           "startedOver": "Výchozí obraz je zpět.",
           "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Stojí u stavu v diagramu.",
         "takesFromTyping": "Dokud tento stav platí, „{{keys}}“ se do ostatních aplikací nedostane.",
         "needsHeld": "Nahrávání {{circle}} předpokládá, že je {{keys}} podržena.",
-        "runsOnFree": "Bez podržené klávesy běží dál {{circle}}.",
-        "emptyState": "prázdný"
+        "runsOnFree": "Bez podržené klávesy běží dál {{circle}}."
       },
       "refused": {
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Zatím neuloženo: opusť pole nebo stiskni Enter.",
         "nameStored": "Název uložen.",
         "rest": "Klid",
-        "quoted": "„{{text}}“",
-        "removedWith": "Uloženo. Zároveň zmizelo, co už nemůže nastat: {{exits}}. „Zpět“ to vrátí."
+        "quoted": "„{{text}}“"
       },
       "addHere": {
         "hint": "Ukaž na stav a objeví se „+“: přidá tam pole."
