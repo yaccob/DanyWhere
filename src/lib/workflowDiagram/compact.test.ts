@@ -104,7 +104,7 @@ const events = mergedGraph(graph(true), names, words).boxes.map((b) => b.event);
 assert.deepEqual(events.slice(0, 2), ["tap F6", "hold F6"]);
 
 // Without a tap the compact picture is the picture.
-const same = { ...view, taps: undefined };
+const same = { ...view, taps: [] };
 assert.deepEqual(
   graphOf(same, "macos", t, undefined, [], true),
   graphOf(same, "macos", t),

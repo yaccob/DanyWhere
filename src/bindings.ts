@@ -11273,7 +11273,7 @@ other_keys: OtherKey[];
  * What the compact picture draws as one box, "tap" and "hold", by the
  * indices of [`Self::diagram`] ([`taps`]); left out where there is none.
  */
-taps?: WorkflowTap[]; 
+taps: WorkflowTap[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */

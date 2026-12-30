@@ -21,7 +21,7 @@ export const DRAWING_WORDS: DrawWords = {
   press: (name) => `${name} drücken`,
   release: (name) => `${name} loslassen`,
   hold: (name) => `${name} festhalten`,
-  tap: (name) => `${name} antippen`,
+  tap: (name) => `${name} tippen`,
   otherKey: "andere Taste drücken",
   footer:
     "Tasten für die ganze App, in jedem Kreis: ⌃⇧C Zum Kontext · " +

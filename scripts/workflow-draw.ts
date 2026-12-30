@@ -78,7 +78,7 @@ export const WORDS: Record<"de" | "en", DrawWords> = {
     press: (n) => `${n} drücken`,
     release: (n) => `${n} loslassen`,
     hold: (n) => `${n} festhalten`,
-    tap: (n) => `${n} antippen`,
+    tap: (n) => `${n} tippen`,
     otherKey: "andere Taste drücken",
     otherKeyCap: "andere Taste",
   },
