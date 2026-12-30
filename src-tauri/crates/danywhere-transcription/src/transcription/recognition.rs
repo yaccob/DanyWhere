@@ -376,7 +376,7 @@ impl TranscriptionManager {
     pub(super) fn run_piece(
         &self,
         mark: CancelMark,
-        pcm: Vec<f32>,
+        pcm: &[f32],
         ahead: Option<Box<dyn RunAhead>>,
         run: &RunOptions,
     ) -> Result<Decoded, EngineError> {
@@ -384,7 +384,7 @@ impl TranscriptionManager {
         let mut sent = false;
         if let Some(server) = &self.host.server {
             if lock(&self.sharplight.server).is_some() {
-                match self.run_in_server(server, mark, &pcm, ahead, run) {
+                match self.run_in_server(server, mark, pcm, ahead, run) {
                     ServerRun::Done(result) => return *result,
                     // This computer holds the model now, and runs the same
                     // audio.
@@ -413,7 +413,7 @@ impl TranscriptionManager {
     fn run_piece_here(
         &self,
         mark: CancelMark,
-        pcm: Vec<f32>,
+        pcm: &[f32],
         run: &RunOptions,
     ) -> Result<Decoded, EngineError> {
         let _turn = lock(&self.sharplight.turn);
@@ -439,14 +439,14 @@ impl TranscriptionManager {
             None => {
                 let request = request_of(&held.info, run);
                 let limit = run_limit(held.info.on_gpu, pcm.len());
-                self.ask_helper(recognition, mark, &pcm, &request, limit)
+                self.ask_helper(recognition, mark, pcm, &request, limit)
             }
         };
         match first {
             Ok(decoded) => Ok(decoded),
             Err(Ended::Cancelled) => Err(EngineError::Cancelled),
             Err(Ended::Failed { how, reason }) => {
-                self.run_another_way(recognition, held, (how, reason), mark, &pcm, run)
+                self.run_another_way(recognition, held, (how, reason), mark, pcm, run)
             }
         }
     }

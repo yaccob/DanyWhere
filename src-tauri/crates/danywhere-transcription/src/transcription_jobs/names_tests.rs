@@ -220,6 +220,7 @@ fn built_on(
     runs.answer_run(Ok(RunText {
         text: heard.to_string(),
         language: None,
+        last: None,
     }));
     let recognition = Arc::new(SharplightRecognition::new(
         Arc::new(runs),
@@ -726,6 +727,7 @@ fn built_for(case: &WayCase) -> Built {
         remote.answer_run(Ok(RunText {
             text: case.heard.to_string(),
             language: None,
+            last: None,
         }));
         let link = FakeLink::default();
         link.connected(vec![offered("parakeet-ultra", false, true)]);

@@ -228,6 +228,9 @@ pub mod speech_failure;
 // DanyWhere: a transcript longer than anybody can say in its recording's
 // time counts as nothing said.
 pub mod speech_pace;
+// DanyWhere: the sentence a model makes up for the quiet moment at a
+// recording's end falls away.
+pub mod made_up_ending;
 // DanyWhere: whether this computer recognizes speech itself or only on a
 // server (Intel Macs, x86_64 without AVX2; the user's 172 a).
 pub mod speech_here;

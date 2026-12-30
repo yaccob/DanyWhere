@@ -145,6 +145,7 @@ impl TranscriptionManager {
             },
             // What a server had to do with it says `run_piece`.
             server: None,
+            last: text.last,
         })
     }
 

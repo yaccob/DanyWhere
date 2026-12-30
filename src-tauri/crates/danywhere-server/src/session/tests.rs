@@ -900,6 +900,7 @@ fn a_run_takes_one_binary_message_and_answers_with_its_text() {
     rig.engines.runs.answer_run(Ok(RunText {
         text: "Guten Morgen.".to_string(),
         language: Some("de".to_string()),
+        last: None,
     }));
     rig.say(run(5));
     assert_eq!(rig.got(), nothing());
@@ -1396,10 +1397,12 @@ fn no_line_of_the_log_holds_what_was_said() {
     rig.engines.runs.answer_run(Ok(RunText {
         text: format!("Das {WRITTEN} steht im Keller."),
         language: Some("de".to_string()),
+        last: None,
     }));
     rig.engines.runs.answer_run(Ok(RunText {
         text: format!("Noch ein Glas {WRITTEN}."),
         language: None,
+        last: None,
     }));
 
     rig.say(begin(1, true, true));

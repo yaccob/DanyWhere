@@ -676,6 +676,7 @@ mod tests {
         runs.answer_run(Ok(RunText {
             text: "Guten Morgen.".to_string(),
             language: Some("de".to_string()),
+            last: None,
         }));
         runs.answer_run(Err(RunError::Failed(
             "the helper process ended".to_string(),
