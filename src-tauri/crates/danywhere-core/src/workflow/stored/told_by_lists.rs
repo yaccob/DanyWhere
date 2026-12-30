@@ -278,8 +278,11 @@ pub(super) fn carried(
     refused.is_ok().then_some(next)
 }
 
-/// Gives the boxes of each end shortcut its other key, and says which key
-/// left which state and which boxes lead to rest anew; `None` where a start,
+/// Which key left which state, and which boxes lead to rest anew.
+type Moved = (Vec<(u32, String)>, Vec<String>);
+
+/// Gives the boxes of each end shortcut its other key, and says what that moved;
+/// `None` where a start,
 /// hold or instruction shortcut has another one (all that share a key and
 /// change it together were renamed before, `beside_lists::with_renames`).
 fn keys_moved(
@@ -288,7 +291,7 @@ fn keys_moved(
     rests: &[u32],
     then: &ProfileValues,
     now: &ProfileValues,
-) -> Option<(Vec<(u32, String)>, Vec<String>)> {
+) -> Option<Moved> {
     let (mut left, mut led) = (Vec::new(), Vec::new());
     let start = |values: &ProfileValues| -> Vec<(String, String)> {
         let of = values.start_keys.iter();
