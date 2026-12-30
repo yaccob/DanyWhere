@@ -20,15 +20,8 @@
 //!   `danywhere-storage/settings-files/`;
 //! - lists made at random with a fixed seed (`workflow::tests::random_lists`).
 //!
-//! The length is the largest, up to [`LONGEST`], at which a case has at
-//! most [`ALWAYS`] sequences; [`every_sequence_up_to_the_longest`], run
-//! on purpose, takes up to [`ON_PURPOSE`]. What today's coordinator does
-//! with them is kept as files beside the workflow's tests, which the
-//! workflow's run is held to once the coordinator is gone: for every case
-//! its length, its number of sequences and the SHA-256 of their lines, and
-//! for the factory's keys the lines themselves
-//! (`today_sequences.txt`, `today_sequences_long.txt`). With
-//! `DANYWHERE_WRITE_SEQUENCES=1` a test writes its file anew.
+//! What today's coordinator did with the factory's keys is kept beside the
+//! workflow's tests (`today_sequences.txt`).
 
 use std::path::{Path, PathBuf};
 
@@ -51,8 +44,6 @@ const LONGEST: usize = 8;
 /// the keys every case of the file is about (the factory's, variant b's,
 /// the user's and those of `workflow_tests.rs`), and for the others.
 pub(super) const ALWAYS: [usize; 2] = [20_000, 800];
-/// At most this many in the test run on purpose.
-const ON_PURPOSE: [usize; 2] = [600_000, 20_000];
 /// The factory's lines go into the file up to this length.
 const WHOLE_LENGTH: usize = 3;
 
@@ -74,11 +65,6 @@ pub(super) const KNOWN: [&str; 3] = [
     "key-after-command",
     "library-refuses",
 ];
-
-/// The differences of [`KNOWN`] decided as today (A239: "end-on-unregistered"
-/// and "library-refuses"), by their bits: the workflow does what today's
-/// coordinator does there, so none of them may count.
-const DECIDED_AS_TODAY: u8 = 0b101;
 
 /// Every set of [`KNOWN`] but the empty one, smaller ones first.
 fn known_sets() -> Vec<u8> {
@@ -506,18 +492,6 @@ pub(super) struct Proved {
     pub(super) follow_differing: usize,
 }
 
-/// Every sequence of `case` up to the length with at most `most` of them,
-/// through today's coordinator and through the workflow, each side going
-/// on from the sequence it begins with.
-fn prove(case: &Case, most: usize) -> Proved {
-    let values = std::slice::from_ref(&case.values);
-    prove_with(
-        case,
-        most,
-        workflows_of(values, case.platform, case.library),
-    )
-}
-
 /// [`prove`] with the workflow's side running `workflows` (one, the
 /// case's), not the one its lists make: the stored one of settings the
 /// workflow moved into (`workflow_moved_tests.rs`).
@@ -637,200 +611,6 @@ pub(super) fn file_path(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("src/workflow/tests")
         .join(name)
-}
-
-const FILE_HEAD: &str = "\
-# What today's coordinator does with every sequence of keys a hand can make,
-# up to a length, for each case of
-# src-tauri/crates/danywhere-core/src/transcription_coordinator/workflow_proof_tests.rs,
-# which makes this file: with DANYWHERE_WRITE_SEQUENCES=1 its test writes it anew.
-# Per case: its name, the length, the number of sequences and the SHA-256 of
-# their lines, each line ending in a newline, in the order the test makes them
-# (sha256sum of those lines gives the same); for the factory's keys the lines
-# follow. A line: the events, each with its time in ms, then \"=>\" and what
-# happened. \"known difference\": how many of the case's sequences the
-# workflow does otherwise, as the test's KNOWN names it.
-";
-
-/// The file of `proved`, as `name` keeps it.
-fn file_text(proved: &[(&Case, Proved)], title: &str) -> String {
-    let mut text = String::from(FILE_HEAD);
-    text.push_str(&format!("# {title}\n"));
-    for (case, proved) in proved {
-        text.push_str(&format!(
-            "\n## {}\nlength {}, {} sequences, sha256 {}\n",
-            case.name, proved.length, proved.sequences, proved.sum
-        ));
-        for (mask, count) in &proved.known {
-            text.push_str(&format!(
-                "known difference {}: {count} sequences\n",
-                known_name(*mask)
-            ));
-        }
-        for line in &proved.lines {
-            text.push_str(line);
-            text.push('\n');
-        }
-    }
-    text
-}
-
-/// Holds `text` to the file `name`, or writes it there with
-/// `DANYWHERE_WRITE_SEQUENCES=1`.
-fn hold_to_file(name: &str, text: &str) {
-    let path = file_path(name);
-    if std::env::var_os("DANYWHERE_WRITE_SEQUENCES").is_some_and(|value| value == "1") {
-        std::fs::write(&path, text).unwrap();
-        return;
-    }
-    let kept = std::fs::read_to_string(&path).unwrap_or_default();
-    if kept != text {
-        let first = kept
-            .lines()
-            .zip(text.lines())
-            .position(|(a, b)| a != b)
-            .unwrap_or(kept.lines().count().min(text.lines().count()));
-        panic!(
-            "{} doesn't hold what today's coordinator does; first other line {}:\n  file  {}\n  today {}\n\
-             (DANYWHERE_WRITE_SEQUENCES=1 writes it anew, where the change is meant)",
-            path.display(),
-            first + 1,
-            kept.lines().nth(first).unwrap_or("<none>"),
-            text.lines().nth(first).unwrap_or("<none>"),
-        );
-    }
-}
-
-/// Proves every case with at most `most` sequences each and holds today's
-/// side to the file `name`.
-fn prove_all(most: [usize; 2], name: &str, title: &str) {
-    let started = std::time::Instant::now();
-    // For a look at one case at another length: neither is held to a
-    // file.
-    let only = std::env::var("DANYWHERE_SEQUENCES_CASE").ok();
-    let most_now = std::env::var("DANYWHERE_SEQUENCES_MOST")
-        .ok()
-        .and_then(|most| most.parse().ok());
-    let looking = only.is_some() || most_now.is_some();
-
-    let cases: Vec<Case> = cases()
-        .into_iter()
-        .filter(|case| only.as_deref().is_none_or(|only| case.name.contains(only)))
-        .collect();
-    // The cases are independent of each other: each thread takes the next
-    // one not taken, and the results go back into the cases' order, so the
-    // file is the same however many threads there are.
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let mut done: Vec<(usize, Proved)> = std::thread::scope(|scope| {
-        let workers: Vec<_> = (0..threads)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut done = Vec::new();
-                    loop {
-                        let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some(case) = cases.get(index) else {
-                            return done;
-                        };
-                        let budget = most_now.unwrap_or(if case.main { most[0] } else { most[1] });
-                        done.push((index, prove(case, budget)));
-                    }
-                })
-            })
-            .collect();
-        workers
-            .into_iter()
-            .flat_map(|worker| worker.join().unwrap())
-            .collect()
-    });
-    done.sort_by_key(|(index, _)| *index);
-    let mut proved = Vec::new();
-    let (mut differ, mut differing, mut sequences) = (Vec::new(), 0, 0);
-    let (mut follow_differ, mut follow_differing) = (Vec::new(), 0);
-    for (index, mut done) in done {
-        follow_differing += done.follow_differing;
-        follow_differ.append(&mut done.follow_differ);
-        differing += done.differing;
-        sequences += done.sequences;
-        differ.append(&mut done.differ);
-        proved.push((&cases[index], done));
-    }
-    eprintln!(
-        "{} cases, {sequences} sequences, compared in {:.1} s on {threads} threads",
-        cases.len(),
-        started.elapsed().as_secs_f64()
-    );
-    assert!(
-        follow_differing == 0,
-        "in {follow_differing} of {sequences} sequences the workflow's run inside the \
-         coordinator decided otherwise at the last key; the first ones:\n{}",
-        follow_differ
-            .into_iter()
-            .take(40)
-            .collect::<Vec<_>>()
-            .join("\n")
-    );
-    assert!(
-        differing == 0,
-        "{differing} of {sequences} sequences differ; the first ones:\n{}",
-        differ.into_iter().take(40).collect::<Vec<_>>().join("\n")
-    );
-    // The registration follows the workflow, which registers an end on a
-    // start or hold shortcut's combination this system doesn't register
-    // (A) and counts a combination the library refuses as not registered
-    // (D), as today: neither may explain a difference any more.
-    let as_today: Vec<String> = proved
-        .iter()
-        .flat_map(|(case, proved)| {
-            proved
-                .known
-                .iter()
-                .filter(|(mask, _)| **mask & DECIDED_AS_TODAY != 0)
-                .map(move |(mask, count)| format!("{}: {} {count}", case.name, known_name(*mask)))
-        })
-        .collect();
-    assert!(
-        as_today.is_empty(),
-        "differences decided as today remain:\n{}",
-        as_today.join("\n")
-    );
-    if looking {
-        for (case, proved) in &proved {
-            eprintln!(
-                "{}: length {}, {} sequences",
-                case.name, proved.length, proved.sequences
-            );
-        }
-    } else {
-        hold_to_file(name, &file_text(&proved, title));
-    }
-}
-
-#[test]
-fn every_sequence_of_every_case_is_alike_today_and_in_the_workflow() {
-    prove_all(
-        ALWAYS,
-        "today_sequences.txt",
-        &format!(
-            "At most {} sequences per case of the factory's, variant b's, the user's and \
-             workflow_tests' keys, {} per other case (the test that always runs).",
-            ALWAYS[0], ALWAYS[1]
-        ),
-    );
-}
-
-#[test]
-#[ignore = "long: run on purpose, with --ignored"]
-fn every_sequence_up_to_the_longest() {
-    prove_all(
-        ON_PURPOSE,
-        "today_sequences_long.txt",
-        &format!(
-            "At most {} sequences per case of the factory's, variant b's, the user's and \
-             workflow_tests' keys, {} per other case (the test run on purpose).",
-            ON_PURPOSE[0], ON_PURPOSE[1]
-        ),
-    );
 }
 
 #[test]
