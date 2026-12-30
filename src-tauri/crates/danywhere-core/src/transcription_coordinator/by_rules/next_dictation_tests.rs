@@ -296,6 +296,59 @@ fn a_key_that_ends_and_bounces_does_nothing_twice() {
     });
 }
 
+/// The release that ends a dictation waits 50 ms and not a moment longer.
+#[test]
+fn a_dictation_is_over_50_ms_after_the_release_that_ends_it() {
+    each(|desk, by, _| {
+        let mut desk = about_to_end(desk, by, 200);
+        desk.release_after(0, by);
+        desk.until(desk.now + 50);
+        let is_over = !desk.records() && came(&mut desk) == (0, 1);
+        (!is_over)
+            .then(|| "still records".to_string())
+            .into_iter()
+            .collect()
+    });
+}
+
+/// What handy-keys reports is taken up to 10 ms after the key moved, and counts
+/// from when it did: a tap whose key bounces is one tap, whatever else is heard
+/// meanwhile, and a press once the release counts is a second one. So is one
+/// within a millisecond: that is how the library makes up for a lost release.
+#[test]
+fn a_tap_that_bounces_is_one_however_late_it_is_heard() {
+    let mut wrong = Vec::new();
+    for platform in SYSTEMS {
+        let library = LIBRARIES[0];
+        let factory_s = factory(platform, library);
+        let drawn = workflow(&known(&factory_s, platform).end);
+        let drawn = edited(&factory_s, DEFAULT_PROFILE_ID, drawn, platform);
+        let mut tapped = Desk::new(&drawn, platform, library).by_rules();
+        tapped.press_after(100, TAP);
+        tapped.until(tapped.now + 120);
+        for (gap, ended) in [(1, 1), (2, 0), (8, 0), (14, 0), (16, 1), (25, 1)] {
+            for (late, beside) in [(0, false), (5, false), (10, false), (10, true)] {
+                let mut desk = tapped.clone();
+                desk.release_after(0, TAP);
+                desk.until(desk.now + gap + late);
+                if beside {
+                    // The end of a dictation nobody works on any more.
+                    desk.finish();
+                }
+                desk.press_heard_late(TAP, late);
+                desk.until(desk.now + 6);
+                desk.release_heard_late(TAP, late);
+                let came = came(&mut desk);
+                if came != (1, ended) || desk.records() != (ended == 0) {
+                    let name = system_name(platform);
+                    wrong.push(format!("{name}, {gap} ms, {late} late, {beside}: {came:?}"));
+                }
+            }
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
 /// Nor does it where the next key went down between.
 #[test]
 fn a_key_that_bounces_beside_the_next_one_leaves_that_alone() {

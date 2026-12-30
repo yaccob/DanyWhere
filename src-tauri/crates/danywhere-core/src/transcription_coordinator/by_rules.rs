@@ -26,6 +26,7 @@ use log::{debug, info};
 use super::*;
 use crate::key_reports::{
     Again, Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS,
+    TAKEN_EVERY_MS,
 };
 use crate::workflow::complete::as_it_runs;
 use crate::workflow::decide::{of_exit, own_binding, Decision};
@@ -319,7 +320,8 @@ impl Default for ByRules {
 impl ByRules {
     /// [`Self::hears`] of what came in time.
     fn hear(&mut self, heard: Heard, at: Instant) -> Vec<Effect> {
-        self.now_ms = self.ms(at).max(self.now_ms);
+        let at_ms = self.ms(at);
+        self.now_ms = at_ms.max(self.now_ms);
         // A cut that fails says so at once.
         if !matches!(heard, Heard::NotCut) {
             self.before_cut = None;
@@ -350,7 +352,7 @@ impl ByRules {
                 };
                 let report = Report {
                     keys,
-                    at_ms: self.now_ms,
+                    at_ms,
                     what,
                     own: false,
                 };

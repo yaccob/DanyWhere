@@ -44,6 +44,7 @@ use crate::settings_store::get_settings;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::dictation_state::DictationState;
 use danywhere_core::key_combo::registration::{key_registration, KeyRegistration};
+use danywhere_core::key_reports::TAKEN_EVERY_MS;
 use danywhere_core::notices::{ShortcutsFailure, ShortcutsFailureKind};
 use danywhere_core::own_keys::OwnKeys;
 use danywhere_core::settings;
@@ -394,7 +395,8 @@ impl HandyKeysState {
             );
 
             // Check for commands (non-blocking with timeout)
-            match cmd_rx.recv_timeout(std::time::Duration::from_millis(10)) {
+            let next = std::time::Duration::from_millis(TAKEN_EVERY_MS);
+            match cmd_rx.recv_timeout(next) {
                 Ok(cmd) => match cmd {
                     ManagerCommand::Register {
                         binding_id,

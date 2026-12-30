@@ -536,6 +536,13 @@ impl Desk {
         self.down.remove(at);
     }
 
+    /// `combo` went down `late_ms` ago, and only now anybody says so.
+    pub(super) fn press_heard_late(&mut self, combo: &str, late_ms: u64) {
+        self.late_ms = late_ms;
+        self.press_after(0, combo);
+        self.late_ms = 0;
+    }
+
     /// `combo` went up `late_ms` ago, and only now anybody says so.
     pub(super) fn release_heard_late(&mut self, combo: &str, late_ms: u64) {
         self.late_ms = late_ms;

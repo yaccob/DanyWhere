@@ -309,6 +309,8 @@ impl ByRules {
             let library = ready.kept.made_with.map(|(_, _, library)| library);
             let ours = library == Some(crate::settings::KeyboardImplementation::HandyKeys);
             self.reports.notices_lost_releases(ours);
+            let late_ms = if ours { TAKEN_EVERY_MS } else { 0 };
+            self.reports.comes_within(late_ms);
             let instructs = StatePhase::from(self.place.recording) == StatePhase::Instruction;
             self.reports.waits_though_held_back(instructs);
             // The key of a start that waits goes on holding its recording if it

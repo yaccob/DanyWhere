@@ -36,7 +36,10 @@
 //!   its modifier. The event carries the moment the key really went up. A key
 //!   held back is reported by the library that judged it: its release doesn't
 //!   wait, but for one that ends an instruction
-//!   ([`KeyReports::waits_though_held_back`]).
+//!   ([`KeyReports::waits_though_held_back`]). Where a report comes later than
+//!   it happened ([`KeyReports::comes_within`]), time alone makes a release that
+//!   ends nothing count so much later: a press that takes it back may be on its
+//!   way, and each counts from when it happened.
 //! - **A repeat is no event** (`repeat`), marked or not. Only a press the
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows. Where nothing says
@@ -94,6 +97,10 @@ pub const LONG_QUIET_MS: u64 = 2_000;
 /// a library noticed that release ([`KeyReports::notices_lost_releases`]): at
 /// the same moment, but for the clock's next millisecond.
 pub const NOTICED_MS: u64 = 1;
+
+/// How often what handy-keys reports is taken from it: so long after it
+/// happened a report may come ([`KeyReports::comes_within`]).
+pub const TAKEN_EVERY_MS: u64 = 10;
 
 /// How often a key whose release nobody reports is read.
 pub const READ_EVERY_MS: u64 = 50;
@@ -249,6 +256,8 @@ pub struct KeyReports {
     each_press_counts: bool,
     /// [`Self::only_its_own_release`].
     only_its_own_release: bool,
+    /// [`Self::comes_within`].
+    late_ms: u64,
     /// What the releases of the keys down wait for in the state the workflow
     /// is in. Until somebody says it, each waits [`GRACE_MS`] or for the press
     /// of another key.
@@ -382,6 +391,7 @@ impl KeyReports {
             passes_over_noticed: false,
             each_press_counts: false,
             only_its_own_release: false,
+            late_ms: 0,
             waits: None,
             waiting: VecDeque::new(),
             down: Vec::new(),
@@ -438,6 +448,11 @@ impl KeyReports {
         self.only_its_own_release = only;
     }
 
+    /// How much later than it happened a report may come.
+    pub fn comes_within(&mut self, late_ms: u64) {
+        self.late_ms = late_ms;
+    }
+
     /// Whether a press at `at_ms` came with such a release, at `up_ms`, of a key
     /// pressed at `since_ms`.
     fn is_noticed(&self, since_ms: u64, up_ms: u64, at_ms: u64) -> bool {
@@ -462,9 +477,14 @@ impl KeyReports {
     }
 
     fn grace_ms(&self, key: &DownKey) -> u64 {
+        // Before a report that is there, no other one is on its way.
+        let late_ms = match self.waiting.is_empty() {
+            true => self.late_ms,
+            false => 0,
+        };
         match self.waits(key) {
             Some(Waits::No) => 0,
-            Some(Waits::Short) => SHORT_GRACE_MS,
+            Some(Waits::Short) => SHORT_GRACE_MS + late_ms,
             Some(Waits::Long) | None => GRACE_MS,
         }
     }
