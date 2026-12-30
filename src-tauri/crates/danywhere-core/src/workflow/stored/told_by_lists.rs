@@ -44,6 +44,7 @@ use serde_json::Value;
 
 use super::{body, readers, Making, Reader};
 use crate::end_keys::EndChoice;
+use crate::end_steps::append_typed;
 use crate::json_conversion::Serde;
 use crate::key_sides::{identical_press, same_press};
 use crate::profiles::ProfileValues;
@@ -56,6 +57,7 @@ use crate::workflow::edit::{
     delivers, fresh_id, keep_origins_of_its_exits, origins_of, post_processes, with_origins,
     EditContext, STANDS_FOR,
 };
+use crate::workflow::ends::new_end_appends_typed;
 use crate::workflow::from_lists::{Made, Origin};
 use crate::workflow::keys::can_press;
 use crate::workflow::model::{
@@ -586,7 +588,11 @@ fn new_boxes(
 /// ids.
 fn add(workflow: &mut Workflow, new: Vec<NewBox>, is: &Listed) -> Option<Vec<String>> {
     let mut ids = Vec::new();
-    for one in new {
+    let appends = new_end_appends_typed(workflow);
+    for mut one in new {
+        if !appends {
+            append_typed(&mut one.steps, false);
+        }
         let origins = origins_of(workflow, &is.made);
         make_room(workflow, &origins, one.from, &one.keys)?;
         let id = fresh_id(workflow);
@@ -698,7 +704,12 @@ fn chosen(
 fn merged(drawn: &Exit, was: &Exit, is: &Exit) -> Option<(Vec<Step>, Option<PiecesOverride>)> {
     let of = |exit: &Exit| part(&exit.steps, is_middle);
     let (had, has) = (of(drawn), post_processing(&of(drawn), &of(was), &of(is))?);
-    let takes = |exit: &Exit| part(&exit.steps, |step| delivers(&step.action));
+    // Whether it appends what was typed, the person says, never the lists.
+    let takes = |exit: &Exit| {
+        let mut steps = part(&exit.steps, |step| delivers(&step.action));
+        append_typed(&mut steps, false);
+        steps
+    };
     let (took, takes_now) = (
         takes(drawn),
         one_of(&takes(drawn), &takes(was), &takes(is))?,
@@ -714,6 +725,7 @@ fn merged(drawn: &Exit, was: &Exit, is: &Exit) -> Option<(Vec<Step>, Option<Piec
     if took != takes_now {
         steps.retain(|step| !delivers(&step.action));
         steps.extend(takes_now);
+        append_typed(&mut steps, drawn.appends_typed());
     }
     Some((steps, pieces))
 }

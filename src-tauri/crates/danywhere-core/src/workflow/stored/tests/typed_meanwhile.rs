@@ -164,24 +164,50 @@ fn what_the_setting_said_is_read_as_the_versions_before_read_it() {
     }
 }
 
-/// Changed on the page of the shortcuts, an end of a person who had it off
-/// still doesn't append, or every other end would throw away what is typed.
+/// An end shortcut changed or added on the page of the shortcuts does as the
+/// workflow's other ends: one end alone with the step would have every other
+/// throw away what is typed.
 #[test]
-fn an_end_shortcut_changed_later_brings_the_step_into_no_workflow_without_it() {
-    let file = file_before(false, 5, json!(false));
-    load(&file);
-    let change = |change: &dyn Fn(&mut Vec<crate::end_keys::EndKey>)| {
-        crate::settings::update(&file, |settings| {
-            change(&mut settings.default_values.as_mut().unwrap().end_keys);
-            Ok(())
-        })
-        .unwrap();
-        appends(&load(&file), DEFAULT_PROFILE_ID)
-    };
-    assert!(!change(&|ends| ends[0].append_text = "{Enter}".to_string()));
-    assert!(!change(&|ends| ends.push(crate::end_keys::EndKey {
-        id: "end_1797000000002".to_string(),
-        shortcut: "f9".to_string(),
-        ..Default::default()
-    })));
+fn an_end_changed_or_added_in_the_lists_appends_only_where_the_others_do() {
+    for on in [false, true] {
+        let file = file_before(on, 5, json!(on));
+        load(&file);
+        let change = |change: &dyn Fn(&mut Vec<crate::end_keys::EndKey>)| {
+            let ends = |settings: &AppSettings| {
+                let exits = workflow_of(&layer(settings, DEFAULT_PROFILE_ID)).exits;
+                exits.iter().filter(|exit| ends_a_recording(exit)).count()
+            };
+            let (before, after) = crate::settings::update(&file, |settings| {
+                change(&mut settings.default_values.as_mut().unwrap().end_keys);
+                Ok(())
+            })
+            .unwrap();
+            assert!(!lossless(
+                after
+                    .default_values
+                    .as_ref()
+                    .unwrap()
+                    .workflow
+                    .as_ref()
+                    .unwrap()
+            ));
+            (
+                appends(&load(&file), DEFAULT_PROFILE_ID),
+                ends(&after) - ends(&before),
+            )
+        };
+        if !on {
+            let changed = change(&|ends| ends[0].append_text = "{Enter}".to_string());
+            assert_eq!(changed, (false, 0));
+        }
+        let (appended, new) = change(&|ends| {
+            ends.push(crate::end_keys::EndKey {
+                id: "end_1797000000002".to_string(),
+                shortcut: "f9".to_string(),
+                ..Default::default()
+            })
+        });
+        assert_eq!(appended, on);
+        assert!(new > 0);
+    }
 }

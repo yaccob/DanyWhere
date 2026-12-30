@@ -41,6 +41,14 @@ pub fn ends_a_recording(exit: &Exit) -> bool {
         && phase_by_steps(exit, Phase::Text) == Phase::Idle
 }
 
+/// Whether a new end of `workflow` appends what was typed meanwhile, as its
+/// other ends do: where none does, the first would have the others throw it
+/// away (`Kept::holds_typed`).
+pub fn new_end_appends_typed(workflow: &Workflow) -> bool {
+    let mut exits = workflow.exits.iter();
+    exits.clone().any(Exit::appends_typed) || !exits.any(ends_a_recording)
+}
+
 /// What `exit` of `workflow` does with the text, where it ends a recording
 /// (it stops it without discarding it); else `None`.
 pub fn end_of(workflow: &Workflow, exit: &Exit) -> Option<EndOf> {
