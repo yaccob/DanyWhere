@@ -15,6 +15,7 @@ use crate::settings::AppSettings;
 use crate::start_keys::bindings_to_register;
 use crate::workflow::model::{On, OTHER_KEY};
 use crate::workflow::registration::registered_now;
+use crate::workflow::states::has_states;
 use crate::workflow::stored::LISTS;
 use crate::workflow::templates::Template;
 use crate::workflow::{KeptWorkflows, REST};
@@ -208,12 +209,17 @@ fn counts_otherwise(settings: &AppSettings, id: &str, page: &Layer) -> Vec<Strin
         let registered = registered_now(starting, &now, recording, REST, platform, library, &kept);
         let registered = registered.into_values();
         let registered: BTreeSet<_> = registered.map(|one| one.current_binding).collect();
-        // On Linux a recording registers no key more.
-        let all = recording && platform != KeyPlatform::Linux;
-        let shown = page.presses.iter().filter(|(rest, ..)| all || *rest);
-        let shown: BTreeSet<_> = shown.map(|(_, keys, _)| keys.clone()).collect();
+        // On Linux a recording registers no key more, but the ends and the cuts
+        // of a workflow with states of its own (`registration::has_states`).
+        let linux = platform == KeyPlatform::Linux;
+        let shown_with = |all: bool| -> BTreeSet<_> {
+            let shown = page.presses.iter().filter(|(rest, ..)| all || *rest);
+            shown.map(|(_, keys, _)| keys.clone()).collect()
+        };
+        let shown = shown_with(recording && !linux);
+        let more = shown_with(recording && (!linux || has_states(&kept.made.workflow)));
         // An instruction key is registered with a held key's modifiers too.
-        let known = |keys: &String| shown.iter().any(|one| main_key(one) == main_key(keys));
+        let known = |keys: &String| more.iter().any(|one| main_key(one) == main_key(keys));
         if !shown.is_subset(&registered) || !registered.iter().all(known) {
             wrong.push(format!(
                 "recording {recording}: registered {registered:?}, page {shown:?}"
@@ -779,8 +785,10 @@ fn every_row_of_renamed_keys_goes_back_step_by_step() {
 fn a_key_renamed_to_one_there_is_is_refused() {
     let memory = with_more(DEFAULT_PROFILE_ID, &["end_keys"], 2).unwrap();
     let before = state_of(&memory);
+    let settings = crate::settings::load(&memory);
+    let start = &crate::profiles::default_values(&settings).start_keys[0].shortcut;
     for id in [DEFAULT_PROFILE_ID, PROFILE] {
-        for (from, to) in [("f6", "f7"), ("f7", "f6"), ("f6", "ctrl+space")] {
+        for (from, to) in [("f6", "f7"), ("f7", "f6"), ("f6", start)] {
             assert!(made(&memory, rename(id, from, to)).is_err(), "{from} {to}");
             assert!(state_of(&memory) == before, "{from} {to}");
         }

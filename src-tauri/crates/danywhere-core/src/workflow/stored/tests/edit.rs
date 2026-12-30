@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use super::*;
 use crate::profile_layers::Scope;
 use crate::workflow::edit::{Edit, Refused, Target, Told};
+use crate::workflow::runnable::Lacks;
 use crate::workflow::{On, Origin, REST};
 
 const WORK: &str = "profile_1795300000001";
@@ -128,8 +129,26 @@ fn a_stored_workflow_the_lists_cant_say_runs_with_the_entries_its_exits_stand_fo
     assert_eq!(kept.made.workflow, made.workflow);
 }
 
+/// The boxes of the defaults' workflow the app can't carry out, each shown so in
+/// the picture; the workflow itself, as it is drawn, runs all the same. Where
+/// such a box is a recording's only end, as after a tap in Linux's factory, its
+/// start doesn't run either and isn't named here.
+fn not_carried_out(settings: &AppSettings) -> Vec<String> {
+    let (made, source) = what_runs(settings, DEFAULT_PROFILE_ID);
+    assert_eq!(source, Source::Stored);
+    let runnable = crate::workflow::stored::runnable(&made);
+    let shown = |id: &String| {
+        let mut boxes = runnable.not_running().iter();
+        boxes.any(|one| one.id == *id && one.lacks.contains(&Lacks::NotCarriedOut))
+    };
+    assert!(made.not_carried_out.iter().all(shown));
+    let mut ids: Vec<String> = made.not_carried_out.into_iter().collect();
+    ids.sort();
+    ids
+}
+
 #[test]
-fn a_stored_workflow_with_an_error_or_an_exit_that_stands_for_nothing_doesnt_run() {
+fn an_exit_that_ends_like_one_that_isnt_there_alone_doesnt_run() {
     let (mut settings, end) = edited_defaults();
     let defaults = settings.default_values.as_mut().unwrap();
     let mut workflow = Workflow::from_json(defaults.workflow.as_ref().unwrap()).unwrap();
@@ -143,21 +162,22 @@ fn a_stored_workflow_with_an_error_or_an_exit_that_stands_for_nothing_doesnt_run
         .find(|exit| exit.id == end.id)
         .unwrap()
         .clone();
+    // Its key's release is drawn as that of the end is.
+    let let_go = |exit: &&crate::workflow::Exit| exit.from == added.to && exit.on == On::Release;
+    let mut release = workflow.exits.iter().find(let_go).unwrap().clone();
+    release.id = "w10".to_string();
+    release.keys = Some("f9".to_string());
+    release.from = 90;
     added.id = "w9".to_string();
     added.keys = Some("f9".to_string());
+    added.to = 90;
     let nowhere = json!("nowhere");
     added
         .extra
         .insert(crate::workflow::edit::LIKE.to_string(), nowhere);
-    workflow.exits.push(added);
+    workflow.exits.extend([added, release]);
     defaults.workflow = Some(stored_form(&workflow, &sha, false));
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
-    // One with an error.
-    let defaults = settings.default_values.as_mut().unwrap();
-    workflow.exits.pop();
-    workflow.exits[0].steps.push(Step::type_text("!"));
-    defaults.workflow = Some(stored_form(&workflow, &sha, false));
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+    assert_eq!(not_carried_out(&settings), ["w9"]);
 }
 
 #[test]
@@ -1509,7 +1529,8 @@ fn an_earlier_workflow_without_its_entries_isnt_restored_once_the_lists_changed(
 }
 
 #[test]
-fn a_changed_workflow_noting_an_entry_of_a_kind_this_build_doesnt_know_stays_and_doesnt_run() {
+fn a_changed_workflow_noting_an_entry_of_a_kind_this_build_doesnt_know_stays_and_that_box_alone_doesnt_run(
+) {
     let (mut settings, end) = edited_defaults();
     let mut newer = layer(&settings, DEFAULT_PROFILE_ID).workflow.unwrap();
     newer[crate::workflow::edit::STANDS_FOR][&end.id] = json!({ "rings_a_bell": { "id": "x" } });
@@ -1521,8 +1542,8 @@ fn a_changed_workflow_noting_an_entry_of_a_kind_this_build_doesnt_know_stays_and
         Some(&newer)
     );
     assert!(kept.layers[DEFAULT_PROFILE_ID].earlier.is_none());
-    // Its exit stands for nothing this build can carry out: the lists run.
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+    // Its exit stands for nothing this build can carry out.
+    assert_eq!(not_carried_out(&settings), [end.id]);
 }
 
 #[test]
@@ -1546,8 +1567,8 @@ fn a_start_at_rest_noting_an_entry_of_a_kind_this_build_doesnt_know_doesnt_run_e
         Some(&newer)
     );
     // It would start under a binding of its own; it stands for what a
-    // newer build noted, which this one can't carry out: the lists run.
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+    // newer build noted, which this one can't carry out.
+    assert_eq!(not_carried_out(&settings), [start.id]);
 }
 
 #[test]
@@ -1582,7 +1603,7 @@ fn an_exit_whose_own_note_this_build_cant_read_never_takes_the_note_of_the_exit_
     assert_eq!(origins.get(&end.id), None);
     assert!(origins.contains_key(&start.id));
     settle(&mut settings, platform(), None);
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+    assert_eq!(not_carried_out(&settings), [end.id]);
 }
 
 #[test]

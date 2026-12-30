@@ -91,17 +91,23 @@ fn an_exits_key_changes_and_the_workflow_still_passes() {
 #[test]
 fn a_key_another_exit_of_its_circle_has_is_refused_and_nothing_changes() {
     let (made, checks) = on_macos();
-    let end = press_end(&made.workflow).clone();
-    // Another press in the same circle (the hold key's, which does nothing).
-    let other = exit_where(&made.workflow, |exit| {
-        exit.from == end.from && exit.on == On::Press && exit.id != end.id
-    })
-    .clone();
+    // Two boxes of the picture; an entry that says that its state ignores a
+    // key is none, and gives way to a box on that key.
+    let is_box = |exit: &&Exit| exit.on == On::Press && exit.to != exit.from;
+    let boxes: Vec<&Exit> = made.workflow.exits.iter().filter(is_box).collect();
+    let beside = |one: &&Exit| {
+        let mut others = boxes.iter();
+        others.find(|other| other.from == one.from && other.id != one.id)
+    };
+    let (one, other) = boxes
+        .iter()
+        .find_map(|one| Some((*one, *beside(one)?)))
+        .unwrap();
     let refused = run(
         &made,
         &checks,
         Edit::SetEvent {
-            exit: end.id.clone(),
+            exit: one.id.clone(),
             on: On::Press,
             keys: other.keys.clone(),
         },
