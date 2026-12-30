@@ -5,7 +5,8 @@
  * one as a way to it, and a button that gives this box's key to every box on the
  * other: nothing is added or changed before one presses it. It is as high
  * whatever it says, so that the form stays where it is as a change makes the box
- * run or stops it; more than fits is scrolled in it.
+ * run or stops it: more words than fit are scrolled. Only buttons that need more
+ * make it higher, so that each is in sight.
  */
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -22,8 +23,6 @@ import { WarningSign } from "./WarningSign";
 import { boxEvent } from "./wayWords";
 
 const N = "settings.workflow.notRunning";
-/** Where the ways to the boxes stand in the sentence. */
-const HERE = "\n";
 
 export const RunsHere: React.FC<{
   missing: readonly Missing[];
@@ -57,14 +56,8 @@ export const RunsHere: React.FC<{
     key: formatKeyCombination(own, os, t),
     old: keys.map((old) => formatKeyCombination(old, os, t)).join(separator),
     n: String(all.length),
-    boxes: HERE,
   };
-  const says = missing.map(({ text }) => text);
-  if (otherKey) says.unshift(t(`${N}.${before ? "before" : "behind"}`, words));
-  const why = says.join(" ");
-  const [head, tail] = (
-    missing.length > 0 ? t(`${N}.says`, { why }) : `${t(`${N}.runs`)} ${why}`
-  ).split(HERE);
+  const why = missing.map(({ text }) => text).join(" ");
   const give = t(`${N}.give.${all.length === 1 ? "one" : "all"}`, words);
   const starts =
     all.length > 1 && all.some((id) => boxOf(id)?.recording === "begins");
@@ -72,16 +65,13 @@ export const RunsHere: React.FC<{
   if (otherKey && !before && after && !releases.some((of) => of.keys === own))
     releases.push({ circle: after, keys: own });
   return (
-    <div
-      className="flex h-15 items-start gap-2 overflow-y-auto"
-      data-testid="box-runs"
-    >
+    <div className="flex min-h-15 items-start gap-2" data-testid="box-runs">
       <p
         role="status"
-        className={`min-w-0 flex-1 ${missing.length > 0 ? "" : "text-ink-2"}`}
+        className={`min-w-0 flex-1 self-stretch overflow-y-auto contain-size ${missing.length > 0 ? "" : "text-ink-2"}`}
       >
-        {missing.length > 0 && <WarningSign />}
-        {`${missing.length > 0 ? " " : ""}${head.trim()}`}
+        {missing.length > 0 && <WarningSign />}{" "}
+        {otherKey && t(`${N}.${before ? "before" : "behind"}`, words)}
         {others.map((box, at) => (
           <React.Fragment key={box.k}>
             {at > 0 ? separator : " "}
@@ -97,7 +87,8 @@ export const RunsHere: React.FC<{
             </button>
           </React.Fragment>
         ))}
-        {tail}
+        {otherKey && <br />}
+        {t(`${N}.${missing.length > 0 ? "says" : "runs"}`, { why })}
       </p>
       {all.length + releases.length > 0 && (
         <div className="max-w-2/5 shrink-0 space-y-1">

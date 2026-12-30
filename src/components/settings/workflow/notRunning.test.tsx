@@ -261,9 +261,18 @@ test("the sentence has the same room whether the box runs or not", async () => {
   await show([]);
   await open('[data-box="0"]');
   const runs = field().getByTestId("box-runs");
-  expect(runs.textContent).toBe("Runs.");
+  expect(runs.textContent!.trim()).toBe("Runs.");
   expect(runs.className).toBe(room);
-  expect(room).toMatch(/\bh-\d+\b/);
+  expect(room).toMatch(/\bmin-h-15\b/);
+});
+
+// Only the words scroll; a long button makes the room higher.
+test("no button beside the sentence has to be scrolled to", async () => {
+  await withOther({ next: OTHERS.slice(0, 2), all: OTHERS });
+  await openStopped();
+  const scrolls = (part: Element) => part.className.includes("overflow-y-auto");
+  expect(scrolls(field().getByTestId("box-runs"))).toBe(false);
+  expect(scrolls(runs().getByRole("status"))).toBe(true);
 });
 
 test("what stands above the diagram keeps its height while a field is open", () => {
@@ -321,12 +330,7 @@ const mocked = () =>
   mockCommand("editWorkflow", async () =>
     ok({ told: { kind: "changed" as const }, undo: null }),
   );
-/** What a box says, with the names in it as one word. */
-const said = () =>
-  runs()
-    .getByRole("status")
-    .textContent!.trim()
-    .replace(/“.+(?=\.)/, "NAMES");
+const said = () => runs().getByRole("status").textContent!.trim();
 const KEY = "Ctrl+Alt+Shift+Space";
 
 test("the next boxes on the old key are named first, and one press gives the new one to all", async () => {
@@ -337,7 +341,7 @@ test("the next boxes on the old key are named first, and one press gives the new
   await withOther({ next: OTHERS.slice(0, 2), all });
   await openStopped();
   expect(runs().getByRole("status").textContent).toMatch(
-    /Doesn’t run yet: Behind it still stands F8: “.+” in .+, “.+” in .+\. .+/,
+    /The next boxes are still on F8: “.+” in .+, “.+” in .+Doesn’t run yet: .+/,
   );
   const [first, second, give, add, ...more] = buttons();
   expect([first, second].every((name) => /^“.+” in /.test(name))).toBe(true);
@@ -371,14 +375,14 @@ test("a name opens its box, and one box is named once", async () => {
   await press(runs().getByRole("button", { name }));
   await settle();
   expect(screen.getByTestId("workflow-field").textContent).toContain(name);
-  expect(runs().getByRole("status").textContent).not.toContain("still stands");
+  expect(runs().getByRole("status").textContent).not.toContain("still on");
 });
 
 test("where no one key is meant, or the new one is used already, there is only the hint", async () => {
   await withOther({ next: OTHERS.slice(0, 2), keys: ["f8", "f9"] });
   await openStopped();
   expect(runs().getByRole("status").textContent).toContain(
-    "Behind it still stands F8, F9: “",
+    "The next boxes are still on F8, F9: “",
   );
   expect(buttons()).toHaveLength(3);
   expect(buttons()[2]).toBe("Add the Release");
@@ -387,7 +391,7 @@ test("where no one key is meant, or the new one is used already, there is only t
 test("a box that runs has the hint and both buttons too", async () => {
   await withOther({ next: [OTHERS[0]], all: [OTHERS[0]] }, []);
   await open('[data-box="0"]');
-  expect(said()).toBe("Runs. Behind it still stands F8: NAMES.");
+  expect(said()).toMatch(/^The next boxes are still on F8: “.+” in .+Runs\.$/);
   expect(buttons().slice(1)).toEqual([
     `Use ${KEY} Also at the Box Still on F8`,
     "Add the Release",
@@ -399,6 +403,8 @@ test("a box that waits itself names what stands before it, and needs no release"
   const other = { next: [OTHERS[0]], all: [OTHERS[0]], before: true };
   await withOther(other, [never]);
   await openStopped();
-  expect(said()).toMatch(/^Doesn’t run yet: Before it still stands F8: /);
+  expect(said()).toMatch(
+    /^The boxes before it are still on F8: “.+Doesn’t run yet: /,
+  );
   expect(buttons()).toHaveLength(2);
 });
