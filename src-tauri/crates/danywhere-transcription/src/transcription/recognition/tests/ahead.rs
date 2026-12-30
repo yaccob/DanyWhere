@@ -445,6 +445,7 @@ fn an_empty_first_answer_wins_too() {
     with.remote.answer_ahead(Ok(RunText {
         text: String::new(),
         language: None,
+        last: None,
     }));
     let (text, took) = dictation_answered_late(&with, NEVER);
     assert_eq!(text, "");
@@ -853,4 +854,19 @@ fn a_piece_sent_whole_after_its_wait_tells_its_limit_again() {
         assert_eq!(told.len(), 2, "{ahead:?}: {told:?}");
         assert_eq!(told[0], told[1], "{ahead:?}: {told:?}");
     }
+}
+
+/// The sentence a model makes up for the quiet moment at the end falls away
+/// from the text of a piece sent while it was spoken as well
+/// (`danywhere_core::made_up_ending`).
+#[test]
+fn a_made_up_ending_falls_away_from_a_piece_sent_while_it_was_spoken() {
+    use super::made_up_ending::{ending_at, said_after_a_pause, IN_THE_QUIET, ONCE, TWICE};
+    let with = server_that_takes_it_while_spoken();
+    with.remote.answer_ahead(ending_at(TWICE, IN_THE_QUIET));
+    let samples = said_after_a_pause();
+    let mut session = live(&with, true);
+    session.feed(samples.clone());
+    assert_eq!(text_of(session, samples.len()), ONCE);
+    assert!(whole(&with).is_empty(), "nothing goes out twice");
 }

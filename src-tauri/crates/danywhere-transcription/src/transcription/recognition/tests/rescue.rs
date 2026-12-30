@@ -219,6 +219,7 @@ fn a_piece_that_fails_in_the_middle_costs_no_other_piece_a_run() {
     test.runs.answer_run(Ok(RunText {
         text: "first".to_string(),
         language: None,
+        last: None,
     }));
     test.runs.answer_run(broke());
 

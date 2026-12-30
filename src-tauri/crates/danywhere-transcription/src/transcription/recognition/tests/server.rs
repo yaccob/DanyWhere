@@ -523,6 +523,7 @@ fn a_long_recording_the_server_fails_midway_says_it_failed_and_got_audio() {
     with.remote.answer_run(Ok(RunText {
         text: "the first piece".to_string(),
         language: None,
+        last: None,
     }));
     with.remote
         .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));

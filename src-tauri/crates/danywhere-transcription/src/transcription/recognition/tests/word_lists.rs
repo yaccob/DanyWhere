@@ -126,12 +126,14 @@ fn word_lists_the_helper_reads_back_instead_of_speech_are_dropped() {
     test.runs.answer_run(Ok(RunText {
         text: " Okonkwo, Brehmer".to_string(),
         language: None,
+        last: None,
     }));
     assert_eq!(test.dictate(2).unwrap(), "");
     // Speech with one of the words in it stays.
     test.runs.answer_run(Ok(RunText {
         text: "Herr Okonkwo kommt morgen.".to_string(),
         language: None,
+        last: None,
     }));
     assert_eq!(test.dictate(2).unwrap(), "Herr Okonkwo kommt morgen.");
 }
@@ -214,6 +216,7 @@ fn word_lists_a_server_reads_back_instead_of_speech_are_dropped() {
     with.remote.answer_run(Ok(RunText {
         text: " Okonkwo, Brehmer".to_string(),
         language: None,
+        last: None,
     }));
     assert_eq!(with.test.dictate(2).unwrap(), "");
 }
