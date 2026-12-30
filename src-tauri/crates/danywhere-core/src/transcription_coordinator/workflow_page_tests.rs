@@ -715,10 +715,9 @@ fn thrown(dice: &mut Dice, page: &WorkflowEditing, known: &Known) -> Value {
 /// What must hold for every workflow that is stored, read from its boxes
 /// alone: from each circle keys lead into, keys or a command from outside
 /// lead to rest, or the picture says that none does (`warned`), as where the
-/// last box out of it was taken away, and a recording is left only by a box
-/// that ends it. Gives back whether no key leads to rest from one of them, which leaves a
+/// last box out of it was taken away. Gives back whether no key leads to rest from one of them, which leaves a
 /// recording to Escape and to the command.
-fn nobody_is_caught(page: &WorkflowEditing, still: &[String], warned: bool, name: &str) -> bool {
+fn nobody_is_caught(page: &WorkflowEditing, warned: bool, name: &str) -> bool {
     let reach = |start: u32, commands: bool| {
         let (mut seen, mut next) = (vec![start], vec![start]);
         while let Some(at) = next.pop() {
@@ -742,19 +741,67 @@ fn nobody_is_caught(page: &WorkflowEditing, still: &[String], warned: bool, name
         );
         by_no_key |= !reach(circle, false).contains(&REST);
     }
-    let phase = |circle: u32| {
-        let out = page.exits.iter().find(|exit| exit.from == circle);
-        out.map_or("idle", |exit| exit.phase.as_str())
-    };
-    for exit in &page.exits {
-        let runs = !still.contains(&exit.id);
-        if runs && exit.phase != "idle" && phase(exit.to) == "idle" {
-            let steps = exit.steps.to_string();
-            let ends = exit.end.is_some() || steps.contains("discard") || steps.contains("cancel");
-            assert!(ends, "{name}: {exit:?} leaves the recording on");
+    by_no_key
+}
+
+/// A new end led into a circle of the spoken instruction has no way to rest
+/// from there and doesn't run. The instruction's own way through that circle
+/// goes on: letting go of Tab leaves it recording, the start key ends it.
+#[test]
+fn own_an_end_led_into_the_instruction_leaves_its_way_as_it_was() {
+    for (platform, library) in [
+        (KeyPlatform::Macos, KeyboardImplementation::HandyKeys),
+        (KeyPlatform::Windows, KeyboardImplementation::Tauri),
+    ] {
+        let mut page = Page::new(platform, library, Scope::Defaults);
+        let lets_go = |exit: &&EditableExit| {
+            exit.on == "release"
+                && exit.keys.as_deref() == Some("tab")
+                && exit.phase == "instruction"
+        };
+        let into: Vec<u32> = (page.reads().exits.iter().filter(lets_go))
+            .map(|exit| exit.to)
+            .collect();
+        assert!(!into.is_empty(), "{platform:?}");
+        for circle in into {
+            let before = page.settings.clone();
+            page.make(&serde_json::json!({ "op": "several", "edits": [
+                { "op": "add_exit", "from": { "circle": 0 }, "on": "press", "keys": "ctrl+f9",
+                  "like": null, "steps": [{ "do": "start_recording" }], "to": { "new": 0 } },
+                { "op": "add_exit", "from": { "new": 0 }, "on": "press", "keys": "ctrl+f8",
+                  "like": null, "steps": [{ "do": "stop_recording" }, { "do": "recognize" },
+                  { "do": "insert" }], "to": { "circle": circle } },
+            ] }));
+            let (reads, still) = (page.reads(), page.still());
+            let of = |keys: &str| {
+                let mut exits = reads.exits.iter();
+                let of = exits.find(|exit| exit.keys.as_deref() == Some(keys));
+                still.contains(&of.expect("the box").id)
+            };
+            assert!(
+                of("ctrl+f9") && of("ctrl+f8"),
+                "{platform:?}, {circle}: they say so"
+            );
+            for (first, then) in [(50, 900), (900, 50), (900, 900)] {
+                let name = format!("{platform:?}, {circle}, Tab after {first}");
+                let mut desk = page.desk();
+                desk.press("ctrl+space");
+                desk.until(desk.now + first);
+                desk.press("tab");
+                desk.until(desk.now + 50);
+                desk.release("tab");
+                desk.until(desk.now + then);
+                assert!(desk.records(), "{name}: it goes on");
+                desk.release("ctrl+space");
+                desk.until(desk.now + 100);
+                let did = desk.did();
+                assert!(!desk.records() && desk.circle() == REST, "{name}: {did:?}");
+                let kept = did.iter().any(|did| did.starts_with("stop_recording"));
+                assert!(kept, "{name}: with its text, {did:?}");
+            }
+            page.settings = before;
         }
     }
-    by_no_key
 }
 
 #[test]
@@ -790,7 +837,7 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
             page.settings = before;
             let read = page.reads();
             let undo = page.make(&change);
-            nobody_is_caught(&page.reads(), &page.still(), page.warns(), &name);
+            nobody_is_caught(&page.reads(), page.warns(), &name);
             let made = page.settings.clone();
             page.make(&undo);
             assert_eq!(page.reads().exits, read.exits, "{name}: undone\n{change}");
