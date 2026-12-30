@@ -27,11 +27,12 @@ fn tray_of(sign: &CircleSign, platform: KeyPlatform) -> TrayCircle {
 }
 
 /// What a person sees and hears: the overlay's text, and the notifications.
-/// Whoever has the overlay is `taken_by`.
 struct Screen {
-    on: bool,
+    on: Cell<bool>,
     tray: bool,
     taken: Cell<bool>,
+    /// A short message has it, such as another profile's name.
+    message: Cell<bool>,
     overlay: RefCell<Option<CircleSign>>,
     /// How often the overlay came up with a state.
     shown: Cell<usize>,
@@ -41,9 +42,10 @@ struct Screen {
 impl Screen {
     fn new(on: bool, tray: bool) -> Self {
         Self {
-            on,
+            on: Cell::new(on),
             tray,
             taken: Cell::new(false),
+            message: Cell::new(false),
             overlay: RefCell::default(),
             shown: Cell::new(0),
             notified: RefCell::default(),
@@ -59,17 +61,27 @@ impl Screen {
         self.taken.set(true);
         self.overlay.replace(None);
     }
+
+    /// A short message takes the place of the text.
+    fn message_shows(&self) {
+        self.message.set(true);
+        self.overlay.replace(None);
+    }
 }
 
 impl CircleSurface for Screen {
     fn overlay_shows(&self) -> bool {
-        self.on
+        self.on.get()
     }
     fn overlay_taken(&self) -> bool {
         self.taken.get()
     }
+    fn overlay_gives_way(&self) -> bool {
+        let stands = |sign: &CircleSign| sign.shown_for().is_none();
+        !self.message.get() && self.overlay.borrow().as_ref().is_none_or(stands)
+    }
     fn say_on_overlay(&self, sign: &CircleSign) {
-        assert!(self.on, "the overlay is off");
+        assert!(self.on.get(), "the overlay is off");
         assert!(!self.taken.get(), "over a dictation's overlay");
         self.shown.set(self.shown.get() + 1);
         self.overlay.replace(Some(sign.clone()));
@@ -96,7 +108,7 @@ struct App {
     screen: Screen,
     teller: CircleTeller,
     numbers: CircleNumbers,
-    told: RefCell<Option<WorkflowCircleNow>>,
+    told: RefCell<Option<Stand>>,
 }
 
 impl App {
@@ -121,14 +133,45 @@ impl App {
         self.told
             .borrow()
             .as_ref()
-            .map_or(CircleSign::Rest, |now| CircleSign::of(now, &self.numbers))
+            .map_or(CircleSign::Rest, |stand| {
+                CircleSign::of(&stand.now, &self.numbers)
+            })
     }
 
     fn goes_to(&self, now: WorkflowCircleNow, why: CircleChange) {
-        let before = self.told.replace(Some(now.clone()));
-        if let Some(why) = CircleChange::between(before.as_ref(), &now, Some(why)) {
-            self.teller.changed(&self.screen, &self.now(), why);
+        self.stands(Stand { now, passes: false }, Some(why));
+    }
+
+    fn stands(&self, stand: Stand, why: Option<CircleChange>) {
+        let before = self.told.replace(Some(stand.clone()));
+        let passed = before.as_ref().is_some_and(|before| before.passes);
+        let before = before.map(|before| before.now);
+        let why = CircleChange::between(before.as_ref(), &stand.now, why);
+        if why.is_some() || passed != stand.passes {
+            self.teller.changed(&self.screen, &stand, &self.now(), why);
         }
+    }
+
+    /// A key leads to `now`, which is over once that key goes up.
+    fn holds(&self, now: WorkflowCircleNow) {
+        self.stands(Stand { now, passes: true }, Some(CircleChange::Switched));
+    }
+
+    /// Every time the overlay counts is up.
+    fn time_passes(&self) {
+        let says = self.screen.says();
+        let is_over = says.is_some_and(|sign| sign.shown_for().is_some());
+        if self.screen.message.replace(false) || is_over {
+            self.screen.overlay.replace(None);
+            self.free();
+        }
+    }
+
+    /// The overlay is switched on or off in the settings.
+    fn overlay_set(&self, on: bool) {
+        self.screen.on.set(on);
+        let stand = self.told.borrow().clone().expect("told at the start");
+        self.teller.overlay_set(&self.screen, &stand, &self.now());
     }
 
     fn switches(&self, now: WorkflowCircleNow) {
@@ -147,7 +190,13 @@ impl App {
 
     fn overlay_hidden(&self) {
         self.screen.taken.set(false);
-        self.teller.overlay_free(&self.screen, &self.now());
+        self.free();
+    }
+
+    fn free(&self) {
+        if let Some(stand) = self.told.borrow().as_ref() {
+            self.teller.overlay_free(&self.screen, stand, &self.now());
+        }
     }
 
     fn tray(&self) -> Option<TrayCircle> {
@@ -186,15 +235,17 @@ fn the_next_press_changes_the_text_at_once() {
 }
 
 #[test]
-fn a_recording_begun_meanwhile_keeps_the_overlay_and_nothing_comes_back() {
+fn a_recording_begun_meanwhile_keeps_the_overlay_and_the_name_comes_back() {
     let app = App::new(true, true);
     app.switches(english_state());
     app.screen.recording_begins();
     // It ends where it came from, so nothing changed.
     app.goes_to(english_state(), CircleChange::Dictation);
+    assert_eq!(app.screen.says(), None, "its text is still worked on");
     app.overlay_hidden();
-    assert_eq!(app.screen.says(), None);
-    assert_eq!(app.screen.shown.get(), 1);
+    assert_eq!(app.screen.says(), Some(named("English")));
+    app.time_passes();
+    assert_eq!(app.screen.says(), Some(named("English")));
     assert!(app.tray().is_some(), "the tray still has it");
 }
 
@@ -207,9 +258,149 @@ fn a_switch_while_a_dictation_is_at_work_is_said_once_the_overlay_is_free() {
     assert!(app.tray().is_some(), "the tray at once");
     app.overlay_hidden();
     assert_eq!(app.screen.says(), Some(named("English")));
-    // Said once only.
-    app.screen.overlay.replace(None);
+}
+
+#[test]
+fn that_rest_applies_again_is_said_once_only() {
+    let app = App::new(true, true);
+    app.switches(english_state());
+    app.screen.recording_begins();
+    app.goes_to(at_rest(), CircleChange::Dictation);
     app.overlay_hidden();
+    assert_eq!(app.screen.says(), Some(CircleSign::Rest));
+    app.time_passes();
+    assert_eq!(app.screen.says(), None);
+    app.overlay_hidden();
+    assert_eq!(app.screen.says(), None);
+}
+
+#[test]
+fn a_state_stands_until_another_applies() {
+    let app = App::new(true, true);
+    app.switches(english_state());
+    app.time_passes();
+    assert_eq!(app.screen.says(), Some(named("English")));
+    app.switches(in_circle("default", 8, None));
+    app.time_passes();
+    assert_eq!(app.screen.says(), Some(CircleSign::Unnumbered));
+    app.switches(at_rest());
+    assert_eq!(app.screen.says(), Some(CircleSign::Rest), "for its time");
+    app.time_passes();
+    assert_eq!(app.screen.says(), None);
+}
+
+#[test]
+fn a_name_that_applies_no_more_leaves_the_overlay_of_a_dictation_that_shows_nothing() {
+    let letters = in_circle("mail", 3, Some("Letters"));
+    for now in [english_state(), at_rest(), letters] {
+        let app = App::new(true, true);
+        app.switches(in_circle("default", 8, Some("Before")));
+        app.screen.taken.set(true);
+        app.goes_to(now, CircleChange::Dictation);
+        assert_eq!(app.screen.says(), None);
+        app.overlay_hidden();
+        assert_eq!(app.screen.says(), Some(app.now()));
+    }
+}
+
+#[test]
+fn a_short_message_takes_its_place_only_for_its_time() {
+    let app = App::new(true, true);
+    app.switches(english_state());
+    app.screen.message_shows();
+    app.free();
+    assert_eq!(app.screen.says(), None, "the message has its time");
+    app.time_passes();
+    assert_eq!(app.screen.says(), Some(named("English")));
+}
+
+#[test]
+fn a_state_a_key_holds_brings_nothing_onto_the_overlay() {
+    let held = || in_circle("default", 9, Some("Held"));
+    // Out of rest and back.
+    let app = App::new(true, false);
+    app.holds(held());
+    assert_eq!(app.screen.says(), None);
+    app.switches(at_rest());
+    assert_eq!(app.screen.says(), None);
+    assert_eq!(app.screen.shown.get(), 0);
+    // Out of a state and back: its name stays all the while.
+    app.switches(english_state());
+    app.holds(held());
+    assert_eq!(app.screen.says(), Some(named("English")));
+    app.switches(english_state());
+    assert_eq!(app.screen.says(), Some(named("English")));
+    // On to another, and to rest.
+    app.holds(held());
+    app.switches(in_circle("default", 8, Some("Letters")));
+    assert_eq!(app.screen.says(), Some(named("Letters")));
+    app.holds(held());
+    app.switches(at_rest());
+    assert_eq!(app.screen.says(), Some(CircleSign::Rest));
+    // Nor does a notification say it.
+    let off = App::new(false, false);
+    off.holds(held());
+    off.switches(at_rest());
+    assert!(off.screen.notified.borrow().is_empty());
+}
+
+#[test]
+fn a_dictation_made_while_a_key_holds_a_state_brings_back_the_one_before() {
+    let app = App::new(true, true);
+    app.switches(english_state());
+    app.holds(in_circle("default", 9, Some("Held")));
+    app.screen.recording_begins();
+    app.overlay_hidden();
+    assert_eq!(app.screen.says(), None, "the key is still down");
+    app.switches(english_state());
+    assert_eq!(app.screen.says(), Some(named("English")));
+}
+
+#[test]
+fn a_word_on_rest_still_to_be_said_waits_for_the_key_to_go_up() {
+    let app = App::new(true, true);
+    app.switches(english_state());
+    app.screen.recording_begins();
+    app.goes_to(at_rest(), CircleChange::Dictation);
+    app.holds(in_circle("default", 9, None));
+    app.overlay_hidden();
+    assert_eq!(app.screen.says(), None);
+    app.switches(at_rest());
+    assert_eq!(app.screen.says(), Some(CircleSign::Rest));
+}
+
+#[test]
+fn a_state_whose_key_went_up_unheard_is_said_after_all() {
+    let app = App::new(true, true);
+    app.holds(english_state());
+    assert_eq!(app.screen.says(), None);
+    let stand = Stand {
+        now: english_state(),
+        passes: false,
+    };
+    app.stands(stand, None);
+    assert_eq!(app.screen.says(), Some(named("English")));
+}
+
+#[test]
+fn the_overlay_switched_off_and_on_goes_and_comes_back() {
+    let app = App::new(true, true);
+    app.switches(english_state());
+    app.overlay_set(false);
+    assert_eq!(app.screen.says(), None);
+    app.overlay_hidden();
+    assert_eq!(app.screen.says(), None, "it stays off");
+    app.overlay_set(true);
+    assert_eq!(app.screen.says(), Some(named("English")));
+    // At rest it brings nothing, nor over a dictation.
+    app.switches(at_rest());
+    app.time_passes();
+    app.overlay_set(false);
+    app.overlay_set(true);
+    assert_eq!(app.screen.says(), None);
+    app.switches(english_state());
+    app.screen.recording_begins();
+    app.overlay_set(true);
     assert_eq!(app.screen.says(), None);
 }
 
@@ -229,7 +420,7 @@ fn an_overlay_hidden_while_the_next_recording_runs_still_owes_it() {
     let app = App::new(true, true);
     app.screen.recording_begins();
     app.switches(english_state());
-    app.teller.overlay_free(&app.screen, &app.now());
+    app.free();
     assert_eq!(app.screen.says(), None);
     app.overlay_hidden();
     assert_eq!(app.screen.says(), Some(named("English")));
@@ -247,27 +438,57 @@ fn what_is_said_late_is_what_applies_by_then() {
 }
 
 #[test]
-fn another_profiles_workflow_shows_in_the_tray_and_never_on_the_overlay() {
+fn another_profiles_workflow_shows_the_state_it_is_in() {
     let app = App::new(true, false);
     app.switches(english_state());
     let mail = in_circle("mail", 3, Some("Letters"));
-    app.screen.overlay.replace(None);
     for _ in 0..3 {
         app.goes_to(mail.clone(), CircleChange::Switched);
         assert_eq!(
             app.tray().map(|tray| tray.line),
             Some("State: Letters".into())
         );
-        assert_eq!(app.screen.says(), None);
+        app.time_passes();
+        assert_eq!(app.screen.says(), Some(named("Letters")));
         app.goes_to(english_state(), CircleChange::Switched);
         assert_eq!(
             app.tray().map(|tray| tray.line),
             Some("State: English".into())
         );
-        assert_eq!(app.screen.says(), None);
+        app.time_passes();
+        assert_eq!(app.screen.says(), Some(named("English")));
     }
-    assert_eq!(app.screen.shown.get(), 1);
     assert_eq!(app.screen.notified.borrow().len(), 0);
+    // One at rest says nothing, and one a key holds neither.
+    for passes in [false, true] {
+        app.switches(english_state());
+        let now = match passes {
+            true => mail.clone(),
+            false => WorkflowCircleNow::at_rest("mail"),
+        };
+        app.stands(Stand { now, passes }, None);
+        assert_eq!(app.screen.says(), None, "held: {passes}");
+    }
+    app.switches(WorkflowCircleNow::at_rest("mail"));
+    assert_eq!(app.screen.says(), None, "nothing was said before");
+}
+
+#[test]
+fn a_profile_that_comes_to_the_front_during_a_dictation_says_its_state_after_it() {
+    let app = App::new(true, true);
+    app.screen.recording_begins();
+    app.switches(in_circle("mail", 3, Some("Letters")));
+    assert_eq!(app.screen.says(), None);
+    app.overlay_hidden();
+    assert_eq!(app.screen.says(), Some(named("Letters")));
+}
+
+#[test]
+fn with_the_overlay_off_another_profiles_state_is_not_notified() {
+    let app = App::new(false, false);
+    app.switches(in_circle("mail", 3, Some("Letters")));
+    assert_eq!(app.screen.says(), None);
+    assert!(app.screen.notified.borrow().is_empty());
 }
 
 #[test]

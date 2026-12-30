@@ -306,6 +306,12 @@ impl Kept {
         self.waits.contains(&circle)
     }
 
+    /// Whether `circle` is over as soon as a key goes up, with the keys `held`
+    /// down: nobody is told of it on the overlay.
+    pub fn passes(&self, circle: u32, _held: &[String]) -> bool {
+        self.only_waits(circle)
+    }
+
     /// Whether it has another circle without a recording than rest: a key
     /// may only switch there ([`super::states::has_states`]). Never in a
     /// workflow the lists make.

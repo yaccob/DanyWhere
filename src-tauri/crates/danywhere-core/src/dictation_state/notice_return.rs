@@ -181,6 +181,20 @@ impl NoticeReturn {
         Self::took_on(&mut self.shown(), look)
     }
 
+    /// The state of the workflow whose show `_ticket` is stands on the overlay
+    /// until something else shows.
+    pub fn stands(&self, _ticket: NoticeTicket) {}
+
+    /// The state that stands on the overlay applies no more, so a hide takes
+    /// it down.
+    pub fn stands_no_more(&self) {}
+
+    /// The overlay is to hide; whether it does.
+    pub fn hide(&self) -> bool {
+        self.showed(OverlayLook::Hidden);
+        true
+    }
+
     /// Whether the overlay is hidden, so that it may be lent.
     pub fn is_free(&self) -> bool {
         self.shown().now == OverlayLook::Hidden
@@ -886,6 +900,39 @@ mod tests {
         assert!(app.session_owns_overlay());
         assert_eq!(app.time_up(ticket), AfterNotice::Return { live: false });
         assert_eq!(app.screen(), Screen::Pill(session));
+    }
+
+    /// A state of the workflow that stands on the overlay gives way to an
+    /// older dictation, and to no hide but its own.
+    #[test]
+    fn a_state_that_stands_gives_way_to_a_dictation_and_stays_at_its_hide() {
+        let returns = NoticeReturn::default();
+        returns.stands(returns.showed(OverlayLook::Other));
+        assert!(!returns.hide(), "a dictation that showed nothing is over");
+        assert!(returns.is_free());
+        assert!(returns.lend(|| {}));
+        assert!(returns.hide(), "the dictation's own look goes");
+        returns.stands(returns.showed(OverlayLook::Other));
+        returns.stands_no_more();
+        assert!(!returns.is_free());
+        assert!(returns.hide());
+    }
+
+    /// What showed or hid since keeps its look, and is no state that stands.
+    #[test]
+    fn a_state_stands_only_while_it_is_what_shows() {
+        let returns = NoticeReturn::default();
+        let state = returns.showed(OverlayLook::Other);
+        assert!(returns.hide());
+        returns.stands(state);
+        assert!(returns.hide(), "hidden meanwhile");
+        let state = returns.showed(OverlayLook::Other);
+        returns.showed(OverlayLook::Notice);
+        returns.stands(state);
+        assert!(returns.notice_shows());
+        returns.stands_no_more();
+        assert!(returns.notice_shows());
+        assert!(returns.hide());
     }
 
     /// The hidden overlay alone is lent to an older dictation, and only

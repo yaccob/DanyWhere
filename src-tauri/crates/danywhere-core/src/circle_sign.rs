@@ -81,6 +81,11 @@ impl CircleSign {
         }
     }
 
+    /// How long the overlay shows it, unless something else shows before.
+    pub fn shown_for(&self) -> Option<Duration> {
+        Some(SHOWN_FOR)
+    }
+
     /// With the word that says what a person's name is of: "State: English".
     pub fn sentence(&self, strings: &TrayStrings) -> String {
         match self {
@@ -204,6 +209,14 @@ pub fn beside_icon(circle: Option<&TrayCircle>, collected: Option<&str>) -> Opti
     }
 }
 
+/// Where the workflow is, as the teller goes by it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stand {
+    pub now: WorkflowCircleNow,
+    /// Whether that is over with a key that is down ([`Kept::passes`]).
+    pub passes: bool,
+}
+
 /// The overlay and the notification, as the teller needs them.
 pub trait CircleSurface {
     /// The overlay is switched on.
@@ -211,6 +224,8 @@ pub trait CircleSurface {
     /// A recording has the overlay or is about to, a dictation still works
     /// on its text under it, or a notice shows there.
     fn overlay_taken(&self) -> bool;
+    /// Nothing shows on the overlay, or only a state that stands there.
+    fn overlay_gives_way(&self) -> bool;
     /// Says it on the overlay for [`SHOWN_FOR`], in the place of what it
     /// said before.
     fn say_on_overlay(&self, sign: &CircleSign);
@@ -232,8 +247,14 @@ pub struct CircleTeller {
 
 impl CircleTeller {
     /// The workflow is in the state `sign` now, because of `why`.
-    pub fn changed(&self, surface: &impl CircleSurface, sign: &CircleSign, why: CircleChange) {
-        if why == CircleChange::Workflow {
+    pub fn changed(
+        &self,
+        surface: &impl CircleSurface,
+        _stand: &Stand,
+        sign: &CircleSign,
+        why: Option<CircleChange>,
+    ) {
+        if why == Some(CircleChange::Workflow) {
             self.owe(false);
             surface.take_off_overlay();
         } else if !surface.overlay_shows() {
@@ -249,7 +270,7 @@ impl CircleTeller {
 
     /// The overlay was hidden: a state it couldn't say meanwhile is said
     /// now, as it is by now (`sign`).
-    pub fn overlay_free(&self, surface: &impl CircleSurface, sign: &CircleSign) {
+    pub fn overlay_free(&self, surface: &impl CircleSurface, _stand: &Stand, sign: &CircleSign) {
         if surface.overlay_taken() || !self.owe(false) {
             return;
         }
@@ -257,6 +278,9 @@ impl CircleTeller {
             surface.say_on_overlay(sign);
         }
     }
+
+    /// The overlay was switched on or off, or has another place.
+    pub fn overlay_set(&self, _surface: &impl CircleSurface, _stand: &Stand, _sign: &CircleSign) {}
 
     /// The pictures were drawn with other numbers, and the state now is `sign`
     /// by them: said in the place of the number the overlay may still show.

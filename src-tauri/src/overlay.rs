@@ -761,12 +761,18 @@ static CLICKS_GO_THROUGH: AtomicBool = AtomicBool::new(false);
 /// then. Asked of the system only where it changes, so an overlay that never
 /// says a state is never touched.
 fn let_clicks_through(overlay_window: &tauri::webview::WebviewWindow, through: bool) {
-    if CLICKS_GO_THROUGH.swap(through, Ordering::SeqCst) == through {
+    if !system_is_told(CLICKS_GO_THROUGH.swap(through, Ordering::SeqCst), through) {
         return;
     }
     if let Err(error) = overlay_window.set_ignore_cursor_events(through) {
         log::warn!("Failed to have clicks go through the overlay ({through}): {error}");
     }
+}
+
+/// Whether the system is told that clicks go `through`, where they went
+/// `before` or didn't.
+fn system_is_told(before: bool, through: bool) -> bool {
+    before != through
 }
 
 /// DanyWhere: the overlay, which shows `state`, follows the screen with
@@ -1141,7 +1147,9 @@ pub fn show_circle_on_main(app_handle: &AppHandle, sign: &danywhere_core::circle
         OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst),
         Ordering::SeqCst,
     );
-    hide_unless_newer(app_handle, danywhere_core::circle_sign::SHOWN_FOR);
+    if let Some(duration) = sign.shown_for() {
+        hide_unless_newer(app_handle, duration);
+    }
 }
 
 fn send_circle(app_handle: &AppHandle, sign: &danywhere_core::circle_sign::CircleSign) {
@@ -1696,6 +1704,23 @@ mod tests {
         ] {
             assert_eq!(look_of(other, 7), OverlayLook::Other, "{other}");
         }
+    }
+
+    /// DanyWhere: the state of the workflow may stand on the overlay for long,
+    /// and what lies below it takes the clicks all the while: the system is
+    /// told at each show of it, since a window that was hidden may have
+    /// forgotten it (Wayland), and never where no state was said.
+    #[test]
+    fn clicks_go_through_at_each_show_of_the_state() {
+        assert!(system_is_told(false, true));
+        assert!(system_is_told(true, true));
+        assert!(system_is_told(true, false));
+        assert!(!system_is_told(false, false));
+        let place = body_of("fn place_overlay_on_main(");
+        let told = place
+            .find("let_clicks_through(&overlay_window, state == CIRCLE_STATE);")
+            .expect("each show says whether clicks go through");
+        assert!(told > place.rfind("overlay_window.show()").expect("the show"));
     }
 
     /// DanyWhere: the end of a notice, by its time or by the person's

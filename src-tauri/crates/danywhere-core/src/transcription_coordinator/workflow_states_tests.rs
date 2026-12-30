@@ -601,6 +601,13 @@ impl Desk {
         keys
     }
 
+    /// Whether the circle it is in is over with a key that is down.
+    pub(super) fn passes(&self) -> bool {
+        let mut app = self.shared.app();
+        let kept = app.kept();
+        kept.passes(app.standing.circle_of(&kept), &app.standing.held)
+    }
+
     pub(super) fn why(&self) -> Option<CircleChange> {
         self.shared.app().standing.why
     }

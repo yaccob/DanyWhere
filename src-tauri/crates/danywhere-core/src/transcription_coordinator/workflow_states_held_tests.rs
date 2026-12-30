@@ -87,6 +87,40 @@ fn a_held_state_is_over_though_another_profile_dictates_before_its_key_goes_up()
     });
 }
 
+/// A state its key leads out of as it goes up is over soon: nobody is told of
+/// it on the overlay. One that stays when the key goes up is no such state.
+#[test]
+fn a_state_passes_only_while_the_key_that_ends_it_is_down() {
+    everywhere(|platform, library, name| {
+        for lasts in [true, false] {
+            let name = format!("{name}, lasts while the key is down: {lasts}");
+            let back = match lasts {
+                true => exit(TWO, On::Release, SWITCH, REST_),
+                false => exit(TWO, On::Press, "ctrl+f8", REST_),
+            };
+            let edits = vec![
+                exit(REST_, On::Press, SWITCH, TWO),
+                back,
+                // Goes up in the state it was pressed in.
+                exit(TWO, On::Press, "ctrl+f7", TWO),
+                exit(TWO, On::Release, "ctrl+f7", TWO),
+            ];
+            let settings = factory(platform, library);
+            let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+            let mut desk = Desk::new(&settings, platform, library);
+            assert!(!desk.passes(), "{name}: rest");
+            desk.press(SWITCH);
+            assert_ne!(desk.circle(), REST, "{name}");
+            assert_eq!(desk.passes(), lasts, "{name}");
+            desk.tap("ctrl+f7");
+            assert_eq!(desk.passes(), lasts, "{name}: another key");
+            desk.release(SWITCH);
+            assert_eq!(desk.circle() == REST, lasts, "{name}");
+            assert!(!desk.passes(), "{name}: up");
+        }
+    });
+}
+
 /// The key that ended a dictation is still down when the profile changes to
 /// one that has no such key: once it went up it is typed there again, and
 /// back in the first profile it ends the next dictation at once.
