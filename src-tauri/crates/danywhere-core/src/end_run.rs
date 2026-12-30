@@ -20,16 +20,19 @@
 //! service, History only) is never sent, since an Enter into a chat without
 //! the text is worse than no Enter; and the text doesn't go in after a key
 //! before it that failed, since it would land in the wrong field. Where the
-//! text doesn't go into the application in front, the parts without it
-//! don't run either: their texts go with the text (`Plan::text_with`), their
-//! keys nowhere. That is so where the settings don't insert (without
-//! Accessibility, pasting off) and where the exit's own step puts the text
-//! on the clipboard instead of inserting it ([`Goes::Clipboard`]): such an
-//! exit types nothing into the application in front, before the text or
-//! after it.
+//! text of an insertion doesn't go into the application in front (without
+//! Accessibility, pasting off), the parts without it don't run either: their
+//! texts go with the text (`Plan::text_with`), their keys nowhere.
+//!
+//! An exit whose own step puts the text on the clipboard instead
+//! ([`Goes::Clipboard`]) or that only keeps it in History types nothing into
+//! the application in front either. **Its keys go out once that is done**, in
+//! a part of their own after the text's, whatever the settings say of
+//! pasting; wherever they stand among its steps, as no text goes in that one
+//! could stand before.
 //!
 //! An exit without a step that inserts the text or puts it on the clipboard
-//! (only History, say) is no plan with parts: its text stays in History
+//! (only History, say) has no part with the text: it stays in History
 //! only, as a dictation whose settings neither paste nor copy keeps it, and
 //! counts as delivered there, not as a failed paste. A waiting "Insert Last
 //! Dictation" call doesn't get it either, nor does a clipboard step's text:
@@ -118,6 +121,12 @@ impl Plan {
         self.parts.iter().find(|part| part.text.is_some())
     }
 
+    /// Whether the end inserts the text, as far as its own steps say.
+    pub fn inserts(&self) -> bool {
+        let text = self.text_part().and_then(|part| part.text);
+        text == Some(Goes::Insert)
+    }
+
     /// `text` with every text the plan types, in their order around it:
     /// what goes where the text doesn't go into the application in front
     /// (the clipboard, the "Insert Last Dictation" service). Keys have no
@@ -166,21 +175,15 @@ pub fn key_of(name: &str) -> Option<AppendKey> {
     AppendKey::sent_as(name, KeyPlatform::current(), crate::env_vars::is_wayland())
 }
 
-/// Whether an exit with `steps` inserts its text, which its keys follow then.
-pub fn inserts(steps: &[Step]) -> bool {
-    steps.iter().any(|step| step.action == Action::Insert)
-}
-
 /// `steps`, an end's, with the keys `kept` during its recording: right after
-/// the text, before what the end itself types and presses; nowhere where the
-/// text isn't inserted.
+/// the text it inserts, before what the end itself types and presses; else
+/// before its own keys.
 pub fn with_kept(steps: &[Step], kept: &[String]) -> Vec<Step> {
     let mut steps = steps.to_vec();
     let at = steps.iter().position(|step| step.action == Action::Insert);
-    if let Some(after) = at.map(|at| at + 1) {
-        let keys = kept.iter().map(|key| Step::with_key(Action::SendKey, key));
-        steps.splice(after..after, keys);
-    }
+    let after = at.map_or(0, |at| at + 1);
+    let keys = kept.iter().map(|key| Step::with_key(Action::SendKey, key));
+    steps.splice(after..after, keys);
     steps
 }
 
@@ -194,10 +197,12 @@ pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
 /// ([`Step::presses_its_key`]). Where none did (a command, a service, the
 /// overlay's button), the text goes in all the same and no key follows.
 pub fn plan_after(steps: &[Step], pressed: Option<AppendKey>) -> Result<Plan, Refused> {
-    let inserts = inserts(steps);
+    let inserts = steps.iter().any(|step| step.action == Action::Insert);
     let clipboard = steps.iter().any(|step| step.action == Action::Clipboard);
     let mut parts = Vec::new();
     let mut part = Part::default();
+    // The keys of an end that inserts nothing.
+    let mut last = Part::default();
     let mut delivered = false;
     for step in steps {
         match &step.action {
@@ -226,25 +231,23 @@ pub fn plan_after(steps: &[Step], pressed: Option<AppendKey>) -> Result<Plan, Re
                     .push_str(step.text.as_deref().unwrap_or_default());
             }
             Action::SendKey => {
-                // It doesn't wait for this text (`workflow::orders`).
-                if !inserts {
-                    continue;
-                }
+                let keys = if inserts {
+                    &mut part.keys
+                } else {
+                    &mut last.keys
+                };
                 if step.presses_its_key() {
-                    part.keys.extend(pressed);
+                    keys.extend(pressed);
                     continue;
                 }
                 let name = step.key.as_deref().unwrap_or_default();
-                part.keys
-                    .push(key_of(name).ok_or_else(|| Refused::UnknownKey(name.to_string()))?);
+                keys.push(key_of(name).ok_or_else(|| Refused::UnknownKey(name.to_string()))?);
             }
             Action::Unknown(name) => return Err(Refused::UnknownStep(name.clone())),
             _ => {}
         }
     }
-    if !part.is_empty() {
-        parts.push(part);
-    }
+    parts.extend([part, last].into_iter().filter(|part| !part.is_empty()));
     Ok(Plan { parts })
 }
 
@@ -254,7 +257,8 @@ pub enum Went {
     /// Into the application in front: what follows may go there too.
     IntoApp,
     /// Somewhere else, as the settings or the step say: the clipboard, the
-    /// service, History only. Nothing more is typed or pressed.
+    /// service, History only. Nothing more is typed, nor pressed where the
+    /// step inserts.
     Elsewhere,
     /// It failed, was blocked or may only have arrived: nothing after it.
     Failed,
@@ -296,7 +300,8 @@ pub struct Ran {
 /// Why a [`run`] stopped.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Stop {
-    /// The text went elsewhere than into the application in front.
+    /// The text of an insertion went elsewhere than into the application in
+    /// front.
     TextElsewhere,
     /// The text didn't go in.
     TextFailed,
@@ -311,33 +316,31 @@ pub enum Stop {
 /// Runs `plan`'s parts through `ports`, one after the other, as long as
 /// each happened (the module's rule).
 pub fn run(plan: &Plan, ports: &mut dyn PartPorts) -> Ran {
-    // A text put on the clipboard by the exit's own step goes with the
-    // texts typed around it there; nothing goes into the application.
-    let into_app = ports.goes_into_app()
-        && plan
-            .text_part()
-            .is_none_or(|part| part.text == Some(Goes::Insert));
+    // Where the exit inserts nothing, the texts typed around its text go with
+    // it, and only its keys go into the application.
+    let inserts = plan.inserts();
+    let into_app = inserts && ports.goes_into_app();
     let mut ran = Ran {
         parts: Vec::new(),
         stopped: None,
     };
-    let mut text_went = false;
+    let mut text_went = !inserts;
     for (index, part) in plan.parts.iter().enumerate() {
         if part.text.is_some() {
             text_went = true;
             match ports.deliver(part) {
-                Went::IntoApp => ran.parts.push(index),
-                Went::Elsewhere => {
+                Went::Elsewhere if inserts => {
                     ran.parts.push(index);
                     ran.stopped = Some((index, Stop::TextElsewhere));
                     break;
                 }
+                Went::IntoApp | Went::Elsewhere => ran.parts.push(index),
                 Went::Failed => {
                     ran.stopped = Some((index, Stop::TextFailed));
                     break;
                 }
             }
-        } else if into_app {
+        } else if into_app || (!inserts && !part.keys.is_empty()) {
             if text_went && ports.cancelled() {
                 ran.stopped = Some((index, Stop::Cancelled));
                 break;

@@ -7016,11 +7016,6 @@ export type Need =
  */
 "insert" | 
 /**
- * The text inserted in the exit, before or after the key, and never
- * on the clipboard (send a key): a key goes only where a text goes in.
- */
-"insert" | 
-/**
  * The step once in an exit only.
  */
 "once" | 

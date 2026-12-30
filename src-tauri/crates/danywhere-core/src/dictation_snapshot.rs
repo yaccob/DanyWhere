@@ -133,7 +133,7 @@ pub struct DictationSnapshot {
     /// (`workflow::PRESSED_KEY`); none where no key did.
     pub pressed: Option<crate::append_text::AppendKey>,
     /// DanyWhere: the keys that exits taken during its recording press, which
-    /// go in with its text (`end_run::with_kept`). Never logged.
+    /// go out with its end's own (`end_run::with_kept`). Never logged.
     pub kept: Vec<String>,
 }
 

@@ -155,10 +155,6 @@ pub enum Need {
     /// clipboard (type a text).
     #[serde(rename = "insert")]
     Delivered,
-    /// The text inserted in the exit, before or after the key, and never
-    /// on the clipboard (send a key): a key goes only where a text goes in.
-    #[serde(rename = "insert")]
-    Inserted,
     /// The step once in an exit only.
     Once,
     /// Insert and clipboard exclude each other.

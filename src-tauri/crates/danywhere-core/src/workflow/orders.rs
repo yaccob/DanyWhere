@@ -23,13 +23,12 @@
 //! - A dictation is worked on from the exit that ends its recording until
 //!   [`Orders::worked`] names its number, whatever came of it; putting its
 //!   text in goes on beside the next start.
-//! - A key an exit presses ([`Action::SendKey`]) follows the text that exit
-//!   inserts (`end_run`). At any other one it goes in with the text of the
-//!   recording that runs or waits then, and at once where there is none
-//!   ([`Order::Press`]).
+//! - A key an exit presses ([`Action::SendKey`]) goes out once the end it
+//!   stands at is done with its text (`end_run`), and with no text not at
+//!   all. At any other exit it goes with the text of the recording that runs
+//!   or waits then, and at once where there is none ([`Order::Press`]).
 
 use super::model::{Action, On, Step};
-use crate::end_run::inserts;
 use crate::key_sides::same_press;
 use crate::transcription_coordinator::Cancelling;
 
@@ -277,7 +276,6 @@ impl Orders {
     pub fn take(&mut self, actions: Actions) -> Vec<Order> {
         let Actions { from, steps } = actions;
         let sent = steps.iter().filter(|step| step.action == Action::SendKey);
-        let sent = sent.filter(|_| !inserts(&steps));
         let keys: Vec<String> = sent.filter_map(|step| from.key_of(step)).collect();
         let mut orders: Vec<Order> = Vec::new();
         let mut ended = Ended::Nothing;
@@ -331,6 +329,9 @@ impl Orders {
         }
         if matches!(ended, Ended::By(..)) {
             self.newer_text();
+        }
+        if matches!(ended, Ended::By(..) | Ended::NeverBegan) {
+            return orders;
         }
         let open = self.open.as_mut().map(|open| &mut open.keys);
         let waiting = self.waiting.as_mut().map(|start| &mut start.keys);

@@ -9,7 +9,8 @@
 //! stored, so the platform gets the very calls it got before. A part
 //! without the text goes through `Deliver::paste_append`, which types its
 //! text and presses its keys into the place taken right before it
-//! (`Deliver::key_window`).
+//! (`Deliver::key_window`); the keys of an end that inserts nothing go
+//! through `Deliver::press_keys`, which no paste method keeps back.
 //!
 //! An exit without a part that puts the text somewhere (only History)
 //! keeps it in History ([`Delivered::KeptInHistory`]), and History records
@@ -155,6 +156,10 @@ impl<P: Deliver + Session> PartPorts for Adapter<'_, P> {
     fn append(&mut self, part: &Part) -> Result<(), InsertError> {
         let value = part.value(KeyPlatform::current());
         let window = crate::delivery::key_window_for(&value, || self.ports.key_window());
+        if !self.plan.inserts() {
+            let pressed = self.ports.press_keys(part.keys.clone(), window);
+            return pressed.map_err(InsertError::from);
+        }
         match self
             .ports
             .paste_append(self.values.clone(), &value, window)?
