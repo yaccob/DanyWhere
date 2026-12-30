@@ -84,10 +84,12 @@ impl<'a> Ends<'a> {
         }
     }
 
-    /// Whether no key has an exit in the workflow, only commands.
+    /// Whether no key has an exit in the workflow, only commands. One that
+    /// doesn't run counts: it is gone from the exits, but not from the origins.
     fn of_commands_only(&self) -> bool {
-        let mut exits = self.made.workflow.exits.iter();
-        exits.all(|exit| exit.on == On::Command)
+        let exits = &self.made.workflow.exits;
+        let is_there = |id: &String| exits.iter().any(|exit| exit.id == *id);
+        exits.iter().all(|exit| exit.on == On::Command) && self.made.origins.keys().all(is_there)
     }
 
     /// The first exit a key takes that stands for one of `ends`, in their
