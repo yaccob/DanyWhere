@@ -134,45 +134,6 @@ fn brought_back_if_offered(memory: &MemoryFile) {
     }
 }
 
-/// Whether `undo` would take the changed workflow profile `id` holds if
-/// nothing turned it down.
-pub(super) fn would_take_from(memory: &MemoryFile, undo: &Value, id: &str) -> bool {
-    let trial = copy_of(memory);
-    let before = held(&trial);
-    let done = crate::settings::update_made(&trial, MadeBy::TakenBack, |settings| {
-        if undo.get("op").is_some() {
-            let edit = serde_json::from_value(undo.clone()).unwrap();
-            let done = crate::workflow::stored::edit_layer(settings, "default", &edit, platform());
-            return done.map(|_| ()).map_err(|refused| refused.code);
-        }
-        for one in undo.as_array().unwrap_or(&vec![undo.clone()]) {
-            let one = serde_json::from_value(one.clone()).unwrap();
-            crate::workflow::stored::undo_template(settings, &one).unwrap();
-        }
-        Ok(())
-    })
-    .map(|_| true)
-    .unwrap_or_else(|code| {
-        assert!(code.starts_with(crate::workflow::stored::STAYS), "{code}");
-        false
-    });
-    if !done {
-        return true;
-    }
-    let (was, now) = (&before[id], &held(&trial)[id]);
-    let stays = now.lossless == Some(false) && same(&was.workflow, &now.workflow);
-    was.lossless == Some(false) && !stays
-}
-
-/// `undo` is turned down, which leaves everything as it is.
-pub(super) fn turned_down(memory: &MemoryFile, undo: &Value, what: &str) {
-    let before = held(memory);
-    let done = undone(memory, &Scope::Defaults, undo);
-    let code = crate::workflow::stored::since::CHANGED_SINCE;
-    assert_eq!(done, Err(code.to_string()), "{what}");
-    unchanged(&before, memory, what);
-}
-
 fn check(memory: &MemoryFile, scope: &Scope) -> bool {
     let settings = crate::settings::load(memory);
     values_of(&settings, scope).unwrap().word_list_llm_check
@@ -607,7 +568,7 @@ fn a_profile_reset_to_the_defaults_meanwhile_goes_on_following_them() {
 
 #[test]
 fn a_workflow_changed_in_a_profile_since_is_there_or_can_be_brought_back() {
-    let (mut found, mut refused) = (Vec::new(), 0);
+    let mut found = Vec::new();
     for start in [beside_one_end_unchecked, second_end_off] {
         for change in [template(), without_second_end()] {
             let memory = start();
@@ -618,12 +579,7 @@ fn a_workflow_changed_in_a_profile_since_is_there_or_can_be_brought_back() {
             };
             hold_ms(&memory, &profile_scope(), 900);
             let hold = |memory: &MemoryFile| page_of(memory, &profile_scope()).hold_ms;
-            if would_take_from(&memory, &undo, PROFILE) {
-                turned_down(&memory, &undo, &format!("{change:?}"));
-                refused += 1;
-            } else {
-                undone(&memory, &Scope::Defaults, &undo).unwrap();
-            }
+            undone(&memory, &Scope::Defaults, &undo).unwrap();
             if hold(&memory) == 900 {
                 continue;
             }
@@ -635,7 +591,6 @@ fn a_workflow_changed_in_a_profile_since_is_there_or_can_be_brought_back() {
         }
     }
     assert!(found.is_empty(), "{found:#?}");
-    assert!(refused > 0);
 }
 
 #[test]
@@ -643,13 +598,15 @@ fn what_the_change_noted_goes_back_and_what_a_person_made_of_it_stays() {
     // The template leaves the profile a workflow noted as a person's.
     for made_since in [false, true] {
         let memory = second_end_off();
-        let before = held(&memory);
+        let (before, defaults) = (held(&memory), workflow_in(&memory, &Scope::Defaults));
         let undo = made(&memory, template()).unwrap().unwrap();
         assert_eq!(held(&memory)[PROFILE].lossless, Some(false));
         if made_since {
             hold_ms(&memory, &profile_scope(), 900);
-            assert!(would_take_from(&memory, &undo, PROFILE));
-            turned_down(&memory, &undo, "a hold time set since");
+            let drawn = workflow_in(&memory, &profile_scope());
+            undone(&memory, &Scope::Defaults, &undo).unwrap();
+            assert!(same(&workflow_in(&memory, &Scope::Defaults), &defaults));
+            assert!(same(&workflow_in(&memory, &profile_scope()), &drawn));
         } else {
             undone(&memory, &Scope::Defaults, &undo).unwrap();
             unchanged(&before, &memory, "nothing since");
