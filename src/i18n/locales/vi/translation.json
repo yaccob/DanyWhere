@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Khi trạng thái này có hiệu lực, “{{keys}}” không đến được các ứng dụng khác.",
         "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
         "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
-        "leadToFree": "Dẫn đến {{circle}}",
         "emptyState": "trống"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "khi nhả phím"
         },
         "keyOnlyThese": "Ở đây chỉ nhấn được các phím này. “{{typeText}}” viết một chữ cái.",
-        "leadToNew": "Dẫn đến trạng thái mới",
         "textMissing": "Chưa lưu: còn thiếu văn bản.",
         "keyMissing": "Chưa lưu: còn thiếu phím.",
         "alwaysAlong": "Luôn đi kèm: {{what}}",
-        "moreSettings": "Cài đặt khác cho phím này…",
-        "othersNeedIt": "Không thay đổi: Không có “{{action}}” thì các hành động này không chạy được: {{what}}.",
-        "removeAll": "Xóa cả {{n}}"
+        "moreSettings": "Cài đặt khác cho phím này…"
       },
       "templates": {
         "heading": "Bắt đầu từ mẫu",
@@ -3641,13 +3637,6 @@
         "startedOver": "Hoàn tác không thể khôi phục quy trình trước sơ đồ ban đầu. “{{previous}}” trong “{{template}}” thì có thể."
       },
       "onlyThisKey": {
-        "start": "Phần bắt đầu vẫn là {{keys}}.",
-        "others_zero": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_one": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_two": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_few": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_many": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_other": "{{keys}} vẫn còn ở {{count}} ô khác.",
         "thereToo": "Đổi cả ở đó",
         "there": "Chưa lưu: trong trạng thái này, {{box}} đã dùng phím đó.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Các đường khác cũng dẫn đến {{circle}}, tổng cộng {{what}}. Ở đó phím mới có thao tác nhả riêng.",
         "pressedAt": "Phím này được nhấn ở {{n}} chỗ. Hãy đổi phím tại chỗ nhấn."
-      },
-      "sharedRelease": {
-        "says": "{{what}} đi qua lần thả phím này. Những gì bạn đổi ở đây áp dụng cho tất cả.",
-        "commands_zero": "{{count}} lệnh từ bên ngoài",
-        "commands_one": "{{count}} lệnh từ bên ngoài",
-        "commands_two": "{{count}} lệnh từ bên ngoài",
-        "commands_few": "{{count}} lệnh từ bên ngoài",
-        "commands_many": "{{count}} lệnh từ bên ngoài",
-        "commands_other": "{{count}} lệnh từ bên ngoài",
-        "own": "Lần thả riêng chỉ sau {{box}}",
-        "only": "Chỉ sau {{box}}",
-        "all": "Cho tất cả: {{what}}",
-        "ask": "Chưa có gì thay đổi: “{{change}}” áp dụng cho đâu?"
       },
       "notRunning": {
         "runs": "Runs.",

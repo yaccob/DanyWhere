@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Amíg ez az állapot érvényes, ez nem jut el más alkalmazásokhoz: „{{keys}}”.",
         "needsHeld": "Itt ({{circle}}) a felvétel azt feltételezi, hogy a(z) {{keys}} le van nyomva.",
         "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}.",
-        "leadToFree": "Vezessen ide: {{circle}}",
         "emptyState": "üres"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "a billentyű felengedésekor"
         },
         "keyOnlyThese": "Itt csak ezek a billentyűk nyomhatók meg. Betűt ez ír: „{{typeText}}”.",
-        "leadToNew": "Vezessen új állapotba",
         "textMissing": "Még nincs mentve: hiányzik a szöveg.",
         "keyMissing": "Még nincs mentve: hiányzik a billentyű.",
         "alwaysAlong": "Mindig hozzátartozik: {{what}}",
-        "moreSettings": "További beállítások ehhez a billentyűhöz…",
-        "othersNeedIt": "Nem változott semmi. „{{action}}” nélkül ezek a műveletek nem futhatnak: {{what}}.",
-        "removeAll": "Az összes eltávolítása ({{n}})"
+        "moreSettings": "További beállítások ehhez a billentyűhöz…"
       },
       "templates": {
         "heading": "Kezdés sablonból",
@@ -3641,13 +3637,6 @@
         "startedOver": "A visszavonás nem hozza vissza a kiindulási ábra előtti munkafolyamatot. A(z) „{{previous}}” igen, itt: „{{template}}”."
       },
       "onlyThisKey": {
-        "start": "Az indítás továbbra is: {{keys}}.",
-        "others_zero": "{{count}} másik dobozon marad: {{keys}}.",
-        "others_one": "{{count}} másik dobozon marad: {{keys}}.",
-        "others_two": "{{count}} másik dobozon marad: {{keys}}.",
-        "others_few": "{{count}} másik dobozon marad: {{keys}}.",
-        "others_many": "{{count}} másik dobozon marad: {{keys}}.",
-        "others_other": "{{count}} másik dobozon marad: {{keys}}.",
         "thereToo": "Ott is módosítom",
         "there": "Nincs mentve: ebben az állapotban ez a billentyű már foglalt: {{box}}.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Más utak is vezetnek ide: {{circle}}, összesen {{what}}. Ott az új billentyű saját felengedést kap.",
         "pressedAt": "Ezt a billentyűt {{n}} helyen nyomják le. Ott módosítsa, ahol lenyomják."
-      },
-      "sharedRelease": {
-        "says": "Ezen a felengedésen átvezet: {{what}}. Amit itt módosít, mindegyikre érvényes.",
-        "commands_zero": "{{count}} kívülről érkező parancs",
-        "commands_one": "{{count}} kívülről érkező parancs",
-        "commands_two": "{{count}} kívülről érkező parancs",
-        "commands_few": "{{count}} kívülről érkező parancs",
-        "commands_many": "{{count}} kívülről érkező parancs",
-        "commands_other": "{{count}} kívülről érkező parancs",
-        "own": "Saját felengedés csak ez után: {{box}}",
-        "only": "Csak ez után: {{box}}",
-        "all": "Mindegyikre: {{what}}",
-        "ask": "Még semmi sem változott: mire vonatkozzon a következő: „{{change}}”?"
       },
       "notRunning": {
         "runs": "Runs.",

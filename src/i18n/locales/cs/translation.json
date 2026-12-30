@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Dokud tento stav platí, „{{keys}}“ se do ostatních aplikací nedostane.",
         "needsHeld": "Nahrávání {{circle}} předpokládá, že je {{keys}} podržena.",
         "runsOnFree": "Bez podržené klávesy běží dál {{circle}}.",
-        "leadToFree": "Vést do {{circle}}",
         "emptyState": "prázdný"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "při puštění klávesy"
         },
         "keyOnlyThese": "Tady lze stisknout jen tyto klávesy. Písmeno napíše „{{typeText}}“.",
-        "leadToNew": "Vést do nového stavu",
         "textMissing": "Zatím neuloženo: chybí text.",
         "keyMissing": "Zatím neuloženo: chybí klávesa.",
         "alwaysAlong": "Vždy k tomu patří: {{what}}",
-        "moreSettings": "Další nastavení pro tuto klávesu…",
-        "othersNeedIt": "Beze změny: Bez „{{action}}“ nemohou tyto akce proběhnout: {{what}}.",
-        "removeAll": "Odebrat všechny ({{n}})"
+        "moreSettings": "Další nastavení pro tuto klávesu…"
       },
       "templates": {
         "heading": "Začít ze šablony",
@@ -3641,13 +3637,6 @@
         "startedOver": "Zpět nevrátí pracovní postup z doby před výchozím obrazem. „{{previous}}“ v nabídce „{{template}}“ ano."
       },
       "onlyThisKey": {
-        "start": "Začátek zůstává na {{keys}}.",
-        "others_zero": "{{keys}} zůstává u {{count}} dalších polí.",
-        "others_one": "{{keys}} zůstává u {{count}} dalšího pole.",
-        "others_two": "{{keys}} zůstává u {{count}} dalších polí.",
-        "others_few": "{{keys}} zůstává u {{count}} dalších polí.",
-        "others_many": "{{keys}} zůstává u {{count}} dalšího pole.",
-        "others_other": "{{keys}} zůstává u {{count}} dalších polí.",
         "thereToo": "Změnit i tam",
         "there": "Neuloženo: v tomto stavu už tuto klávesu má {{box}}.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Do {{circle}} vedou i další cesty, celkem {{what}}. Nová klávesa tam dostane vlastní puštění.",
         "pressedAt": "Tato klávesa se stiskne na více místech ({{n}}). Změňte ji tam, kde se stiskne."
-      },
-      "sharedRelease": {
-        "says": "Přes toto uvolnění vede: {{what}}. Co zde změníte, platí pro vše.",
-        "commands_zero": "{{count}} příkazů zvenčí",
-        "commands_one": "{{count}} příkaz zvenčí",
-        "commands_two": "{{count}} příkazy zvenčí",
-        "commands_few": "{{count}} příkazy zvenčí",
-        "commands_many": "{{count}} příkazu zvenčí",
-        "commands_other": "{{count}} příkazů zvenčí",
-        "own": "Vlastní uvolnění jen po {{box}}",
-        "only": "Jen po {{box}}",
-        "all": "Pro vše: {{what}}",
-        "ask": "Zatím se nic nezměnilo: pro co má platit „{{change}}“?"
       },
       "notRunning": {
         "runs": "Runs.",

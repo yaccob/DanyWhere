@@ -177,7 +177,6 @@ const Field = ({ start, os }: { start: Shown; os: OSType }) => {
       onOpened={setOpened}
       endless={() => false}
       onAddRelease={() => {}}
-      onOwnRelease={() => {}}
       onRemoved={() => {}}
       onUndo={null}
     />

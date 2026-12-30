@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Mentre val aquest estat, «{{keys}}» no arriba a les altres aplicacions.",
         "needsHeld": "A {{circle}} l'enregistrament suposa que {{keys}} es manté premuda.",
         "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",
-        "leadToFree": "Porta {{circle}}",
         "emptyState": "buit"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "en deixar anar la tecla"
         },
         "keyOnlyThese": "Aquí només es poden prémer aquestes tecles. «{{typeText}}» escriu una lletra.",
-        "leadToNew": "Porta a un estat nou",
         "textMissing": "Encara no s'ha desat: falta el text.",
         "keyMissing": "Encara no s'ha desat: falta la tecla.",
         "alwaysAlong": "Sempre en forma part: {{what}}",
-        "moreSettings": "Més ajustos per a aquesta tecla…",
-        "othersNeedIt": "No s'ha canviat res: sense «{{action}}», aquestes accions no es poden executar: {{what}}.",
-        "removeAll": "Elimina-les totes ({{n}})"
+        "moreSettings": "Més ajustos per a aquesta tecla…"
       },
       "templates": {
         "heading": "Començar amb una plantilla",
@@ -3641,13 +3637,6 @@
         "startedOver": "Desfer no pot recuperar el flux de treball d'abans de la imatge inicial. «{{previous}}», a «{{template}}», sí que pot."
       },
       "onlyThisKey": {
-        "start": "L'inici continua amb {{keys}}.",
-        "others_zero": "{{keys}} continua en {{count}} requadres més.",
-        "others_one": "{{keys}} continua en {{count}} requadre més.",
-        "others_two": "{{keys}} continua en {{count}} requadres més.",
-        "others_few": "{{keys}} continua en {{count}} requadres més.",
-        "others_many": "{{keys}} continua en {{count}} requadres més.",
-        "others_other": "{{keys}} continua en {{count}} requadres més.",
         "thereToo": "Canvia-ho també allà",
         "there": "No desat: en aquest estat, {{box}} ja té aquesta tecla.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Altres camins també porten {{circle}}, en total {{what}}. Allà la tecla nova rep el seu propi «deixar anar».",
         "pressedAt": "Aquesta tecla es prem en {{n}} llocs. Canvia-la allà on es prem."
-      },
-      "sharedRelease": {
-        "says": "Per aquest deixar anar passen {{what}}. El que canviïs aquí val per a tots.",
-        "commands_zero": "{{count}} ordres externes",
-        "commands_one": "{{count}} ordre externa",
-        "commands_two": "{{count}} ordres externes",
-        "commands_few": "{{count}} ordres externes",
-        "commands_many": "{{count}} ordres externes",
-        "commands_other": "{{count}} ordres externes",
-        "own": "Deixar anar propi només després de {{box}}",
-        "only": "Només després de {{box}}",
-        "all": "Per a tots: {{what}}",
-        "ask": "Encara no s'ha canviat res: per a què ha de valer «{{change}}»?"
       },
       "notRunning": {
         "runs": "Runs.",

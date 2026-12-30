@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Tant que cet état s'applique, « {{keys}} » n'arrive pas aux autres applications.",
         "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
         "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
-        "leadToFree": "Mener à {{circle}}",
         "emptyState": "vide"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "au relâchement de la touche"
         },
         "keyOnlyThese": "Seules ces touches peuvent être pressées ici. « {{typeText}} » écrit une lettre.",
-        "leadToNew": "Mener à un nouvel état",
         "textMissing": "Pas encore enregistré : il manque le texte.",
         "keyMissing": "Pas encore enregistré : il manque la touche.",
         "alwaysAlong": "En fait toujours partie : {{what}}",
-        "moreSettings": "Autres réglages pour cette touche…",
-        "othersNeedIt": "Rien n'a changé : sans « {{action}} », ces actions ne peuvent pas s'exécuter : {{what}}.",
-        "removeAll": "Tout supprimer ({{n}})"
+        "moreSettings": "Autres réglages pour cette touche…"
       },
       "templates": {
         "heading": "Partir d'un modèle",
@@ -3641,13 +3637,6 @@
         "startedOver": "L'annulation ne peut pas rétablir le workflow d'avant le schéma de départ. « {{previous}} » sous « {{template}} » le peut."
       },
       "onlyThisKey": {
-        "start": "Le démarrage reste sur {{keys}}.",
-        "others_zero": "{{keys}} reste sur {{count}} autres boîtes.",
-        "others_one": "{{keys}} reste sur {{count}} autre boîte.",
-        "others_two": "{{keys}} reste sur {{count}} autres boîtes.",
-        "others_few": "{{keys}} reste sur {{count}} autres boîtes.",
-        "others_many": "{{keys}} reste sur {{count}} autres boîtes.",
-        "others_other": "{{keys}} reste sur {{count}} autres boîtes.",
         "thereToo": "Changer là aussi",
         "there": "Non enregistré : dans cet état, {{box}} a déjà cette touche.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "D'autres chemins mènent aussi à {{circle}}, en tout {{what}}. La nouvelle touche y reçoit son propre relâchement.",
         "pressedAt": "Cette touche est enfoncée à {{n}} endroits. Changez-la là où elle est enfoncée."
-      },
-      "sharedRelease": {
-        "says": "{{what}} passent par ce relâchement. Ce que vous changez ici vaut pour toutes.",
-        "commands_zero": "{{count}} commandes venues de l'extérieur",
-        "commands_one": "{{count}} commande venue de l'extérieur",
-        "commands_two": "{{count}} commandes venues de l'extérieur",
-        "commands_few": "{{count}} commandes venues de l'extérieur",
-        "commands_many": "{{count}} commandes venues de l'extérieur",
-        "commands_other": "{{count}} commandes venues de l'extérieur",
-        "own": "Relâchement propre seulement après {{box}}",
-        "only": "Seulement après {{box}}",
-        "all": "Pour toutes : {{what}}",
-        "ask": "Rien n'est encore changé : pour quoi « {{change}} » doit-il valoir ?"
       },
       "notRunning": {
         "runs": "Runs.",

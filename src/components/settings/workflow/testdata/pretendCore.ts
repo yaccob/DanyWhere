@@ -956,32 +956,6 @@ export const editedBy = (
           ),
         }));
         return;
-      case "own_state": {
-        const { ways, edit: then } = one;
-        const shared = exits.find(({ id }) => id === ways[0])!.to;
-        const isAlone = exits.every(
-          ({ id, to }) => to !== shared || ways.includes(id),
-        );
-        if (isAlone) return then ? make(then) : undefined;
-        const own = circle({ new: -1 });
-        const copies = new Map<string, string>();
-        for (const exit of exits.filter(({ from }) => from === shared)) {
-          const id = freshId(exits);
-          copies.set(exit.id, id);
-          exits.push({
-            ...structuredClone(exit),
-            id,
-            from: own,
-            to: exit.to === shared ? own : exit.to,
-            end: exit.end === null ? null : `own ${id}`,
-          });
-        }
-        exits = exits.map((exit) =>
-          ways.includes(exit.id) ? { ...exit, to: own } : exit,
-        );
-        if (then) make(atCopies(then, copies));
-        return;
-      }
       case "change_key": {
         const made = keyChanged(exits, one.exits, one.keys);
         if (typeof made === "string") refused ??= made;
@@ -1060,13 +1034,9 @@ export const editedBy = (
 const exitsNamed = (edit: WorkflowEdit): string[] =>
   edit.op === "several"
     ? edit.edits.flatMap(exitsNamed)
-    : edit.op === "own_state"
-      ? edit.edit
-        ? exitsNamed(edit.edit)
-        : []
-      : "exit" in edit
-        ? [edit.exit]
-        : [];
+    : "exit" in edit
+      ? [edit.exit]
+      : [];
 
 /** What the picture shows of `exits`, which follows the keys alone. */
 const shownOf = (exits: EditableExit[]) => {
@@ -1139,24 +1109,6 @@ export const toldOf = (
   return isAny(left) || isAny(by_command)
     ? { kind: "removed_with", ...left, by_command }
     : { kind: "changed" };
-};
-
-/** Where the key of the box `edit` put on another still is: the presses alone
- * (`page.rs`, `Stays`). Nothing where there is none. */
-export const staysAfter = (workflow: Pretended, edit: WorkflowEdit) => {
-  if (edit.op !== "change_key") return undefined;
-  const { keys } = workflow.exits.find(({ id }) => edit.exits.includes(id))!;
-  const exits = workflow.exits
-    .filter(
-      (exit) =>
-        exit.on === "press" &&
-        exit.keys === keys &&
-        !edit.exits.includes(exit.id),
-    )
-    .map(({ id }) => id);
-  if (!exits.length || keys === null) return undefined;
-  const there_too = { op: "rename_key", from: keys, to: edit.keys };
-  return { keys, exits, moved: edit.exits, there_too: there_too as never };
 };
 
 /** The states of `workflow` no key leads back to rest from. */

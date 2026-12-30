@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Enquanto este estado vale, “{{keys}}” não chega a outros aplicativos.",
         "needsHeld": "A gravação {{circle}} pressupõe que {{keys}} esteja pressionada.",
         "runsOnFree": "Sem tecla pressionada ela continua {{circle}}.",
-        "leadToFree": "Levar {{circle}}",
         "emptyState": "vazio"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "ao soltar a tecla"
         },
         "keyOnlyThese": "Só estas teclas podem ser pressionadas aqui. “{{typeText}}” escreve uma letra.",
-        "leadToNew": "Levar a um novo estado",
         "textMissing": "Ainda não foi salvo: falta o texto.",
         "keyMissing": "Ainda não foi salvo: falta a tecla.",
         "alwaysAlong": "Sempre faz parte: {{what}}",
-        "moreSettings": "Mais configurações para esta tecla…",
-        "othersNeedIt": "Nada foi alterado: sem “{{action}}”, estas ações não podem ser executadas: {{what}}.",
-        "removeAll": "Remover todas ({{n}})"
+        "moreSettings": "Mais configurações para esta tecla…"
       },
       "templates": {
         "heading": "Começar com um modelo",
@@ -3641,13 +3637,6 @@
         "startedOver": "Desfazer não consegue recuperar o fluxo de trabalho anterior ao diagrama inicial. “{{previous}}”, em “{{template}}”, consegue."
       },
       "onlyThisKey": {
-        "start": "O início continua em {{keys}}.",
-        "others_zero": "{{keys}} continua em outras {{count}} caixas.",
-        "others_one": "{{keys}} continua em {{count}} outra caixa.",
-        "others_two": "{{keys}} continua em outras {{count}} caixas.",
-        "others_few": "{{keys}} continua em outras {{count}} caixas.",
-        "others_many": "{{keys}} continua em outros {{count}} de caixas.",
-        "others_other": "{{keys}} continua em outras {{count}} caixas.",
         "thereToo": "Alterar lá também",
         "there": "Não salvo: neste estado, {{box}} já tem essa tecla.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Outros caminhos também levam {{circle}}, ao todo {{what}}. Lá a nova tecla recebe o seu próprio “soltar”.",
         "pressedAt": "Esta tecla é pressionada em {{n}} lugares. Altere-a onde é pressionada."
-      },
-      "sharedRelease": {
-        "says": "Por esta liberação passam {{what}}. O que você altera aqui vale para tudo.",
-        "commands_zero": "{{count}} comandos de fora",
-        "commands_one": "{{count}} comando de fora",
-        "commands_two": "{{count}} comandos de fora",
-        "commands_few": "{{count}} comandos de fora",
-        "commands_many": "{{count}} comandos de fora",
-        "commands_other": "{{count}} comandos de fora",
-        "own": "Liberação própria só depois de {{box}}",
-        "only": "Só depois de {{box}}",
-        "all": "Para tudo: {{what}}",
-        "ask": "Nada foi alterado ainda: para que “{{change}}” deve valer?"
       },
       "notRunning": {
         "runs": "Runs.",

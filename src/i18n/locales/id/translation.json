@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak sampai ke aplikasi lain.",
         "needsHeld": "Di {{circle}} rekaman mengandaikan {{keys}} ditahan.",
         "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
-        "leadToFree": "Arahkan ke {{circle}}",
         "emptyState": "kosong"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "saat tombol dilepas"
         },
         "keyOnlyThese": "Hanya tombol ini yang bisa ditekan di sini. “{{typeText}}” menulis huruf.",
-        "leadToNew": "Arahkan ke Status Baru",
         "textMissing": "Belum tersimpan: teksnya belum ada.",
         "keyMissing": "Belum tersimpan: tombolnya belum ada.",
         "alwaysAlong": "Selalu termasuk: {{what}}",
-        "moreSettings": "Pengaturan Lain untuk Tombol Ini…",
-        "othersNeedIt": "Tidak diubah: Tanpa “{{action}}”, tindakan ini tidak dapat berjalan: {{what}}.",
-        "removeAll": "Hapus Semua ({{n}})"
+        "moreSettings": "Pengaturan Lain untuk Tombol Ini…"
       },
       "templates": {
         "heading": "Mulai dari Templat",
@@ -3641,13 +3637,6 @@
         "startedOver": "Urungkan tidak dapat mengembalikan alur kerja sebelum gambar awal. “{{previous}}” di “{{template}}” bisa."
       },
       "onlyThisKey": {
-        "start": "Awal tetap memakai {{keys}}.",
-        "others_zero": "{{keys}} tetap ada di {{count}} kotak lain.",
-        "others_one": "{{keys}} tetap ada di {{count}} kotak lain.",
-        "others_two": "{{keys}} tetap ada di {{count}} kotak lain.",
-        "others_few": "{{keys}} tetap ada di {{count}} kotak lain.",
-        "others_many": "{{keys}} tetap ada di {{count}} kotak lain.",
-        "others_other": "{{keys}} tetap ada di {{count}} kotak lain.",
         "thereToo": "Ubah Juga di Sana",
         "there": "Tidak disimpan: dalam keadaan ini, {{box}} sudah memakai tombol itu.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Jalan lain juga menuju {{circle}}, seluruhnya {{what}}. Di sana tombol baru mendapat lepasnya sendiri.",
         "pressedAt": "Tombol ini ditekan di {{n}} tempat. Ubah di tempat tombol itu ditekan."
-      },
-      "sharedRelease": {
-        "says": "{{what}} melewati pelepasan ini. Yang Anda ubah di sini berlaku untuk semuanya.",
-        "commands_zero": "{{count}} perintah dari luar",
-        "commands_one": "{{count}} perintah dari luar",
-        "commands_two": "{{count}} perintah dari luar",
-        "commands_few": "{{count}} perintah dari luar",
-        "commands_many": "{{count}} perintah dari luar",
-        "commands_other": "{{count}} perintah dari luar",
-        "own": "Pelepasan Sendiri Hanya setelah {{box}}",
-        "only": "Hanya setelah {{box}}",
-        "all": "Untuk Semua: {{what}}",
-        "ask": "Belum ada yang diubah: “{{change}}” berlaku untuk apa?"
       },
       "notRunning": {
         "runs": "Runs.",

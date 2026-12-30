@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” diğer uygulamalara ulaşmaz.",
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
         "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
-        "leadToFree": "{{circle}} götür",
         "emptyState": "boş"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "tuş bırakılınca"
         },
         "keyOnlyThese": "Burada yalnızca bu tuşlara basılabilir. Bir harfi “{{typeText}}” yazar.",
-        "leadToNew": "Yeni Bir Duruma Götür",
         "textMissing": "Henüz kaydedilmedi: metin eksik.",
         "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
         "alwaysAlong": "Buna her zaman dahildir: {{what}}",
-        "moreSettings": "Bu Tuş için Diğer Ayarlar…",
-        "othersNeedIt": "Değişiklik yapılmadı. “{{action}}” olmadan bu eylemler çalışamaz: {{what}}.",
-        "removeAll": "Tümünü kaldır ({{n}})"
+        "moreSettings": "Bu Tuş için Diğer Ayarlar…"
       },
       "templates": {
         "heading": "Bir şablonla başla",
@@ -3641,13 +3637,6 @@
         "startedOver": "Geri al, başlangıç şemasından önceki iş akışını geri getiremez. “{{template}}” altındaki “{{previous}}” getirebilir."
       },
       "onlyThisKey": {
-        "start": "Başlangıç {{keys}} olarak kalıyor.",
-        "others_zero": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_one": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_two": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_few": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_many": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_other": "{{keys}}, {{count}} başka kutuda kalıyor.",
         "thereToo": "Orada da değiştir",
         "there": "Kaydedilmedi: bu durumda o tuş zaten {{box}} kutusunda.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Başka yollar da {{circle}} götürür, toplam {{what}}. Orada yeni tuş için ayrı bir bırakma eklenir.",
         "pressedAt": "Bu tuşa {{n}} yerde basılıyor. Basıldığı yerde değiştirin."
-      },
-      "sharedRelease": {
-        "says": "Bu bırakmadan şunlar geçiyor: {{what}}. Burada değiştirdiğiniz hepsi için geçerlidir.",
-        "commands_zero": "dışarıdan {{count}} komut",
-        "commands_one": "dışarıdan {{count}} komut",
-        "commands_two": "dışarıdan {{count}} komut",
-        "commands_few": "dışarıdan {{count}} komut",
-        "commands_many": "dışarıdan {{count}} komut",
-        "commands_other": "dışarıdan {{count}} komut",
-        "own": "Yalnızca şundan sonra kendi bırakması: {{box}}",
-        "only": "Yalnızca şundan sonra: {{box}}",
-        "all": "Hepsi İçin: {{what}}",
-        "ask": "Henüz bir şey değişmedi: “{{change}}” ne için geçerli olsun?"
       },
       "notRunning": {
         "runs": "Runs.",

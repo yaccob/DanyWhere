@@ -3216,7 +3216,6 @@
         "takesFromTyping": "כל עוד המצב הזה חל, „{{keys}}” לא מגיע ליישומים אחרים.",
         "needsHeld": "ב{{circle}} ההקלטה מניחה ש-{{keys}} מוחזק לחוץ.",
         "runsOnFree": "ב{{circle}} היא ממשיכה בלי מקש לחוץ.",
-        "leadToFree": "להוביל אל {{circle}}",
         "emptyState": "ריק"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "בשחרור המקש"
         },
         "keyOnlyThese": "אפשר ללחוץ כאן רק על המקשים האלה. „{{typeText}}” כותב אות.",
-        "leadToNew": "הובלה למצב חדש",
         "textMissing": "עדיין לא נשמר: חסר הטקסט.",
         "keyMissing": "עדיין לא נשמר: חסר המקש.",
         "alwaysAlong": "תמיד חלק מזה: {{what}}",
-        "moreSettings": "הגדרות נוספות למקש הזה…",
-        "othersNeedIt": "לא השתנה דבר: בלי „{{action}}” הפעולות האלה לא יכולות לרוץ: {{what}}.",
-        "removeAll": "הסרת כולן ({{n}})"
+        "moreSettings": "הגדרות נוספות למקש הזה…"
       },
       "templates": {
         "heading": "התחלה מתבנית",
@@ -3641,13 +3637,6 @@
         "startedOver": "ביטול לא יכול להחזיר את זרימת העבודה שלפני התרשים ההתחלתי. “{{previous}}” תחת “{{template}}” כן."
       },
       "onlyThisKey": {
-        "start": "ההתחלה נשארת על {{keys}}.",
-        "others_zero": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
-        "others_one": "{{keys}} נשאר בתיבה אחת אחרת ({{count}}).",
-        "others_two": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
-        "others_few": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
-        "others_many": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
-        "others_other": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
         "thereToo": "לשנות גם שם",
         "there": "לא נשמר: במצב הזה המקש כבר שייך אל {{box}}.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "גם דרכים אחרות מובילות אל {{circle}}, בסך הכול {{what}}. שם נוסף שחרור משלו למקש החדש.",
         "pressedAt": "המקש הזה נלחץ ב-{{n}} מקומות. יש לשנות אותו במקום שבו הוא נלחץ."
-      },
-      "sharedRelease": {
-        "says": "{{what}} עוברות דרך השחרור הזה. מה שמשנים כאן חל על כולן.",
-        "commands_zero": "אין פקודות מבחוץ",
-        "commands_one": "פקודה אחת מבחוץ",
-        "commands_two": "שתי פקודות מבחוץ",
-        "commands_few": "{{count}} פקודות מבחוץ",
-        "commands_many": "{{count}} פקודות מבחוץ",
-        "commands_other": "{{count}} פקודות מבחוץ",
-        "own": "שחרור נפרד רק אחרי {{box}}",
-        "only": "רק אחרי {{box}}",
-        "all": "לכולן: {{what}}",
-        "ask": "עדיין לא השתנה דבר: על מה יחול „{{change}}”?"
       },
       "notRunning": {
         "runs": "Runs.",

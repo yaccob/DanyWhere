@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Zolang deze toestand geldt, komt “{{keys}}” niet aan in andere apps.",
         "needsHeld": "In {{circle}} gaat de opname ervan uit dat {{keys}} ingedrukt blijft.",
         "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets.",
-        "leadToFree": "Naar {{circle}} leiden",
         "emptyState": "leeg"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "bij het loslaten van de toets"
         },
         "keyOnlyThese": "Alleen deze toetsen kunnen hier worden ingedrukt. „{{typeText}}” schrijft een letter.",
-        "leadToNew": "Naar een nieuwe toestand leiden",
         "textMissing": "Nog niet opgeslagen: de tekst ontbreekt.",
         "keyMissing": "Nog niet opgeslagen: de toets ontbreekt.",
         "alwaysAlong": "Hoort er altijd bij: {{what}}",
-        "moreSettings": "Meer instellingen voor deze toets…",
-        "othersNeedIt": "Niet gewijzigd: zonder „{{action}}” kunnen deze acties niet worden uitgevoerd: {{what}}.",
-        "removeAll": "Alle {{n}} verwijderen"
+        "moreSettings": "Meer instellingen voor deze toets…"
       },
       "templates": {
         "heading": "Beginnen met een sjabloon",
@@ -3641,13 +3637,6 @@
         "startedOver": "Ongedaan maken brengt de workflow van vóór het beginplaatje niet terug. ‘{{previous}}’ onder ‘{{template}}’ wel."
       },
       "onlyThisKey": {
-        "start": "De start blijft op {{keys}}.",
-        "others_zero": "{{keys}} blijft op {{count}} andere vakken.",
-        "others_one": "{{keys}} blijft op {{count}} ander vak.",
-        "others_two": "{{keys}} blijft op {{count}} andere vakken.",
-        "others_few": "{{keys}} blijft op {{count}} andere vakken.",
-        "others_many": "{{keys}} blijft op {{count}} andere vakken.",
-        "others_other": "{{keys}} blijft op {{count}} andere vakken.",
         "thereToo": "Daar ook wijzigen",
         "there": "Niet opgeslagen: in deze toestand heeft {{box}} die toets al.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Andere wegen leiden ook naar {{circle}}, in totaal {{what}}. Daar krijgt de nieuwe toets een eigen loslaten.",
         "pressedAt": "Deze toets wordt op {{n}} plaatsen ingedrukt. Wijzig hem waar hij wordt ingedrukt."
-      },
-      "sharedRelease": {
-        "says": "{{what}} lopen via dit loslaten. Wat je hier wijzigt, geldt voor allemaal.",
-        "commands_zero": "{{count}} opdrachten van buiten",
-        "commands_one": "{{count}} opdracht van buiten",
-        "commands_two": "{{count}} opdrachten van buiten",
-        "commands_few": "{{count}} opdrachten van buiten",
-        "commands_many": "{{count}} opdrachten van buiten",
-        "commands_other": "{{count}} opdrachten van buiten",
-        "own": "Eigen loslaten alleen na {{box}}",
-        "only": "Alleen na {{box}}",
-        "all": "Voor allemaal: {{what}}",
-        "ask": "Nog niets gewijzigd: waarvoor moet „{{change}}” gelden?"
       },
       "notRunning": {
         "runs": "Runs.",

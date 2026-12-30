@@ -3216,7 +3216,6 @@
         "takesFromTyping": "この状態の間は「{{keys}}」はほかのアプリに届きません。",
         "needsHeld": "{{circle}} の録音は、{{keys}} を押し続けていることを前提とします。",
         "runsOnFree": "{{circle}} では、キーを押し続けなくても録音が続きます。",
-        "leadToFree": "{{circle}} へ進む",
         "emptyState": "空"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "キーを離したとき"
         },
         "keyOnlyThese": "ここで押せるのはこれらのキーだけです。文字は「{{typeText}}」で入力します。",
-        "leadToNew": "新しい状態へ進める",
         "textMissing": "まだ保存されていません。テキストがありません。",
         "keyMissing": "まだ保存されていません。キーが選ばれていません。",
         "alwaysAlong": "必ず含まれるもの: {{what}}",
-        "moreSettings": "このキーのその他の設定…",
-        "othersNeedIt": "変更していません。「{{action}}」がないと、次のアクションは実行できません: {{what}}。",
-        "removeAll": "{{n}} 件すべて削除"
+        "moreSettings": "このキーのその他の設定…"
       },
       "templates": {
         "heading": "テンプレートから始める",
@@ -3641,13 +3637,6 @@
         "startedOver": "初期の図に戻す前のワークフローは「元に戻す」では復元できません。「{{template}}」の「{{previous}}」なら復元できます。"
       },
       "onlyThisKey": {
-        "start": "開始は {{keys}} のままです。",
-        "others_zero": "ほかの {{count}} 個の四角は {{keys}} のままです。",
-        "others_one": "ほかの {{count}} 個の四角は {{keys}} のままです。",
-        "others_two": "ほかの {{count}} 個の四角は {{keys}} のままです。",
-        "others_few": "ほかの {{count}} 個の四角は {{keys}} のままです。",
-        "others_many": "ほかの {{count}} 個の四角は {{keys}} のままです。",
-        "others_other": "ほかの {{count}} 個の四角は {{keys}} のままです。",
         "thereToo": "そこも変更",
         "there": "保存されませんでした: この状態では {{box}} がすでにそのキーを使っています。",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "ほかの経路も{{circle}}へ進みます(合計: {{what}})。そこには新しいキー専用の「離す」が加わります。",
         "pressedAt": "このキーは {{n}} か所で押されます。押すところで変更してください。"
-      },
-      "sharedRelease": {
-        "says": "{{what}}がこの「離す」を通ります。ここでの変更はすべてに適用されます。",
-        "commands_zero": "外部からのコマンド {{count}} 個",
-        "commands_one": "外部からのコマンド {{count}} 個",
-        "commands_two": "外部からのコマンド {{count}} 個",
-        "commands_few": "外部からのコマンド {{count}} 個",
-        "commands_many": "外部からのコマンド {{count}} 個",
-        "commands_other": "外部からのコマンド {{count}} 個",
-        "own": "{{box}}の後だけ専用の「離す」にする",
-        "only": "{{box}}の後だけ",
-        "all": "すべて: {{what}}",
-        "ask": "まだ変更されていません。「{{change}}」を何に適用しますか？"
       },
       "notRunning": {
         "runs": "Runs.",
