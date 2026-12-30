@@ -80,6 +80,26 @@ fn a_command_counts_only_where_no_key_is_heard() {
     });
 }
 
+/// No key of the workflow runs, since ⌃X could only drop what it records:
+/// what a command begins is offered as text, and the command ends it.
+#[test]
+fn a_command_ends_what_it_began_where_no_key_runs() {
+    for decides in [DecidedBy::Rules, DecidedBy::Coordinator] {
+        let _back = decides.decides_here();
+        on_every_machine(|platform, library, name| {
+            let settings = without_its_end(platform, library);
+            let mut keyboard = Keyboard::new(&settings, platform, library);
+            keyboard.command(crate::workflow::TOGGLE);
+            assert!(keyboard.phase().0, "{name}: the command starts");
+            assert!(offered(&keyboard).is_some(), "{name}: Insert is offered");
+            keyboard.command(crate::workflow::TOGGLE);
+            assert!(!keyboard.phase().0, "{name}: the command ends it");
+            let kept = keyboard.did.iter().any(|did| did.starts_with("stop_"));
+            assert!(kept, "{name}: with its text, {:?}", keyboard.did);
+        });
+    }
+}
+
 /// Every choice of the boxes ⌃X has in its recording taken away that the page
 /// takes, none included.
 fn whichever_boxes_are_gone(
