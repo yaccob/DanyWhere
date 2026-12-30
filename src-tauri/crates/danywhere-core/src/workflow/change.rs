@@ -85,14 +85,22 @@ fn told(workflow: &Workflow, changed: Workflow) -> Edited {
 
 /// Leaves in the mark of `changed` ([`COMPLETE`]) the states that only wait for
 /// a release and that the change of `before` didn't draw at: where a person
-/// drew, the state is one like any other, and so is one that leads there.
+/// drew, the state is one like any other, and so is one that leads there. One
+/// that waits for another key now, as with a key renamed, still only waits.
 fn still_waiting(before: &Workflow, changed: &mut Workflow) {
     let Some(marked) = before.extra.get(COMPLETE).and_then(circles_of) else {
         return;
     };
     let mut waiting = marked.clone();
+    let boxes = |workflow: &Workflow, circle: u32| -> Vec<Exit> {
+        let without_key = |exit: &Exit| Exit {
+            keys: None,
+            ..exit.clone()
+        };
+        workflow.exits_from(circle).map(without_key).collect()
+    };
     waiting.retain(|circle| {
-        before.exits_from(*circle).eq(changed.exits_from(*circle))
+        boxes(before, *circle) == boxes(changed, *circle)
             && before.circle_names.get(circle) == changed.circle_names.get(circle)
     });
     loop {
