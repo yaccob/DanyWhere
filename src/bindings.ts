@@ -3635,8 +3635,9 @@ export type Action =
  */
 "TypeText" | 
 /**
- * A15: `key` is pressed in the app in front (`Enter`, `Shift+Enter`,
- * as "Append" writes it).
+ * A15: `key` is pressed in the app in front, in the names of the exits'
+ * keys or those "Append" writes (`Shift+Enter`); [`PRESSED_KEY`] for
+ * the one of its exit.
  */
 "SendKey" | 
 /**
