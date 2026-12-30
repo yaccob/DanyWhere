@@ -956,7 +956,7 @@ describe("what stands in the field", () => {
     expect(lines).toEqual([
       "finish text recording  Always part of it: recognize speech, save to History",
       "post-process with earlier dictations",
-      "insert   “space” needs it. Remove that first.",
+      "insert",
       "space",
     ]);
   });

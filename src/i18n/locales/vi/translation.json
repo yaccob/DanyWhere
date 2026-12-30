@@ -3373,8 +3373,6 @@
           "standsAlready": "Đã có trong ô này.",
           "takeAwayFirst": "Không đi cùng “{{action}}”. Hãy xóa cái đó trước.",
           "addFirst": "Trước hết cần “{{action}}”.",
-          "wholeBox": "Thuộc về ô này và chỉ mất cùng với nó (“{{remove}}”).",
-          "neededBy": "“{{action}}” cần nó. Hãy xóa cái đó trước.",
           "afterEnd": "Chỉ được sau khi một bản ghi kết thúc."
         },
         "text": "Văn bản",
@@ -3628,6 +3626,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

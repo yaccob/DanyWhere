@@ -3373,8 +3373,6 @@
           "standsAlready": "Уже есть в этом блоке.",
           "takeAwayFirst": "Не сочетается с «{{action}}». Сначала удали это.",
           "addFirst": "Сначала нужно «{{action}}».",
-          "wholeBox": "Относится к этому блоку и исчезает только вместе с ним («{{remove}}»).",
-          "neededBy": "Это нужно для «{{action}}». Сначала удали это.",
           "afterEnd": "Работает только после конца записи."
         },
         "text": "Текст",
@@ -3628,6 +3626,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

@@ -3373,8 +3373,6 @@
           "standsAlready": "Вече е в тази кутия.",
           "takeAwayFirst": "Не върви заедно с „{{action}}“. Първо премахнете него.",
           "addFirst": "Първо е нужно „{{action}}“.",
-          "wholeBox": "Принадлежи към тази кутия и отпада само с нея („{{remove}}“).",
-          "neededBy": "„{{action}}“ се нуждае от него. Първо премахнете него.",
           "afterEnd": "Става само след края на запис."
         },
         "text": "Текст",
@@ -3628,6 +3626,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

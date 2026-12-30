@@ -65,15 +65,18 @@ export const lacks = (step: Step): "text" | "key" | null =>
       ? "key"
       : null;
 
-/** `steps` with one more: a delivering one last, the others right after the
+/** `steps` with `step`: a delivering one last, the others right after the
  * recognition. */
-export const added = (steps: Step[], action: string): Step[] => {
-  const step = newStep(action);
-  if (action === CHECK_NAMES) return withCheckNames(steps, () => step);
-  if (!action.startsWith(POST_PROCESS)) return [...steps, step];
+export const placed = (steps: Step[], step: Step): Step[] => {
+  if (step.do === CHECK_NAMES) return withCheckNames(steps, () => step);
+  if (!step.do.startsWith(POST_PROCESS)) return [...steps, step];
   const at = steps.findIndex((step) => step.do === "recognize");
   return [...steps.slice(0, at + 1), step, ...steps.slice(at + 1)];
 };
+
+/** `steps` with a new one for `action`. */
+export const added = (steps: Step[], action: string): Step[] =>
+  placed(steps, newStep(action));
 
 /** Where each step of `before` stands in `after`, the same end's steps once
  * they are others; `null` for one that is gone. A step that only holds

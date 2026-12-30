@@ -145,6 +145,22 @@ for (const [lack, says] of [
     { kind: "recording", action: "stop_recording" },
     "“finish the text recording” isn’t possible here, since no recording runs.",
   ],
+  [
+    { kind: "step", action: "insert", need: "recognize" },
+    "“insert” needs “recognize speech”.",
+  ],
+  [
+    { kind: "step", action: "recognize", need: "history" },
+    "“save to History” is missing.",
+  ],
+  [
+    { kind: "step", action: "send_key", need: "key" },
+    "“press a key” has no key yet.",
+  ],
+  [
+    { kind: "step", action: "insert", need: "insert_or_clipboard" },
+    "“insert” isn’t possible in this place.",
+  ],
   [{ kind: "never-happens" }, "The key is already down here."],
 ] as [Lacks, string | RegExp][])
   test(`what is missing in a person's words: ${JSON.stringify(lack)}`, async () => {
@@ -163,28 +179,31 @@ for (const [lack, says] of [
     expect(rawTextIn()).toEqual([]);
   });
 
-for (const [on, to, says] of [
-  ["press", 0, "The key is already down here."],
-  ["release", 0, "The key isn’t down here."],
-  // A state nothing else leads to, which the drawing has no circle for.
-  ["time", 77, "The key’s hold time doesn’t run here."],
+for (const [on, says] of [
+  ["press", "The key is already down here."],
+  ["release", "The key isn’t down here."],
+  ["time", "The key’s hold time doesn’t run here."],
 ] as const)
-  test(`a box whose event can't happen, which the drawing leaves out, is in the picture: ${on}`, async () => {
-    const [like] = FIRST.editing.exits;
-    const never = { ...like, id: "never", from: AFTER.circle, keys: "f9" };
+  test(`why a box never happens goes by its event: ${on}`, async () => {
     const shown = view([]);
+    shown.diagram.transitions.push({
+      ...START,
+      from: START.to!,
+      on,
+      keys: "f9",
+      main_key: "f9",
+      to: null,
+      exit: "never",
+    });
     shown.not_running = [
       {
-        id: never.id,
+        id: "never",
         state: AFTER.circle,
         down: AFTER.held,
         lacks: [{ kind: "never-happens" }],
       },
     ];
-    await show([], shown, {
-      ...FIRST.editing,
-      exits: [...FIRST.editing.exits, { ...never, on, to }],
-    });
+    await show([], shown);
     expect(signs()).toHaveLength(1);
     await openStopped();
     expect(field().getByTestId("box-runs").textContent!.trim()).toBe(

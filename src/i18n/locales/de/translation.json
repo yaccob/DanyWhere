@@ -3373,8 +3373,6 @@
           "standsAlready": "Steht schon in diesem Kasten.",
           "takeAwayFirst": "Geht nicht zusammen mit „{{action}}“. Entferne das zuerst.",
           "addFirst": "Braucht zuerst „{{action}}“.",
-          "wholeBox": "Gehört fest zu diesem Kasten und verschwindet nur mit ihm („{{remove}}“).",
-          "neededBy": "„{{action}}“ braucht diese Aktion. Entferne das zuerst.",
           "afterEnd": "Geht nur nach dem Ende einer Aufnahme."
         },
         "text": "Text",
@@ -3628,6 +3626,13 @@
         "endOfRecording": "Die Aufnahme liefe weiter. Es fehlt eine Aktion, die sie abschließt oder verwirft.",
         "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",
         "recording": "„{{action}}“ geht hier nicht, weil keine Aufnahme läuft.",
+        "step": {
+          "needs": "„{{action}}“ braucht „{{need}}“.",
+          "missing": "Es fehlt „{{need}}“.",
+          "key": "Bei „{{action}}“ fehlt die Taste.",
+          "text": "Bei „{{action}}“ fehlt der Text.",
+          "other": "„{{action}}“ geht an dieser Stelle nicht."
+        },
         "never": {
           "press": "Die Taste ist hier schon gedrückt.",
           "release": "Die Taste ist hier nicht gedrückt.",

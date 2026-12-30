@@ -24,7 +24,7 @@ import {
   samePress,
 } from "@/lib/keyPress";
 import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
-import { phaseThrough, stands } from "../boxActions";
+import { phaseThrough } from "../boxActions";
 import { onlyWaits, phaseOfCircle, type CirclePhase } from "../circleFacts";
 import { asDrawn, stepsOf } from "../stepsOfExit";
 import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
@@ -393,7 +393,6 @@ const recordingWrong = (exits: EditableExit[]): string | null => {
   for (const circle of open)
     for (const exit of exits.filter(({ from }) => from === circle)) {
       const phase = phases.get(circle)!;
-      if (!stands(stepsOf(exit), phase)) return `breaks:step-needs`;
       const after = phaseThrough(stepsOf(exit), phase);
       const there = phases.get(exit.to);
       if (there === undefined) {

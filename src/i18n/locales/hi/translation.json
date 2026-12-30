@@ -3373,8 +3373,6 @@
           "standsAlready": "इस डिब्बे में पहले से है।",
           "takeAwayFirst": "“{{action}}” के साथ नहीं चलता। पहले उसे हटाएँ।",
           "addFirst": "पहले “{{action}}” चाहिए।",
-          "wholeBox": "यह इस डिब्बे का हिस्सा है और उसी के साथ हटता है (“{{remove}}”)।",
-          "neededBy": "“{{action}}” को इसकी ज़रूरत है। पहले उसे हटाएँ।",
           "afterEnd": "केवल किसी रिकॉर्डिंग के समाप्त होने के बाद।"
         },
         "text": "टेक्स्ट",
@@ -3628,6 +3626,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",
