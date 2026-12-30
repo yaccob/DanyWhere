@@ -121,21 +121,35 @@ fn another_model_of_the_profiles_provider_needs_consent() {
     }
 }
 
+/// Right behind the recognition a box could send the text, so a workflow with
+/// such a box isn't taken; behind History no dictation ends by it, so it is
+/// taken and that box doesn't run.
 #[test]
 fn a_profile_that_never_post_processes_gets_no_step_that_does_unasked() {
+    use PostProcessMode::{Never, WithInstructionKey};
     let here = fresh();
-    let yaml = file(PostProcessMode::Never, |values| {
-        at_every_end(values, &|steps| {
-            let at = steps
-                .iter()
-                .position(|step| step["do"] == "insert")
-                .unwrap();
-            steps.insert(at, serde_json::json!({ "do": "post_process" }));
+    let with_step_before = |mode: PostProcessMode, before: &'static str| {
+        let yaml = file(mode, |values| {
+            at_every_end(values, &|steps| {
+                let at = steps.iter().position(|step| step["do"] == before);
+                steps.insert(at.unwrap(), json!({ "do": "post_process" }));
+            });
         });
-    });
-    let preview = shown(&yaml, &here);
-    let sends = |step: &StepConsent| matches!(step, StepConsent::SendsTo { .. });
-    assert!(!preview.own_workflow || preview.needs_consent.steps.iter().any(sends));
+        let made = made_by(&yaml, &here, &ImportConsent::default());
+        let (running, _) = crate::workflow::stored::what_runs(made);
+        let mut steps = running.workflow.exits.iter().flat_map(|exit| &exit.steps);
+        let sends = steps.any(|step| step.action == Action::PostProcess);
+        (shown(&yaml, &here).own_workflow, sends)
+    };
+    let taken_and_sends = [
+        with_step_before(WithInstructionKey, "history"),
+        with_step_before(Never, "history"),
+        with_step_before(Never, "insert"),
+    ];
+    assert_eq!(
+        taken_and_sends,
+        [(true, true), (false, false), (true, false)]
+    );
 }
 
 #[test]
