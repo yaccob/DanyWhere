@@ -22,7 +22,6 @@ import { setOsType } from "@/test/tauri-mock";
 import {
   editedBy,
   editingOf,
-  foreseenBy,
   NOTHING_YET,
   viewOf,
   type Pretended,
@@ -81,9 +80,6 @@ const show = async (workflow: Pretended = PLAN) => {
     const next = editedBy(workflow, edit as unknown as WorkflowEdit);
     return typeof next === "string" ? next : null;
   });
-  mockCommand("foreseeWorkflowEdit", async (_scope, edit) =>
-    foreseenBy(workflow, edit as unknown as WorkflowEdit),
-  );
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),
     scope: DEFAULTS_SCOPE,

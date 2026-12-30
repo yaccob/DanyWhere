@@ -101,7 +101,7 @@ export const missingOf = (
         return [
           {
             text: t(`${N}.recording`, {
-              action: actionInWords(lack.action, "idle", t),
+              action: actionInWords(String(lack.action), "idle", t),
             }),
             release: null,
           },

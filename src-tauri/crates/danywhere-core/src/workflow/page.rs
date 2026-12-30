@@ -1,10 +1,9 @@
 //! The page "Workflow" changing a layer's workflow (W10): what it reads of
 //! the stored workflow to offer its changes ([`editing`]), a change as the
-//! window hands it over ([`edit`]) and what it would leave ([`foreseen()`]),
-//! the starting picture ([`start_over`])
-//! and the previous state ([`previous`]). Each only reads and hands on: the operations and
-//! their checks are [`super::edit`], storing them [`super::stored`]; a
-//! later form of the picture calls the same functions.
+//! window hands it over ([`edit`]), the starting picture ([`start_over`])
+//! and the previous state ([`previous`]). Each only reads and hands on: the
+//! operations and their checks are [`super::change`], storing them
+//! [`super::stored`]; a later form of the picture calls the same functions.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -12,8 +11,7 @@ use specta::Type;
 
 use super::checks::Phase;
 use super::complete::changing::puts_back;
-use super::edit::taken_away::only_removes;
-use super::edit::{Edit, Told};
+use super::edit::{only_removes, Edit, Told};
 use super::from_lists::Origin;
 use super::keys_at::{keys_at, KeysAt};
 use super::model::{On, Stored, Workflow};
@@ -31,49 +29,6 @@ use crate::settings::AppSettings;
 pub struct WorkflowEdited {
     pub told: Told,
     pub undo: Option<Value>,
-    /// After another key for one box: where the one it had still is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stays: Option<KeyStays>,
-}
-
-/// A key other boxes are still on, once one box got another.
-#[derive(Debug, Clone, PartialEq, Serialize, Type)]
-pub struct KeyStays {
-    /// The key.
-    pub keys: String,
-    /// The boxes on it, by the ids they had before the change.
-    pub exits: Vec<String>,
-    /// The boxes that went to the other key, by those ids.
-    pub moved: Vec<String>,
-    /// The change that puts them on the new key, too, in place of the one just
-    /// made (handed back as it is, `Edit::RenameInstead`).
-    pub there_too: Value,
-}
-
-impl KeyStays {
-    /// After `edit`, which `undo` takes back, where its key `stays`; `None`
-    /// where that was no box's key, or no other box is on it.
-    fn after(edit: &Edit, stays: Option<stored::KeyStays>, undo: Option<&Value>) -> Option<Self> {
-        let (Edit::ChangeKey { keys: to, .. }, Some(undo)) = (edit, undo) else {
-            return None;
-        };
-        let stored::KeyStays { keys, exits, moved } = stays?;
-        let mut there_too = serde_json::json!({
-            "op": "rename_instead",
-            "undo": undo,
-            "from": keys,
-            "to": to.trim(),
-        });
-        // It takes the change back as the undo does, and so holds as long
-        // (`since::holds`).
-        there_too[since::LEFT] = undo[since::LEFT].clone();
-        Some(Self {
-            keys,
-            exits,
-            moved,
-            there_too,
-        })
-    }
 }
 
 /// One exit of the stored workflow as the page offers it to be changed.
@@ -400,7 +355,6 @@ fn change(
     *settings = next;
     Ok(WorkflowEdited {
         told: done.told,
-        stays: KeyStays::after(&edit, done.stays, undo.as_ref()),
         undo,
     })
 }
@@ -455,8 +409,7 @@ pub fn factory_values() -> ProfileValues {
 
 /// Why [`edit`] wouldn't take `edit` of `scope`'s workflow as it is stored
 /// now, by the refusal's code; `None` where it would. Nothing is changed: the
-/// form of a new exit asks before the person adds it, and the page before it
-/// offers a box's new key for the other boxes ([`KeyStays::there_too`]).
+/// form of a new exit asks before the person adds it.
 pub fn refusal(
     settings: &AppSettings,
     scope: &Scope,
@@ -527,11 +480,8 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
     Ok(())
 }
 
-mod foreseen;
 mod left_picture;
 pub mod previous;
-
-pub use foreseen::{foreseen, StateForeseen, WorkflowForeseen};
 
 #[cfg(test)]
 mod tests;

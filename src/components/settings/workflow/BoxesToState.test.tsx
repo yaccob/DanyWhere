@@ -75,15 +75,6 @@ const show = async () => {
   mockCommand("getWorkflowView", async () => ok(viewOf(PLAN)));
   mockCommand("getWorkflowEditing", async () => editingOf(PLAN));
   mockCommand("checkWorkflowEdit", async () => null);
-  mockCommand("foreseeWorkflowEdit", async () =>
-    ok({
-      told: { kind: "changed" as const },
-      without_end: [],
-      shared: [],
-      handing_on: 0,
-      pressed_at: 0,
-    }),
-  );
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),
     scope: DEFAULTS_SCOPE,
@@ -130,13 +121,11 @@ test("a state names the boxes one comes to it by, a tap once, and each opens; no
   );
 });
 
-test("where no release leads to it nothing is said of one, and nothing is asked", async () => {
+test("where no release leads to it nothing is said of one", async () => {
   await show();
-  const asked = callsOf("foreseeWorkflowEdit").length;
   await openState(6);
   expect(names()).toEqual(["Show: “tap F7” in state 2"]);
   expect(section()!.textContent).not.toContain("the release alone");
-  expect(callsOf("foreseeWorkflowEdit").length).toBe(asked);
 });
 
 test("rest never goes, and the form of a new box holds no removal", async () => {

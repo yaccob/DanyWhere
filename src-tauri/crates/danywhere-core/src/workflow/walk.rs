@@ -58,16 +58,6 @@ impl WalkState {
             .collect()
     }
 
-    /// What the key `keys` is here, by the keys it names.
-    pub fn key(&self, keys: &str) -> KeyIs {
-        let mut held = self.held.iter();
-        match held.find(|(name, _)| super::keys::same_key(name, keys)) {
-            None => KeyIs::Up,
-            Some((_, false)) => KeyIs::Down,
-            Some((_, true)) => KeyIs::Held,
-        }
-    }
-
     /// The keys down here once the one of that name is `now`.
     fn held_with(&self, name: &str, now: KeyIs) -> BTreeSet<(String, bool)> {
         let others = self.held.iter().filter(|(other, _)| other != name);
@@ -98,11 +88,6 @@ pub(super) struct Walk {
     /// Beside each of `edges` the exit it takes, by its place in the
     /// workflow; none for a key that goes up where no exit waits for it.
     pub by: Vec<Vec<Option<usize>>>,
-    /// The states with a way the caps cut off.
-    pub cut: HashSet<usize>,
-    /// The states from which rest is reached; a state with a way the caps
-    /// cut off counts as reaching it, since that isn't known.
-    pub reaching: HashSet<usize>,
     /// The release exits whose release can come.
     pub released: HashSet<String>,
     /// The time exits taken somewhere without their key's time running.
@@ -156,8 +141,6 @@ impl Walk {
             states: Vec::new(),
             edges: Vec::new(),
             by: Vec::new(),
-            cut: HashSet::new(),
-            reaching: HashSet::new(),
             released: HashSet::new(),
             time_without_key: BTreeSet::new(),
             rest_with_key: BTreeSet::new(),
@@ -183,18 +166,12 @@ impl Walk {
         while let Some(at) = queue.pop_front() {
             let state = walk.states[at].clone();
             for (exit, next) in ways.next(&state, &mut walk) {
-                match add(ways.forgotten(next), &mut walk, &mut queue) {
-                    Some(to) => {
-                        walk.edges[at].push(to);
-                        walk.by[at].push(exit);
-                    }
-                    None => {
-                        walk.cut.insert(at);
-                    }
+                if let Some(to) = add(ways.forgotten(next), &mut walk, &mut queue) {
+                    walk.edges[at].push(to);
+                    walk.by[at].push(exit);
                 }
             }
         }
-        walk.reaching = walk.reaching_by(|_, _| true);
         walk
     }
 
@@ -209,37 +186,6 @@ impl Walk {
             .map(|(to, _)| *to)
             .chain([0])
             .collect()
-    }
-
-    /// The states from which rest is reached by the ways that count alone,
-    /// each asked for by the place of its state and the exit it takes (`by`);
-    /// [`Self::reaching`] where every one does.
-    pub fn reaching_by(&self, counts: impl Fn(usize, Option<usize>) -> bool) -> HashSet<usize> {
-        // Backwards from rest.
-        let mut into: Vec<Vec<usize>> = vec![Vec::new(); self.states.len()];
-        for (from, (tos, by)) in self.edges.iter().zip(&self.by).enumerate() {
-            for (&to, &exit) in tos.iter().zip(by) {
-                if counts(from, exit) {
-                    into[to].push(from);
-                }
-            }
-        }
-        let mut reaching: HashSet<usize> = self
-            .states
-            .iter()
-            .enumerate()
-            .filter(|(at, state)| state.circle == REST || self.cut.contains(at))
-            .map(|(at, _)| at)
-            .collect();
-        let mut back: VecDeque<usize> = reaching.iter().copied().collect();
-        while let Some(at) = back.pop_front() {
-            for &from in &into[at] {
-                if reaching.insert(from) {
-                    back.push_back(from);
-                }
-            }
-        }
-        reaching
     }
 }
 

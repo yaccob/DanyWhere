@@ -27,7 +27,6 @@ import { rawTextIn } from "@/test/visible";
 import {
   editedBy,
   editingOf,
-  foreseenBy,
   NOTHING_YET,
   viewOf,
   type Pretended,
@@ -84,9 +83,6 @@ const answer = () => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
     return typeof next === "string" ? next : null;
   });
-  mockCommand("foreseeWorkflowEdit", async (_scope, edit) =>
-    foreseenBy(stored, edit as unknown as WorkflowEdit),
-  );
   mockCommand("appendKeyOptions", async () => [
     "enter",
     "shift_enter",

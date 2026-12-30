@@ -51,12 +51,7 @@ import {
   type Meant,
   type Otherwise,
 } from "./testdata/otherWays";
-import {
-  editedBy,
-  editingOf,
-  foreseenBy,
-  type Pretended,
-} from "./testdata/pretendCore";
+import { editedBy, editingOf, type Pretended } from "./testdata/pretendCore";
 import type { WorkflowEdit } from "./workflowEdits";
 
 setDefaultTimeout(900_000);
@@ -191,15 +186,6 @@ const open = async (start: Shown, os: OSType) => {
   refused = [];
   answered = [];
   fell = null;
-  // What the stand-in can't do it turns down here, and says so once it is asked
-  // to make it (`onEdit`).
-  mockCommand("foreseeWorkflowEdit", async (_scope, edit) => {
-    try {
-      return foreseenBy(now.workflow, edit as unknown as WorkflowEdit);
-    } catch {
-      return err(LACKS);
-    }
-  });
   mockCommand("checkWorkflowEdit", async (_scope, edit) => {
     try {
       const next = editedBy(now.workflow, edit as unknown as WorkflowEdit);

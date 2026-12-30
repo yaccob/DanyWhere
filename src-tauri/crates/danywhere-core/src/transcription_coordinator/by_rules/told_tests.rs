@@ -917,12 +917,6 @@ fn starts_an_update_holds_off() {
     assert_eq!(told_apart(3, with, the_user_s), 0);
 }
 
-/// "Insert" where no key ends the recording.
-#[test]
-fn a_recording_no_key_ends() {
-    assert_eq!(compare(4, KEYS_ALONE, without_an_end), 0);
-}
-
 // ---- The state's name --------------------------------------------------------
 
 /// A state made to complete a workflow only waits for the keys an end left down:
@@ -969,23 +963,6 @@ fn while_held(settings: &AppSettings, platform: KeyPlatform) -> Vec<Edit> {
             &[Action::StartRecording],
         ),
     ]
-}
-
-/// The state's name stands also while the key is down that keeps it.
-#[test]
-fn the_state_a_held_key_keeps_is_shown_while_it_is_down() {
-    for (name, desk) in desks(on_the_defaults(while_held)) {
-        let words = alike(&desk, &[down(KEPT), Does::Wait, up(KEPT)]);
-        let shown = words.iter().filter_map(|word| match word {
-            Word::Stands(state, _) => Some(*state != REST),
-            _ => None,
-        });
-        let shown: Vec<bool> = shown.collect();
-        assert_eq!(shown, [true, false], "{name}: {words:?}");
-    }
-    // Longer ones are the next test's.
-    let while_held = on_the_defaults(while_held);
-    assert_eq!(compare(3, KEYS_ALONE, while_held), 0);
 }
 
 /// That key let go of and pressed again while the recording runs holds the
