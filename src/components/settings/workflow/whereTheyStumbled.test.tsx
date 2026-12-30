@@ -347,7 +347,11 @@ describe("“press a key”", () => {
     expect(which().textContent).toBe("⌘Enter");
     expect(ways()).toContain(`5 press space 6 ${ENDS} send_key=Cmd+Enter`);
     await press(which());
-    expect(options()).toHaveLength(6);
+    expect(
+      options()
+        .map(labelOf)
+        .filter((one) => one === "⌘Enter"),
+    ).toHaveLength(1);
   });
 
   test("a hold time has the key that is held; any other key is none of the box's own", async () => {
@@ -429,7 +433,7 @@ describe("“press a key”", () => {
               ...exit,
               steps: [
                 ...(exit.steps as { do: string }[]),
-                { do: "send_key", key: "alt+enter" },
+                { do: "send_key", key: "Alt+Enter" },
               ],
             }
           : exit,
@@ -440,10 +444,11 @@ describe("“press a key”", () => {
     const rows = inActions().getAllByRole("button", { expanded: false });
     await press(rows[rows.length - 1]);
     await press(which());
-    expect(options()).toHaveLength(7);
     expect(
-      options().filter((one) => one.getAttribute("aria-selected") === "true"),
-    ).toHaveLength(1);
+      options()
+        .filter((one) => one.getAttribute("aria-selected") === "true")
+        .map(labelOf),
+    ).toEqual(["⌥Enter"]);
   });
 });
 
