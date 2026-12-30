@@ -204,7 +204,7 @@ const stepsOf = (edit: WorkflowEdit) =>
     : null;
 
 describe("the steps of a box", () => {
-  test("as the picture draws them: its words, one per line, in its order; those always part of it can't be taken away", async () => {
+  test("as the picture draws them: its words, one per line, in its order; each can be taken away", async () => {
     await show();
     expect(stepItems().map((s) => s.getAttribute("aria-label"))).toEqual([
       "Action 1: finish text recording",
@@ -217,15 +217,15 @@ describe("the steps of a box", () => {
       "Always part of it: recognize speech, save to History",
     );
     expect(screen.queryByTestId("box-steps-unseen") === null).toBe(true);
-    // What can't go has its × grey: the key pressed last needs the text in the
-    // app.
+    // Any of them can go, also one that another needs: the box says what it
+    // lacks then.
     expect(
       stepItems().map((item) =>
         within(item)
           .getByRole("button", { name: /^Remove/ })
           .getAttribute("aria-disabled"),
       ),
-    ).toEqual(["false", "true", "false"]);
+    ).toEqual([null, null, null]);
     await openStep("finish text recording");
     expect(visibleText(stepItems()[0])).toContain("finish: Microphone off.");
     expect(rawTextIn(field())).toEqual([]);

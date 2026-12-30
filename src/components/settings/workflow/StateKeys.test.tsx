@@ -41,15 +41,6 @@ const change = (n: number): unknown =>
 
 /** The number of the state with a name of its own in the workflow `n`. */
 const own = (n: number) => STATES[n].editing.circle_names[0].circle;
-/** The number of the state that pressing `key` leads to from there. */
-const downFrom = (n: number, key: string) => {
-  const { states: circles, transitions } = STATES[n].view.diagram;
-  const press = transitions.find(
-    ({ from, on, main_key }) =>
-      circles[from].circle === own(n) && on === "press" && main_key === key,
-  )!;
-  return circles[press.to!].circle;
-};
 
 let before = 0;
 const edits = () =>
@@ -161,7 +152,8 @@ test("a state is added by keyboard alone: N, the key, its event, a new state, it
   await type("English");
   await tabTo("Add");
   await key("Enter");
-  // A tap in and the name; the way out is a box of its own.
+  // A tap in and the name; the way out is a box of its own, and so is the
+  // release after it, which nobody drew: the answer has a way that lacks it.
   const { edits: made } = edits()[0] as { edits: { op: string }[] };
   expect(made.map(({ op }) => op)).toEqual([
     "add_exit",
@@ -173,27 +165,16 @@ test("a state is added by keyboard alone: N, the key, its event, a new state, it
   if (!inPicture()) await key("Escape");
   expect(inPicture()).toBe(true);
   const english = own(n + 1);
-  expect(sentence()).toStartWith(
-    `Press Control+F9: nothing. Leads to state ${english} · English.`,
-  );
-  // The way back: the press leads to where the key is down, its release to rest.
-  const down = downFrom(n + 1, "f9");
-  await key("ArrowRight");
-  expect(sentence()).toBe(
-    `State ${english} · English: no recording runs, 1 box. Press Control+F9: leads back to rest (while the key is down: state ${down}).`,
-  );
-  await key("ArrowRight");
-  expect(sentence()).toBe(
-    `Press Control+F9: nothing. Leads back to rest (while the key is down: state ${down}). Box 1 of 1 in state ${english} · English.`,
-  );
-  await key("ArrowRight");
-  expect(sentence()).toStartWith(
-    `State ${down}: no recording runs, held: Control+F9, 1 box.`,
-  );
-  await key("ArrowRight");
-  expect(sentence()).toBe(
-    `Release Control+F9: nothing. Leads back to rest. Box 1 of 1 in state ${down}.`,
-  );
+  const heard = [sentence()];
+  for (let i = 0; i < 2; i++) {
+    await key("ArrowRight");
+    heard.push(sentence());
+  }
+  expect(heard).toEqual([
+    `Press Control+F9 (doesn’t run yet): nothing. Leads to state ${english} · English. Box 3 of 3 in rest (0).`,
+    `State ${english} · English: no recording runs, 1 box. Press Control+F9 (doesn’t run yet): leads back to rest.`,
+    `Press Control+F9 (doesn’t run yet): nothing. Leads back to rest. Box 1 of 1 in state ${english} · English.`,
+  ]);
   expect(rawTextIn()).toEqual([]);
 });
 
@@ -234,7 +215,7 @@ test("a state's boxes are heard at its circle, what they do or where they lead",
     /^State \d+ · Letters: no recording runs, 3 boxes\. /,
   );
   for (const said of [
-    `Press Control+F8: leads back to rest (while the key is down: state ${downFrom(n, "f8")}).`,
+    "Press Control+F8 (doesn’t run yet): leads back to rest.",
     "Press T: start text recording.",
     "Press E: start text recording.",
   ])

@@ -186,12 +186,15 @@ const drawn = async () => {
   await settle();
   return picture().outerHTML;
 };
-const has = (key: string) => (picture().textContent ?? "").includes(key);
-/** The branch of `key` goes, by its own field. */
-const removeBranch = async (key: string) => {
-  const box = [...picture().querySelectorAll("[data-box]")].find((one) =>
-    (one.textContent ?? "").includes(key),
-  )!;
+/** The box that presses `key`. */
+const pressing = (key: string) =>
+  [...picture().querySelectorAll("[data-box]")].find((one) =>
+    (one.textContent ?? "").includes(`press ${key}`),
+  );
+const has = (key: string) => pressing(key) !== undefined;
+/** The box that presses `key` goes, by its own field; its release stays. */
+const removePress = async (key: string) => {
+  const box = pressing(key)!;
   await act(async () => {
     const where = { button: 0, clientX: 10, clientY: 10 };
     fireEvent.pointerDown(box.querySelector("rect")!, where);
@@ -217,10 +220,10 @@ const why = () =>
   document.getElementById(button().getAttribute("aria-describedby") ?? "")
     ?.textContent;
 
-test("a branch deleted, another page and back: Undo brings it back, the picture letter for letter", async () => {
+test("a box deleted, another page and back: Undo brings it back, the picture letter for letter", async () => {
   await show();
   const before = await drawn();
-  await removeBranch("F6");
+  await removePress("F6");
   await go(null);
   expect(screen.queryByTestId("workflow-picture") === null).toBe(true);
   await go(DEFAULTS_SCOPE);
@@ -235,12 +238,12 @@ test("a branch deleted, another page and back: Undo brings it back, the picture 
 
 test("each workflow has its own steps, newest first, whatever was shown meanwhile", async () => {
   await show();
-  await removeBranch("F6");
+  await removePress("F6");
   await go(IN_WORK);
   expect(grey()).toBe(true);
-  await removeBranch("F7");
+  await removePress("F7");
   await go(DEFAULTS_SCOPE);
-  await removeBranch("F7");
+  await removePress("F7");
   await go(null);
   await go(IN_WORK);
   await undo();
@@ -314,7 +317,7 @@ describe("a change from elsewhere ends the steps, and nothing of it is lost", ()
   ] as const)
     test(`the workflow, as by a list of keys or an import, ${name}`, async () => {
       await show();
-      await removeBranch("F6");
+      await removePress("F6");
       if (!page) await go(null);
       elsewhere();
       await tell();
@@ -326,7 +329,7 @@ describe("a change from elsewhere ends the steps, and nothing of it is lost", ()
 
   test("when a dictation is post-processed, chosen on another page", async () => {
     await show();
-    await removeBranch("F6");
+    await removePress("F6");
     await go(null);
     settings = withValue(
       settings,
@@ -341,7 +344,7 @@ describe("a change from elsewhere ends the steps, and nothing of it is lost", ()
 
   test("before the window has read it: the program turns the undo down, and the page says why", async () => {
     await show();
-    await removeBranch("F6");
+    await removePress("F6");
     elsewhere();
     expect(grey()).toBe(false);
     await undo();
@@ -352,11 +355,11 @@ describe("a change from elsewhere ends the steps, and nothing of it is lost", ()
 
   test("the steps before it are gone, those after it are taken back", async () => {
     await show();
-    await removeBranch("F6");
+    await removePress("F6");
     elsewhere();
     await tell();
     await settle();
-    await removeBranch("F7");
+    await removePress("F7");
     expect(grey()).toBe(false);
     await undo();
     expect([has("F6"), has("F7"), has("F9")]).toEqual([false, true, true]);
@@ -365,7 +368,7 @@ describe("a change from elsewhere ends the steps, and nothing of it is lost", ()
 
   test("a profile deleted and brought back", async () => {
     await show(IN_WORK);
-    await removeBranch("F6");
+    await removePress("F6");
     await go(null);
     const { profiles } = settings;
     settings = { ...settings, profiles: [] };
@@ -380,7 +383,7 @@ describe("a change from elsewhere ends the steps, and nothing of it is lost", ()
 
   test("a change of another setting ends nothing", async () => {
     await show();
-    await removeBranch("F6");
+    await removePress("F6");
     await go(null);
     settings = { ...settings, audio_feedback: !settings.audio_feedback };
     await tell();
