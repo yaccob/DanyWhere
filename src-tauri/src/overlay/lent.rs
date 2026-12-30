@@ -2,7 +2,8 @@
 //! and hid the overlay, while the older one still waits for a language model
 //! and "Insert" is offered for it (`danywhere_core::insert_now`). It shows
 //! "Processing…" then, with ✕ and "Insert", in the look of the settings in
-//! use, only while nothing else shows (`NoticeReturn::lend`): a notice, a
+//! use, only while nothing else shows (`NoticeReturn::lend`; a state of the
+//! workflow gives way, and comes back after it): a notice, a
 //! short message or a new recording keeps or takes the overlay, and where
 //! that hides while the offer still stands, the overlay is lent again.
 

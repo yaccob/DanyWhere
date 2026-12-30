@@ -324,6 +324,9 @@ impl EffectRunner for AppEffects {
             // DanyWhere: no dictation's signs stay on the overlay that
             // nothing holds any more (`server_sign::told`).
             crate::dictation_place::dictations_over(&self.app);
+            // DanyWhere: the workflow's state comes back, also after a
+            // dictation that hid no overlay (`circle_sign`).
+            crate::app_ports::workflow_circle::overlay_free(&self.app);
         }
         // DanyWhere: an update waits for a dictation's end and a minute.
         crate::app_ports::update_announce::phase_changed(&self.app, from, to);

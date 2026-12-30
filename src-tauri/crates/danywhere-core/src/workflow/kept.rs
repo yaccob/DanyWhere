@@ -27,6 +27,7 @@ use std::time::{Duration, Instant};
 
 use super::checks::{check, CheckContext, Problem};
 use super::from_lists::Made;
+use super::keys::same_key;
 use super::runnable::Runnable;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
@@ -307,9 +308,17 @@ impl Kept {
     }
 
     /// Whether `circle` is over as soon as a key goes up, with the keys `held`
-    /// down: nobody is told of it on the overlay.
-    pub fn passes(&self, circle: u32, _held: &[String]) -> bool {
+    /// down: it only waits ([`Self::only_waits`]), or a person drew that the
+    /// release of one of them leads out of it. The overlay says nothing of it.
+    pub fn passes(&self, circle: u32, held: &[String]) -> bool {
+        let is_down = |keys: &str| held.iter().any(|down| same_key(down, keys));
+        let mut out = self.made.workflow.exits_from(circle);
         self.only_waits(circle)
+            || out.any(|exit| {
+                exit.on == super::On::Release
+                    && exit.to != circle
+                    && exit.keys.as_deref().is_some_and(is_down)
+            })
     }
 
     /// Whether it has another circle without a recording than rest: a key

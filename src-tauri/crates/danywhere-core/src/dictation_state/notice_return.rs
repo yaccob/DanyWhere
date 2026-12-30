@@ -42,11 +42,14 @@ pub enum OverlayLook {
     Recording(RecordingLook),
     /// A notice, in place of what showed before.
     Notice,
+    /// The name of the workflow's state, as long as that applies
+    /// (`circle_sign`): it gives way to anything else.
+    State,
     /// Anything else: "Transcribing…", "Processing…", another short
     /// notice.
     Other,
     /// "Processing…" of an older dictation than the newest, which has it
-    /// only while nothing else does ([`NoticeReturn::lend`]).
+    /// only while nothing but a state does ([`NoticeReturn::lend`]).
     Lent,
     /// Nothing: the overlay is hidden.
     Hidden,
@@ -181,31 +184,52 @@ impl NoticeReturn {
         Self::took_on(&mut self.shown(), look)
     }
 
-    /// The state of the workflow whose show `_ticket` is stands on the overlay
-    /// until something else shows.
-    pub fn stands(&self, _ticket: NoticeTicket) {}
+    /// The state of the workflow whose show `ticket` is stands on the overlay
+    /// until something else shows; nothing where something did already.
+    pub fn stands(&self, ticket: NoticeTicket) {
+        let mut shown = self.shown();
+        if ticket == NoticeTicket(shown.looks) {
+            shown.now = OverlayLook::State;
+        }
+    }
 
     /// The state that stands on the overlay applies no more, so a hide takes
     /// it down.
-    pub fn stands_no_more(&self) {}
+    pub fn stands_no_more(&self) {
+        let mut shown = self.shown();
+        if shown.now == OverlayLook::State {
+            shown.now = OverlayLook::Other;
+        }
+    }
 
-    /// The overlay is to hide; whether it does.
+    /// The overlay is to hide; whether it does. A state that stands there
+    /// stays: what asks is over (a key only tapped, a dictation without an
+    /// overlay) and showed nothing.
     pub fn hide(&self) -> bool {
-        self.showed(OverlayLook::Hidden);
+        let mut shown = self.shown();
+        if shown.now == OverlayLook::State {
+            return false;
+        }
+        Self::took_on(&mut shown, OverlayLook::Hidden);
         true
     }
 
-    /// Whether the overlay is hidden, so that it may be lent.
+    /// Whether the overlay is hidden, or shows only a state that stands there,
+    /// so that it may be lent.
     pub fn is_free(&self) -> bool {
-        self.shown().now == OverlayLook::Hidden
+        Self::gives_way(&self.shown())
     }
 
-    /// The hidden overlay is lent to an older dictation that still waits,
+    fn gives_way(shown: &Shown) -> bool {
+        matches!(shown.now, OverlayLook::Hidden | OverlayLook::State)
+    }
+
+    /// The free overlay ([`NoticeReturn::is_free`]) is lent to an older dictation that still waits,
     /// whose newer ones are over (`insert_now`): `place` shows it, as in
     /// [`NoticeReturn::show`]. Whether it was; anything that shows keeps it.
     pub fn lend(&self, place: impl FnOnce()) -> bool {
         let mut shown = self.shown();
-        if shown.now != OverlayLook::Hidden {
+        if !Self::gives_way(&shown) {
             return false;
         }
         place();

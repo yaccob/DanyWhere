@@ -75,6 +75,7 @@ const OVERLAY_STREAM_HEIGHT: f64 = 120.0;
 /// as wide as the open Live panel then.
 const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
 
+pub mod circle;
 mod follow;
 pub mod lent;
 pub mod needed;
@@ -747,32 +748,9 @@ fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
                 show_elapsed
             );
         }
-        let_clicks_through(&overlay_window, state == CIRCLE_STATE);
+        circle::let_clicks_through(&overlay_window, state == CIRCLE_STATE);
         follow::placed(app_handle, state, placed_on);
     }
-}
-
-/// DanyWhere: whether clicks on the overlay's window go to the application
-/// below it now.
-static CLICKS_GO_THROUGH: AtomicBool = AtomicBool::new(false);
-
-/// DanyWhere: lets clicks on the overlay through to what lies below it, or
-/// takes them again. After the show: GTK has a window to do it on only
-/// then. Asked of the system only where it changes, so an overlay that never
-/// says a state is never touched.
-fn let_clicks_through(overlay_window: &tauri::webview::WebviewWindow, through: bool) {
-    if !system_is_told(CLICKS_GO_THROUGH.swap(through, Ordering::SeqCst), through) {
-        return;
-    }
-    if let Err(error) = overlay_window.set_ignore_cursor_events(through) {
-        log::warn!("Failed to have clicks go through the overlay ({through}): {error}");
-    }
-}
-
-/// Whether the system is told that clicks go `through`, where they went
-/// `before` or didn't.
-fn system_is_told(before: bool, through: bool) -> bool {
-    before != through
 }
 
 /// DanyWhere: the overlay, which shows `state`, follows the screen with
@@ -961,6 +939,9 @@ pub fn update_overlay_position(app_handle: &AppHandle) {
     // window, so it must run on the main thread — see show_overlay_state.
     let handle = app_handle.clone();
     let _ = app_handle.run_on_main_thread(move || update_overlay_position_on_main(&handle));
+    // DanyWhere: called for the overlay's style, too, and a state of the
+    // workflow may stand on it (`circle_sign`).
+    crate::app_ports::workflow_circle::overlay_set(app_handle);
 }
 
 fn update_overlay_position_on_main(app_handle: &AppHandle) {
@@ -982,6 +963,8 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
         {
             let state = if WINDOWS_OVERLAY_IS_STREAMING.load(Ordering::Relaxed) {
                 "streaming"
+            } else if circle::shows() {
+                CIRCLE_STATE
             } else {
                 "recording"
             };
@@ -1130,58 +1113,6 @@ pub fn overlay_taken(app_handle: &AppHandle) -> bool {
         || crate::app_ports::dictation_state(app_handle)
             .notice_return()
             .notice_shows()
-}
-
-/// The show generation of the workflow's state on the overlay; it's on
-/// screen while this matches `OVERLAY_SHOW_GENERATION`.
-static CIRCLE_GENERATION: AtomicU64 = AtomicU64::new(u64::MAX);
-
-/// DanyWhere: says which state the workflow is in now for its time
-/// (`danywhere_core::circle_sign`). On the main thread, where the caller
-/// asked whether the overlay is free, so no recording's show comes between.
-pub fn show_circle_on_main(app_handle: &AppHandle, sign: &danywhere_core::circle_sign::CircleSign) {
-    // Sent before the state, so the overlay has the name when it renders.
-    send_circle(app_handle, sign);
-    show_overlay_state_on_main(app_handle, CIRCLE_STATE);
-    CIRCLE_GENERATION.store(
-        OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst),
-        Ordering::SeqCst,
-    );
-    if let Some(duration) = sign.shown_for() {
-        hide_unless_newer(app_handle, duration);
-    }
-}
-
-fn send_circle(app_handle: &AppHandle, sign: &danywhere_core::circle_sign::CircleSign) {
-    let event = crate::app_events::CircleShown { sign: sign.clone() };
-    if let Err(error) = event.emit_to(app_handle, "recording_overlay") {
-        log::warn!("Failed to send the overlay the workflow's state: {error}");
-    }
-}
-
-/// Whether the workflow's state was the last thing shown on the overlay.
-fn circle_shows() -> bool {
-    CIRCLE_GENERATION.load(Ordering::SeqCst) == OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst)
-}
-
-/// DanyWhere: the state on the overlay has another name now, its number in
-/// a picture drawn since: said in its place, for no longer than it stands
-/// anyway. On the main thread.
-pub fn rename_circle_on_main(
-    app_handle: &AppHandle,
-    sign: &danywhere_core::circle_sign::CircleSign,
-) {
-    if circle_shows() {
-        send_circle(app_handle, sign);
-    }
-}
-
-/// Takes the workflow's state off the overlay where it still shows. On the
-/// main thread.
-pub fn hide_circle_on_main(app_handle: &AppHandle) {
-    if circle_shows() {
-        hide_recording_overlay(app_handle);
-    }
 }
 
 /// DanyWhere: hides what shows now after `duration`, unless something else
@@ -1492,13 +1423,18 @@ pub fn hide_recording_overlay_after(
     });
 }
 
-/// Hides the recording overlay window with fade-out animation
+/// Hides the recording overlay window with fade-out animation. DanyWhere: a
+/// state of the workflow that stands on it stays ([`circle::take_off`]
+/// takes that off).
 pub fn hide_recording_overlay(app_handle: &AppHandle) {
     // DanyWhere: a notice's end leaves the hidden overlay alone
     // (`notice_return`).
-    crate::app_ports::dictation_state(app_handle)
+    let hides = crate::app_ports::dictation_state(app_handle)
         .notice_return()
-        .showed(OverlayLook::Hidden);
+        .hide();
+    if hides {
+        circle::hidden();
+    }
     OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
     // DanyWhere: it no longer follows the screen with the focus (`follow`).
     follow::stop(app_handle);
@@ -1513,7 +1449,8 @@ pub fn hide_recording_overlay(app_handle: &AppHandle) {
     OVERLAY_SESSION_LIVE.store(false, Ordering::SeqCst);
     // Always hide the overlay regardless of settings - if setting was changed while recording,
     // we still want to hide it properly
-    if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
+    let overlay_window = app_handle.get_webview_window("recording_overlay");
+    if let Some(overlay_window) = overlay_window.filter(|_| hides) {
         // Snapshot before doing anything observable, so any show that lands
         // after this point invalidates the delayed hide below.
         let scheduled_at = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
@@ -1537,9 +1474,9 @@ pub fn hide_recording_overlay(app_handle: &AppHandle) {
     // DanyWhere: so does an older dictation's notice that a newer session
     // kept from it (`overlay_turn`).
     crate::app_ports::dictation_flow::overlay_hidden(app_handle);
-    // DanyWhere: and a state of the workflow it couldn't say meanwhile
+    // DanyWhere: and the workflow's state, as long as that isn't rest
     // (`circle_sign`), after those notices.
-    crate::app_ports::workflow_circle::overlay_hidden(app_handle);
+    crate::app_ports::workflow_circle::overlay_free(app_handle);
 }
 
 // Cached "overlay is enabled" flag, kept in sync with overlay_style. Avoids
@@ -1706,19 +1643,13 @@ mod tests {
         }
     }
 
-    /// DanyWhere: the state of the workflow may stand on the overlay for long,
-    /// and what lies below it takes the clicks all the while: the system is
-    /// told at each show of it, since a window that was hidden may have
-    /// forgotten it (Wayland), and never where no state was said.
+    /// DanyWhere: each show says whether clicks go through the overlay, once
+    /// GTK has a window for it.
     #[test]
-    fn clicks_go_through_at_each_show_of_the_state() {
-        assert!(system_is_told(false, true));
-        assert!(system_is_told(true, true));
-        assert!(system_is_told(true, false));
-        assert!(!system_is_told(false, false));
+    fn every_show_says_whether_clicks_go_through() {
         let place = body_of("fn place_overlay_on_main(");
         let told = place
-            .find("let_clicks_through(&overlay_window, state == CIRCLE_STATE);")
+            .find("circle::let_clicks_through(&overlay_window, state == CIRCLE_STATE);")
             .expect("each show says whether clicks go through");
         assert!(told > place.rfind("overlay_window.show()").expect("the show"));
     }
@@ -1739,9 +1670,7 @@ mod tests {
         assert!(!dismiss.contains("hide_recording_overlay"));
 
         let hide = body_of("pub fn hide_recording_overlay(app_handle: &AppHandle) {");
-        let told = hide
-            .find(".showed(OverlayLook::Hidden)")
-            .expect("a hide tells the core");
+        let told = hide.find(".hide();").expect("a hide tells the core");
         assert!(told < hide.find("HideOverlay.emit(").expect("the hide itself"));
         let show = body_of("fn show_overlay_state_on_main(");
         let placed = show

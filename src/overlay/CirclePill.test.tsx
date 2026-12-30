@@ -1,6 +1,6 @@
-// DanyWhere: the state the workflow is in, said on the overlay for a moment
-// after each change (`danywhere_core::circle_sign`): the circle's name, or
-// its number in the workflow's picture, or that rest applies again.
+// DanyWhere: the state the workflow is in, said on the overlay as long as
+// it applies (`danywhere_core::circle_sign`): the circle's name, or its
+// number in the workflow's picture, or for a moment that rest applies again.
 import { describe, expect, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import RecordingOverlay from "./RecordingOverlay";

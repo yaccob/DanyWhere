@@ -77,22 +77,26 @@ pub(crate) fn tell(app: &AppHandle, keys: &AppSettings, layer: &str) {
         Some((_, said)) if *said == standing => None,
         _ => standing.why,
     };
+    let passed = before.as_ref().is_some_and(|(before, _)| before.passes);
     let before = before.map(|(before, _)| before.now);
     if before.as_ref() != Some(&now) {
         if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
             coordinator.workflow_changed();
         }
     }
-    if let Some(why) = CircleChange::between(before.as_ref(), &now, why) {
+    let why = CircleChange::between(before.as_ref(), &now, why);
+    if let Some(why) = why {
         app.put(WorkflowCircleChanged { now, why });
         crate::tray::sync_tray(app);
+    }
+    if why.is_some() || passed != stand.passes {
         on_main(app, move |app, teller| {
             let surface = Surface {
                 app,
                 now: &stand.now,
                 working: crate::app_surface::phase_now(app).in_progress(),
             };
-            teller.changed(&surface, &stand, &sign_of(app, &stand.now), Some(why));
+            teller.changed(&surface, &stand, &sign_of(app, &stand.now), why);
         });
     }
 }
@@ -120,9 +124,28 @@ pub(crate) fn sign_told(app: &AppHandle) -> CircleSign {
     told(app).map_or(CircleSign::Rest, |now| sign_of(app, &now))
 }
 
-/// The overlay was hidden (`overlay::hide_recording_overlay`): what it
-/// couldn't say meanwhile is said now.
-pub(crate) fn overlay_hidden(app: &AppHandle) {
+/// The overlay was hidden (`overlay::hide_recording_overlay`), or a dictation
+/// is over, which may have shown nothing there: the state that applies comes
+/// back, and what the overlay couldn't say meanwhile is said now.
+pub(crate) fn overlay_free(app: &AppHandle) {
+    ask_again(app, |teller, surface, stand, sign| {
+        teller.overlay_free(surface, stand, sign)
+    });
+}
+
+/// The overlay was switched on or off, or has another place, by the settings
+/// or by the profile in use.
+pub(crate) fn overlay_set(app: &AppHandle) {
+    ask_again(app, |teller, surface, stand, sign| {
+        teller.overlay_set(surface, stand, sign)
+    });
+}
+
+/// Has the teller do `what` with the state told last.
+fn ask_again(
+    app: &AppHandle,
+    what: impl FnOnce(&CircleTeller, &Surface<'_>, &Stand, &CircleSign) + Send + 'static,
+) {
     on_main(app, |app, teller| {
         let Some(stand) = stand_told(app) else {
             return;
@@ -134,7 +157,7 @@ pub(crate) fn overlay_hidden(app: &AppHandle) {
             now: &stand.now,
             working: recording(app),
         };
-        teller.overlay_free(&surface, &stand, &sign_of(app, &stand.now));
+        what(&teller, &surface, &stand, &sign_of(app, &stand.now));
     });
 }
 
@@ -167,7 +190,8 @@ struct Surface<'a> {
 
 impl CircleSurface for Surface<'_> {
     fn overlay_shows(&self) -> bool {
-        crate::overlay::overlay_shows(self.app)
+        // Not where it only shows for "Insert" though it is switched off.
+        crate::overlay::needed::on_by_itself(self.app)
     }
 
     fn overlay_taken(&self) -> bool {
@@ -179,15 +203,15 @@ impl CircleSurface for Surface<'_> {
     }
 
     fn say_on_overlay(&self, sign: &CircleSign) {
-        crate::overlay::show_circle_on_main(self.app, sign);
+        crate::overlay::circle::show(self.app, sign);
     }
 
     fn rename_on_overlay(&self, sign: &CircleSign) {
-        crate::overlay::rename_circle_on_main(self.app, sign);
+        crate::overlay::circle::rename(self.app, sign);
     }
 
     fn take_off_overlay(&self) {
-        crate::overlay::hide_circle_on_main(self.app);
+        crate::overlay::circle::take_off(self.app);
     }
 
     fn notify_without_tray(&self, sign: &CircleSign) {

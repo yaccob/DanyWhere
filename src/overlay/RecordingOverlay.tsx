@@ -1398,8 +1398,8 @@ const RecordingOverlay: React.FC = () => {
     );
   }
 
-  // ---- DanyWhere: the state the workflow is in, for a moment after each
-  // change (`danywhere_core::circle_sign`).
+  // ---- DanyWhere: the state the workflow is in, as long as it applies, or
+  // for a moment that rest applies again (`danywhere_core::circle_sign`).
   if (state === "circle") {
     return (
       <div

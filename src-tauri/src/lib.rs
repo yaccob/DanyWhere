@@ -665,6 +665,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 /// `RunEvent::Exit`, and before an update's installer ends it without one
 /// (Windows, `app_ports::update_install`).
 pub(crate) fn end_of_app(app: &AppHandle) {
+    // DanyWhere: the workflow's state applies no more; what follows may take
+    // seconds.
+    overlay::circle::take_off_at_exit(app);
     // DanyWhere: a dictation under way waits in History at the next start,
     // however the app ends (`dictation_flow::at_exit`).
     app_ports::at_exit::keep_dictation(app);
