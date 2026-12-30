@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Saved.",
           "unchanged": "Nothing changed.",
-          "wentWith": "Saved. Gone with it: {{what}}. Undo brings it back.",
           "undone": "Undone.",
           "startedOver": "The starting picture is back.",
           "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",

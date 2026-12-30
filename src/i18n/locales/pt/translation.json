@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Salvo.",
           "unchanged": "Nada mudou.",
-          "wentWith": "Salvo. Foi junto: {{what}}. “Desfazer” traz de volta.",
           "undone": "Desfeito.",
           "startedOver": "O diagrama inicial voltou.",
           "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada.",

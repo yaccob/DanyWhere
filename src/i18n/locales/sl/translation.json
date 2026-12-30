@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Shranjeno.",
           "unchanged": "Nič se ni spremenilo.",
-          "wentWith": "Shranjeno. Odstranjeno je bilo tudi: {{what}}. »Razveljavi« to vrne.",
           "undone": "Razveljavljeno.",
           "startedOver": "Začetna slika je nazaj.",
           "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo.",

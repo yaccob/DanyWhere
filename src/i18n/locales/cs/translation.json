@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Uloženo.",
           "unchanged": "Nic se nezměnilo.",
-          "wentWith": "Uloženo. Zároveň zmizelo: {{what}}. „Zpět“ to vrátí.",
           "undone": "Vráceno zpět.",
           "startedOver": "Výchozí obraz je zpět.",
           "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",
