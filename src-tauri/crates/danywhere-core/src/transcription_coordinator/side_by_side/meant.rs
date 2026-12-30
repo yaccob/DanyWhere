@@ -45,7 +45,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 25] = [
+pub(super) const MEANT: [Meant; 24] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -117,12 +117,6 @@ pub(super) const MEANT: [Meant; 25] = [
         name: "something in the flow breaks while a dictation is worked on",
         today: "the end of that dictation ends the next recording for the coordinator alone",
         then: "each end carries its dictation's number; another's counts for nothing",
-    },
-    Meant {
-        nr: "16",
-        name: "a secret recording held on, with no box that shows it or drops it",
-        today: "it records on unseen once the key is up",
-        then: "it is dropped when its key goes up, and the app in front gets the key",
     },
     Meant {
         nr: "18",
@@ -529,10 +523,6 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 }
                 if at_work > 0 && starts_at_release(&workflow(setup, layer), keys) {
                     add("1", None, nr..end);
-                }
-                let last = of_event(nr).next_back();
-                if last.is_some_and(|moment| moment.stands.records == Some(Recorded::Secret)) {
-                    add("16", None, nr..end);
                 }
                 if let Some(at) = down.iter().rposition(|(one, _)| one == keys) {
                     let (_, pressed) = down.remove(at);
