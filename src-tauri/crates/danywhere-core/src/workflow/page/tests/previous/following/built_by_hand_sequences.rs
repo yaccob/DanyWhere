@@ -331,7 +331,7 @@ impl Model {
             }
             // Something changed since: a value of the layer, or the keyboard
             // library, which makes other exits of the lists.
-            Err(code) if code == "changed-since" || code.starts_with("unnamed:") => {
+            Err(code) if code == "changed-since" => {
                 self.undos.remove(id);
             }
             Err(code) => return Err(format!("undo {code}")),

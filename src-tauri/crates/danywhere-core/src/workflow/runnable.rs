@@ -73,6 +73,9 @@ pub enum Lacks {
     /// `action` needs something the box's own steps don't bring, whatever is
     /// recorded, or a recording of the other kind.
     Step { action: Action, need: Need },
+    /// The app can't do what the box says, whatever is recorded
+    /// (`Made::not_carried_out`).
+    NotCarriedOut,
     /// Its event can't happen there.
     NeverHappens,
 }
@@ -85,6 +88,7 @@ pub struct Runnable {
     exits: HashMap<String, usize>,
     states: HashMap<u32, State>,
     not_running: Vec<NotRunning>,
+    not_carried_out: HashSet<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -188,7 +192,20 @@ struct Ways {
 impl Runnable {
     /// The boxes of `workflow`, as it is drawn.
     pub fn of(workflow: &Workflow) -> Self {
-        let boxes = Boxes::of(workflow);
+        Self::where_carried_out(workflow, &HashSet::new())
+    }
+
+    /// Every box runs but those the app can't carry out.
+    pub fn all_but(not_carried_out: &HashSet<String>) -> Self {
+        Self {
+            not_carried_out: not_carried_out.clone(),
+            ..Self::default()
+        }
+    }
+
+    /// [`Self::of`], where the app can't carry out the exits `not_carried_out`.
+    pub fn where_carried_out(workflow: &Workflow, not_carried_out: &HashSet<String>) -> Self {
+        let boxes = Boxes::of(workflow, not_carried_out);
         let arrivals = Arrivals::of(&boxes);
         let good = arrivals.good(&boxes);
         let mut states: HashMap<u32, State> = HashMap::new();
@@ -222,6 +239,7 @@ impl Runnable {
             not_running: arrivals.not_running(&boxes, &good, &asked),
             states,
             keys: boxes.down.keys,
+            not_carried_out: not_carried_out.clone(),
         }
     }
 
@@ -230,6 +248,9 @@ impl Runnable {
     /// asked for by the keys the state has a box for the release of; where that
     /// is none either, the box runs, so that no dictation loses one.
     pub fn runs(&self, place: &Place, exit: &Exit) -> bool {
+        if self.not_carried_out.contains(&exit.id) {
+            return false;
+        }
         let (Some(at), Some(state)) = (self.exits.get(&exit.id), self.states.get(&place.state))
         else {
             return true;
@@ -260,6 +281,9 @@ impl Runnable {
     /// Whether `exit` runs in some place of its state: not where it lacks
     /// something in every one. One whose event never happens lacks nothing.
     pub fn runs_somewhere(&self, exit: &Exit) -> bool {
+        if self.not_carried_out.contains(&exit.id) {
+            return false;
+        }
         let state = self.states.get(&exit.from).zip(self.exits.get(&exit.id));
         let found = state.and_then(|(state, at)| state.answers(*at, |_| true));
         found.unwrap_or(true)
@@ -290,6 +314,7 @@ fn runs(leads: &Leads, good: &[bool]) -> bool {
 /// A workflow made ready to be followed.
 struct Boxes<'w> {
     exits: &'w [Exit],
+    not_carried_out: &'w HashSet<String>,
     down: Down,
     /// The key each exit names, by its place in [`Down::keys`].
     key_of: Vec<Option<usize>>,
@@ -301,7 +326,7 @@ struct Boxes<'w> {
 }
 
 impl<'w> Boxes<'w> {
-    fn of(workflow: &'w Workflow) -> Self {
+    fn of(workflow: &'w Workflow, not_carried_out: &'w HashSet<String>) -> Self {
         let down = Down::of(workflow);
         let waited_for = WaitedFor::until_rest(workflow);
         let exits = workflow.exits.iter();
@@ -326,6 +351,7 @@ impl<'w> Boxes<'w> {
         let awaited = out.keys().map(awaited).collect();
         Self {
             exits: &workflow.exits,
+            not_carried_out,
             down,
             key_of,
             out,
@@ -382,6 +408,9 @@ impl<'w> Boxes<'w> {
             Ok(recording) => recording,
             Err(lacks) => return Some(Err(lacks)),
         };
+        if self.not_carried_out.contains(&exit.id) {
+            return Some(Err(Lacks::NotCarriedOut));
+        }
         let by_key = match from.recording {
             Recording::None => exit.on != On::Command,
             _ => from.by_key,

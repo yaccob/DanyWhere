@@ -1,12 +1,12 @@
 //! A change of what a box does is of that box alone (user, 2026-12-29). The
 //! boxes that end a recording by one entry of the lists are read alike by a
 //! dictation's end ([`end_groups`]), since the run doesn't hand it the box it
-//! took ([`super::carried_out`], `end-steps-differ`). So a box that says
+//! took ([`unlike_the_others`]). So a box that says
 //! something else than the others of its end after a change gets an end of its
 //! own ([`untie`], [`own_end`]), and every other box stays as it is, by sign.
 //! Which end it was it keeps to itself ([`ENDED_AS`]).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
@@ -51,6 +51,47 @@ pub(in crate::workflow) fn ended_as(exit: &Exit) -> Option<EndChoice> {
 /// What a box does, as an end carries it out.
 fn says(exit: &Exit) -> (&[Step], &Option<PiecesOverride>) {
     (as_carried_out(&exit.steps), &exit.pieces)
+}
+
+/// The exits of `made` that do what an exit of the lists for the same entry
+/// does out of a circle of the same phase: a dictation's end reads its entry
+/// for them (the lists' numbers may be others').
+pub(in crate::workflow) fn as_listed(made: &Made, lists: &Made) -> HashSet<String> {
+    let (phases, listed_phases) = (phases_of(&made.workflow), phases_of(&lists.workflow));
+    let exits = made.workflow.exits.iter().filter(|exit| {
+        let origin = made.origins.get(&exit.id);
+        lists.workflow.exits.iter().any(|listed| {
+            lists.origins.get(&listed.id) == origin
+                && listed_phases.get(&listed.from) == phases.get(&exit.from)
+                && listed.steps == exit.steps
+                && listed.pieces == exit.pieces
+        })
+    });
+    exits.map(|exit| exit.id.clone()).collect()
+}
+
+/// The exits of `made` that say something else than others of their end
+/// ([`end_groups`]) and can't be carried out so: the run doesn't hand the
+/// dictation's end the exit it took, and the end reads the first one of them
+/// that isn't the lists' for all, whichever was taken, also for a command from
+/// outside. Those that are the lists' go on.
+pub(super) fn unlike_the_others(made: &Made, lists: &Made) -> Vec<String> {
+    let groups = end_groups(&made.workflow, lists);
+    let listed = as_listed(made, lists);
+    let mut ends: Vec<&Exit> = made.workflow.exits.iter().collect();
+    ends.retain(|exit| groups.contains_key(&exit.id));
+    ends.sort_by_key(|exit| exit.from);
+    let (kept, own): (Vec<&Exit>, Vec<&Exit>) =
+        ends.into_iter().partition(|exit| listed.contains(&exit.id));
+    let unlike = own.iter().filter(|exit| {
+        let of_its = |other: &&&Exit| groups[&other.id] == groups[&exit.id];
+        let mut listed = kept.iter().filter(of_its).peekable();
+        match listed.peek() {
+            Some(_) => listed.any(|other| says(other) != says(exit)),
+            None => own.iter().find(of_its).map(|first| says(first)) != Some(says(exit)),
+        }
+    });
+    unlike.map(|exit| exit.id.clone()).collect()
 }
 
 /// The exits of `now` that do something else than in `before`, or are new.

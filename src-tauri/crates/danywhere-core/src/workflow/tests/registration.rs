@@ -213,7 +213,8 @@ fn moved_by(
         },
     )
     .expect("the move is taken");
-    let made = super::super::edit::nameable(&edited.workflow, &lists).expect("it runs");
+    let made = super::super::edit::named(&edited.workflow, |_| lists.clone());
+    assert!(made.not_carried_out.is_empty(), "it runs");
     (made, exit.id)
 }
 
@@ -392,7 +393,7 @@ fn a_start_moved_to_another_key_is_registered_with_that_key_at_rest() {
 /// does: a change of the page, checked, with the entries its exits stand
 /// for. Gives the binding the start runs under.
 fn with_own_start(platform: KeyPlatform, keys: &str) -> (ProfileValues, Made, String) {
-    use super::super::edit::{nameable, Edit, EditContext, Target};
+    use super::super::edit::{named, Edit, EditContext, Target};
     use crate::workflow::change::apply;
     let library = KeyboardImplementation::HandyKeys;
     let values = factory(platform);
@@ -441,7 +442,8 @@ fn with_own_start(platform: KeyPlatform, keys: &str) -> (ProfileValues, Made, St
     )
     .expect("the start is taken")
     .workflow;
-    let made = nameable(&edited, &lists).expect("it runs");
+    let made = named(&edited, |_| lists.clone());
+    assert!(made.not_carried_out.is_empty(), "it runs");
     let start = made
         .workflow
         .exits_from(REST)

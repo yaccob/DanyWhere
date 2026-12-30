@@ -1,5 +1,5 @@
 //! An end's steps decide nothing the app doesn't carry out: what may be
-//! taken away or added, and what stays refused with its code.
+//! taken away or added, and what is stored as it is drawn and doesn't run.
 
 use super::*;
 use crate::workflow::TOGGLE;
@@ -34,10 +34,20 @@ fn delivers(step: &Step) -> bool {
     )
 }
 
-/// Layer `id`'s exit `exit` with `steps` instead: refused with the code
-/// that the app doesn't carry them out, and nothing stored.
-fn refused_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step>) {
-    refused_steps_with(settings, id, exit, steps, "steps-not-carried-out");
+/// Layer `id`'s exit `exit` with `steps` instead, which the app doesn't carry
+/// out: stored so, and that box alone doesn't run.
+fn kept_and_not_run(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step>) {
+    let change = Edit::SetSteps {
+        exit: exit.to_string(),
+        steps: steps.clone(),
+    };
+    edit_layer(settings, id, &change, platform()).unwrap();
+    let (made, source) = what_runs(settings, id);
+    assert_eq!(source, Source::Stored);
+    let mut exits = made.workflow.exits.iter();
+    let now = exits.find(|other| other.id == exit).unwrap();
+    assert_eq!(now.steps, steps);
+    assert_eq!(made.not_carried_out, HashSet::from([exit.to_string()]));
 }
 
 /// Layer `id`'s exit `exit`, and the exits of the same end in its phase
@@ -57,7 +67,8 @@ fn taken_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step
     assert_eq!(now.steps, steps);
 }
 
-/// [`refused_steps`] with the code `kind`.
+/// Layer `id`'s exit `exit` with `steps` instead: refused with the code `kind`,
+/// and nothing stored.
 fn refused_steps_with(
     settings: &mut AppSettings,
     id: &str,
@@ -81,7 +92,7 @@ fn refused_steps_with(
 }
 
 #[test]
-fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_is_refused() {
+fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_doesnt() {
     let settings = three_profiles();
     // The profile that always post-processes: its ends have the step.
     let always =
@@ -123,7 +134,7 @@ fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_is_refus
         }
         taken_steps(&mut changed, id, &exit.id, steps);
         if !holds {
-            // Right before the text goes in, after History: refused.
+            // Right before the text goes in, after History.
             let mut late = exit.steps.clone();
             let at = late
                 .iter()
@@ -131,7 +142,7 @@ fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_is_refus
                 .unwrap();
             late.insert(at, Step::of(Action::PostProcess));
             let mut changed = settings.clone();
-            refused_steps_with(&mut changed, id, &exit.id, late, "post-process-place");
+            kept_and_not_run(&mut changed, id, &exit.id, late);
         }
     }
     assert!(found >= 2, "{found}");
@@ -158,7 +169,7 @@ fn an_end_s_delivery_changes_as_far_as_the_end_carries_it_out() {
         let mut changed = settings.clone();
         taken_steps(&mut changed, WORK, &exit.id, steps);
     }
-    // Inserted before the entry is kept: refused.
+    // Inserted before the entry is kept.
     let mut early = exit.steps.clone();
     let at = early
         .iter()
@@ -171,11 +182,11 @@ fn an_end_s_delivery_changes_as_far_as_the_end_carries_it_out() {
         .unwrap();
     early.insert(history, insert);
     let mut changed = settings.clone();
-    refused_steps(&mut changed, WORK, &exit.id, early);
+    kept_and_not_run(&mut changed, WORK, &exit.id, early);
 }
 
 #[test]
-fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
+fn a_stored_end_whose_steps_the_app_doesnt_carry_out_stops_alone() {
     let mut settings = three_profiles();
     let exit = end_exit_with(&settings, WORK, Action::Insert, true).unwrap();
     // As a file could hold it: the same workflow with that end inserting
@@ -203,10 +214,6 @@ fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
             .unwrap();
         other.steps.insert(history, insert);
     }
-    assert_eq!(
-        crate::workflow::edit::carried_out(&changed, &lists, false),
-        Err(format!("steps-not-carried-out:{}", exit.id))
-    );
     let sha256 = sha_of(&settings, &values, platform());
     let profile = settings
         .profiles
@@ -214,13 +221,14 @@ fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
         .find(|profile| profile.id == WORK)
         .unwrap();
     profile.values.workflow = Some(stored_form(&changed, &sha256, false));
-    assert_eq!(what_runs(&settings, WORK).1, Source::Lists);
+    let (made, source) = what_runs(&settings, WORK);
+    assert_eq!(source, Source::Stored);
+    assert_eq!(made.not_carried_out, HashSet::from([exit.id]));
 }
 
-/// Each reason a delivery isn't run has a code of its own, which the page says
-/// in a sentence of its own (user, 2026-12-29, who read a wrong one).
+/// A delivery the app doesn't run keeps its box from running, and no other.
 #[test]
-fn a_delivery_the_app_doesnt_run_says_which_of_the_reasons_it_is() {
+fn a_box_with_a_delivery_the_app_doesnt_run_stops_alone() {
     let settings = three_profiles();
     let exit = end_exit_with(&settings, WORK, Action::Insert, true).unwrap();
     let lists = from_lists(
@@ -234,23 +242,24 @@ fn a_delivery_the_app_doesnt_run_says_which_of_the_reasons_it_is() {
     let clipboard = || Step::of(Action::Clipboard);
     let unknown = Step::with_key(Action::SendKey, "Hyper+Q");
     let cases = [
-        (vec![insert(), unknown], "key-not-pressed"),
-        (vec![clipboard(), enter()], "key-without-insert"),
-        (vec![enter()], "key-without-insert"),
-        (vec![insert(), clipboard()], "two-deliveries"),
-        (vec![insert(), insert()], "two-deliveries"),
+        vec![insert(), unknown],
+        vec![clipboard(), enter()],
+        vec![enter()],
+        vec![insert(), clipboard()],
+        vec![insert(), insert()],
     ];
-    for (delivery, code) in cases {
+    for delivery in cases {
         let mut changed = crate::workflow::edit::with_origins(&lists.workflow, &lists);
         let its = changed.exits.iter_mut().find(|other| other.id == exit.id);
         let its = its.unwrap();
         its.steps.retain(|step| !delivers(step));
         its.steps.extend(delivery.iter().cloned());
-        assert_eq!(
-            crate::workflow::edit::carried_out(&changed, &lists, false),
-            Err(format!("{code}:{}", exit.id)),
-            "{delivery:?}"
-        );
+        let made = crate::workflow::edit::named(&changed, |_| lists.clone());
+        let (running, _) = super::super::super::what_runs(made);
+        let runs = |id: &str| running.workflow.exits.iter().any(|exit| exit.id == id);
+        assert!(!runs(&exit.id), "{delivery:?}");
+        let others = running.origins.keys().filter(|id| runs(id));
+        assert!(others.count() > 3, "{delivery:?}");
     }
 }
 
