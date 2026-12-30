@@ -29,6 +29,7 @@
 //! - [`places`]: every line of the rules that is about a dictation, and every
 //!   rule of today's flow that has none, with what was played there
 //!   (`side_by_side/places.tsv`).
+//! - [`renamed`]: a key renamed everywhere changes no dictation.
 //! - [`way_back`]: today's flow with a workflow stored while the new one
 //!   decided does what it does with the same one stored by itself.
 //! - [`Part`]: from which of the four parts of the work on the new flow a
@@ -73,6 +74,8 @@ mod play;
 mod proof;
 #[path = "side_by_side/reached.rs"]
 mod reached;
+#[path = "side_by_side/renamed.rs"]
+mod renamed;
 #[path = "side_by_side/sequences.rs"]
 mod sequences;
 #[path = "side_by_side/setups.rs"]
