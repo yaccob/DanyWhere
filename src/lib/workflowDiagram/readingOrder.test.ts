@@ -4,7 +4,9 @@
 // numbers (`src-tauri/crates/danywhere-core/src/workflow/numbers.rs`) from
 // `factory-numbers.json`; only the drawer knows where a state stands, so
 // where the file is wrong this says what belongs into it. The pictures are
-// those of the complete workflow, with the releases before rest.
+// those of the complete workflow, with the releases before rest. A state no
+// line leads into stands beside this order, with the last number: on Linux one
+// that only a command from outside leads to, which is no box of the picture.
 // Run with: bun src/lib/workflowDiagram/readingOrder.test.ts
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -30,6 +32,7 @@ assert.deepEqual(Object.keys(pictures).sort(), Object.keys(numbers).sort());
 const base = new Map(keptViews());
 const LOCALES = "../../i18n/locales";
 const wrong = new Map<string, string>();
+const beside = new Map<string, number[]>();
 let drawn = 0;
 for (const language of readdirSync(join(import.meta.dir, LOCALES))) {
   await i18next.init({
@@ -55,13 +58,17 @@ for (const language of readdirSync(join(import.meta.dir, LOCALES))) {
     };
     const { states } = await drawView(view, os, t);
     drawn += 1;
+    const ledTo = new Set(picture.transitions.map((way) => way.to));
+    const loose = (number: number) => number > 0 && !ledTo.has(number);
+    beside.set(name, [...picture.states.keys()].filter(loose));
     // The states of one column stand under one another.
     const inOrder = [...states].sort((a, b) =>
       Math.abs(a.at.x - b.at.x) > a.at.width / 2
         ? a.at.x - b.at.x
         : a.at.y - b.at.y,
     );
-    const order = inOrder.map((state) => state.number);
+    const all = inOrder.map((state) => state.number);
+    const order = all.filter((number) => !loose(number));
     if (order.every((number, i) => number === i)) continue;
     const file = [0, ...(numbers[name] ?? [])];
     const wanted = order.map((number) => file[number] ?? number).slice(1);
@@ -72,6 +79,11 @@ for (const language of readdirSync(join(import.meta.dir, LOCALES))) {
   }
 }
 assert.deepEqual(Object.fromEntries(wrong), {}, "factory-numbers.json");
+assert.deepEqual(Object.fromEntries(beside), {
+  "linux-handy_keys": [10],
+  "macos-handy_keys": [],
+  "windows-handy_keys": [],
+});
 assert.ok(drawn >= 28 * 3, `${drawn} drawn`);
 
 console.log(`reading order of the factory's workflow: ok, ${drawn} pictures`);
