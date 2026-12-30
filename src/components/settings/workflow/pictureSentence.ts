@@ -5,7 +5,13 @@
  */
 import type { WorkflowView } from "@/bindings";
 import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
-import { phasesOf, type Phase, type T } from "@/lib/workflowDiagram/fromView";
+import {
+  phasesOf,
+  PRESSED_KEY,
+  sentKey,
+  type Phase,
+  type T,
+} from "@/lib/workflowDiagram/fromView";
 import {
   spokenKeyCombination,
   spokenSymbols,
@@ -61,16 +67,19 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
     : t(`settings.workflow.drawing.${moves[box.on]}`, {
         key: spokenKeyCombination(box.names, os, t),
       });
+  // A key a step sends is named by its symbols; a text it types stays.
+  const ownKey = sentKey(PRESSED_KEY, box.names, os, t);
+  const isKey = (line: string) =>
+    line === ownKey || /^[⌃⌥⌘⇧⇥↩⌫⌦↖↘⇞⇟⇪]/u.test(line);
   return {
     event: box.lacks?.length
       ? `${event} ${t("settings.workflow.notRunning.short")}`
       : box.muted
         ? `${event} ${t("settings.workflow.list.notHere")}`
         : event,
-    // A key a step sends is named by its symbols; a text it types stays.
     does: (box.steps.length ? box.steps : [box.text])
       .filter(Boolean)
-      .map((line) => (/^[⌃⌥⌘⇧]/u.test(line) ? spokenSymbols(line, t) : line))
+      .map((line) => (isKey(line) ? spokenSymbols(line, t) : line))
       .join(t("settings.workflow.steps.separator")),
     leads: landsIn(landingOf(drawn, box), drawn, t, (to) =>
       leadsSentence(to, drawn, t),

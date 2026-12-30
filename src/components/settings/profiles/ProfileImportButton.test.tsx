@@ -324,6 +324,7 @@ describe("importing a profile file", () => {
       { kind: "earlier_dictations" },
       { kind: "type_text", text: "rm -rf ~\n" },
       { kind: "send_key", key: "Enter" },
+      { kind: "send_key", key: "pressed" },
       { kind: "remove_text" },
       { kind: "remove_context" },
     ];
@@ -344,6 +345,7 @@ describe("importing a profile file", () => {
       "with earlier dictations",
       "append a text: rm -rf ~⏎",
       "press a key: ↩",
+      "press a key: the pressed key",
       "remove text pieces",
       "remove context",
       "characters that can't be shown",

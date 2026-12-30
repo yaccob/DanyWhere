@@ -211,7 +211,7 @@ describe("the steps of a box", () => {
     expect(stepItems().map((s) => s.getAttribute("aria-label"))).toEqual([
       "Action 1: finish text recording",
       "Action 2: insert",
-      "Action 3: ↩",
+      "Action 3: enter",
     ]);
     // Recognizing and History stand in no box: one line says that they go
     // with the end, and what they hold lies folded away.
@@ -266,14 +266,14 @@ describe("the steps of a box", () => {
     });
     expect(
       stepItems().map((s) => s.getAttribute("aria-label")?.split(": ")[1]),
-    ).toEqual(["finish text recording", "insert", "space", "↩", "space"]);
+    ).toEqual(["finish text recording", "insert", "space", "enter", "space"]);
   });
 
   test("what the box says beside its steps stands there too", async () => {
     await show(END, 1, SETTINGS, [
       "finish text recording",
       { does: "insert", with: ["without text pieces"] },
-      "↩",
+      "enter",
       "disable context",
     ]);
     const lines = within(screen.getByTestId("box-steps"))
@@ -290,7 +290,9 @@ describe("the steps of a box", () => {
 
   test("a step removed goes for the whole end", async () => {
     await show();
-    await press(within(field()).getByRole("button", { name: "Remove “↩”" }));
+    await press(
+      within(field()).getByRole("button", { name: "Remove “enter”" }),
+    );
     expect(edits.length).toBe(1);
     expect(edits[0].op).toBe("set_steps_of_end");
     expect(stepsOf(edits[0])).toEqual([
@@ -303,7 +305,9 @@ describe("the steps of a box", () => {
 
   test("a step moves among those that deliver, never before the fixed ones", async () => {
     await show();
-    await press(within(field()).getByRole("button", { name: "Move “↩” up" }));
+    await press(
+      within(field()).getByRole("button", { name: "Move “enter” up" }),
+    );
     expect(stepsOf(edits[0])).toEqual([
       "stop_recording",
       "recognize",
@@ -434,7 +438,7 @@ describe("the steps of a box", () => {
   test("the keyboard reaches every step's buttons", async () => {
     await show();
     const remove = within(field()).getByRole("button", {
-      name: "Remove “↩”",
+      name: "Remove “enter”",
     });
     act(() => remove.focus());
     expect(document.activeElement === remove).toBe(true);

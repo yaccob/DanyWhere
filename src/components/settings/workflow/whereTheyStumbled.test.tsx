@@ -345,7 +345,7 @@ describe("“press a key”", () => {
     expect(which().textContent).toBe("Space");
     expect(ways()).toContain(`5 press space 6 ${ENDS} send_key=space`);
     await record("MetaLeft", "Enter");
-    expect(which().textContent).toBe("⌘↩");
+    expect(which().textContent).toBe("⌘Enter");
     expect(ways()).toContain(`5 press space 6 ${ENDS} send_key=Cmd+Enter`);
     await press(which());
     expect(options()).toHaveLength(6);
@@ -369,7 +369,7 @@ describe("“press a key”", () => {
       return labelOf(options()[0]);
     };
     expect(await first("hold Space")).toBe("the pressed key (here Space)");
-    expect(await first("press another key")).toBe("↩");
+    expect(await first("press another key")).toBe("Enter");
   });
 
   test("so it does in a new box, which waits for the key and then goes in with it", async () => {

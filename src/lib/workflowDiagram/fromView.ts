@@ -99,19 +99,25 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
   };
 }
 
-/** The key a step presses, at a box on the key `own`, as the box names it. */
+/** The key a step presses, at a box on the key `own`, as the box names it:
+ * Enter and Tab by their names, as in the approved drawing. */
 export function sentKey(
   key: string,
   own: string | null,
   os: OSType,
   t: T,
 ): string {
-  if (key !== PRESSED_KEY) return formatKeyCombination(key, os, t);
-  return own
-    ? t("settings.workflow.steps.pressedKeyHere", {
-        key: formatKeyCombination(own, os, t),
-      })
-    : t("settings.workflow.steps.pressedKey");
+  if (key === PRESSED_KEY)
+    return own
+      ? t("settings.workflow.steps.pressedKeyHere", {
+          key: formatKeyCombination(own, os, t),
+        })
+      : t("settings.workflow.steps.pressedKey");
+  const [, mods, main] = /^(?:(.+)\+)?(Enter|Tab)$/i.exec(key) ?? [];
+  if (!main) return formatKeyCombination(key, os, t);
+  if (!mods) return main;
+  const held = formatKeyCombination(mods.toLowerCase(), os, t);
+  return os === "macos" ? `${held}${main}` : `${held}+${main}`;
 }
 
 /** A text a step types, as the box names it. */

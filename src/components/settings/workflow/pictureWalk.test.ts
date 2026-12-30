@@ -439,7 +439,22 @@ const inGerman = await drawView(
   );
 }
 // Nothing of what the list says of a box is missing, on any system; the
-// boxes of a circle count through, as ↑ and ↓ go.
+// boxes of a circle count through, as ↑ and ↓ go. The key of the box itself is
+// said in words where it is pressed again, too.
+{
+  const view = structuredClone(VIEWS["users-keys"]);
+  for (const { steps } of view.diagram.transitions)
+    for (const step of steps)
+      if (step.action === "send_key") step.key = "pressed";
+  const drawn = await drawnOf(view, "macos");
+  const said = drawn.boxes
+    .map((box) =>
+      standSentence(drawn, view, { kind: "box", k: box.k }, "macos", english),
+    )
+    .filter((text) => text.includes("the pressed key (here "));
+  assert.ok(said.length > 0);
+  for (const text of said) assert.doesNotMatch(text, /[⌃⌥⌘⇧⇥↩⌫]/u);
+}
 for (const [view, os] of [
   ["factory-macos", "macos"],
   ["factory-windows", "windows"],

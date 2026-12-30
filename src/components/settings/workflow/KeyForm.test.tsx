@@ -373,7 +373,7 @@ describe("a box is one entry", () => {
       "Not saved yet: the key is missing.",
     );
     expect(edits()).toBe(2);
-    await sends("⇥");
+    await sends("Tab");
     expect([edits(), mine(), others()]).toEqual([
       3,
       [`${END} history insert type_text send_key`],
@@ -505,7 +505,7 @@ describe("a box is one entry", () => {
     await openBox("press F9");
     await removes("post-process");
     expect(below()).toBe("Saved.");
-    await removes("↩↑");
+    await removes("Enter↑");
     expect(edits()).toBe(2);
     expect(below()).toBe("Saved.");
     const kept = () => field().getByTestId("workflow-kept").textContent?.trim();
@@ -672,7 +672,7 @@ describe("a new box", () => {
     await pick(list("Event"), "press down");
     await add("finish text recording, insert");
     await add("press a key");
-    await sends("↩");
+    await sends("Enter");
     const key = doesNow().split(", ").pop()!;
     expect(doesNow()).toBe(`finish text recording, insert, ${key}`);
     await press(button(`Move “${key}” up`));

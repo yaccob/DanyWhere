@@ -66,7 +66,7 @@ const useOffered = (
         disabled: true,
         description: why(offer.cannot),
       };
-    return more || offer.action === "pass_key" || !all
+    return more || BY_NAME.includes(offer.action) || !all
       ? {
           value,
           label: named(offer.action),
@@ -77,6 +77,9 @@ const useOffered = (
     offers.find((offer) => valueOf(offer) === value)?.effect ?? null;
   return { options, effectOf };
 };
+
+/** What goes beside whatever a box does is called by its name alone. */
+const BY_NAME = ["pass_key", "send_key"];
 
 const NEVER = "neverPostProcesses";
 

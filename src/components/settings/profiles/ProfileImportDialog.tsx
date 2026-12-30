@@ -9,7 +9,7 @@ import type {
 import { useOsType } from "@/hooks/useOsType";
 import { modelOf, placedName, staysHere } from "@/lib/modelChoice";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
-import { sentKey } from "@/lib/workflowDiagram/fromView";
+import { PRESSED_KEY } from "@/lib/workflowDiagram/fromView";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { Input } from "../../ui/Input";
@@ -159,7 +159,9 @@ export const ProfileImportDialog: React.FC<ProfileImportDialogProps> = ({
       case "send_key":
         return own(
           t("settings.workflow.box.actions.send_key"),
-          sentKey(step.key, null, osType, t),
+          step.key === PRESSED_KEY
+            ? t("settings.workflow.steps.pressedKey")
+            : formatKeys(step.key),
         );
       case "remove_text":
         return t("settings.workflow.steps.textAfter.removed");
