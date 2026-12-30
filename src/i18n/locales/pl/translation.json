@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Dopóki ten stan obowiązuje, „{{keys}}” nie dociera do innych aplikacji.",
         "needsHeld": "W {{circle}} nagrywanie zakłada, że {{keys}} jest przytrzymany.",
         "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",
-        "leadToFree": "Prowadź do {{circle}}",
         "emptyState": "pusty"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "przy puszczeniu klawisza"
         },
         "keyOnlyThese": "Tutaj można naciskać tylko te klawisze. Literę pisze „{{typeText}}”.",
-        "leadToNew": "Prowadź do nowego stanu",
         "textMissing": "Jeszcze nie zapisano: brakuje tekstu.",
         "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
         "alwaysAlong": "Zawsze do tego należy: {{what}}",
-        "moreSettings": "Więcej ustawień tego klawisza…",
-        "othersNeedIt": "Nic nie zmieniono: bez „{{action}}” te akcje nie mogą się wykonać: {{what}}.",
-        "removeAll": "Usuń wszystkie ({{n}})"
+        "moreSettings": "Więcej ustawień tego klawisza…"
       },
       "templates": {
         "heading": "Zacznij od szablonu",
@@ -3641,13 +3637,6 @@
         "startedOver": "Cofnięcie nie przywróci przepływu pracy sprzed diagramu początkowego. Potrafi to „{{previous}}” w „{{template}}”."
       },
       "onlyThisKey": {
-        "start": "Start pozostaje na {{keys}}.",
-        "others_zero": "{{keys}} pozostaje w {{count}} innych polach.",
-        "others_one": "{{keys}} pozostaje w {{count}} innym polu.",
-        "others_two": "{{keys}} pozostaje w {{count}} innych polach.",
-        "others_few": "{{keys}} pozostaje w {{count}} innych polach.",
-        "others_many": "{{keys}} pozostaje w {{count}} innych polach.",
-        "others_other": "{{keys}} pozostaje w {{count}} innego pola.",
         "thereToo": "Zmień też tam",
         "there": "Nie zapisano: w tym stanie {{box}} ma już ten klawisz.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Do {{circle}} prowadzą też inne drogi, razem {{what}}. Nowy klawisz dostaje tam własne puszczenie.",
         "pressedAt": "Ten klawisz jest naciskany w kilku miejscach ({{n}}). Zmień go tam, gdzie jest naciskany."
-      },
-      "sharedRelease": {
-        "says": "Przez to puszczenie prowadzą: {{what}}. To, co tu zmienisz, dotyczy wszystkich.",
-        "commands_zero": "{{count}} poleceń z zewnątrz",
-        "commands_one": "{{count}} polecenie z zewnątrz",
-        "commands_two": "{{count}} polecenia z zewnątrz",
-        "commands_few": "{{count}} polecenia z zewnątrz",
-        "commands_many": "{{count}} poleceń z zewnątrz",
-        "commands_other": "{{count}} polecenia z zewnątrz",
-        "own": "Własne puszczenie tylko po {{box}}",
-        "only": "Tylko po {{box}}",
-        "all": "Dla wszystkich: {{what}}",
-        "ask": "Nic jeszcze nie zmieniono: czego ma dotyczyć „{{change}}”?"
       },
       "notRunning": {
         "runs": "Runs.",

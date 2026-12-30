@@ -48,7 +48,6 @@ import { entryInWorkflow } from "@/lib/settingsIndex";
 import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import type { AddedExit } from "./NewCommandField";
-import type { OwnRelease } from "./sharedWays";
 import type { Releasing } from "./StateExitField";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { NotDoneYet } from "./notDoneYet";
@@ -56,7 +55,6 @@ import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
-import { isStart } from "./circleFacts";
 import { alongInWords, drawnName, drawnTitle } from "./circleNames";
 import { FieldOpening, useFormWaits } from "./newExitDrafts";
 import { BegunLine } from "./BegunLine";
@@ -141,8 +139,6 @@ export const WorkflowSettings: React.FC = () => {
   const [clicked, setClicked] = useState(false);
   /** Whether it was opened to add an exit, whose form then has the focus. */
   const [adding, setAdding] = useState(false);
-  // The box whose field was open before, by its entries.
-  const [cameFrom, setCameFrom] = useState<readonly string[]>([]);
   /** The key whose release that form is for, where it was asked for so. */
   const [releasing, setReleasing] = useState<Releasing | null>(null);
   /** What a button above the diagram opened. */
@@ -241,7 +237,6 @@ export const WorkflowSettings: React.FC = () => {
     standAtChosen,
     behind,
     begin,
-    renamedAs,
     refuse,
     added,
     unmark,
@@ -334,7 +329,6 @@ export const WorkflowSettings: React.FC = () => {
     picture: {
       behind,
       begin,
-      renamedAs,
       refuse,
       unmark,
       readAgain,
@@ -349,17 +343,9 @@ export const WorkflowSettings: React.FC = () => {
     nameAlong: (circles, exits) =>
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
     opening,
-    boxesOf: (ids) => {
-      const boxes = (drawn?.boxes ?? []).filter((box) =>
-        box.exits.some((id) => ids.includes(id)),
-      );
-      const [first] = boxes;
-      return {
-        boxes: boxes.length,
-        keys: first?.key ?? null,
-        isStart: boxes.length === 1 && isStart(first, editing),
-      };
-    },
+    keyOf: (ids) =>
+      drawn?.boxes.find((box) => box.exits.some((id) => ids.includes(id)))
+        ?.key ?? null,
   });
   const place = useScopePlace();
   const begunAt = useBegunFields({
@@ -411,8 +397,6 @@ export const WorkflowSettings: React.FC = () => {
     setAdding(false);
     setReleasing(null);
     setOpenings((n) => n + 1);
-    const last = boxOf(drawn, chosen);
-    if (last && !stays) setCameFrom(last.exits);
     if (kept) setOpening(kept.opening);
     else if (!stays) newOpening();
     setPicking(false);
@@ -685,7 +669,7 @@ export const WorkflowSettings: React.FC = () => {
     circle.circles.includes(nowHere.circle) &&
     deadEnds.some(({ id }) => id === circle.id);
   /** An exit went in at the field: its new box is what opens next. */
-  const exitIn = (exit: AddedExit | OwnRelease) => {
+  const exitIn = (exit: AddedExit) => {
     if (!isStill()) return;
     goOn();
     setAddedIn(drawnNow.current);
@@ -769,8 +753,6 @@ export const WorkflowSettings: React.FC = () => {
             opened={opened}
             onOpened={setOpened}
             endless={({ id }) => warned?.has(id) ?? false}
-            cameFrom={cameFrom}
-            onOwnRelease={exitIn}
             onAddRelease={(at, keys) => newBoxAt(at, { keys })}
             onRemoved={() => {
               if (!isStill()) return;

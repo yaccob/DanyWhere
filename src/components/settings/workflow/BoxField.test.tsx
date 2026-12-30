@@ -146,7 +146,6 @@ const Field = ({
       os={os}
       endless={() => false}
       onAddRelease={() => {}}
-      onOwnRelease={() => {}}
       onRemoved={() => {}}
       onUndo={null}
       onEdit={async (edit) => {

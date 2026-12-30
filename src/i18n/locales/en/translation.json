@@ -3216,7 +3216,6 @@
         "takesFromTyping": "While this state applies, “{{keys}}” doesn't reach other apps.",
         "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
         "runsOnFree": "In {{circle}} it runs on without a held key.",
-        "leadToFree": "Lead to {{circle}}",
         "emptyState": "empty"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "as the key is let go of"
         },
         "keyOnlyThese": "Only these keys can be pressed here. “{{typeText}}” writes a letter.",
-        "leadToNew": "Lead to a New State",
         "textMissing": "Not saved yet: the text is missing.",
         "keyMissing": "Not saved yet: the key is missing.",
         "alwaysAlong": "Always part of it: {{what}}",
-        "moreSettings": "More Settings for This Key…",
-        "othersNeedIt": "Not changed: Without “{{action}}”, these actions can't run: {{what}}.",
-        "removeAll": "Remove All {{n}}"
+        "moreSettings": "More Settings for This Key…"
       },
       "templates": {
         "heading": "Start From a Template",
@@ -3641,13 +3637,6 @@
         "startedOver": "Undo can't bring back the workflow from before the starting picture. “{{previous}}” under “{{template}}” can."
       },
       "onlyThisKey": {
-        "start": "The start stays on {{keys}}.",
-        "others_zero": "{{keys}} stays on {{count}} other boxes.",
-        "others_one": "{{keys}} stays on {{count}} other box.",
-        "others_two": "{{keys}} stays on {{count}} other boxes.",
-        "others_few": "{{keys}} stays on {{count}} other boxes.",
-        "others_many": "{{keys}} stays on {{count}} other boxes.",
-        "others_other": "{{keys}} stays on {{count}} other boxes.",
         "thereToo": "Change There Too",
         "there": "Not saved: in this state, {{box}} already has that key.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Other ways lead to {{circle}} too, {{what}} in all. There the new key gets a release of its own.",
         "pressedAt": "This key is pressed in {{n}} places. Change it where it is pressed."
-      },
-      "sharedRelease": {
-        "says": "{{what}} lead through this release. What you change here goes for all of them.",
-        "commands_zero": "{{count}} commands from outside",
-        "commands_one": "{{count}} command from outside",
-        "commands_two": "{{count}} commands from outside",
-        "commands_few": "{{count}} commands from outside",
-        "commands_many": "{{count}} commands from outside",
-        "commands_other": "{{count}} commands from outside",
-        "own": "Own Release Only after {{box}}",
-        "only": "Only after {{box}}",
-        "all": "For All: {{what}}",
-        "ask": "Not changed yet: What should “{{change}}” go for?"
       },
       "notRunning": {
         "runs": "Runs.",

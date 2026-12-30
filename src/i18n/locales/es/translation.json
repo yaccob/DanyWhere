@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Mientras rige este estado, «{{keys}}» no llega a las demás aplicaciones.",
         "needsHeld": "En {{circle}} la grabación supone que {{keys}} se mantiene pulsada.",
         "runsOnFree": "En {{circle}} sigue sin ninguna tecla mantenida.",
-        "leadToFree": "Llevar {{circle}}",
         "emptyState": "vacío"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "al soltar la tecla"
         },
         "keyOnlyThese": "Aquí solo se pueden pulsar estas teclas. «{{typeText}}» escribe una letra.",
-        "leadToNew": "Llevar a un estado nuevo",
         "textMissing": "Aún no se ha guardado: falta el texto.",
         "keyMissing": "Aún no se ha guardado: falta la tecla.",
         "alwaysAlong": "Siempre forma parte: {{what}}",
-        "moreSettings": "Más ajustes para esta tecla…",
-        "othersNeedIt": "Sin cambios: sin «{{action}}», estas acciones no se pueden ejecutar: {{what}}.",
-        "removeAll": "Quitar todas ({{n}})"
+        "moreSettings": "Más ajustes para esta tecla…"
       },
       "templates": {
         "heading": "Empezar con una plantilla",
@@ -3641,13 +3637,6 @@
         "startedOver": "Deshacer no puede recuperar el flujo de trabajo anterior a la imagen inicial. «{{previous}}», en «{{template}}», sí puede."
       },
       "onlyThisKey": {
-        "start": "El inicio sigue con {{keys}}.",
-        "others_zero": "{{keys}} sigue en otros {{count}} recuadros.",
-        "others_one": "{{keys}} sigue en {{count}} recuadro más.",
-        "others_two": "{{keys}} sigue en otros {{count}} recuadros.",
-        "others_few": "{{keys}} sigue en otros {{count}} recuadros.",
-        "others_many": "{{keys}} sigue en otros {{count}} de recuadros.",
-        "others_other": "{{keys}} sigue en otros {{count}} recuadros.",
         "thereToo": "Cambiar también allí",
         "there": "No guardado: en este estado, {{box}} ya tiene esa tecla.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Otros caminos también llevan {{circle}}, en total {{what}}. Allí la tecla nueva recibe su propio «soltar».",
         "pressedAt": "Esta tecla se pulsa en {{n}} lugares. Cámbiala donde se pulsa."
-      },
-      "sharedRelease": {
-        "says": "Por esta liberación pasan {{what}}. Lo que cambies aquí vale para todos.",
-        "commands_zero": "{{count}} comandos desde fuera",
-        "commands_one": "{{count}} comando desde fuera",
-        "commands_two": "{{count}} comandos desde fuera",
-        "commands_few": "{{count}} comandos desde fuera",
-        "commands_many": "{{count}} comandos desde fuera",
-        "commands_other": "{{count}} comandos desde fuera",
-        "own": "Liberación propia solo después de {{box}}",
-        "only": "Solo después de {{box}}",
-        "all": "Para todos: {{what}}",
-        "ask": "Aún no se ha cambiado nada: ¿para qué debe valer «{{change}}»?"
       },
       "notRunning": {
         "runs": "Runs.",

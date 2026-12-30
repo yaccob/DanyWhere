@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Dokler to stanje velja, »{{keys}}« ne pride do drugih aplikacij.",
         "needsHeld": "V {{circle}} snemanje predpostavlja, da držiš {{keys}}.",
         "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
-        "leadToFree": "Vodi v {{circle}}",
         "emptyState": "prazno"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "ob spustitvi tipke"
         },
         "keyOnlyThese": "Tu je mogoče pritisniti samo te tipke. Črko zapiše »{{typeText}}«.",
-        "leadToNew": "Vodi v novo stanje",
         "textMissing": "Še ni shranjeno: manjka besedilo.",
         "keyMissing": "Še ni shranjeno: manjka tipka.",
         "alwaysAlong": "K temu vedno spada: {{what}}",
-        "moreSettings": "Več nastavitev za to tipko…",
-        "othersNeedIt": "Nič ni spremenjeno: brez »{{action}}« se ta dejanja ne morejo izvesti: {{what}}.",
-        "removeAll": "Odstrani vse ({{n}})"
+        "moreSettings": "Več nastavitev za to tipko…"
       },
       "templates": {
         "heading": "Začni s predlogo",
@@ -3641,13 +3637,6 @@
         "startedOver": "Razveljavitev ne more vrniti poteka dela izpred začetne slike. »{{previous}}« pod »{{template}}« ga lahko."
       },
       "onlyThisKey": {
-        "start": "Začetek ostane na {{keys}}.",
-        "others_zero": "{{keys}} ostane na {{count}} drugih okvirih.",
-        "others_one": "{{keys}} ostane na {{count}} drugem okviru.",
-        "others_two": "{{keys}} ostane na {{count}} drugih okvirih.",
-        "others_few": "{{keys}} ostane na {{count}} drugih okvirih.",
-        "others_many": "{{keys}} ostane na {{count}} drugih okvirih.",
-        "others_other": "{{keys}} ostane na {{count}} drugih okvirih.",
         "thereToo": "Spremeni tudi tam",
         "there": "Ni shranjeno: v tem stanju ima to tipko že {{box}}.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Tudi druge poti vodijo v {{circle}}, skupaj {{what}}. Tam nova tipka dobi svojo spustitev.",
         "pressedAt": "Ta tipka se pritisne na več mestih ({{n}}). Spremenite jo tam, kjer se pritisne."
-      },
-      "sharedRelease": {
-        "says": "Skozi ta spust vodi: {{what}}. Kar spremenite tukaj, velja za vse.",
-        "commands_zero": "{{count}} ukazov od zunaj",
-        "commands_one": "{{count}} ukaz od zunaj",
-        "commands_two": "{{count}} ukaza od zunaj",
-        "commands_few": "{{count}} ukazi od zunaj",
-        "commands_many": "{{count}} ukazov od zunaj",
-        "commands_other": "{{count}} ukazov od zunaj",
-        "own": "Lasten spust samo po {{box}}",
-        "only": "Samo po {{box}}",
-        "all": "Za vse: {{what}}",
-        "ask": "Nič še ni spremenjeno: za kaj naj velja »{{change}}«?"
       },
       "notRunning": {
         "runs": "Runs.",

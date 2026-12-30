@@ -24,7 +24,6 @@ import { endDrafts, holdsBegun, renumberDrafts } from "./newExitDrafts";
 import { partName, type BegunField } from "./useBegunFields";
 import type { AddedExit } from "./NewCommandField";
 import { withThoseThatNeverHappen } from "./notRunning";
-import type { OwnRelease } from "./sharedWays";
 import { addedBranch, opensNext, type AddedBranch } from "./addedBranch";
 import { atRest, standThere, type Stand } from "./pictureWalk";
 import { stepsNow, stepsOf, type Step } from "./stepsOfExit";
@@ -69,7 +68,7 @@ interface Pending {
   /** The round of reads that brings it; none while no answer came. */
   round: number | null;
   /** The exit it added, whose box is then chosen. */
-  added?: AddedExit | OwnRelease;
+  added?: AddedExit;
   /** It takes another back: the keyboard goes where that shows. */
   undoes: boolean;
 }
@@ -214,16 +213,12 @@ export const useDrawnWorkflow = (
       ? { drawn: shown.drawn, chosen, renamed, round: null, undoes }
       : null;
   }, []);
-  /** The program said which boxes the change put on another key. */
-  const renamedAs = useCallback((renamed: Renamed) => {
-    if (pending.current) pending.current.renamed = renamed;
-  }, []);
   /** It was refused: nothing changes. */
   const refuse = useCallback(() => {
     pending.current = null;
   }, []);
   /** It added an exit, whose box the field opens at once it is drawn. */
-  const added = useCallback((exit: AddedExit | OwnRelease) => {
+  const added = useCallback((exit: AddedExit) => {
     if (pending.current) pending.current.added = exit;
   }, []);
 
@@ -377,7 +372,7 @@ export const useDrawnWorkflow = (
       const added = change?.added;
       let addedAt: Chosen | null = null;
       if (added && arrived) {
-        addedAt = opensNext(drawn, added, before.drawn, follow);
+        addedAt = opensNext(drawn, added);
         next = addedAt ?? next;
       }
       const stepsBefore = stepsIn(before.editing, boxOf(before.drawn, chosen));
@@ -520,7 +515,6 @@ export const useDrawnWorkflow = (
     standAtChosen,
     behind,
     begin,
-    renamedAs,
     refuse,
     added,
     unmark,

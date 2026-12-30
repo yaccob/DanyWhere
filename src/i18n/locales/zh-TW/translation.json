@@ -3216,7 +3216,6 @@
         "takesFromTyping": "此狀態生效期間，「{{keys}}」不會傳到其他應用程式。",
         "needsHeld": "在{{circle}}中，錄音以按住 {{keys}} 為前提。",
         "runsOnFree": "在{{circle}}中，不必按住按鍵，錄音也會繼續。",
-        "leadToFree": "通往{{circle}}",
         "emptyState": "空"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "放開按鍵時"
         },
         "keyOnlyThese": "這裡只能按這些鍵。要寫字母，請用「{{typeText}}」。",
-        "leadToNew": "通向新狀態",
         "textMissing": "尚未儲存：缺少文字。",
         "keyMissing": "尚未儲存：缺少按鍵。",
         "alwaysAlong": "一律包括：{{what}}",
-        "moreSettings": "此按鍵的更多設定…",
-        "othersNeedIt": "未變更：沒有「{{action}}」，這些動作無法執行：{{what}}。",
-        "removeAll": "移除全部 {{n}} 個"
+        "moreSettings": "此按鍵的更多設定…"
       },
       "templates": {
         "heading": "從範本開始",
@@ -3641,13 +3637,6 @@
         "startedOver": "復原無法恢復起始圖之前的工作流程。「{{template}}」中的「{{previous}}」可以還原。"
       },
       "onlyThisKey": {
-        "start": "開始仍使用 {{keys}}。",
-        "others_zero": "另外 {{count}} 個方框仍使用 {{keys}}。",
-        "others_one": "另外 {{count}} 個方框仍使用 {{keys}}。",
-        "others_two": "另外 {{count}} 個方框仍使用 {{keys}}。",
-        "others_few": "另外 {{count}} 個方框仍使用 {{keys}}。",
-        "others_many": "另外 {{count}} 個方框仍使用 {{keys}}。",
-        "others_other": "另外 {{count}} 個方框仍使用 {{keys}}。",
         "thereToo": "那裡也更改",
         "there": "未儲存：在此狀態中，{{box}} 已使用該按鍵。",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "其他路徑也通向{{circle}}，共 {{what}}。那裡會為新按鍵另加一個放開。",
         "pressedAt": "這個按鍵在 {{n}} 處被按下。請在按下的地方更改。"
-      },
-      "sharedRelease": {
-        "says": "有 {{what}}經過這個放開動作。在這裡的更改對全部生效。",
-        "commands_zero": "{{count}} 個來自外部的指令",
-        "commands_one": "{{count}} 個來自外部的指令",
-        "commands_two": "{{count}} 個來自外部的指令",
-        "commands_few": "{{count}} 個來自外部的指令",
-        "commands_many": "{{count}} 個來自外部的指令",
-        "commands_other": "{{count}} 個來自外部的指令",
-        "own": "僅在{{box}}之後使用單獨的放開動作",
-        "only": "僅在{{box}}之後",
-        "all": "對全部：{{what}}",
-        "ask": "尚未更改：「{{change}}」要對哪些生效？"
       },
       "notRunning": {
         "runs": "Runs.",

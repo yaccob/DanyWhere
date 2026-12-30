@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Finché vale questo stato, «{{keys}}» non arriva alle altre app.",
         "needsHeld": "La registrazione {{circle}} presuppone che {{keys}} sia tenuto premuto.",
         "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
-        "leadToFree": "Porta {{circle}}",
         "emptyState": "vuoto"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "al rilascio del tasto"
         },
         "keyOnlyThese": "Qui si possono premere solo questi tasti. «{{typeText}}» scrive una lettera.",
-        "leadToNew": "Porta a un nuovo stato",
         "textMissing": "Non ancora salvato: manca il testo.",
         "keyMissing": "Non ancora salvato: manca il tasto.",
         "alwaysAlong": "Ne fa sempre parte: {{what}}",
-        "moreSettings": "Altre impostazioni per questo tasto…",
-        "othersNeedIt": "Nessuna modifica: senza «{{action}}», queste azioni non possono essere eseguite: {{what}}.",
-        "removeAll": "Rimuovi tutte ({{n}})"
+        "moreSettings": "Altre impostazioni per questo tasto…"
       },
       "templates": {
         "heading": "Inizia da un modello",
@@ -3641,13 +3637,6 @@
         "startedOver": "Annulla non può riportare il workflow precedente al diagramma iniziale. «{{previous}}» in «{{template}}» sì."
       },
       "onlyThisKey": {
-        "start": "L'avvio resta su {{keys}}.",
-        "others_zero": "{{keys}} resta su altri {{count}} riquadri.",
-        "others_one": "{{keys}} resta su {{count}} altro riquadro.",
-        "others_two": "{{keys}} resta su altri {{count}} riquadri.",
-        "others_few": "{{keys}} resta su altri {{count}} riquadri.",
-        "others_many": "{{keys}} resta su altri {{count}} di riquadri.",
-        "others_other": "{{keys}} resta su altri {{count}} riquadri.",
         "thereToo": "Cambia anche lì",
         "there": "Non salvato: in questo stato {{box}} ha già quel tasto.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Anche altre vie portano {{circle}}, in tutto {{what}}. Lì il nuovo tasto riceve un rilascio proprio.",
         "pressedAt": "Questo tasto viene premuto in {{n}} punti. Cambialo dove viene premuto."
-      },
-      "sharedRelease": {
-        "says": "Attraverso questo rilascio passano {{what}}. Ciò che cambi qui vale per tutti.",
-        "commands_zero": "{{count}} comandi dall'esterno",
-        "commands_one": "{{count}} comando dall'esterno",
-        "commands_two": "{{count}} comandi dall'esterno",
-        "commands_few": "{{count}} comandi dall'esterno",
-        "commands_many": "{{count}} comandi dall'esterno",
-        "commands_other": "{{count}} comandi dall'esterno",
-        "own": "Rilascio proprio solo dopo {{box}}",
-        "only": "Solo dopo {{box}}",
-        "all": "Per tutti: {{what}}",
-        "ask": "Non è ancora cambiato nulla: per che cosa deve valere «{{change}}»?"
       },
       "notRunning": {
         "runs": "Runs.",

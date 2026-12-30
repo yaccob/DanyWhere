@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Så længe denne tilstand gælder, når “{{keys}}” ikke frem til andre apps.",
         "needsHeld": "I {{circle}} forudsætter optagelsen, at {{keys}} holdes nede.",
         "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
-        "leadToFree": "Før til {{circle}}",
         "emptyState": "tom"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "når tasten slippes"
         },
         "keyOnlyThese": "Kun disse taster kan trykkes her. »{{typeText}}« skriver et bogstav.",
-        "leadToNew": "Før til en ny tilstand",
         "textMissing": "Ikke gemt endnu: teksten mangler.",
         "keyMissing": "Ikke gemt endnu: tasten mangler.",
         "alwaysAlong": "Hører altid med: {{what}}",
-        "moreSettings": "Flere indstillinger for denne tast…",
-        "othersNeedIt": "Ikke ændret: Uden »{{action}}« kan disse handlinger ikke køre: {{what}}.",
-        "removeAll": "Fjern alle {{n}}"
+        "moreSettings": "Flere indstillinger for denne tast…"
       },
       "templates": {
         "heading": "Start fra en skabelon",
@@ -3641,13 +3637,6 @@
         "startedOver": "Fortryd kan ikke bringe arbejdsgangen fra før startbilledet tilbage. Det kan “{{previous}}” under “{{template}}”."
       },
       "onlyThisKey": {
-        "start": "Starten bliver på {{keys}}.",
-        "others_zero": "{{keys}} bliver på {{count}} andre bokse.",
-        "others_one": "{{keys}} bliver på {{count}} anden boks.",
-        "others_two": "{{keys}} bliver på {{count}} andre bokse.",
-        "others_few": "{{keys}} bliver på {{count}} andre bokse.",
-        "others_many": "{{keys}} bliver på {{count}} andre bokse.",
-        "others_other": "{{keys}} bliver på {{count}} andre bokse.",
         "thereToo": "Skift også der",
         "there": "Ikke gemt: I denne tilstand har {{box}} allerede den tast.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "Andre veje fører også til {{circle}}, i alt {{what}}. Dér får den nye tast sit eget slip.",
         "pressedAt": "Denne tast trykkes {{n}} steder. Skift den dér, hvor den trykkes."
-      },
-      "sharedRelease": {
-        "says": "{{what}} fører gennem dette slip. Det, du ændrer her, gælder for dem alle.",
-        "commands_zero": "{{count}} kommandoer udefra",
-        "commands_one": "{{count}} kommando udefra",
-        "commands_two": "{{count}} kommandoer udefra",
-        "commands_few": "{{count}} kommandoer udefra",
-        "commands_many": "{{count}} kommandoer udefra",
-        "commands_other": "{{count}} kommandoer udefra",
-        "own": "Eget slip kun efter {{box}}",
-        "only": "Kun efter {{box}}",
-        "all": "For alle: {{what}}",
-        "ask": "Intet er ændret endnu: Hvad skal »{{change}}« gælde for?"
       },
       "notRunning": {
         "runs": "Runs.",

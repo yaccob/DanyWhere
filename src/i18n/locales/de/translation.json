@@ -3216,7 +3216,6 @@
         "takesFromTyping": "Solange dieser Zustand gilt, kommt „{{keys}}“ in anderen Programmen nicht an.",
         "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
         "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
-        "leadToFree": "Zu {{circle}} führen",
         "emptyState": "leer"
       },
       "refused": {
@@ -3436,13 +3435,10 @@
           "release": "beim Loslassen"
         },
         "keyOnlyThese": "Nur diese Tasten lassen sich hier drücken. Einen Buchstaben schreibt „{{typeText}}“.",
-        "leadToNew": "Zu einem neuen Zustand führen",
         "textMissing": "Noch nicht gespeichert: Text fehlt.",
         "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
         "alwaysAlong": "Dazu gehört immer: {{what}}",
-        "moreSettings": "Weitere Einstellungen für diese Taste …",
-        "othersNeedIt": "Nicht geändert: Ohne „{{action}}“ können diese Aktionen nicht laufen: {{what}}.",
-        "removeAll": "Alle {{n}} entfernen"
+        "moreSettings": "Weitere Einstellungen für diese Taste …"
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",
@@ -3641,13 +3637,6 @@
         "startedOver": "Den Workflow von vor dem Ausgangsbild bringt Rückgängig nicht zurück. „{{previous}}“ unter „{{template}}“ holt ihn zurück."
       },
       "onlyThisKey": {
-        "start": "Der Start bleibt auf {{keys}}.",
-        "others_zero": "An {{count}} anderen Kästen bleibt {{keys}}.",
-        "others_one": "An {{count}} anderen Kasten bleibt {{keys}}.",
-        "others_two": "An {{count}} anderen Kästen bleibt {{keys}}.",
-        "others_few": "An {{count}} anderen Kästen bleibt {{keys}}.",
-        "others_many": "An {{count}} anderen Kästen bleibt {{keys}}.",
-        "others_other": "An {{count}} anderen Kästen bleibt {{keys}}.",
         "thereToo": "Dort auch ändern",
         "there": "Nicht gespeichert: In diesem Zustand hat {{box}} die Taste schon.",
         "inProfiles": {
@@ -3656,19 +3645,6 @@
         },
         "shared": "In {{circle}} führen auch andere Wege, insgesamt {{what}}. Für die neue Taste kommt dort ein eigenes Loslassen dazu.",
         "pressedAt": "Diese Taste wird an {{n}} Stellen gedrückt. Ändere sie am Drücken."
-      },
-      "sharedRelease": {
-        "says": "Durch dieses Loslassen führen {{what}}. Was du hier änderst, gilt für alle.",
-        "commands_zero": "{{count}} Befehle von außen",
-        "commands_one": "{{count}} Befehl von außen",
-        "commands_two": "{{count}} Befehle von außen",
-        "commands_few": "{{count}} Befehle von außen",
-        "commands_many": "{{count}} Befehle von außen",
-        "commands_other": "{{count}} Befehle von außen",
-        "own": "Eigenes Loslassen nur nach {{box}}",
-        "only": "Nur nach {{box}}",
-        "all": "Für alle: {{what}}",
-        "ask": "Noch nicht geändert: Wofür soll „{{change}}“ gelten?"
       },
       "notRunning": {
         "runs": "Läuft.",
