@@ -10,9 +10,9 @@ use std::sync::Arc;
 use super::changed_workflow::in_mode;
 use super::collected_context_flow::collection_in;
 use super::*;
+use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::end_keys::AS_SPOKEN_ID;
 use danywhere_core::settings::PostProcessMode;
-use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::transcription_coordinator::{Cancelling, DictationPhase};
 use danywhere_core::workflow::Kept;
 
@@ -151,7 +151,6 @@ impl Run {
             }
         }
     }
-
 }
 
 #[test]
