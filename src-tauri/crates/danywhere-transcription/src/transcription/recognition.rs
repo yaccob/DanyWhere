@@ -429,7 +429,7 @@ impl TranscriptionManager {
         }
         let mut decoded = {
             let _turn = lock(&self.sharplight.turn);
-            self.run_in_helper(mark, &pcm, run)?
+            self.run_in_helper(mark, pcm, run)?
         };
         decoded.server = self.server_part_here(sent);
         Ok(decoded)
