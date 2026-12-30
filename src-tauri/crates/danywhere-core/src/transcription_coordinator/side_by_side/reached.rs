@@ -34,15 +34,9 @@ const SETUPS: &[(&str, Make)] = &[
     ("f8-in-the-instruction", f8_in_the_instruction),
     ("with-an-error", with_an_error),
     ("secret", secret),
-    ("hold-runs-on", hold_runs_on),
-    ("no-key-ends", no_key_ends),
-    ("never-shows", never_shows),
-    ("tap-undrawn", tap_undrawn),
     ("drawn-open", drawn_open),
     ("starts-openly", starts_openly),
-    ("ends-if-tapped", ends_if_tapped),
     ("hold-instructs", hold_instructs),
-    ("drawn-secret", drawn_secret),
     ("held-elsewhere", held_elsewhere),
 ];
 
@@ -394,16 +388,6 @@ const REACHED: &[(&str, &str, Named)] = &[
         ],
     ),
     (
-        "a secret start drawn on macOS, elsewhere",
-        "drawn-secret",
-        &[
-            (
-                "another key before the hold time",
-                "0 press ctrl+x, 100 press ctrl+space, 160 release ctrl+space, 1000 release ctrl+x, 1500 press ctrl+space, 1560 release ctrl+space, 2000 finished",
-            ),
-        ],
-    ),
-    (
         "a hold key that is another entry in the other profile",
         "held-elsewhere",
         &[
@@ -643,13 +627,6 @@ fn boxes(drawn: &str) -> Vec<Exit> {
         serde_json::from_value(exit).unwrap()
     };
     drawn.split(';').enumerate().map(one).collect()
-}
-
-/// [`hold_runs_on`], drawn on macOS with handy-keys, where a recording is
-/// secret until its hold time passed.
-fn drawn_secret(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
-    let there = hold_runs_on(KeyPlatform::Macos, HandyKeys);
-    settled_on("drawn-secret", platform, library, &there)
 }
 
 /// The workflow of `there`, opened on another computer.

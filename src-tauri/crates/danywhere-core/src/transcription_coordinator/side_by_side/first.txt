@@ -2752,54 +2752,54 @@ space held, an instruction, let go of, the user's keys
 a start drawn to show at a key held back, tapped, drawn-open
   on macos with handy-keys
   from part 4
-     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
-   100 release ctrl+x            => the recording shows; the app gets ctrl+x; [records]; keys: ctrl+space ctrl+x escape
-  1000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: alt+space ctrl+space ctrl+x
+   100 release ctrl+x            => the recording is dropped; the app gets ctrl+x; [nothing]
+  1000 press ctrl+space          => records the text; [records]; keys: alt+space ctrl+space ctrl+x escape
   1060 release ctrl+space        => nothing
-  1500 finished                  => [nothing]
+  1500 finished                  => nothing
 
 a start drawn to show at a key held back, tapped, drawn-open
   on macos with tauri, windows with handy-keys, windows with tauri
   from part 2
-     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x escape
-   100 release ctrl+x            => nothing
-  1000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+     0 press ctrl+x              => records the text; [records, held]; keys: alt+space ctrl+space ctrl+x escape
+   100 release ctrl+x            => the recording is dropped; [nothing]; keys: alt+space ctrl+space ctrl+x
+  1000 press ctrl+space          => records the text; [records]; keys: alt+space ctrl+space ctrl+x escape
   1060 release ctrl+space        => nothing
-  1500 finished                  => [nothing]
+  1500 finished                  => nothing
 
 a start drawn to show at a key held back, tapped, drawn-open
   on linux with handy-keys, linux with tauri
   from part 2
-     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x
-   100 release ctrl+x            => nothing
-  1000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]
+     0 press ctrl+x              => records the text; [records, held]; keys: alt+space ctrl+space ctrl+x
+   100 release ctrl+x            => the recording is dropped; [nothing]
+  1000 press ctrl+space          => records the text; [records]
   1060 release ctrl+space        => nothing
-  1500 finished                  => [nothing]
+  1500 finished                  => nothing
 
 a start drawn to show at a key held back, held, drawn-open
   on macos with handy-keys
   from part 4
-     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
-       later                     => the recording shows; [records]; keys: ctrl+space ctrl+x escape
-  1000 release ctrl+x            => nothing
-  1500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: alt+space ctrl+space ctrl+x
+       later                     => the recording shows; [records, held]; keys: alt+space ctrl+space ctrl+x escape
+  1000 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]; keys: alt+space ctrl+space ctrl+x
+  1500 press ctrl+space          => nothing
   1560 release ctrl+space        => nothing
-  2000 finished                  => [nothing]
+  2000 finished                  => records the text; [records]; keys: alt+space ctrl+space ctrl+x escape
 
 a start drawn to show at a key held back, held, drawn-open
   on macos with tauri, windows with handy-keys, windows with tauri
   from part 2
-     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x escape
-  1000 release ctrl+x            => nothing
-  1500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+     0 press ctrl+x              => records the text; [records, held]; keys: alt+space ctrl+space ctrl+x escape
+  1000 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]; keys: alt+space ctrl+space ctrl+x
+  1500 press ctrl+space          => nothing
   1560 release ctrl+space        => nothing
-  2000 finished                  => [nothing]
+  2000 finished                  => records the text; [records]; keys: alt+space ctrl+space ctrl+x escape
 
 a start drawn to show at a key held back, held, drawn-open
   on linux with handy-keys, linux with tauri
   from part 2
-     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x
-  1000 release ctrl+x            => nothing
-  1500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]
+     0 press ctrl+x              => records the text; [records, held]; keys: alt+space ctrl+space ctrl+x
+  1000 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]
+  1500 press ctrl+space          => nothing
   1560 release ctrl+space        => nothing
-  2000 finished                  => [nothing]
+  2000 finished                  => records the text; [records]

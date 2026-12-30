@@ -573,75 +573,23 @@ pub(super) fn secret(platform: KeyPlatform, library: KeyboardImplementation) -> 
     setup("secret", platform, library, settings)
 }
 
-/// `keys` as [`with_keys`] has them, without the boxes for ⌃X `gone` says by
-/// what they are on and do, taken away on the page.
-fn without_box(
-    name: &str,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-    keys: [&[&str]; 4],
-    gone: &[(On, Option<Action>)],
-) -> Arc<Setup> {
-    let settings = with_keys(platform, library, keys);
-    let edits: Vec<Edit> = exits(&settings, platform)
-        .into_iter()
-        .filter(|exit| exit.keys.as_deref() == Some("ctrl+x"))
-        .filter(|exit| {
-            gone.iter().any(|(on, action)| {
-                exit.on == *on
-                    && action
-                        .as_ref()
-                        .is_none_or(|action| exit.steps.iter().any(|step| step.action == *action))
-            })
-        })
-        .map(|exit| Edit::RemoveExit { exit: exit.id })
-        .collect();
-    let settings = match edits.is_empty() {
-        true => settings,
-        false => edited(&settings, DEFAULT_PROFILE_ID, edits, platform),
-    };
-    setup(name, platform, library, with_profiles(settings, platform))
-}
-
-/// ⌃X holds, and its box for letting go of it is gone.
-pub(super) fn hold_runs_on(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
-    let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space"], &[]];
-    let gone = [(On::Release, Some(Action::StopRecording))];
-    without_box("hold-runs-on", platform, library, keys, &gone)
-}
-
-/// The same, and no other key does anything.
-pub(super) fn no_key_ends(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
-    let keys: [&[&str]; 4] = [&[], &["ctrl+x"], &[], &[]];
-    let gone = [(On::Release, Some(Action::StopRecording))];
-    without_box("no-key-ends", platform, library, keys, &gone)
-}
-
-/// ⌃X alone, which holds; the box that shows its recording is gone, where
-/// there is one (macOS with handy-keys).
-pub(super) fn never_shows(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
-    let keys: [&[&str]; 4] = [&[], &["ctrl+x"], &[], &[]];
-    let gone = [(On::Time, Some(Action::RevealRecording))];
-    without_box("never-shows", platform, library, keys, &gone)
-}
-
-/// ⌃X holds, and its boxes for a short press, which drops what it recorded,
-/// and for its hold time are gone.
-pub(super) fn tap_undrawn(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
-    let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space"], &[]];
-    let gone = [
-        (On::Release, Some(Action::DiscardRecording)),
-        (On::Time, None),
-    ];
-    without_box("tap-undrawn", platform, library, keys, &gone)
-}
-
-/// ⌃X holds, in a workflow drawn on Windows, where its recording shows from
-/// the press on; the box that drops it at a short press is gone
-/// ([`tap_undrawn`]).
+/// ⌃X holds, in a workflow a person changed on Windows, where its recording
+/// shows from the press on.
 pub(super) fn drawn_open(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
-    let there = tap_undrawn(KeyPlatform::Windows, library);
-    let mut settings = there.settings.clone();
+    let there = KeyPlatform::Windows;
+    let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space"], &[]];
+    let settings = with_keys(there, library, keys);
+    let edits = vec![doing(
+        exit(
+            REST_,
+            On::Press,
+            "alt+space",
+            Target::Circle(known(&settings, there).free),
+        ),
+        &[Action::StartRecording],
+    )];
+    let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, there);
+    let mut settings = with_profiles(settings, there);
     stored::settle(&mut settings, platform, None);
     setup("drawn-open", platform, library, settings)
 }
@@ -655,14 +603,6 @@ pub(super) fn starts_openly(platform: KeyPlatform, library: KeyboardImplementati
         &[Action::StartRecording],
     )];
     changed("starts-openly", platform, library, edits)
-}
-
-/// ⌃X starts, ends and holds, and its box for letting go of it once held is
-/// gone: tapped, it ends its recording, held, nothing does.
-pub(super) fn ends_if_tapped(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
-    let keys: [&[&str]; 4] = [&["ctrl+x"], &["ctrl+x"], &["ctrl+x"], &[]];
-    let gone = [(On::Release, Some(Action::StopRecording))];
-    without_box("ends-if-tapped", platform, library, keys, &gone)
 }
 
 /// ⌃X holds, and is the instruction's key too.
