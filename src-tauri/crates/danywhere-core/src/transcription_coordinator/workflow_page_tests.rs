@@ -314,8 +314,11 @@ fn what_the_page_adds_names_changes_and_takes_away_is_stored_registered_and_undo
             for (change, edit) in changes() {
                 let was = (page.settings.clone(), page.reads(), page.desk().keys());
                 let edit = filled(&edit, &page.names());
-                let undo = page.make(&edit);
+                // It runs once the releases are drawn, too.
+                page.build(&edit);
                 holds(&page, &change, &before, &name);
+                page.settings = was.0.clone();
+                let undo = page.make(&edit);
                 if scope != Scope::Defaults {
                     assert_eq!(page.settings.default_values, defaults, "{name}, {change}");
                 }
