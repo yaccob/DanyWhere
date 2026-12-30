@@ -1,7 +1,7 @@
 //! The workflow unfolded by the keys down, as the page draws it.
 
 use super::super::diagram::{
-    diagram, that_happens, WorkflowDiagram, WorkflowMissingEnd, WorkflowMoves, WorkflowTransition,
+    diagram, that_happens, WorkflowDiagram, WorkflowMoves, WorkflowTransition,
 };
 use super::super::*;
 use super::{ending, exit};
@@ -129,7 +129,7 @@ fn a_press_that_does_nothing_and_a_command_from_outside_are_not_drawn() {
 }
 
 #[test]
-fn a_key_its_circle_waits_for_no_release_of_is_a_place_and_no_state_of_its_own() {
+fn a_key_its_circle_waits_for_no_release_of_makes_no_state_of_its_own() {
     let mut workflow = Workflow::new(300);
     workflow.exits = vec![
         exit(
@@ -150,13 +150,6 @@ fn a_key_its_circle_waits_for_no_release_of_is_a_place_and_no_state_of_its_own()
             "1[] press return -> rest: stop_recording · recognize · history · insert".to_string(),
         ])
     );
-    let place = WorkflowMissingEnd {
-        from: 1,
-        keys: "ctrl+space".to_string(),
-        main_key: "space".to_string(),
-        without_end: false,
-    };
-    assert_eq!(diagram.missing_ends, [place]);
 }
 
 #[test]
@@ -596,22 +589,25 @@ fn spell(seen: &(u32, Vec<String>)) -> String {
 
 /// Whether the state `at` of the drawing shows what is `seen` of a run: its
 /// circle, with every key down it names and beside them only those that may be
-/// up already or down still, whose release is there as a box or as a place.
+/// up already or down still: a box there is for their release, or none of that
+/// circle is.
 fn shows(diagram: &WorkflowDiagram, at: u32, seen: &(u32, Vec<String>)) -> bool {
     let (circle, held) = drawn_seen(diagram, Some(at));
     let boxes = diagram.transitions.iter();
-    let boxes = boxes.filter(|way| way.from == at && way.on == WorkflowMoves::Release);
-    let places = diagram.missing_ends.iter().filter(|place| place.from == at);
-    let loose: Vec<&String> = boxes
-        .map(|way| &way.keys)
-        .chain(places.map(|place| &place.keys))
+    let releases: Vec<_> = boxes
+        .filter(|way| way.on == WorkflowMoves::Release)
+        .filter(|way| diagram.states[way.from as usize].circle == circle)
         .collect();
+    let may_be_up = |keys: &String| {
+        let mut on_it = releases.iter().filter(|way| same_key(&way.keys, keys));
+        on_it.clone().next().is_none() || on_it.any(|way| way.from == at)
+    };
     circle == seen.0
         && held.iter().all(|keys| seen.1.contains(keys))
         && seen
             .1
             .iter()
-            .all(|keys| held.contains(keys) || loose.iter().any(|loose| same_key(loose, keys)))
+            .all(|keys| held.contains(keys) || may_be_up(keys))
 }
 
 fn drawn_seen(diagram: &WorkflowDiagram, to: Option<u32>) -> (u32, Vec<String>) {
@@ -699,10 +695,10 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
     let mut seen: HashSet<(u32, String)> = HashSet::new();
     let mut todo = VecDeque::from([(0u32, Played::rest())]);
     // A state may show several sets of keys down: a box of it is right where
-    // one of them takes it.
+    // one of them takes it, but a hold time wherever its key is down.
     let mut sets: HashMap<u32, HashSet<(u32, Vec<String>)>> = HashMap::new();
     let mut taken_at: HashSet<(u32, usize)> = HashSet::new();
-    let mut failed: Vec<(u32, usize, String)> = Vec::new();
+    let mut failed: Vec<(u32, usize, bool, String)> = Vec::new();
     while let Some((at, played)) = todo.pop_front() {
         if !seen.insert((at, played.key())) {
             continue;
@@ -710,16 +706,23 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
         assert!(seen.len() <= MOST_PAIRS, "too many runs to compare");
         reached[at as usize] = true;
         sets.entry(at).or_default().insert(played.seen());
-        for place in diagram.missing_ends.iter().filter(|one| one.from == at) {
-            let mut down = played.followed();
-            let Some(up) = down.find(|held| same_key(&held.named, &place.keys)) else {
-                continue;
-            };
+        // A key without a box for its release goes up and does nothing.
+        let mut releases = ways[at as usize].iter();
+        let releases: Vec<_> = releases
+            .by_ref()
+            .filter(|way| way.on == WorkflowMoves::Release)
+            .collect();
+        let has_box = |named: &str| releases.iter().any(|way| same_key(&way.keys, named));
+        for up in played.followed().filter(|held| !has_box(&held.named)) {
             let (ran, after) = play(rules, &played, &[Ev::Release(up.keys.clone())]);
-            assert!(ran.taken.is_empty(), "{}: a place has an exit", place.keys);
-            todo.push_back((at, next(after)));
+            if ran.taken.is_empty() {
+                todo.push_back((at, next(after)));
+            }
         }
         for (index, transition) in ways[at as usize].iter().enumerate() {
+            let mut down = played.followed();
+            let holds = transition.on == WorkflowMoves::Time
+                && down.any(|held| same_key(&held.named, &transition.keys));
             let line = |what: String| {
                 let to = match transition.to {
                     None => "rest".to_string(),
@@ -772,7 +775,7 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                     WorkflowMoves::Time => "the run has no hold time of it running",
                     _ => "the run has no such key down",
                 };
-                failed.push((at, index, line(what.to_string())));
+                failed.push((at, index, holds, line(what.to_string())));
                 continue;
             }
             let expected: Vec<&str> = transition.exit.iter().map(String::as_str).collect();
@@ -819,7 +822,9 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                 }
             }
             match (right, transition.to) {
-                (None, _) => failed.push((at, index, line(first_wrong.unwrap_or_default()))),
+                (None, _) => {
+                    failed.push((at, index, holds, line(first_wrong.unwrap_or_default())));
+                }
                 (Some(after), to) => {
                     taken_at.insert((at, index));
                     todo.extend(to.map(|to| (to, next(after))));
@@ -827,8 +832,8 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
             }
         }
     }
-    for (at, index, line) in failed {
-        if sets[&at].len() == 1 || !taken_at.contains(&(at, index)) {
+    for (at, index, holds, line) in failed {
+        if holds || sets[&at].len() == 1 || !taken_at.contains(&(at, index)) {
             say(&mut found.drawn_not_run, &mut said, line);
         }
     }
