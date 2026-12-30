@@ -469,7 +469,7 @@ fn a_change_made_with_another_library_keeps_what_the_exits_stand_for() {
             settle(&mut there, platform, None);
             let hold = Edit::SetHoldMs { ms: 700 };
             edit_layer(&mut there, layer, &hold, platform).expect("the hold time");
-            // Steps no end carries out are refused as at home.
+            // An action nobody knows is refused as at home.
             let stops = |exit: &&crate::workflow::Exit| {
                 crate::workflow::complete::testing::rests(&before.exits, exit.to)
                     && exit.on == On::Press
@@ -479,11 +479,11 @@ fn a_change_made_with_another_library_keeps_what_the_exits_stand_for() {
                         .any(|step| step.action == Action::StopRecording)
             };
             let end = before.exits.iter().find(stops).expect("an end's box");
-            let without_history = Edit::SetStepsOfEnd {
+            let unknown = Edit::SetStepsOfEnd {
                 exit: end.id.clone(),
-                steps: vec![Step::of(Action::StopRecording), Step::of(Action::Insert)],
+                steps: vec![Step::of(Action::Unknown("dance".to_string()))],
             };
-            let refused = edit_layer(&mut there, layer, &without_history, platform);
+            let refused = edit_layer(&mut there, layer, &unknown, platform);
             assert!(refused.is_err(), "{what}");
             there.keyboard_implementation = HandyKeys;
             settle(&mut there, home, None);

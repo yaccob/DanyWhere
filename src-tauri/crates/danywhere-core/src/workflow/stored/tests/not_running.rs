@@ -59,6 +59,11 @@ fn the_lists_step_in_only_for_what_cant_be_read() {
             Source::Stored,
             Box::new(at_rest(step(Action::Recognize))),
         ),
+        (
+            "check-names-place",
+            Source::Stored,
+            Box::new(at_rest(step(Action::CheckNames))),
+        ),
         ("phase-conflict", Source::Stored, {
             Box::new(|free| vec![exit("x", REST, On::Press, Some("f9"), free, Vec::new())])
         }),
