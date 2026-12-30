@@ -487,7 +487,7 @@ impl EffectRunner for Shared {
     }
     fn keep_keys(&mut self, kept: crate::workflow::orders::KeptKeys) {
         self.app().kept.push(kept.clone());
-        let keys: Vec<String> = kept.keys.into_iter().map(|(key, _)| key).collect();
+        let keys: Vec<String> = kept.keys.into_iter().filter_map(|(key, _)| key).collect();
         if !keys.is_empty() {
             self.did(format!("keys with the text {keys:?}"));
         }

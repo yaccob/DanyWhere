@@ -479,7 +479,7 @@ fn went_out_by(last: &[Step], ended_by: &str, kept: &[&str], script: Script) -> 
     let (url, _requests) = llm_server(vec![]);
     let at = Some(std::time::Instant::now());
     let kept = danywhere_core::workflow::orders::KeptKeys {
-        keys: kept.iter().map(|key| (key.to_string(), at)).collect(),
+        keys: kept.iter().map(|key| (Some(key.to_string()), at)).collect(),
         since: at,
         until: at,
     };

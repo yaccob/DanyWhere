@@ -30,7 +30,8 @@
 //! - What is typed during a recording and held back is told by moments alone
 //!   ([`KeptKeys`]): a key goes in behind what was typed before its exit, and
 //!   an exit that appends what was typed ([`Action::AppendTyped`]) keeps it
-//!   from an end that throws it away. In one exit the order of its steps counts.
+//!   from an end that throws it away, and puts it before what comes after. In
+//!   one exit the order of its steps counts.
 
 use std::time::Instant;
 
@@ -113,8 +114,8 @@ pub struct Actions {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct KeptKeys {
     /// In their order, each with the moment until which what was typed goes
-    /// in before it.
-    pub keys: Vec<(String, Option<Instant>)>,
+    /// in before it; none where an exit only appended that.
+    pub keys: Vec<(Option<String>, Option<Instant>)>,
     /// Until when what was typed goes in whatever the end does: the start of
     /// the recording, or its last exit that appends it
     /// ([`Action::AppendTyped`]).
@@ -312,15 +313,18 @@ impl Orders {
     /// The run took an exit with these actions.
     pub fn take(&mut self, actions: Actions) -> Vec<Order> {
         let Actions { from, steps, at } = actions;
-        // Each key it presses, and whether it appends what was typed after it.
+        // Each key it presses, and whether it appends what was typed after it;
+        // and where it does, without a key.
         let appends = steps
             .iter()
             .position(|step| step.action == Action::AppendTyped);
         let sent = steps.iter().enumerate();
-        let sent = sent.filter(|(_, step)| step.action == Action::SendKey);
-        let keys: Vec<(String, bool)> = sent
-            .filter_map(|(nth, step)| Some((from.key_of(step)?, appends > Some(nth))))
-            .collect();
+        let sent = sent.filter_map(|(nth, step)| match step.action {
+            Action::SendKey => Some((Some(from.key_of(step)?), appends > Some(nth))),
+            Action::AppendTyped => Some((None, false)),
+            _ => None,
+        });
+        let keys: Vec<(Option<String>, bool)> = sent.collect();
         let mut orders: Vec<Order> = Vec::new();
         let mut ended = Ended::Nothing;
         for step in steps {
@@ -392,10 +396,10 @@ impl Orders {
                     kept.since = at;
                 }
             }
-            None if keys.is_empty() => {}
-            None => orders.push(Order::Press {
-                keys: keys.into_iter().map(|(key, _)| key).collect(),
-            }),
+            None => {
+                let keys: Vec<String> = keys.into_iter().filter_map(|(key, _)| key).collect();
+                orders.extend((!keys.is_empty()).then_some(Order::Press { keys }));
+            }
         }
         orders
     }

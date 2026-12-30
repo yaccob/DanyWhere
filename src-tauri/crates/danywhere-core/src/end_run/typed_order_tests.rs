@@ -49,6 +49,16 @@ impl PartPorts for Front {
     }
 }
 
+fn on(keys: &str) -> Source {
+    Source {
+        layer: None,
+        exit: keys.to_string(),
+        on: On::Press,
+        keys: Some(keys.to_string()),
+        start: None,
+    }
+}
+
 /// What reaches the application, and in how many parts the last end's plan
 /// brings it. Each does 10 ms after the one before; the texts go in once all
 /// of it is done, and what still waits then comes after them.
@@ -64,14 +74,7 @@ fn played(all: Vec<Does>) -> (String, usize) {
             }
             Takes(keys, steps) => (keys, steps),
         };
-        let from = Source {
-            layer: None,
-            exit: keys.to_string(),
-            on: On::Press,
-            keys: Some(keys.to_string()),
-            start: None,
-        };
-        let at = Some(now);
+        let (from, at) = (on(keys), Some(now));
         for order in orders.take(Actions { from, steps, at }) {
             let Order::End {
                 nr, steps, kept, ..
@@ -134,6 +137,85 @@ fn what_an_exit_appended_goes_in_whatever_the_end_does_and_only_once() {
     };
     assert_eq!(ending(&[]), "Text a");
     assert_eq!(ending(&[typed()]), "Text a b");
+}
+
+/// The actions happen in the order in which they were carried out: what an exit
+/// appended stands before what the end presses, and what was typed since where
+/// the end appends it, if it does.
+#[test]
+fn what_an_exit_appended_goes_in_before_the_keys_of_the_end() {
+    let ending = |exit: &[Step], last: Does| {
+        let all = [Types("a"), Takes("tab", exit.to_vec()), Types("b"), last];
+        played([starts()].into_iter().chain(all).collect()).0
+    };
+    let appends = [typed()];
+    assert_eq!(ending(&appends, ends(&[enter()])), "Text a Enter");
+    let then_the_rest = ends(&[enter(), typed()]);
+    assert_eq!(ending(&appends, then_the_rest), "Text a Enter b");
+    let the_rest_first = ends(&[typed(), enter()]);
+    assert_eq!(ending(&appends, the_rest_first), "Text a b Enter");
+    let first = [typed(), its_key()];
+    assert_eq!(ending(&first, ends(&[enter()])), "Text a Tab Enter");
+    let then = [its_key(), typed()];
+    assert_eq!(ending(&then, ends(&[enter()])), "Text Tab a Enter");
+    let copies = [Action::StopRecording, Action::Clipboard].map(Step::of);
+    let copies = Takes("Enter", [&copies[..], &[enter()]].concat());
+    assert_eq!(ending(&appends, copies), "Text a Enter");
+}
+
+/// Without the action in the recording: each part of the plan with the
+/// milliseconds until which it lets out what was typed, what it puts in and its
+/// keys. The exits are taken 10 ms apart.
+#[test]
+fn a_dictation_that_appends_nothing_on_its_way_is_planned_as_ever() {
+    let planned = |exits: Vec<Does>| {
+        let (mut orders, began) = (Orders::default(), Instant::now());
+        let (mut at, mut last) = (began, Vec::new());
+        for exit in exits {
+            let Takes(keys, steps) = exit else { continue };
+            let from = on(keys);
+            last = orders.take(Actions {
+                from,
+                steps,
+                at: Some(at),
+            });
+            at += Duration::from_millis(10);
+        }
+        let [Order::End { steps, kept, .. }] = &last[..] else {
+            panic!("it ends: {last:?}");
+        };
+        let plan = plan_after(steps, key_of("Enter"), kept).expect("a plan");
+        let until = |part: &Part| part.lets_out.map(|at| (at - began).as_millis());
+        let part = |part: &Part| (until(part), part.text.is_some(), part.append().keys.len());
+        plan.parts.iter().map(part).collect::<Vec<_>>()
+    };
+    let tab = || Takes("tab", vec![its_key()]);
+    for (last, alone, with_a_key) in [
+        (
+            vec![],
+            vec![(None, true, 0)],
+            vec![(None, true, 0), (Some(10), false, 1)],
+        ),
+        (
+            vec![enter()],
+            vec![(None, true, 1)],
+            vec![(None, true, 0), (Some(10), false, 2)],
+        ),
+        (
+            vec![enter(), typed()],
+            vec![(None, true, 1)],
+            vec![(None, true, 0), (Some(10), false, 2)],
+        ),
+        (
+            vec![typed(), enter()],
+            vec![(None, true, 0), (Some(10), false, 1)],
+            vec![(None, true, 0), (Some(10), false, 1), (Some(20), false, 1)],
+        ),
+    ] {
+        assert_eq!(planned(vec![starts(), ends(&last)]), alone, "{last:?}");
+        let kept = planned(vec![starts(), tab(), ends(&last)]);
+        assert_eq!(kept, with_a_key, "{last:?}");
+    }
 }
 
 #[test]

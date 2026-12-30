@@ -201,10 +201,11 @@ fn let_out(parts: &mut Vec<Part>, until: Option<Instant>) {
 }
 
 /// `parts` with the keys `kept` during the recording, each after what was
-/// typed before it.
+/// typed before it, and what an exit appended before what follows it.
 fn press_kept(parts: &mut Vec<Part>, kept: &KeptKeys) -> Result<(), Refused> {
     for (name, typed) in &kept.keys {
         let_out(parts, *typed);
+        let Some(name) = name else { continue };
         let key = key_of(name).ok_or_else(|| Refused::UnknownKey(name.clone()))?;
         last_of(parts, false).keys.push(key);
     }

@@ -276,7 +276,10 @@ fn escape_after_the_text_stops_what_follows_it() {
 #[test]
 fn kept_keys_follow_the_text_before_what_the_end_types_and_presses() {
     let kept = |keys: &[&str]| KeptKeys {
-        keys: keys.iter().map(|key| (key.to_string(), None)).collect(),
+        keys: keys
+            .iter()
+            .map(|key| (Some(key.to_string()), None))
+            .collect(),
         ..KeptKeys::default()
     };
     let after = |steps: &[Step], keys: &[&str]| plan_after(steps, None, &kept(keys));
