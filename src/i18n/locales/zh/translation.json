@@ -2683,18 +2683,6 @@
         "title": "可靠粘贴（Beta）",
         "description": "在目标应用程序真正读取转录文本之后再恢复剪贴板，而不是等待固定延迟。用于解决系统负载较高时粘贴旧剪贴板内容的问题。需要使用剪贴板类的粘贴方式；仅支持 macOS 和 Windows。"
       },
-      "forwardTypedKeys": {
-        "title": "稍后发送键入的按键",
-        "description": "在听写录音和处理期间按下的按键，会在其文本及结束它的快捷键所附加的内容之后，按你键入的顺序送达应用。DanyWhere 自己的快捷键、鼠标点击和切换窗口会立即生效；切换前键入的内容会进入你离开的窗口。默认开启。",
-        "windowsLimits": "在 Windows 上，在密码框、以管理员身份运行的程序、锁屏界面或用户帐户控制提示中输入的按键会立即发送到应用。在终端、远程桌面或虚拟机中键入的按键，以及 Windows 键和与它一起键入的按键，也是如此。",
-        "unavailable": {
-          "needsAccessibility": "仅在有辅助功能时：没有它，DanyWhere 看不到你键入的按键。",
-          "needsKeyboardLibrary": "仅在使用“{{option}}”时。",
-          "notYetOnThisSystem": "此系统暂不可用。",
-          "needsInputDevices": "仅在 DanyWhere 可以读取键盘时：把自己加入“input”组，允许该组写入 /dev/uinput，然后重新启动 DanyWhere。",
-          "needsFocusReading": "仅在桌面的辅助功能服务（AT-SPI）运行时：没有它，DanyWhere 无法识别密码栏，也不会暂留任何按键。"
-        }
-      },
       "recordingBuffer": {
         "title": "额外录音缓冲",
         "description": "放开按键后继续录音的额外时间（毫秒），以捕捉尾音。0 = 无额外缓冲。"
@@ -3398,7 +3386,9 @@
           "clipboard": "到剪贴板",
           "type_text": "追加文本",
           "send_key": "按下一个键",
-          "check_names": "检查名称"
+          "check_names": "检查名称",
+          "send_pressed_key": "追加按下的按键",
+          "append_typed": "追加到目前为止按下的所有按键"
         },
         "does": {
           "start_recording": "麦克风打开，悬浮窗显示录音，播放开始提示音。",
@@ -3416,7 +3406,8 @@
           "clipboard": "全部文本进入剪贴板。",
           "type_text": "在听写之后附加固定文本。",
           "send_key": "向最前面的应用发送一次按键。",
-          "check_names": "当某个词与词表中的条目相似时，整段文本会发送给语言模型，由它判断是否指的是该条目。"
+          "check_names": "当某个词与词表中的条目相似时，整段文本会发送给语言模型，由它判断是否指的是该条目。",
+          "append_typed": "从录音开始或上一次执行此操作以来，您按下的、没有自己的转换的所有按键，会按您按下的顺序送达最前面的应用，且只送达一次。如果录音结束时没有此操作，这些按键会被舍弃。"
         },
         "textMissing": "尚未保存：缺少文本。",
         "keyMissing": "尚未保存：缺少按键。",
@@ -3651,6 +3642,15 @@
           "all": "在仍使用 {{old}} 的 {{n}} 个转换上也使用 {{key}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "在这台电脑上不起作用；您键入的内容会立即送达最前面的应用。",
+        "needsAccessibility": "仅在有辅助功能时：没有它，DanyWhere 看不到你键入的按键。",
+        "needsKeyboardLibrary": "仅在使用“{{option}}”时。",
+        "notYetOnThisSystem": "此系统暂不可用。",
+        "needsInputDevices": "仅在 DanyWhere 可以读取键盘时：把自己加入“input”组，允许该组写入 /dev/uinput，然后重新启动 DanyWhere。",
+        "needsFocusReading": "仅在桌面的辅助功能服务（AT-SPI）运行时：没有它，DanyWhere 无法识别密码栏，也不会暂留任何按键。",
+        "windowsLimits": "在 Windows 上，在密码框、以管理员身份运行的程序、锁屏界面或用户帐户控制提示中输入的按键会立即发送到应用。在终端、远程桌面或虚拟机中键入的按键，以及 Windows 键和与它一起键入的按键，也是如此。"
       }
     }
   },

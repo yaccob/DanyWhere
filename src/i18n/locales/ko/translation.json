@@ -2683,18 +2683,6 @@
         "title": "안정적인 붙여넣기 (Beta)",
         "description": "고정된 지연 시간이 아니라 대상 앱이 실제로 전사된 텍스트를 읽은 뒤에만 클립보드를 복원합니다. 시스템 부하가 높을 때 이전 클립보드 내용이 붙여넣어지는 문제를 해결하기 위한 옵션입니다. 클립보드를 사용하는 붙여넣기 방법이 필요하며 macOS와 Windows에서만 지원됩니다."
       },
-      "forwardTypedKeys": {
-        "title": "입력한 키를 나중에 보내기",
-        "description": "받아쓰기가 녹음되고 처리되는 동안 누른 키는 그 텍스트와 받아쓰기를 끝낸 단축키가 덧붙이는 내용 뒤에, 입력한 순서대로 앱에 전달됩니다. DanyWhere 자체 단축키, 마우스 클릭, 창 전환은 즉시 작동하며, 전환하기 전에 입력한 내용은 떠나는 창으로 갑니다. 기본적으로 켜져 있습니다.",
-        "windowsLimits": "Windows에서는 암호 입력란, 관리자 권한으로 실행한 프로그램, 잠금 화면 또는 사용자 계정 컨트롤 창에서 입력한 키가 곧바로 앱으로 갑니다. 터미널, 원격 데스크톱, 가상 머신에서 입력한 키와 Windows 키 및 함께 입력한 키도 마찬가지입니다.",
-        "unavailable": {
-          "needsAccessibility": "손쉬운 사용이 있을 때만: 없으면 DanyWhere가 입력한 키를 볼 수 없습니다.",
-          "needsKeyboardLibrary": "“{{option}}”일 때만.",
-          "notYetOnThisSystem": "이 시스템에서는 아직 사용할 수 없습니다.",
-          "needsInputDevices": "DanyWhere가 키보드를 읽을 수 있는 경우에만: 자신을 “input” 그룹에 추가하고 그 그룹이 /dev/uinput에 쓸 수 있게 한 뒤 DanyWhere를 다시 시작하세요.",
-          "needsFocusReading": "데스크톱의 접근성 서비스(AT-SPI)가 실행 중인 경우에만: 없으면 DanyWhere가 비밀번호 필드를 알아보지 못해 아무것도 보류하지 않습니다."
-        }
-      },
       "recordingBuffer": {
         "title": "추가 녹음 버퍼",
         "description": "키를 놓은 후 추가로 녹음을 계속하는 시간(밀리초). 후행 오디오를 캡처하기 위함. 0 = 추가 버퍼 없음."
@@ -3398,7 +3386,9 @@
           "clipboard": "클립보드로",
           "type_text": "텍스트 덧붙이기",
           "send_key": "키 누르기",
-          "check_names": "이름 확인"
+          "check_names": "이름 확인",
+          "send_pressed_key": "누른 키 덧붙이기",
+          "append_typed": "지금까지 누른 모든 키 덧붙이기"
         },
         "does": {
           "start_recording": "마이크가 켜지고, 오버레이에 녹음이 표시되며, 시작 소리가 재생됩니다.",
@@ -3416,7 +3406,8 @@
           "clipboard": "전체 텍스트가 클립보드에 복사됩니다.",
           "type_text": "받아쓰기 뒤에 정해진 텍스트를 붙입니다.",
           "send_key": "맨 앞의 앱으로 키 입력.",
-          "check_names": "어떤 단어가 단어 목록의 항목과 비슷하면, 전체 텍스트가 언어 모델로 보내져 그 항목을 의도했는지 판단합니다."
+          "check_names": "어떤 단어가 단어 목록의 항목과 비슷하면, 전체 텍스트가 언어 모델로 보내져 그 항목을 의도했는지 판단합니다.",
+          "append_typed": "녹음이 시작된 뒤 또는 이 동작이 마지막으로 실행된 뒤 누른 키 가운데 자체 전환이 없는 것은 모두 누른 순서대로 한 번만 맨 앞의 앱에 전달됩니다. 이 동작 없이 녹음이 끝나면 버려집니다."
         },
         "textMissing": "아직 저장되지 않았습니다. 텍스트가 없습니다.",
         "keyMissing": "아직 저장되지 않았습니다. 키가 없습니다.",
@@ -3651,6 +3642,15 @@
           "all": "아직 {{old}}을(를) 쓰는 전환 {{n}}개에도 {{key}} 사용",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "이 컴퓨터에서는 효과가 없습니다. 입력한 내용은 바로 맨 앞의 앱으로 갑니다.",
+        "needsAccessibility": "손쉬운 사용이 있을 때만: 없으면 DanyWhere가 입력한 키를 볼 수 없습니다.",
+        "needsKeyboardLibrary": "“{{option}}”일 때만.",
+        "notYetOnThisSystem": "이 시스템에서는 아직 사용할 수 없습니다.",
+        "needsInputDevices": "DanyWhere가 키보드를 읽을 수 있는 경우에만: 자신을 “input” 그룹에 추가하고 그 그룹이 /dev/uinput에 쓸 수 있게 한 뒤 DanyWhere를 다시 시작하세요.",
+        "needsFocusReading": "데스크톱의 접근성 서비스(AT-SPI)가 실행 중인 경우에만: 없으면 DanyWhere가 비밀번호 필드를 알아보지 못해 아무것도 보류하지 않습니다.",
+        "windowsLimits": "Windows에서는 암호 입력란, 관리자 권한으로 실행한 프로그램, 잠금 화면 또는 사용자 계정 컨트롤 창에서 입력한 키가 곧바로 앱으로 갑니다. 터미널, 원격 데스크톱, 가상 머신에서 입력한 키와 Windows 키 및 함께 입력한 키도 마찬가지입니다."
       }
     }
   },

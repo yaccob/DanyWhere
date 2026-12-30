@@ -2683,18 +2683,6 @@
         "title": "Dán đáng tin cậy (Beta)",
         "description": "Chỉ khôi phục bảng nhớ tạm sau khi ứng dụng đích thực sự đọc bản chép lời, thay vì sau một độ trễ cố định. Nhằm khắc phục việc nội dung bảng nhớ tạm cũ bị dán khi hệ thống bị tải nặng. Cần một phương thức dán qua bảng nhớ tạm; chỉ dành cho macOS và Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Gửi các phím đã gõ sau",
-        "description": "Các phím bạn nhấn trong khi bài đọc chính tả được ghi và xử lý sẽ đến ứng dụng sau văn bản của nó và những gì phím tắt kết thúc nó thêm vào, theo đúng thứ tự bạn đã gõ. Phím tắt riêng của DanyWhere, một cú nhấp chuột và việc chuyển cửa sổ có tác dụng ngay; những gì bạn gõ trước khi chuyển sẽ vào cửa sổ bạn rời đi. Bật theo mặc định.",
-        "windowsLimits": "Trên Windows, các phím bạn gõ vào ô mật khẩu, vào chương trình chạy với quyền quản trị, trên màn hình khóa hoặc trong hộp thoại Kiểm soát Tài khoản Người dùng sẽ đến ứng dụng ngay. Các phím gõ trong terminal, máy tính từ xa hoặc máy ảo, cùng phím Windows và những gì gõ kèm nó cũng vậy.",
-        "unavailable": {
-          "needsAccessibility": "Chỉ khi có Trợ năng: thiếu nó, DanyWhere không thấy các phím bạn gõ.",
-          "needsKeyboardLibrary": "Chỉ với “{{option}}”.",
-          "notYetOnThisSystem": "Chưa khả dụng trên hệ thống này.",
-          "needsInputDevices": "Chỉ khi DanyWhere được đọc bàn phím: thêm bạn vào nhóm “input”, cho nhóm đó ghi vào /dev/uinput rồi khởi động lại DanyWhere.",
-          "needsFocusReading": "Chỉ khi dịch vụ trợ năng của màn hình nền (AT-SPI) đang chạy: không có nó, DanyWhere không nhận ra ô mật khẩu và không giữ lại gì."
-        }
-      },
       "recordingBuffer": {
         "title": "Bộ đệm ghi âm thêm",
         "description": "Thời gian thêm (tính bằng mili giây) để tiếp tục ghi âm sau khi nhả phím, để thu âm thanh cuối. 0 = không có bộ đệm thêm."
@@ -3398,7 +3386,9 @@
           "clipboard": "vào bộ nhớ tạm",
           "type_text": "nối thêm một văn bản",
           "send_key": "nhấn một phím",
-          "check_names": "kiểm tra tên"
+          "check_names": "kiểm tra tên",
+          "send_pressed_key": "nối thêm phím được nhấn",
+          "append_typed": "nối thêm mọi thứ đã nhấn cho đến giờ"
         },
         "does": {
           "start_recording": "Micro bật, lớp phủ hiện bản ghi âm, âm thanh bắt đầu phát.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Toàn bộ văn bản vào bộ nhớ tạm.",
           "type_text": "Thêm một văn bản cố định sau phần đọc.",
           "send_key": "Một lần nhấn phím gửi đến ứng dụng ở phía trước.",
-          "check_names": "Khi một từ giống một mục trong danh sách từ, toàn bộ văn bản được gửi đến một mô hình ngôn ngữ để quyết định có phải mục đó được nhắc đến không."
+          "check_names": "Khi một từ giống một mục trong danh sách từ, toàn bộ văn bản được gửi đến một mô hình ngôn ngữ để quyết định có phải mục đó được nhắc đến không.",
+          "append_typed": "Mọi thứ bạn đã nhấn từ khi bắt đầu ghi âm hoặc từ hành động loại này gần nhất, và không có chuyển tiếp riêng, sẽ đến ứng dụng ở phía trước theo đúng thứ tự của bạn và chỉ một lần. Nếu một bản ghi âm kết thúc mà không có hành động này, chúng bị bỏ."
         },
         "textMissing": "Chưa lưu: còn thiếu văn bản.",
         "keyMissing": "Chưa lưu: còn thiếu phím.",
@@ -3651,6 +3642,15 @@
           "all": "Dùng {{key}} cả ở {{n}} chuyển tiếp vẫn dùng {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Không có tác dụng trên máy tính này; những gì bạn gõ sẽ vào ngay ứng dụng ở phía trước.",
+        "needsAccessibility": "Chỉ khi có Trợ năng: thiếu nó, DanyWhere không thấy các phím bạn gõ.",
+        "needsKeyboardLibrary": "Chỉ với “{{option}}”.",
+        "notYetOnThisSystem": "Chưa khả dụng trên hệ thống này.",
+        "needsInputDevices": "Chỉ khi DanyWhere được đọc bàn phím: thêm bạn vào nhóm “input”, cho nhóm đó ghi vào /dev/uinput rồi khởi động lại DanyWhere.",
+        "needsFocusReading": "Chỉ khi dịch vụ trợ năng của màn hình nền (AT-SPI) đang chạy: không có nó, DanyWhere không nhận ra ô mật khẩu và không giữ lại gì.",
+        "windowsLimits": "Trên Windows, các phím bạn gõ vào ô mật khẩu, vào chương trình chạy với quyền quản trị, trên màn hình khóa hoặc trong hộp thoại Kiểm soát Tài khoản Người dùng sẽ đến ứng dụng ngay. Các phím gõ trong terminal, máy tính từ xa hoặc máy ảo, cùng phím Windows và những gì gõ kèm nó cũng vậy."
       }
     }
   },

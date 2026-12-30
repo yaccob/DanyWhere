@@ -10,7 +10,7 @@ import type { Here } from "./circleFacts";
 import { ActionsPart } from "./KeyForm";
 import { isBothHalves } from "./possibleHere";
 import type { Filled, StateExit } from "./stateExit";
-import { moved, POST_PROCESS, type Step } from "./stepsOfExit";
+import { lacks, moved, POST_PROCESS, type Step } from "./stepsOfExit";
 
 const B = "settings.workflow.box";
 
@@ -97,7 +97,7 @@ export const NewActions: React.FC<
             const added = does.steps[place];
             const asks =
               added?.do === "type_text" ||
-              (!instead && added?.do === "send_key")
+              (!instead && added?.do === "send_key" && lacks(added))
                 ? place
                 : null;
             setChosen(asks);

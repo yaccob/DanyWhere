@@ -19,6 +19,7 @@ import {
   added,
   placed,
   POST_PROCESS,
+  PRESSED,
   standsInNoBox,
   stepsOf,
   type Step,
@@ -48,6 +49,8 @@ interface Rule {
   right_after?: string[];
   never_with?: string[];
   beside?: string[];
+  /** At most one of it in a box. */
+  once?: boolean;
 }
 const EFFECTS = rules.effects as unknown as Rule[];
 const EXIT_ENDS = rules.exit_ends.filter(
@@ -90,7 +93,8 @@ export const stands = (steps: readonly Step[], phase: CirclePhase): boolean => {
       !found ||
       (rule.right_after && !rule.right_after.includes(steps[at - 1]?.do)) ||
       (rule.never_with && has(rule.never_with)) ||
-      (rule.beside && !has(rule.beside))
+      (rule.beside && !has(rule.beside)) ||
+      (rule.once && steps.filter((one) => one.do === step.do).length > 1)
     )
       return false;
     hand = { ...hand, ...found.changes };
@@ -161,17 +165,18 @@ const only = (...actions: string[]): Step[] =>
   actions.map((action) => ({ do: action }));
 
 const SPOKEN = `${POST_PROCESS}_with_instruction`;
-const FINISH = ["stop_recording", "recognize"];
+/** A whole end, the text gone where `does` says; what was typed meanwhile
+ * follows it, as at every end out of the box. */
+const end = (...does: string[]): Step[] =>
+  only("stop_recording", "recognize", ...does, "append_typed");
+const isNotTyped = (step: Step) => step.do !== "append_typed";
 
 /** The ends a person can always choose, the ordinary one first: a text goes
  * in as it was spoken, or once a language model reworked it; a spoken
  * instruction is there for that model. */
 const ORDINARY: Partial<Record<CirclePhase, Step[][]>> = {
-  text: [
-    only(...FINISH, "history", "insert"),
-    only(...FINISH, POST_PROCESS, "history", "insert"),
-  ],
-  instruction: [only(...FINISH, SPOKEN, "history", "insert")],
+  text: [end("history", "insert"), end(POST_PROCESS, "history", "insert")],
+  instruction: [end(SPOKEN, "history", "insert")],
 };
 
 /** What else a box can do with the recording that runs, or where none does,
@@ -179,19 +184,19 @@ const ORDINARY: Partial<Record<CirclePhase, Step[][]>> = {
 const ALSO: Partial<Record<CirclePhase, Step[][]>> = {
   idle: [only("start_recording"), only("start_instruction")],
   text: [
-    only(...FINISH, "history", "clipboard"),
-    only(...FINISH, "history"),
+    end("history", "clipboard"),
+    end("history"),
     only("discard_recording"),
   ],
   instruction: [
-    only(...FINISH, SPOKEN, "history", "clipboard"),
-    only(...FINISH, SPOKEN, "history"),
+    end(SPOKEN, "history", "clipboard"),
+    end(SPOKEN, "history"),
     only("discard_recording"),
   ],
   secret: [
     only("reveal_recording"),
-    only("reveal_recording", ...FINISH, "history", "insert"),
-    only("reveal_recording", ...FINISH, POST_PROCESS, "history", "insert"),
+    [...only("reveal_recording"), ...end("history", "insert")],
+    [...only("reveal_recording"), ...end(POST_PROCESS, "history", "insert")],
     only("discard_recording"),
   ],
 };
@@ -224,13 +229,25 @@ export const like = (
     : effect(steps, earlier);
 };
 
-const ownEffects = (
-  editing: WorkflowEditing,
-  all: Step[][] | undefined,
-): Effect[] =>
-  (all ?? []).map((steps) =>
-    effect(steps, editing.defaults.earlier_dictations),
+/** What a box can do of its own where `phase` runs. An end made here appends
+ * what was typed as the others do: not where the workflow has ends and none of
+ * its boxes does, since one that did would have it thrown away at the rest. */
+const ownSteps = (
+  { exits }: WorkflowEditing,
+  of: typeof ALSO,
+  phase: CirclePhase,
+): Step[][] => {
+  const all = exits.flatMap(stepsOf);
+  const appends =
+    !all.every(isNotTyped) ||
+    all.every(({ do: does }) => does !== "stop_recording");
+  return (of[phase] ?? []).map((steps) =>
+    appends ? steps : steps.filter(isNotTyped),
   );
+};
+
+const ownEffects = (editing: WorkflowEditing, all: Step[][]): Effect[] =>
+  all.map((steps) => effect(steps, editing.defaults.earlier_dictations));
 
 /** The ends of the workflow a recording in `phase` can have, one exit for each
  * end the dictation reads alike. */
@@ -257,7 +274,7 @@ export const endingsOf = (
   phase: CirclePhase,
 ): Effect[] =>
   once([
-    ...ownEffects(editing, ORDINARY[phase]),
+    ...ownEffects(editing, ownSteps(editing, ORDINARY, phase)),
     ...endsOf(editing, phase).map((exit) => like(editing, exit)),
   ]);
 
@@ -285,7 +302,7 @@ export const effectsOf = (
     )
     .map((exit) => like(editing, exit));
   const leads: Effect = { id: SWITCH, steps: [], like: null, earlier: null };
-  const also = ownEffects(editing, ALSO[phase]);
+  const also = ownEffects(editing, ownSteps(editing, ALSO, phase));
   if (phase !== "idle")
     return once([...endingsOf(editing, phase), leads, ...others, ...also]);
   return once([leads, ...also, ...others]);
@@ -337,6 +354,9 @@ export type Offer =
   | { action: string; effect: Effect; cannot: null }
   | { action: string; effect: null; cannot: Cannot };
 
+/** What a box can do beside whatever else it does, called by its name alone. */
+export const BESIDE = ["send_key", PRESSED, "append_typed"];
+
 /** The actions a person knows, in the order of a dictation; the steps that
  * always go with one of them (recognizing, History) are none of their own. */
 const ACTIONS = [
@@ -353,6 +373,7 @@ const ACTIONS = [
   "clipboard",
   "type_text",
   "send_key",
+  "append_typed",
 ];
 /** Those that need a recognized text. */
 const OF_THE_TEXT = [
@@ -362,6 +383,7 @@ const OF_THE_TEXT = [
   "clipboard",
   "type_text",
   "send_key",
+  "append_typed",
 ];
 
 /** What a box that leaves `here` and does `steps`, on the key `keys`, can do
@@ -373,10 +395,13 @@ export const offersAt = (
   steps: Step[],
   {
     keys = null,
+    ownKey = keys,
     passesKeys = false,
     neverPostProcesses = false,
   }: {
     keys?: string | null;
+    /** The key a step of it can press (`keyOfBox`). */
+    ownKey?: string | null;
     /** Whether a key can go on to the app in front here (`passes_keys`). */
     passesKeys?: boolean;
     neverPostProcesses?: boolean;
@@ -397,6 +422,13 @@ export const offersAt = (
   const ends = has("recognize") && !cuts;
   const now = phaseThrough(steps, phase);
 
+  // What was typed before the recording has long reached the app.
+  const beside = BESIDE.filter(
+    (action) =>
+      (action !== PRESSED || ownKey) &&
+      (action !== "append_typed" || phase !== "idle"),
+  );
+
   const possible: { action: string; effect: Effect }[] = [];
   const offer = (action: string, one: Effect) => {
     if (neverPostProcesses && postProcess(one.steps) && !has(POST_PROCESS))
@@ -404,18 +436,25 @@ export const offersAt = (
     if (stands(one.steps, phase)) possible.push({ action, effect: one });
   };
   /** The action a whole effect is for: what it does first. */
-  const leading = (one: Effect) =>
-    one.steps.some(({ do: does }) => does === "start_instruction")
+  const leading = (whole: readonly Step[]) =>
+    whole.some(({ do: does }) => does === "start_instruction")
       ? "start_instruction"
-      : one.steps[steps.length].do;
+      : whole[0].do;
   if (steps.length === 0) {
     for (const one of effectsOf(editing, here))
-      if (one.id !== SWITCH) offer(leading(one), one);
+      if (one.id !== SWITCH) offer(leading(one.steps), one);
   } else if (ends) {
     const spoken = now === "idle" && spokenAt(steps, phase);
     // Without the instruction it went on to, a text has no entry yet.
     const saved = has("history") ? steps : [...steps, { do: "history" }];
-    for (const action of [CHECK_NAMES, POST_PROCESS, ...ACTIONS.slice(9)])
+    for (const action of [
+      CHECK_NAMES,
+      POST_PROCESS,
+      "insert",
+      "clipboard",
+      "type_text",
+      ...beside,
+    ])
       offer(
         action,
         effect(
@@ -434,23 +473,34 @@ export const offersAt = (
     // without that. Or its actions lack the one they need: that one, before
     // them.
     const isWhole = stands(steps, phase);
-    for (const more of [...(ORDINARY[now] ?? []), ...(ALSO[now] ?? [])]) {
+    for (const all of [ORDINARY, ALSO].flatMap((of) =>
+      ownSteps(editing, of, now),
+    )) {
+      // Whether what was typed goes along the box says itself already.
+      const more = isWhole ? all : all.filter(isNotTyped);
       if (!isWhole && more.some((step) => has(step.do))) continue;
-      const one = effect(
-        isWhole ? [...steps, ...more] : steps.reduce(placed, more),
-        editing.defaults.earlier_dictations,
+      const own = more.every(isNotTyped) ? steps : steps.filter(isNotTyped);
+      offer(
+        leading(more),
+        effect(
+          isWhole ? [...own, ...more] : steps.reduce(placed, more),
+          editing.defaults.earlier_dictations,
+        ),
       );
-      offer(isWhole ? leading(one) : more[0].do, one);
     }
   }
   // A key goes out whatever else is done, where the rules file lets it.
   if (!ends)
-    offer(
-      "send_key",
-      effect(added(steps, "send_key"), editing.defaults.earlier_dictations),
-    );
+    for (const action of beside)
+      offer(
+        action,
+        effect(added(steps, action), editing.defaults.earlier_dictations),
+      );
 
+  /** It is there already, and goes in once whatever the box does. */
+  const isOnce = (action: string) => action === "append_typed" && has(action);
   const cannot = (action: string): Cannot => {
+    if (isOnce(action)) return { because: "standsAlready" };
     const starting = action.startsWith("start_");
     if (action === "pass_key") return { because: "passOnlyHeldBack" };
     if (starts) return { because: "startsHere" };
@@ -490,6 +540,7 @@ export const offersAt = (
   };
   /** Whether something offered does `action`, which the box doesn't yet. */
   const offered = (action: string) =>
+    !isOnce(action) &&
     possible.some(({ effect: { steps: then } }) =>
       then.some(
         (step) =>
@@ -524,7 +575,7 @@ export const insteadAt = (
   return offersAt(editing, here, [], told).filter(
     (one): one is Extract<Offer, { cannot: null }> =>
       one.cannot === null &&
-      one.action !== "send_key" &&
+      !BESIDE.includes(one.action) &&
       one.effect.id !== own &&
       !added.some(({ effect }) => effect?.id === one.effect.id),
   );

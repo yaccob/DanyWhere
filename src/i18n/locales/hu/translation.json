@@ -2683,18 +2683,6 @@
         "title": "Megbízható beillesztés (béta)",
         "description": "A vágólap visszaállítása csak azután, hogy a célapp ténylegesen beolvasta az átiratot, nem pedig egy rögzített késleltetés után. Azt hivatott megakadályozni, hogy a rendszer terhelésekor a vágólap régi tartalma illesztődjön be. Vágólapos beillesztési módot igényel; csak macOS és Windows rendszeren."
       },
-      "forwardTypedKeys": {
-        "title": "Begépelt billentyűk utólagos küldése",
-        "description": "A diktálás felvétele és feldolgozása közben lenyomott billentyűk a szöveg és az után érkeznek meg az alkalmazásba, amit a diktálást befejező billentyűparancs hozzáfűz, abban a sorrendben, ahogy begépelted őket. A DanyWhere saját billentyűparancsai, egy egérkattintás és az ablakváltás azonnal hatnak; amit a váltás előtt gépeltél, az elhagyott ablakba kerül. Alapértelmezetten bekapcsolva.",
-        "windowsLimits": "Windowson a jelszómezőbe, rendszergazdaként futó programba, a zárolási képernyőn vagy a Felhasználói fiókok felügyelete ablakában leütött billentyűk azonnal az alkalmazásba kerülnek. Ugyanígy a terminálban, távoli asztalon vagy virtuális gépen leütött billentyűk, valamint a Windows-billentyű és minden, amit vele írsz.",
-        "unavailable": {
-          "needsAccessibility": "Csak kisegítő lehetőségekkel: nélkülük a DanyWhere nem látja a begépelt billentyűket.",
-          "needsKeyboardLibrary": "Csak ezzel: „{{option}}”.",
-          "notYetOnThisSystem": "Ezen a rendszeren még nem érhető el.",
-          "needsInputDevices": "Csak ott, ahol a DanyWhere olvashatja a billentyűzetet: vedd fel magad az „input” csoportba, engedd meg neki az írást a /dev/uinput eszközre, és indítsd újra a DanyWhere-t.",
-          "needsFocusReading": "Csak ott, ahol fut az asztal akadálymentesítési szolgáltatása (AT-SPI): nélküle a DanyWhere nem ismer fel jelszómezőt, és semmit sem tart vissza."
-        }
-      },
       "recordingBuffer": {
         "title": "További felvételi puffer",
         "description": "További idő (ezredmásodpercben), ameddig a felvétel a billentyű felengedése után is folytatódik, hogy a beszéd vége is rögzüljön. 0 = nincs további puffer."
@@ -3398,7 +3386,9 @@
           "clipboard": "a vágólapra",
           "type_text": "szöveg hozzáfűzése",
           "send_key": "billentyű lenyomása",
-          "check_names": "nevek ellenőrzése"
+          "check_names": "nevek ellenőrzése",
+          "send_pressed_key": "a lenyomott billentyű hozzáfűzése",
+          "append_typed": "minden eddig lenyomott hozzáfűzése"
         },
         "does": {
           "start_recording": "A mikrofon bekapcsol, a felvételjelző mutatja a felvételt, megszólal az indítóhang.",
@@ -3416,7 +3406,8 @@
           "clipboard": "A teljes szöveg a vágólapra.",
           "type_text": "Rögzített szöveget fűz a diktálás után.",
           "send_key": "Egy billentyűleütés az előtérben lévő alkalmazásnak.",
-          "check_names": "Ha egy szó hasonlít a szólisták egy bejegyzésére, a teljes szöveg egy nyelvi modellhez kerül, amely eldönti, hogy azt a bejegyzést jelentette-e."
+          "check_names": "Ha egy szó hasonlít a szólisták egy bejegyzésére, a teljes szöveg egy nyelvi modellhez kerül, amely eldönti, hogy azt a bejegyzést jelentette-e.",
+          "append_typed": "Minden, amit a felvétel kezdete vagy az utolsó ilyen művelet óta lenyomtál, és aminek nincs saját átmenete, megérkezik az előtérben lévő alkalmazásba, a te sorrendedben és csak egyszer. Ha egy felvétel e nélkül a művelet nélkül ér véget, elvetésre kerül."
         },
         "textMissing": "Még nincs mentve: hiányzik a szöveg.",
         "keyMissing": "Még nincs mentve: hiányzik a billentyű.",
@@ -3651,6 +3642,15 @@
           "all": "{{key}} használata annál a(z) {{n}} átmenetnél is, amelyeken még {{old}} van",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Ezen a számítógépen nincs hatása; amit gépelsz, azonnal az előtérben lévő alkalmazásba kerül.",
+        "needsAccessibility": "Csak kisegítő lehetőségekkel: nélkülük a DanyWhere nem látja a begépelt billentyűket.",
+        "needsKeyboardLibrary": "Csak ezzel: „{{option}}”.",
+        "notYetOnThisSystem": "Ezen a rendszeren még nem érhető el.",
+        "needsInputDevices": "Csak ott, ahol a DanyWhere olvashatja a billentyűzetet: vedd fel magad az „input” csoportba, engedd meg neki az írást a /dev/uinput eszközre, és indítsd újra a DanyWhere-t.",
+        "needsFocusReading": "Csak ott, ahol fut az asztal akadálymentesítési szolgáltatása (AT-SPI): nélküle a DanyWhere nem ismer fel jelszómezőt, és semmit sem tart vissza.",
+        "windowsLimits": "Windowson a jelszómezőbe, rendszergazdaként futó programba, a zárolási képernyőn vagy a Felhasználói fiókok felügyelete ablakában leütött billentyűk azonnal az alkalmazásba kerülnek. Ugyanígy a terminálban, távoli asztalon vagy virtuális gépen leütött billentyűk, valamint a Windows-billentyű és minden, amit vele írsz."
       }
     }
   },

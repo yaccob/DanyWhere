@@ -2683,18 +2683,6 @@
         "title": "Niezawodne wklejanie (Beta)",
         "description": "Przywracaj schowek dopiero po tym, jak docelowa aplikacja faktycznie odczyta transkrypcję, a nie po ustalonym opóźnieniu. Ma naprawić wklejanie starej zawartości schowka przy obciążeniu systemu. Wymaga metody wklejania przez schowek; tylko macOS i Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Przesyłaj wpisane klawisze później",
-        "description": "Klawisze naciśnięte podczas nagrywania i przetwarzania dyktowania trafiają do aplikacji po jego tekście i po tym, co dodaje kończący je skrót, w kolejności, w jakiej je wpisano. Skróty DanyWhere, kliknięcie myszą i zmiana okna działają od razu; to, co wpisano przed zmianą, trafia do opuszczanego okna. Domyślnie włączone.",
-        "windowsLimits": "W systemie Windows klawisze wpisane w polu hasła, w programie uruchomionym jako administrator, na ekranie blokady lub w oknie Kontroli konta użytkownika trafiają do aplikacji od razu. Tak samo klawisze wpisane w terminalu, pulpicie zdalnym lub maszynie wirtualnej oraz klawisz Windows ze wszystkim, co z nim wpiszesz.",
-        "unavailable": {
-          "needsAccessibility": "Tylko z dostępnością: bez niej DanyWhere nie widzi wpisywanych klawiszy.",
-          "needsKeyboardLibrary": "Tylko z opcją „{{option}}”.",
-          "notYetOnThisSystem": "Jeszcze niedostępne w tym systemie.",
-          "needsInputDevices": "Tylko tam, gdzie DanyWhere może czytać klawiaturę: dodaj się do grupy „input”, pozwól jej zapisywać do /dev/uinput i uruchom DanyWhere ponownie.",
-          "needsFocusReading": "Tylko tam, gdzie działa usługa dostępności pulpitu (AT-SPI): bez niej DanyWhere nie rozpozna pola hasła i niczego nie wstrzymuje."
-        }
-      },
       "recordingBuffer": {
         "title": "Dodatkowy bufor nagrywania",
         "description": "Dodatkowy czas (w milisekundach) na kontynuowanie nagrywania po zwolnieniu klawisza, aby przechwycić końcowy dźwięk. 0 = brak dodatkowego bufora."
@@ -3398,7 +3386,9 @@
           "clipboard": "do schowka",
           "type_text": "dołącz tekst",
           "send_key": "naciśnij klawisz",
-          "check_names": "sprawdź nazwy"
+          "check_names": "sprawdź nazwy",
+          "send_pressed_key": "dołącz naciśnięty klawisz",
+          "append_typed": "dołącz wszystko naciśnięte do tej pory"
         },
         "does": {
           "start_recording": "Mikrofon włączony, nakładka pokazuje nagrywanie, odtwarzany jest dźwięk startu.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Cały tekst do schowka.",
           "type_text": "Dodaje stały tekst po dyktowaniu.",
           "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
-          "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis."
+          "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis.",
+          "append_typed": "Wszystko, co naciśnięto od początku nagrywania lub od ostatniej takiej akcji i co nie ma własnego przejścia, trafia do aplikacji na wierzchu, w tej samej kolejności i tylko raz. Jeśli nagrywanie kończy się bez tej akcji, zostaje to odrzucone."
         },
         "textMissing": "Jeszcze nie zapisano: brakuje tekstu.",
         "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
@@ -3651,6 +3642,15 @@
           "all": "Użyj {{key}} także w {{n}} przejściach, które mają jeszcze {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Nie działa na tym komputerze; to, co wpisujesz, trafia od razu do aplikacji na wierzchu.",
+        "needsAccessibility": "Tylko z dostępnością: bez niej DanyWhere nie widzi wpisywanych klawiszy.",
+        "needsKeyboardLibrary": "Tylko z opcją „{{option}}”.",
+        "notYetOnThisSystem": "Jeszcze niedostępne w tym systemie.",
+        "needsInputDevices": "Tylko tam, gdzie DanyWhere może czytać klawiaturę: dodaj się do grupy „input”, pozwól jej zapisywać do /dev/uinput i uruchom DanyWhere ponownie.",
+        "needsFocusReading": "Tylko tam, gdzie działa usługa dostępności pulpitu (AT-SPI): bez niej DanyWhere nie rozpozna pola hasła i niczego nie wstrzymuje.",
+        "windowsLimits": "W systemie Windows klawisze wpisane w polu hasła, w programie uruchomionym jako administrator, na ekranie blokady lub w oknie Kontroli konta użytkownika trafiają do aplikacji od razu. Tak samo klawisze wpisane w terminalu, pulpicie zdalnym lub maszynie wirtualnej oraz klawisz Windows ze wszystkim, co z nim wpiszesz."
       }
     }
   },

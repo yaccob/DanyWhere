@@ -2683,18 +2683,6 @@
         "title": "Pålidelig indsættelse (Beta)",
         "description": "Gendan først din udklipsholder, når målappen faktisk har læst transskriptionen, i stedet for efter en fast forsinkelse. Skal afhjælpe, at gammelt udklipsholderindhold indsættes, når systemet er belastet. Kræver en indsætningsmetode via udklipsholderen; kun macOS og Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Send tastede taster bagefter",
-        "description": "Taster, du trykker på, mens en diktering optages og behandles, når frem til appen efter dens tekst og det, som genvejen, der afslutter den, tilføjer, i den rækkefølge du tastede dem. DanyWheres egne genveje, et museklik og et vinduesskift virker med det samme; det, du tastede før skiftet, går til det vindue, du forlader. Slået til fra start.",
-        "windowsLimits": "På Windows går taster, du skriver i et adgangskodefelt, i et program kørt som administrator, på låseskærmen eller i en dialog fra Brugerkontokontrol, straks til appen. Det samme gælder taster i en terminal, et fjernskrivebord eller en virtuel maskine, og Windows-tasten med alt, hvad du skriver med den.",
-        "unavailable": {
-          "needsAccessibility": "Kun med Tilgængelighed: uden den ser DanyWhere ikke de taster, du trykker på.",
-          "needsKeyboardLibrary": "Kun med »{{option}}«.",
-          "notYetOnThisSystem": "Endnu ikke tilgængelig på dette system.",
-          "needsInputDevices": "Kun hvor DanyWhere må læse tastaturet: tilføj dig selv til gruppen “input”, giv den lov til at skrive til /dev/uinput, og start DanyWhere igen.",
-          "needsFocusReading": "Kun hvor skrivebordets tilgængelighedstjeneste (AT-SPI) kører: uden den kan DanyWhere ikke kende et adgangskodefelt og holder intet tilbage."
-        }
-      },
       "recordingBuffer": {
         "title": "Ekstra optagelsesbuffer",
         "description": "Ekstra tid (i millisekunder) til at fortsætte optagelsen, efter du slipper tasten, for at fange efterfølgende lyd. 0 = ingen ekstra buffer."
@@ -3398,7 +3386,9 @@
           "clipboard": "til udklipsholderen",
           "type_text": "føj en tekst til",
           "send_key": "tryk på en tast",
-          "check_names": "tjek navne"
+          "check_names": "tjek navne",
+          "send_pressed_key": "føj den trykkede tast til",
+          "append_typed": "føj alt trykket indtil nu til"
         },
         "does": {
           "start_recording": "Mikrofonen tændes, overlayet viser optagelsen, startlyden afspilles.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Hele teksten på udklipsholderen.",
           "type_text": "Tilføjer en fast tekst efter diktatet.",
           "send_key": "Et tastetryk til appen forrest.",
-          "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment."
+          "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment.",
+          "append_typed": "Alt, hvad du har trykket på, siden optagelsen begyndte, eller siden den seneste handling af denne slags, og som ikke har sin egen overgang, når frem til appen forrest, i din rækkefølge og kun én gang. Slutter en optagelse uden denne handling, kasseres det."
         },
         "textMissing": "Ikke gemt endnu: teksten mangler.",
         "keyMissing": "Ikke gemt endnu: tasten mangler.",
@@ -3651,6 +3642,15 @@
           "all": "Brug {{key}} også ved de {{n}} overgange, der stadig har {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Har ingen virkning på denne computer; det, du taster, går straks til appen forrest.",
+        "needsAccessibility": "Kun med Tilgængelighed: uden den ser DanyWhere ikke de taster, du trykker på.",
+        "needsKeyboardLibrary": "Kun med »{{option}}«.",
+        "notYetOnThisSystem": "Endnu ikke tilgængelig på dette system.",
+        "needsInputDevices": "Kun hvor DanyWhere må læse tastaturet: tilføj dig selv til gruppen “input”, giv den lov til at skrive til /dev/uinput, og start DanyWhere igen.",
+        "needsFocusReading": "Kun hvor skrivebordets tilgængelighedstjeneste (AT-SPI) kører: uden den kan DanyWhere ikke kende et adgangskodefelt og holder intet tilbage.",
+        "windowsLimits": "På Windows går taster, du skriver i et adgangskodefelt, i et program kørt som administrator, på låseskærmen eller i en dialog fra Brugerkontokontrol, straks til appen. Det samme gælder taster i en terminal, et fjernskrivebord eller en virtuel maskine, og Windows-tasten med alt, hvad du skriver med den."
       }
     }
   },

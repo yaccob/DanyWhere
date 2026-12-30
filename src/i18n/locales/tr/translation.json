@@ -2683,18 +2683,6 @@
         "title": "Güvenilir Yapıştırma (Beta)",
         "description": "Panoyu sabit bir gecikmenin ardından değil, hedef uygulama transkripsiyonu gerçekten okuduktan sonra geri yükler. Sistem yükü altında eski pano içeriğinin yapıştırılması sorununu gidermeyi amaçlar. Pano üzerinden çalışan bir yapıştırma yöntemi gerektirir; yalnızca macOS ve Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Yazılan tuşları sonradan gönder",
-        "description": "Bir dikte kaydedilip işlenirken bastığınız tuşlar, uygulamaya metninden ve onu bitiren kısayolun eklediklerinden sonra, yazdığınız sırayla ulaşır. DanyWhere'in kendi kısayolları, bir fare tıklaması ve pencere değiştirme hemen etki eder; değiştirmeden önce yazdıklarınız, ayrıldığınız pencereye gider. Varsayılan olarak açık.",
-        "windowsLimits": "Windows'ta parola alanına, yönetici olarak çalışan bir programa, kilit ekranında veya Kullanıcı Hesabı Denetimi penceresinde yazdığınız tuşlar hemen uygulamaya gider. Terminalde, uzak masaüstünde veya sanal makinede yazdığın tuşlar ile Windows tuşu ve onunla yazdıkların da öyle.",
-        "unavailable": {
-          "needsAccessibility": "Yalnızca Erişilebilirlik ile: o olmadan DanyWhere yazdığınız tuşları görmez.",
-          "needsKeyboardLibrary": "Yalnızca “{{option}}” ile.",
-          "notYetOnThisSystem": "Bu sistemde henüz kullanılamıyor.",
-          "needsInputDevices": "Yalnızca DanyWhere'in klavyeyi okuyabildiği yerde: kendinizi “input” grubuna ekleyin, bu gruba /dev/uinput'a yazma izni verin ve DanyWhere'i yeniden başlatın.",
-          "needsFocusReading": "Yalnızca masaüstünün erişilebilirlik hizmeti (AT-SPI) çalışıyorsa: o olmadan DanyWhere bir parola alanını tanıyamaz ve hiçbir şeyi bekletmez."
-        }
-      },
       "recordingBuffer": {
         "title": "Ekstra Kayıt Tamponu",
         "description": "Tuşu bıraktıktan sonra arka plandaki sesi yakalamak için kaydı sürdürme süresi (milisaniye). 0 = ekstra tampon yok."
@@ -3398,7 +3386,9 @@
           "clipboard": "panoya",
           "type_text": "bir metin ekle",
           "send_key": "bir tuşa bas",
-          "check_names": "adları denetle"
+          "check_names": "adları denetle",
+          "send_pressed_key": "basılan tuşu ekle",
+          "append_typed": "şimdiye kadar basılan her şeyi ekle"
         },
         "does": {
           "start_recording": "Mikrofon açılır, ekran katmanı kaydı gösterir, başlangıç sesi çalar.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Metnin tamamı panoya.",
           "type_text": "Dikteden sonra sabit bir metin ekler.",
           "send_key": "Öndeki uygulamaya bir tuş basışı.",
-          "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider."
+          "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider.",
+          "append_typed": "Kaydın başından ya da bu türden son eylemden beri bastığınız ve kendi geçişi olmayan her şey, sizin sıranızla ve yalnızca bir kez öndeki uygulamaya ulaşır. Bir kayıt bu eylem olmadan biterse bunlar atılır."
         },
         "textMissing": "Henüz kaydedilmedi: metin eksik.",
         "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
@@ -3651,6 +3642,15 @@
           "all": "{{key}} Tuşunu Hâlâ {{old}} Olan {{n}} Geçişe de Ata",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Bu bilgisayarda etkisi yoktur; yazdıklarınız hemen öndeki uygulamaya gider.",
+        "needsAccessibility": "Yalnızca Erişilebilirlik ile: o olmadan DanyWhere yazdığınız tuşları görmez.",
+        "needsKeyboardLibrary": "Yalnızca “{{option}}” ile.",
+        "notYetOnThisSystem": "Bu sistemde henüz kullanılamıyor.",
+        "needsInputDevices": "Yalnızca DanyWhere'in klavyeyi okuyabildiği yerde: kendinizi “input” grubuna ekleyin, bu gruba /dev/uinput'a yazma izni verin ve DanyWhere'i yeniden başlatın.",
+        "needsFocusReading": "Yalnızca masaüstünün erişilebilirlik hizmeti (AT-SPI) çalışıyorsa: o olmadan DanyWhere bir parola alanını tanıyamaz ve hiçbir şeyi bekletmez.",
+        "windowsLimits": "Windows'ta parola alanına, yönetici olarak çalışan bir programa, kilit ekranında veya Kullanıcı Hesabı Denetimi penceresinde yazdığınız tuşlar hemen uygulamaya gider. Terminalde, uzak masaüstünde veya sanal makinede yazdığın tuşlar ile Windows tuşu ve onunla yazdıkların da öyle."
       }
     }
   },

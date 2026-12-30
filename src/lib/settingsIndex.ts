@@ -280,7 +280,6 @@ const APP_ENTRIES: readonly SettingEntry[] = [
   }),
 
   app("accessibility", "settings.debug.keyboardImplementation.title"),
-  app("accessibility", "settings.debug.forwardTypedKeys.title"),
   app("accessibility", "settings.general.dictationKeyInserts.label", {
     shown: withoutAccessibility,
   }),

@@ -2683,18 +2683,6 @@
         "title": "Zanesljivo lepljenje (beta)",
         "description": "Odložišče obnovi šele, ko ciljna aplikacija dejansko prebere prepis, in ne po določeni zakasnitvi. Namenjeno temu, da se pri obremenjenem sistemu ne prilepi stara vsebina odložišča. Zahteva način lepljenja prek odložišča; samo macOS in Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Pošlji natipkane tipke pozneje",
-        "description": "Tipke, ki jih pritisnete med snemanjem in obdelavo nareka, pridejo v aplikacijo za njegovim besedilom in za tem, kar doda bližnjica, ki ga konča, v vrstnem redu, v katerem ste jih natipkali. Bližnjice DanyWhere, klik z miško in preklop okna delujejo takoj; kar ste natipkali pred preklopom, gre v okno, ki ga zapuščate. Privzeto vklopljeno.",
-        "windowsLimits": "V sistemu Windows tipke, ki jih vtipkate v polje za geslo, v program, zagnan kot skrbnik, na zaklenjenem zaslonu ali v oknu Nadzora uporabniškega računa, takoj pridejo v aplikacijo. Enako velja za tipke v terminalu, oddaljenem namizju ali navideznem računalniku ter za tipko Windows z vsem, kar natipkaš z njo.",
-        "unavailable": {
-          "needsAccessibility": "Samo z dostopnostjo: brez nje DanyWhere ne vidi tipk, ki jih tipkate.",
-          "needsKeyboardLibrary": "Samo z možnostjo »{{option}}«.",
-          "notYetOnThisSystem": "V tem sistemu še ni na voljo.",
-          "needsInputDevices": "Samo tam, kjer DanyWhere sme brati tipkovnico: dodajte se v skupino »input«, dovolite ji pisanje v /dev/uinput in znova zaženite DanyWhere.",
-          "needsFocusReading": "Samo tam, kjer teče storitev dostopnosti namizja (AT-SPI): brez nje DanyWhere ne prepozna polja za geslo in ničesar ne zadrži."
-        }
-      },
       "recordingBuffer": {
         "title": "Dodatni medpomnilnik snemanja",
         "description": "Dodaten čas (v milisekundah), ko se snemanje nadaljuje, potem ko spustite tipko, da se zajame še zvok na koncu. 0 = brez dodatnega medpomnilnika."
@@ -3398,7 +3386,9 @@
           "clipboard": "v odložišče",
           "type_text": "dodaj besedilo",
           "send_key": "pritisni tipko",
-          "check_names": "preveri imena"
+          "check_names": "preveri imena",
+          "send_pressed_key": "dodaj pritisnjeno tipko",
+          "append_typed": "dodaj vse doslej pritisnjeno"
         },
         "does": {
           "start_recording": "Mikrofon se vklopi, prekrivni prikaz kaže snemanje, zaigra zvok začetka.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Vse besedilo v odložišče.",
           "type_text": "Za narekom doda stalno besedilo.",
           "send_key": "Pritisk tipke v aplikaciji v ospredju.",
-          "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos."
+          "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos.",
+          "append_typed": "Vse, kar ste pritisnili od začetka snemanja ali od zadnjega takega dejanja in nima svojega prehoda, pride v aplikacijo v ospredju, v vašem vrstnem redu in samo enkrat. Če se snemanje konča brez tega dejanja, se to zavrže."
         },
         "textMissing": "Še ni shranjeno: manjka besedilo.",
         "keyMissing": "Še ni shranjeno: manjka tipka.",
@@ -3651,6 +3642,15 @@
           "all": "Uporabi {{key}} tudi pri {{n}} prehodih, ki so še na {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Na tem računalniku nima učinka; kar tipkate, gre takoj v aplikacijo v ospredju.",
+        "needsAccessibility": "Samo z dostopnostjo: brez nje DanyWhere ne vidi tipk, ki jih tipkate.",
+        "needsKeyboardLibrary": "Samo z možnostjo »{{option}}«.",
+        "notYetOnThisSystem": "V tem sistemu še ni na voljo.",
+        "needsInputDevices": "Samo tam, kjer DanyWhere sme brati tipkovnico: dodajte se v skupino »input«, dovolite ji pisanje v /dev/uinput in znova zaženite DanyWhere.",
+        "needsFocusReading": "Samo tam, kjer teče storitev dostopnosti namizja (AT-SPI): brez nje DanyWhere ne prepozna polja za geslo in ničesar ne zadrži.",
+        "windowsLimits": "V sistemu Windows tipke, ki jih vtipkate v polje za geslo, v program, zagnan kot skrbnik, na zaklenjenem zaslonu ali v oknu Nadzora uporabniškega računa, takoj pridejo v aplikacijo. Enako velja za tipke v terminalu, oddaljenem namizju ali navideznem računalniku ter za tipko Windows z vsem, kar natipkaš z njo."
       }
     }
   },

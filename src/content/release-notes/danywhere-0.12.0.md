@@ -28,7 +28,7 @@
 ## What changes when you update
 
 - **Your shortcuts are on the page Workflow now, and they do what they did before.** The pages for shortcuts, for when to post-process and for the values of a profile are gone; everything in them is in the workflow, for the defaults and for each profile.
-- **What you type during a dictation arrives after its text,** in the order you typed it, instead of in the middle. The update switches this on once, on a Mac with the Accessibility permission and on Linux where DanyWhere may read the keyboard. You can switch it off with **Forward Typed Keys**. It isn't available on Windows yet.
+- **What you type during a dictation arrives after its text,** in the order you typed it, instead of in the middle. It works on a Mac with the Accessibility permission and on Linux where DanyWhere may read the keyboard, not on Windows yet. In your workflow the action **append everything pressed so far** does it: take it away from an end, and what you type before that end is discarded; take it away everywhere, and what you type goes to the app at once.
 - **A shortcut such as ⌃Space ends when you let go of Space,** not when you let go of ⌃. If you hold it to dictate, you can let go of ⌃ early.
 - **On Windows and Linux, Alt+Shift+C no longer copies your last transcript; it collects context now.** On Linux with GNOME on Wayland, it still copies. If you had chosen a shortcut of your own for it, you keep it.
 - **On Windows and Linux, a dictation no longer reads the text you have selected.** Only the texts you collect go along.

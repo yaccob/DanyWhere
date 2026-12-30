@@ -461,7 +461,7 @@ describe("a state on the page", () => {
         .map((one) => one.textContent);
     };
     await clickBox("press T");
-    expect(await offered()).toEqual(["press a key"]);
+    expect(await offered()).toEqual(["press a key", "append the pressed key"]);
     await clickBox("press Ctrl+Alt+Space", "an end");
     expect((await offered()).length > 1).toBe(true);
   });

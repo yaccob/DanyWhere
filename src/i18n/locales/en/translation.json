@@ -2683,18 +2683,6 @@
         "title": "Reliable Paste (Beta)",
         "description": "Restore the clipboard only after the target app actually reads the transcription, instead of after a fixed delay. Intended to fix old clipboard content being pasted under system load. Requires a clipboard paste method; macOS and Windows only."
       },
-      "forwardTypedKeys": {
-        "title": "Forward Typed Keys",
-        "description": "Keys you type while a dictation records and is processed reach the app after its text and whatever the shortcut that ends it appends, in the order you typed them. DanyWhere's own shortcuts, a mouse click and switching windows act at once; what you typed before switching goes to the window you left. On out of the box.",
-        "windowsLimits": "On Windows, keys you type into a password field, into a program run as administrator, on the lock screen or in a User Account Control prompt go to the app at once. Neither are keys you type in a terminal, a remote desktop or a virtual machine, nor the Windows key and what you type with it.",
-        "unavailable": {
-          "needsAccessibility": "Only with Accessibility: without it, DanyWhere doesn't see the keys you type.",
-          "needsKeyboardLibrary": "Only with “{{option}}”.",
-          "notYetOnThisSystem": "Not available on this system yet.",
-          "needsInputDevices": "Only where DanyWhere may read the keyboard: add yourself to the group “input”, allow it to write to /dev/uinput, and start DanyWhere again.",
-          "needsFocusReading": "Only where the desktop's accessibility service (AT-SPI) runs: without it, DanyWhere can't tell a password field and holds nothing."
-        }
-      },
       "recordingBuffer": {
         "title": "Extra Recording Buffer",
         "description": "Extra time (in milliseconds) to keep recording after you release the key, to capture trailing audio. 0 = no extra buffer."
@@ -3398,7 +3386,9 @@
           "clipboard": "to the clipboard",
           "type_text": "append a text",
           "send_key": "press a key",
-          "check_names": "check names"
+          "check_names": "check names",
+          "send_pressed_key": "append the pressed key",
+          "append_typed": "append everything pressed so far"
         },
         "does": {
           "start_recording": "Microphone on, the overlay shows the recording, the start sound plays.",
@@ -3416,7 +3406,8 @@
           "clipboard": "The whole text onto the clipboard.",
           "type_text": "Adds a fixed text after the dictation.",
           "send_key": "A key press to the app in front.",
-          "check_names": "When a word resembles an entry in your word lists, the whole text goes to a language model that decides whether the entry was meant."
+          "check_names": "When a word resembles an entry in your word lists, the whole text goes to a language model that decides whether the entry was meant.",
+          "append_typed": "Everything you pressed since the recording began, or since this action last ran, and that has no transition of its own reaches the app in front, in the order you pressed it and only once. Where a recording ends without this action, it is discarded."
         },
         "textMissing": "Not saved yet: the text is missing.",
         "keyMissing": "Not saved yet: the key is missing.",
@@ -3651,6 +3642,15 @@
           "all": "Use {{key}} Also at the {{n}} Transitions Still on {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Has no effect on this computer; what you type goes to the app in front at once.",
+        "needsAccessibility": "Only with Accessibility: without it, DanyWhere doesn't see the keys you type.",
+        "needsKeyboardLibrary": "Only with “{{option}}”.",
+        "notYetOnThisSystem": "Not available on this system yet.",
+        "needsInputDevices": "Only where DanyWhere may read the keyboard: add yourself to the group “input”, allow it to write to /dev/uinput, and start DanyWhere again.",
+        "needsFocusReading": "Only where the desktop's accessibility service (AT-SPI) runs: without it, DanyWhere can't tell a password field and holds nothing.",
+        "windowsLimits": "On Windows, keys you type into a password field, into a program run as administrator, on the lock screen or in a User Account Control prompt go to the app at once. Neither are keys you type in a terminal, a remote desktop or a virtual machine, nor the Windows key and what you type with it."
       }
     }
   },

@@ -11,7 +11,7 @@ import {
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import { ADD_ACTION, doesNow, inActions, LEADS } from "@/test/keyForm";
+import { ADD_ACTION, doesNow, inActions, LEADS, TYPED } from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import {
@@ -276,13 +276,13 @@ test.each([
     const can = await offered();
     expect(can).toEqual(
       expect.arrayContaining([
-        "finish text recording, insert",
-        "finish text recording, post-process, insert",
+        `finish text recording, insert, ${TYPED}`,
+        `finish text recording, post-process, insert, ${TYPED}`,
         "discard text recording",
       ]),
     );
     for (const one of STARTS) expect(can).not.toContain(one);
-    await choose(adding(), "finish text recording, insert");
+    await choose(adding(), `finish text recording, insert, ${TYPED}`);
     // What is chosen stays, whichever of the two one means.
     const chosen = doesNow();
     for (const on of ["press down", "tap"]) {
@@ -302,7 +302,7 @@ test.each([
       ]);
     expect(added).toEqual([
       ["press", ""],
-      ["release", ENDS],
+      ["release", `${ENDS} append_typed`],
     ]);
     expect(rules.editor.tap.steps_at).toBe("release");
     const boxes = [

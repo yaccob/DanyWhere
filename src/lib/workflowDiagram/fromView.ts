@@ -289,6 +289,8 @@ export function actionsOfSteps(
         return step.text ? typed(step.text, t) : null;
       case "send_key":
         return step.key ? sentKey(step.key, own, os, t) : null;
+      case "append_typed":
+        return t("settings.workflow.box.actions.append_typed");
       case "check_names":
         return word("checkNames");
       case "recognize":
@@ -357,7 +359,13 @@ function withPieces(
     ? actions
     : [{ does: along[0], with: along.slice(1) }];
   if (!actions.length) return [...all, ...own];
-  const [found = -1] = ["postProcess", "insert", "clipboard"]
+  const [found = -1] = [
+    "postProcess",
+    "insert",
+    "clipboard",
+    "finishText",
+    "finishInstruction",
+  ]
     .map((key) => t(`settings.workflow.steps.${key}`))
     .map((word) => actions.findIndex(({ does }) => does === word))
     .filter((place) => place >= 0);

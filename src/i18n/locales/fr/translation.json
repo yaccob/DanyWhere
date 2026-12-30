@@ -2683,18 +2683,6 @@
         "title": "Collage fiable (Beta)",
         "description": "Restaure le presse-papiers uniquement après que l'application cible a réellement lu la transcription, au lieu d'attendre un délai fixe. Vise à corriger le collage de l'ancien contenu du presse-papiers lorsque le système est chargé. Nécessite une méthode de collage par presse-papiers ; macOS et Windows uniquement."
       },
-      "forwardTypedKeys": {
-        "title": "Renvoyer les touches tapées",
-        "description": "Les touches que vous tapez pendant l'enregistrement et le traitement d'une dictée arrivent dans l'application après son texte et ce qu'ajoute le raccourci qui la termine, dans l'ordre où vous les avez tapées. Les raccourcis de DanyWhere, un clic de souris et un changement de fenêtre agissent aussitôt ; ce que vous avez tapé avant le changement va dans la fenêtre que vous quittez. Activé par défaut.",
-        "windowsLimits": "Sous Windows, les touches tapées dans un champ de mot de passe, dans un programme lancé en tant qu'administrateur, sur l'écran de verrouillage ou dans une invite du Contrôle de compte d'utilisateur arrivent tout de suite dans l'application. De même pour les touches tapées dans un terminal, un bureau à distance ou une machine virtuelle, et pour la touche Windows et ce que vous tapez avec elle.",
-        "unavailable": {
-          "needsAccessibility": "Uniquement avec l'accessibilité : sans elle, DanyWhere ne voit pas les touches que vous tapez.",
-          "needsKeyboardLibrary": "Uniquement avec « {{option}} ».",
-          "notYetOnThisSystem": "Pas encore disponible sur ce système.",
-          "needsInputDevices": "Uniquement là où DanyWhere peut lire le clavier : ajoutez-vous au groupe « input », autorisez-le à écrire dans /dev/uinput et relancez DanyWhere.",
-          "needsFocusReading": "Uniquement là où le service d'accessibilité du bureau (AT-SPI) fonctionne : sans lui, DanyWhere ne reconnaît pas un champ de mot de passe et ne retient rien."
-        }
-      },
       "recordingBuffer": {
         "title": "Tampon d'enregistrement supplémentaire",
         "description": "Temps supplémentaire (en millisecondes) pour continuer l'enregistrement après avoir relâché la touche, pour capturer l'audio restant. 0 = pas de tampon supplémentaire."
@@ -3398,7 +3386,9 @@
           "clipboard": "dans le presse-papiers",
           "type_text": "ajouter un texte",
           "send_key": "appuyer sur une touche",
-          "check_names": "vérifier les noms"
+          "check_names": "vérifier les noms",
+          "send_pressed_key": "ajouter la touche enfoncée",
+          "append_typed": "ajouter tout ce qui a été tapé jusqu'ici"
         },
         "does": {
           "start_recording": "Micro activé, l'overlay montre l'enregistrement, le son de début est joué.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Tout le texte dans le presse-papiers.",
           "type_text": "Un texte fixe, ajouté après la dictée.",
           "send_key": "Un appui de touche vers l'application au premier plan.",
-          "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue."
+          "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue.",
+          "append_typed": "Tout ce que vous avez tapé depuis le début de l'enregistrement ou depuis la dernière action de ce type, et qui n'a pas de transition propre, arrive dans l'application au premier plan, dans votre ordre et une seule fois. Si un enregistrement se termine sans cette action, c'est écarté."
         },
         "textMissing": "Pas encore enregistré : il manque le texte.",
         "keyMissing": "Pas encore enregistré : il manque la touche.",
@@ -3651,6 +3642,15 @@
           "all": "Utiliser {{key}} aussi pour les {{n}} transitions qui ont encore {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Sans effet sur cet ordinateur ; ce que vous tapez va aussitôt dans l'application au premier plan.",
+        "needsAccessibility": "Uniquement avec l'accessibilité : sans elle, DanyWhere ne voit pas les touches que vous tapez.",
+        "needsKeyboardLibrary": "Uniquement avec « {{option}} ».",
+        "notYetOnThisSystem": "Pas encore disponible sur ce système.",
+        "needsInputDevices": "Uniquement là où DanyWhere peut lire le clavier : ajoutez-vous au groupe « input », autorisez-le à écrire dans /dev/uinput et relancez DanyWhere.",
+        "needsFocusReading": "Uniquement là où le service d'accessibilité du bureau (AT-SPI) fonctionne : sans lui, DanyWhere ne reconnaît pas un champ de mot de passe et ne retient rien.",
+        "windowsLimits": "Sous Windows, les touches tapées dans un champ de mot de passe, dans un programme lancé en tant qu'administrateur, sur l'écran de verrouillage ou dans une invite du Contrôle de compte d'utilisateur arrivent tout de suite dans l'application. De même pour les touches tapées dans un terminal, un bureau à distance ou une machine virtuelle, et pour la touche Windows et ce que vous tapez avec elle."
       }
     }
   },

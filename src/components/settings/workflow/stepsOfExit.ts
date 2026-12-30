@@ -11,17 +11,27 @@
  */
 import type { EditableExit, WorkflowStep } from "@/bindings";
 import { STEP as CHECK_NAMES, withCheckNames } from "@/lib/checkNames";
+import { PRESSED_KEY } from "@/lib/workflowDiagram/fromView";
 
 /** A step as the file writes it. */
 export type Step = Record<string, unknown> & { do: string };
 
 /** The steps that deliver the text: moved freely among themselves. */
-const DELIVERING = ["insert", "clipboard", "type_text", "send_key"];
+const DELIVERING = [
+  "insert",
+  "clipboard",
+  "type_text",
+  "send_key",
+  "append_typed",
+];
 const delivers = (step: Step | undefined) =>
   step !== undefined && DELIVERING.includes(step.do);
 /** Removed and added, but only right after the recognition. */
 export const POST_PROCESS = "post_process";
 export { CHECK_NAMES };
+/** The action that presses the key of its own box, chosen by a name of its
+ * own: the step `send_key` with that key. */
+export const PRESSED = "send_pressed_key";
 
 export const stepsOf = (exit: EditableExit): Step[] =>
   Array.isArray(exit.steps) ? (exit.steps as unknown as Step[]) : [];
@@ -53,7 +63,9 @@ const newStep = (action: string): Step =>
     ? { do: action, text: "" }
     : action === "send_key"
       ? { do: action, key: "" }
-      : { do: action };
+      : action === PRESSED
+        ? { do: "send_key", key: PRESSED_KEY }
+        : { do: action };
 
 /** What `step` still lacks: the text it appends or the key it presses. It is
  * kept in the form until the person says it, and never stored so. */
@@ -73,9 +85,14 @@ export const placed = (steps: Step[], step: Step): Step[] => {
   return [...steps.slice(0, at + 1), step, ...steps.slice(at + 1)];
 };
 
-/** `steps` with a new one for `action`. */
-export const added = (steps: Step[], action: string): Step[] =>
-  placed(steps, newStep(action));
+/** `steps` with a new one for `action`; the text comes before what is appended
+ * to it. */
+export const added = (steps: Step[], action: string): Step[] => {
+  const at = steps.findIndex(delivers);
+  return at >= 0 && (action === "insert" || action === "clipboard")
+    ? [...steps.slice(0, at), newStep(action), ...steps.slice(at)]
+    : placed(steps, newStep(action));
+};
 
 /** Where each step of `before` stands in `after`, the same end's steps once
  * they are others; `null` for one that is gone. A step that only holds

@@ -18,6 +18,7 @@ import {
   doesNow,
   LEADS,
   ONLY_LEADS,
+  TYPED,
 } from "@/test/keyForm";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
@@ -47,13 +48,20 @@ afterEach(async () => {
 
 // ---- a workflow made of keys --------------------------------------------------
 
-const INSERTS = ["stop_recording", "recognize", "history", "insert"];
+const INSERTS = [
+  "stop_recording",
+  "recognize",
+  "history",
+  "insert",
+  "append_typed",
+];
 const REWORKS = [
   "stop_recording",
   "recognize",
   "post_process",
   "history",
   "insert",
+  "append_typed",
 ];
 const steps = (...actions: string[]) =>
   actions.map((action) => ({ do: action }));
@@ -284,7 +292,7 @@ test("the user's example: ⌥ Space tapped, and only then the space bar dictates
   await tapped(
     recording,
     ["Space"],
-    "finish text recording, insert",
+    `finish text recording, insert, ${TYPED}`,
     `state ${dictate} · Dictate`,
   );
   const ends = stored.exits[6].to;
@@ -616,7 +624,7 @@ describe("pressed down", () => {
       ONLY_LEADS,
       NONE,
     ]);
-    await choose(DOES, "finish text recording, insert");
+    await choose(DOES, `finish text recording, insert, ${TYPED}`);
     await choose(TARGET, "rest (0)");
     await add();
     expect(ways()).toEqual([
@@ -663,12 +671,13 @@ test("every action what is recorded allows can stand at every event", async () =
   for (const event of events) {
     await choose(EVENT, event);
     expect(await optionsOf(DOES)).toEqual([
-      "finish text recording, insert",
-      "finish text recording, post-process, insert",
-      "finish text recording, to the clipboard",
-      "finish text recording, only into History",
+      `finish text recording, insert, ${TYPED}`,
+      `finish text recording, post-process, insert, ${TYPED}`,
+      `finish text recording, to the clipboard, ${TYPED}`,
+      `finish text recording, only into History, ${TYPED}`,
       "discard text recording",
       "press a key",
+      TYPED,
       "only switch to another state",
     ]);
   }
@@ -684,10 +693,10 @@ describe("the end of a recording", () => {
     await openAt(4);
     await click(field().getByRole("button", { name: "Add the Release" }));
   };
-  const FINISHES = "finish text recording, insert";
-  const REWORKING = "finish text recording, post-process, insert";
+  const FINISHES = `finish text recording, insert, ${TYPED}`;
+  const REWORKING = `finish text recording, post-process, insert, ${TYPED}`;
   const ends = async () =>
-    (await optionsOf(DOES)).filter((does) => does!.endsWith(", insert"));
+    (await optionsOf(DOES)).filter((does) => does!.includes(", insert, "));
 
   test("none is proposed; the ordinary ones are offered, also where the workflow has none or only another", async () => {
     await ending(made(RUNS, DICTATE));

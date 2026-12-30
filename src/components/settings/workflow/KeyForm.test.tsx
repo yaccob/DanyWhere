@@ -21,6 +21,7 @@ import {
   doesNow,
   inActions,
   ONLY_LEADS,
+  TYPED,
 } from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -317,13 +318,13 @@ describe("a box is one entry", () => {
     expect(doesNow()).toBe(ONLY_LEADS);
     expect(edits()).toBe(1);
 
-    await add("finish text recording, post-process, insert");
+    await add(`finish text recording, post-process, insert, ${TYPED}`);
     await pick(list("Leads to"), /ON/);
     await press(button("Add"));
     await settle();
     expect(edits()).toBe(2);
     const end =
-      "4 release space 2 stop_recording recognize post_process history insert";
+      "4 release space 2 stop_recording recognize post_process history insert append_typed";
     expect([mine(), others()]).toEqual([[START, end], true]);
     expect(title()).toBe("“release Space” in state 4");
 
@@ -357,14 +358,14 @@ describe("a box is one entry", () => {
     await settle();
     expect([edits(), mine(), others()]).toEqual([
       1,
-      [`${END} post_process history insert type_text`],
+      [`${END} post_process history insert append_typed type_text`],
       true,
     ]);
 
     await removes("post-process");
     expect([edits(), mine(), others()]).toEqual([
       2,
-      [`${END} history insert type_text`],
+      [`${END} history insert append_typed type_text`],
       true,
     ]);
 
@@ -376,7 +377,7 @@ describe("a box is one entry", () => {
     await sends("Tab");
     expect([edits(), mine(), others()]).toEqual([
       3,
-      [`${END} history insert type_text send_key`],
+      [`${END} history insert append_typed type_text send_key`],
       true,
     ]);
 
@@ -387,13 +388,13 @@ describe("a box is one entry", () => {
     expect(screen.getByTestId("workflow-message").textContent).toBe("Saved.");
     await press(button("Add the Release"));
     expect(doesNow()).toBe(ONLY_LEADS);
-    await add("finish text recording, insert");
+    await add(`finish text recording, insert, ${TYPED}`);
     await pick(list("Leads to"), /ON/);
     await press(button("Add"));
     await settle();
     expect([edits(), mine(), others()]).toEqual([
       5,
-      [`${END} history insert`],
+      [`${END} history insert append_typed`],
       true,
     ]);
 
@@ -404,7 +405,7 @@ describe("a box is one entry", () => {
     expect(edits()).toBe(6);
     const on = (key: string) => ways().filter((way) => way.includes(key));
     expect(on(" f8 ")).toEqual(["2 press f8 4 start_recording"]);
-    expect(on(" space ")).toEqual([`${END} history insert`]);
+    expect(on(" space ")).toEqual([`${END} history insert append_typed`]);
 
     // The old release stands in the picture still, with all it does.
     await openBox("release Space");
@@ -418,7 +419,7 @@ describe("a box is one entry", () => {
     expect(on(" space ")).toEqual([]);
     expect(on(" f8 ")).toEqual([
       "2 press f8 4 start_recording",
-      "4 release f8 2 stop_recording recognize history insert",
+      "4 release f8 2 stop_recording recognize history insert append_typed",
     ]);
   });
 
@@ -686,13 +687,15 @@ describe("a new box", () => {
     await add("press a key");
     await sends("Enter");
     const key = doesNow().split(", ").pop()!;
-    expect(doesNow()).toBe(`finish text recording, insert, ${key}`);
+    const now = (...all: string[]) =>
+      expect(doesNow()).toBe(["finish text recording", ...all].join(", "));
+    now("insert", key);
     await press(button(`Move “${key}” up`));
-    expect(doesNow()).toBe(`finish text recording, ${key}, insert`);
+    now(key, "insert");
     await press(button(`Move “${key}” down`));
-    expect(doesNow()).toBe(`finish text recording, insert, ${key}`);
+    now("insert", key);
     await press(button("Move “insert” down"));
-    expect(doesNow()).toBe(`finish text recording, ${key}, insert`);
+    now(key, "insert");
     await pick(list("Leads to"), "a new state");
     expect(edits()).toBe(0);
     await press(button("Add"));
@@ -750,7 +753,7 @@ describe("a new box", () => {
     await show(HALF);
     await openBox("press Space");
     await press(button("Add the Release"));
-    await add("finish text recording, insert");
+    await add(`finish text recording, insert, ${TYPED}`);
     await pick(list("Leads to"), /ON/);
     expect(button("Add").disabled).toBe(false);
     await add("press a key");

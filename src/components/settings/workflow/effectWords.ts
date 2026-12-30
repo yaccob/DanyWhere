@@ -63,11 +63,14 @@ const wordsOf = (
   );
   const does = lines.filter((line) => !end || !finishes.includes(line));
   // A text that goes nowhere else is said too.
+  const typed = t("settings.workflow.box.actions.append_typed");
   const kept =
     steps.some((step) => step.do === "history") &&
-    lines.length === lines.filter((line) => finishes.includes(line)).length;
-  if (kept || !does.length)
-    does.push(t("settings.workflow.possible.textOnlyHistory"));
+    lines.every((line) => line === typed || finishes.includes(line));
+  if (kept || !does.length) {
+    const at = does.includes(typed) ? does.indexOf(typed) : does.length;
+    does.splice(at, 0, t("settings.workflow.possible.textOnlyHistory"));
+  }
   return does.join(t("settings.workflow.steps.separator"));
 };
 

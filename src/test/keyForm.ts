@@ -8,6 +8,9 @@ import { press, settle } from "./render";
 /** The two names of the list where a key leads: a tap's, and any other's. */
 export const LEADS = /^(Leads to|Then it leads to)$/;
 export const ADD_ACTION = "Add an action";
+/** What every end has last, out of the box and made on the page. */
+export const TYPED = "append everything pressed so far";
+export const PRESSED_TOO = "append the pressed key";
 /** What the actions of a key are called that only leads on. */
 export const ONLY_LEADS = "only switch to another state";
 

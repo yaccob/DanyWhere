@@ -2683,18 +2683,6 @@
         "title": "Tempel Lebih Andal (Beta)",
         "description": "Kembalikan papan klip hanya setelah aplikasi target benar-benar membaca transkripsi, bukan setelah jeda tetap. Ditujukan untuk memperbaiki kasus isi papan klip lama yang tertempel saat sistem sedang terbebani. Memerlukan metode tempel papan klip; hanya macOS dan Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Kirim tombol yang diketik setelahnya",
-        "description": "Tombol yang Anda tekan saat dikte direkam dan diproses sampai ke aplikasi setelah teksnya dan apa pun yang ditambahkan pintasan yang mengakhirinya, sesuai urutan Anda mengetiknya. Pintasan DanyWhere sendiri, klik mouse, dan pergantian jendela langsung bekerja; yang Anda ketik sebelum berganti masuk ke jendela yang Anda tinggalkan. Aktif secara bawaan.",
-        "windowsLimits": "Di Windows, tombol yang Anda ketik di kolom kata sandi, di program yang dijalankan sebagai administrator, di layar kunci, atau di jendela Kontrol Akun Pengguna langsung masuk ke aplikasi. Begitu juga tombol yang kamu ketik di terminal, desktop jarak jauh atau mesin virtual, serta tombol Windows dan apa pun yang kamu ketik bersamanya.",
-        "unavailable": {
-          "needsAccessibility": "Hanya dengan Aksesibilitas: tanpanya DanyWhere tidak melihat tombol yang Anda ketik.",
-          "needsKeyboardLibrary": "Hanya dengan “{{option}}”.",
-          "notYetOnThisSystem": "Belum tersedia di sistem ini.",
-          "needsInputDevices": "Hanya jika DanyWhere boleh membaca keyboard: tambahkan diri Anda ke grup “input”, izinkan grup itu menulis ke /dev/uinput, lalu mulai ulang DanyWhere.",
-          "needsFocusReading": "Hanya jika layanan aksesibilitas desktop (AT-SPI) berjalan: tanpanya DanyWhere tidak dapat mengenali kolom kata sandi dan tidak menahan apa pun."
-        }
-      },
       "recordingBuffer": {
         "title": "Buffer Perekaman Tambahan",
         "description": "Waktu tambahan (dalam milidetik) untuk terus merekam setelah Anda melepas tombol agar audio di bagian akhir tetap tertangkap. 0 = tanpa buffer tambahan."
@@ -3398,7 +3386,9 @@
           "clipboard": "ke papan klip",
           "type_text": "tambahkan teks",
           "send_key": "tekan tombol",
-          "check_names": "periksa nama"
+          "check_names": "periksa nama",
+          "send_pressed_key": "tambahkan tombol yang ditekan",
+          "append_typed": "tambahkan semua yang ditekan sejauh ini"
         },
         "does": {
           "start_recording": "Mikrofon aktif, overlay menampilkan rekaman, suara mulai diputar.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Seluruh teks ke papan klip.",
           "type_text": "Menambahkan teks tetap setelah dikte.",
           "send_key": "Satu penekanan tombol ke aplikasi di depan.",
-          "check_names": "Bila sebuah kata mirip entri daftar kata, seluruh teks dikirim ke model bahasa yang memutuskan apakah entri itu yang dimaksud."
+          "check_names": "Bila sebuah kata mirip entri daftar kata, seluruh teks dikirim ke model bahasa yang memutuskan apakah entri itu yang dimaksud.",
+          "append_typed": "Semua yang Anda tekan sejak rekaman dimulai atau sejak tindakan seperti ini yang terakhir, dan yang tidak punya transisi sendiri, sampai ke aplikasi di depan, sesuai urutan Anda dan hanya sekali. Jika rekaman berakhir tanpa tindakan ini, semuanya dibuang."
         },
         "textMissing": "Belum tersimpan: teksnya belum ada.",
         "keyMissing": "Belum tersimpan: tombolnya belum ada.",
@@ -3651,6 +3642,15 @@
           "all": "Pakai {{key}} Juga di {{n}} Transisi yang Masih Memakai {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Tidak berpengaruh di komputer ini; yang Anda ketik langsung masuk ke aplikasi di depan.",
+        "needsAccessibility": "Hanya dengan Aksesibilitas: tanpanya DanyWhere tidak melihat tombol yang Anda ketik.",
+        "needsKeyboardLibrary": "Hanya dengan “{{option}}”.",
+        "notYetOnThisSystem": "Belum tersedia di sistem ini.",
+        "needsInputDevices": "Hanya jika DanyWhere boleh membaca keyboard: tambahkan diri Anda ke grup “input”, izinkan grup itu menulis ke /dev/uinput, lalu mulai ulang DanyWhere.",
+        "needsFocusReading": "Hanya jika layanan aksesibilitas desktop (AT-SPI) berjalan: tanpanya DanyWhere tidak dapat mengenali kolom kata sandi dan tidak menahan apa pun.",
+        "windowsLimits": "Di Windows, tombol yang Anda ketik di kolom kata sandi, di program yang dijalankan sebagai administrator, di layar kunci, atau di jendela Kontrol Akun Pengguna langsung masuk ke aplikasi. Begitu juga tombol yang kamu ketik di terminal, desktop jarak jauh atau mesin virtual, serta tombol Windows dan apa pun yang kamu ketik bersamanya."
       }
     }
   },

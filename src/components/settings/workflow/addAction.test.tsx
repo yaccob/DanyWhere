@@ -17,6 +17,8 @@ import {
   actionsPart,
   fieldWithoutRemoval,
   inActions,
+  PRESSED_TOO,
+  TYPED,
 } from "@/test/keyForm";
 import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
@@ -26,7 +28,7 @@ import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
-import { effectsOf, offersAt, stands, SWITCH } from "./boxActions";
+import { BESIDE, effectsOf, offersAt, stands, SWITCH } from "./boxActions";
 import { several, type WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
@@ -286,6 +288,7 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
     "start text recording",
     "start instruction recording",
     "press a key",
+    PRESSED_TOO,
   ]);
   const none = "Nothing is being recorded here, so there is no text either.";
   expect(cannot).toEqual({
@@ -301,6 +304,7 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
     insert: none,
     "to the clipboard": none,
     "append a text": none,
+    [TYPED]: none,
   });
 });
 
@@ -315,6 +319,8 @@ test("in a recording that runs, a box that only led on can end it; the ordinary 
     "finish text recording, only into History",
     "discard text recording",
     "press a key",
+    PRESSED_TOO,
+    TYPED,
   ]);
   expect(cannot).toMatchObject({
     "start text recording": "A recording is already running here.",
@@ -329,7 +335,7 @@ test("a second action at the same box: beside an end the text goes on, beside a 
   await show(RECORDS);
   await openBox("press F9");
   const { can, cannot } = await offered();
-  expect(can).toEqual(["press a key"]);
+  expect(can).toEqual(["press a key", PRESSED_TOO]);
   expect(cannot.insert).toBe(
     "The recording only starts here. What becomes of it is up to the transitions after it.",
   );
@@ -340,6 +346,8 @@ test("a second action at the same box: beside an end the text goes on, beside a 
     "post-process",
     "append a text",
     "press a key",
+    PRESSED_TOO,
+    TYPED,
   ]);
   expect(end.cannot).toMatchObject({
     insert: "Already here.",
@@ -392,14 +400,19 @@ test("at “hold” too, and in a recording started ahead", async () => {
     ]),
   );
   await openBox("release F9");
-  expect((await offered()).can).toEqual(["let the key through", "press a key"]);
+  expect((await offered()).can).toEqual([
+    "let the key through",
+    "press a key",
+    PRESSED_TOO,
+  ]);
   await openBox("hold F9");
   expect((await offered()).can).toEqual([
     "discard text recording",
     "show text recording",
-    "show text recording, finish text recording, insert",
-    "show text recording, finish text recording, post-process, insert",
+    `show text recording, finish text recording, insert, ${TYPED}`,
+    `show text recording, finish text recording, post-process, insert, ${TYPED}`,
     "press a key",
+    PRESSED_TOO,
   ]);
   await act1("show text recording");
   expect(does(1, "time", "f9")).toEqual([2, "reveal_recording"]);
@@ -427,7 +440,7 @@ test("a box there is can do all a new one could at its place, and nothing is lef
       const offers = offersAt(editing, here, []);
       // A key pressed goes beside whatever a box does.
       const has = offers.flatMap(({ action, effect }) =>
-        effect && action !== "send_key" ? [effect.id] : [],
+        effect && !BESIDE.includes(action) ? [effect.id] : [],
       );
       expect(has).toEqual(adds);
       const all = new Set([
@@ -452,6 +465,7 @@ test("a box there is can do all a new one could at its place, and nothing is lef
         "clipboard",
         "type_text",
         "send_key",
+        "append_typed",
       ])
         expect([action, all.has(action)]).toEqual([action, true]);
     }
@@ -463,9 +477,11 @@ test("a key it presses takes a box nothing it could do without it", () => {
     const editing = editingOf(workflow);
     for (const { from } of editing.exits) {
       const can = (own: Parameters<typeof offersAt>[2]) =>
-        offersAt(editing, hereIn(workflow, from), own)
-          .filter(({ cannot }) => cannot === null)
-          .map(({ action }) => action);
+        new Set(
+          offersAt(editing, hereIn(workflow, from), own)
+            .filter(({ cannot }) => cannot === null)
+            .map(({ action }) => action),
+        );
       expect([from, can([{ do: "send_key", key: "tab" }])]).toEqual([
         from,
         can([]),
@@ -473,6 +489,114 @@ test("a key it presses takes a box nothing it could do without it", () => {
     }
   }
 });
+
+// ---- what one types meanwhile, and the key itself ----------------------------------
+
+/** Leaves and comes back to a recording without ending it: F8. */
+const BY_THE_WAY = made([
+  [0, "press", "f9", 1, "start_recording"],
+  [1, "release", "f9", 2],
+  [2, "press", "f8", 3],
+  [3, "release", "f8", 2],
+  [2, "press", "f9", 4, `${INSERTS} append_typed`],
+  [4, "release", "f9", 0],
+]);
+
+test("everything pressed so far can be appended wherever a recording runs, once, and not at rest", () => {
+  const editing = editingOf(BY_THE_WAY);
+  const says = (phase: Parameters<typeof stands>[1], own = "") => {
+    const here = { circles: [phase === "idle" ? 0 : 2], phase };
+    const offer = offersAt(editing, here, steps(own)).find(
+      ({ action }) => action === "append_typed",
+    );
+    return offer?.cannot?.because ?? offer?.effect?.steps.slice(-1)[0]?.do;
+  };
+  expect(says("text")).toBe("append_typed");
+  expect(says("instruction")).toBe("append_typed");
+  expect(says("text", INSERTS)).toBe("append_typed");
+  expect(says("text", `${INSERTS} append_typed`)).toBe("standsAlready");
+  expect(says("text", "discard_recording")).toBe("dropped");
+  expect(says("idle")).toBe("noRecording");
+  expect(says("idle", "start_recording")).toBe("startsHere");
+});
+
+test("a box that appends it can still end the recording, and gets its end back", () => {
+  const ends = (own: string) =>
+    offersAt(editingOf(BY_THE_WAY), { circles: [2], phase: "text" }, steps(own))
+      .filter(({ action, cannot }) => !cannot && action === "stop_recording")
+      .map(({ effect }) => effect!.steps.map((step) => step.do).join(" "));
+  expect(ends("append_typed")[0]).toBe(`${INSERTS} append_typed`);
+  expect(ends("insert append_typed")).toContain(`${INSERTS} append_typed`);
+  expect(ends("insert")).toContain(INSERTS);
+});
+
+test("an end made here takes along what was typed as the last thing, as the others do, or where there is none", () => {
+  const last = (workflow: Pretended) => (phase: Parameters<typeof stands>[1]) =>
+    effectsOf(editingOf(workflow), { circles: [9], phase })
+      .map((one) => one.steps.map((step) => step.do))
+      .filter((all) => all.includes("stop_recording"))
+      .map((all) => all.slice(-1)[0] === "append_typed");
+  for (const phase of ["text", "instruction", "secret"] as const) {
+    expect(new Set(last(HIS)(phase))).toEqual(new Set([true]));
+    expect(last(RECORDS)(phase)).not.toContain(true);
+  }
+  expect(new Set(last(BY_THE_WAY)("text"))).toEqual(new Set([true]));
+});
+
+test("both are chosen by name, stored at once and change places", async () => {
+  await show(BY_THE_WAY);
+  await openBox("press F8");
+  await act1(PRESSED_TOO);
+  await act1(TYPED);
+  const at = () => stored.exits.find((one) => one.keys === "f8")!.steps;
+  expect(at()).toEqual([
+    { do: "send_key", key: "pressed" },
+    { do: "append_typed" },
+  ]);
+  await click(field().getByRole("button", { name: `Move “${TYPED}” up` }));
+  await settle();
+  expect(at()).toEqual([
+    { do: "append_typed" },
+    { do: "send_key", key: "pressed" },
+  ]);
+  expect((await offered()).cannot[TYPED]).toBe("Already here.");
+  expect(rawTextIn()).toEqual([]);
+});
+
+test("the pressed key is offered where its box has one, at rest too, and not at a command", () => {
+  const editing = editingOf(BY_THE_WAY);
+  const can = (keys: string | null, phase: Parameters<typeof stands>[1]) =>
+    offersAt(editing, { circles: [phase === "idle" ? 0 : 2], phase }, [], {
+      keys,
+    }).some(({ action }) => action === "send_pressed_key");
+  expect(can("f8", "text")).toBe(true);
+  expect(can("f8", "idle")).toBe(true);
+  expect(can(null, "text")).toBe(false);
+});
+
+test.each([
+  ["available", null],
+  ["needs_accessibility", "Only with Accessibility"],
+  ["needs_keyboard_library", "Only with “Read the keyboard directly”."],
+  ["not_yet_on_this_system", "Not available on this system yet."],
+  ["needs_input_devices", "add yourself to the group “input”"],
+  ["needs_focus_reading", "can't tell a password field"],
+] as const)(
+  "where what one types can't be held back, the action says so and why: %s",
+  async (availability, why) => {
+    mockCommand("getTypedKeysAvailability", async () => availability);
+    await show(BY_THE_WAY);
+    await openBox("press F9");
+    await point(boxes("press F9")[1].querySelector("rect")!);
+    const hint = screen.queryByTestId("typed-keys-hint")?.textContent ?? null;
+    if (why === null) expect(hint).toBe(null);
+    else {
+      expect(hint).toContain("Has no effect on this computer");
+      expect(hint).toContain(why);
+    }
+    expect(rawTextIn()).toEqual([]);
+  },
+);
 
 test("what a box can do follows the rules file", () => {
   const can = (does: string, phase: Parameters<typeof stands>[1]) =>

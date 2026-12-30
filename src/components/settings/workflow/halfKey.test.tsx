@@ -14,7 +14,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { chooseDoes, doesNow } from "@/test/keyForm";
+import { chooseDoes, doesNow, TYPED } from "@/test/keyForm";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -193,7 +193,7 @@ const releaseBegun = async () => {
 };
 /** What the release does and where it leads, chosen and not added yet. */
 const releaseFilledIn = async () => {
-  await chooseDoes("finish text recording, insert");
+  await chooseDoes(`finish text recording, insert, ${TYPED}`);
   await choose(TARGET, KEY_UP);
 };
 
@@ -340,7 +340,7 @@ describe("the form of the release left without adding", () => {
     await press(button("Add"));
     await settled();
     expect(title()).toContain("New transition from state");
-    expect(doesNow()).toBe("finish text recording, insert");
+    expect(doesNow()).toBe(`finish text recording, insert, ${TYPED}`);
     expect(stored.exits.length).toBe(3);
     await press(button("Cancel"));
     await pressStays();

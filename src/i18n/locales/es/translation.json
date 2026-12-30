@@ -2683,18 +2683,6 @@
         "title": "Pegado fiable (Beta)",
         "description": "Restaura el portapapeles solo después de que la aplicación de destino lea realmente la transcripción, en lugar de tras un retraso fijo. Pensado para corregir que se pegue el contenido antiguo del portapapeles cuando el sistema está cargado. Requiere un método de pegado por portapapeles; solo macOS y Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Reenviar las teclas pulsadas",
-        "description": "Las teclas que pulsas mientras se graba y se procesa un dictado llegan a la aplicación después de su texto y de lo que añade el atajo que lo termina, en el orden en que las pulsaste. Los atajos de DanyWhere, un clic del ratón y un cambio de ventana actúan al momento; lo que escribiste antes del cambio va a la ventana que dejas. Activado de fábrica.",
-        "windowsLimits": "En Windows, las teclas que escribes en un campo de contraseña, en un programa ejecutado como administrador, en la pantalla de bloqueo o en una ventana del Control de cuentas de usuario llegan a la aplicación al instante. Lo mismo ocurre con las teclas de un terminal, un escritorio remoto o una máquina virtual, y con la tecla Windows y lo que escribas con ella.",
-        "unavailable": {
-          "needsAccessibility": "Solo con Accesibilidad: sin ella, DanyWhere no ve las teclas que pulsas.",
-          "needsKeyboardLibrary": "Solo con «{{option}}».",
-          "notYetOnThisSystem": "Todavía no disponible en este sistema.",
-          "needsInputDevices": "Solo donde DanyWhere puede leer el teclado: añádete al grupo «input», permítele escribir en /dev/uinput y vuelve a iniciar DanyWhere.",
-          "needsFocusReading": "Solo donde funciona el servicio de accesibilidad del escritorio (AT-SPI): sin él, DanyWhere no reconoce un campo de contraseña y no retiene nada."
-        }
-      },
       "recordingBuffer": {
         "title": "Búfer de grabación adicional",
         "description": "Tiempo adicional (en milisegundos) para seguir grabando después de soltar la tecla, para capturar el audio restante. 0 = sin búfer adicional."
@@ -3398,7 +3386,9 @@
           "clipboard": "al portapapeles",
           "type_text": "añadir un texto",
           "send_key": "pulsar una tecla",
-          "check_names": "comprobar nombres"
+          "check_names": "comprobar nombres",
+          "send_pressed_key": "añadir la tecla pulsada",
+          "append_typed": "añadir todo lo pulsado hasta ahora"
         },
         "does": {
           "start_recording": "Micrófono encendido, la superposición muestra la grabación y suena el sonido de inicio.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Todo el texto al portapapeles.",
           "type_text": "Añade un texto fijo después del dictado.",
           "send_key": "Una pulsación de tecla a la aplicación de delante.",
-          "check_names": "Cuando una palabra se parece a una entrada de las listas de palabras, todo el texto va a un modelo de lenguaje que decide si se quería decir esa entrada."
+          "check_names": "Cuando una palabra se parece a una entrada de las listas de palabras, todo el texto va a un modelo de lenguaje que decide si se quería decir esa entrada.",
+          "append_typed": "Todo lo que has pulsado desde que empezó la grabación o desde la última acción de este tipo, y que no tiene una transición propia, llega a la aplicación de delante, en tu orden y una sola vez. Si una grabación termina sin esta acción, se descarta."
         },
         "textMissing": "Aún no se ha guardado: falta el texto.",
         "keyMissing": "Aún no se ha guardado: falta la tecla.",
@@ -3651,6 +3642,15 @@
           "all": "Usar {{key}} también en las {{n}} transiciones que aún tienen {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "No tiene efecto en este ordenador; lo que escribes va enseguida a la aplicación de delante.",
+        "needsAccessibility": "Solo con Accesibilidad: sin ella, DanyWhere no ve las teclas que pulsas.",
+        "needsKeyboardLibrary": "Solo con «{{option}}».",
+        "notYetOnThisSystem": "Todavía no disponible en este sistema.",
+        "needsInputDevices": "Solo donde DanyWhere puede leer el teclado: añádete al grupo «input», permítele escribir en /dev/uinput y vuelve a iniciar DanyWhere.",
+        "needsFocusReading": "Solo donde funciona el servicio de accesibilidad del escritorio (AT-SPI): sin él, DanyWhere no reconoce un campo de contraseña y no retiene nada.",
+        "windowsLimits": "En Windows, las teclas que escribes en un campo de contraseña, en un programa ejecutado como administrador, en la pantalla de bloqueo o en una ventana del Control de cuentas de usuario llegan a la aplicación al instante. Lo mismo ocurre con las teclas de un terminal, un escritorio remoto o una máquina virtual, y con la tecla Windows y lo que escribas con ella."
       }
     }
   },

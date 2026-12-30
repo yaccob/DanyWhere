@@ -2683,18 +2683,6 @@
         "title": "Tillförlitlig inklistring (Beta)",
         "description": "Återställ urklipp först när målappen faktiskt har läst transkriptionen, i stället för efter en fast fördröjning. Avsett att åtgärda att det gamla urklippsinnehållet klistras in när systemet är belastat. Kräver en klistra-in-metod via urklipp; endast macOS och Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Skicka skrivna tangenter efteråt",
-        "description": "Tangenter du trycker på medan en diktering spelas in och bearbetas når appen efter dess text och det som kortkommandot som avslutar den lägger till, i den ordning du skrev dem. DanyWheres egna kortkommandon, ett musklick och ett fönsterbyte verkar direkt; det du skrev före bytet hamnar i fönstret du lämnar. På från början.",
-        "windowsLimits": "På Windows går tangenter du skriver i ett lösenordsfält, i ett program som körs som administratör, på låsskärmen eller i en dialog från Kontroll av användarkonto direkt till appen. Detsamma gäller tangenter i en terminal, ett fjärrskrivbord eller en virtuell maskin, och Windows-tangenten med allt du skriver med den.",
-        "unavailable": {
-          "needsAccessibility": "Endast med Hjälpmedel: utan det ser DanyWhere inte tangenterna du trycker på.",
-          "needsKeyboardLibrary": "Endast med ”{{option}}”.",
-          "notYetOnThisSystem": "Ännu inte tillgängligt på det här systemet.",
-          "needsInputDevices": "Bara där DanyWhere får läsa tangentbordet: lägg till dig i gruppen ”input”, låt den skriva till /dev/uinput och starta om DanyWhere.",
-          "needsFocusReading": "Bara där skrivbordets tillgänglighetstjänst (AT-SPI) körs: utan den kan DanyWhere inte känna igen ett lösenordsfält och håller inte tillbaka något."
-        }
-      },
       "recordingBuffer": {
         "title": "Extra inspelningsbuffert",
         "description": "Extra tid (i millisekunder) för att fortsätta spela in efter att du släppt tangenten, för att fånga upp avslutande ljud. 0 = ingen extra buffert."
@@ -3398,7 +3386,9 @@
           "clipboard": "till urklipp",
           "type_text": "lägg till en text",
           "send_key": "tryck på en tangent",
-          "check_names": "kontrollera namn"
+          "check_names": "kontrollera namn",
+          "send_pressed_key": "lägg till den nedtryckta tangenten",
+          "append_typed": "lägg till allt nedtryckt hittills"
         },
         "does": {
           "start_recording": "Mikrofonen slås på, overlayen visar inspelningen, startljudet spelas.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Hela texten till urklipp.",
           "type_text": "Lägger till en fast text efter dikteringen.",
           "send_key": "Ett tangenttryck till appen längst fram.",
-          "check_names": "När ett ord liknar en post i ordlistorna går hela texten till en språkmodell som avgör om posten var avsedd."
+          "check_names": "När ett ord liknar en post i ordlistorna går hela texten till en språkmodell som avgör om posten var avsedd.",
+          "append_typed": "Allt du har tryckt på sedan inspelningen började, eller sedan den senaste åtgärden av det här slaget, och som inte har en egen övergång når appen längst fram, i din ordning och bara en gång. Slutar en inspelning utan den här åtgärden kastas det."
         },
         "textMissing": "Inte sparat ännu: texten saknas.",
         "keyMissing": "Inte sparat ännu: tangenten saknas.",
@@ -3651,6 +3642,15 @@
           "all": "Använd {{key}} även vid de {{n}} övergångar som fortfarande har {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Har ingen verkan på den här datorn; det du skriver går direkt till appen längst fram.",
+        "needsAccessibility": "Endast med Hjälpmedel: utan det ser DanyWhere inte tangenterna du trycker på.",
+        "needsKeyboardLibrary": "Endast med ”{{option}}”.",
+        "notYetOnThisSystem": "Ännu inte tillgängligt på det här systemet.",
+        "needsInputDevices": "Bara där DanyWhere får läsa tangentbordet: lägg till dig i gruppen ”input”, låt den skriva till /dev/uinput och starta om DanyWhere.",
+        "needsFocusReading": "Bara där skrivbordets tillgänglighetstjänst (AT-SPI) körs: utan den kan DanyWhere inte känna igen ett lösenordsfält och håller inte tillbaka något.",
+        "windowsLimits": "På Windows går tangenter du skriver i ett lösenordsfält, i ett program som körs som administratör, på låsskärmen eller i en dialog från Kontroll av användarkonto direkt till appen. Detsamma gäller tangenter i en terminal, ett fjärrskrivbord eller en virtuell maskin, och Windows-tangenten med allt du skriver med den."
       }
     }
   },

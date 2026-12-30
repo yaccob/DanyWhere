@@ -38,6 +38,7 @@ import {
   standsInNoBox,
 } from "./stepsOfExit";
 import { useNotDoneYet } from "./notDoneYet";
+import { TypedKeysHint } from "./TypedKeysHint";
 import type { Values } from "./WorkflowDefaults";
 import { inQuotes } from "./workflowEdits";
 
@@ -280,6 +281,7 @@ export const ActionRows: React.FC<
               </p>
             )}
             {below?.(step, at, name)}
+            {step.do === "append_typed" && <TypedKeysHint />}
             {step.do === CHECK_NAMES && checkNames && (
               <CheckNamesLines words={checkNames} />
             )}

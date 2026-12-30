@@ -2683,18 +2683,6 @@
         "title": "Incolla affidabile (Beta)",
         "description": "Ripristina gli appunti solo dopo che l'app di destinazione ha effettivamente letto la trascrizione, anziché dopo un ritardo fisso. Serve a risolvere l'incollaggio del vecchio contenuto degli appunti quando il sistema è sotto carico. Richiede un metodo di incollaggio tramite appunti; solo macOS e Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Inoltra i tasti digitati",
-        "description": "I tasti che premi mentre una dettatura viene registrata ed elaborata arrivano all'app dopo il suo testo e ciò che aggiunge la scorciatoia che la termina, nell'ordine in cui li hai digitati. Le scorciatoie di DanyWhere, un clic del mouse e un cambio di finestra agiscono subito; ciò che hai digitato prima del cambio va nella finestra che lasci. Attivo di fabbrica.",
-        "windowsLimits": "Su Windows, i tasti digitati in un campo password, in un programma eseguito come amministratore, nella schermata di blocco o in una richiesta del Controllo account utente arrivano subito all'app. Lo stesso vale per i tasti digitati in un terminale, un desktop remoto o una macchina virtuale, e per il tasto Windows e ciò che digiti con esso.",
-        "unavailable": {
-          "needsAccessibility": "Solo con Accessibilità: senza, DanyWhere non vede i tasti che digiti.",
-          "needsKeyboardLibrary": "Solo con «{{option}}».",
-          "notYetOnThisSystem": "Non ancora disponibile su questo sistema.",
-          "needsInputDevices": "Solo dove DanyWhere può leggere la tastiera: aggiungiti al gruppo «input», consentigli di scrivere su /dev/uinput e riavvia DanyWhere.",
-          "needsFocusReading": "Solo dove è attivo il servizio di accessibilità del desktop (AT-SPI): senza di esso DanyWhere non riconosce un campo password e non trattiene nulla."
-        }
-      },
       "recordingBuffer": {
         "title": "Buffer di registrazione extra",
         "description": "Tempo extra (in millisecondi) per continuare a registrare dopo aver rilasciato il tasto, per catturare l'audio finale. 0 = nessun buffer extra."
@@ -3398,7 +3386,9 @@
           "clipboard": "negli appunti",
           "type_text": "aggiungi un testo",
           "send_key": "premi un tasto",
-          "check_names": "controlla i nomi"
+          "check_names": "controlla i nomi",
+          "send_pressed_key": "aggiungi il tasto premuto",
+          "append_typed": "aggiungi tutto ciò che è stato premuto finora"
         },
         "does": {
           "start_recording": "Microfono acceso, l'overlay mostra la registrazione, suona il suono di avvio.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Tutto il testo negli appunti.",
           "type_text": "Aggiunge un testo fisso dopo la dettatura.",
           "send_key": "Una pressione di tasto verso l'app in primo piano.",
-          "check_names": "Quando una parola somiglia a una voce degli elenchi di parole, tutto il testo va a un modello linguistico che decide se si intendeva quella voce."
+          "check_names": "Quando una parola somiglia a una voce degli elenchi di parole, tutto il testo va a un modello linguistico che decide se si intendeva quella voce.",
+          "append_typed": "Tutto ciò che hai premuto dall'inizio della registrazione o dall'ultima azione di questo tipo, e che non ha una transizione propria, arriva all'app in primo piano, nel tuo ordine e una volta sola. Se una registrazione termina senza questa azione, viene scartato."
         },
         "textMissing": "Non ancora salvato: manca il testo.",
         "keyMissing": "Non ancora salvato: manca il tasto.",
@@ -3651,6 +3642,15 @@
           "all": "Usa {{key}} anche nelle {{n}} transizioni ancora su {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Non ha effetto su questo computer; ciò che digiti va subito all'app in primo piano.",
+        "needsAccessibility": "Solo con Accessibilità: senza, DanyWhere non vede i tasti che digiti.",
+        "needsKeyboardLibrary": "Solo con «{{option}}».",
+        "notYetOnThisSystem": "Non ancora disponibile su questo sistema.",
+        "needsInputDevices": "Solo dove DanyWhere può leggere la tastiera: aggiungiti al gruppo «input», consentigli di scrivere su /dev/uinput e riavvia DanyWhere.",
+        "needsFocusReading": "Solo dove è attivo il servizio di accessibilità del desktop (AT-SPI): senza di esso DanyWhere non riconosce un campo password e non trattiene nulla.",
+        "windowsLimits": "Su Windows, i tasti digitati in un campo password, in un programma eseguito come amministratore, nella schermata di blocco o in una richiesta del Controllo account utente arrivano subito all'app. Lo stesso vale per i tasti digitati in un terminale, un desktop remoto o una macchina virtuale, e per il tasto Windows e ciò che digiti con esso."
       }
     }
   },

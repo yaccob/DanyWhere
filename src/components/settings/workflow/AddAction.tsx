@@ -4,10 +4,11 @@ import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Scope } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
-import { phaseShown } from "@/lib/workflowDiagram/fromView";
+import { keyOfBox, phaseShown } from "@/lib/workflowDiagram/fromView";
 import { useSettingJump } from "../profiles/scope/settingJumpStore";
 import { Dropdown } from "../../ui/Dropdown";
 import {
+  BESIDE,
   insteadAt,
   offersAt,
   phaseThrough,
@@ -80,7 +81,7 @@ const useOffered = (
 };
 
 /** What goes beside whatever a box does is called by its name alone. */
-const BY_NAME = ["pass_key", "send_key"];
+const BY_NAME = ["pass_key", ...BESIDE];
 
 const NEVER = "neverPostProcesses";
 
@@ -212,6 +213,7 @@ export const AddAction: React.FC<{
     steps,
     {
       keys: own.keys,
+      ownKey: keyOfBox(own),
       passesKeys: os === "macos",
       neverPostProcesses: useLayerValues(scope).post_process_mode === "never",
     },

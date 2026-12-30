@@ -2683,18 +2683,6 @@
         "title": "Zuverlässiges Einfügen (Beta)",
         "description": "Die Zwischenablage erst wiederherstellen, wenn die Ziel-App die Transkription tatsächlich gelesen hat, statt nach einer festen Verzögerung. Soll verhindern, dass bei Systemlast der alte Inhalt der Zwischenablage eingefügt wird. Erfordert eine Einfügemethode über die Zwischenablage; nur macOS und Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Getipptes nachschicken",
-        "description": "Tasten, die du drückst, während ein Diktat aufgenommen und verarbeitet wird, kommen nach seinem Text und nach dem, was die Taste anhängt, die es beendet, in der App an, in der Reihenfolge, in der du sie getippt hast. DanyWheres eigene Tastenkombinationen, ein Mausklick und ein Fensterwechsel wirken sofort; was du vor dem Wechsel getippt hast, geht in das Fenster, das du verlässt. Ab Werk an.",
-        "windowsLimits": "Unter Windows gehen Tasten, die du in ein Passwortfeld, in ein als Administrator ausgeführtes Programm, auf dem Sperrbildschirm oder in einer Abfrage der Benutzerkontensteuerung tippst, sofort an die App. Ebenso Tasten in einem Terminal, einem Remotedesktop oder einer virtuellen Maschine, und die Windows-Taste mit allem, was du mit ihr tippst.",
-        "unavailable": {
-          "needsAccessibility": "Nur mit Bedienungshilfen: Ohne sie sieht DanyWhere die Tasten nicht, die du tippst.",
-          "needsKeyboardLibrary": "Nur mit „{{option}}“.",
-          "notYetOnThisSystem": "Auf diesem System noch nicht verfügbar.",
-          "needsInputDevices": "Nur, wo DanyWhere die Tastatur lesen darf: Nimm dich in die Gruppe „input“ auf, erlaube ihr das Schreiben auf /dev/uinput und starte DanyWhere neu.",
-          "needsFocusReading": "Nur, wo der Barrierefreiheitsdienst des Desktops (AT-SPI) läuft: Ohne ihn erkennt DanyWhere kein Passwortfeld und hält nichts an."
-        }
-      },
       "recordingBuffer": {
         "title": "Zusätzlicher Aufnahmepuffer",
         "description": "Zusätzliche Zeit (in Millisekunden), um nach dem Loslassen der Taste weiter aufzunehmen, um nachlaufendes Audio zu erfassen. 0 = kein zusätzlicher Puffer."
@@ -3398,7 +3386,9 @@
           "clipboard": "in die Zwischenablage",
           "type_text": "Text anhängen",
           "send_key": "Taste drücken",
-          "check_names": "Namen prüfen"
+          "check_names": "Namen prüfen",
+          "send_pressed_key": "gedrückte Taste anhängen",
+          "append_typed": "alles bisher Gedrückte anhängen"
         },
         "does": {
           "start_recording": "Mikrofon an, das Overlay zeigt die Aufnahme, der Startton spielt.",
@@ -3416,7 +3406,8 @@
           "clipboard": "Der ganze Text in die Zwischenablage.",
           "type_text": "Fügt nach dem Diktat einen festen Text an.",
           "send_key": "Ein Tastendruck an die App vorne.",
-          "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war."
+          "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war.",
+          "append_typed": "Alles, was du seit Aufnahmebeginn oder seit der letzten solchen Aktion gedrückt hast und was keinen eigenen Übergang hat, kommt in der App vorne an, in deiner Reihenfolge und nur einmal. Endet eine Aufnahme ohne diese Aktion, wird es verworfen."
         },
         "textMissing": "Noch nicht gespeichert: Text fehlt.",
         "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
@@ -3651,6 +3642,15 @@
           "all": "{{key}} auch an den {{n}} Übergängen einsetzen, die noch {{old}} haben",
           "starts": "{{give}}, auch dort, wo {{old}} ein Diktat beginnt"
         }
+      },
+      "typedKeys": {
+        "notHere": "Wirkt auf diesem Computer nicht; was du tippst, geht sofort an die App vorne.",
+        "needsAccessibility": "Nur mit Bedienungshilfen: Ohne sie sieht DanyWhere die Tasten nicht, die du tippst.",
+        "needsKeyboardLibrary": "Nur mit „{{option}}“.",
+        "notYetOnThisSystem": "Auf diesem System noch nicht verfügbar.",
+        "needsInputDevices": "Nur, wo DanyWhere die Tastatur lesen darf: Nimm dich in die Gruppe „input“ auf, erlaube ihr das Schreiben auf /dev/uinput und starte DanyWhere neu.",
+        "needsFocusReading": "Nur, wo der Barrierefreiheitsdienst des Desktops (AT-SPI) läuft: Ohne ihn erkennt DanyWhere kein Passwortfeld und hält nichts an.",
+        "windowsLimits": "Unter Windows gehen Tasten, die du in ein Passwortfeld, in ein als Administrator ausgeführtes Programm, auf dem Sperrbildschirm oder in einer Abfrage der Benutzerkontensteuerung tippst, sofort an die App. Ebenso Tasten in einem Terminal, einem Remotedesktop oder einer virtuellen Maschine, und die Windows-Taste mit allem, was du mit ihr tippst."
       }
     }
   },

@@ -2683,18 +2683,6 @@
         "title": "Betrouwbaar plakken (Beta)",
         "description": "Herstel het klembord pas nadat de doelapp de transcriptie daadwerkelijk heeft gelezen, in plaats van na een vaste vertraging. Bedoeld om te verhelpen dat bij systeembelasting de oude klembordinhoud wordt geplakt. Vereist een plakmethode via het klembord; alleen macOS en Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Getypte toetsen nasturen",
-        "description": "Toetsen die je indrukt terwijl een dictaat wordt opgenomen en verwerkt, komen na de tekst en wat de sneltoets die het beëindigt toevoegt in de app aan, in de volgorde waarin je ze typte. De sneltoetsen van DanyWhere, een muisklik en een vensterwissel werken meteen; wat je vóór de wissel typte, gaat naar het venster dat je verlaat. Standaard aan.",
-        "windowsLimits": "Op Windows gaan toetsen die je typt in een wachtwoordveld, in een programma dat als administrator draait, op het vergrendelscherm of in een venster van Gebruikersaccountbeheer meteen naar de app. Hetzelfde geldt voor toetsen in een terminal, een extern bureaublad of een virtuele machine, en voor de Windows-toets en wat je ermee typt.",
-        "unavailable": {
-          "needsAccessibility": "Alleen met Toegankelijkheid: zonder ziet DanyWhere de toetsen die je typt niet.",
-          "needsKeyboardLibrary": "Alleen met ‘{{option}}’.",
-          "notYetOnThisSystem": "Nog niet beschikbaar op dit systeem.",
-          "needsInputDevices": "Alleen waar DanyWhere het toetsenbord mag lezen: voeg jezelf toe aan de groep ‘input’, laat die naar /dev/uinput schrijven en start DanyWhere opnieuw.",
-          "needsFocusReading": "Alleen waar de toegankelijkheidsdienst van het bureaublad (AT-SPI) draait: zonder die dienst herkent DanyWhere geen wachtwoordveld en houdt het niets vast."
-        }
-      },
       "recordingBuffer": {
         "title": "Extra opnamebuffer",
         "description": "Extra tijd (in milliseconden) om te blijven opnemen nadat je de toets loslaat, om naloopaudio op te vangen. 0 = geen extra buffer."
@@ -3398,7 +3386,9 @@
           "clipboard": "naar het klembord",
           "type_text": "een tekst toevoegen",
           "send_key": "een toets indrukken",
-          "check_names": "namen controleren"
+          "check_names": "namen controleren",
+          "send_pressed_key": "de ingedrukte toets toevoegen",
+          "append_typed": "alles wat tot nu toe is ingedrukt toevoegen"
         },
         "does": {
           "start_recording": "Microfoon aan, de overlay toont de opname, het startgeluid klinkt.",
@@ -3416,7 +3406,8 @@
           "clipboard": "De hele tekst op het klembord.",
           "type_text": "Voegt na het dictaat een vaste tekst toe.",
           "send_key": "Een toetsaanslag naar de app op de voorgrond.",
-          "check_names": "Lijkt een woord op een item van de woordenlijsten, dan gaat de hele tekst naar een taalmodel dat beslist of dat item bedoeld was."
+          "check_names": "Lijkt een woord op een item van de woordenlijsten, dan gaat de hele tekst naar een taalmodel dat beslist of dat item bedoeld was.",
+          "append_typed": "Alles wat je sinds het begin van de opname of sinds de laatste actie van deze soort hebt ingedrukt en wat geen eigen overgang heeft, komt in de app op de voorgrond aan, in jouw volgorde en maar één keer. Eindigt een opname zonder deze actie, dan wordt het verworpen."
         },
         "textMissing": "Nog niet opgeslagen: de tekst ontbreekt.",
         "keyMissing": "Nog niet opgeslagen: de toets ontbreekt.",
@@ -3651,6 +3642,15 @@
           "all": "{{key}} ook gebruiken bij de {{n}} overgangen die nog {{old}} hebben",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Werkt niet op deze computer; wat je typt, gaat meteen naar de app op de voorgrond.",
+        "needsAccessibility": "Alleen met Toegankelijkheid: zonder ziet DanyWhere de toetsen die je typt niet.",
+        "needsKeyboardLibrary": "Alleen met ‘{{option}}’.",
+        "notYetOnThisSystem": "Nog niet beschikbaar op dit systeem.",
+        "needsInputDevices": "Alleen waar DanyWhere het toetsenbord mag lezen: voeg jezelf toe aan de groep ‘input’, laat die naar /dev/uinput schrijven en start DanyWhere opnieuw.",
+        "needsFocusReading": "Alleen waar de toegankelijkheidsdienst van het bureaublad (AT-SPI) draait: zonder die dienst herkent DanyWhere geen wachtwoordveld en houdt het niets vast.",
+        "windowsLimits": "Op Windows gaan toetsen die je typt in een wachtwoordveld, in een programma dat als administrator draait, op het vergrendelscherm of in een venster van Gebruikersaccountbeheer meteen naar de app. Hetzelfde geldt voor toetsen in een terminal, een extern bureaublad of een virtuele machine, en voor de Windows-toets en wat je ermee typt."
       }
     }
   },

@@ -2683,18 +2683,6 @@
         "title": "可靠貼上（Beta）",
         "description": "在目標應用程式真正讀取轉錄文字之後才還原剪貼簿，而不是等待固定延遲。用於解決系統負載較高時貼上舊剪貼簿內容的問題。需要使用剪貼簿類的貼上方式；僅支援 macOS 與 Windows。"
       },
-      "forwardTypedKeys": {
-        "title": "稍後送出輸入的按鍵",
-        "description": "在聽寫錄音與處理期間按下的按鍵，會在其文字及結束它的快速鍵所附加的內容之後，依你輸入的順序送達 App。DanyWhere 自己的快速鍵、滑鼠點按與切換視窗會立即生效；切換前輸入的內容會送到你離開的視窗。預設開啟。",
-        "windowsLimits": "在 Windows 上，於密碼欄位、以系統管理員身分執行的程式、鎖定畫面或使用者帳戶控制提示中輸入的按鍵會立即送到應用程式。在終端機、遠端桌面或虛擬機器中輸入的按鍵，以及 Windows 鍵和與它一起輸入的按鍵，也是如此。",
-        "unavailable": {
-          "needsAccessibility": "僅在有輔助使用時：沒有它，DanyWhere 看不到你輸入的按鍵。",
-          "needsKeyboardLibrary": "僅在使用「{{option}}」時。",
-          "notYetOnThisSystem": "此系統尚無法使用。",
-          "needsInputDevices": "僅在 DanyWhere 可以讀取鍵盤時：把自己加入「input」群組，允許該群組寫入 /dev/uinput，然後重新啟動 DanyWhere。",
-          "needsFocusReading": "僅在桌面的輔助使用服務（AT-SPI）執行時：沒有它，DanyWhere 無法辨識密碼欄，也不會暫留任何按鍵。"
-        }
-      },
       "recordingBuffer": {
         "title": "額外錄音緩衝",
         "description": "放開按鍵後繼續錄音的額外時間（毫秒），以捕捉尾音。0 = 無額外緩衝。"
@@ -3398,7 +3386,9 @@
           "clipboard": "到剪貼簿",
           "type_text": "附加文字",
           "send_key": "按下一個鍵",
-          "check_names": "檢查名稱"
+          "check_names": "檢查名稱",
+          "send_pressed_key": "附加按下的按鍵",
+          "append_typed": "附加到目前為止按下的所有按鍵"
         },
         "does": {
           "start_recording": "麥克風開啟，懸浮窗顯示錄音，播放開始提示音。",
@@ -3416,7 +3406,8 @@
           "clipboard": "全部文字進入剪貼簿。",
           "type_text": "在聽寫之後附加固定文字。",
           "send_key": "向最前面的應用程式傳送一次按鍵。",
-          "check_names": "當某個詞與詞彙表中的項目相似時，整段文字會傳送給語言模型，由它判斷是否指的是該項目。"
+          "check_names": "當某個詞與詞彙表中的項目相似時，整段文字會傳送給語言模型，由它判斷是否指的是該項目。",
+          "append_typed": "從錄音開始或上一次執行此動作以來，你按下的、沒有自己的轉換的所有按鍵，會依你按下的順序送達最前面的應用程式，而且只送達一次。如果錄音結束時沒有此動作，這些按鍵會被捨棄。"
         },
         "textMissing": "尚未儲存：缺少文字。",
         "keyMissing": "尚未儲存：缺少按鍵。",
@@ -3651,6 +3642,15 @@
           "all": "也在仍使用 {{old}} 的 {{n}} 個轉換上使用 {{key}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "在這部電腦上沒有作用；你輸入的內容會立即送達最前面的應用程式。",
+        "needsAccessibility": "僅在有輔助使用時：沒有它，DanyWhere 看不到你輸入的按鍵。",
+        "needsKeyboardLibrary": "僅在使用「{{option}}」時。",
+        "notYetOnThisSystem": "此系統尚無法使用。",
+        "needsInputDevices": "僅在 DanyWhere 可以讀取鍵盤時：把自己加入「input」群組，允許該群組寫入 /dev/uinput，然後重新啟動 DanyWhere。",
+        "needsFocusReading": "僅在桌面的輔助使用服務（AT-SPI）執行時：沒有它，DanyWhere 無法辨識密碼欄，也不會暫留任何按鍵。",
+        "windowsLimits": "在 Windows 上，於密碼欄位、以系統管理員身分執行的程式、鎖定畫面或使用者帳戶控制提示中輸入的按鍵會立即送到應用程式。在終端機、遠端桌面或虛擬機器中輸入的按鍵，以及 Windows 鍵和與它一起輸入的按鍵，也是如此。"
       }
     }
   },

@@ -2683,18 +2683,6 @@
         "title": "Colagem confiável (Beta)",
         "description": "Restaura a área de transferência somente depois que o aplicativo de destino realmente lê a transcrição, em vez de após um atraso fixo. Serve para corrigir a colagem do conteúdo antigo da área de transferência quando o sistema está sobrecarregado. Requer um método de colar via área de transferência; apenas macOS e Windows."
       },
-      "forwardTypedKeys": {
-        "title": "Reenviar teclas digitadas",
-        "description": "As teclas que você digita enquanto um ditado é gravado e processado chegam ao aplicativo depois do texto e do que o atalho que o encerra acrescenta, na ordem em que as digitou. Os atalhos do DanyWhere, um clique do mouse e uma troca de janela agem na hora; o que você digitou antes da troca vai para a janela que você deixou. Ativado por padrão.",
-        "windowsLimits": "No Windows, as teclas digitadas em um campo de senha, em um programa executado como administrador, na tela de bloqueio ou em uma janela do Controle de Conta de Usuário chegam ao aplicativo imediatamente. O mesmo vale para teclas digitadas em um terminal, em uma área de trabalho remota ou em uma máquina virtual, e para a tecla Windows e o que você digitar com ela.",
-        "unavailable": {
-          "needsAccessibility": "Só com Acessibilidade: sem ela, o DanyWhere não vê as teclas que você digita.",
-          "needsKeyboardLibrary": "Só com “{{option}}”.",
-          "notYetOnThisSystem": "Ainda não disponível neste sistema.",
-          "needsInputDevices": "Só onde o DanyWhere pode ler o teclado: adicione-se ao grupo “input”, permita que ele escreva em /dev/uinput e reinicie o DanyWhere.",
-          "needsFocusReading": "Só onde o serviço de acessibilidade do ambiente de trabalho (AT-SPI) está funcionando: sem ele, o DanyWhere não reconhece um campo de senha e não retém nada."
-        }
-      },
       "recordingBuffer": {
         "title": "Buffer de gravação extra",
         "description": "Tempo extra (em milissegundos) para continuar gravando após soltar a tecla, para capturar áudio restante. 0 = sem buffer extra."
@@ -3398,7 +3386,9 @@
           "clipboard": "para a área de transferência",
           "type_text": "acrescentar um texto",
           "send_key": "pressionar uma tecla",
-          "check_names": "verificar nomes"
+          "check_names": "verificar nomes",
+          "send_pressed_key": "acrescentar a tecla pressionada",
+          "append_typed": "acrescentar tudo o que foi pressionado até agora"
         },
         "does": {
           "start_recording": "Microfone ligado, a sobreposição mostra a gravação, o som de início toca.",
@@ -3416,7 +3406,8 @@
           "clipboard": "O texto inteiro para a área de transferência.",
           "type_text": "Acrescenta um texto fixo depois do ditado.",
           "send_key": "Uma pressão de tecla para o aplicativo da frente.",
-          "check_names": "Quando uma palavra se parece com uma entrada das listas de palavras, todo o texto vai para um modelo de linguagem que decide se a entrada era a pretendida."
+          "check_names": "Quando uma palavra se parece com uma entrada das listas de palavras, todo o texto vai para um modelo de linguagem que decide se a entrada era a pretendida.",
+          "append_typed": "Tudo o que você pressionou desde o início da gravação ou desde a última ação deste tipo, e que não tem uma transição própria, chega ao aplicativo da frente, na sua ordem e só uma vez. Se uma gravação termina sem esta ação, é descartado."
         },
         "textMissing": "Ainda não foi salvo: falta o texto.",
         "keyMissing": "Ainda não foi salvo: falta a tecla.",
@@ -3651,6 +3642,15 @@
           "all": "Usar {{key}} também nas {{n}} transições que ainda têm {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
+      },
+      "typedKeys": {
+        "notHere": "Não tem efeito neste computador; o que você digita vai na hora para o aplicativo da frente.",
+        "needsAccessibility": "Só com Acessibilidade: sem ela, o DanyWhere não vê as teclas que você digita.",
+        "needsKeyboardLibrary": "Só com “{{option}}”.",
+        "notYetOnThisSystem": "Ainda não disponível neste sistema.",
+        "needsInputDevices": "Só onde o DanyWhere pode ler o teclado: adicione-se ao grupo “input”, permita que ele escreva em /dev/uinput e reinicie o DanyWhere.",
+        "needsFocusReading": "Só onde o serviço de acessibilidade do ambiente de trabalho (AT-SPI) está funcionando: sem ele, o DanyWhere não reconhece um campo de senha e não retém nada.",
+        "windowsLimits": "No Windows, as teclas digitadas em um campo de senha, em um programa executado como administrador, na tela de bloqueio ou em uma janela do Controle de Conta de Usuário chegam ao aplicativo imediatamente. O mesmo vale para teclas digitadas em um terminal, em uma área de trabalho remota ou em uma máquina virtual, e para a tecla Windows e o que você digitar com ela."
       }
     }
   },
