@@ -61,7 +61,7 @@ export const RunsHere: React.FC<{
   const give = t(`${N}.give.${all.length === 1 ? "one" : "all"}`, words);
   const starts =
     all.length > 1 && all.some((id) => boxOf(id)?.recording === "begins");
-  const releases = missing.flatMap(({ release }) => release ?? []);
+  const releases = missing.flatMap((one) => one.releases);
   // Right after this box, not further on in the same press.
   const waits = !before && others.some(({ from }) => from === after?.number);
   if (waits && after && !releases.some((of) => of.keys === own))

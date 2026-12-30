@@ -118,6 +118,37 @@ test("one entry runs where it comes to an end and not at the other place", () =>
   expect(lacks).toEqual([null, [RELEASE]]);
 });
 
+// The commands aren't drawn, so neither is what they record: the picture has the
+// state as if nothing ran there.
+test("a box in a state only a command leads to is drawn with what it lacks", () => {
+  const F9: Lacks = { kind: "release", keys: ["f9"], state: AFTER.circle };
+  const drawn = (more: WorkflowView["diagram"]["transitions"]) => {
+    const one = view([]);
+    const from = PLACES.length;
+    const [circle, held, main_keys] = [99, [], []];
+    one.diagram.states.push({ circle, held, main_keys, phase: "idle" });
+    const press = { ...START, keys: "f9", main_key: "f9", steps: [] };
+    one.diagram.transitions.push({ ...press, from, exit: "aside" }, ...more);
+    one.not_running = [
+      { id: "aside", state: 99, down: [], phase: "text", lacks: [F9] },
+    ];
+    const { trans } = graphOf(one, "linux", (key: string) => key);
+    return [
+      trans.find(({ exit }) => exit === "aside")!.lacks ?? null,
+      trans.flatMap(({ missing, from: at, key }) =>
+        missing ? [[at, key]] : [],
+      ),
+    ];
+  };
+  expect(drawn([])).toEqual([[F9], [[START.to!, "f9"]]]);
+  // What leads back into it doesn't lead there from rest.
+  const back = { ...START, from: PLACES.length, to: PLACES.length };
+  expect(drawn([back])).toEqual([[F9], [[START.to!, "f9"]]]);
+  // Where a key leads there, the picture has the state as that way has it, and
+  // says nothing of the other.
+  expect(drawn([{ ...START, to: PLACES.length }])).toEqual([null, []]);
+});
+
 test("its form says what is missing and draws it only as one presses the button", async () => {
   await show([RELEASE]);
   await openStopped();
@@ -137,13 +168,8 @@ test("its form says what is missing and draws it only as one presses the button"
 // What an action lacks, and at which box, is in `missingInWords.test.tsx`.
 for (const [lack, says] of [
   [
-    { kind: "end-of-recording", state: AFTER.circle },
+    { kind: "end-of-recording", state: AFTER.circle, keys: [] },
     /^Doesn’t run yet: No key ends the recording in state \d+\.$/,
-  ],
-  [
-    // Its own way on, which leaves the recording running.
-    { kind: "end-of-recording", state: 0 },
-    "The recording would go on. “finish text recording” or “discard text recording” is missing.",
   ],
   [
     { kind: "down-at-rest", keys: ["f9"], exit: START.exit! },

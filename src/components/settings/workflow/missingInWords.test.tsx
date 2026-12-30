@@ -168,7 +168,7 @@ type Sent =
       recorded?: Recorded;
       exit?: string;
     }
-  | { kind: "end-of-recording"; state: number }
+  | { kind: "end-of-recording"; state: number; keys: string[] }
   | { kind: "not-carried-out" };
 const sent = (lacks: Sent) =>
   ({ exit: "w2", recorded: "shown", ...lacks }) as unknown as Lacks;
@@ -298,19 +298,19 @@ const NAMES: [
   // A recording that goes on, and one there already.
   [
     "",
-    { kind: "end-of-recording", state: 1 },
+    { kind: "end-of-recording", state: 1, keys: [] },
     "The recording would go on. “finish text recording” or “discard text recording” is missing.",
   ],
   [
     "",
-    { kind: "end-of-recording", state: 1 },
+    { kind: "end-of-recording", state: 1, keys: [] },
     "The recording would go on. “finish instruction recording” or “discard the recording” is missing.",
     "start_instruction",
   ],
   [
     // The recording before it is over, the one it starts isn't.
     "stop_recording recognize start_instruction",
-    { kind: "end-of-recording", state: 1 },
+    { kind: "end-of-recording", state: 1, keys: [] },
     "The recording would go on. “finish instruction recording” or “discard the recording” is missing.",
   ],
   [
@@ -336,13 +336,10 @@ for (const [does, lacks, says, start = "start_recording"] of NAMES)
     await open("box", "press F6");
     expect(said()).toBe(`Doesn’t run yet: ${says}`);
     expect(rawTextIn()).toEqual([]);
-    // At the box before it: that it is missing at the other one, or in which
-    // state no key ends the recording.
+    // At the box before it: that it is missing at the other one.
     await open("box", "press F5");
     expect(said()).toBe(
-      lacks.kind === "end-of-recording"
-        ? "Doesn’t run yet: No key ends the recording in state 1."
-        : `Doesn’t run yet: “press F6” in state 1 doesn’t run. ${says}`,
+      `Doesn’t run yet: “press F6” in state 1 doesn’t run. ${says}`,
     );
   });
 
@@ -359,7 +356,7 @@ test("a box that waits for one that runs on another way names it so", async () =
   );
   await open("box", "press F7");
   expect(said()).toBe(
-    "Doesn’t run yet: On this way “press F6” in state 1 doesn’t run. “finish text recording” isn’t possible: depending on the way there, no recording runs in state 1.",
+    "Doesn’t run yet: On this way “press F6” in state 1 doesn’t run. “finish text recording” isn’t possible, since no recording runs in state 1.",
   );
 });
 
@@ -466,6 +463,48 @@ test("a command from outside is named with its own state, and only where no box 
   expect(rawTextIn()).toEqual([]);
 });
 
+test("a command from outside is named with the one drawing of its state where it holds", async () => {
+  // State 1 without a recording, and 3 in the picture with one.
+  await show(
+    made([
+      [0, "press", "f7", 1],
+      [1, "command", "toggle", 0, END],
+      [0, "press", "f5", 2],
+      [2, "release", "f5", 1, "start_recording"],
+    ]),
+    lacking(sent({ ...ENDS, recorded: "on_other_ways" }), ["w1"]),
+  );
+  await open("box", "press F7");
+  expect(said()).toBe(
+    "Doesn’t run yet: On this way --toggle-transcription in state 1 doesn’t run. “finish text recording” isn’t possible, since no recording runs in state 1.",
+  );
+});
+
+test("a missing release is said, offered and drawn only at the drawing of the state where the key is down", async () => {
+  // State 1 without a recording and with no key down, and 2 in the picture with
+  // F5 down and the recording it begins.
+  await show(
+    made([
+      [0, "press", "f7", 1],
+      [0, "press", "f5", 1, "start_recording"],
+      [1, "press", "f6", 0],
+    ]),
+    lacking({ kind: "release", keys: ["f5"], state: 1 }, ["w2"]),
+  );
+  await open("box", "press F5");
+  expect(said()).toBe("Doesn’t run yet: “release F5” is missing in state 2.");
+  const buttons = () =>
+    field().queryAllByRole("button", { name: /^Add the Release/ });
+  expect(buttons()).toHaveLength(1);
+  await open("state", "1");
+  expect([elsewhere(), buttons().length]).toEqual([[], 0]);
+  await open("state", "2");
+  expect(elsewhere()).toEqual([
+    "“press F5” in rest (0) Doesn’t run yet: “release F5” is missing in state 2.",
+  ]);
+  expect(buttons()).toHaveLength(1);
+});
+
 /** What `ids` lack, for each of `lacks`. */
 const each =
   (...lacks: [lack: Lacks, ids: string[]][]): Says =>
@@ -487,7 +526,7 @@ test("a state drawn with a recording and without is named only where the sentenc
     ]),
     each(
       [{ kind: "way-to-rest", state: 2 }, ["w1", "w2"]],
-      [{ kind: "end-of-recording", state: 2 }, ["w3", "w4"]],
+      [{ kind: "end-of-recording", state: 2, keys: [] }, ["w3", "w4"]],
     ),
   );
   const [noWay, noEnd] = [
@@ -518,7 +557,7 @@ test("a state is not named where the release of the key down there ends the reco
       [0, "press", "f5", 2],
       [2, "release", "f5", 1, "start_recording"],
     ]),
-    lacking({ kind: "end-of-recording", state: 1 }, ["w3", "w4"]),
+    lacking({ kind: "end-of-recording", state: 1, keys: [] }, ["w3", "w4"]),
   );
   const noEnd = "Doesn’t run yet: No key ends the recording in state 3.";
   await open("box", "release F5");
@@ -582,7 +621,7 @@ test("after “Delete Transition” the state says which other box doesn't run, 
   await settle();
   const [row, ...more] = elsewhere();
   expect(row).toBe(
-    "“press Space” in rest (0) Doesn’t run yet: “release Space” is missing in state 1.",
+    "“press Space” in rest (0) Doesn’t run yet: No key ends the recording in state 1.",
   );
   expect(more).toEqual([]);
   expect(rawTextIn()).toEqual([]);

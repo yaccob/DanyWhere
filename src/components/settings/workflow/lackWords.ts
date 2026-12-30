@@ -4,8 +4,13 @@
  * recognition and History among them, which no form shows as an action: they are
  * part of the one that finishes the recording (`actionsOfSteps`).
  */
-import type { EditableExit, Lacks, WorkflowEditing } from "@/bindings";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import type {
+  EditableExit,
+  Lacks,
+  Recorded,
+  WorkflowEditing,
+} from "@/bindings";
+import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import {
   actionsOfSteps,
   phaseShown,
@@ -15,7 +20,7 @@ import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { CirclePhase } from "./circleFacts";
 import { entriesOf } from "./landing";
-import { circleNumbered, phaseAt } from "./pictureWalk";
+import { circleNumbered } from "./pictureWalk";
 import { keysAt } from "./possibleHere";
 import {
   asDrawn,
@@ -69,15 +74,31 @@ const namesOf = (
 
 const FINISH = "stop_recording";
 
-/** What an action lacks in the state named `circle`, where `runs` runs; null
+/** What records where an action stands that no drawn state is named for. */
+const RECORDS: Partial<Record<Recorded, CirclePhase>> = {
+  shown: "text",
+  secret: "secret",
+};
+
+/** What an action lacks in the state named `circle`, drawn as `places`; null
  * where the workflow has no such action. */
 export const actionLacks = (
   lack: Extract<Lacks, { kind: "step" }>,
   circle: string,
-  runs: CirclePhase,
+  places: readonly DrawnCircle[],
   around: Around,
 ): string | null => {
-  const { editing, t } = around;
+  const { drawn, editing, t } = around;
+  const runs = places[0]?.phase ?? RECORDS[lack.recorded] ?? "idle";
+  // The way on which one runs is another drawing of the state.
+  const recordsBeside = drawn.states.some(
+    (one) =>
+      one.phase !== "idle" &&
+      !places.includes(one) &&
+      places.some(({ circles }) =>
+        circles.some((circle) => one.circles.includes(circle)),
+      ),
+  );
   const exit = exitOf([lack.exit], editing);
   const steps = exit ? stepsOf(exit) : [];
   // Its name in the file, whatever the type calls it.
@@ -103,7 +124,8 @@ export const actionLacks = (
       need: namesOf([{ do: need }], runs, around)[0],
     });
   const needsRecording = (need: string) =>
-    lack.recorded === "no"
+    lack.recorded === "no" ||
+    (lack.recorded === "on_other_ways" && recordsBeside)
       ? say("noRecording")
       : lack.recorded === "on_other_ways"
         ? say("notAlwaysRecording")
@@ -146,21 +168,16 @@ export const actionLacks = (
   }
 };
 
-/** That the recording would go on after `exit`, drawn as `box`, by what runs
- * once it did what it does. */
+/** That the recording would go on after `exit`, drawn where `runs` runs, by what
+ * runs once it did what it does. */
 export const recordingGoesOn = (
   exit: EditableExit,
-  box: DrawnBox,
+  runs: CirclePhase,
   around: Around,
 ): string => {
   const steps = stepsOf(exit);
   const [finish, discard] = [FINISH, "discard_recording"].map(
-    (action) =>
-      namesOf(
-        [...steps, { do: action }],
-        phaseAt(around.drawn, box.from),
-        around,
-      )[steps.length],
+    (action) => namesOf([...steps, { do: action }], runs, around)[steps.length],
   );
   return around.t(`${N}.endOfRecording`, { finish, discard });
 };

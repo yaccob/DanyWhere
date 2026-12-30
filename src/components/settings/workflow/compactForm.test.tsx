@@ -425,7 +425,11 @@ describe("a key tapped or held that doesn't run yet", () => {
     [0, "press", "f6", 1],
     [1, "release", "f6", 2, "start_recording"],
   ];
-  const endIn = (state: number): Lacks => ({ kind: "end-of-recording", state });
+  const endIn = (state: number): Lacks => ({
+    kind: "end-of-recording",
+    state,
+    keys: [],
+  });
   const NO_END = "No key ends the recording in state 2.";
 
   /** The events of the boxes drawn dashed, all of them with the triangle. */
@@ -481,7 +485,9 @@ describe("a key tapped or held that doesn't run yet", () => {
     await show(made(WAYS.filter(([from]) => from !== 3)), true);
     expect(stopped()).toEqual(["hold F6"]);
     await openBox("hold F6");
-    expect(runs()).toMatch(/^Doesn’t run yet: “release F6” is missing in/);
+    expect(runs()).toBe(
+      "Doesn’t run yet: No key ends the recording in state 3.Add the Release",
+    );
     await openBox("tap F6");
     expect(runs()).toBe("Runs.");
   });
@@ -507,7 +513,20 @@ describe("a key tapped or held that doesn't run yet", () => {
       {
         "tap F7":
           "The recording would go on. “finish text recording” or “discard text recording” is missing.",
-        "tap F6": NO_END,
+        "tap F6":
+          "“tap F7” in state 2 doesn’t run. The recording would go on. “finish text recording” or “discard text recording” is missing.",
+      },
+    ],
+    [
+      // The press is the tap's and the hold's, and so is what it lacks.
+      "a tap leaves the recording running that the hold beside it ends",
+      [...END, [4, "time", "f7", 6], [6, "release", "f7", 0, ENDS]],
+      { "2 press": everywhere, "4 release": everywhere },
+      {
+        "tap F7":
+          "The recording would go on. “finish text recording” or “discard text recording” is missing.",
+        "hold F7":
+          "“tap F7” in state 2 doesn’t run. The recording would go on. “finish text recording” or “discard text recording” is missing.",
       },
     ],
     [
@@ -518,7 +537,7 @@ describe("a key tapped or held that doesn't run yet", () => {
     ],
     [
       "its key is down already",
-      END,
+      DISCARDS,
       {
         "2 press": [{ kind: "never-happens" }],
         "4 release": [{ kind: "nobody-comes" }],

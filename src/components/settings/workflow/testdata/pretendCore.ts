@@ -10,6 +10,7 @@ import type {
   JsonValue,
   KeyDownAt,
   KeysAt,
+  Lacks,
   Result,
   Told,
   WorkflowEditing,
@@ -379,27 +380,38 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
     transitions.push(
       wayOf(exit, stateOf(exit.from), exit.to === 0 ? null : stateOf(exit.to)),
     );
-  // The box into a state where nothing says what the release of a key does.
+  // The box into a state where nothing says what the release of a key does, by
+  // `nothing_ends` in `workflow/runnable.rs`: where a recording runs and no box
+  // is drawn, what is missing is its end.
   const lacking = transitions.flatMap(({ exit, from, to }) => {
-    if (to === null) return [];
+    const at = states[from];
+    const lacks = (one: Lacks) => [
+      {
+        id: exit,
+        state: at.circle,
+        down: at.down.map(({ keys }) => keys),
+        phase: at.phase,
+        lacks: [one],
+      },
+    ];
+    if (to === null) {
+      const steps = exits.find(({ id }) => id === exit);
+      return steps && phaseThrough(stepsOf(steps), at.phase) !== "idle"
+        ? lacks({ kind: "end-of-recording", state: at.circle, keys: [] })
+        : [];
+    }
     const { circle } = states[to];
-    const there = drawn.filter((place) => place.circle === circle);
+    const there = drawn.filter((_, at) => shown.indexOf(one[at]) === to);
     const down = there.flatMap((place) => place.down.map(({ keys }) => keys));
     const keys = [...new Set(down)].filter(
       (key) => !letsGo(exits, circle, key),
     );
-    const at = states[from];
+    const isEmpty = !exits.some((one) => one.from === circle);
+    const kind =
+      states[to].phase !== "idle" && isEmpty ? "end-of-recording" : "release";
     return keys.length === 0 || at.circle === circle
       ? []
-      : [
-          {
-            id: exit,
-            state: at.circle,
-            down: at.down.map(({ keys }) => keys),
-            phase: at.phase,
-            lacks: [{ kind: "release", keys, state: circle }],
-          },
-        ];
+      : lacks({ kind, keys, state: circle });
   });
   let last = Math.max(...states.map(({ circle }) => circle));
   const isFirst = (circle: number, at: number) =>
@@ -426,13 +438,15 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
         ...names.map(({ circle }) => circle),
         // A key let go of nowhere is missed by nobody.
         ...lacking.flatMap(({ lacks }) =>
-          lacks
-            .filter(({ keys }) =>
-              keys.some((key) =>
-                exits.some(({ from }) => letsGo(exits, from, key)),
-              ),
+          lacks.flatMap((lack) =>
+            "keys" in lack &&
+            "state" in lack &&
+            lack.keys.some((key) =>
+              exits.some(({ from }) => letsGo(exits, from, key)),
             )
-            .map(({ state }) => state),
+              ? [lack.state]
+              : [],
+          ),
         ),
       ]),
     ),

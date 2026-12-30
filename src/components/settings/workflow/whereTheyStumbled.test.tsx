@@ -481,7 +481,7 @@ describe("a new box", () => {
     const hold = options().find((one) => labelOf(one) === "hold")!;
     expect(hold.getAttribute("aria-disabled")).toBe("true");
     expect(hold.textContent).toContain(
-      "The key isn't pressed here. It has to be pressed first.",
+      "The key isn't pressed here. To record while it is held, choose “press down” and then “Add the Release”.",
     );
     await press(list("Event"));
     await pick(list("Event"), /^press down$/);
@@ -517,6 +517,42 @@ describe("a new box", () => {
       "press down",
       "start text recording",
     ]);
+  });
+
+  test("held to talk from nothing on, it runs once one did what each hint says", async () => {
+    await show(NOTHING_YET);
+    await newBox(0);
+    await chooseKey("F9");
+    await pick(list("Event"), /^press down$/);
+    const action = () =>
+      inActions().getByRole("combobox", { name: ADD_ACTION });
+    await pick(action(), /^start text recording$/);
+    await pick(list("Leads to"), /^a new state$/);
+    await press(button("Add"));
+    await settle();
+    const hint = () => within(field().getByTestId("box-runs"));
+    const said = () => hint().getByRole("status").textContent!.trim();
+    expect(said()).toBe(
+      "Doesn’t run yet: No key ends the recording in state 1.",
+    );
+    // The picture has the place for it at that state too.
+    expect(picture().querySelectorAll("svg [data-place]")).toHaveLength(1);
+    await press(hint().getByRole("button", { name: "Add the Release" }));
+    await pick(list("Leads to"), /^rest/);
+    await press(button("Add"));
+    await settle();
+    expect(said()).toBe(
+      "Doesn’t run yet: The recording would go on. “finish text recording” or “discard text recording” is missing.",
+    );
+    await pick(action(), /^finish text recording, insert$/);
+    expect(said()).toBe("Runs.");
+    await openBox("press F9");
+    expect(said()).toBe("Runs.");
+    expect(ways()).toEqual([
+      "0 press f9 1 start_recording",
+      "1 release f9 0 stop_recording recognize history insert",
+    ]);
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("keeps event, actions and target whichever key one chooses after that", async () => {
