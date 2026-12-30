@@ -38,6 +38,10 @@ use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use super::rules::{rules, KeyIs, Recording};
 use super::walk::WaitedFor;
 
+mod waiting;
+
+pub use waiting::OtherKey;
+
 /// At most this many keys down at once, and this many arrivals: a person has
 /// ten fingers, and a workflow a page made is far smaller. A way past them
 /// counts as good.
@@ -55,6 +59,10 @@ pub struct NotRunning {
     pub down: Vec<String>,
     /// What is missing for it to run, the nearest to it.
     pub lacks: Vec<Lacks>,
+    /// The boxes it would run with, were they on its key
+    /// ([`Runnable::with_other_keys`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub other_key: Option<OtherKey>,
 }
 
 /// What a box lacks, with the circle it is missing in.
@@ -316,7 +324,8 @@ struct Boxes<'w> {
     exits: &'w [Exit],
     not_carried_out: &'w HashSet<String>,
     down: Down,
-    /// The key each exit names, by its place in [`Down::keys`].
+    /// The key each exit names, by its place in [`Down::keys`], those nothing
+    /// presses behind them.
     key_of: Vec<Option<usize>>,
     /// The exits of each state, but those that say that it ignores the key.
     out: HashMap<u32, Vec<usize>>,
@@ -329,8 +338,14 @@ impl<'w> Boxes<'w> {
     fn of(workflow: &'w Workflow, not_carried_out: &'w HashSet<String>) -> Self {
         let down = Down::of(workflow);
         let waited_for = WaitedFor::until_rest(workflow);
-        let exits = workflow.exits.iter();
-        let key_of: Vec<Option<usize>> = exits.map(|exit| down.key(named(exit)?)).collect();
+        let mut keys = down.keys.clone();
+        let key_of = |exit: &Exit| {
+            let named = Keys::of(named(exit)?)?;
+            let at = keys.iter().position(|key| key.same_key(&named));
+            keys.extend(at.is_none().then_some(named));
+            Some(at.unwrap_or(keys.len() - 1))
+        };
+        let key_of: Vec<Option<usize>> = workflow.exits.iter().map(key_of).collect();
         let mut out: HashMap<u32, Vec<usize>> = HashMap::from([(REST, Vec::new())]);
         let mut released: HashMap<u32, BTreeSet<usize>> = HashMap::new();
         for (at, exit) in workflow.exits.iter().enumerate() {
@@ -695,6 +710,7 @@ impl Arrivals {
                         state,
                         down: down.clone(),
                         lacks,
+                        other_key: None,
                     });
                 }
             };
@@ -722,6 +738,7 @@ impl Arrivals {
                     state: exit.from,
                     down: Vec::new(),
                     lacks: vec![Lacks::NeverHappens],
+                    other_key: None,
                 });
             }
         }

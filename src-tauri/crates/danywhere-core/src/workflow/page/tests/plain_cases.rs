@@ -359,8 +359,19 @@ fn the_old_release_stays_in_the_picture_until_it_gets_the_new_key() {
         assert_eq!(of_it.map(|(_, lacks)| lacks), Some(&never), "{name}");
         assert_eq!(told.len(), 2, "{name}: it and the press");
 
-        page.made(json!({ "op": "change_key", "exits": [release.id], "keys": NEW }));
+        // What the press names is all its button changes, and one undo is all
+        // it takes to have the file as it was.
+        let stopped = shown(&page, platform).not_running.into_iter();
+        let of_press = stopped.filter(|one| one.id == press.id);
+        let other = of_press.filter_map(|one| one.other_key).next().unwrap();
+        assert_eq!(other.boxes, [release.id.clone()], "{name}");
+        let was_stored = page.holds();
+        let button = json!({ "op": "change_key", "exits": other.boxes, "keys": other.keys });
+        let done = page.made(button.clone());
         assert_eq!(not_running(&page, platform), [], "{name}: it runs again");
+        page.made(done.undo.expect("an undo"));
+        assert_eq!(page.holds(), was_stored, "{name}: as it was");
+        page.made(button);
         assert_eq!(drawn(&page), picture, "{name}");
         let mut only_keys = was;
         for exit in &mut only_keys {

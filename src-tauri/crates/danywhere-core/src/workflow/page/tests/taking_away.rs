@@ -63,7 +63,7 @@ impl Page {
     }
 
     /// What the file holds of the layer: its workflow, lists and mode.
-    fn holds(&self) -> Value {
+    pub(super) fn holds(&self) -> Value {
         let mut values = match &self.scope {
             Scope::Defaults => serde_json::to_value(&self.settings.default_values).unwrap(),
             Scope::Profile { id } => {
