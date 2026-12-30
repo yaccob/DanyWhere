@@ -29,49 +29,6 @@ use crate::settings::AppSettings;
 pub struct WorkflowEdited {
     pub told: Told,
     pub undo: Option<Value>,
-    /// After another key for one box: where the one it had still is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stays: Option<KeyStays>,
-}
-
-/// A key other boxes are still on, once one box got another.
-#[derive(Debug, Clone, PartialEq, Serialize, Type)]
-pub struct KeyStays {
-    /// The key.
-    pub keys: String,
-    /// The boxes on it, by the ids they had before the change.
-    pub exits: Vec<String>,
-    /// The boxes that went to the other key, by those ids.
-    pub moved: Vec<String>,
-    /// The change that puts them on the new key, too, in place of the one just
-    /// made (handed back as it is, `Edit::RenameInstead`).
-    pub there_too: Value,
-}
-
-impl KeyStays {
-    /// After `edit`, which `undo` takes back, where its key `stays`; `None`
-    /// where that was no box's key, or no other box is on it.
-    fn after(edit: &Edit, stays: Option<stored::KeyStays>, undo: Option<&Value>) -> Option<Self> {
-        let (Edit::ChangeKey { keys: to, .. }, Some(undo)) = (edit, undo) else {
-            return None;
-        };
-        let stored::KeyStays { keys, exits, moved } = stays?;
-        let mut there_too = serde_json::json!({
-            "op": "rename_instead",
-            "undo": undo,
-            "from": keys,
-            "to": to.trim(),
-        });
-        // It takes the change back as the undo does, and so holds as long
-        // (`since::holds`).
-        there_too[since::LEFT] = undo[since::LEFT].clone();
-        Some(Self {
-            keys,
-            exits,
-            moved,
-            there_too,
-        })
-    }
 }
 
 /// One exit of the stored workflow as the page offers it to be changed.
@@ -398,7 +355,6 @@ fn change(
     *settings = next;
     Ok(WorkflowEdited {
         told: done.told,
-        stays: KeyStays::after(&edit, done.stays, undo.as_ref()),
         undo,
     })
 }
@@ -453,8 +409,7 @@ pub fn factory_values() -> ProfileValues {
 
 /// Why [`edit`] wouldn't take `edit` of `scope`'s workflow as it is stored
 /// now, by the refusal's code; `None` where it would. Nothing is changed: the
-/// form of a new exit asks before the person adds it, and the page before it
-/// offers a box's new key for the other boxes ([`KeyStays::there_too`]).
+/// form of a new exit asks before the person adds it.
 pub fn refusal(
     settings: &AppSettings,
     scope: &Scope,

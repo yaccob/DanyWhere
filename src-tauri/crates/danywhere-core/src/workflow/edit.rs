@@ -35,7 +35,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::checks::{check, CheckContext, Problem};
-use super::complete::whole;
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
@@ -82,14 +81,6 @@ pub enum Edit {
     /// The boxes `exits`, drawn as one, get the key `keys`; every other box on
     /// their key stays on it, the release of the old one too.
     ChangeKey { exits: Vec<String>, keys: String },
-    /// In place of what an [`Edit::ChangeKey`] just did, which `undo`
-    /// ([`Edit::Replace`]) takes back: every exit whose key was `from` gets
-    /// `to`.
-    RenameInstead {
-        undo: Box<Edit>,
-        from: String,
-        to: String,
-    },
     /// The exit's steps, each with the values in which it differs from the
     /// workflow's defaults.
     SetSteps { exit: String, steps: Vec<Step> },
@@ -814,12 +805,6 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
             for exit in exits {
                 exit_mut(workflow, exit)?.keys = Some(keys.trim().to_string());
             }
-        }
-        Edit::RenameInstead { undo, from, to } => {
-            change(workflow, undo, news)?;
-            *workflow = whole(workflow);
-            let (from, to) = (from.clone(), to.clone());
-            change(workflow, &Edit::RenameKey { from, to }, news)?;
         }
         // Carried out as a whole ([`super::change::apply`]), never as a part.
         Edit::OwnState { .. } => {

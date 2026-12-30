@@ -1580,25 +1580,6 @@ pub fn check_end_keys(
     Ok(())
 }
 
-/// The active profile's end shortcuts replaced by `end_keys` (the whole
-/// list, as the editor holds it), if they are valid, a recording can still
-/// end ([`still_ends`]) and still start on `platform`
-/// (`start_keys::still_starts`).
-pub fn set_end_keys(
-    settings: &mut AppSettings,
-    end_keys: Vec<EndKey>,
-    platform: KeyPlatform,
-) -> Result<(), String> {
-    let before = crate::app_keys::values_to_check(settings);
-    let mut after = before.clone();
-    after.end_keys = end_keys;
-    check_end_keys(&mut after, settings.keyboard_implementation)?;
-    still_ends(&before, &after)?;
-    crate::start_keys::still_starts(&before, &after, platform == KeyPlatform::Linux)?;
-    settings.end_keys = after.end_keys;
-    Ok(())
-}
-
 /// The twelve ends macOS had out of the box until 2026-11-26, as a store
 /// holds them, named in German.
 #[cfg(any(test, feature = "test-support"))]
