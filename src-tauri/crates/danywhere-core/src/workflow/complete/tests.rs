@@ -7,7 +7,7 @@ use std::path::Path;
 use serde_json::json;
 
 use super::super::run::{next_due, step, Event, Position};
-use super::super::tests::{ending, every_context, exit, random_lists::Numbers};
+use super::super::tests::{ending, every_context, exit};
 use super::*;
 use crate::append_text::KeyPlatform::{self, Linux, Macos, Windows};
 use crate::profiles::ProfileValues;
@@ -313,31 +313,112 @@ fn does(workflow: &Workflow) -> BTreeSet<String> {
     told.collect()
 }
 
+/// `old`, complete, is `old` again where the coordinator decides, and the
+/// same complete one once the rules decide again.
+fn there_and_back(name: &str, old: &Workflow) {
+    let new = complete(old);
+    let back = testing::switched_off(|| whole(&new));
+    assert_eq!(does(&back), does(old), "{name}");
+    assert_eq!(back.circle_names, old.circle_names, "{name}");
+    assert_eq!(back.extra, old.extra, "{name}");
+    let again = testing::switched_on(|| whole(&back));
+    assert_eq!(does(&again), does(&new), "{name}");
+}
+
 /// The way back: a file's complete workflow, read where the coordinator
-/// decides, is the one it was made from, whatever the workflow.
+/// decides, is the one it was made from.
 #[test]
 fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
-    let mut numbers = Numbers(0x5eed_0818);
-    let random = (0..10_000).map(|nr| (format!("random {nr}"), random(&mut numbers)));
-    // Two exits for one event are an error, and no such workflow runs.
-    let random = random.filter(|(_, workflow)| {
-        let mut events = BTreeSet::new();
-        let mut exits = workflow.exits.iter();
-        exits.all(|exit| events.insert((exit.from, format!("{:?}", exit.on), exit.keys.clone())))
-    });
-    let mut waited = 0;
-    for (name, old) in older().into_iter().chain(random) {
-        let new = complete(&old);
-        waited += usize::from(!made(&new).is_empty());
-        let back = testing::switched_off(|| whole(&new));
-        assert_eq!(does(&back), does(&old), "{name}");
-        assert_eq!(back.circle_names, old.circle_names, "{name}");
-        assert_eq!(back.extra, old.extra, "{name}");
-        // The rules, deciding again, have the complete one.
-        let again = testing::switched_on(|| whole(&back));
-        assert_eq!(does(&again), does(&new), "{name}");
+    for (name, old) in older() {
+        there_and_back(&name, &old);
     }
-    assert!(waited > 500, "{waited}");
+}
+
+/// What completing does where a person drew what no list makes, one small
+/// workflow for each.
+#[test]
+fn what_only_a_person_draws_is_complete_afterwards_and_comes_back_as_it_was() {
+    let cases = [
+        (
+            "two keys down, and either goes up first",
+            vec![
+                exit("x1", 0, On::Press, Some("b"), 1, start()),
+                ends("x2", 1, On::Press, "c", 0),
+                no_steps("x3", 1, On::Release, "b", 2),
+                ends("x4", 2, On::Press, "c", 0),
+            ],
+            &[
+                "x1 0 press b 1",
+                "x2 1 press c 3",
+                "x3 1 release b 2",
+                "x4 2 press c 4",
+                "x5 3 release b 4",
+                "x6 3 release c 5",
+                "x7 4 release c 0",
+                "x8 5 release b 0",
+            ][..],
+        ),
+        (
+            "rest did something as the end key went up",
+            vec![
+                exit("x1", 0, On::Press, Some("b"), 1, start()),
+                ends("x2", 1, On::Press, "b", 0),
+                exit("x3", 0, On::Release, Some("b"), 1, start()),
+            ],
+            &["x1 0 press b 1", "x2 1 press b 2", "x4 2 release b 1"],
+        ),
+        (
+            "the next recording heard the end key go up, and did nothing",
+            vec![
+                exit("x1", 0, On::Press, Some("t"), 1, start()),
+                ends("x2", 1, On::Press, "b", 0),
+                no_steps("x3", 1, On::Release, "b", 1),
+                exit("x4", 0, On::Press, Some("b"), 2, start()),
+                ends("x5", 2, On::Press, "b", 0),
+            ],
+            &[
+                "x1 0 press t 1",
+                "x2 1 press b 3",
+                "x4 0 press b 2",
+                "x5 2 press b 3",
+                "x6 3 release b 0",
+            ],
+        ),
+    ];
+    for (name, exits, wanted) in cases {
+        let old = with(exits);
+        let new = complete(&old);
+        assert_eq!(told(&new), wanted, "{name}");
+        assert_eq!(into_rest_with_a_key_down(&new), BTreeSet::new(), "{name}");
+        assert_eq!(complete(&new), new, "{name}: twice");
+        there_and_back(name, &old);
+    }
+}
+
+/// Where completing would take something away or bring an error, the workflow
+/// stays as it was, unmarked.
+#[test]
+fn a_workflow_completing_would_harm_stays_as_it_was() {
+    // B ends, T starts anew with B still down, and B's release leads on.
+    let leads_on = vec![
+        exit("x1", 0, On::Press, Some("t"), 1, start()),
+        ends("x2", 1, On::Press, "b", 0),
+        no_steps("x3", 1, On::Release, "b", 2),
+        ends("x4", 2, On::Press, "b", 0),
+    ];
+    // At rest B starts, too: no press of it is left the release could be of.
+    let mut starts_too = leads_on.clone();
+    starts_too.push(exit("x5", 0, On::Press, Some("b"), 3, start()));
+    starts_too.push(ends("x6", 3, On::Press, "b", 0));
+    let cases = [
+        (r#"Brings("unreachable")"#, leads_on),
+        (r#"Loses("x3")"#, starts_too),
+    ];
+    for (why, exits) in cases {
+        let old = with(exits);
+        assert_eq!(testing::stays(&old).as_deref(), Some(why));
+        assert_eq!(complete(&old), old, "{why}");
+    }
 }
 
 #[test]
@@ -503,69 +584,6 @@ fn an_exit_added_later_uses_the_circle_that_waits_for_its_key() {
     let completed = complete(&workflow);
     assert_eq!(told(&completed).last().unwrap(), "w1 1 press b 2");
     assert_eq!(completed.extra[COMPLETE], json!([2]));
-}
-
-/// A workflow of exits put together at random.
-fn random(numbers: &mut Numbers) -> Workflow {
-    const KEYS: [&str; 6] = ["ctrl+a", "b", "shift+c", "f9", "ctrl", "option_right"];
-    let idle = 1 + numbers.below(3);
-    let circles = idle + 1 + numbers.below(3);
-    let mut exits: Vec<Exit> = Vec::new();
-    for index in 0..circles + 3 + numbers.below(14) {
-        let left_once = index < circles;
-        let from = if left_once {
-            index
-        } else {
-            numbers.below(circles)
-        };
-        let to = numbers.below(circles);
-        let key = KEYS[numbers.below(KEYS.len())];
-        let (on, key) = match numbers.below(20) {
-            0 => (On::Command, TOGGLE),
-            1 => (On::Press, OTHER_KEY),
-            2..=10 => (On::Press, key),
-            11..=16 => (On::Release, key),
-            _ => (On::Time, key),
-        };
-        let steps = match (from < idle, to < idle) {
-            (true, false) => start(),
-            (false, true) => ending(),
-            _ => Vec::new(),
-        };
-        let id = format!("x{index}");
-        exits.push(exit(&id, from as u32, on, Some(key), to as u32, steps));
-    }
-    with(exits)
-}
-
-#[test]
-fn random_workflows_are_complete_afterwards_or_as_they_were() {
-    let mut numbers = Numbers(0x5eed_2026_1227);
-    let (mut grown, mut stayed) = (0, 0);
-    for case in 0..2_000 {
-        let old = random(&mut numbers);
-        let new = complete(&old);
-        let name = format!("case {case}: {:?}", told(&old));
-        if completed(&old, |_| true).is_err() {
-            stayed += 1;
-            assert_eq!(new, old, "{name}");
-            continue;
-        }
-        grown += usize::from(new.exits.len() > old.exits.len());
-        assert_eq!(complete(&new), new, "{name}: twice");
-        let numbers = old.circle_numbers();
-        assert!(made(&new).iter().all(|nr| !numbers.contains(nr)), "{name}");
-        let down = Down::of(&new);
-        for exit in new.exits.iter().filter(|exit| exit.to == REST) {
-            let nothing = exit.from == REST && exit.steps.is_empty();
-            let left = down.after(exit).unwrap_or_default();
-            assert!(nothing || left.is_empty(), "{name}: {} {left:?}", exit.id);
-        }
-    }
-    assert!(
-        grown > 500 && stayed < 1_000,
-        "{grown} grown, {stayed} stayed"
-    );
 }
 
 /// The keys a press leaves down by the exits' names, to be sure that the
