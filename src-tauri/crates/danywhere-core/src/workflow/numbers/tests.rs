@@ -7,13 +7,14 @@ use serde_json::json;
 
 use super::*;
 use crate::end_keys::{EndChoice, EndKey};
+use crate::end_steps::append_typed;
 use crate::profile_layers::{propagate, set_default_values, Scope};
 use crate::profiles::ProfileValues;
 use crate::settings::testing::MemoryFile;
 use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::change::apply;
-use crate::workflow::complete::is_marked;
 use crate::workflow::complete::testing::{switched_off, switched_on};
+use crate::workflow::complete::{is_marked, whole};
 use crate::workflow::diagram::diagram;
 use crate::workflow::edit::{bare, EditContext};
 use crate::workflow::model::{Action, Exit, On, Step};
@@ -463,7 +464,18 @@ fn a_workflow_a_person_drew_loads_as_it_was_from_the_files_of_every_version() {
 
 #[test]
 fn keys_of_ones_own_keep_the_numbers_their_file_has() {
-    // The files of these versions hold a workflow, written on Linux.
+    // The files of these versions hold a workflow, written on Linux, not
+    // complete yet: what ran of it is the complete one, exit by exit, but for
+    // the step that appends what was typed, which its lists make now.
+    let unchanged = |now: &Value, was: &Value, at: &str| {
+        let [now, was] = [read(now), whole(&read(was))].map(|mut workflow| {
+            let exits = workflow.exits.iter_mut();
+            exits.for_each(|exit| append_typed(&mut exit.steps, false));
+            workflow
+        });
+        assert_eq!(ways(&now), ways(&was), "{at}");
+        assert!(now.exits == was.exits, "{at}");
+    };
     let mut layers = 0;
     for version in versions() {
         let mut file = file_of(&version, "settings_store.json");
@@ -476,16 +488,12 @@ fn keys_of_ones_own_keep_the_numbers_their_file_has() {
         let platform = KeyPlatform::Linux;
         let mut settings = crate::settings::loaded_for(&facts(platform), file.clone());
         settle(&mut settings, platform, None);
-        let at = version.display();
-        assert_eq!(
-            ways(&read(&stored_in(&settings))),
-            ways(&read(&of(&file["default_values"]))),
-            "{at}"
-        );
+        let at = version.display().to_string();
+        unchanged(&stored_in(&settings), &of(&file["default_values"]), &at);
         for (index, profile) in settings.profiles.iter().enumerate() {
             let was = of(&file["profiles"][index]["values"]);
             if let (Some(now), false) = (&profile.values.workflow, was.is_null()) {
-                assert_eq!(ways(&read(now)), ways(&read(&was)), "{at}: {index}");
+                unchanged(now, &was, &format!("{at}: {index}"));
                 layers += 1;
             }
         }
