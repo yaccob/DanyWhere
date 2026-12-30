@@ -2994,8 +2994,7 @@
         "hold": "hold {{key}} nede",
         "tap": "tryk kort på {{key}}",
         "otherKey": "tryk på en anden tast",
-        "busy": "Tegner diagrammet …",
-        "missingEnd": "Mangler afslutning"
+        "busy": "Tegner diagrammet …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "Arbejdsgangen har et problem, som denne version ikke kan navngive ({{code}}).",
         "key-twice": "To bokse i én tilstand reagerer på {{keys}}.",
-        "release-without-press": "En boks slipper {{keys}}, som ikke er nede dér.",
-        "time-where-none-runs": "En boks venter på tiden for {{keys}}, som ikke løber dér.",
-        "no-way-to-rest": "Fra en tilstand fører ingen vej tilbage til hvile.",
         "unreachable": "En tilstand kan ikke nås fra hvile.",
         "step-needs": "En handling for {{keys}} mangler det, den har brug for.",
         "phase-conflict": "Ad to veje ind i én tilstand kører der bagefter ikke den samme optagelse.",
-        "recording-left-running": "En boks for {{keys}} går tilbage til hvile, mens optagelsen stadig kører.",
         "exit-twice": "To bokse har samme navn.",
         "missing-key": "En boks nævner ingen tast.",
         "unreadable-key": "En tast kan ikke læses.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "Så længe denne tilstand gælder, når “{{keys}}” ikke frem til andre apps.",
         "needsHeld": "I {{circle}} forudsætter optagelsen, at {{keys}} holdes nede.",
         "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
-        "leadToFree": "Før til {{circle}}",
         "emptyState": "tom"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "når tasten slippes"
         },
         "keyOnlyThese": "Kun disse taster kan trykkes her. »{{typeText}}« skriver et bogstav.",
-        "leadToNew": "Før til en ny tilstand",
         "textMissing": "Ikke gemt endnu: teksten mangler.",
         "keyMissing": "Ikke gemt endnu: tasten mangler.",
         "alwaysAlong": "Hører altid med: {{what}}",
-        "moreSettings": "Flere indstillinger for denne tast…",
-        "othersNeedIt": "Ikke ændret: Uden »{{action}}« kan disse handlinger ikke køre: {{what}}.",
-        "removeAll": "Fjern alle {{n}}"
+        "moreSettings": "Flere indstillinger for denne tast…"
       },
       "templates": {
         "heading": "Start fra en skabelon",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} bemærkninger"
       },
       "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting.",
-      "deadEnd": {
-        "here": "Ingen tast fører herfra tilbage til hvile.",
-        "fix": "Tilføj en tast, der fører dertil.",
-        "missing": "Der mangler en tast, der fører ud af {{state}}.",
-        "from": "Ingen tast fører tilbage til hvile fra {{state}}.",
-        "fromSeveral_zero": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "fromSeveral_one": "Ingen tast fører tilbage til hvile fra {{count}} tilstand.",
-        "fromSeveral_two": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "fromSeveral_few": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "fromSeveral_many": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "fromSeveral_other": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "inside": "DanyWhere er her lige nu: {{state}}. “{{toRest}}” i bakkemenuen fører dig ud."
-      },
-      "withoutEnd": {
-        "here": "Her mangler endnu en tast, der afslutter optagelsen. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
-        "commands": "Udefra afslutter dette den også: {{commands}}.",
-        "note": "I tilstandene med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
-      },
       "possible": {
         "events": {
           "tap": "tryk kort",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "Det er to bokse: tryk ned og slip."
         },
         "addRelease": "Tilføj slip af tasten",
-        "noEndIn": "Der mangler en afslutning i {{circle}}.",
         "stillMissing": "Mangler at blive valgt: {{what}}.",
         "notSaved": "Ikke gemt endnu",
         "savedAtOnce": "Gemt. Ændringer gælder med det samme.",
@@ -3641,13 +3613,6 @@
         "startedOver": "Fortryd kan ikke bringe arbejdsgangen fra før startbilledet tilbage. Det kan “{{previous}}” under “{{template}}”."
       },
       "onlyThisKey": {
-        "start": "Starten bliver på {{keys}}.",
-        "others_zero": "{{keys}} bliver på {{count}} andre bokse.",
-        "others_one": "{{keys}} bliver på {{count}} anden boks.",
-        "others_two": "{{keys}} bliver på {{count}} andre bokse.",
-        "others_few": "{{keys}} bliver på {{count}} andre bokse.",
-        "others_many": "{{keys}} bliver på {{count}} andre bokse.",
-        "others_other": "{{keys}} bliver på {{count}} andre bokse.",
         "thereToo": "Skift også der",
         "there": "Ikke gemt: I denne tilstand har {{box}} allerede den tast.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "Andre veje fører også til {{circle}}, i alt {{what}}. Dér får den nye tast sit eget slip.",
         "pressedAt": "Denne tast trykkes {{n}} steder. Skift den dér, hvor den trykkes."
       },
-      "sharedRelease": {
-        "says": "{{what}} fører gennem dette slip. Det, du ændrer her, gælder for dem alle.",
-        "commands_zero": "{{count}} kommandoer udefra",
-        "commands_one": "{{count}} kommando udefra",
-        "commands_two": "{{count}} kommandoer udefra",
-        "commands_few": "{{count}} kommandoer udefra",
-        "commands_many": "{{count}} kommandoer udefra",
-        "commands_other": "{{count}} kommandoer udefra",
-        "own": "Eget slip kun efter {{box}}",
-        "only": "Kun efter {{box}}",
-        "all": "For alle: {{what}}",
-        "ask": "Intet er ændret endnu: Hvad skal »{{change}}« gælde for?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

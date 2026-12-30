@@ -87,7 +87,7 @@ const drawnWith = (at: Rect): Drawn => ({
   lines: [],
   missing: [],
   problems: [],
-  heads: { line: "", dead: "", missing: "" },
+  heads: { line: "", dead: "" },
 });
 
 const frame = () => screen.getByTestId("workflow-picture");

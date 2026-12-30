@@ -27,14 +27,6 @@ export const bringAboveButtons = (reasons: Element | null) => {
     bringAbove(reasons, buttons.getBoundingClientRect().top);
 };
 
-/** Brings what is asked from now on into sight; where the field is too low for
- * all of it, up to the row above it, by which one was asked. */
-export const bringIntoSight = (part: Element | null) => {
-  const body = bodyOf(part);
-  if (part && body)
-    bringAbove(part, body.getBoundingClientRect().bottom, ARROW);
-};
-
 /** How much of the field's lower end the feet that stay in sight take
  * (`FormFoot`); 0 where there is none. */
 const takenByFeet = (body: HTMLElement) => {
@@ -45,7 +37,8 @@ const takenByFeet = (body: HTMLElement) => {
   return high > 0 ? high + below : 0;
 };
 
-/** As `bringIntoSight`, for what stands before the foot of its form. */
+/** Brings what stands before the foot of its form into sight; where the field
+ * is too low for all of it, up to the row above it. */
 export const bringAboveFeet = (part: Element | null) => {
   const body = bodyOf(part);
   if (part && body)

@@ -2994,8 +2994,7 @@
         "hold": "удерживать {{key}}",
         "tap": "коротко нажать {{key}}",
         "otherKey": "нажать другую клавишу",
-        "busy": "Рисую схему …",
-        "missingEnd": "Нет завершения"
+        "busy": "Рисую схему …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "В рабочем процессе есть проблема, которую эта версия не может назвать ({{code}}).",
         "key-twice": "Два блока одного состояния реагируют на {{keys}}.",
-        "release-without-press": "Блок отпускает {{keys}}, которая там не нажата.",
-        "time-where-none-runs": "Блок ждёт времени для {{keys}}, которое там не идёт.",
-        "no-way-to-rest": "Из одного состояния нет пути назад в покой.",
         "unreachable": "Одно состояние недостижимо из покоя.",
         "step-needs": "Действию для {{keys}} не хватает того, что ему нужно.",
         "phase-conflict": "После двух путей в одно состояние идёт не одна и та же запись.",
-        "recording-left-running": "Блок для {{keys}} возвращается в покой, пока запись ещё идёт.",
         "exit-twice": "У двух блоков одинаковое имя.",
         "missing-key": "Блок не называет клавишу.",
         "unreadable-key": "Клавишу не удаётся прочитать.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "Пока действует это состояние, «{{keys}}» не доходит до других приложений.",
         "needsHeld": "В {{circle}} запись предполагает, что {{keys}} удерживается.",
         "runsOnFree": "В {{circle}} она идёт дальше без удерживаемой клавиши.",
-        "leadToFree": "Вести в {{circle}}",
         "emptyState": "пустое"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "при отпускании клавиши"
         },
         "keyOnlyThese": "Здесь можно нажимать только эти клавиши. Букву пишет «{{typeText}}».",
-        "leadToNew": "Вести в новое состояние",
         "textMissing": "Ещё не сохранено: не хватает текста.",
         "keyMissing": "Ещё не сохранено: не хватает клавиши.",
         "alwaysAlong": "К этому всегда относится: {{what}}",
-        "moreSettings": "Другие настройки этой клавиши…",
-        "othersNeedIt": "Ничего не изменено: без «{{action}}» эти действия не могут выполниться: {{what}}.",
-        "removeAll": "Удалить все ({{n}})"
+        "moreSettings": "Другие настройки этой клавиши…"
       },
       "templates": {
         "heading": "Начать с шаблона",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} замечания"
       },
       "greyBox": "Сейчас сюда не ведёт ни одна клавиша: этот блок ничего не делает.",
-      "deadEnd": {
-        "here": "Отсюда ни одна клавиша не ведёт назад в покой.",
-        "fix": "Добавь клавишу, которая туда ведёт.",
-        "missing": "Не хватает клавиши, которая ведёт отсюда: {{state}}.",
-        "from": "Ни одна клавиша не ведёт назад в покой отсюда: {{state}}.",
-        "fromSeveral_zero": "Из {{count}} состояний ни одна клавиша не ведёт назад в покой.",
-        "fromSeveral_one": "Из {{count}} состояния ни одна клавиша не ведёт назад в покой.",
-        "fromSeveral_two": "Из {{count}} состояний ни одна клавиша не ведёт назад в покой.",
-        "fromSeveral_few": "Из {{count}} состояний ни одна клавиша не ведёт назад в покой.",
-        "fromSeveral_many": "Из {{count}} состояний ни одна клавиша не ведёт назад в покой.",
-        "fromSeveral_other": "Из {{count}} состояний ни одна клавиша не ведёт назад в покой.",
-        "inside": "DanyWhere сейчас здесь: {{state}}. «{{toRest}}» в меню в трее выведет оттуда."
-      },
-      "withoutEnd": {
-        "here": "Здесь ещё не хватает клавиши, которая завершает запись. «{{insert}}» на индикаторе и в меню в трее завершает запись и вставляет текст без языковой модели.",
-        "commands": "Извне её завершает и: {{commands}}.",
-        "note": "В состояниях с предупреждающим треугольником ни одна клавиша не завершает запись с её текстом. Это делает «{{insert}}» на индикаторе и в меню в трее."
-      },
       "possible": {
         "events": {
           "tap": "короткое нажатие",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "Это два блока: нажатие и отпускание."
         },
         "addRelease": "Добавить отпускание",
-        "noEndIn": "В {{circle}} не хватает завершения.",
         "stillMissing": "Осталось выбрать: {{what}}.",
         "notSaved": "Ещё не сохранено",
         "savedAtOnce": "Сохранено. Изменения действуют сразу.",
@@ -3641,13 +3613,6 @@
         "startedOver": "Отмена не вернёт рабочий процесс, который был до исходной схемы. «{{previous}}» в меню «{{template}}» вернёт."
       },
       "onlyThisKey": {
-        "start": "Начало остаётся на {{keys}}.",
-        "others_zero": "{{keys}} остаётся ещё у {{count}} блоков.",
-        "others_one": "{{keys}} остаётся ещё у {{count}} блока.",
-        "others_two": "{{keys}} остаётся ещё у {{count}} блоков.",
-        "others_few": "{{keys}} остаётся ещё у {{count}} блоков.",
-        "others_many": "{{keys}} остаётся ещё у {{count}} блоков.",
-        "others_other": "{{keys}} остаётся ещё у {{count}} блока.",
         "thereToo": "Изменить и там",
         "there": "Не сохранено: в этом состоянии эта клавиша уже есть у {{box}}.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "Другие пути тоже ведут в {{circle}}, всего {{what}}. Там для новой клавиши добавляется своё отпускание.",
         "pressedAt": "Эта клавиша нажимается в нескольких местах ({{n}}). Измените её там, где она нажимается."
       },
-      "sharedRelease": {
-        "says": "Через это отпускание проходят: {{what}}. То, что вы измените здесь, действует для всех.",
-        "commands_zero": "{{count}} команд извне",
-        "commands_one": "{{count}} команда извне",
-        "commands_two": "{{count}} команды извне",
-        "commands_few": "{{count}} команды извне",
-        "commands_many": "{{count}} команд извне",
-        "commands_other": "{{count}} команды извне",
-        "own": "Своё отпускание только после {{box}}",
-        "only": "Только после {{box}}",
-        "all": "Для всех: {{what}}",
-        "ask": "Пока ничего не изменено: к чему применить «{{change}}»?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

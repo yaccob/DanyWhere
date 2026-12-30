@@ -33,7 +33,6 @@ import {
 } from "./belongingLines";
 import { setRestAside } from "./restAside";
 import { usePointedPart } from "./usePointedPart";
-import { warningPlaces } from "./withoutEnd";
 import {
   EDGE,
   hides,
@@ -52,6 +51,7 @@ import {
   type Spot,
   type Stays,
 } from "./placeField";
+import { signsOf } from "./notRunning";
 
 /** How far the picture can be made smaller and larger, and one step. */
 const SMALLEST = 0.1;
@@ -165,10 +165,6 @@ interface Props {
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
-  /** The circles the page warns of. */
-  warned?: ReadonlySet<number>;
-  /** Why, by their ids. */
-  why?: ReadonlyMap<number, string>;
   /** What the boxes that don't run lack, by their index (`PictureMarks`). */
   stopped?: ReadonlyMap<number, string>;
   /** The part of the picture the keyboard is at in the list below: its ways
@@ -304,8 +300,6 @@ export const WorkflowPicture: React.FC<Props> = ({
   onAdd,
   chosen = null,
   changed = NONE,
-  warned = NONE,
-  why,
   stopped,
   focused = null,
   stand = null,
@@ -854,26 +848,22 @@ export const WorkflowPicture: React.FC<Props> = ({
       lay(now.current.x + dx, now.current.y + dy, now.current.scale);
   };
 
-  /** The warning triangle and the "+" at the chosen circle, in the frame: the
-   * field covers neither. */
+  /** The "+" at the chosen circle, in the frame: the field doesn't cover it. */
   const marksOfChosen = (): Rect[] => {
     const circle = circleOf(drawn, chosen);
-    if (!circle) return [];
-    const marks = warningPlaces(drawn, warned);
-    const warning = marks.get(circle.id);
+    if (!circle || takes !== "all" || !onAdd) return [];
     const { scale, x, y } = now.current;
-    const around: Rect[] = warning ? [inFrame(warning)] : [];
-    if (takes === "all" && onAdd) {
-      const plus = plusPlace(drawn, circle, scale, [...marks.values()]);
-      const size = 2 * plus.r;
-      around.push({
+    const signs = signsOf(drawn).map(([, sign]) => sign);
+    const plus = plusPlace(drawn, circle, scale, signs);
+    const size = 2 * plus.r;
+    return [
+      {
         x: x + plus.x - plus.r,
         y: y + plus.y - plus.r,
         width: size,
         height: size,
-      });
-    }
-    return around;
+      },
+    ];
   };
 
   /** The field's box, and the field's and the frame's size: that of its part
@@ -1830,9 +1820,7 @@ export const WorkflowPicture: React.FC<Props> = ({
                 scale={scale}
                 takes={takes}
                 chosen={chosen}
-                why={why}
                 stopped={stopped}
-                warned={warned}
                 stand={framed}
               />
             </div>
@@ -1843,7 +1831,6 @@ export const WorkflowPicture: React.FC<Props> = ({
             from={{ left: room.left, up: height * scale + room.bottom }}
             takes={takes}
             at={[pointed, chosen, framed]}
-            warned={warned}
             onAdd={onAdd}
           />
         </div>

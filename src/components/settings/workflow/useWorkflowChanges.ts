@@ -48,7 +48,6 @@ import { blockedSentence } from "./PreviousState";
 import type { useDrawnWorkflow } from "./useDrawnWorkflow";
 import {
   refusalSentence,
-  staysSentence,
   toldSentence,
   type Along,
   type Said,
@@ -59,10 +58,6 @@ import { keysOf } from "./workflowSentences";
 /** The key that starts a spoken instruction from rest in every template
  * (`danywhere_core::workflow::templates::INSTRUCTION_FROM_REST`). */
 const INSTRUCTION_FROM_REST = "ctrl+shift+i";
-
-/** What a key is turned down with that would leave an end nobody hears on
- * Linux (`danywhere_core::workflow::view::END_NOT_ON_LINUX`). */
-const NOT_ON_LINUX = "end-not-on-linux:";
 
 /** Where the page's changes wait for each other (`inTurn`). */
 const TURN = "workflow-page";
@@ -108,16 +103,6 @@ interface MadeAt {
 /** What came of the last change, and where that was made. */
 export interface Message extends Said, MadeAt {
   refused: boolean;
-  /** Puts every other box on the key too that one just got; there only where
-   * others are still on its old one and the program would take it. */
-  thereToo?: () => void;
-}
-
-/** What the picture says of some boxes. */
-export interface OnKey {
-  boxes: number;
-  keys: string | null;
-  isStart: boolean;
 }
 
 interface Asked {
@@ -126,22 +111,15 @@ interface Asked {
   /** Where the picture is told of a change (`useDrawnWorkflow`). */
   picture: Pick<
     ReturnType<typeof useDrawnWorkflow>,
-    | "behind"
-    | "begin"
-    | "renamedAs"
-    | "refuse"
-    | "unmark"
-    | "readAgain"
-    | "toRest"
+    "behind" | "begin" | "refuse" | "unmark" | "readAgain" | "toRest"
   > & {
     /** None of the fields that are closed holds anything begun any more. */
     forgetBegun: () => void;
   };
   /** These circles and exits in words, as they stood before a change. */
   nameAlong: (circles: number[], exits: string[]) => Along;
-  /** The boxes these exits are drawn as: how many, the key they are on, and
-   * whether all there is is a start at rest. */
-  boxesOf: (ids: string[]) => OnKey;
+  /** The key the boxes of these exits are drawn with. */
+  keyOf: (ids: string[]) => string | null;
   /** Closes the field: another workflow took this one's place. */
   close: () => void;
   /** Which opening of the field the page shows (`FieldOpening`). */
@@ -157,19 +135,10 @@ const goingOn = ({ text, end }: Said, more: string): Said => ({
 export const useWorkflowChanges = ({
   scopeKey,
   os,
-  picture: {
-    behind,
-    begin,
-    renamedAs,
-    refuse,
-    unmark,
-    readAgain,
-    toRest,
-    forgetBegun,
-  },
+  picture: { behind, begin, refuse, unmark, readAgain, toRest, forgetBegun },
   close,
   nameAlong,
-  boxesOf,
+  keyOf,
   opening,
 }: Asked) => {
   const { t, i18n } = useTranslation();
@@ -177,8 +146,8 @@ export const useWorkflowChanges = ({
   // As the page shows them when a change is made.
   const nameNow = useRef(nameAlong);
   nameNow.current = nameAlong;
-  const boxesNow = useRef(boxesOf);
-  boxesNow.current = boxesOf;
+  const keyNow = useRef(keyOf);
+  keyNow.current = keyOf;
   const openingNow = useRef(opening);
   openingNow.current = opening;
   const [message, setMessage] = useState<Message | null>(null);
@@ -275,34 +244,7 @@ export const useWorkflowChanges = ({
           edit,
         });
         if (beside === null) return false;
-        const [named, on] = [nameNow.current, boxesNow.current];
-        /** Puts `all`, the key everywhere, beside what was `said` once the
-         * program says that it would take it; else that stands alone. It
-         * holds as long as an undo does, which the program sees to, so it
-         * waits for no picture; pressed, it is gone, until the person says
-         * no to what the page asks then. */
-        const offerThereToo = async (said: Message | null, all: JsonValue) => {
-          if (!said) return;
-          const everywhere = renamed && { from: renamed.from, to: renamed.to };
-          const why = await commands.checkWorkflowEdit(of, all);
-          if (why !== null) return;
-          const offered: Message = {
-            ...said,
-            thereToo: () => {
-              setMessage((now) => (now === offered ? said : now));
-              void inLine(() =>
-                latestRun.current(all, everywhere, from, made),
-              ).then((done) => {
-                if (!done) setMessage((now) => (now === said ? offered : now));
-              });
-            },
-          };
-          setMessage((now) => (now === said ? offered : now));
-        };
-        const offer = (said: Message | null, all: JsonValue) =>
-          void offerThereToo(said, all).catch((error) =>
-            console.error("Couldn't check the other boxes:", error),
-          );
+        const named = nameNow.current;
         if (layer.current === scopeKey) begin(renamed, from === "undo");
         const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
         if (answer.status === "error") {
@@ -316,21 +258,10 @@ export const useWorkflowChanges = ({
             undefined,
             (exits) => named([], exits).exits,
           );
-          // On Linux an end is heard only on a key that starts too: there the
-          // boxes go to the new one together, or not at all.
-          const together =
-            renamed?.only && answer.error.startsWith(NOT_ON_LINUX)
-              ? { op: "rename_key", from: renamed.from, to: renamed.to }
-              : null;
-          const said = say(says, true, made);
-          if (together) offer(said, together);
+          say(says, true, made);
           return false;
         }
-        const { told, undo, stays } = answer.data;
-        if (renamed?.only) {
-          renamed = { ...renamed, only: stays?.moved };
-          renamedAs(renamed);
-        }
+        const { told, undo } = answer.data;
         readAgain();
         sayWhoHolds(beside);
         // One that comes once the page shows another layer, or none, is a
@@ -355,22 +286,12 @@ export const useWorkflowChanges = ({
           if (entry) addStep(scopeKey, entry);
         }
         if (!here) return true;
-        const where = stays ? on(stays.exits) : null;
-        const others =
-          stays && where?.boxes ? staysSentence(where, stays.keys, t, os) : "";
         const says: string | Said =
           from === "undo"
             ? t("settings.workflow.edit.told.undone")
             : (told.kind === "changed" && saved) ||
               toldSentence(told, t, language, named);
-        const { text, end } = typeof says === "string" ? { text: says } : says;
-        const more = others && ` ${others}`;
-        const said = say(
-          { text: text + more, end: end && end + more },
-          false,
-          made,
-        );
-        if (stays && others) offer(said, stays.there_too);
+        say(says, false, made);
         return true;
       } catch {
         refuse();
@@ -387,7 +308,6 @@ export const useWorkflowChanges = ({
       begin,
       refuse,
       readAgain,
-      renamedAs,
       inLine,
       overtaken,
     ],
@@ -415,7 +335,7 @@ export const useWorkflowChanges = ({
         return false;
       }
       tooSoon.current = null;
-      const renamed = renamedBy(edit, (ids) => boxesNow.current(ids).keys);
+      const renamed = renamedBy(edit, (ids) => keyNow.current(ids));
       return inLine(() =>
         run(edit as unknown as JsonValue, renamed, from, made, saved),
       );

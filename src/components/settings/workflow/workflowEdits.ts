@@ -47,11 +47,7 @@ export type WorkflowEdit =
       };
     }
   | { op: "set_circle_name"; circle: WorkflowTarget; name: string | null }
-  | { op: "several"; edits: WorkflowEdit[] }
-  /** The entries `ways`, which lead to one state, get a state of their own that
-   * does what that one does, and `edit` is made there; it names the exits of the
-   * state they shared, and the program carries it over (`own_state.rs`). */
-  | { op: "own_state"; ways: string[]; edit: WorkflowEdit | null };
+  | { op: "several"; edits: WorkflowEdit[] };
 
 /** Several changes as one, which undo takes back as one. */
 export const several = (edits: WorkflowEdit[]): WorkflowEdit =>
@@ -268,21 +264,4 @@ export const toldSentence = (
   // Chinese and Japanese set no space behind a full stop.
   const all = text.filter(Boolean).join(" ").replace(/。 /g, "。");
   return { text: all, end };
-};
-
-/** What the page says beside it where one box got another key and `where` is
- * still on its old one, `keys`. */
-export const staysSentence = (
-  where: { boxes: number; isStart: boolean },
-  keys: string,
-  t: T,
-  os: OSType,
-): string => {
-  const key = formatKeyCombination(keys, os, t);
-  return where.isStart
-    ? t("settings.workflow.onlyThisKey.start", { keys: key })
-    : t("settings.workflow.onlyThisKey.others", {
-        count: where.boxes,
-        keys: key,
-      });
 };

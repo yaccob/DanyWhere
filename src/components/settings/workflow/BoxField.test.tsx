@@ -75,7 +75,7 @@ const DRAWN: Drawn = {
   states: [],
   missing: [],
   problems: [],
-  heads: { line: "", dead: "", missing: "" },
+  heads: { line: "", dead: "" },
   lines: [],
 };
 
@@ -144,9 +144,7 @@ const Field = ({
       drawn={DRAWN}
       scope={DEFAULTS_SCOPE}
       os={os}
-      endless={() => false}
       onAddRelease={() => {}}
-      onOwnRelease={() => {}}
       onRemoved={() => {}}
       onUndo={null}
       onEdit={async (edit) => {

@@ -1,9 +1,8 @@
 /**
  * DanyWhere: the actions of a box that is there, in its form (`KeyForm`):
- * `ActionRows` with what a change of them is, stored at once. An action the box
- * can't be without as long as it leads where it does stays, and the page says
- * why (`NotChanged`). Each change goes for the box and for no other one that
- * does the same. What the box could do beside is `AddAction`'s.
+ * `ActionRows` with what a change of them is, stored at once. Each change goes
+ * for the box and for no other one that does the same. What the box could do
+ * beside is `AddAction`'s.
  */
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,15 +15,13 @@ import {
   type ActionsAround,
 } from "./ActionRows";
 import { AddAction } from "./AddAction";
-import { effect, removing } from "./boxActions";
+import { removing } from "./boxActions";
 import { cannotWords } from "./cannotWords";
 import { phaseOfCircle } from "./circleFacts";
 import { ActionsPart } from "./KeyForm";
 import { stepsOfBox } from "./sharedEnd";
-import { doingNow } from "./stateExit";
 import { lacks, moved, phaseOf, stepsOf, type Step } from "./stepsOfExit";
-import { NotChanged } from "./NotChanged";
-import { quotedList, several, type WorkflowEdit } from "./workflowEdits";
+import { quotedList, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
 
@@ -63,7 +60,7 @@ const useBoxRows = ({
   | "onEdit"
   | keyof ActionsAround
 >) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [exit] = exits;
   const steps = stepsOf(exit);
   const runs = phaseOfCircle(editing, exit.from);
@@ -110,10 +107,22 @@ const useBoxRows = ({
   const goWithout = async (at: number): Promise<boolean> => {
     const { steps: next } = without[at];
     if (!next) return false;
-    // An instruction's beginning goes with the end before it.
+    // With what a box is there for the actions go that can't be without it: no
+    // file may hold them, so that is told once it is done.
     const alone = next.length === steps.length - 1;
-    const edit = several(doingNow({ exits, does: effect(next, false) }));
-    if (!(await onEdit(edit))) return false;
+    const along = actionNames(
+      steps.filter((step, i) => i !== at && !next.includes(step)),
+      phaseOf(exit),
+      around,
+      t,
+    );
+    const said =
+      along.length > 0
+        ? t("settings.workflow.edit.told.wentWith", {
+            what: quotedList(along, t, i18n.language),
+          })
+        : undefined;
+    if (!(await onEdit(stepsOfBox(exits, next), said))) return false;
     onOpened(
       alone
         ? opened.filter((o) => o !== at).map((o) => (o > at ? o - 1 : o))
@@ -136,54 +145,16 @@ export const UnseenSteps: React.FC<Parameters<typeof useBoxRows>[0]> = (
 };
 
 export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { exits, editing, picture, scope, os, prompts, onEdit, onCapturing } =
     props;
   const { steps, runs, why, without, rearrange, goWithout, rows } =
     useBoxRows(props);
   const [exit] = exits;
-  /** The action that can't go without others, by its place (`NotChanged`). */
-  const [stuck, setStuck] = useState<{ at: number } | null>(null);
-  useEffect(() => setStuck(null), [editing]);
   /** An action that was chosen and still lacks its text or its key, and where
    * it goes. */
   const [begun, setBegun] = useState<{ step: Step; at: number } | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  /** The other actions that go with the one at `at`. */
-  const along = (at: number): string[] => {
-    const next = without[at].steps ?? [];
-    return actionNames(
-      steps.filter((step, i) => i !== at && !next.includes(step)),
-      phaseOf(exit),
-      props,
-      t,
-    );
-  };
-  /** The box without the action at `at` and those that go with it. */
-  const withoutIt = (at: number) => ({
-    exits,
-    does: effect(without[at].steps ?? [], false),
-  });
-  /** What is said once it went: the others that went too are named. */
-  const saidOf = (at: number) =>
-    along(at).length > 0
-      ? t("settings.workflow.edit.told.wentWith", {
-          what: quotedList(along(at), t, i18n.language),
-        })
-      : undefined;
-  /** Takes the action at `at` away and nothing else, or says why it can't go;
-   * whether it went. */
-  const removeNow = async (at: number): Promise<boolean> => {
-    const { steps: next } = without[at];
-    if (!next) return false;
-    setStuck(null);
-    // Nothing goes along that wasn't said before.
-    if (along(at).length > 0) {
-      setStuck({ at });
-      return false;
-    }
-    return goWithout(at);
-  };
   // Each × pressed while the program still answers for the one before goes
   // after it, with the steps as they are then.
   const waiting = useRef<{ steps: Step[]; after: WorkflowEditing | null }>({
@@ -198,7 +169,7 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
       return;
     }
     isRemoving.current = true;
-    const went = await removeNow(at);
+    const went = await goWithout(at);
     isRemoving.current = false;
     // Turned down, the reason stands there first.
     if (went) waiting.current.after = editing;
@@ -230,34 +201,6 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
           {...rows}
           drawn={drawn}
           onRemove={(at) => void remove(at)}
-          below={(step, at, name) => {
-            return (
-              <>
-                {stuck?.at === at && (
-                  <NotChanged
-                    changed={withoutIt(at)}
-                    action={name}
-                    along={along(at)}
-                    editing={editing}
-                    drawn={picture}
-                    scope={scope}
-                    os={os}
-                    onLead={async (edit) => {
-                      if (!(await onEdit(edit, saidOf(at)))) return;
-                      setStuck(null);
-                      props.onOpened([]);
-                    }}
-                    onCancel={() => {
-                      setStuck(null);
-                      list.current
-                        ?.querySelector<HTMLElement>(`[data-removes="${at}"]`)
-                        ?.focus({ preventScroll: true });
-                    }}
-                  />
-                )}
-              </>
-            );
-          }}
         />
       </div>
       {begun && (

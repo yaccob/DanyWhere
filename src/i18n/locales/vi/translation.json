@@ -2994,8 +2994,7 @@
         "hold": "giữ {{key}}",
         "tap": "nhấn nhanh {{key}}",
         "otherKey": "nhấn phím khác",
-        "busy": "Đang vẽ sơ đồ …",
-        "missingEnd": "Thiếu phần kết thúc"
+        "busy": "Đang vẽ sơ đồ …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "Quy trình có một vấn đề mà phiên bản này không gọi tên được ({{code}}).",
         "key-twice": "Hai ô của cùng một trạng thái phản ứng với {{keys}}.",
-        "release-without-press": "Một ô nhả {{keys}}, vốn không được nhấn ở đó.",
-        "time-where-none-runs": "Một ô chờ thời gian của {{keys}}, vốn không chạy ở đó.",
-        "no-way-to-rest": "Từ một trạng thái không có đường nào trở về nghỉ.",
         "unreachable": "Không thể đến một trạng thái từ trạng thái nghỉ.",
         "step-needs": "Một hành động của {{keys}} thiếu thứ nó cần.",
         "phase-conflict": "Sau hai đường vào cùng một trạng thái, bản ghi âm đang chạy không giống nhau.",
-        "recording-left-running": "Một ô của {{keys}} trở về nghỉ trong khi bản ghi âm vẫn đang chạy.",
         "exit-twice": "Hai ô có cùng tên.",
         "missing-key": "Một ô không nêu phím nào.",
         "unreadable-key": "Không đọc được một phím.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "Khi trạng thái này có hiệu lực, “{{keys}}” không đến được các ứng dụng khác.",
         "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
         "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
-        "leadToFree": "Dẫn đến {{circle}}",
         "emptyState": "trống"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "khi nhả phím"
         },
         "keyOnlyThese": "Ở đây chỉ nhấn được các phím này. “{{typeText}}” viết một chữ cái.",
-        "leadToNew": "Dẫn đến trạng thái mới",
         "textMissing": "Chưa lưu: còn thiếu văn bản.",
         "keyMissing": "Chưa lưu: còn thiếu phím.",
         "alwaysAlong": "Luôn đi kèm: {{what}}",
-        "moreSettings": "Cài đặt khác cho phím này…",
-        "othersNeedIt": "Không thay đổi: Không có “{{action}}” thì các hành động này không chạy được: {{what}}.",
-        "removeAll": "Xóa cả {{n}}"
+        "moreSettings": "Cài đặt khác cho phím này…"
       },
       "templates": {
         "heading": "Bắt đầu từ mẫu",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} lưu ý"
       },
       "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả.",
-      "deadEnd": {
-        "here": "Từ đây không phím nào đưa về nghỉ.",
-        "fix": "Hãy thêm một phím dẫn tới đó.",
-        "missing": "Thiếu một phím dẫn ra khỏi {{state}}.",
-        "from": "Từ {{state}} không phím nào đưa về nghỉ.",
-        "fromSeveral_zero": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_one": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_two": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_few": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_many": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_other": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "inside": "DanyWhere đang ở đây: {{state}}. “{{toRest}}” trong menu khay hệ thống đưa bạn ra ngoài."
-      },
-      "withoutEnd": {
-        "here": "Ở đây vẫn còn thiếu một phím kết thúc ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
-        "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",
-        "note": "Ở các trạng thái có tam giác cảnh báo, không phím nào kết thúc ghi âm kèm văn bản. “{{insert}}” trên lớp phủ và trong menu khay hệ thống thì có."
-      },
       "possible": {
         "events": {
           "tap": "nhấn nhanh",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "Đây là hai ô: nhấn và nhả."
         },
         "addRelease": "Thêm lúc nhả phím",
-        "noEndIn": "Thiếu phần kết thúc trong {{circle}}.",
         "stillMissing": "Còn phải chọn: {{what}}.",
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
@@ -3641,13 +3613,6 @@
         "startedOver": "Hoàn tác không thể khôi phục quy trình trước sơ đồ ban đầu. “{{previous}}” trong “{{template}}” thì có thể."
       },
       "onlyThisKey": {
-        "start": "Phần bắt đầu vẫn là {{keys}}.",
-        "others_zero": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_one": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_two": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_few": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_many": "{{keys}} vẫn còn ở {{count}} ô khác.",
-        "others_other": "{{keys}} vẫn còn ở {{count}} ô khác.",
         "thereToo": "Đổi cả ở đó",
         "there": "Chưa lưu: trong trạng thái này, {{box}} đã dùng phím đó.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "Các đường khác cũng dẫn đến {{circle}}, tổng cộng {{what}}. Ở đó phím mới có thao tác nhả riêng.",
         "pressedAt": "Phím này được nhấn ở {{n}} chỗ. Hãy đổi phím tại chỗ nhấn."
       },
-      "sharedRelease": {
-        "says": "{{what}} đi qua lần thả phím này. Những gì bạn đổi ở đây áp dụng cho tất cả.",
-        "commands_zero": "{{count}} lệnh từ bên ngoài",
-        "commands_one": "{{count}} lệnh từ bên ngoài",
-        "commands_two": "{{count}} lệnh từ bên ngoài",
-        "commands_few": "{{count}} lệnh từ bên ngoài",
-        "commands_many": "{{count}} lệnh từ bên ngoài",
-        "commands_other": "{{count}} lệnh từ bên ngoài",
-        "own": "Lần thả riêng chỉ sau {{box}}",
-        "only": "Chỉ sau {{box}}",
-        "all": "Cho tất cả: {{what}}",
-        "ask": "Chưa có gì thay đổi: “{{change}}” áp dụng cho đâu?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

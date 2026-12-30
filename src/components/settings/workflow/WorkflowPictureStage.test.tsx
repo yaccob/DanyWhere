@@ -38,7 +38,7 @@ const drawn = (height: number, ...places: [number, number][]): Drawn => ({
   lines: [],
   missing: [],
   problems: [],
-  heads: { line: "", dead: "", missing: "" },
+  heads: { line: "", dead: "" },
 });
 
 const real = {

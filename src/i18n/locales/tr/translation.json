@@ -2994,8 +2994,7 @@
         "hold": "{{key}} tuşunu basılı tut",
         "tap": "{{key}} tuşuna dokun",
         "otherKey": "başka bir tuşa bas",
-        "busy": "Şema çiziliyor …",
-        "missingEnd": "Bitiş eksik"
+        "busy": "Şema çiziliyor …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "İş akışında bu sürümün adlandıramadığı bir sorun var ({{code}}).",
         "key-twice": "Aynı durumun iki kutusu {{keys}} tuşuna tepki veriyor.",
-        "release-without-press": "Bir kutu, orada basılı olmayan {{keys}} tuşunu bırakıyor.",
-        "time-where-none-runs": "Bir kutu, orada işlemeyen {{keys}} süresini bekliyor.",
-        "no-way-to-rest": "Bir durumdan beklemeye dönen hiçbir yol yok.",
         "unreachable": "Bir duruma beklemeden ulaşılamıyor.",
         "step-needs": "{{keys}} için bir eylemin ihtiyaç duyduğu şey eksik.",
         "phase-conflict": "Aynı duruma giden iki yoldan sonra aynı kayıt sürmüyor.",
-        "recording-left-running": "{{keys}} için bir kutu, kayıt hâlâ sürerken beklemeye dönüyor.",
         "exit-twice": "İki kutunun adı aynı.",
         "missing-key": "Bir kutu hiçbir tuşu belirtmiyor.",
         "unreadable-key": "Bir tuş okunamıyor.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” diğer uygulamalara ulaşmaz.",
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
         "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
-        "leadToFree": "{{circle}} götür",
         "emptyState": "boş"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "tuş bırakılınca"
         },
         "keyOnlyThese": "Burada yalnızca bu tuşlara basılabilir. Bir harfi “{{typeText}}” yazar.",
-        "leadToNew": "Yeni Bir Duruma Götür",
         "textMissing": "Henüz kaydedilmedi: metin eksik.",
         "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
         "alwaysAlong": "Buna her zaman dahildir: {{what}}",
-        "moreSettings": "Bu Tuş için Diğer Ayarlar…",
-        "othersNeedIt": "Değişiklik yapılmadı. “{{action}}” olmadan bu eylemler çalışamaz: {{what}}.",
-        "removeAll": "Tümünü kaldır ({{n}})"
+        "moreSettings": "Bu Tuş için Diğer Ayarlar…"
       },
       "templates": {
         "heading": "Bir şablonla başla",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} not"
       },
       "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
-      "deadEnd": {
-        "here": "Buradan hiçbir tuş beklemeye döndürmüyor.",
-        "fix": "Oraya götüren bir tuş ekle.",
-        "missing": "Buradan çıkaran bir tuş eksik: {{state}}.",
-        "from": "Hiçbir tuş buradan beklemeye döndürmüyor: {{state}}.",
-        "fromSeveral_zero": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_one": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_two": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_few": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_many": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_other": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "inside": "DanyWhere şu anda burada: {{state}}. Tepsi menüsündeki “{{toRest}}” seni oradan çıkarır."
-      },
-      "withoutEnd": {
-        "here": "Burada kaydı bitiren bir tuş hâlâ eksik. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
-        "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
-        "note": "Uyarı üçgeniyle işaretli durumlarda hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
-      },
       "possible": {
         "events": {
           "tap": "dokunma",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "Bunlar iki kutu: basma ve bırakma."
         },
         "addRelease": "Bırakmayı Ekle",
-        "noEndIn": "Bitiş eksik: {{circle}}.",
         "stillMissing": "Henüz seçilecekler: {{what}}.",
         "notSaved": "Henüz kaydedilmedi",
         "savedAtOnce": "Kaydedildi. Değişiklikler hemen geçerli olur.",
@@ -3641,13 +3613,6 @@
         "startedOver": "Geri al, başlangıç şemasından önceki iş akışını geri getiremez. “{{template}}” altındaki “{{previous}}” getirebilir."
       },
       "onlyThisKey": {
-        "start": "Başlangıç {{keys}} olarak kalıyor.",
-        "others_zero": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_one": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_two": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_few": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_many": "{{keys}}, {{count}} başka kutuda kalıyor.",
-        "others_other": "{{keys}}, {{count}} başka kutuda kalıyor.",
         "thereToo": "Orada da değiştir",
         "there": "Kaydedilmedi: bu durumda o tuş zaten {{box}} kutusunda.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "Başka yollar da {{circle}} götürür, toplam {{what}}. Orada yeni tuş için ayrı bir bırakma eklenir.",
         "pressedAt": "Bu tuşa {{n}} yerde basılıyor. Basıldığı yerde değiştirin."
       },
-      "sharedRelease": {
-        "says": "Bu bırakmadan şunlar geçiyor: {{what}}. Burada değiştirdiğiniz hepsi için geçerlidir.",
-        "commands_zero": "dışarıdan {{count}} komut",
-        "commands_one": "dışarıdan {{count}} komut",
-        "commands_two": "dışarıdan {{count}} komut",
-        "commands_few": "dışarıdan {{count}} komut",
-        "commands_many": "dışarıdan {{count}} komut",
-        "commands_other": "dışarıdan {{count}} komut",
-        "own": "Yalnızca şundan sonra kendi bırakması: {{box}}",
-        "only": "Yalnızca şundan sonra: {{box}}",
-        "all": "Hepsi İçin: {{what}}",
-        "ask": "Henüz bir şey değişmedi: “{{change}}” ne için geçerli olsun?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

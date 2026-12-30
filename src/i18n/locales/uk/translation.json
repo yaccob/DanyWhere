@@ -2994,8 +2994,7 @@
         "hold": "утримувати {{key}}",
         "tap": "коротко натиснути {{key}}",
         "otherKey": "натиснути іншу клавішу",
-        "busy": "Малюю схему …",
-        "missingEnd": "Немає завершення"
+        "busy": "Малюю схему …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "У робочому процесі є проблема, яку ця версія не може назвати ({{code}}).",
         "key-twice": "Два блоки одного стану реагують на {{keys}}.",
-        "release-without-press": "Блок відпускає {{keys}}, яка там не натиснута.",
-        "time-where-none-runs": "Блок чекає часу для {{keys}}, який там не йде.",
-        "no-way-to-rest": "З одного стану немає шляху назад у спокій.",
         "unreachable": "Один стан недосяжний зі спокою.",
         "step-needs": "Дії для {{keys}} бракує того, що їй потрібно.",
         "phase-conflict": "Після двох шляхів до одного стану триває не той самий запис.",
-        "recording-left-running": "Блок для {{keys}} повертається у спокій, поки запис ще триває.",
         "exit-twice": "Два блоки мають однакову назву.",
         "missing-key": "Блок не називає клавішу.",
         "unreadable-key": "Клавішу не вдається прочитати.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "Поки діє цей стан, «{{keys}}» не доходить до інших застосунків.",
         "needsHeld": "У {{circle}} запис передбачає, що {{keys}} утримується.",
         "runsOnFree": "У {{circle}} він триває без утримуваної клавіші.",
-        "leadToFree": "Вести до {{circle}}",
         "emptyState": "порожній"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "під час відпускання клавіші"
         },
         "keyOnlyThese": "Тут можна натискати лише ці клавіші. Літеру пише «{{typeText}}».",
-        "leadToNew": "Вести до нового стану",
         "textMissing": "Ще не збережено: бракує тексту.",
         "keyMissing": "Ще не збережено: бракує клавіші.",
         "alwaysAlong": "До цього завжди належить: {{what}}",
-        "moreSettings": "Інші налаштування цієї клавіші…",
-        "othersNeedIt": "Нічого не змінено: без «{{action}}» ці дії не можуть виконатися: {{what}}.",
-        "removeAll": "Вилучити всі ({{n}})"
+        "moreSettings": "Інші налаштування цієї клавіші…"
       },
       "templates": {
         "heading": "Почати із шаблону",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} зауваження"
       },
       "greyBox": "Зараз сюди не веде жодна клавіша: цей блок нічого не робить.",
-      "deadEnd": {
-        "here": "Звідси жодна клавіша не веде назад у спокій.",
-        "fix": "Додай клавішу, яка туди веде.",
-        "missing": "Бракує клавіші, яка веде звідси: {{state}}.",
-        "from": "Жодна клавіша не веде назад у спокій звідси: {{state}}.",
-        "fromSeveral_zero": "З {{count}} станів жодна клавіша не веде назад у спокій.",
-        "fromSeveral_one": "З {{count}} стану жодна клавіша не веде назад у спокій.",
-        "fromSeveral_two": "З {{count}} станів жодна клавіша не веде назад у спокій.",
-        "fromSeveral_few": "З {{count}} станів жодна клавіша не веде назад у спокій.",
-        "fromSeveral_many": "З {{count}} станів жодна клавіша не веде назад у спокій.",
-        "fromSeveral_other": "З {{count}} станів жодна клавіша не веде назад у спокій.",
-        "inside": "DanyWhere зараз тут: {{state}}. «{{toRest}}» у меню в треї виведе звідти."
-      },
-      "withoutEnd": {
-        "here": "Тут ще бракує клавіші, яка завершує запис. «{{insert}}» на оверлеї та в меню в треї завершує запис і вставляє текст без мовної моделі.",
-        "commands": "Ззовні його завершує й: {{commands}}.",
-        "note": "У станах із попереджувальним трикутником жодна клавіша не завершує запис із його текстом. Це робить «{{insert}}» на оверлеї та в меню в треї."
-      },
       "possible": {
         "events": {
           "tap": "коротке натиснення",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "Це два блоки: натиснення і відпускання."
         },
         "addRelease": "Додати відпускання",
-        "noEndIn": "У {{circle}} бракує завершення.",
         "stillMissing": "Ще треба вибрати: {{what}}.",
         "notSaved": "Ще не збережено",
         "savedAtOnce": "Збережено. Зміни діють одразу.",
@@ -3641,13 +3613,6 @@
         "startedOver": "Скасування не поверне робочий процес, що був до початкової схеми. «{{previous}}» у меню «{{template}}» поверне."
       },
       "onlyThisKey": {
-        "start": "Початок залишається на {{keys}}.",
-        "others_zero": "{{keys}} залишається ще у {{count}} блоків.",
-        "others_one": "{{keys}} залишається ще у {{count}} блока.",
-        "others_two": "{{keys}} залишається ще у {{count}} блоків.",
-        "others_few": "{{keys}} залишається ще у {{count}} блоків.",
-        "others_many": "{{keys}} залишається ще у {{count}} блоків.",
-        "others_other": "{{keys}} залишається ще у {{count}} блока.",
         "thereToo": "Змінити й там",
         "there": "Не збережено: у цьому стані ця клавіша вже є в {{box}}.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "До {{circle}} ведуть також інші шляхи, разом {{what}}. Там для нової клавіші додається власне відпускання.",
         "pressedAt": "Ця клавіша натискається в кількох місцях ({{n}}). Змініть її там, де вона натискається."
       },
-      "sharedRelease": {
-        "says": "Через це відпускання проходять: {{what}}. Те, що ви зміните тут, діє для всіх.",
-        "commands_zero": "{{count}} команд ззовні",
-        "commands_one": "{{count}} команда ззовні",
-        "commands_two": "{{count}} команди ззовні",
-        "commands_few": "{{count}} команди ззовні",
-        "commands_many": "{{count}} команд ззовні",
-        "commands_other": "{{count}} команди ззовні",
-        "own": "Власне відпускання лише після {{box}}",
-        "only": "Лише після {{box}}",
-        "all": "Для всіх: {{what}}",
-        "ask": "Ще нічого не змінено: до чого застосувати «{{change}}»?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

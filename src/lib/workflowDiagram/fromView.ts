@@ -90,7 +90,6 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
     release: (name) => t("settings.workflow.drawing.release", { key: name }),
     hold: (name) => t("settings.workflow.drawing.hold", { key: name }),
     otherKey: t("settings.workflow.drawing.otherKey"),
-    missing: t("settings.workflow.drawing.missingEnd"),
   };
 }
 
@@ -370,6 +369,19 @@ export interface ValueWords {
   value: (field: string, json: string) => string;
 }
 
+/** Which state shows `circle` with the fewest keys down; -1 where none does. */
+function withFewestDown(
+  states: WorkflowView["diagram"]["states"],
+  circle: number,
+): number {
+  let at = -1;
+  states.forEach((state, i) => {
+    if (state.circle !== circle) return;
+    if (at < 0 || state.held.length < states[at].held.length) at = i;
+  });
+  return at;
+}
+
 /** The states that bear the name of the circle they show: the one with the
  * fewest keys down, so that a circle entered by a press has its name once,
  * where the key is up again (user, 2026-12-27). */
@@ -379,14 +391,25 @@ function namedStates(
 ): Map<number, string> {
   const named = new Map<number, string>();
   for (const { circle, name } of names) {
-    let at = -1;
-    states.forEach((state, i) => {
-      if (state.circle !== circle) return;
-      if (at < 0 || state.held.length < states[at].held.length) at = i;
-    });
+    const at = withFewestDown(states, circle);
     if (at >= 0) named.set(at, name);
   }
   return named;
+}
+
+/** The releases boxes lack to run, each once, at the state of the picture it
+ * is missing in; none at rest, where every key is up. */
+function releasesLacked(view: WorkflowView): { from: number; keys: string }[] {
+  const found = new Map<string, { from: number; keys: string }>();
+  for (const { lacks } of view.not_running)
+    for (const lack of lacks) {
+      if (lack.kind !== "release" || lack.state === 0) continue;
+      const from = withFewestDown(view.diagram.states, lack.state);
+      if (from < 0) continue;
+      for (const keys of lack.keys)
+        found.set(`${from} ${keys}`, { from, keys });
+    }
+  return [...found.values()];
 }
 
 /** A transition as the drawer takes it, with its lines. */
@@ -413,25 +436,25 @@ export function graphOf(
   const placeOf = (circle: number, down: readonly string[]) =>
     JSON.stringify([circle, ...[...down].sort()]);
   const lacks = new Map(
-    (view.not_running ?? []).map((one) => [
+    view.not_running.map((one) => [
       `${one.id} ${placeOf(one.state, one.down)}`,
       one.lacks,
     ]),
   );
-  const missing = (view.diagram.missing_ends ?? []).map(
-    ({ from, keys, without_end }): LinedTransition => ({
+  const missing = releasesLacked(view).map(
+    ({ from, keys }): LinedTransition => ({
       from,
       on: "release",
       key: keys,
       other: false,
       to: null,
-      sig: without_end ? "missing end" : "missing release",
+      sig: "missing release",
       text: "",
       steps: [],
       actions: [],
       muted: false,
       dead: deadStates.has(from),
-      missing: without_end ? "end" : "release",
+      missing: true,
     }),
   );
   const ways = view.diagram.transitions.map((transition, index) => {

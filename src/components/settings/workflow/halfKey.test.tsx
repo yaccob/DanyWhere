@@ -204,15 +204,11 @@ const WAYS: [string, () => Promise<unknown>][] = [
   ["a click beside everything", () => click(picture())],
 ];
 
-/** The press alone is there, the picture warns at its state, and one "Undo"
+/** The press alone is there, and one "Undo"
  * brings back exactly what was before. */
 const pressStays = async (then = BEFORE) => {
   await settled();
   expect(stored.exits.length).toBe(then.exits.length + 1);
-  expect(
-    screen.getByTestId("workflow-marks").querySelectorAll("[data-warned]")
-      .length,
-  ).toBeGreaterThan(0);
   expect(undoButton().disabled).toBe(false);
   await press(undoButton());
   await until(() => stored.exits.length === then.exits.length);

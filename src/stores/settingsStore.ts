@@ -229,12 +229,6 @@ const settingUpdaters: {
     commands.changeNewsAfterUpdateSetting(value as boolean),
   whats_new_last_seen_version: (value) =>
     commands.changeWhatsNewLastSeenVersionSetting(value as string),
-  // DanyWhere: the start and hold shortcuts of the values in use, each
-  // list as a whole (qa 2026-11-26_1810).
-  start_keys: (value) =>
-    commands.changeStartKeysSetting((value as StartKey[] | undefined) ?? []),
-  hold_keys: (value) =>
-    commands.changeHoldKeysSetting((value as EndKey[] | undefined) ?? []),
   hold_threshold_ms: (value) =>
     commands.changeHoldThresholdMsSetting(value as number),
   selected_microphone: (value) =>

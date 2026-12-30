@@ -2994,8 +2994,7 @@
         "hold": "pridrži {{key}}",
         "tap": "na kratko pritisni {{key}}",
         "otherKey": "pritisni drugo tipko",
-        "busy": "Rišem diagram …",
-        "missingEnd": "Manjka konec"
+        "busy": "Rišem diagram …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "Potek dela ima težavo, ki je ta različica ne zna poimenovati ({{code}}).",
         "key-twice": "Dva okvirja istega stanja se odzivata na {{keys}}.",
-        "release-without-press": "Okvir spusti {{keys}}, ki tam ni pritisnjena.",
-        "time-where-none-runs": "Okvir čaka na čas za {{keys}}, ki tam ne teče.",
-        "no-way-to-rest": "Iz enega stanja nobena pot ne vodi nazaj v mirovanje.",
         "unreachable": "Enega stanja ni mogoče doseči iz mirovanja.",
         "step-needs": "Dejanju za {{keys}} manjka, kar potrebuje.",
         "phase-conflict": "Po dveh poteh v isto stanje potem ne teče isto snemanje.",
-        "recording-left-running": "Okvir za {{keys}} se vrne v mirovanje, medtem ko snemanje še teče.",
         "exit-twice": "Dva okvirja imata isto ime.",
         "missing-key": "Okvir ne navaja nobene tipke.",
         "unreadable-key": "Tipke ni mogoče prebrati.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "Dokler to stanje velja, »{{keys}}« ne pride do drugih aplikacij.",
         "needsHeld": "V {{circle}} snemanje predpostavlja, da držiš {{keys}}.",
         "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
-        "leadToFree": "Vodi v {{circle}}",
         "emptyState": "prazno"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "ob spustitvi tipke"
         },
         "keyOnlyThese": "Tu je mogoče pritisniti samo te tipke. Črko zapiše »{{typeText}}«.",
-        "leadToNew": "Vodi v novo stanje",
         "textMissing": "Še ni shranjeno: manjka besedilo.",
         "keyMissing": "Še ni shranjeno: manjka tipka.",
         "alwaysAlong": "K temu vedno spada: {{what}}",
-        "moreSettings": "Več nastavitev za to tipko…",
-        "othersNeedIt": "Nič ni spremenjeno: brez »{{action}}« se ta dejanja ne morejo izvesti: {{what}}.",
-        "removeAll": "Odstrani vse ({{n}})"
+        "moreSettings": "Več nastavitev za to tipko…"
       },
       "templates": {
         "heading": "Začni s predlogo",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} opomb"
       },
       "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar.",
-      "deadEnd": {
-        "here": "Od tu nobena tipka ne vodi nazaj v mirovanje.",
-        "fix": "Dodaj tipko, ki vodi tja.",
-        "missing": "Manjka tipka, ki vodi od tu: {{state}}.",
-        "from": "Nobena tipka ne vodi nazaj v mirovanje od tu: {{state}}.",
-        "fromSeveral_zero": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_one": "Iz {{count}} stanja nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_two": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_few": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_many": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_other": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "inside": "DanyWhere je zdaj tukaj: {{state}}. „{{toRest}}“ v meniju v sistemski vrstici te popelje ven."
-      },
-      "withoutEnd": {
-        "here": "Tu še manjka tipka, ki konča snemanje. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
-        "commands": "Od zunaj ga konča tudi: {{commands}}.",
-        "note": "V stanjih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
-      },
       "possible": {
         "events": {
           "tap": "kratek pritisk",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "To sta dva okvira: pritisk in spustitev."
         },
         "addRelease": "Dodaj spustitev",
-        "noEndIn": "V {{circle}} manjka konec.",
         "stillMissing": "Izbrati je treba še: {{what}}.",
         "notSaved": "Še ni shranjeno",
         "savedAtOnce": "Shranjeno. Spremembe veljajo takoj.",
@@ -3641,13 +3613,6 @@
         "startedOver": "Razveljavitev ne more vrniti poteka dela izpred začetne slike. »{{previous}}« pod »{{template}}« ga lahko."
       },
       "onlyThisKey": {
-        "start": "Začetek ostane na {{keys}}.",
-        "others_zero": "{{keys}} ostane na {{count}} drugih okvirih.",
-        "others_one": "{{keys}} ostane na {{count}} drugem okviru.",
-        "others_two": "{{keys}} ostane na {{count}} drugih okvirih.",
-        "others_few": "{{keys}} ostane na {{count}} drugih okvirih.",
-        "others_many": "{{keys}} ostane na {{count}} drugih okvirih.",
-        "others_other": "{{keys}} ostane na {{count}} drugih okvirih.",
         "thereToo": "Spremeni tudi tam",
         "there": "Ni shranjeno: v tem stanju ima to tipko že {{box}}.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "Tudi druge poti vodijo v {{circle}}, skupaj {{what}}. Tam nova tipka dobi svojo spustitev.",
         "pressedAt": "Ta tipka se pritisne na več mestih ({{n}}). Spremenite jo tam, kjer se pritisne."
       },
-      "sharedRelease": {
-        "says": "Skozi ta spust vodi: {{what}}. Kar spremenite tukaj, velja za vse.",
-        "commands_zero": "{{count}} ukazov od zunaj",
-        "commands_one": "{{count}} ukaz od zunaj",
-        "commands_two": "{{count}} ukaza od zunaj",
-        "commands_few": "{{count}} ukazi od zunaj",
-        "commands_many": "{{count}} ukazov od zunaj",
-        "commands_other": "{{count}} ukazov od zunaj",
-        "own": "Lasten spust samo po {{box}}",
-        "only": "Samo po {{box}}",
-        "all": "Za vse: {{what}}",
-        "ask": "Nič še ni spremenjeno: za kaj naj velja »{{change}}«?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },
