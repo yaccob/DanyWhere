@@ -611,6 +611,40 @@ fn a_start_goes_with_its_last_good_end_and_comes_back_with_another() {
     });
 }
 
+/// The factory's only end by a key on another one, whose release nobody drew,
+/// and no key that goes on to a spoken instruction, whose end is one too: a
+/// command from outside would still end what the start key begins, and no key
+/// would.
+#[test]
+fn a_start_only_a_command_ends_is_the_apps_in_front() {
+    everywhere(|platform, library, name| {
+        // It registers no key a recording alone has, and the page says so.
+        if platform == KeyPlatform::Linux {
+            return;
+        }
+        let whole = factory(platform, library);
+        let ordinary = known(&whole, platform);
+        let goes_on = |exit: &Exit| {
+            let mut steps = exit.steps.iter();
+            steps.any(|step| step.action == Action::StartInstruction)
+        };
+        let cuts = exits(&whole, platform).into_iter().filter(goes_on);
+        let mut edits: Vec<Edit> = cuts
+            .map(|exit| Edit::RemoveExit { exit: exit.id })
+            .collect();
+        assert!(!edits.is_empty(), "{name}: it has some");
+        edits.push(Edit::ChangeKey {
+            exits: vec![ordinary.end.id.clone()],
+            keys: END.to_string(),
+        });
+        let settings = edited(&whole, DEFAULT_PROFILE_ID, edits, platform);
+        let mut desk = Desk::new(&settings, platform, library);
+        passes(&mut desk, &ordinary.key, name);
+        desk.change(whole);
+        dictates(&mut desk, &ordinary.key, name);
+    });
+}
+
 /// What was reckoned and registered before a change is over with it: the box
 /// drawn last makes the way work at once, and its deletion ends that at once.
 #[test]
