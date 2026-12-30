@@ -274,6 +274,36 @@ const BY_KEY_OR_COMMAND: [Drawn; 4] = [
     (1, On::Command, "toggle", 0, END),
 ];
 
+// Whoever begins by a key has a hand on the keys and nothing else: a command
+// ends for those who begin by one.
+#[test]
+fn a_recording_a_key_begins_runs_only_where_a_key_ends_it() {
+    let by_command = [
+        (0, On::Press, "f5", 1, START),
+        (0, On::Command, "toggle", 1, START),
+        (1, On::Command, "toggle", 0, END),
+    ];
+    let end = Lacks::EndOfRecording { state: 1 };
+    assert_eq!(not_running(&by_command), [lacks("0 press f5", &[], end)]);
+    assert!(!runs_at(&by_command, "0 press f5", &[]));
+    assert!(runs_at(&by_command, "0 command toggle", &[]));
+    assert!(runs_at(&by_command, "1 command toggle", &[]));
+    let by_key_too = [&by_command[..], &DICTATION[1..]].concat();
+    assert_all_run(&by_key_too);
+    // A key that goes on to the instruction, and one that ends that.
+    let cut = &[
+        Action::StopRecording,
+        Action::Recognize,
+        Action::StartInstruction,
+    ];
+    let instructed = [
+        (1, On::Press, "f7", 3, &cut[..]),
+        (3, On::Press, "f6", 2, END),
+        DICTATION[2].clone(),
+    ];
+    assert_all_run(&[&by_command[..], &instructed].concat());
+}
+
 // One box, two arrivals: with f5 still down its way ends at rest with f5 down.
 #[test]
 fn a_box_is_asked_for_by_the_keys_down_in_its_state() {
