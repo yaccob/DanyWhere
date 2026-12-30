@@ -11,7 +11,6 @@
  */
 import type { EditableExit, WorkflowStep } from "@/bindings";
 import { STEP as CHECK_NAMES, withCheckNames } from "@/lib/checkNames";
-import type { Phase } from "@/lib/workflowDiagram/fromView";
 
 /** A step as the file writes it. */
 export type Step = Record<string, unknown> & { do: string };
@@ -116,11 +115,3 @@ export const asDrawn = (step: Step): WorkflowStep => ({
     json: JSON.stringify(value),
   })),
 });
-
-/** What runs in the circle an exit leaves, in the picture's terms. */
-export const phaseOf = (exit: EditableExit): Phase =>
-  exit.phase === "secret"
-    ? "ahead"
-    : exit.phase === "text" || exit.phase === "instruction"
-      ? exit.phase
-      : "rest";

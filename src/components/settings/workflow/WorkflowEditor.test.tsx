@@ -65,8 +65,6 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
       end: transition.steps.some((step) => step.action === "stop_recording")
         ? `end-${transition.exit}`
         : null,
-      phase:
-        view.diagram.states[transition.from].circle === 0 ? "idle" : "text",
       entry: null,
     });
   }
@@ -82,7 +80,6 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
       steps: [{ do: "start_recording" }],
       pieces: null,
       end: null,
-      phase: "idle",
       entry: null,
     },
   ];
@@ -291,7 +288,7 @@ describe("changing the workflow", () => {
     await show({
       editing: {
         ...EDITING,
-        keys_at: [{ circle, phase: "text", down: [down] }],
+        keys_at: [{ circle, down: [down] }],
       },
     });
     // Every box and circle is marked for a click.

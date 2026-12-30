@@ -152,7 +152,7 @@ const heldFromUp = (runs: string): EventCannot =>
 export const eventsForNew = (
   down: readonly KeyDownAt[],
   keys: string,
-  runs: CirclePhase = "idle",
+  runs: CirclePhase,
 ): EventHere[] => {
   const those = keys ? down.filter((key) => sameKey(key, keys)) : down;
   const pressed = keys && stillDown(down, keys) ? "alreadyDown" : null;
@@ -166,10 +166,12 @@ export const eventsForNew = (
 };
 
 /** What can happen instead at the box of the exit `of` with its key as it is,
- * what does among it. A tap is two boxes, a press and a release. */
+ * what does among it, where `runs` runs. A tap is two boxes, a press and a
+ * release. */
 export const eventsForBox = (
   down: readonly KeyDownAt[],
-  of: { on: string; keys: string | null; phase?: string },
+  of: { on: string; keys: string | null },
+  runs: CirclePhase,
 ): EventHere[] => {
   const keys = of.keys ?? "";
   const key = down.find((one) => sameKey(one, keys));
@@ -181,7 +183,7 @@ export const eventsForBox = (
         ? null
         : key
           ? "holdOver"
-          : heldFromUp(of.phase ?? "idle"),
+          : heldFromUp(runs),
     release: of.on === "release" || key ? null : "isUp",
   });
 };

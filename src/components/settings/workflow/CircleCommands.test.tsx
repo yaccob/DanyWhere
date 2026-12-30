@@ -55,7 +55,6 @@ const exit = (
   steps: steps.map((step) => ({ do: step })),
   pieces: null,
   end: steps.includes("stop_recording") ? `end-${id}` : null,
-  phase: from === 0 ? "idle" : "text",
   entry: null,
 });
 
@@ -529,10 +528,17 @@ describe("the sentence under the closed row", () => {
     for (const commands of [[], [START("c1", "toggle")]]) {
       await show(view, commands);
       saved.exits = saved.exits.map((one_) =>
-        one_.from === one ? { ...one_, phase: "idle", end: null } : one_,
+        one_.from === one ? { ...one_, end: null } : one_,
       );
       cleanup();
-      await showSaved(view);
+      const { states, ...diagram } = view.diagram;
+      await showSaved({
+        ...view,
+        diagram: {
+          ...diagram,
+          states: states.map((state) => ({ ...state, phase: "idle" })),
+        },
+      });
       await drawnThere();
       for (const circle of ["0", "1"]) {
         await clickCircle(circle);

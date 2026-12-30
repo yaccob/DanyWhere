@@ -41,7 +41,7 @@ const AFTER = PLACES[START.to!];
 const view = (lacks: Lacks[]): WorkflowView => ({
   ...structuredClone(FIRST.view),
   not_running: lacks.length
-    ? [{ id: START.exit!, state: 0, down: [], lacks }]
+    ? [{ id: START.exit!, state: 0, down: [], phase: "idle", lacks }]
     : [],
 });
 const show = async (
@@ -104,7 +104,13 @@ test("one entry runs where it comes to an end and not at the other place", () =>
   two.diagram.states.push({ ...AFTER, held: [], main_keys: [] });
   two.diagram.transitions.push({ ...release, from: PLACES.length });
   two.not_running = [
-    { id: release.exit!, state: AFTER.circle, down: [], lacks: [RELEASE] },
+    {
+      id: release.exit!,
+      state: AFTER.circle,
+      down: [],
+      phase: AFTER.phase,
+      lacks: [RELEASE],
+    },
   ];
   const lacks = graphOf(two, "linux", (key: string) => key)
     .trans.filter(({ exit }) => exit === release.exit)
@@ -193,6 +199,7 @@ for (const [on, says] of [
         id: "never",
         state: AFTER.circle,
         down: AFTER.held,
+        phase: AFTER.phase,
         lacks: [{ kind: "never-happens" }],
       },
     ];

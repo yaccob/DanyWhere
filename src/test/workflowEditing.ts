@@ -25,7 +25,6 @@ export const editingOfView = ({
       steps: way.steps.map(({ action }) => ({ do: action })),
       pieces: null,
       end: ends ? `end-${way.exit}` : null,
-      phase: circleOf(way.from) === 0 ? "idle" : "text",
       entry: null,
     });
   }
@@ -47,7 +46,6 @@ export const editingOfView = ({
         steps: [],
         pieces: null,
         end: circle === 0 ? null : `end-${keys}-${circle}`,
-        phase: circle === 0 ? "idle" : "text",
         entry: null,
       }),
     ),

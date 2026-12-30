@@ -221,6 +221,7 @@ for (const { name, view, names, ways } of whole) {
     circle,
     held: [],
     main_keys: [],
+    phase: "idle" as const,
   }));
   view.diagram.transitions = [
     { ...press, steps: [], from: 0, to: 1, exit: "there" },

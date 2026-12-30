@@ -6,26 +6,17 @@
  * stored workflow (`get_workflow_editing`), never from the picture.
  */
 import type { EditableExit, StatePhase, WorkflowEditing } from "@/bindings";
+import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { hasTypingGuard } from "@/lib/keyRegistration";
-import { keysAt, surelyDownAt } from "./possibleHere";
 import { stepsOf } from "./stepsOfExit";
 
-/** What runs in a circle, as `EditableExit.phase` names it. */
+/** What runs in a circle. */
 export type CirclePhase = StatePhase;
 
-/** The phase of `circle`, as the program says it (`keys_at`), else as a way
- * out of it names it. */
-export const phaseOfCircle = (
-  editing: Pick<WorkflowEditing, "exits" | "keys_at">,
-  circle: number,
-): CirclePhase =>
-  circle === 0
-    ? "idle"
-    : (keysAt(editing, circle)?.phase ??
-      (editing.exits.find((exit) => exit.from === circle)?.phase as
-        | CirclePhase
-        | undefined) ??
-      "idle");
+/** Where a transition leaves: the states of the workflow, and what runs there,
+ * which the state clicked in the picture says and nothing else: the same state
+ * of the workflow may be come to with a recording and without one. */
+export type Here = Pick<DrawnCircle, "circles" | "phase">;
 
 /** Whether `circle` is only on the way to rest: nothing but the release of the
  * keys an end left down leads out of it. The program has such circles between
@@ -77,50 +68,21 @@ export const canBeLedTo = (
     (circle) => circle === there || !isOnTheWay(editing, circle),
   );
 
-/** The circles in `phase` an exit can be led to, in the workflow's order. */
-export const circlesIn = (
-  editing: Pick<WorkflowEditing, "exits" | "circles" | "keys_at">,
-  phase: CirclePhase,
-): number[] =>
-  canBeLedTo(editing).filter(
-    (circle) => phaseOfCircle(editing, circle) === phase,
-  );
-
-/** Whether a recording runs in each of `circles` and no command from outside
- * ends it there. Which exit ends one the program says (`EditableExit.end`);
- * a command that only leads on in a recording ends none. */
+/** Whether a recording runs `here` and no command from outside ends it. Which
+ * exit ends one the program says (`EditableExit.end`); a command that only
+ * leads on in a recording ends none. */
 export const noCommandEnds = (
-  editing: Pick<WorkflowEditing, "exits" | "keys_at">,
-  circles: readonly number[],
+  { exits }: Pick<WorkflowEditing, "exits">,
+  { circles, phase }: Here,
 ): boolean =>
-  circles.length > 0 &&
+  phase !== "idle" &&
   circles.every(
     (circle) =>
-      phaseOfCircle(editing, circle) !== "idle" &&
-      !editing.exits.some(
+      !exits.some(
         (exit) =>
           exit.from === circle && exit.on === "command" && exit.end !== null,
       ),
   );
-
-/** The ends a recording in `phase` has in the workflow, one exit for each
- * end the dictation reads alike. */
-export const endsOf = (
-  editing: Pick<WorkflowEditing, "exits" | "keys_at">,
-  phase: CirclePhase,
-): EditableExit[] => {
-  const ends: EditableExit[] = [];
-  for (const exit of editing.exits)
-    if (
-      exit.end !== null &&
-      exit.phase === phase &&
-      (exit.on === "press" || exit.on === "release") &&
-      stepsOf(exit).some((step) => step.do === "stop_recording") &&
-      !ends.some((other) => other.end === exit.end)
-    )
-      ends.push(exit);
-  return ends;
-};
 
 /** Whether `keys` alone type a character, which nobody can type while a
  * circle takes them: a letter, a digit, a sign or the space bar, with Shift

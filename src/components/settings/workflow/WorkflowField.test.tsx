@@ -93,7 +93,6 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
       steps: transition.steps.map(inFile) as unknown as EditableExit["steps"],
       pieces: null,
       end: ends ? `end-${transition.exit}` : null,
-      phase: circleOf(transition.from) === 0 ? "idle" : "text",
       entry: null,
     });
   }
@@ -131,7 +130,6 @@ const COMMAND: EditableExit = {
   steps: [{ do: "start_recording" }],
   pieces: null,
   end: null,
-  phase: "idle",
   entry: null,
 };
 const change = (edit: Record<string, unknown>) => {

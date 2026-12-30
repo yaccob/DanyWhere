@@ -8,18 +8,18 @@ import type { EditableExit, Lacks, WorkflowEditing } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import {
   actionsOfSteps,
-  type Phase,
+  phaseShown,
   type T,
 } from "@/lib/workflowDiagram/fromView";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import { circleNumbered } from "./pictureWalk";
+import type { CirclePhase } from "./circleFacts";
+import { circleNumbered, phaseAt } from "./pictureWalk";
 import { keysAt } from "./possibleHere";
 import {
   asDrawn,
   CHECK_NAMES,
   lacks as lacksOwn,
-  phaseOf,
   POST_PROCESS,
   standsInNoBox,
   stepsOf,
@@ -46,13 +46,19 @@ const exitOf = (
 
 // ---- the actions ---------------------------------------------------------------
 
-/** What `steps` are called in the form, where `phase` runs. */
+/** What `steps` are called in the form, where `runs` runs. */
 const namesOf = (
   steps: readonly Step[],
-  phase: Phase,
+  runs: CirclePhase,
   { os, t }: Pick<Around, "os" | "t">,
 ): string[] =>
-  actionsOfSteps(steps.map(asDrawn), phase, { prompts: [] }, os, t).map(
+  actionsOfSteps(
+    steps.map(asDrawn),
+    phaseShown(runs),
+    { prompts: [] },
+    os,
+    t,
+  ).map(
     (own, at) =>
       (!lacksOwn(steps[at]) && own?.does) ||
       t(`settings.workflow.box.actions.${steps[at].do}`, {
@@ -62,11 +68,12 @@ const namesOf = (
 
 const FINISH = "stop_recording";
 
-/** What an action lacks in the state named `circle`; null where the workflow has
- * no such action. */
+/** What an action lacks in the state named `circle`, where `runs` runs; null
+ * where the workflow has no such action. */
 export const actionLacks = (
   lack: Extract<Lacks, { kind: "step" }>,
   circle: string,
+  runs: CirclePhase,
   around: Around,
 ): string | null => {
   const { editing, t } = around;
@@ -76,7 +83,7 @@ export const actionLacks = (
   const lacking = String(lack.action);
   const at = steps.findIndex((step) => step.do === lacking);
   if (!exit || at < 0) return null;
-  const names = namesOf(steps, phaseOf(exit), around);
+  const names = namesOf(steps, runs, around);
   // What the form shows for it: recognition and History are part of the end.
   const ends = steps.findIndex((step) => step.do === FINISH);
   const action = names[standsInNoBox(steps[at]) && ends >= 0 ? ends : at];
@@ -92,7 +99,7 @@ export const actionLacks = (
     });
   const needs = (need: string) =>
     say("step.needs", {
-      need: namesOf([{ do: need }], phaseOf(exit), around)[0],
+      need: namesOf([{ do: need }], runs, around)[0],
     });
   const needsRecording = (need: string) =>
     lack.recorded === "no"
@@ -147,7 +154,7 @@ export const recordingGoesOn = (box: DrawnBox, around: Around): string => {
     (action) =>
       namesOf(
         [...steps, { do: action }],
-        exit ? phaseOf(exit) : "text",
+        phaseAt(around.drawn, box.from),
         around,
       )[steps.length],
   );

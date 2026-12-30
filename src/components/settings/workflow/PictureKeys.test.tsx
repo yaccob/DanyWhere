@@ -74,7 +74,6 @@ const editingOf = (view: WorkflowView): Partial<WorkflowEditing> => {
         end: one.steps.some((step) => step.action === "stop_recording")
           ? `Ends(${one.exit})`
           : null,
-        phase: "text",
         entry: null,
       } as unknown as EditableExit);
   const all = [...exits.values()];

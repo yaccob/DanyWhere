@@ -2,8 +2,9 @@ import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEditing } from "@/bindings";
 import { useDraft } from "@/hooks/useDraft";
+import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { Input } from "../../ui/Input";
-import { CIRCLE_NAME_MAX, nameOfCircle, phaseOfCircle } from "./circleFacts";
+import { CIRCLE_NAME_MAX, nameOfCircle } from "./circleFacts";
 import { several, type WorkflowEdit } from "./workflowEdits";
 
 /**
@@ -15,9 +16,9 @@ import { several, type WorkflowEdit } from "./workflowEdits";
  */
 export const CircleNameField: React.FC<{
   editing: WorkflowEditing;
-  circles: readonly number[];
+  circle: DrawnCircle;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
-}> = ({ editing, circles, onEdit }) => {
+}> = ({ editing, circle: { circles, phase }, onEdit }) => {
   const { t } = useTranslation();
   const id = useId();
   const names = circles.map((circle) => nameOfCircle(editing, circle));
@@ -70,7 +71,7 @@ export const CircleNameField: React.FC<{
       />
       <p id={`${id}-where`} className="text-xs text-ink-3">
         {t(
-          phaseOfCircle(editing, circles[0]) === "idle"
+          phase === "idle"
             ? "settings.workflow.edit.circleNameShown"
             : "settings.workflow.edit.circleNameInPicture",
         )}

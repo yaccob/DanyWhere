@@ -116,7 +116,13 @@ const lacking =
       .flatMap(({ id, from }) =>
         view.diagram.states
           .filter(({ circle }) => circle === from)
-          .map(({ held }) => ({ id, state: from, down: held, lacks: [lacks] })),
+          .map(({ held, phase }) => ({
+            id,
+            state: from,
+            down: held,
+            phase,
+            lacks: [lacks],
+          })),
       ),
   });
 
@@ -368,6 +374,7 @@ test("a command from outside is named with its own state, and only where no box 
             id: "w1",
             state: 0,
             down: [],
+            phase: "idle" as const,
             lacks: exits.map((exit) =>
               sent({ ...ENDS, recorded: "on_other_ways", exit }),
             ),
@@ -528,6 +535,7 @@ test("behind a box that doesn't run nothing is said of keys", async () => {
         id,
         state: at + 2,
         down: [],
+        phase: "idle" as const,
         lacks: [{ kind: "nobody-comes" as const }],
       })),
     }),
@@ -622,7 +630,6 @@ test("every key that is down is named, and apart what only some ways have down",
     [
       {
         circle: 1,
-        phase: "idle",
         down: ["ctrl+space", "alt+space"].map((keys) => ({
           keys,
           main_key: "space",
@@ -685,13 +692,14 @@ test("where the diagram draws a state once for each key, only the one down at th
           ),
         ],
       },
-      not_running: view.diagram.states.flatMap(({ circle, held }) =>
+      not_running: view.diagram.states.flatMap(({ circle, held, phase }) =>
         circle === 1
           ? [
               {
                 id: "w5",
                 state: 1,
                 down: held,
+                phase,
                 lacks: [{ kind: "never-happens" as const }],
               },
             ]

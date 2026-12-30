@@ -67,8 +67,8 @@ const way = (from: number, on: "press" | "release", to: number | null) =>
   }) as WorkflowTransition;
 const first = states.length;
 states.push(
-  { circle: 15, held: ["ctrl+f9"], main_keys: ["f9"] },
-  { circle: 16, held: [], main_keys: [] },
+  { circle: 15, held: ["ctrl+f9"], main_keys: ["f9"], phase: "idle" },
+  { circle: 16, held: [], main_keys: [], phase: "idle" },
 );
 transitions.unshift(way(0, "press", first), way(first, "release", first + 1));
 transitions.push(way(first + 1, "press", null));
@@ -88,6 +88,7 @@ twice.diagram.states.push({
   number: 40,
   held: [],
   main_keys: [],
+  phase: one.phase,
 });
 const letGo = twice.diagram.transitions.find(
   ({ from, on }) => from === 1 && on === "release",

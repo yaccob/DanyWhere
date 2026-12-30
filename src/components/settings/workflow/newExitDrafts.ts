@@ -21,7 +21,6 @@ import {
   keepDraft,
   useScopedDrafts,
 } from "@/stores/scopedDraftStore";
-import { phaseOfCircle } from "./circleFacts";
 import type { Renumbered } from "./followPicture";
 
 /** What all their names begin with. */
@@ -124,12 +123,6 @@ export const renumberDrafts = (
     );
     return same ? value : next;
   });
-
-/** Whether no recording runs in `circle`: its field has the form "state". */
-export const isIdle = (
-  editing: WorkflowEditing,
-  { circles }: Pick<DrawnCircle, "circles">,
-): boolean => circles.every((one) => phaseOfCircle(editing, one) === "idle");
 
 /** Whether anything in `form` is chosen otherwise than in `fresh`, as it
  * opens; actions added and all taken away again are none. */

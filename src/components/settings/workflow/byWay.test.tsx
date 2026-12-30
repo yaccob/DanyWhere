@@ -1,0 +1,248 @@
+// DanyWhere: a state two ways come to, one with a recording and one without, is
+// drawn twice, and what a new transition can do there goes by the one clicked.
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
+import { DEFAULTS_SCOPE } from "@/lib/profileScope";
+import { err, mockCommand, ok } from "@/test/bindings-mock";
+import { settingsWith } from "@/test/fixtures";
+import { ADD_ACTION, inActions, LEADS } from "@/test/keyForm";
+import { press, pressKeys, renderPage, settle } from "@/test/render";
+import { setOsType } from "@/test/tauri-mock";
+import {
+  editedBy,
+  editingOf,
+  NOTHING_YET,
+  viewOf,
+  type Pretended,
+} from "./testdata/pretendCore";
+import type { WorkflowEdit } from "./workflowEdits";
+import { WorkflowSettings } from "./WorkflowSettings";
+
+setDefaultTimeout(120_000);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+type Way = [from: number, on: string, keys: string, to: number, does?: string];
+const ENDS = "stop_recording recognize history insert";
+const SPOKEN =
+  "stop_recording recognize post_process_with_instruction history insert";
+/** Two ways lead from 2 to 4: F6 tapped, which starts a recording, and F8 going
+ * down, which starts none before it is let go of. With F8 down, 4 is the first
+ * way's; without it, 7 in the picture, the recording runs. */
+const twoWays = (starts: string, ends: string): Way[] => [
+  [0, "press", "f5", 1],
+  [1, "release", "f5", 2],
+  [2, "press", "f8", 4],
+  [4, "release", "f8", 5, starts],
+  [2, "press", "f6", 3],
+  [3, "release", "f6", 4, starts],
+  [5, "press", "f7", 6],
+  [6, "release", "f7", 0, ends],
+];
+/** The state as it is drawn: with F8 down, and without a key down. */
+const [WITHOUT_RECORDING, WITH_RECORDING] = [4, 7];
+
+let stored: Pretended = NOTHING_YET;
+const show = async (ways: Way[], compact: boolean) => {
+  setOsType("macos");
+  const made = editedBy(NOTHING_YET, {
+    op: "several",
+    edits: ways.map(
+      ([from, on, keys, to, does = ""]): WorkflowEdit => ({
+        op: "add_exit",
+        from: { circle: from },
+        on,
+        keys,
+        to: { circle: to },
+        steps: does
+          .split(" ")
+          .filter(Boolean)
+          .map((action) => ({ do: action })),
+        like: null,
+      }),
+    ),
+  });
+  if (typeof made === "string") throw new Error(made);
+  stored = made;
+  localStorage.setItem("danywhere.workflow.compact", String(compact));
+  mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
+  mockCommand("getWorkflowEditing", async () => editingOf(stored));
+  mockCommand("checkWorkflowEdit", async () => null);
+  mockCommand("editWorkflow", async (_scope, edit) => {
+    const next = editedBy(stored, edit as unknown as WorkflowEdit);
+    if (typeof next === "string") return err(next);
+    stored = next;
+    return ok({ told: { kind: "changed" as const }, undo: null });
+  });
+  await renderPage(<WorkflowSettings />, {
+    settings: settingsWith({}),
+    scope: DEFAULTS_SCOPE,
+  });
+  await screen.findByTestId("workflow-picture", {}, { timeout: 60_000 });
+  await settle();
+};
+
+const circles = () => [
+  ...screen
+    .getByTestId("workflow-picture")
+    .querySelectorAll("svg [data-state]"),
+];
+const field = () => within(screen.getByTestId("workflow-field"));
+/** The form of a new transition at the state drawn as `number`. */
+const addAt = async (number: number) => {
+  const at = circles()
+    .find((one) => one.textContent?.trim() === String(number))!
+    .querySelector("circle")!;
+  await act(async () => {
+    const where = { button: 0, clientX: 10, clientY: 10 };
+    fireEvent.pointerDown(at, where);
+    fireEvent.pointerUp(at, where);
+  });
+  await settle();
+  await press(field().getByRole("button", { name: "Add a Transition" }));
+  await settle();
+};
+const labelOf = (option: Element) =>
+  document.getElementById(`${option.id}-label`)!.textContent!;
+const adding = () => inActions().getByRole("combobox", { name: ADD_ACTION });
+/** What the list of actions lets one choose. */
+const offered = async () => {
+  await press(adding());
+  const can = screen
+    .getAllByRole("option")
+    .filter((one) => one.getAttribute("aria-disabled") !== "true")
+    .map(labelOf);
+  await press(adding());
+  return can;
+};
+const choose = async (list: HTMLElement, label: string) => {
+  await press(list);
+  await press(
+    screen.getAllByRole("option").find((one) => labelOf(one) === label)!,
+  );
+  await settle();
+};
+
+const STARTS = ["start text recording", "start instruction recording"];
+
+describe.each([
+  ["whole", false],
+  ["compact", true],
+])("in the %s picture", (_, compact) => {
+  test("the state is drawn once with the text recording and once without", async () => {
+    await show(twoWays("start_recording", ENDS), compact);
+    await addAt(WITH_RECORDING);
+    const inRecording = await offered();
+    expect(inRecording).toEqual(
+      expect.arrayContaining([
+        "finish text recording, insert",
+        "finish text recording, post-process, insert",
+        "discard text recording",
+      ]),
+    );
+    for (const one of STARTS) expect(inRecording).not.toContain(one);
+  });
+
+  test("with an instruction recording it is that one", async () => {
+    await show(twoWays("start_instruction", SPOKEN), compact);
+    await addAt(WITH_RECORDING);
+    const inRecording = await offered();
+    expect(inRecording).toContain(
+      "finish instruction recording, post-process, insert",
+    );
+    expect(inRecording).toContain("discard the recording");
+    for (const one of STARTS) expect(inRecording).not.toContain(one);
+  });
+
+  test("with the same keys down on both ways it is drawn once for each", async () => {
+    const [start, down, , , ...rest] = twoWays("start_recording", ENDS);
+    await show(
+      [start, down, ...rest, [2, "press", "f9", 7], [7, "release", "f9", 4]],
+      compact,
+    );
+    await addAt(4);
+    const one = await offered();
+    await press(field().getByRole("button", { name: "Cancel" }));
+    await addAt(8);
+    const other = await offered();
+    const [before, inRecording] = one.includes(STARTS[0])
+      ? [one, other]
+      : [other, one];
+    expect(before).toEqual(expect.arrayContaining(STARTS));
+    expect(inRecording).toContain("finish text recording, insert");
+    expect(inRecording).not.toContain(STARTS[0]);
+  });
+});
+
+// With F8 down one is in the middle of a tap, a state the compact picture hides.
+test("with the key down that begins no recording before it goes up, one can only begin", async () => {
+  await show(twoWays("start_recording", ENDS), false);
+  await addAt(WITHOUT_RECORDING);
+  const before = await offered();
+  expect(before).toEqual(expect.arrayContaining(STARTS));
+  expect(before.filter((one) => /finish|discard/.test(one))).toEqual([]);
+});
+
+test("an instruction recording isn't there before it begins either", async () => {
+  await show(twoWays("start_instruction", SPOKEN), false);
+  await addAt(WITHOUT_RECORDING);
+  const before = await offered();
+  expect(before).toEqual(expect.arrayContaining(STARTS));
+  expect(before.filter((one) => /finish|discard/.test(one))).toEqual([]);
+});
+
+test("the form says that it is the same state, and what tells the two apart", async () => {
+  await show(twoWays("start_recording", ENDS), false);
+  await addAt(WITH_RECORDING);
+  expect(field().getByTestId("workflow-same-state").textContent).toBe(
+    "The same state as 4, but here: text recording runs, no key held. A new transition is added in all of these places.",
+  );
+  await press(field().getByRole("button", { name: "Cancel" }));
+  await addAt(WITHOUT_RECORDING);
+  expect(field().getByTestId("workflow-same-state").textContent).toBe(
+    "The same state as 7, but here: no recording runs, held: F8. A new transition is added in all of these places.",
+  );
+  await press(field().getByRole("button", { name: "Cancel" }));
+  await addAt(2);
+  expect(field().queryByTestId("workflow-same-state") === null).toBe(true);
+});
+
+test("a transition may lead to every state, whatever is recorded there", async () => {
+  await show(twoWays("start_recording", ENDS), false);
+  await addAt(WITH_RECORDING);
+  await press(field().getByRole("combobox", { name: LEADS }));
+  const all = screen.getAllByRole("option").map(labelOf);
+  // Rest and a new state, then the six there are; the one drawn twice is one.
+  expect(all).toHaveLength(8);
+});
+
+test("the end added at the state with the recording is stored as it was chosen", async () => {
+  await show(twoWays("start_recording", ENDS), false);
+  const before = stored.exits;
+  await addAt(WITH_RECORDING);
+  await press(field().getByRole("button", { name: /Key/ }));
+  await pressKeys("F9");
+  await choose(field().getByRole("combobox", { name: "Event" }), "press down");
+  await choose(adding(), "finish text recording, insert");
+  await press(field().getByRole("combobox", { name: LEADS }));
+  await press(screen.getAllByRole("option")[0]);
+  await press(field().getByRole("button", { name: "Add" }));
+  await settle();
+  const [added, ...more] = stored.exits.filter(
+    ({ id }) => !before.some((one) => one.id === id),
+  );
+  expect(more).toEqual([]);
+  expect(added).toMatchObject({ from: 4, on: "press", keys: "f9", to: 0 });
+  expect((added.steps as { do: string }[]).map((one) => one.do)).toEqual(
+    ENDS.split(" "),
+  );
+  expect(stored.exits).toHaveLength(before.length + 1);
+});

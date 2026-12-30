@@ -14,7 +14,7 @@
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { STEP as CHECK_NAMES } from "@/lib/checkNames";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
-import { endsOf, phaseOfCircle, type CirclePhase } from "./circleFacts";
+import type { CirclePhase, Here } from "./circleFacts";
 import {
   added,
   placed,
@@ -228,6 +228,24 @@ const ownEffects = (
     effect(steps, editing.defaults.earlier_dictations),
   );
 
+/** The ends of the workflow a recording in `phase` can have, one exit for each
+ * end the dictation reads alike. */
+const endsOf = (
+  { exits }: Pick<WorkflowEditing, "exits">,
+  phase: CirclePhase,
+): EditableExit[] => {
+  const ends = exits.filter(
+    (exit) =>
+      exit.end !== null &&
+      (exit.on === "press" || exit.on === "release") &&
+      stepsOf(exit).some((step) => step.do === "stop_recording") &&
+      stands(stepsOf(exit), phase),
+  );
+  return ends.filter(
+    ({ end }, at) => ends.findIndex((other) => other.end === end) === at,
+  );
+};
+
 /** How a recording in `phase` can end: the ordinary ends, then what else the
  * ends of the workflow do; each is an end of its own (`like`). */
 export const endingsOf = (
@@ -239,13 +257,12 @@ export const endingsOf = (
     ...endsOf(editing, phase).map((exit) => like(editing, exit)),
   ]);
 
-/** What a key can do out of the states `from`: only lead on, start a
- * recording where none runs, end the one that does, and what the keys of
- * such states do otherwise in this workflow. */
+/** What a key can do `here`: only lead on, start a recording where none runs,
+ * end the one that does, and what the other keys of this workflow do that can
+ * be there. */
 export const effectsOf = (
   editing: WorkflowEditing,
-  from: readonly number[],
-  phase: CirclePhase = phaseOfCircle(editing, from[0] ?? 0),
+  { circles, phase }: Here,
 ): Effect[] => {
   const others = editing.exits
     .filter(
@@ -254,8 +271,8 @@ export const effectsOf = (
         // What rest's keys do beside starting (a recording started ahead, a
         // key let through) only rest can.
         (phase === "idle"
-          ? exit.from === 0 && from.includes(0)
-          : exit.phase === phase) &&
+          ? exit.from === 0 && circles.includes(0)
+          : exit.from !== 0 && stands(stepsOf(exit), phase)) &&
         exit.end === null &&
         stepsOf(exit).length > 0,
     )
@@ -272,13 +289,11 @@ export const effectsOf = (
  * an end of its own. */
 export const effectsOfCommand = (
   editing: WorkflowEditing,
-  from: readonly number[],
+  here: Here,
 ): Effect[] =>
   once([
-    ...endsOf(editing, phaseOfCircle(editing, from[0] ?? 0)).map((exit) =>
-      like(editing, exit, true),
-    ),
-    ...effectsOf(editing, from),
+    ...endsOf(editing, here.phase).map((exit) => like(editing, exit, true)),
+    ...effectsOf(editing, here),
   ]).filter(
     (one) =>
       one.like !== null ||
@@ -342,29 +357,25 @@ const OF_THE_TEXT = [
   "send_key",
 ];
 
-/** What a box out of the states `from` that does `steps`, on the key `keys`,
- * can do beside: first what it can, each with everything it then does, then
+/** What a box that leaves `here` and does `steps`, on the key `keys`, can do
+ * beside: first what it can, each with everything it then does, then
  * what it can't. Without steps that is all a new box there could do. */
 export const offersAt = (
   editing: WorkflowEditing,
-  from: readonly number[],
+  here: Here,
   steps: Step[],
   {
     keys = null,
     passesKeys = false,
     neverPostProcesses = false,
-    runs,
   }: {
     keys?: string | null;
     /** Whether a key can go on to the app in front here (`passes_keys`). */
     passesKeys?: boolean;
     neverPostProcesses?: boolean;
-    /** What runs there, where `from` names no state yet: that a key being
-     * added is down in. */
-    runs?: CirclePhase;
   } = {},
 ): Offer[] => {
-  const phase = runs ?? phaseOfCircle(editing, from[0] ?? 0);
+  const { phase } = here;
   const has = (action: string) =>
     steps.some((step) =>
       action === POST_PROCESS
@@ -391,7 +402,7 @@ export const offersAt = (
       ? "start_instruction"
       : one.steps[steps.length].do;
   if (steps.length === 0) {
-    for (const one of effectsOf(editing, from, phase))
+    for (const one of effectsOf(editing, here))
       if (one.id !== SWITCH) offer(leading(one), one);
   } else if (ends) {
     const spoken = now === "idle" && spokenAt(steps, phase);
@@ -492,19 +503,19 @@ export const offersAt = (
   ];
 };
 
-/** The other things a new key out of `from` could do in the place of `steps`,
+/** The other things a new key could do `here` in the place of `steps`,
  * all of them at once; none where it does nothing yet, or only what can be
  * added (`offersAt`) makes of it. */
 export const insteadAt = (
   editing: WorkflowEditing,
-  from: readonly number[],
+  here: Here,
   steps: Step[],
   added: readonly Offer[],
   told: Parameters<typeof offersAt>[3],
 ): Extract<Offer, { cannot: null }>[] => {
   if (steps.length === 0) return [];
   const own = effect(steps, editing.defaults.earlier_dictations).id;
-  return offersAt(editing, from, [], told).filter(
+  return offersAt(editing, here, [], told).filter(
     (one): one is Extract<Offer, { cannot: null }> =>
       one.cannot === null &&
       one.action !== "send_key" &&

@@ -13,6 +13,7 @@ import type {
   DrawnCircle,
 } from "@/lib/workflowDiagram/draw";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
+import type { CirclePhase } from "./circleFacts";
 import { circleName, drawnName, exitName } from "./circleNames";
 import {
   actionLacks,
@@ -20,7 +21,7 @@ import {
   recordingGoesOn,
   type Around,
 } from "./lackWords";
-import { circleNumbered } from "./pictureWalk";
+import { circleNumbered, phaseAt } from "./pictureWalk";
 
 const N = "settings.workflow.notRunning";
 
@@ -66,14 +67,14 @@ const atItsBox = (
   exit: string,
   box: DrawnBox,
   { drawn, editing, os, t }: Around,
-  says: (circle: string) => string,
+  says: (circle: string, runs: CirclePhase) => string,
 ): Missing => {
   const own = editing.exits.find(({ id }) => id === exit);
   const at = boxOf(exit, box, drawn) ?? (own ? null : box);
   const circle = at
     ? drawnName(at.from, drawn, t, "in")
     : circleName(own!.from, drawn, t, "in");
-  const why = says(circle);
+  const why = says(circle, phaseAt(drawn, (at ?? box).from));
   if (at === box) return { text: why, release: null };
   const text = t(`${N}.${at?.lacks?.length ? "atBox" : "atBoxThisWay"}`, {
     box: at
@@ -129,8 +130,8 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
           lack.exit,
           box,
           around,
-          (circle) =>
-            actionLacks(lack, circle, around) ?? notCarriedOut(circle),
+          (circle, runs) =>
+            actionLacks(lack, circle, runs, around) ?? notCarriedOut(circle),
         );
       case "end-of-recording": {
         // Missing in the state it leaves, it is its own action.

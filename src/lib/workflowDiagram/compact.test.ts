@@ -3,7 +3,7 @@
 // gone; without `compact` the same view is drawn as it is.
 // Run with: bun src/lib/workflowDiagram/compact.test.ts
 import assert from "node:assert/strict";
-import type { WorkflowTransition, WorkflowView } from "@/bindings";
+import type { StatePhase, WorkflowTransition, WorkflowView } from "@/bindings";
 import { mergedGraph, type Graph } from "./draw";
 import { drawWords, graphOf, keyNames } from "./fromView";
 import { completeWorkflows } from "./testdata/completeViews";
@@ -38,10 +38,11 @@ const way = (
   exit: `${from} ${on} ${key}`,
   steps: actions.map(step),
 });
-const state = (circle: number, ...held: string[]) => ({
+const state = (circle: number, phase: StatePhase, ...held: string[]) => ({
   circle,
   held,
   main_keys: held,
+  phase,
 });
 
 /** F6 tapped starts a recording that F7 ends, held it records until it is let
@@ -54,7 +55,12 @@ const view: WorkflowView = {
   unreached_states: [],
   unreached_transitions: [],
   diagram: {
-    states: [state(0), state(5, "f6"), state(8), state(7, "f6")],
+    states: [
+      state(0, "idle"),
+      state(5, "idle", "f6"),
+      state(8, "text"),
+      state(7, "text", "f6"),
+    ],
     transitions: [
       way(0, "press", "f6", 1),
       way(1, "release", "f6", 2, "start_recording"),

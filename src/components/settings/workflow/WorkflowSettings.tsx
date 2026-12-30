@@ -559,7 +559,6 @@ export const WorkflowSettings: React.FC = () => {
   }, [found, toPicture]);
   const pictureKeys = usePictureKeys({
     drawn,
-    view: inPicture?.view,
     editing: inPicture?.editing,
     scope,
     os,

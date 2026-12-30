@@ -19,7 +19,7 @@ import {
   SWITCH,
   type Effect,
 } from "./boxActions";
-import { circlesIn, phaseOfCircle, type CirclePhase } from "./circleFacts";
+import type { CirclePhase, Here } from "./circleFacts";
 import type { AddedExit } from "./NewCommandField";
 import {
   downAfter,
@@ -89,8 +89,6 @@ export interface Filled {
    * up. */
   between: CirclePhase;
   late: Effect;
-  /** What runs afterwards. */
-  phase: CirclePhase;
   /** The keys still down afterwards. */
   down: string[];
   to: string;
@@ -137,26 +135,21 @@ export const firstTargets = (targets: readonly { value: string }[]): number =>
     targets.findIndex(({ value }) => value !== "0" && value !== NEW),
   );
 
-/** Where a key may lead that leaves `phase` running. */
-const mayLeadTo = (editing: WorkflowEditing, phase: CirclePhase): string[] =>
-  restAndNewFirst(circlesIn(editing, phase));
-
 /** What `form` says of a new box: what is chosen in it, whether that can be or
  * not. Nothing is proposed, and no choice moves another (user, 2026-12-29). */
 export const filled = (
   editing: WorkflowEditing,
-  from: readonly number[],
+  here: Here,
   form: StateExit,
 ): Filled => {
   const { on, keys, to } = form;
-  const down = surelyDownAt(editing, from);
-  const runs = phaseOfCircle(editing, from[0] ?? 0);
+  const down = surelyDownAt(editing, here.circles);
   const { earlier_dictations: earlier } = editing.defaults;
   const does =
     (form.own && doing(form.own, earlier)) ??
-    effectsOf(editing, from).find(({ id }) => id === form.does) ??
+    effectsOf(editing, here).find(({ id }) => id === form.does) ??
     doing([], earlier);
-  const between = phaseThrough(does.steps, runs);
+  const between = phaseThrough(does.steps, here.phase);
   const late = doing((isBothHalves(on) && form.late) || [], earlier);
   return {
     on,
@@ -164,24 +157,11 @@ export const filled = (
     does,
     between,
     late,
-    phase: phaseThrough(late.steps, between),
     down: on
       ? downAfter(down, on, keys, [...does.steps, ...late.steps])
       : down.map((key) => key.keys),
     to,
   };
-};
-
-/** Where the exit of `form` may lead; the state chosen is among them also where
- * its actions don't fit it (`misfit`). */
-export const targetsOf = (
-  editing: WorkflowEditing,
-  from: readonly number[],
-  form: StateExit,
-): string[] => {
-  const { phase, to } = filled(editing, from, form);
-  const may = mayLeadTo(editing, phase);
-  return to === "" || may.includes(to) ? may : [...may, to];
 };
 
 /** Why what `form` says can't be, said in its place: the key has its exit
@@ -192,12 +172,12 @@ export type Impossible = { kind: "taken"; keys: string; by: string };
 
 export const impossible = (
   editing: WorkflowEditing,
-  from: readonly number[],
+  here: Here,
   form: StateExit,
 ): Impossible | null => {
-  const { on, keys, to } = filled(editing, from, form);
+  const { on, keys, to } = filled(editing, here, form);
   if (!keys || !on || !to) return null;
-  const has = exitOn(editing, from, on, keys);
+  const has = exitOn(editing, here.circles, on, keys);
   if (has) return { kind: "taken", keys, by: has.id };
   return null;
 };
@@ -255,18 +235,18 @@ export const lacking = ({
     null,
   );
 
-/** The change that adds the way out, to each of the states `from` one circle
- * of the picture stands for; null while its key, its event, where it leads or
+/** The change that adds the way out, to each of the states one circle of the
+ * picture stands for; null while its key, its event, where it leads or
  * a part of an action is missing, or where it can't be. */
 export const addingOf = (
   editing: WorkflowEditing,
-  from: readonly number[],
+  here: Here,
   form: StateExit,
 ): WorkflowEdit | null => {
-  const now = filled(editing, from, form);
+  const now = filled(editing, here, form);
   if (!now.keys || !now.on || !now.to || lacking(now)) return null;
-  if (impossible(editing, from, form)) return null;
-  const starts = from.map((circle) => ({ circle }));
+  if (impossible(editing, here, form)) return null;
+  const starts = here.circles.map((circle) => ({ circle }));
   const to = target(now.to);
   const edits = isBothHalves(now.on)
     ? tapping(starts, now.keys, { new: 1 }, to, now.does, now.late)

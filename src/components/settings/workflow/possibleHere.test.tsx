@@ -419,12 +419,14 @@ describe("what can happen to a key", () => {
     const editing = editingOf(stored);
     const form = { ...NOTHING_CHOSEN, keys: "alt_left" };
     // The form still says what was chosen, and the list why it can't be.
-    expect(filled(editing, [1], form)).toMatchObject({
+    expect(
+      filled(editing, { circles: [1], phase: "idle" }, form),
+    ).toMatchObject({
       on: "",
       keys: "alt_left",
     });
     expect(
-      eventsForNew(keysDownAt(editing, [1]), form.keys).map(
+      eventsForNew(keysDownAt(editing, [1]), form.keys, "idle").map(
         ({ on, cannot }) => [on, cannot],
       ),
     ).toEqual([
@@ -787,9 +789,10 @@ test("what a key does stands there once and in words, never as a command", async
     like: null,
   }) as Pretended;
   // A command ends it only as an end there is does.
-  const own = effectsOfCommand(editingOf(command), [5]).filter(({ steps }) =>
-    steps.some((step) => step.do === "stop_recording"),
-  );
+  const own = effectsOfCommand(editingOf(command), {
+    circles: [5],
+    phase: "text",
+  }).filter(({ steps }) => steps.some((step) => step.do === "stop_recording"));
   expect(own.length).toBe(1);
   expect(own[0].like === null).toBe(false);
   await show(command);
@@ -1155,11 +1158,12 @@ test("a key that is down on some ways only, as in an older workflow, isn't in th
     down: one.circle === 0 || one.circle === 2 ? [sometimes] : one.down,
   }));
   const form = { ...NOTHING_CHOSEN, keys: "f8", on: "tap" as const, to: "0" };
-  expect(filled(editing, [2], form).down).toEqual([]);
-  expect(impossible(editing, [2], form)).toBe(null);
+  const here = { circles: [2], phase: "idle" as const };
+  expect(filled(editing, here, form).down).toEqual([]);
+  expect(impossible(editing, here, form)).toBe(null);
   // At rest every key is up.
   expect(
-    eventsForNew(keysDownAt(editing, [0]), "").flatMap((one) =>
+    eventsForNew(keysDownAt(editing, [0]), "", "idle").flatMap((one) =>
       one.cannot === null ? [one.on] : [],
     ),
   ).toEqual(["tap", "press"]);

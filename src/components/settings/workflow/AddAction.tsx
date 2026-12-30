@@ -4,6 +4,7 @@ import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Scope } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
+import { phaseShown } from "@/lib/workflowDiagram/fromView";
 import { useSettingJump } from "../profiles/scope/settingJumpStore";
 import { Dropdown } from "../../ui/Dropdown";
 import {
@@ -15,8 +16,8 @@ import {
 } from "./boxActions";
 import { actionNames, useLayerValues } from "./ActionRows";
 import { cannotWords } from "./cannotWords";
-import { phaseOfCircle, type CirclePhase } from "./circleFacts";
-import { effectOptions, phaseShown } from "./effectWords";
+import type { CirclePhase, Here } from "./circleFacts";
+import { effectOptions } from "./effectWords";
 import { FIELD_BUTTON, menuFor } from "./fieldStyle";
 import { doingNow } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
@@ -125,31 +126,29 @@ const ActionList: React.FC<{
   );
 };
 
-/** "+ Add an action" at a key that isn't there yet, where `runs` runs: nothing
- * is stored, so what is chosen is what the key then does. What it could do
+/** "+ Add an action" at a key that isn't there yet: nothing is stored, so what is chosen is what the key then does. What it could do
  * instead of all it does, such as to discard the recording it is proposed to
  * end, is in the same list, with what it replaces. */
 export const AddToNew: React.FC<
   {
-    from: readonly number[];
+    here: Here;
     steps: Step[];
-    runs: CirclePhase;
     keys: string;
     /** `instead`: it replaces all the key does. */
     onChoose: (does: Effect, instead: boolean) => void;
   } & Parameters<typeof useOffered>[3]
-> = ({ from, steps, runs, keys, onChoose, ...told }) => {
+> = ({ here, steps, keys, onChoose, ...told }) => {
   const { t, i18n } = useTranslation();
   const { editing, os, prompts } = told;
-  const here = {
+  const { phase: runs } = here;
+  const own = {
     keys: keys || null,
     passesKeys: os === "macos",
     neverPostProcesses:
       useLayerValues(told.scope).post_process_mode === "never",
-    runs,
   };
-  const added = offersAt(editing, from, steps, here);
-  const instead = insteadAt(editing, from, steps, added, here);
+  const added = offersAt(editing, here, steps, own);
+  const instead = insteadAt(editing, here, steps, added, own);
   const others = instead.map(({ effect }) => effect);
   const other = (value: string) => others.find(({ id }) => id === value);
   const offers = added.filter(
@@ -194,6 +193,8 @@ export const AddToNew: React.FC<
 export const AddAction: React.FC<{
   /** Every exit the box stands for: a change goes for all. */
   exits: readonly EditableExit[];
+  /** What runs where it stands. */
+  runs: CirclePhase;
   editing: WorkflowEditing;
   drawn: Drawn;
   scope: Scope;
@@ -202,13 +203,12 @@ export const AddAction: React.FC<{
   /** Gives the box these steps, where nothing else runs after them. */
   onSteps: (steps: Step[]) => void;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
-}> = ({ exits, editing, drawn, scope, os, prompts, onSteps, onEdit }) => {
+}> = ({ exits, runs, editing, drawn, scope, os, prompts, onSteps, onEdit }) => {
   const own = exits[0];
   const steps = stepsOf(own);
-  const runs = phaseOfCircle(editing, own.from);
   const offers = offersAt(
     editing,
-    exits.map((exit) => exit.from),
+    { circles: exits.map((exit) => exit.from), phase: runs },
     steps,
     {
       keys: own.keys,

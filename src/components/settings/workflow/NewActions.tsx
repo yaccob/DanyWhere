@@ -2,11 +2,11 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEditing } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
+import { phaseShown } from "@/lib/workflowDiagram/fromView";
 import { ActionRows, openedMoved, type ActionsAround } from "./ActionRows";
 import { AddToNew } from "./AddAction";
 import { effectsOf, without, type Effect } from "./boxActions";
-import type { CirclePhase } from "./circleFacts";
-import { phaseShown } from "./effectWords";
+import type { Here } from "./circleFacts";
 import { ActionsPart } from "./KeyForm";
 import { isBothHalves } from "./possibleHere";
 import type { Filled, StateExit } from "./stateExit";
@@ -23,20 +23,19 @@ export const NewActions: React.FC<
   Omit<ActionsAround, "own"> & {
     now: Filled;
     put: (part: Partial<StateExit>) => void;
-    /** The states the key moves in, and what runs there. */
-    from: readonly number[];
-    runs: CirclePhase;
+    /** Where the key moves. */
+    here: Here;
     editing: WorkflowEditing;
     drawn: Drawn;
   }
-> = ({ now, put, from, runs, editing, drawn, ...around }) => {
+> = ({ now, put, here, editing, drawn, ...around }) => {
   const { does, late, between } = now;
   const setFirst = (steps: Step[]) => put({ does: "", own: steps });
   // Only one that has to name the exit it is like goes by its name: the steps
   // of another by that name may have a key or a text this one still lacks.
   const choose = (chosen: Effect) =>
     chosen.like !== null &&
-    effectsOf(editing, from).some(({ id }) => id === chosen.id)
+    effectsOf(editing, here).some(({ id }) => id === chosen.id)
       ? put({ does: chosen.id, own: null })
       : setFirst(chosen.steps);
   const setLate = (steps: Step[]) => put({ late: steps });
@@ -53,8 +52,7 @@ export const NewActions: React.FC<
       <Half
         {...common}
         half={null}
-        from={from}
-        runs={runs}
+        here={here}
         steps={does.steps}
         onSteps={setFirst}
         onChoose={choose}
@@ -65,8 +63,7 @@ export const NewActions: React.FC<
       <Half
         {...common}
         half="press"
-        from={from}
-        runs={runs}
+        here={here}
         steps={does.steps}
         onSteps={setFirst}
         onChoose={choose}
@@ -74,8 +71,8 @@ export const NewActions: React.FC<
       <Half
         {...common}
         half="release"
-        from={NO_STATE}
-        runs={between}
+        // The state it is down in has no number yet.
+        here={{ circles: [], phase: between }}
         steps={late.steps}
         onSteps={setLate}
         onChoose={(chosen) => setLate(chosen.steps)}
@@ -89,14 +86,10 @@ export const NewActions: React.FC<
 const postProcessAt = (steps: readonly Step[]): number[] =>
   steps.flatMap((step, at) => (step.do.startsWith(POST_PROCESS) ? [at] : []));
 
-/** The state a new key is down in has no number yet. */
-const NO_STATE: readonly number[] = [];
-
 const Half: React.FC<
   ActionsAround & {
     half: "press" | "release" | null;
-    from: readonly number[];
-    runs: CirclePhase;
+    here: Here;
     keys: string;
     steps: Step[];
     /** The key and where it leads are chosen: without an action that is all it
@@ -109,8 +102,7 @@ const Half: React.FC<
   }
 > = ({
   half,
-  from,
-  runs,
+  here,
   keys,
   steps,
   leadsOn,
@@ -136,7 +128,7 @@ const Half: React.FC<
       <ActionRows
         {...around}
         steps={steps}
-        phase={phaseShown(runs)}
+        phase={phaseShown(here.phase)}
         onMove={(at, by) => {
           setChosen(null);
           setOpened(opened.map(openedMoved(at, by)));
@@ -161,7 +153,7 @@ const Half: React.FC<
       />
       <div className="mt-1 flex">
         <AddToNew
-          {...{ from, steps, runs, keys, editing, drawn, scope, os, prompts }}
+          {...{ here, steps, keys, editing, drawn, scope, os, prompts }}
           onChoose={(does, instead) => {
             const place = does.steps.findIndex((step, i) => step !== steps[i]);
             const stay = instead

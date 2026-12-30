@@ -17,7 +17,7 @@
  * key by itself.
  */
 import { useTranslation } from "react-i18next";
-import type { WorkflowEditing, WorkflowView } from "@/bindings";
+import type { WorkflowEditing } from "@/bindings";
 import { keyCaptureRuns } from "@/lib/keyCapture";
 import type { Scope } from "@/lib/profileScope";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
@@ -45,7 +45,6 @@ const STEPS: Record<string, Step> = {
 
 interface Asked {
   drawn: Drawn | null;
-  view: WorkflowView | null | undefined;
   editing: WorkflowEditing | null | undefined;
   scope: Scope;
   os: OSType;
@@ -68,7 +67,6 @@ interface Asked {
 
 export const usePictureKeys = ({
   drawn,
-  view,
   editing,
   scope,
   os,
@@ -159,8 +157,8 @@ export const usePictureKeys = ({
 
   return {
     onKey,
-    sentence: drawn && view ? standSentence(drawn, view, at, os, t) : "",
-    doing: drawn && view ? doingThere(drawn, view, at, os, t) : "",
+    sentence: drawn ? standSentence(drawn, at, os, t) : "",
+    doing: drawn ? doingThere(drawn, at, os, t) : "",
     keys: keys.join(" · "),
   };
 };

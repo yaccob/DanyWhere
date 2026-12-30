@@ -28,7 +28,6 @@ const exit = (id: string, from: number, to: number): EditableExit => ({
   steps: [],
   pieces: null,
   end: null,
-  phase: "idle",
   entry: null,
 });
 
@@ -36,7 +35,12 @@ export const USERS_STATE: { view: WorkflowView; editing: WorkflowEditing } = {
   view: {
     ...view,
     diagram: {
-      states: [0, 1].map((circle) => ({ circle, held: [], main_keys: [] })),
+      states: [0, 1].map((circle) => ({
+        circle,
+        held: [],
+        main_keys: [],
+        phase: "idle" as const,
+      })),
       transitions: [way("w1", 0, 1), way("w2", 1, null)],
     },
     hints: [],
@@ -52,10 +56,9 @@ export const USERS_STATE: { view: WorkflowView; editing: WorkflowEditing } = {
     circles: [0, 1],
     circle_names: [{ circle: 1, name: "Off" }],
     keys_at: [
-      { circle: 0, phase: "idle", down: [] },
+      { circle: 0, down: [] },
       {
         circle: 1,
-        phase: "idle",
         down: [
           {
             keys: KEYS,

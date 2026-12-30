@@ -11,7 +11,7 @@ import type { WorkflowView } from "@/bindings";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
-import { phasesOf, type T } from "@/lib/workflowDiagram/fromView";
+import type { T } from "@/lib/workflowDiagram/fromView";
 import { circleBelow } from "@/test/circleBelow";
 import de from "@/i18n/locales/de/translation.json";
 import en from "@/i18n/locales/en/translation.json";
@@ -60,25 +60,6 @@ const ALIKE = (() => {
         one.steps.some(({ action }) => action === "insert"),
     )!;
   transitions.push({ ...by("f12"), from: by("space").from, exit: "alike" });
-  return view;
-})();
-/** The same two, one of them an instruction's, which F9 alone leads on from,
- * without ending either: they are two circles all the same. */
-const RUNS_APART = (() => {
-  const view = structuredClone(ALIKE);
-  const { states, transitions } = view.diagram;
-  view.diagram.transitions = transitions.filter(({ exit }) => exit !== "alike");
-  const does = (one: (typeof transitions)[number], action: string) =>
-    one.steps.some((step) => step.action === action);
-  const F9 = { keys: "f9", main_key: "f9" };
-  for (const one of view.diagram.transitions)
-    if (does(one, "insert")) {
-      Object.assign(one, F9, { steps: [] });
-      Object.assign(states[one.to!], { held: ["f9"], main_keys: ["f9"] });
-      for (const up of transitions)
-        if (up.from === one.to) Object.assign(up, F9);
-    } else if (one.keys === "f12" && does(one, "start_recording"))
-      one.steps[0].action = "start_instruction";
   return view;
 })();
 const words = async (lng: string, translation: object) => {
@@ -294,7 +275,7 @@ const says = (
   at: Chosen,
   os: OSType = "macos",
   t = german,
-) => standSentence(drawn, VIEWS[view], at, os, t);
+) => standSentence(drawn, at, os, t);
 // A box taken away leaves one at the circle it left, whatever that is called
 // now: where the keys lead that led there, also where another circle does the
 // same from now on and both are drawn as one. Each box is taken away once, so
@@ -367,39 +348,28 @@ const says = (
 // and no circle shows two states, also where they lead on alike.
 {
   const wrong: string[] = [];
-  let both = 0;
   for (const view of [
     ...["factory-macos", "factory-windows"].map((name) => VIEWS[name]),
     ...BY_HAND.map(([, view]) => view),
-    RUNS_APART,
   ]) {
     const drawn = await drawnOf(view);
-    const each = phasesOf(view);
-    for (const { id, circles } of drawn.states) {
-      const runs = new Set(
-        view.diagram.states.flatMap((state, i) =>
-          circles.includes(state.circle) ? [each[i]] : [],
-        ),
-      );
-      if (runs.size > 1) both += 1;
+    for (const { id, phase: records } of drawn.states) {
       const said = standSentence(
         drawn,
-        view,
         { kind: "circle", id },
         "macos",
         english,
       );
       for (const [phase, words] of [
-        ["ahead", "text recording runs ahead"],
+        ["secret", "text recording runs ahead"],
         ["text", "text recording runs,"],
         ["instruction", "instruction recording runs,"],
       ] as const)
-        if (said.includes(words) !== (runs.size === 1 && runs.has(phase)))
-          wrong.push(`${[...runs]}: ${said}`);
+        if (said.includes(words) !== (records === phase))
+          wrong.push(`${records}: ${said}`);
     }
   }
   assert.deepEqual(wrong, []);
-  assert.equal(both, 0, "a circle shows two in which something else records");
 }
 
 const inGerman = await drawView(
@@ -449,7 +419,7 @@ const inGerman = await drawView(
   const drawn = await drawnOf(view, "macos");
   const said = drawn.boxes
     .map((box) =>
-      standSentence(drawn, view, { kind: "box", k: box.k }, "macos", english),
+      standSentence(drawn, { kind: "box", k: box.k }, "macos", english),
     )
     .filter((text) => text.includes("the pressed key (here "));
   assert.ok(said.length > 0);

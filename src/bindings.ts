@@ -5253,11 +5253,6 @@ pieces: JsonValue;
  */
 end: string | null; 
 /**
- * The phase of the circle it leaves: `idle`, `secret`, `text` or
- * `instruction`.
- */
-phase: string; 
-/**
  * The entry of the lists whose name the dictation keeps for this end
  * (History, a refusal naming the key): an end, hold or instruction
  * shortcut, by the end it stands for; none for an exit that starts,
@@ -6418,7 +6413,7 @@ export type KeysAt = {
 /**
  * The state's number in the workflow; 0 is rest.
  */
-circle: number; phase: StatePhase; 
+circle: number; 
 /**
  * The keys that are down there on some way at least, in the order the
  * exits name them; empty where none can be.
@@ -7097,6 +7092,10 @@ id: string;
  * them (`WorkflowState::held`).
  */
 state: number; down: string[]; 
+/**
+ * What records there (`WorkflowState::phase`).
+ */
+phase: StatePhase; 
 /**
  * What is missing for it to run, the nearest to it.
  */
@@ -11146,7 +11145,12 @@ held: string[];
  * workflow, since a combination ends with its main key. A key of
  * modifiers only (⌥ right, Fn) is its own main key.
  */
-main_keys: string[] }
+main_keys: string[]; 
+/**
+ * What records there: at this place of the way, not in the file's state,
+ * which two ways may come to with and without a recording.
+ */
+phase: StatePhase }
 /**
  * A step as the drawing names it: its action and the parameters it sets.
  */

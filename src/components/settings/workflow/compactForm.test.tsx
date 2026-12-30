@@ -404,8 +404,10 @@ describe("where a key is no longer tapped", () => {
     await pick(inActions().getByRole("combobox", { name: ADD_ACTION }), /disc/);
     await turn();
     expect(drawnNow()).toEqual(
-      ["hold F6", "press F8", "release F6", "release F8"]
-        .concat("tap F6", "tap F7")
+      // State 2 stands there twice: with the recording and, once F8 has
+      // discarded it, without.
+      ["hold F6", "press F8", "press F8", "release F6", "release F8"]
+        .concat("tap F6", "tap F7", "tap F7")
         .sort(),
     );
     expect(field().getAttribute("aria-label")).toContain("press F8");

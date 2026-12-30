@@ -3,13 +3,11 @@
  * diagram, above it to read and for a screen reader: what tells the boxes
  * apart comes first, and the keys are written in words.
  */
-import type { WorkflowView } from "@/bindings";
 import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import {
-  phasesOf,
+  phaseShown,
   PRESSED_KEY,
   sentKey,
-  type Phase,
   type T,
 } from "@/lib/workflowDiagram/fromView";
 import {
@@ -22,25 +20,6 @@ import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { keyWayOf, landingOf, landsIn } from "./landing";
 import { boxesFrom } from "./pictureWalk";
 import { wayDoes } from "./wayWords";
-
-const phases = new WeakMap<WorkflowView, Map<number, Phase>>();
-
-/** What records in the circle, as its workflow's circle has it ("rest":
- * nothing does); nothing to say, null, where it shows several of them in
- * which something else does. */
-const phaseIn = (
-  view: WorkflowView,
-  { circles }: DrawnCircle,
-): Phase | null => {
-  let known = phases.get(view);
-  if (!known) {
-    const each = phasesOf(view);
-    known = new Map(view.diagram.states.map((s, i) => [s.circle, each[i]]));
-    phases.set(view, known);
-  }
-  const each = new Set(circles.map((circle) => known.get(circle) ?? "rest"));
-  return each.size === 1 ? [...each][0] : null;
-};
 
 const upper = (text: string) =>
   text.charAt(0).toLocaleUpperCase() + text.slice(1);
@@ -92,29 +71,44 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
   };
 };
 
+/** What tells a state from the same one drawn elsewhere: what records there and
+ * the keys down. */
+export const standsHere = (
+  { phase, held }: Pick<DrawnCircle, "phase" | "held">,
+  os: OSType,
+  t: T,
+): string[] => {
+  const runs = phaseShown(phase);
+  return [
+    t(`settings.workflow.stand.phase.${runs === "rest" ? "none" : runs}`),
+    ...(held.length
+      ? [
+          t("settings.workflow.stand.held", {
+            keys: held
+              .map((keys) => spokenKeyCombination(keys, os, t))
+              .join(t("settings.workflow.steps.separator")),
+          }),
+        ]
+      : []),
+  ];
+};
+
 /** The circle one stands on, where no recording runs in it: a state, in
  * which keys mean something else. Rest is none. */
-const stateAt = (
-  drawn: Drawn,
-  view: WorkflowView,
-  at: Chosen | null,
-): DrawnCircle | null => {
+const stateAt = (drawn: Drawn, at: Chosen | null): DrawnCircle | null => {
   const circle = boxOf(drawn, at) ? null : circleOf(drawn, at);
-  return circle && circle.number !== 0 && phaseIn(view, circle) === "rest"
-    ? circle
-    : null;
+  return circle?.number && circle.phase === "idle" ? circle : null;
 };
 
 /** What each box of a state does, for a screen reader, after the sentence
  * that names it: whoever sees the diagram has them beside its circle. */
 export const doingThere = (
   drawn: Drawn,
-  view: WorkflowView,
   at: Chosen | null,
   os: OSType,
   t: T,
 ): string => {
-  const state = stateAt(drawn, view, at);
+  const state = stateAt(drawn, at);
   return (state ? boxesFrom(drawn, state.number) : [])
     .map((box) => {
       const { event, does: atOnce, leads } = boxWords(box, drawn, os, t);
@@ -137,7 +131,6 @@ export const doingThere = (
 
 export const standSentence = (
   drawn: Drawn,
-  view: WorkflowView,
   at: Chosen | null,
   os: OSType,
   t: T,
@@ -162,7 +155,6 @@ export const standSentence = (
   }
   const circle = circleOf(drawn, at);
   if (!circle) return "";
-  const phase = phaseIn(view, circle);
   const between = t("settings.workflow.steps.separator");
   const boxes = say("boxes", {
     count: boxesFrom(drawn, circle.number).length,
@@ -172,19 +164,7 @@ export const standSentence = (
   return upper(
     say("circle", {
       circle: nameOf(circle.number, drawn, t),
-      state: [
-        phase ? say(`phase.${phase === "rest" ? "none" : phase}`) : "",
-        circle.held.length
-          ? say("held", {
-              keys: circle.held
-                .map((keys) => spokenKeyCombination(keys, os, t))
-                .join(between),
-            })
-          : "",
-        boxes,
-      ]
-        .filter(Boolean)
-        .join(between),
+      state: [...standsHere(circle, os, t), boxes].join(between),
     }),
   );
 };

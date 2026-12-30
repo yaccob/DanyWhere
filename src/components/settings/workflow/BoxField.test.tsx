@@ -16,7 +16,12 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import type { EditableExit } from "@/bindings";
-import type { DrawAction, Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import type {
+  DrawAction,
+  Drawn,
+  DrawnBox,
+  DrawnCircle,
+} from "@/lib/workflowDiagram/draw";
 import type { OSType } from "@/lib/utils/keyboard";
 import { fieldSaved } from "@/lib/fieldSaves";
 import { useUnsavedInputNote } from "@/hooks/useUnsavedInputNote";
@@ -50,7 +55,6 @@ const END: EditableExit = {
   ],
   pieces: null,
   end: "Ends(plain)",
-  phase: "text",
   entry: { list: "end_keys", id: "plain" },
 };
 
@@ -123,6 +127,14 @@ const Field = ({
     other: false,
     at: { x: 0, y: 0, width: 10, height: 10 },
   };
+  // What records where the box stands, as its steps need it.
+  const steps = JSON.stringify(exit.steps);
+  const phase = steps.includes("start_")
+    ? "idle"
+    : steps.includes("with_instruction")
+      ? "instruction"
+      : "text";
+  const from = { id: 1, number: 4, circles: [4], held: [], phase, at: box.at };
   return (
     <BoxField
       otherKey={undefined}
@@ -143,7 +155,7 @@ const Field = ({
         factory: {} as never,
         parameters,
       }}
-      drawn={DRAWN}
+      drawn={{ ...DRAWN, states: [from as DrawnCircle] }}
       scope={DEFAULTS_SCOPE}
       os={os}
       onAddRelease={() => {}}
@@ -401,7 +413,7 @@ describe("the steps of a box", () => {
   });
 
   test("an exit without steps only leads on", async () => {
-    await show({ ...END, steps: [], end: null, phase: "idle", entry: null });
+    await show({ ...END, steps: [], end: null, entry: null });
     expect(visibleText(field())).toContain(
       "This key does nothing here yet; it only leads on. Give it an action with “+ Add an action”.",
     );
@@ -463,7 +475,6 @@ describe("the steps of a box", () => {
       ...END,
       steps: [{ do: "start_recording" }],
       end: null,
-      phase: "idle",
       entry: null,
     };
     const recordingParams = [
@@ -579,7 +590,6 @@ describe("the prompt of a post-processing step", () => {
           { do: "history" },
           { do: "insert" },
         ],
-        phase: "instruction",
       },
       1,
       WITH_LIBRARY,

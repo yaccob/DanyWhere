@@ -61,7 +61,6 @@ export const pretended = ({ exits, circle_names }: Stored): Pretended => {
       end: steps.some((step) => step.do === "stop_recording")
         ? JSON.stringify(steps)
         : null,
-      phase: "idle",
       entry: null,
     } as unknown as EditableExit;
   });

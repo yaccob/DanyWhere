@@ -8,17 +8,17 @@ import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import {
   actionsOfSteps,
   keyOfBox,
+  phaseShown,
   type ValueWords,
 } from "@/lib/workflowDiagram/fromView";
 import { Button } from "../../ui/Button";
-import { phaseOfCircle } from "./circleFacts";
 import { drawnName } from "./circleNames";
 import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
 import { keyWayOf, type KeyWay } from "./landing";
 import { notRunningSentence } from "./notRunning";
 import { boxesFrom, circleNumbered } from "./pictureWalk";
-import { asDrawn, phaseOf, stepsOf } from "./stepsOfExit";
+import { asDrawn, stepsOf } from "./stepsOfExit";
 import { actionsInWords, exitEvent, wayDoes, wayEvent } from "./wayWords";
 import { WarningSign } from "./WarningSign";
 import { removal, type WorkflowEdit } from "./workflowEdits";
@@ -141,12 +141,11 @@ const GoesOn: React.FC<
     if (target.number === 0)
       return t(`${K}.${acts ? "afterRest" : "onlyToRest"}`);
     // What runs there tells a state without a name from another.
-    const phase = phaseOfCircle(editing, target.circles[0]);
-    const running = phase === "secret" ? "ahead" : phase;
+    const running = phaseShown(target.phase);
     return t(`${K}.${acts ? "after" : "onlyTo"}`, {
       circle: [
         drawnName(target.number, drawn, t, acts ? "alone" : "to"),
-        running === "idle" ? "" : t(`settings.workflow.stand.phase.${running}`),
+        running === "rest" ? "" : t(`settings.workflow.stand.phase.${running}`),
       ]
         .filter(Boolean)
         .join(t("settings.workflow.steps.separator")),
@@ -188,7 +187,7 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
   const does = t("settings.workflow.box.removeStep", { step: event });
   const actions = actionsOfSteps(
     stepsOf(exit).map(asDrawn),
-    phaseOf(exit),
+    phaseShown(circle.phase),
     { prompts },
     os,
     t,

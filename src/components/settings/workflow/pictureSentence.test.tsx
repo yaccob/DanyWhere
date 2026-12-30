@@ -12,17 +12,14 @@ import { before, drawnIn, named, STATES } from "./testdata/stateWorkflows";
 setDefaultTimeout(120_000);
 
 const says = (drawn: Drawn, view: WorkflowView, id: number, t: T) =>
-  standSentence(drawn, view, { kind: "circle", id }, "linux", t);
+  standSentence(drawn, { kind: "circle", id }, "linux", t);
 
 test("the sentence says a state's name and that nothing is recorded there, in every language, and of no circle with a recording", async () => {
   const n = before("an instruction, back in the state");
   // What the program says of each circle there is; rest is called rest.
-  const { view: shown, editing } = STATES[n];
-  const there = new Set(shown.diagram.states.map(({ circle }) => circle));
-  const idle = editing.keys_at
+  const idle = STATES[n].view.diagram.states
     .filter(({ circle, phase }) => circle !== 0 && phase === "idle")
-    .map(({ circle }) => circle)
-    .filter((circle) => there.has(circle));
+    .map(({ circle }) => circle);
   for (const { code } of SUPPORTED_LANGUAGES) {
     const { drawn, t, view } = await drawnIn(n, code);
     const none = t("settings.workflow.stand.phase.none");
@@ -55,23 +52,4 @@ test("the sentence says a state's name and that nothing is recorded there, in ev
       expect.stringContaining("Letters") as never,
     ]);
   }
-});
-
-test("of a circle that shows several, one with and one without a recording, the sentence claims neither", async () => {
-  const n = before("an instruction, back in the state");
-  const both = await drawnIn(n, "en");
-  const { view } = both;
-  const [own] = named(both.drawn, "Letters");
-  const other = both.drawn.states.find(({ id }) =>
-    says(both.drawn, view, id, both.t).includes("text recording runs"),
-  )!;
-  const mixed = {
-    ...both.drawn,
-    states: both.drawn.states.map((one) =>
-      one === own
-        ? { ...one, circles: [...own.circles, ...other.circles] }
-        : one,
-    ),
-  };
-  expect(says(mixed, view, own.id, both.t)).not.toContain("recording runs");
 });

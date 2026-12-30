@@ -80,8 +80,8 @@ const apart = structuredClone(withoutWayTo(circle));
 const { states, transitions } = apart.diagram;
 const first = states.length;
 states.push(
-  { circle: 90, held: [], main_keys: [] },
-  { circle: 91, held: [], main_keys: [] },
+  { circle: 90, held: [], main_keys: [], phase: "idle" },
+  { circle: 91, held: [], main_keys: [], phase: "idle" },
 );
 for (const [from, to] of [
   [first, first + 1],

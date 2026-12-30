@@ -10,12 +10,41 @@ import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
 import { KeysOfState } from "./KeysOfState";
 import type { NewExitProps } from "./NewCommandField";
+import { standsHere } from "./pictureSentence";
 import { ReadyToFill } from "./ReadyToFill";
 import { StateExitField, type Releasing } from "./StateExitField";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { StoppedElsewhere } from "./StoppedElsewhere";
 
 const NOTHING = () => {};
+
+/** That the state stands elsewhere in the picture too, and what tells the two
+ * apart: a new transition is one of the state, so it stands at each. */
+const DrawnElsewhere: React.FC<
+  Pick<NewExitProps, "circle" | "drawn" | "os">
+> = ({ circle, drawn, os }) => {
+  const { t, i18n } = useTranslation();
+  const others = drawn.states.filter(
+    ({ id, circles }) =>
+      id !== circle.id && circles.some((one) => circle.circles.includes(one)),
+  );
+  if (others.length === 0) return null;
+  return (
+    <p className="text-ink-2" data-testid="workflow-same-state">
+      {t("settings.workflow.form.sameState", {
+        numbers: new Intl.ListFormat(i18n.language).format(
+          others.map(({ number }) => String(number)),
+        ),
+        here: [
+          ...standsHere(circle, os, t),
+          ...(circle.held.length
+            ? []
+            : [t("settings.workflow.form.noKeyHeld")]),
+        ].join(t("settings.workflow.steps.separator")),
+      })}
+    </p>
+  );
+};
 
 /**
  * DanyWhere: what the field at a circle holds: one `FieldSection` each: the
@@ -90,6 +119,7 @@ export const CircleField: React.FC<
   );
   return (
     <div className="space-y-2" data-testid="workflow-circle">
+      <DrawnElsewhere circle={circle} drawn={props.drawn} os={props.os} />
       {!adding && (
         <StoppedElsewhere
           circle={circle}
@@ -126,7 +156,7 @@ export const CircleField: React.FC<
         <FieldSection>
           <CircleNameField
             editing={editing}
-            circles={circle.circles}
+            circle={circle}
             onEdit={props.onEdit}
           />
         </FieldSection>

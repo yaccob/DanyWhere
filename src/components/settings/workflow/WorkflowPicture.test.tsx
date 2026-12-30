@@ -237,6 +237,7 @@ test("a box added comes in sight, though its picture comes before the form that 
     number: 0,
     circles: [0],
     held: [],
+    phase: "idle" as const,
     at: { x: 20, y: 100, width: 44, height: 44 },
   };
   const box = {
@@ -304,6 +305,7 @@ test("what leads out of a state clicked at the edge comes in sight, uncovered, a
     number: id,
     circles: [id],
     held: [],
+    phase: "idle" as const,
     at: { x, y, width: 44, height: 44 },
   });
   const box = (k: number, x: number, y: number) =>
@@ -388,6 +390,7 @@ test("where what leads straight out of a state has no room beside its field, the
     number: id,
     circles: [id],
     held: [],
+    phase: "idle" as const,
     at: { x, y: 300, width: 90, height: 90 },
   });
   const page = (long: number): Drawn => ({

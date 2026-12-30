@@ -3108,7 +3108,6 @@
         "other": "Der Workflow hat ein Problem, das diese Version nicht benennen kann ({{code}}).",
         "key-twice": "Zwei Übergänge eines Zustands haben denselben Auslöser: {{keys}}.",
         "step-needs": "Einer Aktion von {{keys}} fehlt, was sie braucht.",
-        "phase-conflict": "Auf zwei Wegen in einen Zustand läuft danach nicht dieselbe Aufnahme.",
         "exit-twice": "Zwei Übergänge haben denselben Namen.",
         "missing-key": "Einem Übergang fehlt die Taste.",
         "unreadable-key": "Eine Taste lässt sich nicht lesen.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Noch zu wählen: {{what}}.",
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
-        "sameEntry": "Derselbe Übergang steht an {{n}} Stellen im Diagramm."
+        "sameEntry": "Derselbe Übergang steht an {{n}} Stellen im Diagramm.",
+        "sameState": "Derselbe Zustand wie {{numbers}}, hier aber: {{here}}. Ein neuer Übergang steht hier und dort.",
+        "noKeyHeld": "keine Taste gehalten"
       },
       "undo": {
         "none": "Es gibt nichts rückgängig zu machen.",

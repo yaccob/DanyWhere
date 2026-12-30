@@ -72,6 +72,7 @@ const show = async (workflow: Pretended) => {
           id: stored.exits[0].id,
           state: 0,
           down: [],
+          phase: "idle" as const,
           lacks: [{ kind: "release" as const, keys: ["space"], state: 1 }],
         },
       ],

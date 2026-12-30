@@ -152,7 +152,7 @@ export const findEntries = (
   };
   return drawn.states.flatMap((state) => {
     const at: Chosen = { kind: "circle", id: state.id };
-    const title = standSentence(drawn, view, at, os, t);
+    const title = standSentence(drawn, at, os, t);
     const own = boxesFrom(drawn, state.number);
     // How many boxes it has is no number one looks for.
     const count = t("settings.workflow.stand.boxes", { count: own.length });

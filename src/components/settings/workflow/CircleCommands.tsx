@@ -99,7 +99,7 @@ export const CircleCommands: React.FC<
           n: String(here.length),
         })}
         why={t(
-          noCommandEnds(editing, circle.circles)
+          noCommandEnds(editing, circle)
             ? "settings.workflow.edit.commandsDontEnd"
             : "settings.workflow.edit.commandsWhy",
         )}

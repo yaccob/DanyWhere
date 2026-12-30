@@ -21,7 +21,7 @@ import { HoldTime } from "./HoldTime";
 import { KeyForm } from "./KeyForm";
 import { entriesOf } from "./landing";
 import { LeadsTo } from "./LeadsTo";
-import { circleNumbered } from "./pictureWalk";
+import { circleNumbered, phaseAt } from "./pictureWalk";
 import {
   eventsForBox,
   eventsOfWhole,
@@ -153,7 +153,8 @@ export const BoxField: React.FC<
       ? first.from === 0
       : editing.exits.some((one) => one.from === 0 && one.keys === exit.keys);
   const on = press && exit.on === "release" ? "tap" : (exit.on as FormEvent);
-  const events = eventsForBox(keysDownAt(editing, [exit.from]), exit);
+  const runs = phaseAt(drawn, box.from);
+  const events = eventsForBox(keysDownAt(editing, [exit.from]), exit, runs);
   const eventEdit = (to: FormEvent): WorkflowEdit =>
     several(
       exits.map(({ id, keys }) => ({
@@ -171,6 +172,7 @@ export const BoxField: React.FC<
     if (await onEdit(removal(idsOf(going)))) onRemoved();
   };
   const stepsProps = {
+    runs,
     editing,
     picture: drawn,
     parameters: editing.parameters,

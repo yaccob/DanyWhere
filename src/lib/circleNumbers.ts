@@ -39,18 +39,22 @@ export const namesDrawn = (
 ): CircleName[] => (editing?.runs ? editing.circle_names : []);
 
 /** The numbers `drawn` writes in its circles. A circle drawn more than once
- * has the number of the one with no key down, else its lowest. */
+ * has the number of the one without a recording, where the overlay says it, of
+ * several the one with no key down, else the lowest. */
 export const numbersIn = (drawn: Pick<Drawn, "states">): CircleNumber[] =>
   [...new Set(drawn.states.flatMap((state) => state.circles))]
     .sort((a, b) => a - b)
     .flatMap((circle) => {
-      const states = drawn.states.filter((s) => s.circles.includes(circle));
-      const free = states.filter((s) => s.held.length === 0);
       // Rest is 0: a circle drawn as one with it has no number of its own.
-      const numbers = (free.length ? free : states)
-        .map((s) => s.number)
-        .filter((number) => number > 0);
-      return numbers.length ? [{ circle, number: Math.min(...numbers) }] : [];
+      const [said] = drawn.states
+        .filter((s) => s.circles.includes(circle) && s.number > 0)
+        .sort(
+          (a, b) =>
+            Number(a.phase !== "idle") - Number(b.phase !== "idle") ||
+            a.held.length - b.held.length ||
+            a.number - b.number,
+        );
+      return said ? [{ circle, number: said.number }] : [];
     });
 
 /** The numbers of the pictures drawn, by what they show. */

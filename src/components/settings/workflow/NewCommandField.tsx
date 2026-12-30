@@ -6,7 +6,7 @@ import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import type { FieldProps } from "./BoxField";
 import { effectsOfCommand, like, once } from "./boxActions";
-import { canBeLedTo, leadsTo, phaseOfCircle } from "./circleFacts";
+import { canBeLedTo, leadsTo } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
@@ -73,7 +73,6 @@ export const NewCommandField: React.FC<NewExitProps> = ({
   );
   const from = circle.circles;
   const here = from[0] ?? 0;
-  const runs = phaseOfCircle(editing, here);
   // First of what it can do stands what the state's other command does, else
   // what an end out of the state does.
   const there = editing.exits.filter((exit) => exit.from === here);
@@ -85,7 +84,7 @@ export const NewCommandField: React.FC<NewExitProps> = ({
     model && stepsOf(model).length ? like(editing, model, true) : undefined;
   const effects = once([
     ...(as ? [as] : []),
-    ...effectsOfCommand(editing, from),
+    ...effectsOfCommand(editing, circle),
   ]);
   const [form, setForm] = useNewExitDraft<NewCommand>(
     "command",
@@ -139,7 +138,7 @@ export const NewCommandField: React.FC<NewExitProps> = ({
     over();
   };
 
-  const doing = effectOptions(effects, runs, false, told);
+  const doing = effectOptions(effects, circle.phase, false, told);
 
   return (
     <div className="space-y-2" data-testid="workflow-add-command">

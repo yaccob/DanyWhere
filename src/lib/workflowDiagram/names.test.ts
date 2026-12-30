@@ -15,7 +15,6 @@ import {
 } from "@/components/settings/workflow/testdata/pretendCore";
 import { nameLines } from "./draw";
 import { drawView } from "./drawView";
-import { phasesOf } from "./fromView";
 
 const read = (path: string) =>
   JSON.parse(readFileSync(join(import.meta.dir, path), "utf8"));
@@ -115,17 +114,6 @@ for (const { view, editing } of states.slice(1)) {
       });
   }
 }
-
-// A recording that ends in a state: nothing runs there any more.
-const led = structuredClone(states[0].view);
-const end = led.diagram.transitions.find(
-  (way) =>
-    way.to === null &&
-    way.steps.some(({ action }) => action === "stop_recording"),
-)!;
-led.diagram.states.push({ ...led.diagram.states[0], circle: 90 });
-end.to = led.diagram.states.length - 1;
-assert.equal(phasesOf(led)[end.to], "rest");
 
 console.log("workflow drawer, names of circles: ok");
 // ELK's bundled worker keeps the process open.

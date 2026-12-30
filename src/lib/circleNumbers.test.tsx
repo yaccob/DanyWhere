@@ -3,7 +3,7 @@
 // the tray: nothing is drawn for a workflow without such circles.
 import { describe, expect, mock, test } from "bun:test";
 import { act, render } from "@testing-library/react";
-import type { CircleName, WorkflowView } from "@/bindings";
+import type { CircleName, StatePhase, WorkflowView } from "@/bindings";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { setOsType } from "@/test/tauri-mock";
 import en from "@/i18n/locales/en/translation.json";
@@ -17,11 +17,17 @@ import {
   useCircleNumbers,
 } from "./circleNumbers";
 
-const state = (number: number, circles: number[], held: string[] = []) => ({
+const state = (
+  number: number,
+  circles: number[],
+  held: string[] = [],
+  phase: StatePhase = "idle",
+) => ({
   id: number,
   number,
   circles,
   held,
+  phase,
   at: { x: 0, y: 0, width: 1, height: 1 },
 });
 
@@ -58,7 +64,12 @@ const view = (...circles: number[]): WorkflowView => {
     exit,
     steps: [],
   });
-  const at = (circle: number) => ({ circle, held: [], main_keys: [] });
+  const at = (circle: number) => ({
+    circle,
+    held: [],
+    main_keys: [],
+    phase: "idle" as const,
+  });
   return {
     follows_defaults: false,
     hold_ms: 400,
@@ -140,6 +151,17 @@ describe("the numbers of the circles", () => {
       { circle: 8, number: 5 },
       { circle: 14, number: 4 },
     ]);
+    // Come to with a recording too, it is called as where none runs: nothing
+    // else is said of it in the overlay.
+    expect(
+      numbersIn({
+        states: [
+          state(0, [0]),
+          state(3, [14], [], "text"),
+          state(9, [14], ["f9"]),
+        ],
+      }),
+    ).toEqual([{ circle: 14, number: 9 }]);
     // Drawn as one with rest, it has none.
     expect(numbersIn({ states: [state(0, [0, 14])] })).toEqual([]);
   });

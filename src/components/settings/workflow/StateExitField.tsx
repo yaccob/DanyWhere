@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
-import { phaseOfCircle } from "./circleFacts";
+import { canBeLedTo } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { bringAboveFeet } from "./fieldScroll";
 import type { Chosen } from "./followPicture";
@@ -12,7 +12,7 @@ import { FormFoot } from "./FormFoot";
 import { ImpossibleHere } from "./ImpossibleHere";
 import { KeyForm } from "./KeyForm";
 import { NewActions } from "./NewActions";
-import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
+import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
 import { NewStateForm } from "./NewStateForm";
@@ -30,7 +30,7 @@ import {
   NEW,
   NOTHING_CHOSEN,
   releaseForm,
-  targetsOf,
+  restAndNewFirst,
   type Impossible,
   type StateExit,
 } from "./stateExit";
@@ -86,12 +86,12 @@ export const StateExitField: React.FC<
   const prompts = useSettingsStore(
     (s) => s.settings?.post_process_prompts ?? NO_PROMPTS,
   );
-  const from = circle.circles;
+  const { circles: from, phase: runs } = circle;
   const atRest = from.includes(0);
   const fresh: StateExit =
     releasing === null ? NOTHING_CHOSEN : releaseForm(releasing);
   const [form, setForm] = useNewExitDraft<StateExit>(
-    isIdle(editing, circle) ? "state" : "key",
+    runs === "idle" ? "state" : "key",
     fresh,
     (form) => hasBegun(form, fresh),
   );
@@ -112,19 +112,18 @@ export const StateExitField: React.FC<
 
   /** What went in, which it shows until the new box takes its place. */
   const [added, setAdded] = useState<StateExit | null>(null);
-  const now = filled(editing, from, added ?? form);
+  const now = filled(editing, circle, added ?? form);
   const { on, keys } = now;
-  const edit = addingOf(editing, from, added ?? form);
+  const edit = addingOf(editing, circle, added ?? form);
   // Whatever the lists offer, the program has the last word, before one adds.
   const code = useRefusal(scope, edit);
-  const why: Impossible | null = impossible(editing, from, form);
+  const why: Impossible | null = impossible(editing, circle, form);
   const refused =
     why === null && code !== null
       ? refusalSentence(code, t, scope.kind === "defaults", os)
       : null;
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
-  const runs = phaseOfCircle(editing, from[0] ?? 0);
   const events = eventsForNew(downHere, keys, runs);
   const cannot = events.find((event) => event.on === on)?.cannot ?? null;
   const lacks = lacking(now);
@@ -169,10 +168,11 @@ export const StateExitField: React.FC<
       <LeadsTo
         label={target}
         ariaLabel={target}
-        options={targetsOf(editing, from, form).map((value) =>
-          value === NEW
-            ? { value, label: t("settings.workflow.edit.newCircle") }
-            : stateOption(Number(value), drawn, t),
+        options={restAndNewFirst(canBeLedTo(editing, Number(now.to))).map(
+          (value) =>
+            value === NEW
+              ? { value, label: t("settings.workflow.edit.newCircle") }
+              : stateOption(Number(value), drawn, t),
         )}
         selected={now.to}
         onSelect={(value) => {
@@ -256,7 +256,7 @@ export const StateExitField: React.FC<
       onCapturing={onCapturing}
       actions={
         <NewActions
-          {...{ now, put, from, runs, editing, drawn, scope, os, prompts }}
+          {...{ now, put, here: circle, editing, drawn, scope, os, prompts }}
           parameters={editing.parameters}
           valueWords={valueWords}
           earlier={editing.defaults.earlier_dictations}

@@ -44,6 +44,7 @@ const picture = (
     number,
     circles: [circle],
     held,
+    phase: "idle" as const,
     at: AT,
   })),
   boxes: exits.map(

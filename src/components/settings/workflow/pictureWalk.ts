@@ -7,6 +7,7 @@
  * is chosen the arrows go over the circles only. And where one stands once
  * the diagram was drawn anew. Pure functions of what the picture shows.
  */
+import type { StatePhase } from "@/bindings";
 import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import {
   boxOf,
@@ -39,6 +40,10 @@ export const circleNumbered = (
   number: number | null,
 ): DrawnCircle | undefined =>
   drawn.states.find((state) => state.number === (number ?? 0));
+
+/** What records in the circle drawn as `number`. */
+export const phaseAt = (drawn: Drawn, number: number): StatePhase =>
+  circleNumbered(drawn, number)?.phase ?? "idle";
 
 /** Circles further apart than this across stand in two columns. */
 const COLUMN = 60;

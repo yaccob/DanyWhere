@@ -129,7 +129,6 @@ const show = async (
                   steps: [],
                   pieces: null,
                   end: null,
-                  phase: "text",
                   entry: null,
                 },
               ] as const,

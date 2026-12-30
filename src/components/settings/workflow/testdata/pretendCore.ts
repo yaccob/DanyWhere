@@ -27,10 +27,11 @@ interface Down {
   keys: string;
   held: boolean;
 }
-/** A state with the keys that are down in it. */
+/** A state with the keys that are down in it and what records there. */
 interface Place {
   circle: number;
   down: Down[];
+  phase: CirclePhase;
 }
 
 /** Read once for each combination: a large workflow asks for a few of them
@@ -49,9 +50,10 @@ const mainName = (keys: string) => {
   return main.startsWith("modifiers ") ? keys : main;
 };
 const same = (a: string, b: string) => mainKeyOf(a) === mainKeyOf(b);
-const nameOf = ({ circle, down }: Place) =>
+const nameOf = ({ circle, down, phase }: Place) =>
   JSON.stringify([
     circle,
+    phase,
     down.map(({ keys, held }) => `${mainKeyOf(keys)} ${held}`).sort(),
   ]);
 
@@ -62,13 +64,15 @@ const handedOnBy = (exit: EditableExit): string[] =>
   );
 
 /** Where `exit` leads from `place`; null where its key can't do that. A key
- * handed on to the app in front is down there no more. */
+ * handed on to the app in front is down there no more, and what records changes
+ * by its actions alone. */
 const stepTo = (exit: EditableExit, place: Place): Place | null => {
   const next = moved(exit, place);
   const handedOn = handedOnBy(exit);
   return (
     next && {
       ...next,
+      phase: phaseThrough(stepsOf(exit), place.phase),
       down: next.down.filter(
         ({ keys }) => !handedOn.some((key) => same(key, keys)),
       ),
@@ -77,7 +81,10 @@ const stepTo = (exit: EditableExit, place: Place): Place | null => {
 };
 
 /** Where the key of `exit` leads from `place` by itself. */
-const moved = (exit: EditableExit, { down }: Place): Place | null => {
+const moved = (
+  exit: EditableExit,
+  { down }: Place,
+): Omit<Place, "phase"> | null => {
   const keys = exit.keys ?? "";
   const others = down.filter((one) => !same(one.keys, keys));
   const own = down.find((one) => same(one.keys, keys));
@@ -115,7 +122,8 @@ const grouped = <V>(of: readonly V[], by: (one: V) => number) => {
 const placesOf = (exits: EditableExit[]): Place[] => {
   const known = placesKnown.get(exits);
   if (known?.count === exits.length) return known.places;
-  const places: Place[] = [{ circle: 0, down: [] }];
+  const rest: Place = { circle: 0, down: [], phase: "idle" };
+  const places = [rest];
   const seen = new Set(places.map(nameOf));
   const out = grouped(exits, ({ from }) => from);
   for (const place of places)
@@ -123,7 +131,7 @@ const placesOf = (exits: EditableExit[]): Place[] => {
       const next = stepTo(exit, place);
       // Rest is without keys, also where a workflow of before leads there
       // with one down.
-      const there = next && next.circle === 0 ? { ...next, down: [] } : next;
+      const there = next?.circle === 0 ? rest : next;
       if (!there || seen.has(nameOf(there))) continue;
       seen.add(nameOf(there));
       places.push(there);
@@ -137,14 +145,6 @@ export const keysAtOf = (
   editing: Pick<WorkflowEditing, "exits" | "circles">,
 ): KeysAt[] => {
   const places = placesOf(editing.exits);
-  const phases = new Map<number, CirclePhase>([[0, "idle"]]);
-  for (const { circle } of places)
-    for (const exit of editing.exits)
-      if (exit.from === circle && !phases.has(exit.to))
-        phases.set(
-          exit.to,
-          phaseThrough(stepsOf(exit), phases.get(circle) ?? "idle"),
-        );
   return editing.circles.map((circle) => {
     const ways = places.filter((place) => place.circle === circle);
     const all = ways.flatMap(({ down }) => down);
@@ -161,7 +161,8 @@ export const keysAtOf = (
           exit.on === "release" &&
           same(exit.keys ?? "", keys),
       );
-      const goesUp = !waitedFor && phases.get(circle) !== "secret";
+      const goesUp =
+        !waitedFor && !ways.some(({ phase }) => phase === "secret");
       down.push({
         keys,
         main_key: mainName(keys),
@@ -170,11 +171,7 @@ export const keysAtOf = (
         pressable: !always || goesUp,
       });
     }
-    return {
-      circle,
-      phase: phases.get(circle) ?? "idle",
-      down,
-    };
+    return { circle, down };
   });
 };
 
@@ -211,13 +208,7 @@ export const editingOf = ({ exits, names }: Pretended): WorkflowEditing => {
     parameters: [],
     keys_at: [],
   } as WorkflowEditing;
-  const keys_at = keysAtOf(editing);
-  const phase = new Map(keys_at.map((one) => [one.circle, one.phase]));
-  return {
-    ...editing,
-    exits: exits.map((exit) => ({ ...exit, phase: phase.get(exit.from)! })),
-    keys_at,
-  } as WorkflowEditing;
+  return { ...editing, keys_at: keysAtOf(editing) };
 };
 
 /** Whether `circle` has a box for letting go of `keys`. */
@@ -309,8 +300,8 @@ const tapsIn = (
 /** What the page reads of `workflow` to draw it. */
 export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
   // The hold time alone tells no two states of a circle apart.
-  const places = placesOf(exits).map(({ circle, down }) => ({
-    circle,
+  const places = placesOf(exits).map(({ down, ...place }) => ({
+    ...place,
     down: down.map(({ keys }) => ({ keys, held: false })),
   }));
   const drawn: Place[] = [];
@@ -376,12 +367,11 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
     const down = drawn[at].down.filter(({ keys }) =>
       alike.every((other) => other.down.some((key) => key.keys === keys)),
     );
-    const { circle } = drawn[at];
-    return { circle, down };
+    return { ...drawn[at], down };
   });
   const stateOf = (circle: number) => {
     const at = states.findIndex((one) => one.circle === circle);
-    return at >= 0 ? at : states.push({ circle, down: [] }) - 1;
+    return at >= 0 ? at : states.push({ circle, down: [], phase: "idle" }) - 1;
   };
   const never = exits.filter(
     ({ id, on }) =>
@@ -408,13 +398,20 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
             id: exit,
             state: at.circle,
             down: at.down.map(({ keys }) => keys),
+            phase: at.phase,
             lacks: [{ kind: "release", keys, state: circle }],
           },
         ];
   });
+  let last = Math.max(...states.map(({ circle }) => circle));
+  const isFirst = (circle: number, at: number) =>
+    states.findIndex((one) => one.circle === circle) === at;
   const diagram = {
-    states: states.map(({ circle, down }) => ({
+    states: states.map(({ circle, down, phase }, at) => ({
       circle,
+      // Drawn once more, a state has a number of its own.
+      ...(isFirst(circle, at) ? {} : { number: ++last }),
+      phase,
       held: down.map(({ keys }) => keys),
       main_keys: down.map(({ keys }) => mainName(keys)),
     })),
@@ -452,6 +449,7 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
         id,
         state: from,
         down: states[stateOf(from)].down.map(({ keys }) => keys),
+        phase: states[stateOf(from)].phase,
         lacks: [
           {
             kind: drawn.some(({ circle }) => circle === from)
@@ -540,7 +538,6 @@ export const editedBy = (
           end: ends
             ? (exits.find((exit) => exit.id === one.like)?.end ?? `own ${id}`)
             : null,
-          phase: "idle",
           entry: null,
         });
         return;

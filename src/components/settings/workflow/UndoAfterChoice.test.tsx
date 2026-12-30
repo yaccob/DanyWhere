@@ -74,7 +74,6 @@ const exits = (): EditableExit[] => {
         end: steps.some((step) => step.action === "stop_recording")
           ? `end-${exit}`
           : null,
-        phase: states[from].circle === 0 ? "idle" : "text",
         entry: null,
       });
   return [...found.values()];

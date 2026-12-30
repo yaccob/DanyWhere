@@ -8,12 +8,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { DrawAction, Drawn } from "@/lib/workflowDiagram/draw";
+import { phaseShown } from "@/lib/workflowDiagram/fromView";
 import { ActionRows, openedMoved, type ActionsAround } from "./ActionRows";
 import { AddAction } from "./AddAction";
 import { without } from "./boxActions";
+import type { CirclePhase } from "./circleFacts";
 import { ActionsPart } from "./KeyForm";
 import { stepsOfBox } from "./sharedEnd";
-import { lacks, moved, phaseOf, stepsOf, type Step } from "./stepsOfExit";
+import { lacks, moved, stepsOf, type Step } from "./stepsOfExit";
 import type { WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
@@ -21,6 +23,8 @@ const B = "settings.workflow.box";
 interface Props extends ActionsAround {
   /** Every exit the box stands for: a change goes for all. */
   exits: readonly EditableExit[];
+  /** What runs where it stands. */
+  runs: CirclePhase;
   /** The box's actions, as the picture draws them. */
   drawn: readonly DrawAction[];
   editing: WorkflowEditing;
@@ -36,13 +40,14 @@ interface Props extends ActionsAround {
  * others alike. */
 const useBoxRows = ({
   exits,
+  runs,
   onOpened,
   onEdit,
   opened,
   ...around
 }: Pick<
   Props,
-  "exits" | "opened" | "onOpened" | "onEdit" | keyof ActionsAround
+  "exits" | "runs" | "opened" | "onOpened" | "onEdit" | keyof ActionsAround
 >) => {
   const [exit] = exits;
   const steps = stepsOf(exit);
@@ -61,7 +66,7 @@ const useBoxRows = ({
   const rows = {
     ...around,
     steps,
-    phase: phaseOf(exit),
+    phase: phaseShown(runs),
     onMove: (at: number, by: 1 | -1) =>
       void rearrange(moved(steps, at, by), openedMoved(at, by)),
     onChange: (at: number, next: Step) =>
@@ -85,7 +90,7 @@ export const UnseenSteps: React.FC<Parameters<typeof useBoxRows>[0]> = (
 
 export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
   const { t } = useTranslation();
-  const { exits, editing, picture, scope, os, prompts, onEdit } = props;
+  const { exits, runs, editing, picture, scope, os, prompts, onEdit } = props;
   const { steps, rearrange, rows } = useBoxRows(props);
   const [exit] = exits;
   /** An action that was chosen and still lacks its text or its key, and where
@@ -162,6 +167,7 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
       )}
       <AddAction
         exits={exits}
+        runs={runs}
         editing={editing}
         drawn={picture}
         scope={scope}

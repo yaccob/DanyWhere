@@ -39,14 +39,20 @@ export const named = (drawn: Drawn, name: string) =>
 
 /** `state` with every key up in its states without a recording, as where taps
  * lead into them: the changes of `state-edits.json` press a key alone. */
-export const keysUp = <S extends { editing: WorkflowEditing }>(
+export const keysUp = <
+  S extends { editing: WorkflowEditing; view: WorkflowView },
+>(
   state: S,
 ): S => ({
   ...state,
   editing: {
     ...state.editing,
     keys_at: state.editing.keys_at.map((one) =>
-      one.phase === "idle" ? { ...one, down: [] } : one,
+      state.view.diagram.states.some(
+        ({ circle, phase }) => circle === one.circle && phase !== "idle",
+      )
+        ? one
+        : { ...one, down: [] },
     ),
   },
 });

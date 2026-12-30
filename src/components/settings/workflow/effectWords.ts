@@ -8,7 +8,7 @@ import type { Drawn } from "@/lib/workflowDiagram/draw";
 import {
   actionsOfSteps,
   inOneLine,
-  type Phase,
+  phaseShown,
   type T,
 } from "@/lib/workflowDiagram/fromView";
 import type { OSType } from "@/lib/utils/keyboard";
@@ -16,10 +16,6 @@ import { circleName, exitName } from "./circleNames";
 import type { CirclePhase } from "./circleFacts";
 import { SWITCH, type Effect } from "./boxActions";
 import { asDrawn, POST_PROCESS } from "./stepsOfExit";
-
-/** What runs, as the picture's words take it. */
-export const phaseShown = (runs: CirclePhase): Phase =>
-  runs === "secret" ? "ahead" : runs === "idle" ? "rest" : runs;
 
 interface Told {
   editing: WorkflowEditing;

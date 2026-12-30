@@ -14,7 +14,7 @@
  * circles and lines beside it where nothing leads there.
  */
 
-import type { Lacks } from "@/bindings";
+import type { Lacks, StatePhase } from "@/bindings";
 import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
 import { stateNumbers } from "./stateNumbers";
 import { SPACING, straighten, type JumpRoom } from "./straighten";
@@ -70,6 +70,8 @@ export interface DrawState {
   /** The name a person gave it, below the circle; the circles without one
    * are drawn as if there were no names. */
   name?: string;
+  /** What records there; where not given, nothing. */
+  phase?: StatePhase;
   /** Nothing leads there: drawn grey and dashed. */
   dead?: boolean;
 }
@@ -455,6 +457,7 @@ export interface Merged {
     long: string[];
     number?: number;
     name?: string;
+    phase: StatePhase;
     /** The workflow's circles of the states merged into it. */
     circles: number[];
     /** The numbers the core calls those states by. */
@@ -480,6 +483,7 @@ export function mergedGraph(
     long: longs.get(s) ?? [],
     number: graph.states[s].number,
     name: graph.states[s].name,
+    phase: graph.states[s].phase ?? "idle",
     circles: [] as number[],
     called: [] as number[],
     dead: !!graph.states[s].dead,
@@ -495,7 +499,7 @@ export function mergedGraph(
   const out = new Map<number, Box[]>(states.map((s) => [s, []]));
   for (const b of allBoxes) out.get(b.from)!.push(b);
   // Only one state of a workflow's file is drawn as one, whichever keys are
-  // down in it: a box is one entry of the file, and two that do the same are
+  // down in it, and only where the same records: a box is one entry of the file, and two that do the same are
   // two (user, 2026-12-29). States numbered by a larger picture stay apart, and
   // so do two of different names, and those of a workflow no key leads out of
   // yet: each is where one goes on from, with its own keys down.
@@ -511,6 +515,7 @@ export function mergedGraph(
         s.number ?? -1,
         named.indexOf(s.name ?? ""),
         graph.states[order[s.id]].circle ?? -1,
+        s.phase,
         isEnd(s.id) ? s.id : -1,
       ]);
       if (!kinds.has(kind)) kinds.set(kind, kinds.size);
@@ -1111,6 +1116,9 @@ export interface DrawnCircle {
   held: string[];
   /** The name a person gave it. */
   name?: string;
+  /** What records in it: whether something does goes by the way there, and a
+   * state of the workflow come to with and without is drawn twice. */
+  phase: StatePhase;
   at: DrawnAt;
 }
 
@@ -1639,6 +1647,7 @@ async function drawLaidOut(
         circles: s.circles,
         held: s.held,
         ...(s.name ? { name: s.name } : {}),
+        phase: s.phase,
         at: place(`s${s.id}`),
       }))
       .sort((a, b) => a.number - b.number),

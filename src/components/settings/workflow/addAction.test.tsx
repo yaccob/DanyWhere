@@ -226,9 +226,7 @@ test("the user's plan: letting go of the space bar in “Off” starts a recordi
   expect(screen.queryByTestId("action-not-changed") === null).toBe(true);
   const others = (of: Pretended) =>
     of.exits.filter(({ from, on }) => !(from === 4 && on === "release"));
-  expect(others(stored).map(({ phase: _, ...exit }) => exit)).toEqual(
-    others(HIS).map(({ phase: _, ...exit }) => exit),
-  );
+  expect(others(stored)).toEqual(others(HIS));
   // The box, the list, the action.
   expect(clicks).toBe(3);
   // The field stays at the box, and no other form opens by itself.
@@ -411,14 +409,22 @@ test("at “hold” too, and in a recording started ahead", async () => {
 
 // ---- one rule ----------------------------------------------------------------------
 
+/** The state `circle` as the picture draws it first. */
+const hereIn = (workflow: Pretended, circle: number) => ({
+  circles: [circle],
+  phase: viewOf(workflow).diagram.states.find((one) => one.circle === circle)!
+    .phase,
+});
+
 test("a box there is can do all a new one could at its place, and nothing is left out without a word", () => {
   for (const workflow of [HIS, RECORDS]) {
     const editing = editingOf(workflow);
     for (const exit of editing.exits) {
-      const adds = effectsOf(editing, [exit.from])
+      const here = hereIn(workflow, exit.from);
+      const adds = effectsOf(editing, here)
         .filter(({ id }) => id !== SWITCH)
         .map(({ id }) => id);
-      const offers = offersAt(editing, [exit.from], []);
+      const offers = offersAt(editing, here, []);
       // A key pressed goes beside whatever a box does.
       const has = offers.flatMap(({ action, effect }) =>
         effect && action !== "send_key" ? [effect.id] : [],
@@ -457,7 +463,7 @@ test("a key it presses takes a box nothing it could do without it", () => {
     const editing = editingOf(workflow);
     for (const { from } of editing.exits) {
       const can = (own: Parameters<typeof offersAt>[2]) =>
-        offersAt(editing, [from], own)
+        offersAt(editing, hereIn(workflow, from), own)
           .filter(({ cannot }) => cannot === null)
           .map(({ action }) => action);
       expect([from, can([{ do: "send_key", key: "tab" }])]).toEqual([

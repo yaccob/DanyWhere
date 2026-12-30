@@ -15,6 +15,7 @@ import type {
   CircleName,
   PieceRuleView,
   PiecesView,
+  StatePhase,
   WorkflowStep,
   WorkflowTap,
   WorkflowTransition,
@@ -183,31 +184,9 @@ const PHASE_AFTER: Record<string, Phase> = {
   discard_recording: "rest",
 };
 
-/**
- * The phase of each state, by walking from rest along the transitions:
- * a state is in the phase the steps of the first way into it leave.
- * A workflow whose ways into one circle disagree fails its checks
- * (`phase-conflict`).
- */
-export function phasesOf(view: WorkflowView): Phase[] {
-  const phases: (Phase | undefined)[] = view.diagram.states.map((_, i) =>
-    i === 0 ? "rest" : undefined,
-  );
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (const transition of view.diagram.transitions) {
-      const from = phases[transition.from];
-      if (from === undefined || transition.to === null) continue;
-      if (phases[transition.to] !== undefined) continue;
-      let phase = from;
-      for (const step of transition.steps)
-        phase = PHASE_AFTER[step.action] ?? phase;
-      phases[transition.to] = phase;
-      changed = true;
-    }
-  }
-  return phases.map((phase) => phase ?? "rest");
-}
+/** What runs, as the picture's words take it. */
+export const phaseShown = (runs: StatePhase): Phase =>
+  runs === "secret" ? "ahead" : runs === "idle" ? "rest" : runs;
 
 /**
  * What a transition does, one action per step, in the order the steps run:
@@ -516,16 +495,19 @@ export function graphOf(
   const deadStates = new Set(view.unreached_states);
   const deadTransitions = new Set(view.unreached_transitions);
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
-  const phases = phasesOf(view);
+  const phases = view.diagram.states.map(({ phase }) => phaseShown(phase));
   const named = namedStates(view.diagram.states, names);
-  const placeOf = (circle: number, down: readonly string[]) =>
-    JSON.stringify([circle, ...[...down].sort()]);
+  const placeOf = (
+    circle: number,
+    down: readonly string[],
+    phase: StatePhase,
+  ) => JSON.stringify([circle, phase, ...[...down].sort()]);
   const lacks = new Map(
     view.not_running.map((one) => [
       // Where nobody comes no key is down, though the picture may show one.
       one.lacks.some(({ kind }) => kind === "nobody-comes")
         ? one.id
-        : `${one.id} ${placeOf(one.state, one.down)}`,
+        : `${one.id} ${placeOf(one.state, one.down, one.phase)}`,
       one.lacks,
     ]),
   );
@@ -567,9 +549,9 @@ export function graphOf(
     );
     const lines = actions.map((action) => inOneLine(action, t));
     const before = phases[transition.from];
-    const { circle, held } = view.diagram.states[transition.from];
+    const { circle, held, phase } = view.diagram.states[transition.from];
     const lack =
-      lacks.get(`${transition.exit} ${placeOf(circle, held)}`) ??
+      lacks.get(`${transition.exit} ${placeOf(circle, held, phase)}`) ??
       lacks.get(transition.exit ?? "");
     const after = transition.steps.reduce(
       (phase, step) => PHASE_AFTER[step.action] ?? phase,
@@ -605,6 +587,7 @@ export function graphOf(
       circle: state.circle,
       ...(state.number == null ? {} : { called: state.number }),
       name: named.get(index),
+      phase: state.phase,
       dead: deadStates.has(index),
     })),
     trans: [...ways, ...missing],

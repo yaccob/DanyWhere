@@ -6,52 +6,62 @@
         {
           "circle": 0,
           "held": [],
-          "main_keys": []
+          "main_keys": [],
+          "phase": "idle"
         },
         {
           "circle": 1,
           "held": ["option+space"],
-          "main_keys": ["space"]
+          "main_keys": ["space"],
+          "phase": "idle"
         },
         {
           "circle": 2,
           "held": [],
-          "main_keys": []
+          "main_keys": [],
+          "phase": "idle"
         },
         {
           "circle": 3,
           "held": ["option+space"],
-          "main_keys": ["space"]
+          "main_keys": ["space"],
+          "phase": "idle"
         },
         {
           "circle": 4,
           "held": ["space"],
-          "main_keys": ["space"]
+          "main_keys": ["space"],
+          "phase": "idle"
         },
         {
           "circle": 7,
           "held": ["f12"],
-          "main_keys": ["f12"]
+          "main_keys": ["f12"],
+          "phase": "text"
         },
         {
           "circle": 5,
           "held": [],
-          "main_keys": []
+          "main_keys": [],
+          "phase": "text"
         },
         {
           "circle": 8,
           "held": [],
-          "main_keys": []
+          "main_keys": [],
+          "phase": "text"
         },
         {
           "circle": 6,
           "held": ["space"],
-          "main_keys": ["space"]
+          "main_keys": ["space"],
+          "phase": "idle"
         },
         {
           "circle": 9,
           "held": ["f12"],
-          "main_keys": ["f12"]
+          "main_keys": ["f12"],
+          "phase": "idle"
         }
       ],
       "transitions": [
@@ -325,7 +335,6 @@
         "keys": "option+space",
         "ms": null,
         "on": "press",
-        "phase": "idle",
         "pieces": null,
         "steps": [],
         "to": 1
@@ -338,7 +347,6 @@
         "keys": "option+space",
         "ms": null,
         "on": "release",
-        "phase": "idle",
         "pieces": null,
         "steps": [],
         "to": 2
@@ -351,7 +359,6 @@
         "keys": "option+space",
         "ms": null,
         "on": "press",
-        "phase": "idle",
         "pieces": null,
         "steps": [],
         "to": 3
@@ -364,7 +371,6 @@
         "keys": "option+space",
         "ms": null,
         "on": "release",
-        "phase": "idle",
         "pieces": null,
         "steps": [],
         "to": 0
@@ -377,7 +383,6 @@
         "keys": "space",
         "ms": null,
         "on": "press",
-        "phase": "idle",
         "pieces": null,
         "steps": [],
         "to": 4
@@ -390,7 +395,6 @@
         "keys": "space",
         "ms": null,
         "on": "release",
-        "phase": "idle",
         "pieces": null,
         "steps": [
           {
@@ -407,7 +411,6 @@
         "keys": "space",
         "ms": null,
         "on": "press",
-        "phase": "text",
         "pieces": null,
         "steps": [
           {
@@ -433,7 +436,6 @@
         "keys": "space",
         "ms": null,
         "on": "release",
-        "phase": "idle",
         "pieces": null,
         "steps": [],
         "to": 2
@@ -446,7 +448,6 @@
         "keys": "f12",
         "ms": null,
         "on": "press",
-        "phase": "idle",
         "pieces": null,
         "steps": [
           {
@@ -463,7 +464,6 @@
         "keys": "f12",
         "ms": null,
         "on": "release",
-        "phase": "text",
         "pieces": null,
         "steps": [],
         "to": 8
@@ -476,7 +476,6 @@
         "keys": "f12",
         "ms": null,
         "on": "press",
-        "phase": "text",
         "pieces": null,
         "steps": [
           {
@@ -502,7 +501,6 @@
         "keys": "f12",
         "ms": null,
         "on": "release",
-        "phase": "idle",
         "pieces": null,
         "steps": [],
         "to": 2
@@ -525,8 +523,7 @@
     "keys_at": [
       {
         "circle": 0,
-        "down": [],
-        "phase": "idle"
+        "down": []
       },
       {
         "circle": 1,
@@ -538,13 +535,11 @@
             "main_key": "space",
             "pressable": false
           }
-        ],
-        "phase": "idle"
+        ]
       },
       {
         "circle": 2,
-        "down": [],
-        "phase": "idle"
+        "down": []
       },
       {
         "circle": 3,
@@ -556,8 +551,7 @@
             "main_key": "space",
             "pressable": false
           }
-        ],
-        "phase": "idle"
+        ]
       },
       {
         "circle": 4,
@@ -569,13 +563,11 @@
             "main_key": "space",
             "pressable": false
           }
-        ],
-        "phase": "idle"
+        ]
       },
       {
         "circle": 5,
-        "down": [],
-        "phase": "text"
+        "down": []
       },
       {
         "circle": 6,
@@ -587,8 +579,7 @@
             "main_key": "space",
             "pressable": false
           }
-        ],
-        "phase": "idle"
+        ]
       },
       {
         "circle": 7,
@@ -600,13 +591,11 @@
             "main_key": "f12",
             "pressable": false
           }
-        ],
-        "phase": "text"
+        ]
       },
       {
         "circle": 8,
-        "down": [],
-        "phase": "text"
+        "down": []
       },
       {
         "circle": 9,
@@ -618,8 +607,7 @@
             "main_key": "f12",
             "pressable": false
           }
-        ],
-        "phase": "idle"
+        ]
       }
     ],
     "own_entries": 0,
