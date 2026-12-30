@@ -112,6 +112,10 @@ export const phaseThrough = (
         : (to as CirclePhase);
   }, from);
 
+/** Whether a key can be let through where `phase` runs: only that of a
+ * recording started ahead is held back until then. */
+const holdsBack = (phase: CirclePhase): boolean => phase === "secret";
+
 // ---- what a key does -----------------------------------------------------------
 
 /** What a key does that only leads to another state. */
@@ -272,7 +276,10 @@ export const effectsOf = (
         // key let through) only rest can.
         (phase === "idle"
           ? exit.from === 0 && circles.includes(0)
-          : exit.from !== 0 && stands(stepsOf(exit), phase)) &&
+          : exit.from !== 0 &&
+            stands(stepsOf(exit), phase) &&
+            (holdsBack(phase) ||
+              !stepsOf(exit).some((step) => step.do === "pass_key"))) &&
         exit.end === null &&
         stepsOf(exit).length > 0,
     )
@@ -417,8 +424,7 @@ export const offersAt = (
         ),
       );
   } else if (drops) {
-    // Only the key of a recording started ahead is held back until then.
-    if (phase === "secret" && keys !== null && passesKeys)
+    if (holdsBack(phase) && keys !== null && passesKeys)
       offer(
         "pass_key",
         effect([...steps, { do: "pass_key", key: keys }], false),

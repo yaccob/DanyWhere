@@ -492,6 +492,30 @@ test("what a box can do follows the rules file", () => {
   expect(can("pass_key", "secret")).toBe(false);
 });
 
+test("a key is let through only out of a recording started ahead, whatever other transitions do", () => {
+  const editing = editingOf(
+    made([
+      [0, "press", "f8", 1, "start_secret"],
+      [1, "release", "f8", 0, "discard_recording pass_key"],
+      [1, "press", "f9", 0, "discard_recording pass_key pass_key"],
+      [0, "press", "f7", 2, "start_recording"],
+      [2, "release", "f7", 0, INSERTS],
+    ]),
+  );
+  const passing = (circle: number, phase: Parameters<typeof stands>[1]) =>
+    offersAt(editing, { circles: [circle], phase }, []).flatMap(({ effect }) =>
+      (effect?.steps ?? []).some((step) => step.do === "pass_key")
+        ? [effect!.steps.map((step) => step.do).join(" ")]
+        : [],
+    );
+  expect(passing(1, "secret")).toEqual([
+    "discard_recording pass_key",
+    "discard_recording pass_key pass_key",
+  ]);
+  expect(passing(2, "text")).toEqual([]);
+  expect(passing(2, "instruction")).toEqual([]);
+});
+
 test("in German, with no raw text", async () => {
   await switchTestLanguage("de");
   await show(HIS);
