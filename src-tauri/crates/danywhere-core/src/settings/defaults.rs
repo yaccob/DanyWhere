@@ -12,7 +12,7 @@ pub(super) fn default_model() -> String {
     "".to_string()
 }
 
-pub(super) const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 5;
+pub(super) const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 6;
 
 pub(super) fn default_settings_schema_version() -> u32 {
     CURRENT_SETTINGS_SCHEMA_VERSION

@@ -1840,6 +1840,7 @@ pub(super) mod since;
 mod start_over;
 mod template;
 mod told_by_lists;
+mod typed_meanwhile;
 mod whose;
 pub(crate) use beside_lists::{brought_beside, same_lists};
 pub use beside_lists::{
@@ -1862,6 +1863,7 @@ use runs::{readers, Reader};
 pub use start_over::start_over;
 pub use template::{apply_template, hold_as_it_was, undo_template, TemplateUndo};
 pub(in crate::workflow) use told_by_lists::{forget_changed, BESIDE_CHOICE};
+pub use typed_meanwhile::at_every_end;
 pub use whose::{changed_in, ChangedIn, Whose, WhoseNow};
 
 #[cfg(test)]

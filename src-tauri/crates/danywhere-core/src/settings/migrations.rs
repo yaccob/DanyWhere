@@ -143,6 +143,7 @@ pub(super) fn loaded_keeping_through(
     stored: Option<serde_json::Value>,
     kept: Option<&crate::workflow::stored::Kept>,
 ) -> (AppSettings, bool, crate::workflow::stored::Kept) {
+    let forwarded = stored.as_ref().and_then(typed_keys_forwarded);
     let (mut settings, mut changed) = loaded_completed_through(json, facts, stored);
     // DanyWhere: the workflow moves in from the four lists of shortcuts and
     // stays in step with them, after every migration of the lists above;
@@ -155,13 +156,32 @@ pub(super) fn loaded_keeping_through(
     // One name per key, in the lists and the workflows at once. Last: a
     // changed workflow an older app dropped is back beside the lists it was
     // changed beside only now, and is renamed and noted anew with them.
-    if super::key_names::migrate(&mut settings, facts.platform()) {
+    let renamed = super::key_names::migrate(&mut settings, facts.platform());
+    if let Some(on) = forwarded {
+        crate::workflow::stored::at_every_end(&mut settings, on, facts.platform());
+    }
+    if renamed || forwarded.is_some() {
         let kept = Some(&settled.kept);
         let again =
             crate::workflow::stored::settle_through(json, &mut settings, facts.platform(), kept);
         return (settings, true, again.kept);
     }
     (settings, changed, settled.kept)
+}
+
+/// Whether the settings `stored` had typed keys forwarded after the text,
+/// where they are from before the settings' schema 6: since then a step of
+/// the workflows says it (`workflow::stored::at_every_end`), and this is asked
+/// no more. As those versions read it: switched on once at schema 5, since
+/// off left as it came and off chosen couldn't be told apart (the user,
+/// 2026-12-18); from then on off where it is missing, and the factory's, on,
+/// for a value that doesn't read.
+fn typed_keys_forwarded(stored: &serde_json::Value) -> Option<bool> {
+    let schema = stored.get("settings_schema_version");
+    let schema = schema.and_then(|schema| schema.as_u64()).unwrap_or(0);
+    let said = stored.get("forward_typed_keys");
+    let on = said.is_some_and(|said| *said != false.into());
+    (schema < 6).then_some(schema < 5 || on)
 }
 
 /// The settings in `stored`, completed and migrated, without the workflow
@@ -450,17 +470,15 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
     if stored_schema_version < 5 {
-        // DanyWhere (the user, 2026-12-18): "Forward typed keys" is on out of
-        // the box since version 5, and an installation from before is
-        // switched on once, whatever it held: off left at the factory's and
-        // off chosen can't be told apart. The schema number is the note that
-        // this happened, written in the same write as the switch, so a crash
-        // can neither lose nor repeat it; an older version started in
-        // between keeps the number (its migrations only raise a lower one),
-        // so going forward again switches nothing. Where the setting is
-        // greyed out (`typed_keys::availability`) the value waits until it
-        // can act.
+        // On once, whatever it held ([`typed_keys_forwarded`]).
         settings.forward_typed_keys = true;
+    }
+    if stored_schema_version < 6 {
+        // Typed keys to forward are a step of the workflows since version 6
+        // ([`typed_keys_forwarded`]). The number is the note that this
+        // happened, written in the same write, so a crash can neither lose
+        // nor repeat it; an older version started in between keeps the number
+        // (its migrations only raise a lower one).
         settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
         updated = true;
     }
