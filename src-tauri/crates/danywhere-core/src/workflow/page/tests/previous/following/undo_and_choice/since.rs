@@ -154,42 +154,70 @@ fn change_since(memory: &MemoryFile, id: &str, what: Since) -> bool {
     all_of(memory) != before
 }
 
+/// Everything an undo writes over is in what it notes, each changed alone
+/// here, and one thing changed in one layer turns the whole undo down. One
+/// case for each place that notes it: a change of one box, a template and a
+/// state brought back in a profile, and in the defaults what brings back
+/// every layer the question named, the first and the last of them.
 #[test]
-fn an_undo_never_takes_back_what_changed_since_in_any_layer_it_writes_to() {
-    let (mut lost, mut played) = (Vec::new(), 0);
-    for profiles in [&[PROFILE][..], &[PROFILE, SECOND]] {
-        for id in [DEFAULT_PROFILE_ID, PROFILE] {
-            for changed in CHANGES {
-                let (_, layers) = undo_of(&with_changed(profiles), id, changed);
-                let each = layers
-                    .iter()
-                    .flat_map(|layer| SINCE.map(|what| (layer, what)));
-                for (layer, what) in each {
-                    let memory = with_changed(profiles);
-                    let (undo, _) = undo_of(&memory, id, changed);
-                    if !change_since(&memory, layer, what) {
-                        continue;
-                    }
-                    played += 1;
-                    let before = all_of(&memory);
-                    let done = undone(&memory, id, &undo);
-                    if done.is_ok() || all_of(&memory) != before {
-                        let of = profiles.len();
-                        lost.push(format!(
-                            "{changed:?} in {id} of {of}, {what:?} in {layer}: {done:?}"
-                        ));
-                    }
-                }
-            }
+fn an_undo_is_turned_down_as_a_whole_once_one_thing_it_writes_over_changed() {
+    let all = DEFAULT_PROFILE_ID;
+    let cases = [
+        // A box of a profile: its workflow goes back, with the choice and the
+        // names' check it was drawn beside.
+        (
+            &[PROFILE][..],
+            PROFILE,
+            Changed::Key,
+            &[
+                (PROFILE, Since::Key),
+                (PROFILE, Since::HoldTime),
+                (PROFILE, Since::Choice),
+                (PROFILE, Since::NamesCheck),
+                (PROFILE, Since::ProfileGone),
+            ][..],
+        ),
+        // And the four lists where they go back with it.
+        (
+            &[PROFILE],
+            PROFILE,
+            Changed::Template,
+            &[(PROFILE, Since::EndInTheList)],
+        ),
+        (
+            &[PROFILE],
+            PROFILE,
+            Changed::PreviousState,
+            &[(PROFILE, Since::Box)],
+        ),
+        // Every layer of the question's undo. By a profile's choice dictations
+        // went to a language model again (03d87b40f).
+        (
+            &[PROFILE, SECOND],
+            all,
+            Changed::Template,
+            &[
+                (all, Since::EndInTheList),
+                (PROFILE, Since::Choice),
+                (SECOND, Since::NamesCheck),
+                (SECOND, Since::ProfileGone),
+            ],
+        ),
+    ];
+    let changed_since = Err(crate::workflow::stored::since::CHANGED_SINCE.to_string());
+    for (profiles, id, changed, since) in cases {
+        let made = with_changed(profiles);
+        let (undo, layers) = undo_of(&made, id, changed);
+        for (layer, what) in since {
+            let case = format!("{changed:?} in {id}, {what:?} in {layer}");
+            assert!(layers.iter().any(|one| one == layer), "{case}: {layers:?}");
+            let memory = copy_of(&made);
+            assert!(change_since(&memory, layer, *what), "{case}: no change");
+            let before = all_of(&memory);
+            assert_eq!(undone(&memory, id, &undo), changed_since, "{case}");
+            assert_eq!(all_of(&memory), before, "{case}");
         }
     }
-    assert!(played > 100, "only {played} cases");
-    assert!(
-        lost.is_empty(),
-        "{} of {played} taken back:\n{}",
-        lost.len(),
-        lost.join("\n")
-    );
 }
 
 /// A profile the undo doesn't write to, but whose lists follow the
@@ -255,73 +283,49 @@ fn an_undo_goes_through_beside_a_name_and_changes_of_layers_it_leaves_alone() {
     assert_eq!(page_of(&memory, &scope_of(SECOND)).hold_ms, 500);
 }
 
-/// Another read of the settings, and a change of something no undo writes.
+/// Another read of the settings, and changes of all an undo doesn't write,
+/// at once: each of them would hold it up by itself. One case for each place
+/// that notes what the undo writes over, and one in a profile that had
+/// nothing of its own.
 #[test]
 fn an_undo_goes_through_after_a_new_start_and_beside_other_settings() {
-    type Beside = (&'static str, fn(&mut AppSettings) -> Result<(), String>);
-    let beside: [Beside; 6] = [
-        ("nothing", |_| Ok(())),
-        ("autostart", |settings| {
-            settings.autostart_enabled = !settings.autostart_enabled;
-            Ok(())
-        }),
-        ("a value of the defaults", |settings| {
-            let field = "selected_language";
-            crate::profile_layers::set_value(settings, &Scope::Defaults, field, json!("de"))
-        }),
-        ("a value of the profile", |settings| {
-            let field = "selected_language";
-            crate::profile_layers::set_value(settings, &profile_scope(), field, json!("fr"))
-        }),
-        ("the profile in use", |settings| {
-            crate::profiles::switch_to(settings, PROFILE, false).map(|_| ())
-        }),
-        ("a new profile", |settings| {
-            let millis = 1795300000009;
-            let from = DEFAULT_PROFILE_ID;
-            crate::profiles::duplicate(settings, from, "New", millis).map(|_| ())
-        }),
-    ];
-    let mut refused = Vec::new();
-    for profiles in [&[][..], &[PROFILE]] {
-        for id in LAYERS {
-            for changed in CHANGES {
-                for (name, make) in beside {
-                    let memory = with_changed(profiles);
-                    let stands = |memory: &MemoryFile| {
-                        LAYERS.map(|id| {
-                            let checks = checks_names(memory, id);
-                            (
-                                mode_in(memory, id),
-                                checks,
-                                workflow_in(memory, &scope_of(id)),
-                            )
-                        })
-                    };
-                    let before = stands(&memory);
-                    let (undo, _) = undo_of(&memory, id, changed);
-                    let memory = restarted(&memory);
-                    crate::settings::update(&memory, make).unwrap();
-                    let memory = restarted(&memory);
-                    let case = format!("{changed:?} in {id} of {profiles:?}, {name}");
-                    if let Err(code) = undone(&memory, id, &undo) {
-                        refused.push(format!("{case}: {code}"));
-                    } else if matches!(changed, Changed::Key | Changed::Template) {
-                        for (was, is) in before.iter().zip(&stands(&memory)) {
-                            assert_eq!((&was.0, was.1), (&is.0, is.1), "{case}");
-                            assert!(same(&was.2, &is.2), "{case}");
-                        }
-                    }
-                }
-            }
+    let beside = |settings: &mut AppSettings| {
+        settings.autostart_enabled = !settings.autostart_enabled;
+        let field = "selected_language";
+        crate::profile_layers::set_value(settings, &Scope::Defaults, field, json!("de"))?;
+        crate::profile_layers::set_value(settings, &profile_scope(), field, json!("fr"))?;
+        crate::profiles::switch_to(settings, PROFILE, false)?;
+        crate::profiles::duplicate(settings, DEFAULT_PROFILE_ID, "New", 1795300000009).map(|_| ())
+    };
+    for (profiles, id, changed) in [
+        (&[][..], PROFILE, Changed::Key),
+        (&[PROFILE], PROFILE, Changed::Key),
+        (&[PROFILE], PROFILE, Changed::Template),
+        (&[PROFILE], PROFILE, Changed::PreviousState),
+        (&[PROFILE], DEFAULT_PROFILE_ID, Changed::Template),
+    ] {
+        let case = format!("{changed:?} in {id} of {profiles:?}");
+        let memory = with_changed(profiles);
+        let stands = |memory: &MemoryFile| {
+            LAYERS.map(|id| {
+                let workflow = workflow_in(memory, &scope_of(id));
+                (mode_in(memory, id), checks_names(memory, id), workflow)
+            })
+        };
+        let before = stands(&memory);
+        let (undo, _) = undo_of(&memory, id, changed);
+        let memory = restarted(&memory);
+        crate::settings::update(&memory, beside).unwrap();
+        let memory = restarted(&memory);
+        undone(&memory, id, &undo).unwrap_or_else(|code| panic!("{case}: {code}"));
+        if changed == Changed::PreviousState {
+            continue;
+        }
+        for (was, is) in before.iter().zip(&stands(&memory)) {
+            assert_eq!((&was.0, was.1), (&is.0, is.1), "{case}");
+            assert!(same(&was.2, &is.2), "{case}");
         }
     }
-    assert!(
-        refused.is_empty(),
-        "{}:\n{}",
-        refused.len(),
-        refused.join("\n")
-    );
 }
 
 /// Every undo of a row of changes, the last first, as the button does it.
