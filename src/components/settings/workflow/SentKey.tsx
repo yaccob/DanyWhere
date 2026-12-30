@@ -19,12 +19,17 @@ const STORED: Record<AppendKey, string> = {
   ctrl_enter: "Ctrl+Enter",
 };
 
+/** Escape, which "Choose Key" can't record: there it ends the recording, as
+ * at a trigger. */
+const ESCAPE = "Escape";
+
 /**
  * DanyWhere: which key the action "press a key" presses: first in the list the
  * key of the box itself (`own`), so that the action goes on being right where
  * that one changes, then the usual ones; any other is pressed for it, as for a
- * box. Whether this system can press it the box says, as whatever keeps it from
- * running. `chosen`: the action was only just added, and the list has the focus.
+ * box, and Escape, which only the list has. Whether this system can press it
+ * the box says, as whatever keeps it from running. `chosen`: the action was
+ * only just added, and the list has the focus.
  */
 export const SentKey: React.FC<{
   stored: string;
@@ -56,6 +61,7 @@ export const SentKey: React.FC<{
   const usual = [
     ...(own ? [PRESSED_KEY] : []),
     ...offered.map((key) => STORED[key]),
+    ESCAPE,
   ];
   const inList = (key: string) => usual.find((one) => samePress(one, key));
   const all = inList(stored) || !stored ? usual : [...usual, stored];

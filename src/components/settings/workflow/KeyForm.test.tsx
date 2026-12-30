@@ -530,6 +530,18 @@ describe("a box is one entry", () => {
     expect(row.getByRole("combobox").textContent).toBe("Choose…");
   });
 
+  test("Escape, which ends the recording of a key, can be chosen from the list of keys an action presses", async () => {
+    await show(withF9(steps("stop_recording recognize history insert")));
+    await openBox("press F9");
+    await add("press a key");
+    await sends("esc");
+    const f9 = stored.exits.find(({ keys }) => keys === "f9")!;
+    const sent = (f9.steps as { do: string; key?: string }[]).filter(
+      (step) => step.do === "send_key",
+    );
+    expect(sent.map(({ key }) => key)).toEqual(["Escape"]);
+  });
+
   test("once a box is deleted, the form of its state has Undo", async () => {
     await show(PLAN);
     const before = ways();
