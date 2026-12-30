@@ -127,14 +127,15 @@ const lacking =
   });
 
 const field = () => within(screen.getByTestId("workflow-field"));
-/** Opens the part of the picture whose text begins with `text`. */
-const open = async (part: "box" | "state", text: string) => {
+/** Opens the part of the picture whose text begins with `text`, of several the
+ * `nth`. */
+const open = async (part: "box" | "state", text: string, nth = 0) => {
   const drawn = [
     ...screen
       .getByTestId("workflow-picture")
       .querySelectorAll(`svg [data-${part}]`),
-  ].find((one) => one.querySelector("text")?.textContent?.startsWith(text));
-  const id = drawn!.getAttribute(`data-${part}`);
+  ].filter((one) => one.querySelector("text")?.textContent?.startsWith(text));
+  const id = drawn[nth].getAttribute(`data-${part}`);
   const at = screen
     .getByTestId("workflow-marks")
     .querySelector(`[data-${part}="${id}"]`)!;
@@ -360,6 +361,32 @@ test("a box that waits for one that runs on another way names it so", async () =
   expect(said()).toBe(
     "Doesn’t run yet: On this way “press F6” in state 1 doesn’t run. “finish text recording” isn’t possible: depending on the way there, no recording runs in state 1.",
   );
+});
+
+test("where a state is drawn with a recording and without one, the hint names the one it speaks of", async () => {
+  // The end has lost its action, so the recording runs on into the state that
+  // starts it: 1 without a recording, 3 with it.
+  await show(
+    made([
+      [0, "press", "f5", 1],
+      [1, "press", "f6", 2, "start_recording"],
+      [2, "release", "f6", 1],
+    ]),
+    lacking(
+      sent({ kind: "step", action: "start_recording", need: "no_recording" }),
+      ["w2", "w3"],
+    ),
+  );
+  const why =
+    "“start text recording” isn’t possible, since a recording already runs in state 3.";
+  for (const [box, nth, says] of [
+    ["press F6", 0, `“press F6” in state 3 doesn’t run. ${why}`],
+    ["press F6", 1, why],
+    ["release F6", 0, `“press F6” in state 3 doesn’t run. ${why}`],
+  ] as const) {
+    await open("box", box, nth);
+    expect([box, nth, said()]).toEqual([box, nth, `Doesn’t run yet: ${says}`]);
+  }
 });
 
 test("a command from outside is named with its own state, and only where no box lacks it too", async () => {

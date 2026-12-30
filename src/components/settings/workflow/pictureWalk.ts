@@ -45,6 +45,21 @@ export const circleNumbered = (
 export const phaseAt = (drawn: Drawn, number: number): StatePhase =>
   circleNumbered(drawn, number)?.phase ?? "idle";
 
+/** Of the circles drawn as `at` those that are as `is` says, by the keys down
+ * and what records there, and all of them where none is: a state of the workflow
+ * is drawn once for each of these it is come to with. */
+export const placesWhere = (
+  drawn: Drawn,
+  at: readonly number[],
+  is: (place: DrawnCircle) => boolean,
+): number[] => {
+  const found = at.filter((number) => {
+    const place = circleNumbered(drawn, number);
+    return place !== undefined && is(place);
+  });
+  return found.length > 0 ? found : [...at];
+};
+
 /** Circles further apart than this across stand in two columns. */
 const COLUMN = 60;
 
