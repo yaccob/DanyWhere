@@ -325,6 +325,38 @@ fn another_key_for_a_box_changes_that_box_alone() {
     });
 }
 
+/// The lists of keys give a state an entry for each key it ignores, which no
+/// picture shows. A box somebody draws on that key takes its place, so nobody
+/// is refused for what he can't see; a box that does something stays.
+#[test]
+fn a_box_drawn_on_a_key_its_state_ignores_takes_that_entry_s_place() {
+    each(|mut page, _, name| {
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "release", KEY, circle(0), &ENDS),
+        ]}));
+        let state = found(&page, 0, "press", KEY).to;
+        page.made(adds(circle(state), "press", OTHER, circle(state), &[]));
+        let ignored = found(&page, state, "press", OTHER);
+        let was = boxes(&page);
+
+        let done = page.made(adds(circle(state), "press", OTHER, new(0), &[]));
+        let mine = found(&page, state, "press", OTHER);
+        assert_ne!((&mine.id, mine.to), (&ignored.id, state), "{name}");
+        let but = |boxes: &[EditableExit], id: &str| -> Vec<EditableExit> {
+            let others = boxes.iter().filter(|exit| exit.id != id);
+            others.cloned().collect()
+        };
+        let now = but(&boxes(&page), &mine.id);
+        assert_eq!(now, but(&was, &ignored.id), "{name}: that entry alone");
+        let again = page.make(&adds(circle(state), "press", OTHER, circle(0), &[]));
+        assert_eq!(again.err().as_deref(), Some("breaks:key-twice"), "{name}");
+
+        page.made(done.undo.expect("an undo"));
+        assert_eq!(boxes(&page), was, "{name}: undone");
+    });
+}
+
 /// The one place where the program looked for a target by itself (found by the
 /// user on 2026-12-29): without the action that ends the recording, the box
 /// takes it along to where nothing records. It leads where it led.
