@@ -375,7 +375,7 @@
     "demo": {
       "title": "Sprich in jeder App, mit einem Tastenkürzel",
       "hold": "<0>Klicke dorthin, wo du schreiben würdest.</0> <1>Halte dein Tastenkürzel gedrückt und sprich.</1> <2>Lass los, und deine Worte erscheinen.</2>",
-      "tap": "<0>Klicke dorthin, wo du schreiben würdest.</0> <1>Tippe dein Tastenkürzel und sprich.</1> <2>Tippe es erneut, und deine Worte erscheinen.</2>",
+      "tap": "<0>Klicke dorthin, wo du schreiben würdest.</0> <1>Tipp dein Tastenkürzel und sprich.</1> <2>Tipp es erneut, und deine Worte erscheinen.</2>",
       "apps": {
         "messages": "Nachrichten",
         "notes": "Notizen"
@@ -396,10 +396,10 @@
       "noteLabel": "Notiz",
       "placeholder": "Neue Notiz",
       "hold": "Halte <keys/> gedrückt und sprich.",
-      "tapNext": "Tippe <keys/> jetzt einmal und sprich dann.",
+      "tapNext": "Tipp <keys/> jetzt einmal und sprich dann.",
       "tapOnceMore": "Noch einmal: Tipp das Tastenkürzel deines Desktops, sprich und tipp es wieder.",
       "letGo": "Lass <keys/> los, wenn du fertig bist.",
-      "tapAgain": "Tippe <keys/> erneut, wenn du fertig bist.",
+      "tapAgain": "Tipp <keys/> erneut, wenn du fertig bist.",
       "watch": "Schau auf die Notiz.",
       "changeKeys": "Tastenkürzel ändern, {{keys}}",
       "doneHold": "Abklatschen! Das war Halten.",
@@ -438,7 +438,7 @@
       "desktopGnome": "<b>GNOME:</b> Einstellungen › Tastatur › Tastenkombinationen anzeigen und anpassen › Eigene Tastenkombinationen",
       "desktopKde": "<b>KDE Plasma:</b> Systemeinstellungen › Tastatur › Kurzbefehle › Neu hinzufügen › Befehl oder Skript",
       "desktopConfig": "<b>Sway, Hyprland:</b> eine Zeile mit <code>exec</code> und dem Befehl in der Konfigurationsdatei",
-      "desktopTaps": "Jeder Druck startet oder beendet ein Diktat. Die Tasten tippen geht so, sie halten nicht."
+      "desktopTaps": "Jeder Druck startet oder beendet ein Diktat. So kannst du die Tasten nur tippen, nicht halten."
     },
     "names": {
       "say": "Jetzt sag deinen Namen: Halte <keys/> gedrückt und sag „Ich heiße …“",
@@ -469,10 +469,10 @@
       "title": "Alles bereit",
       "placeMac": "DanyWhere ist jetzt in deiner Menüleiste.",
       "placeTray": "DanyWhere ist jetzt in deinem Infobereich.",
-      "howBoth": "Tippe in jeder App <keys/>, sprich und tippe sie noch einmal, dann wird dein Text nachbearbeitet; oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst.",
-      "howNoSetup": "Tippe in jeder App <keys/>, sprich und tippe sie noch einmal, oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst. Damit dein Text nachbearbeitet wird, richte die Nachbearbeitung in den Einstellungen ein.",
-      "howTap": "Tippe in jeder App <keys/>, sprich und tippe sie noch einmal, dann kommen deine Worte so hinein, wie du sie sagst.",
-      "howOld": "Halte <keys/> gedrückt oder tippe sie, um in jeder App zu sprechen.",
+      "howBoth": "Tipp in jeder App <keys/>, sprich und tipp sie noch einmal, dann wird dein Text nachbearbeitet; oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst.",
+      "howNoSetup": "Tipp in jeder App <keys/>, sprich und tipp sie noch einmal, oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst. Damit dein Text nachbearbeitet wird, richte die Nachbearbeitung in den Einstellungen ein.",
+      "howTap": "Tipp in jeder App <keys/>, sprich und tipp sie noch einmal, dann kommen deine Worte so hinein, wie du sie sagst.",
+      "howOld": "Halte <keys/> gedrückt oder tipp sie, um in jeder App zu sprechen.",
       "hint": "Du kannst das später in den Einstellungen ändern, was deine Tasten tun, unter {{workflow}}",
       "highFiveLabel": "High Five",
       "atLogin": "DanyWhere beim Anmelden starten",
@@ -2191,11 +2191,11 @@
         "text": "Verlauf durchsuchen",
         "textTooltip": "Sucht in den Transkriptionen, den nachbearbeiteten Texten und deinen Korrekturen",
         "app": "App",
-        "appTooltip": "Wähle Apps aus der Liste oder tippe einen Teil des Namens",
+        "appTooltip": "Wähle Apps aus der Liste oder tipp einen Teil des Namens",
         "profile": "Profil",
         "profileAll": "Alle Profile",
         "title": "Fenstertitel oder Datei",
-        "titleTooltip": "Wähle Fenster und transkribierte Dateien aus der Liste oder tippe einen Teil des Titels oder Namens",
+        "titleTooltip": "Wähle Fenster und transkribierte Dateien aus der Liste oder tipp einen Teil des Titels oder Namens",
         "file": "Datei",
         "chosen": "Gewählte Apps und Fenster",
         "removeChoice": "{{name}} entfernen",
@@ -2479,7 +2479,7 @@
         "cancel": "Abbrechen",
         "dictate": "Anweisung diktieren",
         "stopDictating": "Diktat beenden",
-        "dictateFailed": "Die Anweisung ließ sich nicht diktieren. Versuch es noch einmal oder tippe sie."
+        "dictateFailed": "Die Anweisung ließ sich nicht diktieren. Versuch es noch einmal oder tipp sie."
       },
       "retranscribeAgain": "Erneut transkribieren und wie zuvor nachbearbeiten",
       "clear": {
