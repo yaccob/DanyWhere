@@ -3634,8 +3634,6 @@
         "step": {
           "needs": "„{{action}}“ braucht „{{need}}“.",
           "after": "„{{action}}“ geht nicht nach „{{before}}“.",
-          "beside": "„{{action}}“ und „{{other}}“ gehen nicht zusammen. Entferne eins davon.",
-          "twice": "„{{action}}“ kommt zweimal vor. Entferne eins davon.",
           "again": "„{{action}}“ passt so nicht mehr. Entferne es und füg es neu hinzu.",
           "key": "Bei „{{action}}“ fehlt die Taste.",
           "text": "Bei „{{action}}“ fehlt der Text.",

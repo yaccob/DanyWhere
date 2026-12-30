@@ -6467,9 +6467,13 @@ export type LLMPrompt = { id: string; name: string; prompt: string }
 export type Lacks = 
 /**
  * The release of `keys` in `state`: one of them may go up there and
- * nothing leads on, or, where that is rest, they would still be down.
+ * nothing leads on.
  */
 { kind: "release"; keys: string[]; state: number } | 
+/**
+ * `keys` would still be down at rest, where `exit` leads.
+ */
+{ kind: "down-at-rest"; keys: string[]; exit: string } | 
 /**
  * A recording runs in `state` that no way from there ends.
  */
@@ -6479,23 +6483,23 @@ export type Lacks =
  */
 { kind: "way-to-rest"; state: number } | 
 /**
- * `action` needs a recording, and none runs that it could take.
+ * `action` of `exit` needs something that neither what is recorded there
+ * nor the steps before it bring.
  */
-{ kind: "recording"; action: Action } | 
+{ kind: "step"; action: Action; need: Need; exit: string; recorded: Recorded } | 
 /**
- * `action` needs something the box's own steps don't bring, whatever is
- * recorded, or a recording of the other kind.
- */
-{ kind: "step"; action: Action; need: Need } | 
-/**
- * The app can't do what the box says, whatever is recorded
+ * The app can't do what `exit` says, whatever is recorded
  * (`Made::not_carried_out`).
  */
-{ kind: "not-carried-out" } | 
+{ kind: "not-carried-out"; exit: string } | 
 /**
  * Its event can't happen there.
  */
-{ kind: "never-happens" }
+{ kind: "never-happens" } | 
+/**
+ * No box that runs leads to its state.
+ */
+{ kind: "nobody-comes" }
 /**
  * When Handy's spoken-language detector picks the language for Auto.
  */
@@ -8398,6 +8402,14 @@ export type RecognitionGets = "yes" | "no" |
  * doesn't name the model.
  */
 "unknown"
+/**
+ * Whether a recording runs where a box stands, on the way it is asked of.
+ */
+export type Recorded = "no" | 
+/**
+ * Not on this way, but on another one there.
+ */
+"on_other_ways" | "secret" | "shown"
 /**
  * How and where a dictation's text went, word for word.
  */

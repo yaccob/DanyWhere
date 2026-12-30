@@ -425,12 +425,12 @@ function namedStates(
 }
 
 /** The releases boxes lack to run, each once, at the state of the picture it
- * is missing in; none at rest, where every key is up. */
+ * is missing in. */
 function releasesLacked(view: WorkflowView): { from: number; keys: string }[] {
   const found = new Map<string, { from: number; keys: string }>();
   for (const { lacks } of view.not_running)
     for (const lack of lacks) {
-      if (lack.kind !== "release" || lack.state === 0) continue;
+      if (lack.kind !== "release") continue;
       const from = withFewestDown(view.diagram.states, lack.state);
       if (from < 0) continue;
       for (const keys of lack.keys)
@@ -464,7 +464,10 @@ export function graphOf(
     JSON.stringify([circle, ...[...down].sort()]);
   const lacks = new Map(
     view.not_running.map((one) => [
-      `${one.id} ${placeOf(one.state, one.down)}`,
+      // Where nobody comes no key is down, though the picture may show one.
+      one.lacks.some(({ kind }) => kind === "nobody-comes")
+        ? one.id
+        : `${one.id} ${placeOf(one.state, one.down)}`,
       one.lacks,
     ]),
   );
@@ -505,7 +508,9 @@ export function graphOf(
     const lines = actions.map((action) => inOneLine(action, t));
     const before = phases[transition.from];
     const { circle, held } = view.diagram.states[transition.from];
-    const lack = lacks.get(`${transition.exit} ${placeOf(circle, held)}`);
+    const lack =
+      lacks.get(`${transition.exit} ${placeOf(circle, held)}`) ??
+      lacks.get(transition.exit ?? "");
     const after = transition.steps.reduce(
       (phase, step) => PHASE_AFTER[step.action] ?? phase,
       before,

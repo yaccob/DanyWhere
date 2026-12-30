@@ -3634,8 +3634,6 @@
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "“{{action}}” isn’t possible after “{{before}}”.",
-          "beside": "“{{action}}” and “{{other}}” don’t go together. Remove one of them.",
-          "twice": "“{{action}}” is there twice. Remove one of them.",
           "again": "“{{action}}” no longer fits like this. Remove it and add it again.",
           "key": "“{{action}}” has no key yet.",
           "text": "“{{action}}” has no text yet.",

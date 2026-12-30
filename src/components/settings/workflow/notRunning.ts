@@ -16,10 +16,8 @@ import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { circleName, drawnName } from "./circleNames";
 import {
   actionLacks,
-  boxesLacking,
   neverHappens,
   recordingGoesOn,
-  saysLack,
   type Around,
 } from "./lackWords";
 import { circleNumbered } from "./pictureWalk";
@@ -50,29 +48,33 @@ const lacksReleaseAt = (
   );
 };
 
-/** What `lack` is at each box that lacks it itself, as `says` has it: at `box`,
- * also where the picture shows none, or at the ones after it, which are named
- * then. */
-const atItsBoxes = (
-  lack: Lacks,
+/** The box that `exit` is drawn as: `box`, where it is one of its own or the
+ * picture shows none, and of several the one that doesn't run. */
+const boxOf = (exit: string, box: DrawnBox, { boxes }: Drawn): DrawnBox => {
+  if (box.exits.includes(exit)) return box;
+  const all = boxes.filter(({ exits }) => exits.includes(exit));
+  return all.find(({ lacks }) => lacks?.length) ?? all[0] ?? box;
+};
+
+/** What `says` has of the box `exit` is drawn as, which is named where it isn't
+ * `box`. */
+const atItsBox = (
+  exit: string,
   box: DrawnBox,
-  around: Around,
+  { drawn, t }: Around,
   says: (at: DrawnBox) => string,
-): Missing[] => {
-  const { drawn, t } = around;
-  const boxes = boxesLacking(lack, box, around);
-  return boxes.length === 0 || boxes.includes(box)
-    ? [{ text: says(box), release: null }]
-    : boxes.map((at) => ({
-        text: t(`${N}.${saysLack(at, lack) ? "atBox" : "atBoxThisWay"}`, {
-          box: t("settings.workflow.edit.boxIn", {
-            event: at.event,
-            circle: drawnName(at.from, drawn, t, "in"),
-          }),
-          why: says(at),
-        }),
-        release: null,
-      }));
+): Missing => {
+  const at = boxOf(exit, box, drawn);
+  const why = says(at);
+  if (at === box) return { text: why, release: null };
+  const text = t(`${N}.${at.lacks?.length ? "atBox" : "atBoxThisWay"}`, {
+    box: t("settings.workflow.edit.boxIn", {
+      event: at.event,
+      circle: drawnName(at.from, drawn, t, "in"),
+    }),
+    why,
+  });
+  return { text, release: null };
 };
 
 /** What `box` lacks, one for each key whose release is missing. */
@@ -80,21 +82,18 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
   const { drawn, os, t } = around;
   const notCarriedOut = (at: DrawnBox): string =>
     t(`${N}.notCarriedOut`, { circle: drawnName(at.from, drawn, t, "in") });
-  return (box.lacks ?? []).flatMap((lack): Missing[] => {
+  const releaseOf = (keys: string) => {
+    const key = formatKeyCombination(keys, os, t);
+    return { key, release: t("settings.workflow.drawing.release", { key }) };
+  };
+  const all = (box.lacks ?? []).flatMap((lack): Missing[] | Missing => {
     switch (lack.kind) {
-      case "release": {
-        return lack.keys.flatMap((keys): Missing[] | Missing => {
-          const key = formatKeyCombination(keys, os, t);
-          const release = t("settings.workflow.drawing.release", { key });
-          // Every key is up at rest, so no box belongs there.
-          if (lack.state === 0)
-            return atItsBoxes(lack, box, around, () =>
-              t(`${N}.releaseAtRest`, { key, release }),
-            );
+      case "release":
+        return lack.keys.map((keys) => {
           const at = lacksReleaseAt(drawn, lack.state, keys);
           return {
             text: t(`${N}.release`, {
-              release,
+              ...releaseOf(keys),
               circle: at
                 ? drawnName(at.number, drawn, t, "in")
                 : circleName(lack.state, drawn, t, "in"),
@@ -102,20 +101,19 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
             release: at ? { circle: at, keys } : null,
           };
         });
+      case "down-at-rest":
+        return lack.keys.map((keys) =>
+          atItsBox(lack.exit, box, around, () =>
+            t(`${N}.releaseAtRest`, releaseOf(keys)),
+          ),
+        );
+      case "way-to-rest": {
+        const circle = circleName(lack.state, drawn, t, "from");
+        return { text: t(`${N}.wayToRest`, { circle }), release: null };
       }
-      case "way-to-rest":
-        return [
-          {
-            text: t(`${N}.wayToRest`, {
-              circle: circleName(lack.state, drawn, t, "from"),
-            }),
-            release: null,
-          },
-        ];
-      case "recording":
       case "step":
-        return atItsBoxes(
-          lack,
+        return atItsBox(
+          lack.exit,
           box,
           around,
           (at) => actionLacks(lack, at, around) ?? notCarriedOut(at),
@@ -130,16 +128,23 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
           : t(`${N}.noKeyEnds`, {
               circle: circleName(lack.state, drawn, t, "in"),
             });
-        return [{ text, release: null }];
+        return { text, release: null };
       }
       case "never-happens":
-        return [{ text: neverHappens(box, around), release: null }];
+        return { text: neverHappens(box, around), release: null };
+      case "nobody-comes": {
+        const circle = drawnName(box.from, drawn, t, "to");
+        return { text: t(`${N}.never.nobodyComes`, { circle }), release: null };
+      }
       // What the program can't carry out there (`not-carried-out`), and any
       // reason this page has no words of its own for.
       default:
-        return atItsBoxes(lack, box, around, notCarriedOut);
+        return atItsBox(lack.exit, box, around, notCarriedOut);
     }
   });
+  // Exits drawn as one box may lack the same, each its own.
+  const texts = all.map(({ text }) => text);
+  return all.filter(({ text }, at) => texts.indexOf(text) === at);
 };
 
 /** That `box` doesn't run yet and why; null for one that runs. */
@@ -165,11 +170,10 @@ export const stoppedElsewhere = (
   around: Around,
 ): { boxes: DrawnBox[]; says: string }[] => {
   const isHere = (lack: Lacks, box: DrawnBox) =>
-    "state" in lack && lack.state !== 0
+    "state" in lack
       ? circle.circles.includes(lack.state)
-      : boxesLacking(lack, box, around).some(
-          ({ from }) => from === circle.number,
-        );
+      : "exit" in lack &&
+        boxOf(lack.exit, box, around.drawn).from === circle.number;
   const found = new Map<string, DrawnBox[]>();
   for (const box of around.drawn.boxes) {
     if (box.from === circle.number || !box.lacks?.length) continue;

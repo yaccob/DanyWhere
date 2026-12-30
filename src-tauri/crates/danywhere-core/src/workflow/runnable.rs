@@ -465,7 +465,8 @@ impl<'w> Boxes<'w> {
             return Some(Ok(None));
         }
         let keys = held.into_values().map(|pressed| pressed.name).collect();
-        Some(Err(Lacks::Release { keys, state: REST }))
+        let exit = exit.id.clone();
+        Some(Err(Lacks::DownAtRest { keys, exit }))
     }
 
     /// The keys down in `arrival` as the picture names them.
@@ -490,9 +491,6 @@ fn recorded_after(exit: &Exit, from: &Arrival) -> Result<Recording, Lacks> {
     let Some((step, need)) = first_lacking(exit, phase) else {
         return Ok(rules().recorded_after(&exit.steps, from.recording));
     };
-    if need == Need::NoRecording {
-        return Err(Lacks::EndOfRecording { state: from.state });
-    }
     Err(Lacks::Step {
         action: exit.steps[step].action.clone(),
         need,
@@ -560,6 +558,18 @@ impl Arrivals {
                 }
             }
             ways.push(out);
+        }
+        // The states a recording runs in on some way there.
+        let recorded = all.iter().filter(|at| at.recording != Recording::None);
+        let recorded: HashSet<u32> = recorded.map(|at| at.state).collect();
+        for (from, ways) in all.iter().zip(&mut ways) {
+            for (_, leads) in &mut ways.exits {
+                if let Leads::Lacks(Lacks::Step { recorded: here, .. }) = leads {
+                    if *here == Recorded::No && recorded.contains(&from.state) {
+                        *here = Recorded::OnOtherWays;
+                    }
+                }
+            }
         }
         Self { all, ways }
     }
@@ -748,7 +758,7 @@ impl Arrivals {
                     id: exit.id.clone(),
                     state: exit.from,
                     down: Vec::new(),
-                    lacks: vec![Lacks::NeverHappens],
+                    lacks: vec![Lacks::NobodyComes],
                 });
             }
         }

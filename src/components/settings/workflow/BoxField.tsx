@@ -180,7 +180,9 @@ export const BoxField: React.FC<
     t,
     language: i18n.language,
   });
-  const saidAbove = box.lacks?.some(({ kind }) => kind === "never-happens");
+  const saidAbove = box.lacks?.some(
+    ({ kind }) => kind === "never-happens" || kind === "nobody-comes",
+  );
   const notes = [
     ...new Set([
       ...(box.muted && !saidAbove ? [t("settings.workflow.greyBox")] : []),
