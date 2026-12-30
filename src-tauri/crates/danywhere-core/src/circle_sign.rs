@@ -268,9 +268,13 @@ impl CircleTeller {
             self.settles(if stand.passes { &rest } else { &stand.now });
             self.owe_rest(false);
             let stands = !stand.passes && *sign != CircleSign::Rest;
-            if stands && surface.overlay_shows() && !surface.overlay_taken() {
+            let says = stands && surface.overlay_shows() && !surface.overlay_taken();
+            if says && surface.overlay_gives_way() {
                 surface.say_on_overlay(sign);
             } else {
+                // A message there, such as the profile's name, has its time:
+                // its hide brings the state (`overlay_free`), and so does that
+                // of a word on the workflow before.
                 surface.take_off_overlay();
             }
             return;
