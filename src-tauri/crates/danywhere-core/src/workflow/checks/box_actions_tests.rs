@@ -84,11 +84,8 @@ fn an_action_goes_or_moves_where_the_page_says_so_and_nowhere_else() {
     let wrong = |ways: &[String]| -> Vec<Problem> {
         check(&workflow(ways), &context())
             .into_iter()
-            // The table says nothing of the pieces, and a branch still being
-            // built, as the user's, has no way to rest before and after.
-            .filter(|problem| {
-                !matches!(problem, Problem::PiecesInPart | Problem::NoWayToRest { .. })
-            })
+            // The table says nothing of the pieces.
+            .filter(|problem| !matches!(problem, Problem::PiecesInPart))
             .collect()
     };
     for case in &moved {

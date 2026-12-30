@@ -450,10 +450,6 @@ fn a_press_into_a_new_circle_is_continued_later_and_goes_in_with_a_way_back_too(
     };
     let begun = run(&made, &checks, into.clone()).unwrap();
     passes(&begun.workflow, &checks);
-    let dead = Problem::NoWayToRest {
-        circle: highest + 1,
-    };
-    assert!(check(&begun.workflow, &checks).contains(&dead));
     let back = Edit::AddExit {
         from: Target::New(0),
         on: On::Press,

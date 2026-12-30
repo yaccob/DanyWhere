@@ -1,10 +1,9 @@
 //! What the page "Workflow" may take for granted in each state of a
 //! workflow: which keys are down there, whether on every way there or only
-//! on some, which of them nobody can press there, and whether rest can be
-//! reached from there. The form of a new exit and the drawing read it, so
+//! on some, and which of them nobody can press there. The form of a new exit and the drawing read it, so
 //! neither works out by itself what is down.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -12,7 +11,7 @@ use specta::Type;
 use super::diagram::main_key;
 use super::evaluator::Evaluator;
 use super::keys::same_key;
-use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
+use super::model::{On, Workflow, OTHER_KEY};
 use super::rules::Recording;
 use super::walk::Walk;
 use crate::key_sides::identical_press;
@@ -40,9 +39,6 @@ pub struct KeysAt {
     /// The keys that are down there on some way at least, in the order the
     /// exits name them; empty where none can be.
     pub down: Vec<KeyDownAt>,
-    /// Whether some row of steps leads from there to rest, however the state
-    /// was come to.
-    pub leads_to_rest: bool,
 }
 
 /// A key that can be down in a state.
@@ -90,14 +86,6 @@ impl From<Recording> for StatePhase {
 /// an exit, and then be pressed again (`pressable`).
 pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
     let evaluator = Evaluator::of(workflow);
-    let walk = Walk::of(workflow);
-    let mut stuck = without_way_to_rest(workflow, |_| true);
-    for (at, state) in walk.states.iter().enumerate() {
-        if walk.reaching.contains(&at) {
-            continue;
-        }
-        stuck.insert(state.circle);
-    }
     let mut states: Vec<KeysAt> = workflow
         .circle_numbers()
         .into_iter()
@@ -105,7 +93,6 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
             circle,
             phase: evaluator.records(circle),
             down: Vec::new(),
-            leads_to_rest: !stuck.contains(&circle),
         })
         .collect();
 
@@ -187,25 +174,4 @@ fn pressed_keys(workflow: &Workflow) -> Vec<&str> {
         }
     }
     pressed
-}
-
-/// The states no row of exits that count leads to rest from, whatever keys
-/// are down: the one answer for a state nothing leads to, where no walk
-/// comes.
-pub(super) fn without_way_to_rest(
-    workflow: &Workflow,
-    counts: impl Fn(&Exit) -> bool,
-) -> HashSet<u32> {
-    let mut stuck: HashSet<u32> = workflow.circle_numbers().into_iter().collect();
-    let mut todo = vec![REST];
-    stuck.remove(&REST);
-    while let Some(circle) = todo.pop() {
-        let into = workflow.exits.iter().filter(|exit| exit.to == circle);
-        for exit in into.filter(|exit| counts(exit)) {
-            if stuck.remove(&exit.from) {
-                todo.push(exit.from);
-            }
-        }
-    }
-    stuck
 }

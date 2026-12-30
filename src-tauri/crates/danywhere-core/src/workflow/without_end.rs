@@ -1,28 +1,21 @@
-//! The circles in which a recording runs that no key ends with its text.
-//! A person may take every box away that does (user, 2026-12-27), and the
-//! workflow runs as it is drawn; but nothing is lost: the picture says so at
-//! each such circle ([`warned`]), and while a recording stands in one the
-//! overlay and the tray's menu offer "Insert" ([`WaysOut::by_a_key`], asked by
-//! the coordinator, `transcription_coordinator::insert_offer`).
+//! Whether a key ends a running recording with its text from where it stands
+//! ([`WaysOut::by_a_key`]). Where none does, the overlay and the tray's menu
+//! offer "Insert", asked for by the coordinator
+//! (`transcription_coordinator::insert_offer`): nothing is lost (user,
+//! 2026-12-27). Which boxes don't run the picture says ([`super::runnable`]).
 //!
 //! What counts as a way out: a box whose steps end the recording with its
 //! text ([`decide`](super::decide), a stop), reached by any row of presses,
 //! releases and hold times. Only presses that come to DanyWhere on the
 //! system count (`registration::heard`), which on Linux are the keys of rest
 //! alone. "Any other key" counts for none: only a recording that doesn't show
-//! hears one. A command from outside is named beside the warning
-//! ([`CircleWithoutEnd::commands`]) and is no key's way; but where no key at
-//! all is heard on the computer, the commands are how it is used, and then
-//! they count as the keys do.
+//! hears one. A command from outside is no key's way; but where no key at all is
+//! heard on the computer, the commands are how it is used, and then they count
+//! as the keys do.
 
-use std::collections::{BTreeSet, HashSet, VecDeque};
+use std::collections::{HashSet, VecDeque};
 
-use serde::Serialize;
-use specta::Type;
-
-use super::checks::{phases_of, Phase};
 use super::decide::{of_exit_in, Decision};
-use super::diagram::{WorkflowDiagram, WorkflowMoves};
 use super::from_lists::Made;
 use super::kept::Kept;
 use super::keys::same_key;
@@ -34,17 +27,6 @@ use super::run::{next_due_with, step_with, Event, Exits, Position};
 /// counts as found, so that the text is offered.
 const MOST_HELD: usize = 6;
 const MOST_LOOKED_AT: usize = 20_000;
-
-/// A circle of the drawing in which a recording runs that no key ends with
-/// its text.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
-pub struct CircleWithoutEnd {
-    /// The index of the state in the drawing.
-    pub state: u32,
-    /// The commands from outside that end it there with its text, by their
-    /// names in the workflow; none where none does.
-    pub commands: Vec<String>,
-}
 
 /// The exits of a workflow that lead a recording on, as they come to
 /// DanyWhere.
@@ -62,20 +44,11 @@ impl<'a> WaysOut<'a> {
     /// this computer, whatever the registration of one key says
     /// (`view::WorkflowKeysUnheard`).
     pub(crate) fn of(kept: &'a Kept, keys_heard: bool) -> Self {
-        Self::with(&kept.made, &kept.idle, &kept.heard, keys_heard)
-    }
-
-    fn with(
-        made: &'a Made,
-        idle: &'a HashSet<u32>,
-        heard: &'a HashSet<String>,
-        keys_heard: bool,
-    ) -> Self {
         Self {
-            made,
-            idle,
-            heard,
-            commands: !keys_heard || heard.is_empty(),
+            made: &kept.made,
+            idle: &kept.idle,
+            heard: &kept.heard,
+            commands: !keys_heard || kept.heard.is_empty(),
         }
     }
 
@@ -178,76 +151,4 @@ impl<'a> WaysOut<'a> {
         }
         false
     }
-}
-
-/// The states of `diagram`, the drawing of `made`, in which a recording runs
-/// that no key ends with its text here: by the drawn ways that happen
-/// (`never` those that don't, `unreached` the states nothing comes to,
-/// `diagram::unreached`). With `heard` and `keys_heard` as for
-/// [`WaysOut::of`].
-pub(super) fn warned(
-    made: &Made,
-    diagram: &WorkflowDiagram,
-    heard: &HashSet<String>,
-    keys_heard: bool,
-    unreached: &[u32],
-) -> Vec<CircleWithoutEnd> {
-    let idle = super::without_recording(&made.workflow);
-    let ways = WaysOut::with(made, &idle, heard, keys_heard);
-    let phases = phases_of(&made.workflow);
-    let exit_of = |id: &str| made.workflow.exits.iter().find(|exit| exit.id == id);
-    let commands_of = |circle: u32| -> Vec<String> {
-        let exits = made.workflow.exits_from(circle);
-        exits
-            .filter(|exit| exit.on == On::Command && ways.ends(exit))
-            .filter_map(|exit| exit.keys.as_deref().map(|name| name.trim().to_string()))
-            .collect()
-    };
-    // Backwards from the drawn ways that end it with its text.
-    let mut found: BTreeSet<u32> = BTreeSet::new();
-    let mut into: Vec<Vec<u32>> = vec![Vec::new(); diagram.states.len()];
-    for way in &diagram.transitions {
-        let exit = way.exit.as_deref().and_then(exit_of);
-        if way.on == WorkflowMoves::Press && !exit.is_some_and(|exit| ways.comes(exit)) {
-            continue;
-        }
-        if exit.is_some_and(|exit| ways.ends(exit)) {
-            found.insert(way.from);
-        } else if let Some(to) = way.to {
-            let circle = diagram.states[to as usize].circle;
-            if !idle.contains(&circle) {
-                into[to as usize].push(way.from);
-            }
-        }
-    }
-    if ways.commands {
-        let states = diagram.states.iter().zip(0u32..);
-        found.extend(
-            states
-                .filter(|(state, _)| !commands_of(state.circle).is_empty())
-                .map(|(_, index)| index),
-        );
-    }
-    let mut open: Vec<u32> = found.iter().copied().collect();
-    while let Some(at) = open.pop() {
-        for &from in &into[at as usize] {
-            if found.insert(from) {
-                open.push(from);
-            }
-        }
-    }
-    let states = diagram.states.iter().zip(0u32..);
-    states
-        .filter(|(state, index)| {
-            phases
-                .get(&state.circle)
-                .is_some_and(|phase| *phase != Phase::Idle)
-                && !found.contains(index)
-                && !unreached.contains(index)
-        })
-        .map(|(state, index)| CircleWithoutEnd {
-            state: index,
-            commands: commands_of(state.circle),
-        })
-        .collect()
 }
