@@ -83,6 +83,8 @@ struct Down {
     combo: String,
     since: u64,
     binding: Option<ShortcutBinding>,
+    /// How often that one was registered by then ([`App::anew`]).
+    anew: u32,
     /// The hold time of a key the library holds back from the app in front.
     held_back_for: Option<u64>,
     /// Held back, and handed to the app in front as another key went down: the
@@ -245,10 +247,23 @@ impl Desk {
     /// The system repeats `combo`, which is down: another press, to whoever
     /// has it registered now.
     pub(super) fn comes_again(&mut self, combo: &str) {
-        match self.hears(combo) {
+        let hears = self.hears(combo);
+        // One pressed before anything heard it is heard from now on.
+        let anew = hears.as_ref().map_or(0, |one| self.anew(one));
+        let mut down = self.down.iter_mut();
+        if let Some(down) = down.find(|down| down.combo == combo && down.binding.is_none()) {
+            down.binding = hears.clone();
+            down.anew = anew;
+        }
+        match hears {
             Some(binding) => self.edge(&binding, combo, true),
             None => self.reached.push(combo.to_string()),
         }
+    }
+
+    fn anew(&self, binding: &ShortcutBinding) -> u32 {
+        let app = self.shared.app();
+        app.anew.get(&binding.id).copied().unwrap_or_default()
     }
 
     pub(super) fn at(&self) -> Instant {
@@ -345,12 +360,14 @@ impl Desk {
                 }
                 (_, Some((at, step))) if at <= ms => {
                     self.now = at;
+                    self.shared.app().passes_until(at);
                     self.take(step);
                 }
                 _ => break,
             }
         }
         self.now = self.now.max(ms);
+        self.shared.app().passes_until(self.now);
     }
 
     pub(super) fn binding_of(&self, combo: &str) -> Option<ShortcutBinding> {
@@ -437,7 +454,9 @@ impl Desk {
         let binding = self.hears(combo);
         let held_back_for = binding.as_ref();
         let held_back_for = held_back_for.and_then(|one| self.shared.app().holds_back(one));
+        let anew = binding.as_ref().map_or(0, |one| self.anew(one));
         self.down.push(Down {
+            anew,
             held_back_for,
             handed_on: false,
             combo: combo.to_string(),
@@ -449,9 +468,15 @@ impl Desk {
             self.reached.push(combo.to_string());
             return;
         };
-        if held_back_for.is_some() && !self.phase().records_shown() {
-            self.held_back = Some(combo.to_string());
+        if held_back_for.is_some() {
+            // Nothing is held back while a recording shows: the hold is
+            // reported with the press.
+            let paused = self.phase().records_shown();
             self.tap_through(combo, TapThroughPhase::Pressed);
+            match paused {
+                true => self.tap_through(combo, TapThroughPhase::Held),
+                false => self.held_back = Some(combo.to_string()),
+            }
         } else {
             self.edge(&binding, combo, true);
         }
@@ -480,7 +505,9 @@ impl Desk {
                 let has_states = app.kept().has_states();
                 let now = app.registered.get(&binding.id);
                 let is = |now: &ShortcutBinding| now.current_binding == binding.current_binding;
-                (now.is_some_and(is), has_states)
+                let since = app.anew.get(&binding.id).copied().unwrap_or_default();
+                let there = now.is_some_and(is) && since == self.down[at].anew;
+                (there, has_states)
             };
             // An end shortcut's press takes it off with the recording, as
             // ever where no key means anything between recordings.

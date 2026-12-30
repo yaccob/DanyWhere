@@ -75,7 +75,9 @@ fn made_of(which: usize, platform: KeyPlatform, library: KeyboardImplementation)
 
 /// In every place exactly those combinations are registered whose press does
 /// something there, that a key down is, or that a key down will be on once it
-/// went up; held back only where the press begins secretly.
+/// went up, and, where letting go of the keys down ends the recording, whose
+/// press does something after that; held back only where the press begins
+/// secretly.
 #[test]
 fn a_place_registers_what_its_presses_do_and_nothing_else() {
     let mut looked = 0;
@@ -137,16 +139,38 @@ fn expect(
         }
         return;
     }
-    let answer = evaluator.step(place, &Happening::Press(keys.to_string()), 0);
-    let taken = answer.taken.last();
-    let taken = taken.and_then(|id| whole.exits.iter().find(|exit| exit.id == *id));
-    let taken = taken.filter(|exit| exit.on == On::Press);
-    let does = taken.is_some_and(|exit| exit.keys.as_deref() != Some(OTHER_KEY)) && !answer.to_app;
-    let from_rest = taken.is_some_and(|exit| exit.from == REST);
+    // Whether the press does something at a place, begins secretly, and is one
+    // of rest.
+    let press = |place: &Place| {
+        let answer = evaluator.step(place, &Happening::Press(keys.to_string()), 0);
+        let taken = answer.taken.last();
+        let taken = taken.and_then(|id| whole.exits.iter().find(|exit| exit.id == *id));
+        let taken = taken.filter(|exit| exit.on == On::Press);
+        let own = taken.is_some_and(|exit| exit.keys.as_deref() != Some(OTHER_KEY));
+        let mut acts = answer.acts.iter();
+        let secret = acts.any(|act| act.step.action == Action::StartSecret);
+        let from_rest = taken.is_some_and(|exit| exit.from == REST);
+        (own && !answer.to_app, secret, from_rest)
+    };
+    let phase = evaluator.records(place.state);
+    let recording = phase != StatePhase::Idle;
+    let last_first = place.down.iter().rev();
+    let after = last_first.fold(place.clone(), |after, down| {
+        let release = Happening::Release(down.reported.clone());
+        evaluator.step(&after, &release, 0).place
+    });
+    let ends = recording && evaluator.records(after.state) == StatePhase::Idle;
+    let (does_here, secret, from_rest) = press(place);
+    let (does_next, secret_next, next_from_rest) = match ends {
+        true => press(&after),
+        false => (false, false, false),
+    };
+    let does = does_here || does_next;
+    let secret = secret || secret_next && (!does_here || phase != StatePhase::Secret);
+    let from_rest = if does_here { from_rest } else { next_from_rest };
     let mac = (platform, library) == (KeyPlatform::Macos, HandyKeys);
     let types = from_rest && !has_typing_guard(keys);
     let system = library_takes(keys, library) && (mac || !types);
-    let recording = evaluator.records(place.state) != StatePhase::Idle;
     if platform == KeyPlatform::Linux && recording {
         assert!(there.is_none() || does && system, "{told}: {keys}");
         return;
@@ -156,10 +180,6 @@ fn expect(
     let Some(there) = there else {
         return;
     };
-    let secret = answer
-        .acts
-        .iter()
-        .any(|act| act.step.action == Action::StartSecret);
     let held_back = matches!(hows[&there.id], How::HeldBack(_));
     assert_eq!(held_back, secret && mac, "{told}: {keys} held back");
 }
