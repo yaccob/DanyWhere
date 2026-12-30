@@ -21,7 +21,7 @@ import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import i18n, { SUPPORTED_LANGUAGES, switchTestLanguage } from "@/test/i18n";
-import { toldSentence, type WorkflowEdit } from "./workflowEdits";
+import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
   editedBy,

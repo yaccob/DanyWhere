@@ -1649,7 +1649,7 @@ describe("the picture stays where it is", () => {
       const before = structuredClone(view);
       change(edit as Record<string, unknown>);
       return ok({
-        told: { kind: "changed" },
+        told: { kind: "changed" as const },
         undo: { op: "replace", workflow: before, entries: [] } as never,
       });
     });
