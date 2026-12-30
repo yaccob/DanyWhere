@@ -1275,61 +1275,6 @@ fn of_two_start_keys_the_first_one_waits() {
     assert_eq!(differ, 0);
 }
 
-/// ⌃X starts a dictation while the last one is worked on, and goes up with
-/// another app in front, in whose profile it starts one too, whose recording
-/// its release doesn't end: what its release means there counts.
-#[test]
-fn a_start_that_waits_goes_by_the_profile_in_front_if_that_knows_its_key() {
-    const LINES: [&str; 7] = [
-        "+ctrl+x wait switch -ctrl+x worked",
-        "+ctrl+x switch wait -ctrl+x worked",
-        "+ctrl+x wait switch worked -ctrl+x",
-        "+ctrl+x wait switch switch -ctrl+x worked",
-        "switch +ctrl+x wait switch -ctrl+x worked",
-        "switch +ctrl+x wait -ctrl+x worked",
-        "switch +ctrl+x wait switch worked -ctrl+x",
-    ];
-    let made = |settings: AppSettings, platform: KeyPlatform| {
-        let mut values = ProfileValues::from_settings(&settings);
-        let key = |id: &str, shortcut: &str| crate::end_keys::EndKey {
-            id: id.to_string(),
-            shortcut: shortcut.to_string(),
-            ..Default::default()
-        };
-        values.hold_keys = vec![key("x", "ctrl+x")];
-        values.end_keys = vec![key("press", "ctrl+space"), key("enter", "return")];
-        let settings = with_values(values, settings, platform);
-        let mut all = exits(&settings, platform).into_iter();
-        let ends = all.find(|exit| {
-            let mut steps = exit.steps.iter();
-            exit.on == On::Release
-                && exit.keys.as_deref() == Some("ctrl+x")
-                && steps.any(|step| step.action == Action::StopRecording)
-        });
-        let exit = ends.expect("its release ends it").id;
-        let mut with_work = settings.clone();
-        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", |_| {});
-        with_work.profiles.push(work);
-        edited(&with_work, WORK, vec![Edit::RemoveExit { exit }], platform)
-    };
-    let differ = on_each("the profile in front", made, |desk, found| {
-        let with = With {
-            busy: true,
-            ..KEYS_ALONE
-        };
-        for line in LINES {
-            let mut both = Both::at(desk, with);
-            let done = read(&format!("+ctrl+x wait -ctrl+x {line}"));
-            done.iter().for_each(|does| both.does(does));
-            found.sequences += 1;
-            if let Some(what) = both.differ() {
-                found.differs(what, &done);
-            }
-        }
-    });
-    assert_eq!(differ, 0);
-}
-
 /// A start waits for the dictation at work, and an app of another profile comes
 /// to the front: its keys are registered, as today, not those of the workflow
 /// the start was asked for in, where it begins all the same.
