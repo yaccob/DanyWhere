@@ -60,6 +60,28 @@ const drawnFor = (circle: number, { drawn, editing }: Around): number =>
     ? circle
     : (editing.exits.find(({ to }) => to === circle)?.from ?? circle);
 
+/** What is missing in a state that the program names. */
+type LacksInState = Extract<Lacks, { state: number }>;
+
+/** The state of `lack` as `circleName` takes it, with those of its drawings
+ * where the sentence holds: with a recording that nothing ends, or without one
+ * and no way to rest, and never where a box leads on that runs. A release has a
+ * place of its own (`lacksReleaseAt`). */
+const lackedAt = (lack: LacksInState, around: Around) => {
+  const { boxes, states } = around.drawn;
+  const at = drawnFor(lack.state, around);
+  const all = states.filter(({ circles }) => circles.includes(at));
+  const there = placesWhere(
+    around.drawn,
+    all.map(({ number }) => number),
+    ({ number, phase }) =>
+      lack.kind !== "release" &&
+      (phase !== "idle") === (lack.kind === "end-of-recording") &&
+      !boxes.some(({ from, lacks }) => from === number && !lacks?.length),
+  );
+  return [at, { states: all.filter((s) => there.includes(s.number)) }] as const;
+};
+
 /** What an exit lacks that the program names. */
 type LacksAtExit = Extract<Lacks, { exit: string }>;
 
@@ -155,8 +177,7 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
           ),
         );
       case "way-to-rest": {
-        const at = drawnFor(lack.state, around);
-        const circle = circleName(at, drawn, t, "from");
+        const circle = circleName(...lackedAt(lack, around), t, "from");
         return { text: t(`${N}.wayToRest`, { circle }), release: null };
       }
       case "step":
@@ -175,10 +196,11 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
             exit.from === lack.state &&
             !stepsOf(exit).some((step) => step.do === "discard_recording"),
         );
-        const at = drawnFor(lack.state, around);
         const text = own
           ? recordingGoesOn(own, box, around)
-          : t(`${N}.noKeyEnds`, { circle: circleName(at, drawn, t, "in") });
+          : t(`${N}.noKeyEnds`, {
+              circle: circleName(...lackedAt(lack, around), t, "in"),
+            });
         return { text, release: null };
       }
       case "never-happens":
@@ -222,7 +244,7 @@ export const stoppedElsewhere = (
 ): { boxes: DrawnBox[]; says: string }[] => {
   const isHere = (lack: Lacks, box: DrawnBox) =>
     "state" in lack
-      ? circle.circles.includes(drawnFor(lack.state, around))
+      ? lackedAt(lack, around)[1].states.includes(circle)
       : "exit" in lack &&
         boxOf(lack, box, around.drawn)?.from === circle.number;
   const found = new Map<string, DrawnBox[]>();

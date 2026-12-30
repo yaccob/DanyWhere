@@ -423,6 +423,71 @@ test("a command from outside is named with its own state, and only where no box 
   expect(rawTextIn()).toEqual([]);
 });
 
+/** What `ids` lack, for each of `lacks`. */
+const each =
+  (...lacks: [lack: Lacks, ids: string[]][]): Says =>
+  (now, view) => ({
+    not_running: lacks.flatMap(
+      ([lack, ids]) => lacking(lack, ids)(now, view).not_running!,
+    ),
+  });
+
+test("a state drawn with a recording and without is named only where the sentence holds", async () => {
+  await show(
+    // Nothing leads on from state 2: 2 in the picture without the recording,
+    // and 4 with it.
+    made([
+      [0, "press", "f7", 1],
+      [1, "release", "f7", 2],
+      [0, "press", "f5", 3],
+      [3, "release", "f5", 2, "start_recording"],
+    ]),
+    each(
+      [{ kind: "way-to-rest", state: 2 }, ["w1", "w2"]],
+      [{ kind: "end-of-recording", state: 2 }, ["w3", "w4"]],
+    ),
+  );
+  const [noWay, noEnd] = [
+    "Doesn’t run yet: No way leads from state 2 back to rest.",
+    "Doesn’t run yet: No key ends the recording in state 4.",
+  ];
+  await open("box", "release F7");
+  expect(said()).toBe(noWay);
+  await open("box", "release F5");
+  expect(said()).toBe(noEnd);
+  // Each of the two says only what is missing in it.
+  await open("state", "2");
+  expect(elsewhere()).toEqual([
+    `“press F7” in rest (0), “release F7” in state 1 ${noWay}`,
+  ]);
+  await open("state", "4");
+  expect(elsewhere()).toEqual([
+    `“press F5” in rest (0), “release F5” in state 3 ${noEnd}`,
+  ]);
+});
+
+test("a state is not named where the release of the key down there ends the recording", async () => {
+  await show(
+    // State 1 with F8 down, and 3 in the picture without it.
+    made([
+      [0, "press", "f8", 1, "start_recording"],
+      [1, "release", "f8", 0, END],
+      [0, "press", "f5", 2],
+      [2, "release", "f5", 1, "start_recording"],
+    ]),
+    lacking({ kind: "end-of-recording", state: 1 }, ["w3", "w4"]),
+  );
+  const noEnd = "Doesn’t run yet: No key ends the recording in state 3.";
+  await open("box", "release F5");
+  expect(said()).toBe(noEnd);
+  await open("state", "1");
+  expect(elsewhere()).toEqual([]);
+  await open("state", "3");
+  expect(elsewhere()).toEqual([
+    `“press F5” in rest (0), “release F5” in state 2 ${noEnd}`,
+  ]);
+});
+
 test("a key left down at rest is said with the box that leads there", async () => {
   await show(
     made([

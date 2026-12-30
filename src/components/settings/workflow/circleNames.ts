@@ -66,7 +66,7 @@ export const drawnTitle = (number: number, drawn: Drawn, t: T): string =>
 /** The circle of the workflow `circle` as the picture numbers it. */
 export const circleName = (
   circle: number,
-  drawn: Drawn | null,
+  drawn: Pick<Drawn, "states"> | null,
   t: T,
   after: NameAfter = "alone",
 ): string => {
