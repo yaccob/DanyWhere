@@ -1001,7 +1001,13 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
                 .down
                 .iter()
                 .any(|down| main_key(&down.combo) == main_key(combo));
-            if drawn || main_key_down {
+            // Where only a key's release is waited for, the next start begins
+            // beside it.
+            let waits = !here.phase().1
+                && from_here
+                    .iter()
+                    .all(|(_, one)| one.on != WorkflowMoves::Press);
+            if drawn || main_key_down || waits {
                 continue;
             }
             // A key drawn somewhere else is registered there, and here too
