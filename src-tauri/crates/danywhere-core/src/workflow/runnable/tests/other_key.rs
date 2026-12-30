@@ -192,6 +192,36 @@ fn no_button_for_a_key_another_box_has_already() {
     assert_eq!(said.keys, ["f5"]);
 }
 
+// The program would refuse it: the new one would start twice at rest.
+#[test]
+fn no_button_where_a_state_would_have_the_key_twice() {
+    let boxes = [
+        (0, On::Press, "f5", 1, START),
+        (0, On::Press, "f9", 1, START),
+        (1, On::Release, "f5", 2, NOTHING),
+        (2, On::Press, "f6", 3, END),
+        (3, On::Release, "f6", 0, NOTHING),
+    ];
+    let said = Runnable::of(&flow(&boxes)).other_keys;
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_eq!(said[0].id, "0 press f9");
+    assert_eq!(said[0].next, ["1 release f5"]);
+    assert_eq!(said[0].all, Vec::<String>::new());
+}
+
+// What it lacks is its own release.
+#[test]
+fn no_hint_where_only_its_own_key_is_waited_for() {
+    let boxes = [
+        (0, On::Press, "f9", 1, START),
+        (1, On::Time, "f9", 2, NOTHING),
+        (2, On::Release, "f9", 0, END),
+    ];
+    let start = lacks("0 press f9", &[], release("f9", 1));
+    assert!(not_running(&boxes).contains(&start));
+    assert_eq!(Runnable::of(&flow(&boxes)).other_keys, []);
+}
+
 #[test]
 fn no_button_where_two_keys_are_waited_for() {
     let mut boxes = HELD;
