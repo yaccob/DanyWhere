@@ -3063,7 +3063,7 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. Prehod {{n}} od {{all}} iz {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Prehod {{n}} od {{all}} v {{circle}}.",
         "doing": "{{event}}: {{does}}.",
         "leadsTo": "Vodi v {{circle}}",
         "leadsToRest": "Vodi nazaj v mirovanje",
@@ -3168,7 +3168,7 @@
         "pickTarget": "Izberi na sliki",
         "picking": "Klikni stanje, kamor naj vodi; stanje 0 je mirovanje.",
         "add": "Dodaj prehod",
-        "addFrom": "Nov prehod iz {{circle}}",
+        "addFrom": "Nov prehod v {{circle}}",
         "removeState": "Odstrani stanje",
         "removeStateHow": "Stanje izgine, ko iz mirovanja do njega ni več mogoče priti. Sem vodijo:",
         "showBox": "Pokaži: {{box}}",
@@ -3649,7 +3649,7 @@
           "also": "Odvisno od poti je pritisnjena tudi {{down}}.",
           "none": "Tu ni pritisnjena nobena tipka, torej tudi {{key}} ne.",
           "holdOver": "Čas držanja za {{key}} je tu že potekel.",
-          "nobodyComes": "Do {{circle}} ne vodi noben prehod, ki deluje."
+          "nobodyComes": "V {{circle}} ne vodi noben prehod, ki deluje."
         },
         "behind": "Še vedno na {{old}}:",
         "before": "Pred tem še vedno na {{old}}:",

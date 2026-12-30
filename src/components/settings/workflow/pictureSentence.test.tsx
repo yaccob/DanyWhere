@@ -53,3 +53,19 @@ test("the sentence says a state's name and that nothing is recorded there, in ev
     ]);
   }
 });
+
+// The program puts in "stanju" after "in" and "stanje" after "to": neither
+// can follow "iz" or "do".
+test("in Slovenian a state has the case the words before it ask for, in a transition's sentence and where nothing leads to it", async () => {
+  const n = before("an instruction, back in the state");
+  const { drawn, t } = await drawnIn(n, "sl");
+  const [{ number }] = named(drawn, "Letters");
+  const { k } = drawn.boxes.find(({ from }) => from === number)!;
+  expect(standSentence(drawn, { kind: "box", k }, "linux", t)).toMatch(
+    new RegExp(` Prehod \\d+ od \\d+ v stanju ${number} · Letters\\.$`),
+  );
+  const circle = drawnName(number, drawn, t, "to");
+  expect(t("settings.workflow.notRunning.never.nobodyComes", { circle })).toBe(
+    `V stanje ${number} · Letters ne vodi noben prehod, ki deluje.`,
+  );
+});

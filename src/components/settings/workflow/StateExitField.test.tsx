@@ -302,11 +302,15 @@ describe("a state on the page", () => {
         /^stanu \d+ · Letters$/,
         "nowego stanu",
       ],
-      heading: /^Nowe pole w stanie \d+ · Letters$/,
+      heading: /^Nowe przejście w stanie \d+ · Letters$/,
     },
     cs: {
       to: ["Vede do", "klidu (0)", /^stavu \d+ · Letters$/, "nového stavu"],
-      heading: /^Nové pole ve stavu \d+ · Letters$/,
+      heading: /^Nový přechod ve stavu \d+ · Letters$/,
+    },
+    sl: {
+      to: ["Vodi v", "mirovanje (0)", /^stanje \d+ · Letters$/, "novo stanje"],
+      heading: /^Nov prehod v stanju \d+ · Letters$/,
     },
   } as const;
   for (const [language, { to, heading }] of Object.entries(CASES))
