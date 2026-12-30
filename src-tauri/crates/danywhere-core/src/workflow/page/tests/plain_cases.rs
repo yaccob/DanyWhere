@@ -445,15 +445,11 @@ fn an_end_without_its_action_keeps_its_target_and_doesnt_run() {
         stopped.sort();
         assert_eq!(boxes_not_running(&page, platform), stopped, "{name}");
         let told = not_running(&page, platform);
-        let of_end = told.iter().find(|(id, _)| *id == end.id).unwrap();
-        let kinds: Vec<&Value> = of_end
-            .1
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|one| &one["kind"])
-            .collect();
-        assert_eq!(kinds, ["end-of-recording"], "{name}");
+        let of_end = told.into_iter().find(|(id, _)| *id == end.id).unwrap().1;
+        // The recording runs on to where the next one starts.
+        let lacks = json!([{ "kind": "step", "action": "start_recording",
+            "need": "no_recording", "exit": start.id, "recorded": "shown" }]);
+        assert_eq!(of_end, lacks, "{name}");
     });
 }
 
@@ -497,7 +493,9 @@ fn a_way_without_a_recording_is_told_which_action_needs_one() {
         page.made(adds(circle(0), "press", OTHER, circle(with.to), &[]));
         let without = found(&page, 0, "press", OTHER);
         assert_eq!(without.to, with.to, "{name}");
-        let lacks = json!([{ "kind": "recording", "action": "stop_recording" }]);
+        let end = found(&page, with.to, "press", KEY);
+        let lacks = json!([{ "kind": "step", "action": "stop_recording",
+            "need": "shown_recording", "exit": end.id, "recorded": "on_other_ways" }]);
         assert_eq!(
             not_running(&page, platform),
             [(without.id, lacks)],
@@ -545,7 +543,8 @@ fn a_box_without_an_action_another_one_needs_is_kept_and_stops_alone() {
             let mut told = not_running(&page, platform);
             // What only it leads to is come to by no way.
             told.retain(|(id, _)| *id != after.id);
-            let lacks = json!([{ "kind": "step", "action": "history", "need": "recognize" }]);
+            let lacks = json!([{ "kind": "step", "action": "history",
+                "need": "recognize", "exit": end.id, "recorded": "shown" }]);
             assert_eq!(told, [(end.id.clone(), lacks)], "{name}, {time}");
             starts_again(&mut page, platform, name);
         }
@@ -616,7 +615,7 @@ fn what_one_box_of_a_command_does_may_differ_and_then_it_alone_doesnt_run() {
             assert_eq!(now.unwrap().steps, onto, "{name}, {time}");
             let mut told = not_running(&page, platform);
             told.retain(|(id, _)| !before.contains(id));
-            let lacks = json!([{ "kind": "not-carried-out" }]);
+            let lacks = json!([{ "kind": "not-carried-out", "exit": end.id }]);
             assert_eq!(told, [(end.id.clone(), lacks)], "{name}, {time}");
             starts_again(&mut page, platform, name);
         }
