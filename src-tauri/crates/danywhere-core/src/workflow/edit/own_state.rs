@@ -146,7 +146,6 @@ impl Own {
             Edit::SetCircleName { circle, .. } => at(circle),
             Edit::Several { edits } => edits.iter_mut().for_each(|edit| self.lead(edit)),
             Edit::RenameKey { .. }
-            | Edit::RenameInstead { .. }
             | Edit::OwnState { .. }
             | Edit::SetHoldMs { .. }
             | Edit::SetEarlierDictations { .. }

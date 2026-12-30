@@ -91,7 +91,7 @@ use super::edit::{
     Edited, ListEntry, Refused, Told,
 };
 use super::from_lists::{from_lists, Made, Origin};
-use super::model::{Exit, Extra, On, Stored, Workflow};
+use super::model::{Extra, Stored, Workflow};
 use super::numbers::{drawn, is_factory_of_before, same_but_for_numbers};
 use crate::append_text::KeyPlatform;
 use crate::json_conversion::{JsonConversion, Serde};
@@ -1140,50 +1140,6 @@ pub struct Done {
     pub told: Told,
     /// The change that undoes it; `None` where nothing changed.
     pub undo: Option<Edit>,
-    /// After another key for one box: where the old one still is.
-    pub stays: Option<KeyStays>,
-}
-
-/// A key that one box was taken off ([`Edit::ChangeKey`]) and others are
-/// still on.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct KeyStays {
-    pub keys: String,
-    /// The boxes on it, by the ids they had before the change: its presses,
-    /// or, where there is none, what waits for its release or hold time.
-    pub exits: Vec<String>,
-    /// The boxes that went to the other key, by those ids.
-    pub moved: Vec<String>,
-}
-
-/// Where the key `exits` of `before` were on still is in `after`.
-fn key_stays(before: &Workflow, after: &Workflow, exits: &[String]) -> Option<KeyStays> {
-    let changed = |exit: &&Exit| exits.contains(&exit.id);
-    let keys = before.exits.iter().find(changed)?.keys.as_deref()?;
-    let keys = keys.trim().to_string();
-    let on_it = |presses: bool| -> Vec<String> {
-        let exits = after.exits.iter();
-        let exits =
-            exits.filter(|exit| exit.on != On::Command && (exit.on == On::Press) == presses);
-        let named = |exit: &&Exit| {
-            let its = exit.keys.as_deref();
-            its.is_some_and(|its| crate::key_sides::identical_press(its, &keys))
-        };
-        exits.filter(named).map(|exit| exit.id.clone()).collect()
-    };
-    let exits = [true, false].map(on_it).into_iter();
-    let exits = exits.into_iter().find(|exits| !exits.is_empty())?;
-    let was = |exit: &&Exit| {
-        let mut before = before.exits.iter();
-        let was = before.find(|was| was.id == exit.id);
-        was.is_some_and(|was| was.keys != exit.keys)
-    };
-    let moved = after.exits.iter().filter(was);
-    Some(KeyStays {
-        keys,
-        exits,
-        moved: moved.map(|exit| exit.id.clone()).collect(),
-    })
 }
 
 /// How a workflow is changed.
@@ -1238,22 +1194,13 @@ fn layer_changed_by(
 ) -> Result<Done, Refused> {
     let mut next = settings.clone();
     let nothing_noted = NotedInProfiles::new();
-    // What takes a change back, also where another then takes its place.
-    let back = match edit {
-        Edit::RenameInstead { undo, .. } => undo,
-        edit => edit,
-    };
-    let (put_back, followed, noted) = match back {
+    let (put_back, followed, noted) = match edit {
         Edit::Replace {
             entries,
             follows,
             noted,
             ..
-        } => (
-            entries.as_slice(),
-            *follows && std::ptr::eq(back, edit),
-            noted,
-        ),
+        } => (entries.as_slice(), *follows, noted),
         _ => (&[][..], false, &nothing_noted),
     };
     put_entries_back(&mut next, id, put_back)?;
@@ -1281,11 +1228,7 @@ fn layer_changed_by(
         values.post_process_mode == crate::settings::PostProcessMode::Never;
     // A whole workflow put back, by an undo, is read by the lists it was
     // changed with; the one there now may be read by others.
-    let back = match edit {
-        Edit::RenameInstead { undo, .. } => undo,
-        edit => edit,
-    };
-    let put_back_by = match back {
+    let put_back_by = match edit {
         Edit::Replace { workflow, .. } => Workflow::from_json(workflow)
             .ok()
             .filter(|workflow| noted_origins(workflow).is_some())
@@ -1313,7 +1256,6 @@ fn layer_changed_by(
         return Ok(Done {
             told: Told::Unchanged,
             undo: None,
-            stays: None,
         });
     }
     let before = with_origins(&as_stored, &lists).to_json();
@@ -1341,10 +1283,6 @@ fn layer_changed_by(
         true => NotedOwn::by_unsettled(settings, &next, platform),
         false => NotedInProfiles::new(),
     };
-    let stays = match edit {
-        Edit::ChangeKey { exits, .. } => key_stays(&workflow, &edited.workflow, exits),
-        _ => None,
-    };
     *settings = next;
     Ok(Done {
         told: match edited.told {
@@ -1357,7 +1295,6 @@ fn layer_changed_by(
             follows,
             noted,
         }),
-        stays,
     })
 }
 

@@ -66,7 +66,6 @@ fn edit_anywhere(
             });
             Ok(WorkflowEdited {
                 told: done.told,
-                stays: KeyStays::after(&edit, done.stays, undo.as_ref()),
                 undo,
             })
         }
