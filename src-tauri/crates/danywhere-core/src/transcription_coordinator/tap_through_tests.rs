@@ -86,6 +86,7 @@ fn the_release_of_a_hold_ends_at_once_with_the_hold_shortcut() {
         Some(Effect::Stop {
             binding_id: HOLD.to_string(),
             hotkey_string: "space".to_string(),
+            kept: Vec::new(),
             end: held_end(),
         })
     );
@@ -171,6 +172,7 @@ fn during_a_shown_recording_a_press_goes_the_way_of_any_press() {
         Some(Effect::Stop {
             binding_id: "start_key:start".to_string(),
             hotkey_string: "space".to_string(),
+            kept: Vec::new(),
             end: EndChoice::Key("end_send".to_string()),
         })
     );

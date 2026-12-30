@@ -729,9 +729,6 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                 }
             }
             Action::SendKey => {
-                if !inserts || clipboard {
-                    lacks(Need::Inserted);
-                }
                 if step.key.as_deref().is_none_or(|key| key.trim().is_empty()) {
                     lacks(Need::Key);
                 }

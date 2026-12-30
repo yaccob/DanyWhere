@@ -132,13 +132,21 @@ pub struct DictationSnapshot {
     /// DanyWhere: the key that ended its recording, for a step that presses it
     /// (`workflow::PRESSED_KEY`); none where no key did.
     pub pressed: Option<crate::append_text::AppendKey>,
+    /// DanyWhere: the keys that exits taken during its recording press, which
+    /// go in with its text (`end_run::with_kept`). Never logged.
+    pub kept: Vec<String>,
 }
 
 impl DictationSnapshot {
-    /// It, ended by the key `keys`, as the coordinator names it.
-    pub fn ended_by(self, keys: &str) -> Self {
+    /// It, ended by the key `keys` with the keys `kept`, as the coordinator
+    /// names them.
+    pub fn ended_by(self, keys: &str, kept: Vec<String>) -> Self {
         let pressed = crate::end_run::key_of(keys);
-        Self { pressed, ..self }
+        Self {
+            pressed,
+            kept,
+            ..self
+        }
     }
 
     /// What the dictation saved as History entry `entry_id` was made with,
@@ -619,6 +627,7 @@ fn build_from(
         carried,
         carried_after_instruction,
         pressed: None,
+        kept: Vec::new(),
     }
 }
 

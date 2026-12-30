@@ -651,31 +651,32 @@ pub fn recording_bindings_of(
             },
         });
     }
-    if platform == KeyPlatform::Linux {
-        for pressed in pressed_to_end(made, &at_rest, library) {
-            let new = |one: &ShortcutBinding| {
-                !crate::key_sides::same_press(&one.current_binding, &pressed.current_binding)
-            };
-            if bindings.iter().all(new) {
-                bindings.push(pressed);
-            }
+    for pressed in pressed_to_end(made, &at_rest, platform, library) {
+        let new = |one: &ShortcutBinding| {
+            !crate::key_sides::same_press(&one.current_binding, &pressed.current_binding)
+        };
+        if bindings.iter().all(new) {
+            bindings.push(pressed);
         }
     }
     bindings
 }
 
-/// The keys pressed during a recording that shows whose release then ends
+/// The keys pressed during a recording that shows whose exit presses a key
+/// itself, or on Linux whose release then ends
 /// it, and that aren't registered `at_rest`: each under the
 /// binding of the box its press takes ([`super::decide::binding_in_state`]),
 /// which stands for no entry of the lists where it only leads on.
 fn pressed_to_end(
     made: &super::Made,
     at_rest: &[String],
+    platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<ShortcutBinding> {
     let phases = super::checks::phases_of(&made.workflow);
+    let sends = |exit: &Exit| exit.steps.iter().any(|step| step.action == Action::SendKey);
     let ending: Vec<&str> = ends(made)
-        .filter(|(exit, _)| exit.on == On::Release)
+        .filter(|(exit, _)| platform == KeyPlatform::Linux && exit.on == On::Release)
         .map(|(_, keys)| keys)
         .collect();
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
@@ -683,7 +684,7 @@ fn pressed_to_end(
         let Some(keys) = pressed_with(exit)
             .filter(|_| shows(phases.get(&exit.from)))
             .filter(|_| library != KeyboardImplementation::None)
-            .filter(|keys| ending.iter().any(|end| same_key(end, keys)))
+            .filter(|keys| sends(exit) || ending.iter().any(|end| same_key(end, keys)))
         else {
             continue;
         };

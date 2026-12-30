@@ -62,7 +62,7 @@ impl Told {
             }
             Effect::Stop { end, .. } => Self::Stop(end.clone()),
             Effect::Cancel(cancelling) => Self::Cancel(*cancelling),
-            Effect::TellStartHeld { .. } => return None,
+            Effect::TellStartHeld { .. } | Effect::PressKeys { .. } => return None,
         })
     }
 

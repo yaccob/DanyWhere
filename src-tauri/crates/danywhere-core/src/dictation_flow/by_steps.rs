@@ -20,7 +20,6 @@ use super::ports::{Deliver, Session};
 use super::{deliver_text, Delivered, DictationInputSource};
 use crate::append_text::KeyPlatform;
 use crate::delivery::{Insertion, InsertionContext};
-use crate::end_keys::EndKey;
 use crate::end_run::{Goes, Part, PartPorts, Plan, Stop, Went};
 use crate::insertion::{InsertError, PasteOutcome};
 use crate::profiles::ProfileValues;
@@ -39,15 +38,6 @@ pub(super) struct ByStepsOutcome {
     /// it was one part, else what happened after the text, in order (where
     /// the text went elsewhere, the texts that went with it, no key).
     pub record_append: String,
-}
-
-/// The steps the text of a dictation that ended with `end` goes by, with
-/// this system's key names.
-pub(super) fn plan_of(end: &EndKey) -> Result<Plan, crate::end_run::Refused> {
-    crate::end_run::plan(&crate::end_steps::delivery_steps(
-        end,
-        KeyPlatform::current(),
-    ))
 }
 
 /// The "Append" value the part `part` goes with: `stored`, the end's value

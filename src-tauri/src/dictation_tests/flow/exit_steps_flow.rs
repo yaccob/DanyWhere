@@ -467,7 +467,8 @@ fn a_text_redone_for_another_profile_goes_in_as_that_profile_s_changed_exit_says
 fn the_key_of_the_exit_goes_with_the_paste_and_without_a_text_not_at_all() {
     use danywhere_core::end_run::key_of;
     let (url, _requests) = llm_server(vec![]);
-    let played = |ended_by: &str, script: Script| -> Vec<_> {
+    let played = |ended_by: &str, kept: &[&str], script: Script| -> Vec<_> {
+        let kept = kept.iter().map(|key| key.to_string()).collect();
         let snapshot = ended_through(
             with_end(post_process_settings(&url), PLAIN, "", false),
             EndChoice::Key(PLAIN.to_string()),
@@ -477,19 +478,25 @@ fn the_key_of_the_exit_goes_with_the_paste_and_without_a_text_not_at_all() {
             },
         );
         let ports = FakePorts::new(script);
-        finish(&ports, snapshot.ended_by(ended_by));
+        finish(&ports, snapshot.ended_by(ended_by, kept));
         let pasted = pastes(&ports.take_events()).into_iter();
         pasted
             .map(|(_, append)| danywhere_core::append_text::for_value(&append).keys)
             .collect()
     };
     let space = key_of("space").expect("a key");
-    assert_eq!(played("space", Script::default()), [vec![space]]);
+    assert_eq!(played("space", &[], Script::default()), [vec![space]]);
+    // Those pressed during the recording come first.
+    let [f9, tab] = ["f9", "tab"].map(|key| key_of(key).expect("a key"));
+    assert_eq!(
+        played("space", &["f9", "tab"], Script::default()),
+        [vec![f9, tab, space]]
+    );
     // A command names no key, and its text goes in all the same.
-    assert_eq!(played("toggle", Script::default()), [vec![]]);
+    assert_eq!(played("toggle", &[], Script::default()), [vec![]]);
     let nothing_said = Script {
         recording: None,
         ..Script::default()
     };
-    assert_eq!(played("space", nothing_said), Vec::<Vec<_>>::new());
+    assert_eq!(played("space", &["f9"], nothing_said), Vec::<Vec<_>>::new());
 }

@@ -104,7 +104,10 @@ fn by_the_queue(settings: &AppSettings, platform: KeyPlatform, moves: &[Moves]) 
         Order::End { .. } => "end",
         Order::Cancel(found) if found.recording => "drop",
         Order::Cancel(_) => "cancel",
-        Order::Reveal { .. } | Order::Discard { .. } | Order::PassKey { .. } => {
+        Order::Reveal { .. }
+        | Order::Discard { .. }
+        | Order::PassKey { .. }
+        | Order::Press { .. } => {
             panic!("{did:?}")
         }
     };

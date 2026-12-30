@@ -123,14 +123,7 @@ fn a_step_without_what_it_needs() {
             vec![Step::with_key(Action::SendKey, "Enter")],
         ))
     });
-    assert_eq!(
-        problems,
-        vec![Problem::StepNeeds {
-            exit: "x6".to_string(),
-            step: 0,
-            need: Need::Inserted,
-        }]
-    );
+    assert_eq!(problems, [], "a key goes at any exit");
 }
 
 #[test]
@@ -355,15 +348,6 @@ fn each_action_needs_what_table_1a_says() {
         ),
         (
             2,
-            steps(&[StopRecording, Recognize, History, Clipboard])
-                .into_iter()
-                .chain([Step::with_key(SendKey, "Enter")])
-                .collect(),
-            0,
-            vec![Need::Inserted],
-        ),
-        (
-            2,
             steps(&[StopRecording, Recognize, History, TypeText]),
             0,
             vec![Need::Delivered, Need::Text],
@@ -411,13 +395,12 @@ fn a_key_before_the_text_and_a_text_between_keys_are_freer_orders() {
             "{what}"
         );
     }
-    // A key before the clipboard's text is still none: it goes only where
-    // a text goes in.
+    // Beside the clipboard's text it doesn't wait for that.
     let before_clipboard = recognized()
         .into_iter()
         .chain([Step::with_key(SendKey, "Tab"), Step::of(Clipboard)])
         .collect();
-    assert_eq!(needs(2, before_clipboard, 0, mac), vec![Need::Inserted]);
+    assert_eq!(needs(2, before_clipboard, 0, mac), []);
 }
 
 #[test]

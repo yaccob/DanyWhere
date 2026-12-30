@@ -153,9 +153,6 @@ pub enum Refused {
     UnknownStep(String),
     /// A key that doesn't read as one DanyWhere sends.
     UnknownKey(String),
-    /// A key in an exit that inserts nothing, or that puts the text on the
-    /// clipboard (`step-needs`, `Need::Inserted`).
-    KeyWithoutInsert,
     /// A text typed in an exit that puts the text nowhere
     /// (`Need::Delivered`).
     TextWithoutDelivery,
@@ -169,6 +166,24 @@ pub fn key_of(name: &str) -> Option<AppendKey> {
     AppendKey::sent_as(name, KeyPlatform::current(), crate::env_vars::is_wayland())
 }
 
+/// Whether an exit with `steps` inserts its text, which its keys follow then.
+pub fn inserts(steps: &[Step]) -> bool {
+    steps.iter().any(|step| step.action == Action::Insert)
+}
+
+/// `steps`, an end's, with the keys `kept` during its recording: right after
+/// the text, before what the end itself types and presses; nowhere where the
+/// text isn't inserted.
+pub fn with_kept(steps: &[Step], kept: &[String]) -> Vec<Step> {
+    let mut steps = steps.to_vec();
+    let at = steps.iter().position(|step| step.action == Action::Insert);
+    if let Some(after) = at.map(|at| at + 1) {
+        let keys = kept.iter().map(|key| Step::with_key(Action::SendKey, key));
+        steps.splice(after..after, keys);
+    }
+    steps
+}
+
 /// The parts of `steps`, an exit's steps; the steps that don't deliver
 /// (stop, recognize, post-process, History, …) are left to the flow.
 pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
@@ -179,7 +194,7 @@ pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
 /// ([`Step::presses_its_key`]). Where none did (a command, a service, the
 /// overlay's button), the text goes in all the same and no key follows.
 pub fn plan_after(steps: &[Step], pressed: Option<AppendKey>) -> Result<Plan, Refused> {
-    let inserts = steps.iter().any(|step| step.action == Action::Insert);
+    let inserts = inserts(steps);
     let clipboard = steps.iter().any(|step| step.action == Action::Clipboard);
     let mut parts = Vec::new();
     let mut part = Part::default();
@@ -211,8 +226,9 @@ pub fn plan_after(steps: &[Step], pressed: Option<AppendKey>) -> Result<Plan, Re
                     .push_str(step.text.as_deref().unwrap_or_default());
             }
             Action::SendKey => {
-                if !inserts || clipboard {
-                    return Err(Refused::KeyWithoutInsert);
+                // It doesn't wait for this text (`workflow::orders`).
+                if !inserts {
+                    continue;
                 }
                 if step.presses_its_key() {
                     part.keys.extend(pressed);

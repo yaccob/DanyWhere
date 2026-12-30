@@ -664,6 +664,7 @@ impl Today {
             }
             // Only after an update's install held a start off, which no
             // run here does.
+            Effect::PressKeys { .. } => unreachable!("no exit presses a key here"),
             Effect::TellStartHeld { .. } => unreachable!("no start is held off here"),
             Effect::Cancel(_) => {
                 self.instruction = false;

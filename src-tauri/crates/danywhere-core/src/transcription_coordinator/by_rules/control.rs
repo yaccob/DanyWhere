@@ -298,6 +298,7 @@ impl<R: EffectRunner> Control<R> {
                     return Some(Heard::Failed);
                 }
             }
+            Effect::PressKeys { keys } => runner.press_keys(keys),
             Effect::Reveal { binding_id } => {
                 announce(runner, &mut self.reported, DictationPhase::Starting);
                 runner.hold_back_server_audio(false);
@@ -309,10 +310,14 @@ impl<R: EffectRunner> Control<R> {
             Effect::Stop {
                 binding_id,
                 hotkey_string,
+                kept,
                 end,
             } => {
                 self.step = FlowStep::Transcribing;
                 self.cancelled = false;
+                if !kept.is_empty() {
+                    runner.keep_keys(kept);
+                }
                 runner.stop(&binding_id, &hotkey_string, &end);
                 self.rules.is_of(runner.stopped_session());
                 runner.phase(RecordingPhase::Stopped);

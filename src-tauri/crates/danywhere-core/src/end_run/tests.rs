@@ -267,16 +267,25 @@ fn escape_after_the_text_stops_what_follows_it() {
     assert_eq!(ran.stopped, Some((2, Stop::Cancelled)));
 }
 
+// ---- The keys kept during the recording ----------------------------------
+
+#[test]
+fn kept_keys_follow_the_text_before_what_the_end_types_and_presses() {
+    let kept = ["tab".to_string(), "space".to_string()];
+    let steps = with_kept(&[insert(), text("x"), key("Enter")], &kept);
+    let own = [insert(), key("tab"), key("space"), text("x"), key("Enter")];
+    assert_eq!(steps, own);
+    // Where no text goes in they go nowhere, and the end's own went at once.
+    let copies = [Step::of(Action::Clipboard), key("Enter")];
+    let plan = plan(&with_kept(&copies, &kept)).expect("a plan");
+    assert_eq!(plan.one_part().expect("one part").keys, []);
+}
+
 // ---- What the delivery refuses itself ------------------------------------
 
 #[test]
 fn a_plan_the_checks_refuse_is_refused_here_too() {
     let cases: Vec<(Vec<Step>, Refused)> = vec![
-        (
-            vec![Step::of(Action::Clipboard), key("Enter")],
-            Refused::KeyWithoutInsert,
-        ),
-        (vec![key("Enter")], Refused::KeyWithoutInsert),
         (vec![text("x")], Refused::TextWithoutDelivery),
         (
             vec![insert(), Step::of(Action::Clipboard)],

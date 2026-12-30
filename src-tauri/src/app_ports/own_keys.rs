@@ -10,6 +10,8 @@ use tauri::{AppHandle, Manager};
 
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::append_text::{AppendKey, KeyPlatform};
+use danywhere_core::dictation_state::DictationState;
+use danywhere_core::end_run::key_of;
 use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
 use danywhere_core::own_keys::{KeyWay, OwnKeys, Reach, StepAside, Tell, Unsent, Why};
 
@@ -166,6 +168,24 @@ fn notice_for(why: &Why) -> Notice {
         }
         _ => Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys),
     }
+}
+
+/// Presses `keys`, a workflow's, in the app in front, which has to be the same
+/// still; on a thread of its own, behind a text that is just going in.
+pub fn press_now(app: &AppHandle, keys: &[String]) {
+    let keys: Vec<AppendKey> = keys.iter().filter_map(|key| key_of(key)).collect();
+    let (host, app) = (super::platform::host(app), app.clone());
+    let window = danywhere_platform::own_keys_out::front_window();
+    std::thread::spawn(move || {
+        let press = || danywhere_platform::clipboard::press_keys(&host, keys, window, &|_| {});
+        let pressed = match app.try_state::<DictationState>() {
+            Some(state) => state.delivery_turn().take(press),
+            None => press(),
+        };
+        if let Err(error) = pressed {
+            log::warn!("A key of the workflow wasn't pressed: {error}");
+        }
+    });
 }
 
 /// DanyWhere's `key` came back as a shortcut's press after all, which took

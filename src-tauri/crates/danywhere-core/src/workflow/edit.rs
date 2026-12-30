@@ -418,6 +418,7 @@ pub fn named(workflow: &Workflow, read_by: impl Fn(&Workflow) -> Made) -> Made {
 
 /// The exits of `made`, all of which run, that the app can't carry out: an end
 /// a dictation doesn't end by as it stands ([`own_end::is_carried_out`]), one
+/// that presses a key nobody can send ([`own_end::sends_its_keys`]), one
 /// that says something else than the others of its end
 /// ([`of_end::unlike_the_others`]), and one whose steps need an entry of the
 /// lists and that stands for none ([`decide::of_exit_in`]).
@@ -427,7 +428,7 @@ pub fn not_carried_out(made: &Made, lists: &Made) -> HashSet<String> {
     let alone = exits.filter(|exit| {
         let ends = matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
         let unnamed = decide::of_exit_in(made, exit, &|circle| idle.contains(&circle)).is_err();
-        unnamed || ends && !own_end::is_carried_out(exit)
+        unnamed || !own_end::sends_its_keys(exit) || ends && !own_end::is_carried_out(exit)
     });
     let mut found: HashSet<String> = alone.map(|exit| exit.id.clone()).collect();
     found.extend(of_end::unlike_the_others(made, lists));

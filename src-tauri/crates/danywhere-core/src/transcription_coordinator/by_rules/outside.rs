@@ -127,7 +127,7 @@ impl ByRules {
         }
         match (ends, records) {
             (Some(_), true) if waits => self.own = None,
-            (Some(end), true) => self.end_from_outside(self.end_as_begun(end), effects),
+            (Some(end), true) => self.end_from_outside(self.end_as_begun(end), None, effects),
             (None, true) => {}
             // Only what a person asks for again is waited for.
             (None, false) if self.orders.at_work() => {}
@@ -177,7 +177,8 @@ impl ByRules {
                     own.cut_by = None;
                 }
                 if at_ms - since_ms >= ready.whole.workflow.hold_ms {
-                    self.end_from_outside(EndChoice::Instruction(id.clone()), effects);
+                    let by = Some(cut_by.clone());
+                    self.end_from_outside(EndChoice::Instruction(id.clone()), by, effects);
                 }
                 return true;
             }
@@ -230,13 +231,13 @@ impl ByRules {
         let end = exits().find_map(|exit| {
             let mut decided = ready.decided(exit).into_iter();
             decided.find_map(|decision| match decision {
-                Decision::Stop(end) => Some(end),
+                Decision::Stop(end) => Some((end, exit.keys.clone())),
                 _ => None,
             })
         });
         // One that starts but ends nothing leaves it alone, as in a recording.
-        if let Some(end) = end {
-            self.end_from_outside(end, effects);
+        if let Some((end, by)) = end {
+            self.end_from_outside(end, by, effects);
         }
         true
     }
@@ -251,19 +252,20 @@ impl ByRules {
         let end = end
             .or_else(|| crate::start_keys::end_as_press(&binding_id))
             .unwrap_or(EndChoice::Start(binding_id));
-        self.end_from_outside(end.by_no_key(), effects);
+        self.end_from_outside(end.by_no_key(), None, effects);
     }
 
     /// The microphone and the run are apart: the recording of `binding_id`
     /// ends with what it holds, also one the run knows nothing of.
     pub(super) fn ends_by_itself(&mut self, binding_id: String, effects: &mut Vec<Effect>) {
         self.past = None;
-        self.end_from_outside(EndChoice::InsertOnly, effects);
+        self.end_from_outside(EndChoice::InsertOnly, None, effects);
         if effects.is_empty() {
             self.at_work = Some(self.orders.at_work_from_outside());
             effects.push(Effect::Stop {
                 binding_id,
                 hotkey_string: String::new(),
+                kept: Vec::new(),
                 end: EndChoice::InsertOnly,
             });
         }
@@ -277,20 +279,27 @@ impl ByRules {
         self.way_out && [records, instructs].contains(&self.orders.recorder()) && !self.is_held()
     }
 
-    /// The recording that runs ends with `end`, which no exit stands for;
-    /// the workflow is where a recording that breaks off leads.
-    pub(super) fn end_from_outside(&mut self, end: EndChoice, effects: &mut Vec<Effect>) {
+    /// The recording that runs ends with `end`, which no exit stands for, or
+    /// the one on the key `by` where no workflow began it; the workflow is
+    /// where a recording that breaks off leads.
+    pub(super) fn end_from_outside(
+        &mut self,
+        end: EndChoice,
+        by: Option<String>,
+        effects: &mut Vec<Effect>,
+    ) {
         if let Some(own) = self.own.take() {
             let orders = self.takes_outside(&[Action::StopRecording]);
-            let ended = orders.iter().find_map(|order| match order {
-                Order::End { nr, .. } => Some(*nr),
+            let ended = orders.into_iter().find_map(|order| match order {
+                Order::End { nr, kept, .. } => Some((nr, kept)),
                 _ => None,
             });
-            if let Some(nr) = ended {
+            if let Some((nr, kept)) = ended {
                 self.at_work = Some(nr);
                 effects.push(Effect::Stop {
                     binding_id: own.binding_id,
-                    hotkey_string: String::new(),
+                    hotkey_string: by.unwrap_or_default(),
+                    kept,
                     end,
                 });
             }
@@ -349,7 +358,7 @@ impl ByRules {
         self.torn += 1;
         if runs {
             let place = self.place.clone();
-            self.end_from_outside(EndChoice::InsertOnly, effects);
+            self.end_from_outside(EndChoice::InsertOnly, None, effects);
             self.stands_at(place);
         } else {
             self.orders.give_up_waiting();

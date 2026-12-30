@@ -183,6 +183,7 @@ impl Did {
             }
             Order::End { nr, .. } => Came::End(self.which(nr)),
             Order::PassKey { .. } => Came::Pass,
+            Order::Press { .. } => unreachable!("no exit presses a key here"),
             Order::Cancel(found) => {
                 assert!(!found.inserting, "nothing is put in here");
                 Came::Cancel(found.recording, found.processing, found.again)

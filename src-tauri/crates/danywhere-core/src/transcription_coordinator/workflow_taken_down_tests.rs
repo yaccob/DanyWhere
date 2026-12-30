@@ -339,6 +339,7 @@ impl Keyboard {
                 self.state.on_instruction_result(true);
             }
             Effect::Cancel(_) => did("cancel"),
+            Effect::PressKeys { .. } => unreachable!("no exit presses a key here"),
             Effect::TellStartHeld { .. } => unreachable!("no start is held off here"),
             Effect::Stop { end, .. } => {
                 did(&format!("stop_recording as {end:?}"));

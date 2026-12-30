@@ -113,7 +113,7 @@
     {"id": "insert", "step": 2,            "cases": [{"needs": {"work": ["text", "text_with_instruction", "checked", "processed", "done"], "delivered": ["no"]}, "changes": {"delivered": "inserted"}}], "says": "The text goes into the app in front."},
     {"id": "clipboard", "step": 2,         "cases": [{"needs": {"work": ["text", "text_with_instruction", "checked", "processed", "done"], "delivered": ["no"]}, "changes": {"delivered": "clipboard"}}], "says": "The text goes onto the clipboard instead."},
     {"id": "type_text", "step": 2,         "cases": [{"needs": {}, "changes": {}}], "beside": ["insert", "clipboard"], "takes": ["text"], "says": "Appends a fixed text; only beside inserting or the clipboard."},
-    {"id": "send_key", "step": 2,          "cases": [{"needs": {}, "changes": {}}], "beside": ["insert"], "takes": ["key"], "says": "Presses a key in the app in front, or the other key that was just pressed; only beside inserting."}
+    {"id": "send_key", "step": 2,          "cases": [{"needs": {}, "changes": {}}], "takes": ["key"], "says": "Presses a key in the app in front, one it names or that of its exit (pressed): after the text the exit inserts; else with the text of the recording that runs after it, after that text in the order pressed; at once where none runs."}
   ],
 
   "exit_ends": [

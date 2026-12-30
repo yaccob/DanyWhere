@@ -1120,7 +1120,7 @@ impl Follow {
                 Done::Instruction(instruction_id.clone())
             }
             Effect::Stop { end, .. } => Done::Stop(end.clone()),
-            Effect::Cancel(_) | Effect::TellStartHeld { .. } => return,
+            Effect::Cancel(_) | Effect::TellStartHeld { .. } | Effect::PressKeys { .. } => return,
         };
         self.done.push(done);
     }
@@ -1602,6 +1602,7 @@ mod tests {
         follow.saw(&Effect::Stop {
             binding_id: "start_key:start".to_string(),
             hotkey_string: "ctrl+space".to_string(),
+            kept: Vec::new(),
             end: EndChoice::Key("press".to_string()),
         });
         follow.settle(false);

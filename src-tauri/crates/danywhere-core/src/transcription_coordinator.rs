@@ -264,6 +264,8 @@ enum Effect {
         /// The binding whose recording is stopped.
         binding_id: String,
         hotkey_string: String,
+        /// The keys that go in with its text ([`EffectRunner::keep_keys`]).
+        kept: Vec<String>,
         /// DanyWhere: how the recording ends (`end_keys`): the hold
         /// shortcut's values when it was released, else the end shortcut
         /// pressed (also as a start or hold shortcut with its combination),
@@ -308,6 +310,9 @@ enum Effect {
     /// off turned out a hold: the person is told now, as the press would
     /// have shown now ([`EffectRunner::start_held`]).
     TellStartHeld { binding_id: String },
+    /// A workflow's exit presses these keys in the app in front
+    /// ([`EffectRunner::press_keys`]).
+    PressKeys { keys: Vec<String> },
     /// DanyWhere: a cancel was handed in (Escape, the overlay, the tray,
     /// the command, the remote control): what it found.
     Cancel(Cancelling),
@@ -1356,6 +1361,7 @@ impl CoordinatorState {
         Effect::Stop {
             binding_id,
             hotkey_string,
+            kept: Vec::new(),
             end,
         }
     }

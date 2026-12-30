@@ -48,6 +48,7 @@ pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
         keys_now: None,
         layer_now: None,
         stopped: None,
+        kept: Vec::new(),
     })
 }
 
@@ -72,6 +73,8 @@ struct AppEffects {
     layer_now: Option<String>,
     /// The recording session stopped last, whose end names it.
     stopped: Option<u64>,
+    /// The keys that go in with the text of the recording stopped next.
+    kept: Vec<String>,
 }
 
 /// [`AppEffects::read_keys_and_layer`], for whoever has the app alone.
@@ -158,7 +161,16 @@ impl EffectRunner for AppEffects {
             self.reveal(binding_id);
         }
         self.stopped = Some(crate::actions::current_recording_session(&self.app));
-        crate::actions::stop_transcription(&self.app, binding_id, hotkey, end);
+        let kept = std::mem::take(&mut self.kept);
+        crate::actions::stop_transcription(&self.app, binding_id, hotkey, kept, end);
+    }
+
+    fn keep_keys(&mut self, keys: Vec<String>) {
+        self.kept = keys;
+    }
+
+    fn press_keys(&mut self, keys: Vec<String>) {
+        crate::app_ports::own_keys::press_now(&self.app, &keys);
     }
 
     fn stopped_session(&mut self) -> Option<u64> {

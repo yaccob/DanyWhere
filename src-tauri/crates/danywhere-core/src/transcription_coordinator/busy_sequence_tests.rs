@@ -66,6 +66,7 @@ fn drive(events: &[Ev]) -> DriveResult {
                 | Effect::StartSecret { .. }
                 | Effect::Reveal { .. }
                 | Effect::DiscardSecret { .. }
+                | Effect::PressKeys { .. }
                 | Effect::TellStartHeld { .. }
                 | Effect::Cancel(_),
             )

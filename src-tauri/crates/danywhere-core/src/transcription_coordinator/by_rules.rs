@@ -620,7 +620,7 @@ impl ByRules {
         }
         let nothing = answer.does_nothing_at(&self.place);
         if pressed(event).is_some() && (nothing || answer.to_app) && self.leaves_by_way_out() {
-            self.end_from_outside(EndChoice::InsertOnly, effects);
+            self.end_from_outside(EndChoice::InsertOnly, None, effects);
             return;
         }
         let orders = match event {
@@ -816,7 +816,7 @@ impl ByRules {
                     pressed_at: self.clock.at(self.now_ms)?,
                 })
             }
-            Order::End { nr, from, .. } => {
+            Order::End { nr, from, kept, .. } => {
                 let began = self.runs.take().map(|runs| runs.began);
                 self.at_work = Some(nr);
                 let end = decided(&from)
@@ -835,10 +835,12 @@ impl ByRules {
                 Some(Effect::Stop {
                     binding_id,
                     hotkey_string: from.keys.unwrap_or_default(),
+                    kept,
                     // Whatever is unclear, what was spoken goes in.
                     end: end.unwrap_or(EndChoice::InsertOnly),
                 })
             }
+            Order::Press { keys } => Some(Effect::PressKeys { keys }),
             // Whoever held the key back hands it on.
             Order::PassKey { .. } | Order::Cancel(_) => None,
         }
@@ -864,6 +866,7 @@ fn name_of(order: &Order) -> &'static str {
         Order::Cut { .. } => "cut",
         Order::End { .. } => "end",
         Order::PassKey { .. } => "pass the key on",
+        Order::Press { .. } => "press a key",
         Order::Cancel(_) => "cancel",
     }
 }

@@ -23,8 +23,13 @@
 //! - A dictation is worked on from the exit that ends its recording until
 //!   [`Orders::worked`] names its number, whatever came of it; putting its
 //!   text in goes on beside the next start.
+//! - A key an exit presses ([`Action::SendKey`]) follows the text that exit
+//!   inserts (`end_run`). At any other one it goes in with the text of the
+//!   recording that runs or waits then, and at once where there is none
+//!   ([`Order::Press`]).
 
 use super::model::{Action, On, Step};
+use crate::end_run::inserts;
 use crate::key_sides::same_press;
 use crate::transcription_coordinator::Cancelling;
 
@@ -62,6 +67,16 @@ pub struct Source {
 }
 
 impl Source {
+    /// The key `step` presses, one it names or that of the exit; a command has
+    /// none.
+    fn key_of(&self, step: &Step) -> Option<String> {
+        if step.presses_its_key() {
+            self.keys.clone().filter(|_| self.on != On::Command)
+        } else {
+            step.key.clone()
+        }
+    }
+
     /// Whether it asks for the start that `start` asked for: with the same
     /// combination or command, or another one for the same.
     fn asks_as(&self, start: &Source) -> bool {
@@ -131,12 +146,16 @@ pub enum Order {
     },
     /// The microphone closes and the dictation is worked on with `steps`,
     /// the one that ends the recording first. [`Orders::worked`] is told
-    /// when that is over.
+    /// when that is over. `kept` are the keys that go in with its text, in the
+    /// order of their exits.
     End {
         nr: DictationNr,
         from: Source,
         steps: Vec<Step>,
+        kept: Vec<String>,
     },
+    /// These keys are pressed in the app in front.
+    Press { keys: Vec<String> },
     /// A key goes on to the app in front.
     PassKey { from: Source, step: Step },
     /// A person cancelled: what it found, to be cut short and cleaned up.
@@ -171,8 +190,11 @@ pub enum Meets {
 struct Open {
     nr: DictationNr,
     recording: Recording,
-    /// What a cut that failed leads back to ([`Orders::not_cut`]).
-    before: Option<(DictationNr, Recording)>,
+    /// The keys that go in with its text.
+    keys: Vec<String>,
+    /// What a cut that failed leads back to ([`Orders::not_cut`]), with how
+    /// many keys there were.
+    before: Option<(DictationNr, Recording, usize)>,
 }
 
 /// A start that waits.
@@ -181,6 +203,7 @@ struct Waiting {
     recording: Recording,
     from: Source,
     step: Step,
+    keys: Vec<String>,
 }
 
 /// A dictation that is worked on.
@@ -253,6 +276,9 @@ impl Orders {
     /// The run took an exit with these actions.
     pub fn take(&mut self, actions: Actions) -> Vec<Order> {
         let Actions { from, steps } = actions;
+        let sent = steps.iter().filter(|step| step.action == Action::SendKey);
+        let sent = sent.filter(|_| !inserts(&steps));
+        let keys: Vec<String> = sent.filter_map(|step| from.key_of(step)).collect();
         let mut orders: Vec<Order> = Vec::new();
         let mut ended = Ended::Nothing;
         for step in steps {
@@ -266,6 +292,7 @@ impl Orders {
                             nr: open.nr,
                             from: from.clone(),
                             steps: vec![step],
+                            kept: open.keys,
                         });
                     } else if !matches!(ended, Ended::By(..)) {
                         ended = Ended::NeverBegan;
@@ -305,6 +332,13 @@ impl Orders {
         if matches!(ended, Ended::By(..)) {
             self.newer_text();
         }
+        let open = self.open.as_mut().map(|open| &mut open.keys);
+        let waiting = self.waiting.as_mut().map(|start| &mut start.keys);
+        match open.or(waiting) {
+            Some(kept) => kept.extend(keys),
+            None if keys.is_empty() => {}
+            None => orders.push(Order::Press { keys }),
+        }
         orders
     }
 
@@ -319,7 +353,7 @@ impl Orders {
         }
         let waited = self.waiting.take();
         waited
-            .map(|start| self.begin(start.recording, start.from, start.step))
+            .map(|start| self.begin(start.recording, start.from, start.step, start.keys))
             .into_iter()
             .collect()
     }
@@ -362,16 +396,15 @@ impl Orders {
     /// as what it was, nothing of it is worked on, and the run is back in the
     /// state before the exit.
     pub fn not_cut(&mut self, nr: DictationNr) {
-        let Some((before, recording)) = self.open.as_ref().and_then(|open| open.before) else {
+        let Some(open) = &mut self.open else {
             return;
         };
-        if before == nr {
+        let was = open.before.take_if(|(before, ..)| *before == nr);
+        if let Some((_, recording, keys)) = was {
             self.at_work.retain(|one| one.nr != nr);
-            self.open = Some(Open {
-                nr,
-                recording,
-                before: None,
-            });
+            open.nr = nr;
+            open.recording = recording;
+            open.keys.truncate(keys);
         }
     }
 
@@ -392,6 +425,7 @@ impl Orders {
         self.open = Some(Open {
             nr,
             recording: Recording::Text,
+            keys: Vec::new(),
             before: None,
         });
         Some(nr)
@@ -464,17 +498,25 @@ impl Orders {
                 recording,
                 from: from.clone(),
                 step,
+                keys: Vec::new(),
             });
             return None;
         }
-        Some(self.begin(recording, from.clone(), step))
+        Some(self.begin(recording, from.clone(), step, Vec::new()))
     }
 
-    fn begin(&mut self, recording: Recording, from: Source, step: Step) -> Order {
+    fn begin(
+        &mut self,
+        recording: Recording,
+        from: Source,
+        step: Step,
+        keys: Vec<String>,
+    ) -> Order {
         let nr = self.new_nr();
         self.open = Some(Open {
             nr,
             recording,
+            keys,
             before: None,
         });
         Order::Start {
@@ -487,7 +529,13 @@ impl Orders {
 
     /// The exit whose `order` ends a recording starts one with `step`.
     fn cut(&mut self, order: &mut Order, was: Recording, recording: Recording, step: Step) {
-        let Order::End { nr, from, steps } = order else {
+        let Order::End {
+            nr,
+            from,
+            steps,
+            kept,
+        } = order
+        else {
             return;
         };
         let goes_on_as = if recording == Recording::Instruction {
@@ -501,7 +549,8 @@ impl Orders {
         self.open = Some(Open {
             nr: goes_on_as,
             recording,
-            before: Some((*nr, was)),
+            before: Some((*nr, was, kept.len())),
+            keys: std::mem::take(kept),
         });
         let mut steps = std::mem::take(steps);
         steps.push(step);

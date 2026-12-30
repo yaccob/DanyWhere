@@ -95,7 +95,15 @@ fn an_end_carries_its_steps_and_its_exit() {
     let (nr, _) = started(&orders.take(start()));
     let ends = end();
     let (from, steps) = (ends.from.clone(), ends.steps.clone());
-    assert_eq!(orders.take(ends), [Order::End { nr, from, steps }]);
+    assert_eq!(
+        orders.take(ends),
+        [Order::End {
+            nr,
+            from,
+            steps,
+            kept: Vec::new()
+        }]
+    );
     assert_eq!(orders.recorder(), Recorder::Nothing);
     assert!(orders.at_work());
 }

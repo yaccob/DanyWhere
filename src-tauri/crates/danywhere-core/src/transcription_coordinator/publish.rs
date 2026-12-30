@@ -157,6 +157,7 @@ pub(super) fn run_effect(
             binding_id,
             hotkey_string,
             end,
+            ..
         } => {
             let end = state.follow.in_the_dictations_ids(end);
             runner.stop(&binding_id, &hotkey_string, &end);
@@ -203,6 +204,7 @@ pub(super) fn run_effect(
             let started = runner.start_secret(&binding_id, &hotkey_string);
             state.on_start_result(&binding_id, started);
         }
+        Effect::PressKeys { keys } => runner.press_keys(keys),
         Effect::TellStartHeld { binding_id } => runner.start_held(&binding_id),
         Effect::Reveal { binding_id } => {
             announce(runner, reported, DictationPhase::Starting);

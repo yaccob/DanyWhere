@@ -210,7 +210,7 @@ impl World<'_> {
                     self.fates.insert(nr, Fate::Dropped);
                 }
                 Order::Reveal { nr, .. } => assert_eq!(self.open, Some(nr), "{:?}", self.log),
-                Order::PassKey { .. } => {}
+                Order::PassKey { .. } | Order::Press { .. } => {}
                 Order::Cancel(found) => self.cancelled(found),
             }
         }
