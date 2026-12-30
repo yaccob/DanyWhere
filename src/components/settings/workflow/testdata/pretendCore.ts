@@ -272,7 +272,8 @@ const asOne = (
 };
 
 /** The taps the core names in a picture (`workflow/diagram/taps.rs`); `lacking`:
- * the states and the exits where something doesn't run. */
+ * the states and the exits where something doesn't run, and the states with a
+ * name. */
 const tapsIn = (
   { states, transitions }: WorkflowView["diagram"],
   lacking: ReadonlySet<number | string | null>,
@@ -306,7 +307,7 @@ const tapsIn = (
   });
 
 /** What the page reads of `workflow` to draw it. */
-export const viewOf = ({ exits }: Pretended): WorkflowView => {
+export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
   // The hold time alone tells no two states of a circle apart.
   const places = placesOf(exits).map(({ circle, down }) => ({
     circle,
@@ -431,7 +432,11 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     diagram,
     taps: tapsIn(
       diagram,
-      new Set([...stopped, ...never.flatMap(({ id, from }) => [id, from])]),
+      new Set([
+        ...stopped,
+        ...never.flatMap(({ id, from }) => [id, from]),
+        ...names.map(({ circle }) => circle),
+      ]),
     ),
     exit_pieces: [],
     hints: [],

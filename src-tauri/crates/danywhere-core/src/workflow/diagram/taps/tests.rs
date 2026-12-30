@@ -1,42 +1,56 @@
 //! Which presses and releases the compact picture draws as one box, at small
-//! workflows made for one rule each.
+//! workflows made for one rule each. Most stand in `cases.json`, which the page's
+//! tests hold their stand-in for the core to
+//! (`src/components/settings/workflow/compactForm.test.tsx`).
+
+use serde::Deserialize;
 
 use super::super::diagram;
 use super::*;
-use crate::workflow::model::{Action, On, Step, Workflow};
+use crate::workflow::model::{Action, Step, Workflow};
 use crate::workflow::runnable::Runnable;
 use crate::workflow::tests::exit;
 
-/// A box: the state it leaves, its event, its key, where it leads, its steps.
-type Drawn<'a> = (u32, On, &'a str, u32, &'a [Action]);
+/// A box reads "0 press f6 1 start_recording": the state it leaves, its event,
+/// its key, where it leads, its steps; one of a tap "0 press f6".
+#[derive(Deserialize)]
+struct Case {
+    what: String,
+    boxes: Vec<String>,
+    /// The state that has a name.
+    named: Option<u32>,
+    taps: Vec<String>,
+}
 
-const START: &[Action] = &[Action::StartRecording];
-const END: &[Action] = &[
-    Action::StopRecording,
-    Action::Recognize,
-    Action::History,
-    Action::Insert,
-];
-const NOTHING: &[Action] = &[];
-
-/// F7 tapped: it ends the recording of state 2 as it goes up.
-const TAPPED_END: [Drawn; 2] = [
-    (2, On::Press, "f7", 3, NOTHING),
-    (3, On::Release, "f7", 0, END),
-];
-
-/// The taps of the workflow of `boxes`, each as its boxes read: "0 press f6".
-fn taps_of(boxes: &[Drawn]) -> Vec<String> {
+fn workflow_of(boxes: &[impl AsRef<str>]) -> Workflow {
     let mut workflow = Workflow::new(300);
-    for (from, on, keys, to, steps) in boxes {
-        let steps = steps.iter().cloned().map(Step::of).collect();
-        let id = format!("{from} {} {keys}", on.name());
-        let made = exit(&id, *from, on.clone(), Some(keys), *to, steps);
+    for one in boxes {
+        let words: Vec<&str> = one.as_ref().split(' ').collect();
+        let [from, on, keys, to, steps @ ..] = words.as_slice() else {
+            panic!("no box: {words:?}");
+        };
+        let steps = steps
+            .iter()
+            .map(|name| Step::of(Action::from(name.to_string())));
+        let made = exit(
+            &format!("{from} {on} {keys}"),
+            from.parse().unwrap(),
+            On::from(on.to_string()),
+            Some(keys),
+            to.parse().unwrap(),
+            steps.collect(),
+        );
         workflow.exits.push(made);
     }
-    let drawn = diagram(&workflow);
+    workflow
+}
+
+/// The taps of `workflow`, each as its boxes read.
+fn taps_of(workflow: &Workflow) -> Vec<String> {
+    let drawn = diagram(workflow);
     let said = |way: &u32| drawn.transitions[*way as usize].exit.clone().unwrap();
-    taps(&drawn, Runnable::of(&workflow).not_running())
+    let not_running = Runnable::of(workflow);
+    taps(workflow, &drawn, not_running.not_running())
         .iter()
         .map(|tap| {
             let ways = tap.presses.iter().chain([&tap.release]).chain(&tap.hold);
@@ -45,73 +59,20 @@ fn taps_of(boxes: &[Drawn]) -> Vec<String> {
         .collect()
 }
 
-fn with_end<'a>(boxes: &[Drawn<'a>]) -> Vec<Drawn<'a>> {
-    [boxes, &TAPPED_END].concat()
-}
-
-const END_TAP: &str = "2 press f7, 3 release f7";
-
 #[test]
-fn a_press_that_does_nothing_and_its_release_are_a_tap() {
-    let boxes = with_end(&[
-        (0, On::Press, "shift+f6", 1, NOTHING),
-        (1, On::Release, "shift+f6", 2, START),
-    ]);
-    let start = "0 press shift+f6, 1 release shift+f6";
-    assert_eq!(taps_of(&boxes), [start, END_TAP]);
-}
-
-#[test]
-fn the_hold_time_of_the_key_goes_along() {
-    let boxes = with_end(&[
-        (0, On::Press, "f6", 1, NOTHING),
-        (1, On::Release, "f6", 2, START),
-        (1, On::Time, "f6", 4, START),
-        (4, On::Release, "f6", 0, END),
-    ]);
-    let start = "0 press f6, 1 release f6, 1 time f6";
-    assert_eq!(taps_of(&boxes), [start, END_TAP]);
-}
-
-#[test]
-fn another_way_out_of_the_state_in_between_keeps_them_apart() {
-    let boxes = with_end(&[
-        (0, On::Press, "f6", 1, NOTHING),
-        (1, On::Release, "f6", 2, START),
-        (1, On::Press, "f7", 5, NOTHING),
-        (5, On::Release, "f7", 1, NOTHING),
-    ]);
-    assert_eq!(taps_of(&boxes), [END_TAP]);
-}
-
-#[test]
-fn a_press_that_does_something_is_no_tap() {
-    let boxes = with_end(&[
-        (0, On::Press, "f6", 1, START),
-        (1, On::Release, "f6", 2, NOTHING),
-    ]);
-    assert_eq!(taps_of(&boxes), [END_TAP]);
-}
-
-/// F6 leads from rest and from state 2 to the one state in between.
-#[test]
-fn two_presses_into_one_state_are_two_taps_or_none() {
-    let silent = [
-        (0, On::Press, "f6", 1, NOTHING),
-        (1, On::Release, "f6", 2, NOTHING),
-        (2, On::Press, "f6", 1, NOTHING),
-        (2, On::Press, "f8", 3, NOTHING),
-        (3, On::Release, "f8", 0, NOTHING),
-    ];
-    let both = "0 press f6, 2 press f6, 1 release f6";
-    assert_eq!(taps_of(&silent), [both, "2 press f8, 3 release f8"]);
-    // The first one does something: the state in between stays, for both.
-    let one_acts = with_end(&[
-        (0, On::Press, "f6", 1, START),
-        (1, On::Release, "f6", 2, NOTHING),
-        (2, On::Press, "f6", 1, NOTHING),
-    ]);
-    assert_eq!(taps_of(&one_acts), [END_TAP]);
+fn the_table_of_taps_is_what_the_core_says() {
+    let cases: Vec<Case> = serde_json::from_str(include_str!("cases.json")).unwrap();
+    let mut wrong = Vec::new();
+    for case in &cases {
+        let mut workflow = workflow_of(&case.boxes);
+        let named = case.named.map(|circle| (circle, "Held".to_string()));
+        workflow.circle_names.extend(named);
+        let found = taps_of(&workflow);
+        if found != case.taps {
+            wrong.push(format!("{}: {found:?}", case.what));
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new(), "of {}", cases.len());
 }
 
 /// Neither runs, since F7 would end a recording that isn't there: each stays
@@ -119,8 +80,29 @@ fn two_presses_into_one_state_are_two_taps_or_none() {
 #[test]
 fn a_box_that_does_not_run_stays_a_box_of_its_own() {
     let boxes = [
-        (0, On::Press, "f7", 1, NOTHING),
-        (1, On::Release, "f7", 0, END),
+        "0 press f7 1",
+        "1 release f7 0 stop_recording recognize history insert",
     ];
-    assert_eq!(taps_of(&boxes), Vec::<String>::new());
+    assert_eq!(taps_of(&workflow_of(&boxes)), Vec::<String>::new());
+}
+
+/// No picture draws a key that does nothing: with the state in between it could
+/// be found nowhere. A command from outside isn't looked for in a picture.
+#[test]
+fn a_key_that_does_nothing_in_between_keeps_them_apart_and_a_command_does_not() {
+    let boxes = ["0 press f6 1", "1 release f6 2 start_recording"];
+    let boxes = [
+        &boxes[..],
+        &[
+            "2 press f7 3",
+            "3 release f7 0 stop_recording recognize history insert",
+        ],
+    ];
+    let with = |more: &str| taps_of(&workflow_of(&[&boxes.concat()[..], &[more]].concat()));
+    let end = "2 press f7, 3 release f7";
+    assert_eq!(with("1 press f8 1"), [end]);
+    assert_eq!(
+        with("1 command toggle 1"),
+        ["0 press f6, 1 release f6", end]
+    );
 }

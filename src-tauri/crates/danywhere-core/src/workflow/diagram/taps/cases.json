@@ -1,0 +1,90 @@
+[
+  {
+    "what": "a press that does nothing and its release are a tap",
+    "boxes": [
+      "0 press shift+f6 1",
+      "1 release shift+f6 2 start_recording",
+      "2 press f7 3",
+      "3 release f7 0 stop_recording recognize history insert"
+    ],
+    "taps": ["0 press shift+f6, 1 release shift+f6", "2 press f7, 3 release f7"]
+  },
+  {
+    "what": "the hold time of the key goes along",
+    "boxes": [
+      "0 press f6 1",
+      "1 release f6 2 start_recording",
+      "2 press f7 3",
+      "3 release f7 0 stop_recording recognize history insert",
+      "1 time f6 4 start_recording",
+      "4 release f6 0 stop_recording recognize history insert"
+    ],
+    "taps": ["0 press f6, 1 release f6, 1 time f6", "2 press f7, 3 release f7"]
+  },
+  {
+    "what": "another way out of the state in between keeps them apart",
+    "boxes": [
+      "0 press f6 1",
+      "1 release f6 2 start_recording",
+      "2 press f7 3",
+      "3 release f7 0 stop_recording recognize history insert",
+      "1 press f8 5",
+      "5 release f8 1"
+    ],
+    "taps": ["2 press f7, 3 release f7"]
+  },
+  {
+    "what": "a press that does something is no tap",
+    "boxes": [
+      "0 press f6 1 start_recording",
+      "1 release f6 2",
+      "2 press f7 3",
+      "3 release f7 0 stop_recording recognize history insert"
+    ],
+    "taps": ["2 press f7, 3 release f7"]
+  },
+  {
+    "what": "two presses into one state are two taps",
+    "boxes": [
+      "0 press f6 1",
+      "1 release f6 2",
+      "2 press f6 1",
+      "2 press f8 3",
+      "3 release f8 0"
+    ],
+    "taps": ["0 press f6, 2 press f6, 1 release f6", "2 press f8, 3 release f8"]
+  },
+  {
+    "what": "one of two presses into a state does something: it stays, for both",
+    "boxes": [
+      "0 press f6 1 start_recording",
+      "1 release f6 2",
+      "2 press f6 1",
+      "2 press f7 3",
+      "3 release f7 0 stop_recording recognize history insert"
+    ],
+    "taps": ["2 press f7, 3 release f7"]
+  },
+  {
+    "what": "a name at the state in between is in no tap",
+    "boxes": [
+      "0 press f6 1",
+      "1 release f6 2 start_recording",
+      "2 press f7 3",
+      "3 release f7 0 stop_recording recognize history insert"
+    ],
+    "named": 1,
+    "taps": ["2 press f7, 3 release f7"]
+  },
+  {
+    "what": "a name elsewhere changes nothing",
+    "boxes": [
+      "0 press f6 1",
+      "1 release f6 2 start_recording",
+      "2 press f7 3",
+      "3 release f7 0 stop_recording recognize history insert"
+    ],
+    "named": 2,
+    "taps": ["0 press f6, 1 release f6", "2 press f7, 3 release f7"]
+  }
+]
