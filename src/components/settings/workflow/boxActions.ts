@@ -2,9 +2,8 @@
  * DanyWhere: what a box can do at its place, the one answer for the form
  * that adds one (`StateExitField`) and for the field that gives one there is
  * an action more (`AddAction`): every action by its name, with the steps the
- * box then has, or why it can't be there. And of an action a box has
- * (`BoxSteps`): whether it can go (`withoutAction`), and at which moment of
- * its key it can apply (`momentsOf`), or why not.
+ * box then has, or why it can't be there. An action a box has can always go
+ * (`without`).
  *
  * Which step finds what it needs, and what runs after it, says the
  * workflow's rules file (`effects`, `exit_ends`), which this reads as the
@@ -310,12 +309,8 @@ export type Cannot = {
     | "standsAlready"
     | "takeAwayFirst"
     | "addFirst"
-    | "neverPostProcesses"
-    | "wholeBox"
-    | "neededBy";
+    | "neverPostProcesses";
   action?: string;
-  /** The box it is about, by an exit of it. */
-  exit?: string;
 };
 
 /** An action for the list at a box: what the box does once it is added, or
@@ -404,11 +399,13 @@ export const offersAt = (
       if (one.id !== SWITCH) offer(leading(one), one);
   } else if (ends) {
     const spoken = now === "idle" && spokenAt(steps, phase);
+    // Without the instruction it went on to, a text has no entry yet.
+    const saved = has("history") ? steps : [...steps, { do: "history" }];
     for (const action of [CHECK_NAMES, POST_PROCESS, ...ACTIONS.slice(9)])
       offer(
         action,
         effect(
-          added(steps, action === POST_PROCESS && spoken ? SPOKEN : action),
+          added(saved, action === POST_PROCESS && spoken ? SPOKEN : action),
           editing.defaults.earlier_dictations,
         ),
       );
@@ -420,13 +417,16 @@ export const offersAt = (
         effect([...steps, { do: "pass_key", key: keys }], false),
       );
   } else if (!starts && !cuts) {
-    // It only shows the recording: what a box can do where that one runs.
+    // It only shows the recording: what a box can do where that one runs. Or
+    // its actions lack the one they need: that one, before them.
+    const isWhole = stands(steps, phase);
     for (const more of [...(ORDINARY[now] ?? []), ...(ALSO[now] ?? [])]) {
+      if (!isWhole && more.some((step) => has(step.do))) continue;
       const one = effect(
-        [...steps, ...more],
+        isWhole ? [...steps, ...more] : steps.reduce(placed, more),
         editing.defaults.earlier_dictations,
       );
-      offer(leading(one), one);
+      offer(isWhole ? leading(one) : more[0].do, one);
     }
   }
 
@@ -519,91 +519,11 @@ const spokenAt = (steps: readonly Step[], phase: CirclePhase): boolean =>
     phase,
   ) === "instruction";
 
-// ---- an action a box has -------------------------------------------------------
-
-/** Whether `step` begins a recording, or a spoken instruction in one: an
- * action that can go though something else runs afterwards then, and that can
- * apply at another moment of its key. */
-export const starts = (step: Step): boolean => step.do.startsWith("start_");
-
-/** What `steps`, those of a box where `phase` runs, are without the action at
- * `at`; or why it can't go by itself. What begins a spoken instruction in a
- * recording stands with the end of what was spoken before, and goes only with
- * the box: without it the box had no end for that recording either. */
-export const withoutAction = (
-  steps: readonly Step[],
-  at: number,
-  phase: CirclePhase,
-): { steps: Step[]; cannot: null } | { steps: null; cannot: Cannot } => {
-  const step = steps[at];
-  const rest = steps.filter((_, i) => i !== at);
-  if (!starts(step) && !OF_THE_TEXT.some((one) => step.do.startsWith(one)))
-    return { steps: null, cannot: { because: "wholeBox" } };
-  // What this version doesn't know it says nothing of; the program does.
-  if (stands(rest, phase) || !stands(steps, phase))
-    return { steps: rest, cannot: null };
-  const needs = rest.find((one) => ruleOf(one)?.beside?.includes(step.do));
-  return {
-    steps: null,
-    cannot: needs
-      ? { because: "neededBy", action: needs.do }
-      : { because: "wholeBox" },
-  };
-};
-
-/** `withoutAction` as the form of a key has it: with the action the box is
- * there for the others go too, and its key only leads on, which every key may;
- * nothing is refused for what comes of it (user, 2026-12-27), that is said
- * instead. The steps that stand in no box go with theirs. */
-export const removing = (
-  steps: readonly Step[],
-  at: number,
-  phase: CirclePhase,
-): ReturnType<typeof withoutAction> => {
-  const alone = withoutAction(steps, at, phase);
-  return alone.cannot?.because === "wholeBox" && !standsInNoBox(steps[at])
-    ? { steps: [], cannot: null }
-    : alone;
-};
-
-/** A moment of a key: it goes down, its hold time is over, it goes up. */
-export type Moment = "press" | "time" | "release";
-
-/** One moment of a box's key for an action of the box: the exits it would
- * stand at, and the steps each exit has with it there; or why it can't. */
-export type AtMoment = { on: Moment } & (
-  | { cannot: null; at: EditableExit[]; steps: Map<EditableExit, Step[]> }
-  | { cannot: Cannot }
-);
-
-/** `exits` with the steps of `steps` in the place of theirs. */
-const withSteps = (
-  exits: readonly EditableExit[],
-  steps: ReadonlyMap<EditableExit, Step[]>,
-) =>
-  exits.map((exit) =>
-    steps.has(exit)
-      ? { ...exit, steps: steps.get(exit) as unknown as typeof exit.steps }
-      : exit,
+/** `steps` without the one at `at` and nothing else, whatever the others lack
+ * then: the box says that (`notRunning.ts`). What stands in no box is part of the
+ * end it belongs to. */
+export const without = (steps: readonly Step[], at: number): Step[] =>
+  steps.filter(
+    (step, i) =>
+      i !== at && !(steps[at].do === "stop_recording" && standsInNoBox(step)),
   );
-
-/** Whether everything in `exits` finds the recording it needs, and every
- * state is reached with the same one. */
-const fits = (exits: readonly EditableExit[]): boolean => {
-  const phases = new Map<number, CirclePhase>([[0, "idle"]]);
-  for (const [circle, phase] of phases)
-    for (const exit of exits) {
-      if (exit.from !== circle) continue;
-      if (!stands(stepsOf(exit), phase)) return false;
-      const after = phaseThrough(stepsOf(exit), phase);
-      if (!phases.has(exit.to)) phases.set(exit.to, after);
-      if (phases.get(exit.to) !== after) return false;
-    }
-  return true;
-};
-
-/** All actions of one half of a tap at its other one: the exits they leave and
- * the ones they stand at then; or why they can't. */
-export type AllMoved =
-  | { cannot: null; left: EditableExit[]; at: EditableExit[]; steps: Step[] }
-  | { cannot: Cannot };

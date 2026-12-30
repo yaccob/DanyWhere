@@ -6474,6 +6474,10 @@ export type Lacks =
  */
 { kind: "end-of-recording"; state: number } | 
 /**
+ * `action` of the box can't be without `need`, which the box doesn't have.
+ */
+{ kind: "step"; action: string; need: string } |
+/**
  * No way leads to rest from `state`.
  */
 { kind: "way-to-rest"; state: number } | 

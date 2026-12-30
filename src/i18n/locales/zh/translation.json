@@ -3373,8 +3373,6 @@
           "standsAlready": "已在这个方框中。",
           "takeAwayFirst": "不能与“{{action}}”同时使用。请先移除它。",
           "addFirst": "需要先有“{{action}}”。",
-          "wholeBox": "它属于这个方框，只会随方框一起消失（“{{remove}}”）。",
-          "neededBy": "“{{action}}”需要它。请先移除那个操作。",
           "afterEnd": "仅在录音结束后可用。"
         },
         "text": "文本",
@@ -3628,6 +3626,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

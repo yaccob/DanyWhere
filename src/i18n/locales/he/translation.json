@@ -3373,8 +3373,6 @@
           "standsAlready": "כבר בתיבה הזו.",
           "takeAwayFirst": "לא הולך יחד עם “{{action}}”. יש להסיר אותו קודם.",
           "addFirst": "נדרש קודם “{{action}}”.",
-          "wholeBox": "שייך לתיבה הזו ונעלם רק איתה (“{{remove}}”).",
-          "neededBy": "“{{action}}” זקוק לזה. יש להסיר אותו קודם.",
           "afterEnd": "פועל רק אחרי סוף הקלטה."
         },
         "text": "טקסט",
@@ -3628,6 +3626,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

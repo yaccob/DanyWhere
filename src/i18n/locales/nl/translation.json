@@ -3373,8 +3373,6 @@
           "standsAlready": "Staat al in dit vak.",
           "takeAwayFirst": "Gaat niet samen met ‘{{action}}’. Verwijder dat eerst.",
           "addFirst": "Heeft eerst ‘{{action}}’ nodig.",
-          "wholeBox": "Hoort bij dit vak en verdwijnt alleen samen ermee (‘{{remove}}’).",
-          "neededBy": "‘{{action}}’ heeft het nodig. Verwijder dat eerst.",
           "afterEnd": "Kan alleen na het einde van een opname."
         },
         "text": "Tekst",
@@ -3628,6 +3626,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

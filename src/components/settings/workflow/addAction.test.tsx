@@ -536,25 +536,6 @@ test("where the hold time leads out of the state too, the box leads to that stat
   ]);
 });
 
-// ---- an action that can't go -------------------------------------------------------
-
-test("an action another one needs can't go: its × is grey and says why", async () => {
-  await show(
-    made([
-      [0, "press", "f9", 1, "start_recording"],
-      [1, "release", "f9", 0, `${INSERTS} send_key`],
-    ]),
-  );
-  await openBox("release F9");
-  const remove = field().getByRole("button", { name: "Remove “insert”" });
-  expect(remove.getAttribute("aria-disabled")).toBe("true");
-  await press(remove);
-  expect(
-    field().getByText("“press a key” needs it. Remove that first."),
-  ).toBeTruthy();
-  expect(edits().length).toBe(0);
-});
-
 const TEXT = "start text recording";
 const waysOf = ({ exits }: Pretended) =>
   exits

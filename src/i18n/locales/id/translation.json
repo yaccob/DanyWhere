@@ -3373,8 +3373,6 @@
           "standsAlready": "Sudah ada di kotak ini.",
           "takeAwayFirst": "Tidak bisa bersama “{{action}}”. Hapus itu dulu.",
           "addFirst": "Perlu “{{action}}” dulu.",
-          "wholeBox": "Ini bagian dari kotak ini dan hanya hilang bersamanya (“{{remove}}”).",
-          "neededBy": "“{{action}}” membutuhkannya. Hapus itu dulu.",
           "afterEnd": "Hanya bisa setelah akhir sebuah rekaman."
         },
         "text": "Teks",
@@ -3628,6 +3626,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",
