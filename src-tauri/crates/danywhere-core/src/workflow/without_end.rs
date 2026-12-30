@@ -48,7 +48,7 @@ impl<'a> WaysOut<'a> {
             made: &kept.made,
             idle: &kept.idle,
             heard: &kept.heard,
-            commands: !keys_heard || kept.heard.is_empty(),
+            commands: !keys_heard,
         }
     }
 

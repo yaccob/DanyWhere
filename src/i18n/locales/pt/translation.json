@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Salvo.",
           "unchanged": "Nada mudou.",
-          "wentWith": "Salvo. Foi junto: {{what}}. “Desfazer” traz de volta.",
           "undone": "Desfeito.",
           "startedOver": "O diagrama inicial voltou.",
           "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada.",
@@ -3625,6 +3624,7 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "missing": "“{{need}}” is missing.",

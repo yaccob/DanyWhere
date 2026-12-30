@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Gespeichert.",
           "unchanged": "Nichts geändert.",
-          "wentWith": "Gespeichert. Mit verschwunden: {{what}}. „Rückgängig“ bringt es zurück.",
           "undone": "Rückgängig gemacht.",
           "startedOver": "Das Ausgangsbild ist wieder da.",
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
@@ -3625,6 +3624,7 @@
         "endOfRecording": "Die Aufnahme liefe weiter. Es fehlt eine Aktion, die sie abschließt oder verwirft.",
         "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",
         "recording": "„{{action}}“ geht hier nicht, weil keine Aufnahme läuft.",
+        "notCarriedOut": "Das geht in diesem Zustand nicht.",
         "step": {
           "needs": "„{{action}}“ braucht „{{need}}“.",
           "missing": "Es fehlt „{{need}}“.",

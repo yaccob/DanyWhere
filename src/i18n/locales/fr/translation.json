@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Enregistré.",
           "unchanged": "Rien n'a changé.",
-          "wentWith": "Enregistré. Parti avec : {{what}}. « Annuler » le rétablit.",
           "undone": "Annulé.",
           "startedOver": "Le schéma de départ est de retour.",
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
@@ -3625,6 +3624,7 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "missing": "“{{need}}” is missing.",

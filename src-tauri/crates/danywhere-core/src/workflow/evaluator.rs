@@ -58,6 +58,10 @@ pub struct Origin {
     /// Those keys, in the order they went up.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gone: Vec<Down>,
+    /// Whether a command began the recording, no key: then a command counts
+    /// as its end ([`Runnable`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_command: bool,
 }
 
 fn is_rest_state(state: &u32) -> bool {
@@ -418,7 +422,7 @@ impl Evaluator {
             state: place.state,
             down: down.collect(),
             stood: place.state,
-            gone: Vec::new(),
+            ..Origin::default()
         };
         if place.down.is_empty() {
             place.quiet = place.state;
@@ -1160,6 +1164,9 @@ impl Evaluator {
             place.state = self.led_on(place.state, &gone);
         }
         let begins = before == Recording::None && after != Recording::None;
+        if begins {
+            answer.place.origin.by_command = exit.on == On::Command;
+        }
         if begins {
             answer
                 .place

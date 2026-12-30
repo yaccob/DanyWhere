@@ -10,8 +10,9 @@
 //!   its box leads to, else the same state without that key. A press can be
 //!   left undone, a release can't.
 //!
-//! A recording a key began has to end by a key: a command from outside does
-//! what is drawn for it there too, but is no way to rest.
+//! A recording has to end kept, and one a key began by a key: a box that drops
+//! it, and a command from outside, do what is drawn for them there too, but are
+//! no way to rest.
 //!
 //! A box runs where the arrival it leads to is good and none of its steps lacks
 //! what it needs there ([`super::checks`]). Found by taking every arrival for
@@ -127,6 +128,9 @@ struct Known {
     down: BTreeSet<(usize, bool)>,
     /// The exits whose event can happen, each with whether it runs.
     exits: Vec<(usize, bool)>,
+    /// Whether a command began the recording there; none where nothing is
+    /// recorded.
+    by_command: Option<bool>,
 }
 
 /// A state with the keys down in it that still matter, and what is recorded.
@@ -145,6 +149,11 @@ struct Arrival {
 }
 
 impl Arrival {
+    /// Whether a command began the recording; none where nothing is recorded.
+    fn by_command(&self) -> Option<bool> {
+        (self.recording != Recording::None).then_some(!self.by_key)
+    }
+
     /// The keys down, each with whether its hold time passed.
     fn down(&self) -> BTreeSet<(usize, bool)> {
         let keys = self.held.keys();
@@ -214,6 +223,7 @@ impl Runnable {
             let known = Known {
                 down: arrival.down(),
                 exits: exits.map(|(at, to)| (*at, runs(to, &good))).collect(),
+                by_command: arrival.by_command(),
             };
             let released = boxes.released.get(&arrival.state).cloned();
             let state = states.entry(arrival.state).or_insert_with(|| State {
@@ -256,7 +266,14 @@ impl Runnable {
         let drawn = state.drawn(&down);
         let by_all = |known: &&Known| known.down == down;
         let by_the_drawn = |known: &&Known| state.drawn(&known.down) == drawn;
-        let found = state.answers(*at, by_all);
+        let began = |known: &&Known| {
+            let by_command = known.by_command;
+            by_command.is_none_or(|by_command| by_command == place.origin.by_command)
+        };
+        let found = state.answers(*at, |known| by_all(known) && began(known));
+        let found = found.or_else(|| state.answers(*at, by_all));
+        let found =
+            found.or_else(|| state.answers(*at, |known| by_the_drawn(known) && began(known)));
         let found = found.or_else(|| state.answers(*at, by_the_drawn));
         found.unwrap_or(true)
     }
@@ -345,7 +362,10 @@ impl<'w> Boxes<'w> {
 
     /// Whether the exit `at` counts as a way from `from` to rest.
     fn is_way(&self, from: &Arrival, at: usize) -> bool {
-        !from.by_key || self.exits[at].on != On::Command
+        let exit = &self.exits[at];
+        let mut steps = exit.steps.iter();
+        let drops = steps.any(|step| step.action == Action::DiscardRecording);
+        !drops && (!from.by_key || exit.on != On::Command)
     }
 
     fn has_release(&self, state: u32, key: usize) -> bool {
@@ -646,11 +666,21 @@ impl Arrivals {
         let happens: HashSet<usize> = happens.map(|(exit, _)| *exit).collect();
         // Those said already, and those that run there.
         let mut known: HashSet<(usize, u32, Vec<String>)> = HashSet::new();
-        for &at in asked {
+        // What runs for a recording a command began says nothing of one a key
+        // began.
+        let mut by_a_key = HashSet::new();
+        let by_command = |at: &&usize| self.all[**at].by_command() == Some(true);
+        let (last, first): (Vec<&usize>, _) = asked.iter().partition(by_command);
+        for &at in first.into_iter().chain(last) {
             let place = (self.all[at].state, boxes.drawn_down(&self.all[at]));
+            let began = self.all[at].by_command();
             for (exit, leads) in &self.ways[at].exits {
-                if runs(leads, good) {
-                    known.insert((*exit, place.0, place.1.clone()));
+                let here = (*exit, place.0, place.1.clone());
+                if began == Some(false) {
+                    by_a_key.insert(here.clone());
+                }
+                if runs(leads, good) && !(began == Some(true) && by_a_key.contains(&here)) {
+                    known.insert(here);
                 }
             }
         }

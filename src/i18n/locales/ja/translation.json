@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "保存しました。",
           "unchanged": "変更はありません。",
-          "wentWith": "保存しました。一緒に消えたもの: {{what}}。「元に戻す」で復元できます。",
           "undone": "元に戻しました。",
           "startedOver": "初期の図に戻りました。",
           "templateApplied": "テンプレートからワークフローを作成しました。{{keys}} で音声の指示を開始します。",
@@ -3625,6 +3624,7 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "missing": "“{{need}}” is missing.",

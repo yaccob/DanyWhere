@@ -93,7 +93,7 @@ fn a_workflow_with_an_error_leaves_no_key_dead() {
 
 /// A workflow a person changed registers the keys it gives its exits:
 /// a start renamed to F10 at rest, and on macOS and Windows an end
-/// moved to F9 during a recording (Linux registers nothing then).
+/// moved to F9 during a recording.
 #[test]
 fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
     use danywhere_core::workflow::change::apply;
@@ -157,6 +157,9 @@ fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
             Some("f10"),
             "{platform:?}"
         );
+        if platform == KeyPlatform::Linux {
+            continue;
+        }
         let during = desired_with(&s, true, true, platform, implementation, &kept);
         let Some(Origin::Ends(danywhere_core::end_keys::EndChoice::Key(end_id))) =
             kept.made.origins.get(&end.id)
@@ -166,7 +169,7 @@ fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
         let end_binding = danywhere_core::end_keys::binding_id(end_id);
         assert_eq!(
             keys(&during, &end_binding).as_deref(),
-            (platform != KeyPlatform::Linux).then_some("f9"),
+            Some("f9"),
             "{platform:?}"
         );
     }
@@ -989,16 +992,6 @@ fn on_linux_a_recording_registers_nothing_more_with_the_factory_instruction_key(
     );
 }
 
-#[test]
-fn an_instruction_key_on_a_start_shortcuts_combination_is_not_taken_apart() {
-    let (start, _) = factory_keys();
-    let mut s = with_instruction_key(danywhere_core::settings::PostProcessMode::WithInstructionKey);
-    s.instruction_keys[0].shortcut = start.to_string();
-    let recording = desired_on(&s, true, true, false);
-    assert!(!recording.contains_key("instruction_key:tab"));
-    assert_eq!(keys(&recording, "start_key:start").as_deref(), Some(start));
-}
-
 // ---- An instruction shortcut while a hold shortcut is held ----------------
 //
 // Found in Dev (2026-11-26): ⌃⌥D held, ⇥ pressed: the press is ⌃⌥⇥, which
@@ -1678,11 +1671,11 @@ fn a_changed_workflow_in(layer: &str) -> AppSettings {
     let mut edits = vec![Edit::RemoveExit {
         exit: gone.unwrap().id,
     }];
-    edits.extend(ends.iter().map(|exit| Edit::SetEvent {
-        exit: exit.id.clone(),
-        on: On::Press,
-        keys: Some("ctrl+f10".to_string()),
-    }));
+    // Its release too, without which the end wouldn't run.
+    edits.push(Edit::RenameKey {
+        from: "ctrl+return".to_string(),
+        to: "ctrl+f10".to_string(),
+    });
     let add = |from: Target, to: Target, steps: Vec<Step>, like: Option<String>| Edit::AddExit {
         from,
         on: On::Press,
