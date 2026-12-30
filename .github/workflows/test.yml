@@ -86,7 +86,8 @@ jobs:
   # The core's own parts compile little else, so there it is optimized fully
   # (full-tests.toml: opt-level 1), which nearly halves their time; debug
   # assertions and overflow checks stay on. Windows takes more than four times
-  # as long for the coordinator's tests, so it has them in three parts.
+  # as long for the core's tests, so it has the coordinator in two parts and
+  # the rest of the core in two.
   linux-parts:
     name: "Rust tests (Linux): ${{ matrix.part }}"
     strategy:
@@ -218,21 +219,33 @@ jobs:
         include:
           - part: every other crate
             crates: --workspace --exclude danywhere-core
-          - part: the coordinator's fast hands
+          # Two filters: a test runs when its name holds either.
+          - part: the coordinator's fast hands and side by side
             crates: *core
-            tests: "transcription_coordinator::tests::beside_the_rules::fast_hands"
-          - part: the coordinator side by side
-            crates: *core
-            tests: "transcription_coordinator::tests::side_by_side::"
+            tests: >-
+              transcription_coordinator::tests::beside_the_rules::fast_hands
+              transcription_coordinator::tests::side_by_side::
           - part: the coordinator's other tests
             crates: *core
             tests: >-
               transcription_coordinator::
               --skip transcription_coordinator::tests::beside_the_rules::fast_hands
               --skip transcription_coordinator::tests::side_by_side::
-          - part: the core without its coordinator
+          # The rest of the core in two of about the same time: what the
+          # first part's filters take, and what the second skips of the
+          # same filters. The stored workflows take a third of it, the
+          # workflow page's tests and the server's model choice most of
+          # the rest.
+          - part: the core's stored workflows, layers and settings
             crates: *core
-            tests: "--skip transcription_coordinator::"
+            tests: >-
+              workflow::stored:: workflow::tests:: profile_layers:: settings:: updates::
+              --skip transcription_coordinator::
+          - part: the rest of the core
+            crates: *core
+            tests: >-
+              --skip transcription_coordinator::
+              --skip workflow::stored:: --skip workflow::tests:: --skip profile_layers:: --skip settings:: --skip updates::
     runs-on: windows-latest
     timeout-minutes: 120
     env:
