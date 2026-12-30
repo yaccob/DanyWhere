@@ -252,31 +252,30 @@ fn a_cancel_and_insert_at_once_end_it_once() {
 /// profile's workflow waits for rest and changes nothing.
 #[test]
 fn the_offer_follows_the_profile_though_no_key_moves() {
-    for platform in [KeyPlatform::Linux] {
-        let whole = heard_end();
-        let gone = unheard_end();
-        let ends = applying(&whole, platform, "default");
-        let runs_on = applying(&gone, platform, "work");
-        let running = Running::with(ends.clone());
-        running.tap("ctrl+space");
-        assert_eq!(running.next(), Told::Start, "{platform:?}: no offer");
-        running.turn_into(&runs_on);
-        assert_eq!(running.next(), Told::Offer(Some(1), false));
-        running.turn_into(&runs_on);
-        running.nothing_more();
-        running.turn_into(&ends);
-        assert_eq!(running.next(), Told::Offer(None, false));
-        // A late click ends nothing.
-        running.coordinator.insert_recording(1);
-        running.nothing_more();
-        running.turn_into(&applying(&gone, platform, "default"));
-        running.nothing_more();
-        running.turn_into(&runs_on);
-        assert_eq!(running.next(), Told::Offer(Some(2), false));
-        running.coordinator.insert_recording(2);
-        assert_eq!(running.next(), Told::Offer(None, true));
-        assert_eq!(running.next(), Told::Stop(EndChoice::AsSpoken));
-    }
+    let platform = KeyPlatform::Linux;
+    let whole = heard_end();
+    let gone = unheard_end();
+    let ends = applying(&whole, platform, "default");
+    let runs_on = applying(&gone, platform, "work");
+    let running = Running::with(ends.clone());
+    running.tap("ctrl+space");
+    assert_eq!(running.next(), Told::Start, "{platform:?}: no offer");
+    running.turn_into(&runs_on);
+    assert_eq!(running.next(), Told::Offer(Some(1), false));
+    running.turn_into(&runs_on);
+    running.nothing_more();
+    running.turn_into(&ends);
+    assert_eq!(running.next(), Told::Offer(None, false));
+    // A late click ends nothing.
+    running.coordinator.insert_recording(1);
+    running.nothing_more();
+    running.turn_into(&applying(&gone, platform, "default"));
+    running.nothing_more();
+    running.turn_into(&runs_on);
+    assert_eq!(running.next(), Told::Offer(Some(2), false));
+    running.coordinator.insert_recording(2);
+    assert_eq!(running.next(), Told::Offer(None, true));
+    assert_eq!(running.next(), Told::Stop(EndChoice::AsSpoken));
 }
 
 /// The coordinator starts over after a panic in the middle of a start that
