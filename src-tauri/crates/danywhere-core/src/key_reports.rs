@@ -27,9 +27,10 @@
 //!   ([`Waits`], [`KeyReports::set_waits`]). One that ends or cuts a recording
 //!   waits [`GRACE_MS`], since a key that slips for a moment must not end a
 //!   dictation, whatever other keys do meanwhile, and counts in the state
-//!   there is then; every other one [`SHORT_GRACE_MS`], so that a key pressed
-//!   twice quickly counts twice, and another key's press settles it at once,
-//!   so nothing overtakes it. Another combination on the main key is a press
+//!   there is then, unless the caller knows that the next press comes after it
+//!   ([`KeyReports::they_went_up`]); every other one [`SHORT_GRACE_MS`], so
+//!   that a key pressed twice quickly counts twice, and another key's press
+//!   settles it at once, so nothing overtakes it. Another combination on the main key is a press
 //!   of its own in either case, however soon, but for one reported together
 //!   with the release ([`AT_ONCE_MS`]), a repeat of the key held on without
 //!   its modifier. The event carries the moment the key really went up. A key
@@ -333,6 +334,8 @@ struct Up {
     at_ms: u64,
     /// It is one: no press takes it back any more.
     settled: bool,
+    /// Because what came after it needs it to be ([`KeyReports::they_went_up`]).
+    followed: bool,
     /// Its number among the releases reported.
     order: u64,
 }
@@ -469,10 +472,11 @@ impl KeyReports {
     /// `key` is up: a press of it is a bounce for a while.
     fn went_up(&mut self, key: DownKey) {
         let at_once = self.waits(&key) == Some(Waits::No);
-        let quiet = key
-            .up
-            .filter(|_| at_once)
-            .map(|up| up.at_ms + SHORT_GRACE_MS);
+        let quiet = key.up.and_then(|up| match up.followed {
+            // It would have taken the release back but for what came between.
+            true => Some(up.at_ms + GRACE_MS),
+            false => at_once.then_some(up.at_ms + SHORT_GRACE_MS),
+        });
         let until = (key.since_ms + BOUNCE_MS).max(quiet.unwrap_or_default());
         let passes_over = self.notices
             && self.waits(&key) == Some(Waits::Long)
@@ -565,6 +569,26 @@ impl KeyReports {
     /// of, whose repeats must not reach the app in front.
     pub fn down(&self) -> Vec<&str> {
         self.down.iter().map(|key| key.name.as_str()).collect()
+    }
+
+    /// The combinations whose releases were reported and may still be taken
+    /// back, in the order they went up.
+    pub fn going_up(&self) -> Vec<&str> {
+        let keys = self.down.iter().filter(|key| !key.silent);
+        let up = keys.filter_map(|key| Some((key.up.filter(|up| !up.settled)?, key)));
+        let mut up: Vec<_> = up.collect();
+        up.sort_by_key(|(up, _)| up.order);
+        up.into_iter().map(|(_, key)| key.name.as_str()).collect()
+    }
+
+    /// Those keys went up for good: the next press only means what it does
+    /// because they did (`bounce`), so nothing waits for them any more.
+    pub fn they_went_up(&mut self) {
+        let keys = self.down.iter_mut().filter(|key| !key.silent);
+        for up in keys.filter_map(|key| key.up.as_mut()) {
+            up.followed |= !up.settled;
+            up.settled = true;
+        }
     }
 
     /// The keys to read, every [`READ_EVERY_MS`] and before a press is
@@ -898,6 +922,7 @@ impl KeyReports {
                             key.up = Some(Up {
                                 at_ms,
                                 settled: true,
+                                followed: false,
                                 order: *order,
                             });
                         }
@@ -926,6 +951,7 @@ impl KeyReports {
                 key.up.get_or_insert(Up {
                     at_ms,
                     settled,
+                    followed: false,
                     order,
                 });
                 None

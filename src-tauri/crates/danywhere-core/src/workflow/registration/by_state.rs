@@ -29,6 +29,10 @@
 //!   recording whatever they do, since nobody may have heard that key go up,
 //!   as far as they are registered then without this list;
 //! - during a recording one that brings back the state it leads back to;
+//! - while letting go of the keys that are down ends the recording, what is
+//!   needed after that: the next dictation may begin before the release, which
+//!   waits for a bounce, counts, and a key pressed before it, held on, is known
+//!   to be down by then ([`KeysNow::put_next`]);
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
 //!   (`key_lock`).
@@ -160,6 +164,13 @@ impl KeysNow {
                 let on_it = names.iter().filter(|name| same_key(name, &down.keys));
                 on_it.for_each(|name| found.put_on_a_key_down(name));
             }
+            let last_first = place.down.iter().rev();
+            let after = last_first.fold(place.clone(), |after, down| {
+                evaluator.let_go(&after, &down.reported)
+            });
+            if !after.records() {
+                found.put_next(&Self::at(evaluator, &after, &[], platform));
+            }
         }
         found
     }
@@ -184,13 +195,29 @@ impl KeysNow {
                 on_a_key_down: false,
             });
         }
-        for key in &rest.keys {
-            found.put(KeyNow {
-                types: key.types,
-                ..KeyNow::only_down(&key.combo)
-            });
-        }
+        found.put_next(rest);
         found
+    }
+
+    /// The keys of `next`, where the recording leads: here their press does
+    /// what it does in this place, or nothing. One held back there is so here
+    /// too, which holds back nothing while the recording shows: registered
+    /// anew while it is down, its release would go unheard.
+    fn put_next(&mut self, next: &Self) {
+        let secret = self.phase == StatePhase::Secret;
+        for key in &next.keys {
+            let mut keys = self.keys.iter_mut();
+            match keys.find(|one| identical_press(&one.combo, &key.combo)) {
+                Some(there) if !secret => there.secret_ms = there.secret_ms.or(key.secret_ms),
+                Some(_) => {}
+                None => self.keys.push(KeyNow {
+                    exit: None,
+                    ends: false,
+                    cuts: false,
+                    ..key.clone()
+                }),
+            }
+        }
     }
 
     /// `combo`, on the main key of one that is down: no key a person types.

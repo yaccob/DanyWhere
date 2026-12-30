@@ -258,3 +258,31 @@ fn no_jump_of_the_clock_keeps_a_key_down() {
         assert_eq!(reports.next_due(|_| Some(HOLD)), None);
     }
 }
+
+/// A release that ends a recording waits whatever other keys do, but for a
+/// press the caller knows to come after it: then it comes first, at its own
+/// moment, and its key pressed again soon is a bounce still.
+#[test]
+fn a_release_the_next_press_follows_counts_before_it() {
+    let after = |they_went_up: bool| {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.set_waits([("f1", Waits::Long)]);
+        reports.report(down(0, "f1"));
+        reports.report(up(1_000, "f1"));
+        assert_eq!(take(&mut reports, 1_020, None), ["0 press f1"]);
+        assert_eq!(reports.going_up(), ["f1"]);
+        if they_went_up {
+            reports.they_went_up();
+            assert_eq!(reports.going_up(), Vec::<&str>::new());
+        }
+        reports.report(down(1_020, "f2"));
+        let mut events = take(&mut reports, 1_020, None);
+        reports.report(down(1_040, "f1"));
+        reports.report(up(1_044, "f1"));
+        events.extend(take(&mut reports, 1_045, None));
+        events.extend(take(&mut reports, 2_000, None));
+        events
+    };
+    assert_eq!(after(true), ["1000 release f1", "1020 press f2"]);
+    assert_eq!(after(false), ["1020 press f2", "1044 release f1"]);
+}
