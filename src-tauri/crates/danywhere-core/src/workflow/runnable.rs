@@ -10,8 +10,9 @@
 //!   its box leads to, else the same state without that key. A press can be
 //!   left undone, a release can't.
 //!
-//! A recording a key began has to end by a key: a command from outside does
-//! what is drawn for it there too, but is no way to rest.
+//! A recording has to end kept, and one a key began by a key: a box that drops
+//! it, and a command from outside, do what is drawn for them there too, but are
+//! no way to rest.
 //!
 //! A box runs where the arrival it leads to is good and none of its steps lacks
 //! what it needs there ([`super::checks`]). Found by taking every arrival for
@@ -319,7 +320,10 @@ impl<'w> Boxes<'w> {
 
     /// Whether the exit `at` counts as a way from `from` to rest.
     fn is_way(&self, from: &Arrival, at: usize) -> bool {
-        !from.by_key || self.exits[at].on != On::Command
+        let exit = &self.exits[at];
+        let mut steps = exit.steps.iter();
+        let drops = steps.any(|step| step.action == Action::DiscardRecording);
+        !drops && (!from.by_key || exit.on != On::Command)
     }
 
     fn has_release(&self, state: u32, key: usize) -> bool {
