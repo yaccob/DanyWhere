@@ -430,6 +430,12 @@ export const offersAt = (
       offer(isWhole ? leading(one) : more[0].do, one);
     }
   }
+  // A key goes out whatever else is done, where the rules file lets it.
+  if (!ends)
+    offer(
+      "send_key",
+      effect(added(steps, "send_key"), editing.defaults.earlier_dictations),
+    );
 
   const cannot = (action: string): Cannot => {
     const starting = action.startsWith("start_");
@@ -505,6 +511,7 @@ export const insteadAt = (
   return offersAt(editing, from, [], told).filter(
     (one): one is Extract<Offer, { cannot: null }> =>
       one.cannot === null &&
+      one.action !== "send_key" &&
       one.effect.id !== own &&
       !added.some(({ effect }) => effect?.id === one.effect.id),
   );

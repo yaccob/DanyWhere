@@ -405,7 +405,10 @@ test("a box there is can do all a new one could at its place, and nothing is lef
         .filter(({ id }) => id !== SWITCH)
         .map(({ id }) => id);
       const offers = offersAt(editing, [exit.from], []);
-      const has = offers.flatMap(({ effect }) => (effect ? [effect.id] : []));
+      // A key pressed goes beside whatever a box does.
+      const has = offers.flatMap(({ action, effect }) =>
+        effect && action !== "send_key" ? [effect.id] : [],
+      );
       expect(has).toEqual(adds);
       const all = new Set([
         ...offers.map(({ action }) => action),
