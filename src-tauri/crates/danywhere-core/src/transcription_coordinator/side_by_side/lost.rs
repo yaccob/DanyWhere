@@ -173,15 +173,16 @@ fn a_drawn_start_let_go_of_first_leaves_the_instruction_running() {
 }
 
 /// A press after the 50 ms a release waits, or within them after a key that
-/// waits no longer, is a press of its own. One that comes while the release that
-/// ends an instruction still waits belongs to that and begins nothing, as in
-/// today's flow.
+/// waits no longer, is a press of its own. So is one that comes while the release
+/// that ends an instruction still waits: a fast press counts as a slow one does,
+/// and begins the next dictation.
 #[test]
 fn a_key_pressed_right_after_a_release_counts() {
-    const CASES: [Case; 10] = [
+    const CASES: [Case; 11] = [
         ("the start key after the end of the text", "0 press f2, 700 release f2, 760 tap ctrl+f1, 1500 tap shift+f1, 2500 finished, 3000 finished", "0 text 700, 2500 text runs"),
         ("the start key after the end of the instruction", "0 press f2, 700 tap f3, 1000 release f2, 1060 tap ctrl+f1, 2500 finished", "0 instruction 1000, 2500 text runs"),
-        ("the start key with the end of the instruction", "0 press f2, 700 tap f3, 1000 release f2, 1020 tap ctrl+f1, 2500 finished", "0 instruction 1020"),
+        ("the start key with the end of the instruction", "0 press f2, 700 tap f3, 1000 release f2, 1020 tap ctrl+f1, 2500 finished", "0 instruction 1020, 2500 text runs"),
+        ("the start key by slow fingers after the instruction", "0 press f2, 700 tap f3, 1000 release f2, 1200 tap ctrl+f1, 2500 finished", "0 instruction 1000, 2500 text runs"),
         ("the start key twice within ten milliseconds", "0 press f2, 700 release f2, 750 press ctrl+f1, 880 release ctrl+f1, 890 press ctrl+f1, 950 release ctrl+f1, 3000 finished", "0 text 700"),
         ("the hold key bounces after the instruction key", "0 press f2, 700 tap f3, 1000 release f2, 1020 press f2, 1800 release f2, 2500 finished", "0 instruction 1800"),
         ("a hold key tapped while the last one is worked on", "0 press f2, 700 release f2, 1000 press f2, 1060 release f2, 1120 finished, 3000 finished", "0 text 700"),
@@ -194,7 +195,7 @@ fn a_key_pressed_right_after_a_release_counts() {
 }
 
 /// Our library says at once that a hold key went up. With the system's shortcuts
-/// that waits, and a start key pressed meanwhile is lost, as in today's flow.
+/// that waits, and a start key pressed meanwhile makes it count.
 #[test]
 fn a_start_key_counts_right_after_our_library_told_of_a_release() {
     const CASES: [Case; 3] = [
@@ -203,6 +204,12 @@ fn a_start_key_counts_right_after_our_library_told_of_a_release() {
         ("a hold key tapped as the last one is worked through", "0 press f2, 700 release f2, 1000 press f2, 1060 release f2, 1080 finished, 3000 finished", "0 text 700"),
     ];
     all_come(&keyboards()[..2], &CASES);
+    const THE_SYSTEM_S: [Case; 1] = [(
+        "after the end of the text",
+        "0 press f2, 700 release f2, 720 tap ctrl+f1, 1500 tap shift+f1, 2500 finished",
+        "0 text 720, 2500 text runs",
+    )];
+    all_come(&keyboards()[2..], &THE_SYSTEM_S);
 }
 
 /// Our library notices a release it missed by the next press of that main key,
