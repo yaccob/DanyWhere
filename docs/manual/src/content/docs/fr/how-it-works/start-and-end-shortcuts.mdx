@@ -56,13 +56,13 @@ Une combinaison maintenue compte comme relâchée dès que vous relâchez sa tou
 
 Ce qui suit la fin d'un enregistrement, ce sont les actions de la transition qui l'a terminé, dans leur ordre, comme **achever, reconnaître la parole, post-traiter, avec les dictées précédentes, conserver dans l'historique, insérer, espace**. Cliquez sur une transition de la page **Flux de travail** pour les voir dans le champ qui s'ouvre à côté ; les actions que toute fin possède, comme **reconnaître la parole**, s'y trouvent sous **Autres réglages pour cette touche…** :
 
-- **achever**, **reconnaître la parole** et **conserver dans l'historique** font partie de chaque fin ; elles restent grises.
+- **achever l'enregistrement du texte** termine l'enregistrement. **reconnaître la parole** et **conserver dans l'historique** en font toujours partie ; elles sont grises et ne se retirent pas séparément.
 - **post-traiter** : le texte part vers un modèle de langage avant d'entrer, comme après un raccourci d'instruction, sans que vous disiez d'instruction. Après un raccourci d'instruction, l'action est **post-traiter avec l'instruction**. Une dictée n'est post-traitée par cette action que tant que **Post-traitement**, au-dessus du schéma, est sur **Sur demande** ; avec **Jamais**, aucune ne l'est, et avec **Toujours**, toutes. D'usine, seule la fin sur la combinaison du raccourci de début l'a.
 - **insérer** met le texte là où se trouve votre curseur, ou **dans le presse-papiers** à la place.
 - **ajouter un texte** : ce qui suit le texte, comme une espace, un saut de ligne ou n'importe quel texte. Il est ajouté quelle que soit la façon dont la dictée arrive.
 - **appuyer sur une touche** : une touche, comme Entrée, envoyée une fois le texte inséré, et après elle une autre si vous ajoutez une deuxième action.
 
-**Ajouter une action** ajoute une action qui insère, ajoute du texte ou appuie sur une touche ; **↑** et **↓** la déplacent, et **×** la retire. Une action peut travailler avec une valeur à elle : cliquez dessus et, sous **Différer pour**, vous choisissez par exemple un autre prompt pour **post-traiter**, qui s'ajoute aux prompts du profil à la place d'une instruction dite, si bien que des règles comme celle des paragraphes valent toujours ; là où il les contredit, il l'emporte. **Par défaut** reprend la valeur. Les actions d'une fin valent pour toutes les façons d'y arriver.
+**Ajouter une action** ajoute une action qui insère, ajoute du texte ou appuie sur une touche ; **↑** et **↓** la déplacent, et **×** la retire. Une action peut travailler avec une valeur à elle : cliquez dessus et, sous **Différer pour**, vous choisissez par exemple un autre prompt pour **post-traiter**, qui s'ajoute aux prompts du profil à la place d'une instruction dite, si bien que des règles comme celle des paragraphes valent toujours ; là où il les contredit, il l'emporte. **Par défaut** reprend la valeur. Ce que vous modifiez ne vaut que pour cette transition.
 
 Ce avec quoi une action travaille là où elle ne dit rien d'autre se trouve sous **Valeurs par défaut du workflow**, qu'ouvre **Valeurs par défaut…** au-dessus du schéma :
 
@@ -126,7 +126,7 @@ Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez dé
 
 Vous modifiez les touches sur la page **Flux de travail**, sous **Paramètres de base › Flux de travail** ou à la place propre d'un profil. [Flux de travail](../workflow/) montre en entier le schéma et le champ d'une transition ; voici le chemin court.
 
-Pour modifier une touche, cliquez sur sa transition, puis sur **Changer la touche (appui et relâchement)** dans le champ, et appuyez sur la nouvelle combinaison. Pour en ajouter une, cliquez sur l'état qu'elle doit quitter, par exemple celui d'un enregistrement en cours, puis sur **Ajouter une transition** : choisissez la touche et ce qui lui arrive, avec **Ajouter une action** ce qu'elle fait, et où elle mène ; **Ajouter** l'enregistre. Le champ s'ouvre ensuite à la nouvelle transition, avec le même formulaire. Ce que vous modifiez à une transition ne vaut que pour elle. **Supprimer la transition** la retire. Un état dont plus aucune touche ne termine l'enregistrement reçoit un triangle d'avertissement.
+Pour modifier une touche, cliquez sur sa transition, puis sur **Changer la touche** dans le champ, et appuyez sur la nouvelle combinaison. Si une autre transition attend encore l'ancienne, par exemple celle de son relâchement, le champ la nomme, et un bouton y met aussi la nouvelle. Pour en ajouter une, cliquez sur l'état qu'elle doit quitter, par exemple celui d'un enregistrement en cours, puis sur **Ajouter une transition** : choisissez la touche et ce qui lui arrive, avec **Ajouter une action** ce qu'elle fait, et où elle mène ; **Ajouter** l'enregistre. Le champ s'ouvre ensuite à la nouvelle transition, avec le même formulaire. Ce que vous modifiez à une transition ne vaut que pour elle. **Supprimer la transition** la retire. Une transition après laquelle aucune touche ne terminerait l'enregistrement reçoit un triangle d'avertissement et ne fonctionne pas.
 
 Le **Raccourci d'Annulation**, <kbd>Esc</kbd> d'usine, se trouve dans le coin du schéma : pendant un enregistrement, il l'annule, et rien n'est inséré ni conservé. Vous le changez sous **Paramètres de base › Général**. Linux n'en a pas.
 
@@ -140,7 +140,7 @@ Dans un chat, vous voulez en général dire votre message et qu'il parte, sans p
 
 1. Ouvrez **Paramètres de base › Flux de travail** et cliquez sur l'état d'un enregistrement lancé d'un appui bref, celui auquel mène **relâcher** de votre touche de début.
 
-2. Dans le champ qui s'ouvre, cliquez sur **Choisir la touche** et appuyez sur la combinaison avec laquelle vous voulez envoyer, par exemple <kbd>Ctrl+Entrée</kbd> sous Windows ou <kbd>⌘↩</kbd> sur un Mac. Le formulaire contient déjà les actions d'une fin ordinaire : terminer l'enregistrement et insérer le texte. Avec **Ajouter une action**, choisissez **appuyer sur une touche** ; cela appuie sur <kbd>↩</kbd> (Entrée). Pour que le texte soit post-traité avant, ajoutez aussi **post-traiter**. Puis **Ajouter**.
+2. Dans le champ qui s'ouvre, cliquez sur **Ajouter une transition**, puis sur **Choisir la touche**, et appuyez sur la combinaison avec laquelle vous voulez envoyer, par exemple <kbd>Ctrl+Entrée</kbd> sous Windows ou <kbd>⌘↩</kbd> sur un Mac. Comme **Événement**, choisissez **appui bref**. Sous **À l'appui sur la touche**, choisissez avec **Ajouter une action** **achever l'enregistrement du texte, insérer** ou, pour que le texte soit post-traité avant, **achever l'enregistrement du texte, post-traiter, insérer**. Ajoutez-y encore **appuyer sur une touche** et choisissez <kbd>↩</kbd> (Entrée). Sous **Mène à**, choisissez **l'état de repos (0)**. Puis **Ajouter**.
 
 3. Le champ s'ouvre à la nouvelle transition, avec le même formulaire : modifiez-y ce que vous voulez ; c'est enregistré aussitôt.
 
@@ -148,7 +148,7 @@ Dans un chat, vous voulez en général dire votre message et qu'il parte, sans p
 
 </Steps>
 
-:::caution[Deux touches peuvent partager une fin]
+:::caution[Chaque touche a ses propres actions]
 Ces actions n'appartiennent qu'à cette touche. Ce que vous y changez ne change rien à la fin de votre touche de début, comme <kbd>⌃ Espace</kbd>, ni à celle d'une commande venue de l'extérieur, et inversement.
 :::
 
@@ -158,7 +158,7 @@ Si vous voulez souvent qu'une dictée soit retravaillée par vos prompts sans ri
 
 <Steps>
 
-1. Comme dans la recette ci-dessus, ajoutez une touche à l'état d'un enregistrement lancé d'un appui bref, avec une combinaison encore libre, par exemple <kbd>⌘⌥↩</kbd> sur un Mac, et donnez-lui **post-traiter** avec **Ajouter une action**.
+1. Comme dans la recette ci-dessus, ajoutez une touche à l'état d'un enregistrement lancé d'un appui bref, avec une combinaison encore libre, par exemple <kbd>⌘⌥↩</kbd> sur un Mac, et choisissez avec **Ajouter une action** **achever l'enregistrement du texte, post-traiter, insérer**.
 
 2. Pour que cette touche fasse quelque chose de propre, comme traduire en anglais, cliquez sur l'action **post-traiter** et choisissez un autre **Prompt**.
 
