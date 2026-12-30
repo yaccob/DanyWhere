@@ -46,7 +46,7 @@ pub fn waits(workflow: &Workflow) -> Vec<u32> {
 /// Whether `edit` is an undo, or holds one.
 pub(in crate::workflow) fn puts_back(edit: &Edit) -> bool {
     match edit {
-        Edit::Replace { .. } | Edit::RenameInstead { .. } => true,
+        Edit::Replace { .. } => true,
         Edit::Several { edits } => edits.iter().any(puts_back),
         _ => false,
     }
