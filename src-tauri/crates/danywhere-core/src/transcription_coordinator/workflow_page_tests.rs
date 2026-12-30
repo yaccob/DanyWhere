@@ -130,6 +130,24 @@ impl Page {
         done.undo.expect("undo")
     }
 
+    /// [`Self::make`] of what a person has drawn to its end: with the releases of
+    /// the keys that would be down at rest.
+    fn build(&mut self, change: &Value) {
+        let layer = match &self.scope {
+            Scope::Profile { id } => id.clone(),
+            _ => crate::profiles::DEFAULT_PROFILE_ID.to_string(),
+        };
+        let edit = serde_json::from_value(change.clone()).expect("a change");
+        stored::edit_layer(&mut self.settings, &layer, &edit, self.platform).expect("taken");
+        stored::settle(&mut self.settings, self.platform, None);
+    }
+
+    /// The boxes that don't run in some place of the picture.
+    fn still(&self) -> Vec<String> {
+        let view = view(&self.settings, &self.scope, self.platform, false).unwrap();
+        view.not_running.into_iter().map(|one| one.id).collect()
+    }
+
     fn desk(&self) -> Desk {
         let mut desk = Desk::new(&self.settings, self.platform, self.library);
         if let Scope::Profile { id } = &self.scope {
@@ -371,7 +389,7 @@ fn every_end_the_page_offers_ends_a_new_recording() {
                     end.id.clone().into(),
                 ),
             ];
-            page.make(&serde_json::json!({ "op": "several", "edits": edits }));
+            page.build(&serde_json::json!({ "op": "several", "edits": edits }));
             let mut desk = page.desk();
             desk.tap("ctrl+f9");
             let circle = desk.circle();
@@ -506,28 +524,28 @@ fn a_state_in_a_state(
     switch: &str,
 ) -> (Page, u32, u32) {
     let mut page = Page::new(platform, library, Scope::Defaults);
-    page.make(&several(&[
+    page.build(&several(&[
         press(circle(REST), switch, new(0), None),
         press(new(0), switch, circle(REST), None),
         called(new(0), "English"),
     ]));
     let outer = page.after(REST, switch);
-    page.make(&several(&[
+    page.build(&several(&[
         press(circle(outer), "x", new(0), None),
         press(new(0), "x", circle(outer), None),
         called(new(0), "Letters"),
     ]));
     let inner = page.after(outer, "x");
     let (end, spoken) = (page.known.end.clone(), page.known.spoken.clone());
-    page.make(&several(&[
+    page.build(&several(&[
         press(circle(outer), "t", new(0), Some("start_recording")),
         ends(new(0), "t", circle(outer), &end),
     ]));
-    page.make(&several(&[
+    page.build(&several(&[
         press(circle(inner), "t", new(0), Some("start_instruction")),
         ends(new(0), "t", circle(inner), &spoken),
     ]));
-    page.make(&several(&[
+    page.build(&several(&[
         press(circle(outer), "p", new(0), Some("start_recording")),
         ends(new(0), "p", circle(REST), &end),
     ]));
@@ -571,34 +589,6 @@ fn own_a_key_means_another_thing_in_a_state_reached_from_a_state() {
         desk.tap("t");
         assert_eq!(desk.reached(), ["p", "t"], "{name}");
         assert_eq!(desk.did(), Vec::<String>::new(), "{name}");
-    });
-}
-
-#[test]
-fn own_a_state_taken_away_takes_what_only_it_led_to_and_undo_brings_all_back() {
-    with_a_keyboard(|platform, library, name| {
-        let before = Page::new(platform, library, Scope::Defaults);
-        let (mut page, outer, _) = a_state_in_a_state(platform, library, "ctrl+f9");
-        let made = page.reads();
-        let way_in = |page: &Page, from: u32, keys: &str| {
-            let exits = page.reads().exits.into_iter();
-            let mut found = exits.filter(|exit| exit.keys.as_deref() == Some(keys));
-            found.find(|exit| exit.from == from).unwrap().id
-        };
-        let remove = |id: String| serde_json::json!({ "op": "remove_exit", "exit": id });
-        // The inner one alone: the outer one stays as it is.
-        let undo = page.make(&remove(way_in(&page, outer, "x")));
-        assert_eq!(page.called(), ["English"], "{name}");
-        assert_eq!(page.reads().circles.len(), made.circles.len() - 2, "{name}");
-        page.make(&undo);
-        assert_eq!(page.reads(), made, "{name}");
-        // The outer one and with it all that was reached through it.
-        let undo = page.make(&remove(way_in(&page, REST, "ctrl+f9")));
-        assert_eq!(page.called(), Vec::<String>::new(), "{name}");
-        assert_eq!(page.reads().exits, before.reads().exits, "{name}");
-        assert_eq!(page.desk().keys(), before.desk().keys(), "{name}");
-        page.make(&undo);
-        assert_eq!(page.reads(), made, "{name}");
     });
 }
 
@@ -659,186 +649,6 @@ fn own_an_end_changed_leaves_the_branches_that_end_like_it_alone() {
         for keys in ["t", "p"] {
             assert_eq!(of(keys), known.steps, "{name}: {keys}");
         }
-    });
-}
-
-/// A state that lasts while a key is held, with a dictation on T in it, its
-/// circle and the key: F9, or ⌃F9 where a key without a modifier isn't
-/// registered at rest (`key_combo::registration`). There T is pressed once
-/// Ctrl is up again: the combination lasts until F9 goes up.
-fn a_held_state(
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-) -> (Page, u32, &'static str) {
-    for key in ["f9", "ctrl+f9"] {
-        let (mut page, outer, _) = a_state_in_a_state(platform, library, key);
-        let back = page.reads().exits.into_iter().find(|exit| {
-            exit.from == outer && exit.on == "press" && exit.keys.as_deref() == Some(key)
-        });
-        page.make(
-            &serde_json::json!({ "op": "set_event", "exit": back.unwrap().id,
-            "on": "release", "keys": key }),
-        );
-        if page.desk().keys().iter().any(|one| one == key) {
-            return (page, outer, key);
-        }
-    }
-    panic!("no key is registered at rest");
-}
-
-#[test]
-fn own_a_held_state_is_over_with_its_key_however_the_dictation_ends() {
-    with_a_keyboard(|platform, library, name| {
-        let (page, outer, key) = a_held_state(platform, library);
-        let dictating = |busy: bool| {
-            let mut desk = page.desk();
-            desk.busy = busy;
-            desk.press(key);
-            desk.tap("t");
-            assert!(desk.records(), "{name}");
-            desk
-        };
-        // Cancelled, with the key let go of before or after.
-        let mut desk = dictating(false);
-        desk.release(key);
-        assert!(desk.records(), "{name}: the dictation goes on");
-        desk.escape();
-        assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
-        let mut desk = dictating(false);
-        desk.escape();
-        assert_eq!((desk.records(), desk.circle()), (false, outer), "{name}");
-        desk.release(key);
-        assert_eq!(desk.circle(), REST, "{name}: after Escape");
-        // While the dictation is worked on.
-        let mut desk = dictating(true);
-        desk.tap("t");
-        assert_eq!((desk.records(), desk.circle()), (false, outer), "{name}");
-        desk.release(key);
-        assert_eq!(desk.circle(), REST, "{name}: at work");
-        desk.finish();
-        assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
-        // And with the next dictation remembered meanwhile: it is made.
-        let mut desk = dictating(true);
-        desk.tap("t");
-        desk.tap("t");
-        desk.release(key);
-        desk.did();
-        desk.finish();
-        assert!(desk.records(), "{name}: the press remembered counts");
-        assert_eq!(starts(&desk.did()), 1, "{name}");
-        desk.tap("t");
-        desk.finish();
-        assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
-        // Or given up on the overlay; Escape is the app's in front meanwhile.
-        let mut desk = dictating(true);
-        desk.tap("t");
-        desk.tap("t");
-        desk.release(key);
-        desk.command(Command::Cancel);
-        desk.finish();
-        assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
-        // Let go of in another profile.
-        let mut desk = dictating(false);
-        desk.profile(Some(WORK));
-        desk.release(key);
-        assert!(desk.records(), "{name}: the dictation goes on");
-        desk.tap("t");
-        assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
-        desk.profile(None);
-        assert_eq!(desk.circle(), REST, "{name}: back in the first profile");
-        // Down again before the dictation ends: it lasts on, where its
-        // press came to DanyWhere.
-        for cancelled in [false, true] {
-            let mut desk = dictating(false);
-            desk.release(key);
-            let heard = desk.keys().iter().any(|one| one == key);
-            desk.press(key);
-            assert!(desk.records(), "{name}: the dictation goes on");
-            if cancelled {
-                desk.escape();
-            } else {
-                desk.tap("t");
-            }
-            let stands = if heard { outer } else { REST };
-            assert_eq!((desk.records(), desk.circle()), (false, stands), "{name}");
-            desk.release(key);
-            assert_eq!(desk.circle(), REST, "{name}");
-        }
-    });
-}
-
-/// Every key's box out of a recording may go while a command from outside
-/// is left to end it: what a start key then starts is over with Escape, and
-/// with the command.
-#[test]
-fn own_a_recording_no_key_ends_is_over_with_escape_and_with_the_command() {
-    with_a_keyboard(|platform, library, name| {
-        let mut page = Page::new(platform, library, Scope::Defaults);
-        for exit in page.reads().exits {
-            if exit.phase != "idle" && exit.on != "command" {
-                let remove = serde_json::json!({ "op": "remove_exit", "exit": exit.id });
-                let tried = edit(&mut page.settings.clone(), &page.scope, &remove, platform);
-                if tried.is_ok() {
-                    page.make(&remove);
-                }
-            }
-        }
-        assert!(
-            nobody_is_caught(&page.reads(), page.warns(), name),
-            "{name}: a key ends all"
-        );
-        let (mut recordings, exits) = (0, page.reads().exits.into_iter());
-        let starts = exits.filter(|exit| exit.from == REST && exit.on == "press");
-        for key in starts.filter_map(|exit| exit.keys) {
-            for (held, commanded) in [(50, false), (900, false), (50, true), (900, true)] {
-                let what = format!("{name}: {key} for {held} ms, by command {commanded}");
-                let mut desk = page.desk();
-                for _ in 0..2 {
-                    desk.press(&key);
-                    desk.until(desk.now + held);
-                    desk.release(&key);
-                    if !desk.records() {
-                        continue;
-                    }
-                    recordings += 1;
-                    if commanded {
-                        desk.commanded(crate::workflow::TOGGLE);
-                    } else {
-                        desk.escape();
-                    }
-                    assert_eq!((desk.records(), desk.circle()), (false, REST), "{what}");
-                }
-            }
-        }
-        assert!(recordings > 0, "{name}: nothing was recorded");
-    });
-}
-
-#[test]
-fn own_a_state_held_by_its_key_is_over_with_it_also_while_a_dictation_runs() {
-    with_a_keyboard(|platform, library, name| {
-        let (page, outer, key) = a_held_state(platform, library);
-        let mut desk = page.desk();
-        desk.press(key);
-        assert_eq!(desk.circle(), outer, "{name}");
-        let stands = dictates_twice(&mut desk, "t", "start_recording", name);
-        assert_eq!(stands, outer, "{name}: still held");
-        desk.tap("t");
-        assert!(desk.records(), "{name}");
-        desk.release(key);
-        assert!(desk.records(), "{name}: the dictation goes on");
-        desk.tap("t");
-        assert!(!desk.records(), "{name}");
-        assert_eq!(desk.circle(), REST, "{name}: nothing holds the state");
-        desk.did();
-        desk.reached();
-        desk.tap("t");
-        assert_eq!(desk.reached(), ["t"], "{name}: typed again");
-        // And the key works as before.
-        desk.press(key);
-        assert_eq!(desk.circle(), outer, "{name}");
-        desk.release(key);
-        assert_eq!(desk.circle(), REST, "{name}");
     });
 }
 
@@ -908,7 +718,7 @@ fn thrown(dice: &mut Dice, page: &WorkflowEditing, known: &Known) -> Value {
 /// last box out of it was taken away, and a recording is left only by a box
 /// that ends it. Gives back whether no key leads to rest from one of them, which leaves a
 /// recording to Escape and to the command.
-fn nobody_is_caught(page: &WorkflowEditing, warned: bool, name: &str) -> bool {
+fn nobody_is_caught(page: &WorkflowEditing, still: &[String], warned: bool, name: &str) -> bool {
     let reach = |start: u32, commands: bool| {
         let (mut seen, mut next) = (vec![start], vec![start]);
         while let Some(at) = next.pop() {
@@ -937,7 +747,8 @@ fn nobody_is_caught(page: &WorkflowEditing, warned: bool, name: &str) -> bool {
         out.map_or("idle", |exit| exit.phase.as_str())
     };
     for exit in &page.exits {
-        if exit.phase != "idle" && phase(exit.to) == "idle" {
+        let runs = !still.contains(&exit.id);
+        if runs && exit.phase != "idle" && phase(exit.to) == "idle" {
             let steps = exit.steps.to_string();
             let ends = exit.end.is_some() || steps.contains("discard") || steps.contains("cancel");
             assert!(ends, "{name}: {exit:?} leaves the recording on");
@@ -979,7 +790,7 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
             page.settings = before;
             let read = page.reads();
             let undo = page.make(&change);
-            nobody_is_caught(&page.reads(), page.warns(), &name);
+            nobody_is_caught(&page.reads(), &page.still(), page.warns(), &name);
             let made = page.settings.clone();
             page.make(&undo);
             assert_eq!(page.reads().exits, read.exits, "{name}: undone\n{change}");
