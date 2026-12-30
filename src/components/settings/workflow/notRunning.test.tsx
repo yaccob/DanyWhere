@@ -303,11 +303,12 @@ test("what stands above the diagram keeps its height while a field is open", () 
 const OTHERS = [
   ...new Set(transitions.slice(1).flatMap(({ exit }) => exit ?? [])),
 ];
-/** The start, which lacks its release, with what the program says beside it. */
-const withOther = (other: Partial<OtherKey>, lacks = [RELEASE]) => {
+/** The start, with what the program says of the boxes next to it; `lacks` its
+ * release unless said otherwise. */
+const withOther = (other: Partial<OtherKey>, lacks: Lacks[] = [RELEASE]) => {
   const shown = view(lacks);
-  const other_key = { boxes: [], keys: null, needed_by: [], ...other };
-  shown.not_running[0].other_key = other_key;
+  const said = { id: START.exit!, next: [], before: false, all: [] };
+  shown.other_keys = [{ ...said, keys: ["f8"], ...other }];
   return show(lacks, shown);
 };
 const runs = () => within(field().getByTestId("box-runs"));
@@ -316,64 +317,88 @@ const buttons = () =>
     .getAllByRole("button")
     .map((button) => button.textContent!);
 
-test("the boxes on another key are named, and one press gives them the key", async () => {
-  const boxes = OTHERS.slice(0, 3);
+const mocked = () =>
   mockCommand("editWorkflow", async () =>
     ok({ told: { kind: "changed" as const }, undo: null }),
   );
-  await withOther({ boxes, keys: START.keys });
+/** What a box says, with the names in it as one word. */
+const said = () =>
+  runs()
+    .getByRole("status")
+    .textContent!.trim()
+    .replace(/“.+(?=\.)/, "NAMES");
+const KEY = "Ctrl+Alt+Shift+Space";
+
+test("the next boxes on the old key are named first, and one press gives the new one to all", async () => {
+  mocked();
+  // Letting go begins no dictation here.
+  const releases = transitions.filter(({ on }) => on === "release");
+  const all = [...new Set(releases.flatMap(({ exit }) => exit ?? []))];
+  await withOther({ next: OTHERS.slice(0, 2), all });
   await openStopped();
-  const named = buttons();
-  expect(named.slice(0, 3).every((name) => /^“.+” in /.test(name))).toBe(true);
-  expect(named[3]).toBe("Use the Same Key at the 3 Boxes after It");
-  expect(runs().getByRole("status").textContent).toContain(
-    "Still on another key: “",
+  expect(runs().getByRole("status").textContent).toMatch(
+    /Doesn’t run yet: Behind it still stands F8: “.+” in .+, “.+” in .+\. .+/,
   );
+  const [first, second, give, add, ...more] = buttons();
+  expect([first, second].every((name) => /^“.+” in /.test(name))).toBe(true);
+  expect(give).toBe(`Use ${KEY} Also at the ${all.length} Boxes Still on F8`);
+  expect(add).toBe("Add the Release");
+  expect(more).toEqual([]);
   expect(rawTextIn()).toEqual([]);
   expect(callsOf("editWorkflow")).toEqual([]);
-  await press(runs().getByRole("button", { name: named[3] }));
+  await press(runs().getByRole("button", { name: give }));
   await settle();
   expect(callsOf("editWorkflow").map(([, edit]) => edit)).toEqual([
-    { op: "change_key", exits: boxes, keys: START.keys },
+    { op: "rename_key", from: "f8", to: START.keys },
   ]);
 });
 
-test("a name opens its box", async () => {
-  await withOther({ boxes: [OTHERS[0]], keys: START.keys });
+test("it says so where the old key also starts a dictation", async () => {
+  const all = [OTHERS[0], START.exit!];
+  await withOther({ next: [OTHERS[0]], all });
   await openStopped();
-  const [name, button] = buttons();
-  expect(button).toBe("Use the Same Key at the Box after It");
+  expect(buttons()[1]).toBe(
+    `Use ${KEY} Also at the 2 Boxes Still on F8, Including Where F8 Starts a Dictation`,
+  );
+});
+
+test("a name opens its box, and one box is named once", async () => {
+  await withOther({ next: [OTHERS[0], OTHERS[0]], all: [OTHERS[0]] });
+  await openStopped();
+  const [name, give, add] = buttons();
+  expect(give).toBe(`Use ${KEY} Also at the Box Still on F8`);
+  expect(add).toBe("Add the Release");
   await press(runs().getByRole("button", { name }));
   await settle();
   expect(screen.getByTestId("workflow-field").textContent).toContain(name);
-  expect(runs().getByRole("status").textContent).not.toContain("another key");
+  expect(runs().getByRole("status").textContent).not.toContain("still stands");
 });
 
-test("where a release waits for the key, no second one is offered", async () => {
-  const waiting = transitions.find(({ from }) => from === START.to)!.exit!;
-  await withOther({ boxes: [waiting], keys: START.keys });
-  expect(marks().querySelectorAll("[data-missing]")).toHaveLength(0);
+test("where no one key is meant, or the new one is used already, there is only the hint", async () => {
+  await withOther({ next: OTHERS.slice(0, 2), keys: ["f8", "f9"] });
   await openStopped();
-  expect(
-    field().queryAllByRole("button", { name: /Add the Release/ }),
-  ).toHaveLength(0);
-  cleanup();
-  // On several keys nothing says which: it is named, and the release offered.
-  await withOther({ boxes: [waiting] });
-  expect(marks().querySelectorAll("[data-missing]")).toHaveLength(1);
-  await openStopped();
-  expect(buttons()).toEqual([
-    expect.stringMatching(/^“.+” in /),
+  expect(runs().getByRole("status").textContent).toContain(
+    "Behind it still stands F8, F9: “",
+  );
+  expect(buttons()).toHaveLength(3);
+  expect(buttons()[2]).toBe("Add the Release");
+});
+
+test("a box that runs has the hint and both buttons too", async () => {
+  await withOther({ next: [OTHERS[0]], all: [OTHERS[0]] }, []);
+  await open('[data-box="0"]');
+  expect(said()).toBe("Runs. Behind it still stands F8: NAMES.");
+  expect(buttons().slice(1)).toEqual([
+    `Use ${KEY} Also at the Box Still on F8`,
     "Add the Release",
   ]);
 });
 
-test("a release others need is said to be needed, five of them by name", async () => {
-  await withOther({ needed_by: OTHERS.slice(0, 8) });
+test("a box that waits itself names what stands before it, and needs no release", async () => {
+  const never: Lacks = { kind: "never-happens" };
+  const other = { next: [OTHERS[0]], all: [OTHERS[0]], before: true };
+  await withOther(other, [never]);
   await openStopped();
-  expect(runs().getByRole("status").textContent).toMatch(
-    /The release is still needed by: “.+ and 3 more$/,
-  );
-  expect(buttons()).toHaveLength(6);
-  expect(buttons()[5]).toBe("Add the Release");
+  expect(said()).toMatch(/^Doesn’t run yet: Before it still stands F8: /);
+  expect(buttons()).toHaveLength(2);
 });

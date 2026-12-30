@@ -59,10 +59,6 @@ pub struct NotRunning {
     pub down: Vec<String>,
     /// What is missing for it to run, the nearest to it.
     pub lacks: Vec<Lacks>,
-    /// The boxes it would run with, were they on its key
-    /// ([`Runnable::with_other_keys`]).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub other_key: Option<OtherKey>,
 }
 
 /// What a box lacks, with the circle it is missing in.
@@ -96,6 +92,7 @@ pub struct Runnable {
     exits: HashMap<String, usize>,
     states: HashMap<u32, State>,
     not_running: Vec<NotRunning>,
+    other_keys: Vec<OtherKey>,
     not_carried_out: HashSet<String>,
 }
 
@@ -245,6 +242,7 @@ impl Runnable {
         Self {
             exits: exits.map(|(at, exit)| (exit.id.clone(), at)).collect(),
             not_running: arrivals.not_running(&boxes, &good, &asked),
+            other_keys: boxes.other_keys(&arrivals),
             states,
             keys: boxes.down.keys,
             not_carried_out: not_carried_out.clone(),
@@ -303,6 +301,11 @@ impl Runnable {
         &self.not_running
     }
 
+    /// The boxes beside which one is on another key.
+    pub fn other_keys(&self) -> &[OtherKey] {
+        &self.other_keys
+    }
+
     #[cfg(test)]
     fn arrivals(&self) -> usize {
         let states = self.states.values();
@@ -324,8 +327,7 @@ struct Boxes<'w> {
     exits: &'w [Exit],
     not_carried_out: &'w HashSet<String>,
     down: Down,
-    /// The key each exit names, by its place in [`Down::keys`], those nothing
-    /// presses behind them.
+    /// The key each exit names, by its place in [`Down::keys`].
     key_of: Vec<Option<usize>>,
     /// The exits of each state, but those that say that it ignores the key.
     out: HashMap<u32, Vec<usize>>,
@@ -338,14 +340,8 @@ impl<'w> Boxes<'w> {
     fn of(workflow: &'w Workflow, not_carried_out: &'w HashSet<String>) -> Self {
         let down = Down::of(workflow);
         let waited_for = WaitedFor::until_rest(workflow);
-        let mut keys = down.keys.clone();
-        let key_of = |exit: &Exit| {
-            let named = Keys::of(named(exit)?)?;
-            let at = keys.iter().position(|key| key.same_key(&named));
-            keys.extend(at.is_none().then_some(named));
-            Some(at.unwrap_or(keys.len() - 1))
-        };
-        let key_of: Vec<Option<usize>> = workflow.exits.iter().map(key_of).collect();
+        let exits = workflow.exits.iter();
+        let key_of: Vec<Option<usize>> = exits.map(|exit| down.key(named(exit)?)).collect();
         let mut out: HashMap<u32, Vec<usize>> = HashMap::from([(REST, Vec::new())]);
         let mut released: HashMap<u32, BTreeSet<usize>> = HashMap::new();
         for (at, exit) in workflow.exits.iter().enumerate() {
@@ -710,7 +706,6 @@ impl Arrivals {
                         state,
                         down: down.clone(),
                         lacks,
-                        other_key: None,
                     });
                 }
             };
@@ -738,7 +733,6 @@ impl Arrivals {
                     state: exit.from,
                     down: Vec::new(),
                     lacks: vec![Lacks::NeverHappens],
-                    other_key: None,
                 });
             }
         }

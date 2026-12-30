@@ -51,6 +51,10 @@ pub struct WorkflowView {
     /// The boxes that don't run, each where it doesn't, with what it lacks
     /// ([`super::runnable`]).
     pub not_running: Vec<super::runnable::NotRunning>,
+    /// The boxes beside which one is on another key, whether they run or not;
+    /// left out where there are none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub other_keys: Vec<super::runnable::OtherKey>,
     /// The entries of the lists left out, in the lists' order.
     pub left_out: Vec<WorkflowLeftOut>,
     /// What the checks found, beside the presses not registered here.
@@ -410,8 +414,6 @@ pub fn view_by(
 ) -> Option<WorkflowView> {
     let drawing = Drawing::of(settings, scope, platform, wayland, by_rules)?;
     let runnable = super::stored::runnable(&drawing.made);
-    let as_it_runs = super::complete::as_it_runs(&drawing.made.workflow);
-    let not_running = runnable.with_other_keys(&as_it_runs);
     let Drawing {
         values,
         made,
@@ -544,7 +546,8 @@ pub fn view_by(
         unregistered: unregistered.into_iter().collect(),
         unreached_states,
         unreached_transitions,
-        not_running,
+        not_running: runnable.not_running().to_vec(),
+        other_keys: runnable.other_keys().to_vec(),
         left_out: left_out
             .iter()
             .map(|problem| WorkflowLeftOut::of(&problem.reason))

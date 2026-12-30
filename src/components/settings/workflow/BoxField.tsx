@@ -78,7 +78,7 @@ export const BoxField: React.FC<
     valueWords?: ValueWords;
     opened: Opened;
     onOpened: (opened: Opened) => void;
-    /** The boxes on another key it would run with. */
+    /** That the box next to it is on another key. */
     otherKey: OtherKey | undefined;
     /** Opens another box of the picture. */
     onOpen: (part: Chosen) => void;
@@ -187,7 +187,8 @@ export const BoxField: React.FC<
     <>
       <RunsHere
         {...{ missing, drawn, os, onEdit, otherKey, onOpen, onAddRelease }}
-        isPress={exit.on === "press"}
+        own={exit.keys ?? ""}
+        after={after}
       />
       <KeyForm
         testId="workflow-box"

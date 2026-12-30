@@ -3637,14 +3637,12 @@
           "release": "The key isn’t down here.",
           "time": "The key’s hold time doesn’t run here."
         },
-        "otherKey": "Still on another key:",
-        "neededBy": "The release is still needed by:",
-        "more": "and {{n}} more",
-        "sameKey": {
-          "after": "Use the Same Key at the Box after It",
-          "allAfter": "Use the Same Key at the {{n}} Boxes after It",
-          "before": "Use the Same Key at the Box before It",
-          "allOthers": "Use the Same Key at the {{n}} Other Boxes"
+        "behind": "Behind it still stands {{old}}: {{boxes}}.",
+        "before": "Before it still stands {{old}}: {{boxes}}.",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
       }
     }
