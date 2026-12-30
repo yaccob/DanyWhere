@@ -3376,8 +3376,6 @@
           "standsAlready": "すでにこの四角にあります。",
           "takeAwayFirst": "「{{action}}」とは一緒に使えません。先にそちらを削除してください。",
           "addFirst": "先に「{{action}}」が必要です。",
-          "wholeBox": "この四角の一部で、四角と一緒にだけなくなります（「{{remove}}」）。",
-          "neededBy": "「{{action}}」に必要です。先にそちらを削除してください。",
           "afterEnd": "録音が終わった後にだけ使えます。"
         },
         "text": "テキスト",
@@ -3632,6 +3630,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

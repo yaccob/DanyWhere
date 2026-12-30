@@ -145,6 +145,22 @@ for (const [lack, says] of [
     { kind: "recording", action: "stop_recording" },
     "“finish the text recording” isn’t possible here, since no recording runs.",
   ],
+  [
+    { kind: "step", action: "insert", need: "recognize" },
+    "“insert” needs “recognize speech”.",
+  ],
+  [
+    { kind: "step", action: "recognize", need: "history" },
+    "“save to History” is missing.",
+  ],
+  [
+    { kind: "step", action: "send_key", need: "key" },
+    "“press a key” has no key yet.",
+  ],
+  [
+    { kind: "step", action: "insert", need: "insert_or_clipboard" },
+    "“insert” isn’t possible in this place.",
+  ],
   [{ kind: "never-happens" }, "The key is already down here."],
 ] as [Lacks, string | RegExp][])
   test(`what is missing in a person's words: ${JSON.stringify(lack)}`, async () => {

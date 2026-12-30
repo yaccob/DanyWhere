@@ -2,12 +2,12 @@
  * DanyWhere: the actions of a key in its form, one line each, as the picture
  * draws them: the same words, what it is done with below, in the same order
  * (user, 2026-12-23 and 2026-12-27). Beside each line is what one can do with
- * it: move it, take it away, or why it can't go. A click on the line opens what
+ * it: move it, take it away. A click on the line opens what
  * the step holds of its own (`StepDetails`). For a key that is there and for a
  * new one (`KeyForm`); what a change does is up to those (`BoxSteps`,
  * `NewActions`).
  */
-import React, { useId } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import type { ParameterView } from "@/bindings";
 import {
@@ -25,7 +25,6 @@ import {
   type ValueWords,
 } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
-import type { Cannot } from "./boxActions";
 import { CheckNamesLines, useCheckNamesWords } from "./checkNamesLines";
 import { FIELD_BUTTON } from "./fieldStyle";
 import { StepDetails } from "./StepDetails";
@@ -92,14 +91,8 @@ export const ActionRows: React.FC<
     only?: "seen" | "unseen";
     /** The box's actions, as the picture draws them. */
     drawn?: readonly DrawAction[];
-    /** Why the action at a place can't be taken away; null where it can. */
-    cannotGo: (at: number) => Cannot | null;
-    why: (
-      cannot: Cannot,
-      called?: (action: string) => string | undefined,
-    ) => string;
     onMove: (at: number, by: 1 | -1) => void;
-    onRemove: (at: number) => void;
+    onRemove?: (at: number) => void;
     onChange: (at: number, step: Step) => Promise<boolean>;
     /** The steps opened, by their place. */
     opened: readonly number[];
@@ -114,8 +107,6 @@ export const ActionRows: React.FC<
   phase,
   only = "seen",
   drawn = [],
-  cannotGo,
-  why,
   onMove,
   onRemove,
   onChange,
@@ -141,8 +132,6 @@ export const ActionRows: React.FC<
   );
   const actionName = (action: string) =>
     t(`${B}.actions.${action}`, { defaultValue: action });
-  /** The action whose × was pressed though it can't go: why stands there. */
-  const reasons = useId();
 
   const actions = actionsOfSteps(
     steps.map(asDrawn),
@@ -171,9 +160,9 @@ export const ActionRows: React.FC<
     const line = own && inOneLine(own, t);
     const again = line !== null && seen.has(line);
     if (line !== null) seen.add(line);
-    // Two steps that say the same stand in the picture once; what can be
-    // taken away has its line here all the same.
-    const inPicture = (line !== null && !again) || cannotGo(at) === null;
+    // Two steps that say the same stand in the picture once, and each has its
+    // line here all the same.
+    const inPicture = (line !== null && !again) || !standsInNoBox(step);
     if (inPicture !== (only === "seen")) return [];
     // The box may say more of it: which pieces go along.
     const there = drawn.find(
@@ -214,8 +203,7 @@ export const ActionRows: React.FC<
     <ol data-testid={only === "unseen" ? "box-steps-unseen" : undefined}>
       {rows.map(({ step, at, name, more }, index) => {
         const isOpen = opened.includes(at);
-        const cannot = cannotGo(at);
-        const goes = cannot === null;
+        const goes = !standsInNoBox(step);
         return (
           <li
             key={`${at} ${step.do}`}
@@ -255,16 +243,14 @@ export const ActionRows: React.FC<
               </button>
               {mover(at, -1, name)}
               {mover(at, 1, name)}
-              {(only === "seen" || goes) && (
+              {goes && (
                 <button
                   type="button"
                   data-removes={at}
-                  aria-disabled={!goes}
-                  aria-describedby={goes ? undefined : `${reasons}-${at}`}
-                  className={`${FIELD_BUTTON} aria-disabled:opacity-50`}
+                  className={FIELD_BUTTON}
                   aria-label={t(`${B}.removeStep`, { step: inQuotes(name) })}
                   title={t(`${B}.removeStep`, { step: inQuotes(name) })}
-                  onClick={() => goes && onRemove(at)}
+                  onClick={() => onRemove?.(at)}
                 >
                   ×
                 </button>
@@ -277,20 +263,6 @@ export const ActionRows: React.FC<
                 data-testid="action-lacks"
               >
                 {t(`${B}.${lacks(step)}Missing`)}
-              </p>
-            )}
-            {only === "seen" && cannot && (
-              <p
-                id={`${reasons}-${at}`}
-                className="ps-4 pb-1 text-ink-2"
-                data-testid="action-stays"
-              >
-                {why(cannot, (action) => {
-                  // As the line it stands in calls it.
-                  const other = steps.findIndex((one) => one.do === action);
-                  const does = actions[other]?.does;
-                  return does && inQuotes(does);
-                })}
               </p>
             )}
             {only === "seen" && step.do === "stop_recording" && goesAlong && (

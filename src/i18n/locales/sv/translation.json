@@ -3376,8 +3376,6 @@
           "standsAlready": "Finns redan i den här rutan.",
           "takeAwayFirst": "Går inte ihop med ”{{action}}”. Ta bort det först.",
           "addFirst": "Kräver först ”{{action}}”.",
-          "wholeBox": "Hör till den här rutan och försvinner bara med den (”{{remove}}”).",
-          "neededBy": "”{{action}}” behöver den. Ta bort det först.",
           "afterEnd": "Går bara efter slutet på en inspelning."
         },
         "text": "Text",
@@ -3632,6 +3630,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

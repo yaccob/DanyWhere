@@ -3376,8 +3376,6 @@
           "standsAlready": "Jest już w tym polu.",
           "takeAwayFirst": "Nie łączy się z „{{action}}”. Najpierw to usuń.",
           "addFirst": "Najpierw potrzebuje „{{action}}”.",
-          "wholeBox": "Należy do tego pola i znika tylko razem z nim („{{remove}}”).",
-          "neededBy": "Potrzebuje tego „{{action}}”. Najpierw to usuń.",
           "afterEnd": "Działa tylko po końcu nagrania."
         },
         "text": "Tekst",
@@ -3632,6 +3630,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

@@ -467,24 +467,25 @@ describe("a box is one entry", () => {
   const below = () =>
     field().queryByTestId("workflow-message")?.textContent || null;
 
-  test("with an action others can't be without they go at once and are told, and Undo brings all back", async () => {
+  test("× takes the one action away, also where others need it, and added again the box is as before", async () => {
     await show(withF9(steps(ENDS)));
     const before = ways();
+    const now = () => ways().filter((way) => !before.includes(way));
     await openBox("press F9");
-    await removes("finish text recording");
-    expect(edits()).toBe(1);
-    expect(ways().filter((way) => !before.includes(way))).toEqual([
-      "5 press f9 7",
+    await removes("insert");
+    expect(now()).toEqual([
+      "5 press f9 7 stop_recording recognize post_process history send_key",
     ]);
-    expect(said()).toBe(
-      "Saved. Gone with it: “post-process”, “insert”, and “Enter”. Undo brings it back.",
-    );
+    expect(said()).toBe("Saved.");
     await undo();
     expect(ways()).toEqual(before);
-    // One that goes alone goes so.
-    await removes("post-process");
-    expect(edits()).toBe(3);
+    // What no box shows is part of the end it belongs to.
+    await removes("finish text recording");
+    expect(now()).toEqual(["5 press f9 7 post_process insert send_key"]);
     expect(said()).toBe("Saved.");
+    await add(/^finish text recording/);
+    expect(ways()).toEqual(before);
+    expect(edits()).toBe(4);
   });
 
   test("nothing below the form says “Saved.” while something in it lacks its key", async () => {
