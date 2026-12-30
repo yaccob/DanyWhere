@@ -42,6 +42,7 @@ pub(super) mod control;
 pub(super) mod decided_by;
 mod late;
 mod lost;
+mod next;
 use super::clock::RunClock;
 use late::Past;
 
@@ -327,8 +328,14 @@ impl ByRules {
         }
         let mut effects = Vec::new();
         match heard {
-            Heard::Key { keys, what } => {
-                if let What::Down(down) = what {
+            Heard::Key { keys, mut what } => {
+                if let What::Down(down) = &mut what {
+                    // The library holds nothing back while a recording shows,
+                    // and measures nothing: it reports the hold with the press.
+                    if self.phase().records_shown() {
+                        (down.held_back, down.hold_reported) = (false, false);
+                    }
+                    self.follows_the_end(&keys, &mut effects);
                     // Also as part of another combination, which the library
                     // may not hold back.
                     let is_it = |held: &String| crate::workflow::keys::same_key(held, &keys);
