@@ -180,7 +180,7 @@ fn typed_keys_forwarded(stored: &serde_json::Value) -> Option<bool> {
     let schema = stored.get("settings_schema_version");
     let schema = schema.and_then(|schema| schema.as_u64()).unwrap_or(0);
     let said = stored.get("forward_typed_keys");
-    let on = said.is_some_and(|said| *said != false.into());
+    let on = said.is_some_and(|said| said.as_bool() != Some(false));
     (schema < 6).then_some(schema < 5 || on)
 }
 
