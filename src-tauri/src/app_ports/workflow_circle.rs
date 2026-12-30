@@ -85,7 +85,7 @@ pub(crate) fn tell(app: &AppHandle, keys: &AppSettings, layer: &str) {
         app.put(WorkflowCircleChanged { now, why });
     }
     let passed = before.is_some_and(|before| before.passes);
-    if why.is_some() || stand.is_news {
+    if why.is_some() || stand.is_elsewhere {
         crate::tray::sync_tray(app);
     }
     if why.is_some() || passed != passes {

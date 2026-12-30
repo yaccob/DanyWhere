@@ -228,9 +228,9 @@ pub struct Stand {
     /// where that passes, where it was before, and rest where another
     /// workflow applies since.
     pub settled: WorkflowCircleNow,
-    /// Whether that is to be said: it is elsewhere than before, or something
-    /// led to rest, though only a state that passed lay between.
-    pub is_news: bool,
+    /// Whether that is elsewhere than before: more than a state that passed
+    /// lay between.
+    pub is_elsewhere: bool,
 }
 
 impl Stand {
@@ -249,12 +249,11 @@ impl Stand {
             _ => WorkflowCircleNow::at_rest(&now.layer),
         };
         let is_elsewhere = before.is_some_and(|before| before.settled != settled);
-        let is_news = is_elsewhere || why.is_some() && now.circle == REST;
         let stand = Self {
             now,
             passes,
             settled,
-            is_news,
+            is_elsewhere,
         };
         (stand, why)
     }
@@ -318,16 +317,17 @@ impl CircleTeller {
         if stand.passes {
             return;
         }
-        if !stand.is_news {
-            // Only a state that passed lay between, so it was said already.
+        if !stand.is_elsewhere && (why.is_none() || *sign != CircleSign::Rest) {
+            // It was said already; that something led to rest is said anew.
             self.overlay_free(surface, stand, sign);
         } else if !surface.overlay_shows() {
             self.owe(false);
             surface.take_off_overlay();
             surface.notify_without_tray(sign);
-        } else if surface.overlay_taken() {
+        } else if surface.overlay_taken() || !stand.is_elsewhere && !surface.overlay_gives_way() {
             self.owe(!Self::stands(surface, sign));
-            // By a dictation that shows nothing, the state before may stand.
+            // A message has its time. By a dictation that shows nothing, the
+            // state before may stand.
             surface.take_off_overlay();
         } else {
             self.owe(false);

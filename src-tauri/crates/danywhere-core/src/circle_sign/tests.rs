@@ -371,6 +371,35 @@ fn a_state_a_key_holds_is_not_said_itself() {
     assert_eq!(*off.screen.notified.borrow(), [CircleSign::Rest]);
 }
 
+/// The key goes up while a short message shows, "On the clipboard" after a
+/// dictation or the name of the profile come back to: the message has its
+/// time, and rest is said after it.
+#[test]
+fn rest_after_a_state_a_key_held_waits_for_the_message_that_shows() {
+    let held = || in_circle("default", 9, Some("Held"));
+    for by_profile in [false, true] {
+        let app = App::new(true, true);
+        app.holds(held());
+        if by_profile {
+            app.switches(WorkflowCircleNow::at_rest("mail"));
+        }
+        app.screen.message_shows();
+        if by_profile {
+            app.stands(held(), true, None);
+        }
+        app.switches(at_rest());
+        assert!(app.screen.message.get(), "by the profile: {by_profile}");
+        app.time_passes();
+        assert_eq!(app.screen.says(), Some(CircleSign::Rest));
+        // Said anew while it shows, not once more after it.
+        app.holds(held());
+        app.switches(at_rest());
+        assert_eq!(app.screen.says(), Some(CircleSign::Rest));
+        app.time_passes();
+        assert_eq!(app.screen.says(), None);
+    }
+}
+
 /// A key goes up at rest though its release leads out of there: it is over
 /// unheard, and nothing led to rest.
 #[test]
