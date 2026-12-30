@@ -63,6 +63,12 @@ fn release(keys: &str, state: u32) -> Lacks {
     Lacks::Release { keys, state }
 }
 
+/// No box ends the recording in `state`, where `keys` are down.
+fn no_end(state: u32, keys: &[&str]) -> Lacks {
+    let keys = keys.iter().map(|key| key.to_string()).collect();
+    Lacks::EndOfRecording { state, keys }
+}
+
 fn down_at_rest(keys: &str, exit: &str) -> Lacks {
     let keys = vec![keys.to_string()];
     let exit = exit.to_string();
@@ -161,7 +167,7 @@ fn a_ring_of_states_is_no_way_to_rest() {
         (1, On::Press, "f7", 2, NOTHING),
         (2, On::Press, "f8", 1, NOTHING),
     ];
-    let end = Lacks::EndOfRecording { state: 1 };
+    let end = no_end(1, &[]);
     let start = not_running(&boxes);
     assert_eq!(start.len(), 3, "{start:?}");
     assert_eq!(start[0], lacks("0 press f5", &[], end));
@@ -171,7 +177,7 @@ fn a_ring_of_states_is_no_way_to_rest() {
 #[test]
 fn a_box_that_does_nothing_is_no_way_out() {
     let boxes = [DICTATION[0].clone(), (1, On::Press, "f7", 1, NOTHING)];
-    let end = Lacks::EndOfRecording { state: 1 };
+    let end = no_end(1, &["f5"]);
     assert_eq!(not_running(&boxes), [lacks("0 press f5", &[], end)]);
 }
 
@@ -195,7 +201,7 @@ fn a_way_to_rest_that_leaves_the_recording_running_doesnt_run() {
         (1, On::Press, "f6", 2, NOTHING),
         DICTATION[2].clone(),
     ];
-    let end = || Lacks::EndOfRecording { state: 2 };
+    let end = || no_end(2, &[]);
     let expected = [
         lacks("0 press f5", &[], end()),
         lacks("1 press f6", &[], end()),
@@ -262,7 +268,7 @@ fn a_box_that_starts_the_instruction_into_rest_lacks_its_end() {
         Action::StartInstruction,
     ];
     let boxes = [&DICTATION[..], &[(1, On::Press, "f7", 0, &cut[..])]].concat();
-    let end = Lacks::EndOfRecording { state: 1 };
+    let end = no_end(1, &[]);
     assert_eq!(not_running(&boxes), [lacks("1 press f7", &[], end)]);
 }
 
@@ -405,7 +411,7 @@ fn a_recording_that_can_only_be_dropped_doesnt_begin() {
     let whole = [&held[..], &[(3, On::Release, "f5", 0, END)]].concat();
     assert_all_run(&whole);
     assert!(!runs_at(&held, "0 press f5", &[]));
-    let end = Lacks::EndOfRecording { state: 3 };
+    let end = no_end(3, &["f5"]);
     assert!(not_running(&held).contains(&lacks("0 press f5", &[], end)));
     let by_command = [
         (0, On::Command, "toggle", 1, START),
@@ -424,6 +430,34 @@ fn a_recording_that_can_only_be_dropped_doesnt_begin() {
     assert!(!runs_at(&on, "1 time f5", &[("f5", false)]));
 }
 
+/// Where nothing leads on from a running recording, the keys down there are
+/// told, each of which could end it as it goes up: with that release drawn it
+/// runs. One whose release is there already, and drops the recording, isn't.
+#[test]
+fn a_recording_without_an_end_tells_the_keys_that_are_down() {
+    let start = (0, On::Press, "f5", 1, START);
+    let lets_go = (1, On::Release, "f5", 0, END);
+    for beside in [
+        None,
+        Some((1, On::Press, "f7", 1, NOTHING)),
+        Some((1, On::Command, "toggle", 0, END)),
+        Some((1, On::Time, "f5", 0, DISCARD)),
+    ] {
+        let mut boxes = vec![start.clone()];
+        boxes.extend(beside.clone());
+        let told = not_running(&boxes);
+        let told = told.iter().find(|(name, ..)| name == "0 press f5");
+        assert_eq!(told, Some(&lacks("0 press f5", &[], no_end(1, &["f5"]))));
+        boxes.push(lets_go.clone());
+        assert!(runs_at(&boxes, "0 press f5", &[]), "{beside:?}");
+    }
+    let drops = [start, (1, On::Release, "f5", 0, DISCARD)];
+    assert_eq!(
+        not_running(&drops)[0],
+        lacks("0 press f5", &[], no_end(1, &[]))
+    );
+}
+
 /// F9 leads a running recording on to where a command alone ends it: one a
 /// key began lacks its end there, though one a command began has it.
 #[test]
@@ -434,7 +468,7 @@ fn a_way_on_to_where_a_command_alone_ends_doesnt_run_for_a_key_s_recording() {
         (3, On::Command, "toggle", 0, END),
     ];
     let boxes = [&DICTATION[..], &on].concat();
-    let end = Lacks::EndOfRecording { state: 3 };
+    let end = no_end(3, &["f9"]);
     assert_eq!(not_running(&boxes), [lacks("1 press f9", &[], end)]);
     assert!(!runs_at(&boxes, "1 press f9", &[]));
     assert_all_run(&on);
@@ -457,7 +491,7 @@ fn a_recording_a_key_begins_runs_only_where_a_key_ends_it() {
         (0, On::Command, "toggle", 1, START),
         (1, On::Command, "toggle", 0, END),
     ];
-    let end = Lacks::EndOfRecording { state: 1 };
+    let end = no_end(1, &["f5"]);
     assert_eq!(not_running(&by_command), [lacks("0 press f5", &[], end)]);
     assert!(!runs_at(&by_command, "0 press f5", &[]));
     assert!(runs_at(&by_command, "0 command toggle", &[]));
@@ -557,9 +591,9 @@ fn a_box_to_rest_that_ends_no_recording_doesnt_run_during_one() {
     let (action, need) = (Action::StopRecording, Need::ShownRecording);
     let recording = step(action, need, "1 press f6", Recorded::OnOtherWays);
     let expected = [
-        lacks("1 press f8", &[], Lacks::EndOfRecording { state: 3 }),
+        lacks("1 press f8", &[], no_end(3, &[])),
         lacks("1 press f6", &[], recording),
-        lacks("3 release f8", &["f8"], Lacks::EndOfRecording { state: 3 }),
+        lacks("3 release f8", &["f8"], no_end(3, &[])),
     ];
     assert_eq!(not_running(&boxes), expected);
     let runs =

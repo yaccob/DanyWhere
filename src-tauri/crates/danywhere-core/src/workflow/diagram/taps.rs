@@ -49,10 +49,13 @@ pub fn taps(
             .iter()
             .all(|(_, way)| way.on == WorkflowMoves::Press && way.steps.is_empty());
         let is_drawn = |id: &String| ways().any(|(_, way)| way.exit.as_ref() == Some(id));
-        let release_missing = not_running
-            .iter()
-            .flat_map(|one| &one.lacks)
-            .any(|lack| matches!(lack, Lacks::Release { state, .. } if *state == shown.circle));
+        let mut lacks = not_running.iter().flat_map(|one| &one.lacks);
+        let release_missing = lacks.any(|lack| match lack {
+            Lacks::Release { state, keys } | Lacks::EndOfRecording { state, keys } => {
+                *state == shown.circle && !keys.is_empty()
+            }
+            _ => false,
+        });
         let unseen = release_missing
             || workflow.circle_name(shown.circle).is_some()
             || workflow.exits.iter().any(|exit| {

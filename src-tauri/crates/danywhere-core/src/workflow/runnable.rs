@@ -72,8 +72,9 @@ pub enum Lacks {
     Release { keys: Vec<String>, state: u32 },
     /// `keys` would still be down at rest, where `exit` leads.
     DownAtRest { keys: Vec<String>, exit: String },
-    /// A recording runs in `state` that no way from there ends.
-    EndOfRecording { state: u32 },
+    /// A recording runs in `state` that no way from there ends. `keys` are down
+    /// there, and `state` has no box for their release: one of them could end it.
+    EndOfRecording { state: u32, keys: Vec<String> },
     /// No way leads to rest from `state`.
     WayToRest { state: u32 },
     /// `action` of `exit` needs something that neither what is recorded there
@@ -470,7 +471,8 @@ impl<'w> Boxes<'w> {
             })));
         }
         if recording != Recording::None {
-            return Some(Err(Lacks::EndOfRecording { state: from.state }));
+            let (state, keys) = (from.state, Vec::new());
+            return Some(Err(Lacks::EndOfRecording { state, keys }));
         }
         held.retain(|key, _| !loose.contains(key) && !rules().at_rest(KeyIs::Down));
         if held.is_empty() {
@@ -752,18 +754,20 @@ impl Arrivals {
             let moved = boxes.down.moved(&held, &boxes.exits[exit]);
             moved.unwrap_or_default()
         };
-        let nothing_ends = |at: usize, down: Option<&Held>| {
+        let nothing_ends = |at: usize, down: &Held, goes_on: bool| {
             let Arrival {
                 state, recording, ..
             } = self.all[at];
-            let down = down.into_iter().flat_map(|held| held.values());
-            let keys: Vec<String> = down.map(|pressed| pressed.name.clone()).collect();
+            let down = down
+                .iter()
+                .filter(|(key, _)| !boxes.has_release(state, **key));
+            let keys: Vec<String> = down.map(|(_, pressed)| pressed.name.clone()).collect();
             // A recording's boxes there may wait for the release of other keys.
             let waits = recording == Recording::None || !boxes.out[&state].is_empty();
             match recording {
-                _ if waits && !keys.is_empty() => Lacks::Release { keys, state },
+                _ if waits && !goes_on && !keys.is_empty() => Lacks::Release { keys, state },
                 Recording::None => Lacks::WayToRest { state },
-                _ => Lacks::EndOfRecording { state },
+                _ => Lacks::EndOfRecording { state, keys },
             }
         };
         let mut known = HashSet::from([at]);
@@ -780,8 +784,7 @@ impl Arrivals {
                 let exits: Vec<_> = ways.exits.iter().filter(leads_on).collect();
                 if exits.is_empty() {
                     // One that leads back into its state goes on for ever.
-                    let down = ways.exits.is_empty().then_some(&held);
-                    found.push(nothing_ends(from, down));
+                    found.push(nothing_ends(from, &held, !ways.exits.is_empty()));
                 }
                 let one_runs = exits.iter().any(|(_, leads)| runs(leads, good));
                 for (exit, leads) in exits {
@@ -820,7 +823,7 @@ impl Arrivals {
             Leads::Lacks(lacks) => Some(lacks.clone()),
             _ => None,
         });
-        vec![lacks.unwrap_or_else(|| nothing_ends(at, None))]
+        vec![lacks.unwrap_or_else(|| nothing_ends(at, &Held::new(), true))]
     }
 }
 

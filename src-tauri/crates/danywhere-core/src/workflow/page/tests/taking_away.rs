@@ -129,7 +129,7 @@ impl Page {
         let mut lacks = view.not_running.iter().flat_map(|one| &one.lacks);
         lacks.any(|lacks| match lacks {
             Lacks::Release { state, .. }
-            | Lacks::EndOfRecording { state }
+            | Lacks::EndOfRecording { state, .. }
             | Lacks::WayToRest { state } => *state == circle,
             Lacks::DownAtRest { .. }
             | Lacks::Step { .. }

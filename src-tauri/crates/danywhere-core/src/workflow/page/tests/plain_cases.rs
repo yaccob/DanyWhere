@@ -276,7 +276,7 @@ fn a_state_whose_last_end_is_deleted_stays_and_only_its_way_stops() {
         was.retain(|exit| exit.id != end.id);
 
         page.remove(&end.id).unwrap();
-        let lacks = json!([{ "kind": "end-of-recording", "state": press.to }]);
+        let lacks = json!([{ "kind": "end-of-recording", "state": press.to, "keys": [KEY] }]);
         for time in ["deleted", "started anew"] {
             assert_eq!(boxes(&page), was, "{name}, {time}");
             let told = not_running(&page, platform);
@@ -487,7 +487,7 @@ fn an_end_without_its_action_keeps_its_target_and_doesnt_run() {
         // The recording runs on to where the next one starts, or to rest.
         let starts_again = json!([{ "kind": "step", "action": "start_recording",
             "need": "no_recording", "exit": start.id, "recorded": "shown" }]);
-        let goes_on = json!([{ "kind": "end-of-recording", "state": leave.to }]);
+        let goes_on = json!([{ "kind": "end-of-recording", "state": leave.to, "keys": [] }]);
         let wanted = [
             ((&start, StatePhase::Idle), &starts_again),
             ((&start, StatePhase::Text), &starts_again),

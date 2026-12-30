@@ -6457,9 +6457,10 @@ export type Lacks =
  */
 { kind: "down-at-rest"; keys: string[]; exit: string } | 
 /**
- * A recording runs in `state` that no way from there ends.
+ * A recording runs in `state` that no way from there ends. `keys` are down
+ * there, and `state` has no box for their release: one of them could end it.
  */
-{ kind: "end-of-recording"; state: number } | 
+{ kind: "end-of-recording"; state: number; keys: string[] } | 
 /**
  * No way leads to rest from `state`.
  */
