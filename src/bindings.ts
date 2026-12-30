@@ -7093,10 +7093,6 @@ id: string;
  */
 state: number; down: string[]; phase: StatePhase; 
 /**
- * What records there (`WorkflowState::phase`).
- */
-phase: StatePhase; 
-/**
  * What is missing for it to run, the nearest to it.
  */
 lacks: Lacks[] }
@@ -11150,12 +11146,7 @@ held: string[];
  * workflow, since a combination ends with its main key. A key of
  * modifiers only (⌥ right, Fn) is its own main key.
  */
-main_keys: string[]; 
-/**
- * What records there: at this place of the way, not in the file's state,
- * which two ways may come to with and without a recording.
- */
-phase: StatePhase }
+main_keys: string[] }
 /**
  * A step as the drawing names it: its action and the parameters it sets.
  */
