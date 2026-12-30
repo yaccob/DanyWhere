@@ -229,17 +229,17 @@ fn a_key_while_a_dictation_is_worked_on_does_what_it_does_today() {
     });
 }
 
-/// The one difference: a start at a release is lost today while a dictation
-/// is worked on; it waits now.
+/// A start at a release waits as one at a press does while a dictation is
+/// worked on.
 #[test]
-fn a_start_at_a_release_waits_where_it_is_lost_today() {
+fn a_start_at_a_release_waits_for_the_dictation_at_work() {
     everywhere(|platform, library, name| {
         let settings = with_more_keys(platform, library);
         let moves = [Down(LET_GO), Up(LET_GO), Done];
-        let today = by_the_coordinator(&settings, platform, library, &moves);
-        assert_eq!(today, Vec::<&str>::new(), "{name}");
+        let played = by_the_coordinator(&settings, platform, library, &moves);
+        assert_eq!(played, ["start", "records"], "{name}");
         let queue = by_the_queue(&settings, platform, &moves);
-        assert_eq!(queue, ["start", "records"], "{name}");
+        assert_eq!(queue, played, "{name}");
     });
 }
 
