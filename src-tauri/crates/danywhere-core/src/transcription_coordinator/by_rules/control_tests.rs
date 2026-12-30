@@ -4,7 +4,7 @@
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
-use crate::workflow::{Action, Exit, Followed, KeptWorkflows, Step};
+use crate::workflow::{Exit, Followed, KeptWorkflows};
 
 const KEY: &str = "ctrl+space";
 
@@ -27,6 +27,13 @@ struct App {
     ended: Vec<Option<(Followed, String)>>,
     /// Since when and until when what was typed goes nowhere.
     dropped: Vec<(Instant, Instant)>,
+    /// The workflow of the profile that comes to the front while the
+    /// microphone opens.
+    comes: Option<Arc<Kept>>,
+    /// Whether the next start holds back what is typed, as told.
+    typed: Option<bool>,
+    /// What each start that showed was told.
+    held: Vec<Option<bool>>,
 }
 
 impl App {
@@ -39,6 +46,9 @@ impl App {
 impl EffectRunner for App {
     fn start(&mut self, _: &str, _: &str) -> bool {
         self.did.push("start".to_string());
+        if let Some(kept) = self.comes.take() {
+            (self.kept, self.layer) = (kept, "other");
+        }
         self.open = true;
         self.session += 1;
         true
@@ -54,7 +64,14 @@ impl EffectRunner for App {
     fn cancel(&mut self, _: &Cancelling) {
         self.closes("cancel");
     }
-    fn phase(&mut self, _: RecordingPhase) {}
+    fn holds_typed(&mut self, holds: bool) {
+        self.typed = Some(holds);
+    }
+    fn phase(&mut self, phase: RecordingPhase) {
+        if phase == RecordingPhase::Started {
+            self.held.push(self.typed.take());
+        }
+    }
     fn phase_changed(&mut self, _: DictationPhase, _: DictationPhase) {}
     fn roles(&mut self, _: &str) -> crate::start_keys::Roles {
         Default::default()
@@ -85,14 +102,22 @@ impl EffectRunner for App {
 
 /// The factory's workflow, with its settings changed.
 fn kept(change: impl FnOnce(&mut crate::settings::AppSettings)) -> Arc<Kept> {
+    kept_with(KeyboardImplementation::Tauri, change)
+}
+
+fn kept_with(
+    library: KeyboardImplementation,
+    change: impl FnOnce(&mut crate::settings::AppSettings),
+) -> Arc<Kept> {
     let platform = KeyPlatform::Macos;
     let facts = crate::settings::SystemFacts {
         platform: Some(platform),
         ..Default::default()
     };
     let mut settings = crate::settings::get_default_settings_for(&facts);
+    settings.keyboard_implementation = library;
     change(&mut settings);
-    KeptWorkflows::default().of(&settings, platform, KeyboardImplementation::Tauri)
+    KeptWorkflows::default().of(&settings, platform, library)
 }
 
 fn on_its_key(exit: &Exit) -> bool {
@@ -100,17 +125,15 @@ fn on_its_key(exit: &Exit) -> bool {
     keys.is_some_and(|keys| crate::workflow::keys::same_key(keys, KEY))
 }
 
-/// The factory's workflow, where what was typed is appended only by the exits
-/// that `append` it.
-fn appending(append: impl Fn(&Exit) -> bool) -> Arc<Kept> {
-    let factory = kept(|_| {});
-    let mut made = factory.made.clone();
+/// `kept`, where what was typed is appended only by the ends that `append` it.
+fn appending(append: impl Fn(&Exit) -> bool, kept: Arc<Kept>) -> Arc<Kept> {
+    let mut made = kept.made.clone();
     for exit in &mut made.workflow.exits {
-        let appends = append(exit);
-        let stays = |step: &Step| appends || step.action != Action::AppendTyped;
-        exit.steps.retain(stays);
+        if !append(exit) {
+            crate::end_steps::append_typed(&mut exit.steps, false);
+        }
     }
-    Arc::new(Kept::of(made, true, factory.values.clone(), None))
+    Arc::new(Kept::of(made, true, kept.values.clone(), kept.made_with))
 }
 
 struct Thread {
@@ -132,6 +155,9 @@ impl Thread {
             told: None,
             ended: Vec::new(),
             dropped: Vec::new(),
+            comes: None,
+            typed: None,
+            held: Vec::new(),
         };
         Self {
             control: Control::new(app, PhaseBoard::default()),
@@ -334,6 +360,63 @@ fn a_field_s_end_is_said_as_in_the_profile_the_dictation_began_in() {
     );
 }
 
+/// What is typed is held back as the workflow the dictation follows says: not
+/// as the one of a profile that came to the front while the microphone opened,
+/// which the next key takes up.
+#[test]
+fn a_dictation_holds_back_what_is_typed_as_the_workflow_it_follows() {
+    for (began, comes) in [(true, false), (false, true)] {
+        let mut thread = Thread::new();
+        thread.control.runner.kept = appending(|_| began, kept(|_| {}));
+        thread.control.runner.comes = Some(appending(|_| comes, kept(|_| {})));
+        thread.tap();
+        assert_eq!(thread.control.runner.held, [Some(began)]);
+    }
+}
+
+/// A key that may be one typed shows its recording only once it is held.
+#[test]
+fn a_recording_that_shows_later_is_told_what_it_holds_back_then() {
+    for appends in [true, false] {
+        let mut thread = Thread::new();
+        let of_space = kept_with(KeyboardImplementation::HandyKeys, |settings| {
+            settings.hold_keys[0].shortcut = "space".to_string();
+        });
+        thread.control.runner.kept = appending(|_| appends, of_space);
+        for phase in [TapThroughPhase::Pressed, TapThroughPhase::Held] {
+            assert!(thread.control.runner.held.is_empty(), "{phase:?}");
+            let input = InputEvent {
+                binding_id: "start".to_string(),
+                hotkey_string: "space".to_string(),
+                is_pressed: true,
+                hold_threshold: Duration::from_millis(300),
+                external: None,
+                received_at: thread.now,
+                roles: Default::default(),
+            };
+            thread.take(Some(Command::TapThrough { input, phase }));
+        }
+        assert_eq!(thread.control.runner.held, [Some(appends)]);
+    }
+}
+
+/// No exit began a service's dictation: the profile in front says it, also
+/// where its keys are the same.
+#[test]
+fn a_service_s_dictation_holds_back_what_is_typed_as_the_profile_in_front() {
+    let mut thread = Thread::new();
+    for (appends, layer) in [(true, "default"), (false, "other"), (true, "default")] {
+        thread.control.runner.kept = appending(|_| appends, kept(|_| {}));
+        thread.control.runner.layer = layer;
+        thread.take(Some(Command::WorkflowChanged));
+        let binding_id = "transcribe".to_string();
+        thread.take(Some(Command::StartLocked { binding_id }));
+        assert_eq!(thread.control.runner.held.pop(), Some(Some(appends)));
+        thread.take(Some(Command::Finish { end: None }));
+        thread.worked();
+    }
+}
+
 /// Two exits of one end may do something else, so a stop is told which one the
 /// recording ended through, in the workflow that has it: also where the key that
 /// ends it is the first of another profile that came to the front meanwhile.
@@ -378,10 +461,15 @@ fn what_was_typed_is_dropped_only_through_an_exit_that_lacks_the_step() {
         ("escape", |thread| thread.take(Some(Command::Cancel))),
     ];
     for (way, ends) in ways {
+        let factory = || kept(|_| {});
         for (name, workflow, lacks) in [
-            ("every end has it", appending(|_| true), false),
-            ("this one lacks it", appending(|e| !on_its_key(e)), true),
-            ("none has it", appending(|_| false), false),
+            ("every end has it", factory(), false),
+            (
+                "this one lacks it",
+                appending(|exit| !on_its_key(exit), factory()),
+                true,
+            ),
+            ("none has it", appending(|_| false, factory()), false),
         ] {
             let mut thread = Thread::new();
             thread.control.runner.kept = workflow;
@@ -421,8 +509,8 @@ fn a_recording_an_exit_discards_drops_nothing_that_was_typed() {
 /// other one never holds anything back, its ends say nothing about it either.
 #[test]
 fn the_profile_a_recording_ends_in_says_what_becomes_of_what_was_typed() {
-    let lacks = appending(|exit| !on_its_key(exit));
-    for (other, dropped) in [(appending(|_| false), 0), (lacks, 1)] {
+    let lacks = appending(|exit| !on_its_key(exit), kept(|_| {}));
+    for (other, dropped) in [(appending(|_| false, kept(|_| {})), 0), (lacks, 1)] {
         let mut thread = Thread::new();
         thread.tap();
         thread.control.runner.kept = other;

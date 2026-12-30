@@ -154,8 +154,10 @@ fn what_the_setting_said_is_read_as_the_versions_before_read_it() {
         (4, Value::Null, true),
     ] {
         let case = format!("schema {schema}: {forwarded}");
-        let settings = load(&file_before(true, schema, forwarded));
-        assert_eq!(settings.forward_typed_keys, on, "{case}");
+        let file = file_before(true, schema, forwarded);
+        let settings = load(&file);
+        let stored = file.stored().unwrap();
+        assert!(stored.get("forward_typed_keys").is_none(), "{case}");
         for id in EVERY {
             assert_eq!(appends(&settings, id), on, "{case}, {id}");
         }

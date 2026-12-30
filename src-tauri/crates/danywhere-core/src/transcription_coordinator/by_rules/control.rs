@@ -305,7 +305,7 @@ impl<R: EffectRunner> Control<R> {
                 if !runner.reveal(&binding_id) {
                     return Some(Heard::Failed);
                 }
-                runner.phase(RecordingPhase::Started);
+                return self.started(true);
             }
             Effect::Stop {
                 binding_id,
@@ -372,6 +372,9 @@ impl<R: EffectRunner> Control<R> {
     }
 
     fn started(&mut self, started: bool) -> Option<Heard> {
+        if started {
+            self.runner.holds_typed(self.rules.holds_typed());
+        }
         self.runner.phase(match started {
             true => RecordingPhase::Started,
             false => RecordingPhase::StartFailed,

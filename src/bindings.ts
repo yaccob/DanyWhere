@@ -305,17 +305,6 @@ async changeReliablePasteSetting(enabled: boolean) : Promise<Result<null, string
 }
 },
 /**
- * DanyWhere: "Forward typed keys" (`danywhere_core::typed_keys`).
- */
-async changeForwardTypedKeysSetting(enabled: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_forward_typed_keys_setting", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * DanyWhere: whether keys typed during a dictation can be held back here,
  * and why not.
  * Async: on Linux it asks the accessibility bus, which may take a moment.
@@ -3961,17 +3950,7 @@ clipboard_notice_ms?: number; paste_delay_after_ms?: number;
  * after the target app actually reads the transcript, instead of after a
  * fixed delay. See `paste_tx`. macOS and Windows only.
  */
-reliable_paste?: boolean; 
-/**
- * DanyWhere: "Forward typed keys": keys typed while a dictation runs
- * follow its text in the order typed (`typed_keys`). On out of the box,
- * and switched on once in an installation from before (schema 5,
- * `migrations`); it acts only where `typed_keys::availability` says it
- * can. A store without the key reads as off: only a version from before
- * 0.9.10 writes one, and that version, started again after this one,
- * drops the person's choice, which isn't turned over by itself then.
- */
-forward_typed_keys?: boolean; typing_tool?: TypingTool; external_script_path?: string | null; filler_word_removal_enabled?: boolean; custom_filler_words?: string[] | null; 
+reliable_paste?: boolean; typing_tool?: TypingTool; external_script_path?: string | null; filler_word_removal_enabled?: boolean; custom_filler_words?: string[] | null; 
 /**
  * DanyWhere: after a speech model that took no vocabulary, words that
  * resemble a word list's term go to the post-processing provider in a
@@ -4415,7 +4394,7 @@ export type AutomationStatus = "allowed" |
  */
 "not_running" | "unknown"
 /**
- * Whether "Forward typed keys" can work here, and why not.
+ * Whether the keys typed meanwhile can be held here, and why not.
  */
 export type Availability = "available" | 
 /**

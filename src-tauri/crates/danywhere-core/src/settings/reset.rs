@@ -155,7 +155,6 @@ pub const RESET: &[&str] = &[
     "clipboard_notice_ms",
     "paste_delay_after_ms",
     "reliable_paste",
-    "forward_typed_keys",
     "typing_tool",
     "external_script_path",
     "filler_word_removal_enabled",

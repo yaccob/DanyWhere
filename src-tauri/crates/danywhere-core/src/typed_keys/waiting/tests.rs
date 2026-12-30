@@ -183,35 +183,32 @@ fn a_library_that_stops_answering_ends_at_zero() {
     assert_eq!(told(&run.surface), vec![3, 0]);
 }
 
-// --- Acceptance 2: nothing where the setting doesn't hold keys ---
+// --- Acceptance 2: nothing where no keys are held ---
 
 #[test]
-fn where_the_setting_holds_no_keys_the_library_is_never_asked() {
+fn where_no_keys_are_held_the_library_is_never_asked() {
     let mut on = crate::settings::get_default_settings();
-    on.forward_typed_keys = true;
     on.keyboard_implementation = KeyboardImplementation::HandyKeys;
     on.accessibility_skipped = false;
-    let mut off = on.clone();
-    off.forward_typed_keys = false;
     let mut without_accessibility = on.clone();
     without_accessibility.accessibility_skipped = true;
     let mut other_keyboard = on.clone();
     other_keyboard.keyboard_implementation = KeyboardImplementation::Tauri;
     let cases = [
-        (&off, KeyPlatform::Macos),
-        (&without_accessibility, KeyPlatform::Macos),
-        (&other_keyboard, KeyPlatform::Macos),
-        (&other_keyboard, KeyPlatform::Linux),
+        // The workflow appends nothing that is typed.
+        (false, &on, KeyPlatform::Macos),
+        (true, &without_accessibility, KeyPlatform::Macos),
+        (true, &other_keyboard, KeyPlatform::Macos),
+        (true, &other_keyboard, KeyPlatform::Linux),
         // Windows holds nothing until it acts there (`ACTS_ON`), with
         // handy-keys too.
-        (&on, KeyPlatform::Windows),
-        (&off, KeyPlatform::Windows),
-        (&other_keyboard, KeyPlatform::Windows),
+        (true, &on, KeyPlatform::Windows),
+        (true, &other_keyboard, KeyPlatform::Windows),
     ];
-    for (settings, platform) in cases {
+    for (holds_typed, settings, platform) in cases {
         let mut run = Run::new();
         let library = Library::answering(&[Some(4)]);
-        let holds = applies(settings, platform);
+        let holds = applies(holds_typed, settings, platform);
         assert!(!holds);
         assert_eq!(
             run.phase(RecordingPhase::Started, holds),

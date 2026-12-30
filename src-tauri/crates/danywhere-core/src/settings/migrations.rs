@@ -469,10 +469,6 @@ pub(super) fn apply_settings_migrations_with(
         settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
         updated = true;
     }
-    if stored_schema_version < 5 {
-        // On once, whatever it held ([`typed_keys_forwarded`]).
-        settings.forward_typed_keys = true;
-    }
     if stored_schema_version < 6 {
         // Typed keys to forward are a step of the workflows since version 6
         // ([`typed_keys_forwarded`]). The number is the note that this

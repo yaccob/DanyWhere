@@ -94,16 +94,12 @@ fn the_linux_facts_change_nothing_on_macos() {
 }
 
 #[test]
-fn the_setting_applies_on_linux_with_read_the_keyboard_directly() {
+fn keys_are_held_on_linux_with_read_the_keyboard_directly() {
     let mut settings = crate::settings::get_default_settings();
-    settings.forward_typed_keys = true;
     settings.keyboard_implementation = HandyKeys;
-    assert!(applies(&settings, KeyPlatform::Linux));
+    assert!(applies(true, &settings, KeyPlatform::Linux));
     settings.keyboard_implementation = Tauri;
-    assert!(!applies(&settings, KeyPlatform::Linux));
-    settings.keyboard_implementation = HandyKeys;
-    settings.forward_typed_keys = false;
-    assert!(!applies(&settings, KeyPlatform::Linux));
+    assert!(!applies(true, &settings, KeyPlatform::Linux));
 }
 
 #[test]

@@ -54,7 +54,7 @@ pub struct Forwarding {
 
 impl Forwarding {
     /// The coordinator reported `phase` of recording session `session`
-    /// (the newest); `applies` says whether the setting holds this
+    /// (the newest); `applies` says whether its workflow holds this
     /// dictation's keys (asked at its start only).
     pub fn on_phase(
         &mut self,

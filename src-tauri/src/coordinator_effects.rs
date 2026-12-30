@@ -51,6 +51,7 @@ pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
         stopped: None,
         kept: Default::default(),
         ended: None,
+        holds_typed: false,
     })
 }
 
@@ -79,6 +80,8 @@ struct AppEffects {
     kept: danywhere_core::workflow::orders::KeptKeys,
     /// The exit the recording stopped next ends through, in its workflow.
     ended: Option<(danywhere_core::workflow::Followed, String)>,
+    /// Whether the recording that shows next holds back what is typed.
+    holds_typed: bool,
 }
 
 /// [`AppEffects::read_keys_and_layer`], for whoever has the app alone.
@@ -351,14 +354,18 @@ impl EffectRunner for AppEffects {
         }
     }
 
+    fn holds_typed(&mut self, holds: bool) {
+        self.holds_typed = holds;
+    }
+
     fn phase(&mut self, phase: RecordingPhase) {
         if phase == RecordingPhase::StartFailed {
             crate::app_ports::held_key::key_let_go(&self.app);
         }
-        // DanyWhere: "Forward typed keys" holds from the start, marks the
-        // end and lets go on a cancel (`shortcut::typed_keys`).
+        // DanyWhere: what is typed is held from the start, and let go on a
+        // cancel (`shortcut::typed_keys`).
         if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
-            typed.on_phase(phase);
+            typed.on_phase(phase, self.holds_typed);
         }
         // DanyWhere: a window that takes every key is told while it records.
         crate::app_ports::key_lock::on_phase(&self.app, phase);

@@ -949,7 +949,7 @@ async function main(options: Options): Promise<boolean> {
       `- start combination ${startKey.combination} (registered as ${startKey.id}), hold shortcut alone ${alone.combination} (${alone.id}), hold time ${threshold} ms`,
       `- registered at rest: ${(await keys(door)).map((k) => `${k.id} (${k.combination})`).join(", ")}`,
       `- audio ${basename(options.audio)}, ${audioMs} ms; model ${options.modelId}`,
-      `- Forward Typed Keys ${forwardAtStart ? "on" : "off"} as the settings come, for every case but forward_typed_keys, which switches it on and puts it back`,
+      `- the workflows ${forwardAtStart ? "append" : "do not append"} what is typed meanwhile, for every case but forward_typed_keys, where every end does; then as before`,
     );
     const logFile = () =>
       logDir && existsSync(logDir)
@@ -1117,7 +1117,7 @@ async function main(options: Options): Promise<boolean> {
             ) as { availability: string };
             try {
               if (switched.availability !== "available") {
-                skipped = `"Forward Typed Keys" can't work here (${switched.availability})`;
+                skipped = `typed keys can't be held here (${switched.availability})`;
                 expected = null;
                 break;
               }

@@ -754,7 +754,6 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         clipboard_notice_ms: default_clipboard_notice_ms(),
         paste_delay_after_ms: paste_delay_after_ms_on(platform),
         reliable_paste: false,
-        forward_typed_keys: true,
         typing_tool: default_typing_tool(),
         external_script_path: None,
         filler_word_removal_enabled: default_filler_word_removal_enabled(),

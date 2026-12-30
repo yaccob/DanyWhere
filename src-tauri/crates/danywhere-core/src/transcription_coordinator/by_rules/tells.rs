@@ -66,6 +66,13 @@ impl ByRules {
         })
     }
 
+    /// Whether the recording holds back what is typed: as the workflow it
+    /// follows says, and where none began it, the one whose keys apply.
+    pub(super) fn holds_typed(&self) -> bool {
+        let ready = self.ready.as_ref();
+        ready.is_some_and(|ready| ready.kept.holds_typed())
+    }
+
     /// The circle without a recording each workflow is in that isn't at rest,
     /// or came from, and the keys down.
     pub(super) fn stands(&self) -> (Vec<(Arc<Kept>, u32)>, Vec<String>) {

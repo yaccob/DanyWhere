@@ -29,8 +29,9 @@
 //!                   permissions are there, which a start leaves to the
 //!                   page where macOS doesn't grant the microphone
 //!   defaults        answers the defaults' values, the hold time and
-//!                   whether "Forward Typed Keys" is on as JSON (`values`,
-//!                   `hold_threshold_ms`, `forward_typed_keys`)
+//!                   whether the workflow that applies holds back what is
+//!                   typed as JSON (`values`, `hold_threshold_ms`,
+//!                   `forward_typed_keys`)
 //!   set <field> <json>  `set_profile_value` in the defaults, as a
 //!                   settings page changes a value
 //!   keys            answers what the shortcut backend registered now
@@ -63,8 +64,8 @@
 //!                   the phase they were typed in
 //!   paste memory|system  a dictation's paste noted in the state instead
 //!                   of sent (`memory`), or sent again
-//!   forward_typed_keys on|off  the application setting, as its switch
-//!                   sets it; answers whether it can work here
+//!   forward_typed_keys on|off  every end of every workflow appends what
+//!                   was typed, or none; answers whether it can work here
 //!
 //! and, for the window's way through a replaced package's restart that
 //! doesn't come (`scripts/` has no runner of it; the run on a Mac with a
@@ -477,7 +478,9 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
             let settings = crate::settings_store::get_settings(app);
             Ok(json!({
                 "hold_threshold_ms": settings.hold_threshold_ms,
-                "forward_typed_keys": settings.forward_typed_keys,
+                "forward_typed_keys": crate::coordinator_effects::keys_now(app)
+                    .workflow
+                    .is_some_and(|kept| kept.holds_typed()),
                 "values": danywhere_core::profiles::default_values(&settings),
             })
             .to_string())
@@ -541,7 +544,11 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
             crate::shortcut::door::set_paste_in_memory(app, in_memory)
         }
         Command::ForwardTypedKeys(on) => {
-            crate::commands::text_output::change_forward_typed_keys_setting(app.clone(), on)?;
+            let platform = danywhere_core::append_text::KeyPlatform::current();
+            crate::settings_store::update_settings(app, |settings| {
+                danywhere_core::workflow::stored::at_every_end(settings, on, platform);
+                Ok(())
+            })?;
             let availability = tauri::async_runtime::block_on(
                 crate::commands::text_output::get_typed_keys_availability(app.clone()),
             );

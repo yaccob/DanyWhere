@@ -1432,6 +1432,12 @@ pub trait EffectRunner: Send + 'static {
     /// the hold time and a release's grace, or locked): what it holds back
     /// may go to a server, from the press on.
     fn server_audio_may_go(&mut self) {}
+    /// DanyWhere: whether the recording that shows now holds back what is
+    /// typed meanwhile (`workflow::Kept::holds_typed`): as the workflow it
+    /// follows says, and where no exit began it (a service, DanyWhere's own
+    /// field), the one whose keys apply. Told right before
+    /// [`RecordingPhase::Started`].
+    fn holds_typed(&mut self, _holds: bool) {}
     /// Tell the windows that follow along (onboarding's Try it).
     fn phase(&mut self, phase: RecordingPhase);
     /// DanyWhere: the recording of `binding_id` came to count as tapped by

@@ -1,9 +1,9 @@
-//! DanyWhere: "Forward typed keys" (application setting `forward_typed_keys`,
-//! on out of the box and switched on once at the update to it, schema 5 in
-//! `settings::migrations`; ROADMAP section 6, point 25). While a dictation
-//! records and is processed, the keys the user types go nowhere yet; once
-//! DanyWhere is done with it, its text and what the end or hold key appends
-//! in, they follow in the order typed.
+//! DanyWhere: the keys typed during a dictation, for the step "Append
+//! everything pressed so far" (`workflow::Action::AppendTyped`). In a workflow
+//! that has it (`workflow::Kept::holds_typed`), what the user types while a
+//! dictation records and is processed goes nowhere yet; once DanyWhere is done
+//! with it, its text and what the end or hold key appends in, it follows in the
+//! order typed. In a workflow without it, it goes to the application at once.
 //!
 //! The rule is the user's (question 280, restated on 2026-12-11): every key
 //! comes after the text in the order pressed, whatever the key and the
@@ -26,7 +26,7 @@
 //!
 //! The keyboard library holds the keys (handy-keys' "sluice": macOS, and
 //! Linux behind the grab of "Read the keyboard directly"; Windows' hook
-//! holds them too, but the setting doesn't act there yet, [`ACTS_ON`]), a
+//! holds them too, but DanyWhere doesn't use it there yet, [`ACTS_ON`]), a
 //! tapped tap-through press among them (`Sluice::on_tapped`). Linux has no
 //! Secure Input that keeps a password from a listener, so there a dictation
 //! holds only while the focused field is known not to take a password
@@ -37,7 +37,7 @@
 //!   while the dictation runs and lets everything out once it is over;
 //! - [`Delivering`]: a paste thread's part, which lets go only once what it
 //!   put in arrived ([`TypedKeys::wait_until_in`]);
-//! - [`availability`]: where the setting can work at all;
+//! - [`availability`]: where keys can be held at all;
 //! - [`Forwarding`]: the [`Keeper`] with how many keys wait, which the
 //!   overlay shows (`waiting`).
 
@@ -106,7 +106,7 @@ pub trait TypedKeys: HeldEvents {
 /// it: longer than the library waits for it (`drain_timeout`, a second).
 const OUT_WITHIN: Duration = Duration::from_secs(2);
 
-/// Whether "Forward typed keys" can work here, and why not.
+/// Whether the keys typed meanwhile can be held here, and why not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum Availability {
@@ -156,11 +156,11 @@ pub fn availability_here(
 
 /// The systems on which the sluice acts, the one place that says so.
 /// Windows' hook holds keys (handy-keys), but nobody has seen it on a real
-/// Windows yet, so there the setting says it doesn't work yet. Adding a
+/// Windows yet, so there the step says it doesn't work yet. Adding a
 /// system here switches on what [`where_it_acts`] says of it.
 pub const ACTS_ON: &[KeyPlatform] = &[KeyPlatform::Macos, KeyPlatform::Linux];
 
-/// Where the setting can work: macOS with Accessibility and handy-keys,
+/// Where keys can be held: macOS with Accessibility and handy-keys,
 /// Linux with handy-keys ("Read the keyboard directly"), whose grab of the
 /// keyboards holds the keys on X11 and Wayland alike; elsewhere not yet
 /// ([`ACTS_ON`]). What only the running app knows on Linux is
@@ -203,10 +203,11 @@ fn where_it_acts(
     }
 }
 
-/// Whether a dictation holds the keys typed meanwhile, by `settings` on
-/// `platform`.
-pub fn applies(settings: &AppSettings, platform: KeyPlatform) -> bool {
-    settings.forward_typed_keys
+/// Whether a dictation holds the keys typed meanwhile: its workflow does
+/// (`holds_typed`, `workflow::Kept::holds_typed`), and with `settings` it can
+/// on `platform`.
+pub fn applies(holds_typed: bool, settings: &AppSettings, platform: KeyPlatform) -> bool {
+    holds_typed
         && availability(
             platform,
             settings.keyboard_implementation,
@@ -709,7 +710,7 @@ mod tests {
     }
 
     /// Windows' hook holds the keys, but nobody has seen it on a real
-    /// Windows yet: there the setting says it doesn't work yet, whatever
+    /// Windows yet: there the step says it doesn't work yet, whatever
     /// the keyboard library, and no dictation holds a key.
     #[test]
     fn windows_holds_nothing_until_it_was_seen_on_a_real_windows() {
@@ -784,19 +785,16 @@ mod tests {
     }
 
     #[test]
-    fn the_setting_applies_only_where_it_is_on_and_can_work() {
+    fn keys_are_held_only_where_the_workflow_does_and_the_system_can() {
         let mut settings = crate::settings::get_default_settings();
         settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
         settings.accessibility_skipped = false;
-        assert!(settings.forward_typed_keys, "on out of the box");
-        assert!(applies(&settings, KeyPlatform::Macos));
-        settings.forward_typed_keys = false;
-        assert!(!applies(&settings, KeyPlatform::Macos));
-        settings.forward_typed_keys = true;
-        assert!(!applies(&settings, KeyPlatform::Windows));
-        assert!(applies(&settings, KeyPlatform::Linux));
+        assert!(applies(true, &settings, KeyPlatform::Macos));
+        assert!(!applies(false, &settings, KeyPlatform::Macos));
+        assert!(!applies(true, &settings, KeyPlatform::Windows));
+        assert!(applies(true, &settings, KeyPlatform::Linux));
         settings.accessibility_skipped = true;
-        assert!(!applies(&settings, KeyPlatform::Macos));
+        assert!(!applies(true, &settings, KeyPlatform::Macos));
     }
 
     #[test]

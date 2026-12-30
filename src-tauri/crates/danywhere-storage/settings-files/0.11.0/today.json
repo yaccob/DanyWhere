@@ -6,8 +6,8 @@
   },
   "changed": {
     "/settings_schema_version": {
-      "now": 5,
-      "why": "the migration to schema 5 switches \"Forward Typed Keys\" on once in an installation from before it was on out of the box, and the schema number is the note that it did (settings::migrations)"
+      "now": 6,
+      "why": "the migration to schema 6 turns the setting \"Forward Typed Keys\", which counts as on in a file from before schema 5, into a step at every end of the workflows, and the schema number is the note that it did (settings::migrations)"
     },
     "/update_checks_enabled": {
       "now": "never",
@@ -162,6 +162,7 @@
     ]
   },
   "gone": {
+    "/forward_typed_keys": "the setting \"Forward Typed Keys\" is a step of the workflows since schema 6 (settings::migrations, workflow::stored::at_every_end)",
     "/experimental_enabled": "the switch \"Experimental Features\" went in 0.2.0 and its settings have been on the page Debug since; the value had no effect left and was removed",
     "/server_post_processing_choices/1/address": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",
     "/server_post_processing_choices/1/kind": "the choices of post-processing kept for earlier servers are kept by the server's host alone (server_post_process_choice::tidy): this entry's address names no host, so it is dropped, and the entry after it takes its place",

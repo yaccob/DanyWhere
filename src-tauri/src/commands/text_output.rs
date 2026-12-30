@@ -84,17 +84,6 @@ pub fn change_reliable_paste_setting(app: AppHandle, enabled: bool) -> Result<()
     Ok(())
 }
 
-/// DanyWhere: "Forward typed keys" (`danywhere_core::typed_keys`).
-#[tauri::command]
-#[specta::specta]
-pub fn change_forward_typed_keys_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    crate::settings_store::update_settings(&app, |settings| {
-        settings.forward_typed_keys = enabled;
-        Ok(())
-    })?;
-    Ok(())
-}
-
 /// DanyWhere: whether keys typed during a dictation can be held back here,
 /// and why not.
 /// Async: on Linux it asks the accessibility bus, which may take a moment.

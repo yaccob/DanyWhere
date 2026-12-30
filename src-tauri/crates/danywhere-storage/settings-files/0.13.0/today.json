@@ -1,3 +1,8 @@
 {
-  "about": "What became of the values of 0.13.0's file today. Every value not named here must be where it was, with the value it had."
+  "about": "What became of the values of 0.13.0's file today. Every value not named here must be where it was, with the value it had.",
+  "gone": {
+    "/workflow": "the lists of keys made it, and they make it anew with the step that appends what was typed at every end (end_steps::append_typed), or it is the person's own without the step where the setting was off (workflow::stored::at_every_end)",
+    "/default_values/workflow": "the lists of keys made it, and they make it anew with the step that appends what was typed at every end (end_steps::append_typed), or it is the person's own without the step where the setting was off (workflow::stored::at_every_end)",
+    "/profiles/*/values/workflow": "the lists of keys made it, and they make it anew with the step that appends what was typed at every end (end_steps::append_typed), or it is the person's own without the step where the setting was off (workflow::stored::at_every_end)"
+  }
 }
