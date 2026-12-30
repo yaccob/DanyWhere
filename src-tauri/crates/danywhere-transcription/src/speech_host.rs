@@ -53,7 +53,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use danywhere_core::helper_rescue::{hung_when_cancelled_after, Rest, FAILURES_BEFORE_A_REST};
-use danywhere_core::recognition::{LoadRequest, Loaded, RunRequest, RunText};
+use danywhere_core::recognition::{LastPiece, LoadRequest, Loaded, RunRequest, RunText};
 use danywhere_core::speech_engine::{
     Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink, StreamUpdate,
 };
@@ -234,6 +234,9 @@ pub enum HostEvent {
         run: u64,
         text: String,
         language: Option<String>,
+        /// The last of the pieces the text came in; a helper from before
+        /// this field, and a text of one piece, say nothing of it.
+        last: Option<LastPiece>,
     },
     /// The spoken language of the recording sent as request `run`: every
     /// language of the identifier the process loaded, with its probability
@@ -310,6 +313,12 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
             // Passed on as it is, its whitespace included.
             text: text("text")?,
             language: text("language").filter(|language| !language.is_empty()),
+            last: value.get("last").and_then(|last| {
+                Some(LastPiece {
+                    text: last.get("text")?.as_str()?.to_string(),
+                    start_ms: last.get("start_ms")?.as_u64()?,
+                })
+            }),
         },
         "language" => HostEvent::Language {
             run: run?,
@@ -678,11 +687,16 @@ fn read_events(
                 run,
                 text,
                 language,
+                last,
             }) => {
                 answers.note(|heard| {
                     heard.run = Some(RunAnswer {
                         run: Some(run),
-                        result: Ok(RunText { text, language }),
+                        result: Ok(RunText {
+                            text,
+                            language,
+                            last,
+                        }),
                     });
                 });
             }

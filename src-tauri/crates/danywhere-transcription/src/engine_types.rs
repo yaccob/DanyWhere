@@ -115,4 +115,7 @@ pub struct Decoded {
     /// (`transcription::recognition`): it ran it, or why this computer did;
     /// `None` without a server set.
     pub server: Option<danywhere_core::history_versions::StepServer>,
+    /// DanyWhere: the last of the pieces the text came in
+    /// (`danywhere_core::made_up_ending`).
+    pub last: Option<danywhere_core::recognition::LastPiece>,
 }
