@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Le flux de travail a un problème que cette version ne sait pas nommer ({{code}}).",
         "key-twice": "Deux boîtes d'un même état réagissent à {{keys}}.",
-        "unreachable": "Un état est inaccessible depuis le repos.",
         "step-needs": "Une action de {{keys}} manque de ce dont elle a besoin.",
         "phase-conflict": "Deux chemins vers un même état ne laissent pas le même enregistrement en cours.",
         "exit-twice": "Deux boîtes portent le même nom.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Enregistré.",
           "unchanged": "Rien n'a changé.",
-          "removedWith": "Enregistré. Ce qui n'était accessible que par là est parti avec ; Annuler le rétablit.",
           "wentWith": "Enregistré. Parti avec : {{what}}. « Annuler » le rétablit.",
-          "onlyByCommand": "N'est plus dans le schéma : {{what}} ; seule une commande venue de l'extérieur y mène encore.",
           "undone": "Annulé.",
           "startedOver": "Le schéma de départ est de retour.",
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Affiché près de l'état dans le diagramme.",
         "takesFromTyping": "Tant que cet état s'applique, « {{keys}} » n'arrive pas aux autres applications.",
         "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
-        "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
-        "emptyState": "vide"
+        "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue."
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Déjà dans cette boîte.",
           "takeAwayFirst": "Ne va pas avec « {{action}} ». Supprimez d'abord cela.",
           "addFirst": "Il faut d'abord « {{action}} ».",
-          "wholeBox": "Elle fait partie de cette boîte et ne disparaît qu'avec elle (« {{remove}} »).",
-          "neededBy": "« {{action}} » en a besoin. Supprimez d'abord cela.",
           "afterEnd": "Fonctionne seulement après la fin d'un enregistrement."
         },
         "text": "Texte",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Pas encore enregistré : quittez le champ ou appuyez sur Entrée.",
         "nameStored": "Nom enregistré.",
         "rest": "Repos",
-        "quoted": "« {{text}} »",
-        "removedWith": "Enregistré. Ce qui ne peut plus se produire est parti avec : {{exits}}. « Annuler » le rétablit."
+        "quoted": "« {{text}} »"
       },
       "addHere": {
         "hint": "Pointez un état et un « + » apparaît : il y ajoute une boîte."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

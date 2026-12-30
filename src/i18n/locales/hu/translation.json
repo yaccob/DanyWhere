@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "A munkafolyamatnak olyan problémája van, amelyet ez a verzió nem tud megnevezni ({{code}}).",
         "key-twice": "Egy állapot két doboza ugyanarra reagál: {{keys}}.",
-        "unreachable": "Egy állapot nem érhető el a nyugalomból.",
         "step-needs": "A(z) {{keys}} egyik műveletéből hiányzik, amire szüksége van.",
         "phase-conflict": "Egy állapotba vezető két út után nem ugyanaz a felvétel fut.",
         "exit-twice": "Két doboznak ugyanaz a neve.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Mentve.",
           "unchanged": "Nem változott semmi.",
-          "removedWith": "Mentve. Ami csak így volt elérhető, az vele ment; a Visszavonás visszahozza.",
           "wentWith": "Mentve. Vele ment: {{what}}. A „Visszavonás” visszahozza.",
-          "onlyByCommand": "Már nincs az ábrán: {{what}}; oda már csak kívülről érkező parancs vezet.",
           "undone": "Visszavonva.",
           "startedOver": "A kiindulási ábra visszatért.",
           "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "A diagramon az állapot mellett áll.",
         "takesFromTyping": "Amíg ez az állapot érvényes, ez nem jut el más alkalmazásokhoz: „{{keys}}”.",
         "needsHeld": "Itt ({{circle}}) a felvétel azt feltételezi, hogy a(z) {{keys}} le van nyomva.",
-        "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}.",
-        "emptyState": "üres"
+        "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}."
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Már ebben a dobozban van.",
           "takeAwayFirst": "Nem fér össze ezzel: „{{action}}”. Előbb azt távolítsa el.",
           "addFirst": "Előbb ez kell: „{{action}}”.",
-          "wholeBox": "Ehhez a dobozhoz tartozik, és csak vele együtt tűnik el („{{remove}}”).",
-          "neededBy": "Szüksége van rá ennek: „{{action}}”. Előbb azt távolítsa el.",
           "afterEnd": "Csak egy felvétel vége után működik."
         },
         "text": "Szöveg",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Még nincs mentve: lépj ki a mezőből, vagy nyomd meg az Entert.",
         "nameStored": "A név mentve.",
         "rest": "Nyugalom",
-        "quoted": "„{{text}}”",
-        "removedWith": "Mentve. Vele ment az is, ami már nem fordulhat elő: {{exits}}. A „Visszavonás” visszahozza."
+        "quoted": "„{{text}}”"
       },
       "addHere": {
         "hint": "Mutass egy állapotra, és megjelenik egy „+”: ott egy dobozt ad hozzá."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

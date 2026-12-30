@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Arbetsflödet har ett problem som den här versionen inte kan namnge ({{code}}).",
         "key-twice": "Två rutor i ett tillstånd reagerar på {{keys}}.",
-        "unreachable": "Ett tillstånd kan inte nås från vila.",
         "step-needs": "En åtgärd för {{keys}} saknar det det behöver.",
         "phase-conflict": "Efter två vägar in i ett tillstånd pågår inte samma inspelning.",
         "exit-twice": "Två rutor har samma namn.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Sparat.",
           "unchanged": "Inget ändrades.",
-          "removedWith": "Sparat. Det som bara kunde nås på det sättet försvann med den; Ångra tar tillbaka det.",
           "wentWith": "Sparat. Försvann på samma gång: {{what}}. ”Ångra” tar tillbaka det.",
-          "onlyByCommand": "Inte längre i diagrammet: {{what}}; bara ett kommando utifrån leder dit.",
           "undone": "Ångrat.",
           "startedOver": "Startbilden är tillbaka.",
           "templateApplied": "Arbetsflödet är gjort av mallen. {{keys}} startar en talad instruktion.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Står vid tillståndet i diagrammet.",
         "takesFromTyping": "Så länge detta tillstånd gäller når ”{{keys}}” inte andra appar.",
         "needsHeld": "I {{circle}} förutsätter inspelningen att {{keys}} hålls nere.",
-        "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt.",
-        "emptyState": "tomt"
+        "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt."
       },
       "refused": {
         "holdTime": "Hålltiden är {{min}} till {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Finns redan i den här rutan.",
           "takeAwayFirst": "Går inte ihop med ”{{action}}”. Ta bort det först.",
           "addFirst": "Kräver först ”{{action}}”.",
-          "wholeBox": "Hör till den här rutan och försvinner bara med den (”{{remove}}”).",
-          "neededBy": "”{{action}}” behöver den. Ta bort det först.",
           "afterEnd": "Går bara efter slutet på en inspelning."
         },
         "text": "Text",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Inte sparat än: lämna fältet eller tryck på Enter.",
         "nameStored": "Namnet är sparat.",
         "rest": "Vila",
-        "quoted": "”{{text}}”",
-        "removedWith": "Sparat. Det som inte längre kan hända försvann på samma gång: {{exits}}. ”Ångra” tar tillbaka det."
+        "quoted": "”{{text}}”"
       },
       "addHere": {
         "hint": "Peka på ett tillstånd så visas ett ”+”: det lägger till en ruta där."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

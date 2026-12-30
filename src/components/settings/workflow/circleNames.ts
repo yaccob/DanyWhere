@@ -4,7 +4,7 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { oneTapOf } from "./landing";
 import { actionsInWords, boxEvent } from "./wayWords";
-import { commandAsTyped, type Along } from "./workflowEdits";
+import { commandAsTyped } from "./workflowEdits";
 
 /** Where a circle's name stands: alone, or after the words "leads to",
  * "from" or "in", each of which asks for a grammatical case of its own in
@@ -181,75 +181,23 @@ export const wayInWords = (
   });
 };
 
-/** The circles and exits the program says went with a change, in words by the
- * picture `drawn` before it: each state it showed, one that is there only
- * while a key is down too, with its boxes, and the boxes of the states that
- * stay. A box of a state that
- * stays is named with it. The commands from outside stand in no box. */
-export const alongInWords = (
-  went: { circles: number[]; exits: string[] },
+/** The boxes of the exits `ids` in words by the picture `drawn`, each with its
+ * state. The commands from outside stand in no box. */
+export const exitsInWords = (
+  ids: string[],
   exits: EditableExit[],
   drawn: Drawn | null,
   os: OSType,
   t: T,
-): Along => {
-  const isGone = (circle: number) => went.circles.includes(circle);
-  // One state may show several circles, which do the same.
-  const states = (drawn?.states ?? []).filter(
-    ({ circles }) => circles.length > 0 && circles.every(isGone),
-  );
-  // One the picture doesn't show is named by what is stored of it.
-  const unseen = went.circles.filter(
-    (circle) => !drawn?.states.some(({ circles }) => circles.includes(circle)),
-  );
-  return {
-    states: [
-      ...states.map(({ number, circles }) => {
-        const own = drawn!.boxes.filter(({ from }) => from === number);
-        return {
-          name: drawnName(number, drawn!, t),
-          boxes: own.length,
-          empty: !exits.some(({ from }) => circles.includes(from)),
-          // A release is here what lets go of the key: its press is a box of the
-          // state before.
-          keys: [
-            ...new Set(
-              own.map((box) =>
-                box.on === "release" ? box.event : boxEvent(drawn!, box, os, t),
-              ),
-            ),
-          ],
-        };
-      }),
-      ...unseen.flatMap((circle) => {
-        const own = exits.filter(
-          ({ from, on }) => from === circle && on !== "command",
-        );
-        return own.length === 0
-          ? []
-          : {
-              name: circleName(circle, drawn, t),
-              boxes: own.length,
-              empty: false,
-              keys: own.map((exit) => exitName(exit, drawn, os, t)),
-            };
-      }),
-    ],
-    exits: exits
-      .filter(
-        (exit) =>
-          went.exits.includes(exit.id) &&
-          exit.on !== "command" &&
-          !isGone(exit.from),
-      )
-      .map((exit) => {
-        const box = drawn?.boxes.find((one) => one.exits.includes(exit.id));
-        return t("settings.workflow.edit.boxIn", {
-          event: exitName(exit, drawn, os, t),
-          circle: box
-            ? drawnName(box.from, drawn!, t, "in")
-            : circleName(exit.from, drawn, t, "in"),
-        });
-      }),
-  };
-};
+): string[] =>
+  exits
+    .filter(({ id, on }) => ids.includes(id) && on !== "command")
+    .map((exit) => {
+      const box = drawn?.boxes.find((one) => one.exits.includes(exit.id));
+      return t("settings.workflow.edit.boxIn", {
+        event: exitName(exit, drawn, os, t),
+        circle: box
+          ? drawnName(box.from, drawn!, t, "in")
+          : circleName(exit.from, drawn, t, "in"),
+      });
+    });

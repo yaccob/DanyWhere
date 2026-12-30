@@ -485,6 +485,7 @@ pub fn view_by(
                 | Problem::ReleaseWithoutPress { .. }
                 | Problem::TimeWhereNoneRuns { .. }
                 | Problem::RecordingLeftRunning { .. }
+                | Problem::Unreachable { .. }
         );
         if shown_otherwise || hands_on_for_another_key(&workflow, problem) {
             continue;

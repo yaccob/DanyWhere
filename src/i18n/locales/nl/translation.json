@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "De workflow heeft een probleem dat deze versie niet kan benoemen ({{code}}).",
         "key-twice": "Twee vakken van één toestand reageren op {{keys}}.",
-        "unreachable": "Een toestand is vanuit rust niet te bereiken.",
         "step-needs": "Een actie van {{keys}} mist wat hij nodig heeft.",
         "phase-conflict": "Via twee wegen naar één toestand loopt daarna niet dezelfde opname.",
         "exit-twice": "Twee vakken hebben dezelfde naam.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Opgeslagen.",
           "unchanged": "Niets gewijzigd.",
-          "removedWith": "Opgeslagen. Wat alleen zo bereikbaar was, is mee verdwenen; Ongedaan maken haalt het terug.",
           "wentWith": "Opgeslagen. Mee verdwenen: {{what}}. „Ongedaan maken” haalt het terug.",
-          "onlyByCommand": "Niet meer in het diagram: {{what}}; alleen een opdracht van buiten leidt er nog heen.",
           "undone": "Ongedaan gemaakt.",
           "startedOver": "Het beginplaatje is terug.",
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Staat in het diagram bij de toestand.",
         "takesFromTyping": "Zolang deze toestand geldt, komt “{{keys}}” niet aan in andere apps.",
         "needsHeld": "In {{circle}} gaat de opname ervan uit dat {{keys}} ingedrukt blijft.",
-        "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets.",
-        "emptyState": "leeg"
+        "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets."
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Staat al in dit vak.",
           "takeAwayFirst": "Gaat niet samen met ‘{{action}}’. Verwijder dat eerst.",
           "addFirst": "Heeft eerst ‘{{action}}’ nodig.",
-          "wholeBox": "Hoort bij dit vak en verdwijnt alleen samen ermee (‘{{remove}}’).",
-          "neededBy": "‘{{action}}’ heeft het nodig. Verwijder dat eerst.",
           "afterEnd": "Kan alleen na het einde van een opname."
         },
         "text": "Tekst",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Nog niet opgeslagen: verlaat het veld of druk op Enter.",
         "nameStored": "Naam opgeslagen.",
         "rest": "Rust",
-        "quoted": "„{{text}}”",
-        "removedWith": "Opgeslagen. Wat niet meer kan voorkomen, is mee verdwenen: {{exits}}. „Ongedaan maken” haalt het terug."
+        "quoted": "„{{text}}”"
       },
       "addHere": {
         "hint": "Wijs een toestand aan en er verschijnt een „+”: die voegt daar een vak toe."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

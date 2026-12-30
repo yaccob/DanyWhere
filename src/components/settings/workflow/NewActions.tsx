@@ -4,8 +4,7 @@ import type { WorkflowEditing } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { ActionRows, openedMoved, type ActionsAround } from "./ActionRows";
 import { AddToNew } from "./AddAction";
-import { effectsOf, removing, type Effect } from "./boxActions";
-import { cannotWords } from "./cannotWords";
+import { effectsOf, without, type Effect } from "./boxActions";
 import type { CirclePhase } from "./circleFacts";
 import { phaseShown } from "./effectWords";
 import { ActionsPart } from "./KeyForm";
@@ -124,8 +123,6 @@ const Half: React.FC<
   const { scope, os, prompts } = around;
   const [opened, setOpened] = useState(() => postProcessAt(steps));
   const [chosen, setChosen] = useState<number | null>(null);
-  const { why } = cannotWords({ runs, editing, drawn, scope, os, t });
-  const without = steps.map((_, at) => removing(steps, at, runs));
   return (
     <ActionsPart half={half}>
       {steps.length === 0 && leadsOn && (
@@ -139,21 +136,16 @@ const Half: React.FC<
         {...around}
         steps={steps}
         phase={phaseShown(runs)}
-        cannotGo={(at) => without[at].cannot}
-        why={why}
         onMove={(at, by) => {
           setChosen(null);
           setOpened(opened.map(openedMoved(at, by)));
           onSteps(moved(steps, at, by));
         }}
         onRemove={(at) => {
-          const { steps: next } = without[at];
-          if (!next) return;
+          const next = without(steps, at);
           setChosen(null);
           setOpened(
-            next.length < steps.length - 1
-              ? []
-              : opened.flatMap((o) => (o === at ? [] : o > at ? o - 1 : o)),
+            opened.map((o) => next.indexOf(steps[o])).filter((o) => o >= 0),
           );
           onSteps(next);
         }}

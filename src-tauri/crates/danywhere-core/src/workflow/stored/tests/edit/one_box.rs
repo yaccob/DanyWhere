@@ -439,14 +439,11 @@ fn made_at(
     edit: &Edit,
 ) -> Result<Outcome, String> {
     let mut next = settings.clone();
-    let told = match edit_layer(&mut next, id, edit, platform()) {
-        Err(refused) => {
-            let code: Vec<_> = refused.code.split(':').collect();
-            let of_check = usize::from(code[0] == "breaks");
-            return Ok(Outcome::Refused(code[..=of_check].join(":")));
-        }
-        Ok(done) => done.told,
-    };
+    if let Err(refused) = edit_layer(&mut next, id, edit, platform()) {
+        let code: Vec<_> = refused.code.split(':').collect();
+        let of_check = usize::from(code[0] == "breaks");
+        return Ok(Outcome::Refused(code[..=of_check].join(":")));
+    }
     settle(&mut next, platform(), None);
     if what_runs(&next, id).1 != Source::Stored {
         return Err("NOT RUN: the lists' workflow runs".to_string());
@@ -467,10 +464,6 @@ fn made_at(
     let new = is.keys().find(|id| !was.contains_key(*id)).cloned();
     let added = new.filter(|_| matches!(edit, Edit::AddExit { .. }));
     let exit = added.as_deref().unwrap_or(exit);
-    let gone: Vec<String> = match told {
-        super::Told::RemovedWith { exits, .. } => exits,
-        _ => Vec::new(),
-    };
     let mut known = Vec::new();
     for one in was.keys().filter(|one| *one != exit) {
         let command = before
@@ -481,18 +474,14 @@ fn made_at(
             Some(now) => {
                 known.extend(beside(&was[one], now, command).map_err(|why| format!("{one} {why}"))?)
             }
-            None if gone.contains(one) => {}
-            None => return Err(format!("{one} went untold")),
+            None => return Err(format!("{one} went")),
         }
     }
     if let Some(new) = is.keys().find(|id| !was.contains_key(*id) && *id != exit) {
         return Err(format!("{new} came"));
     }
-    let played = {
-        let changed: BTreeSet<String> = gone.iter().cloned().chain([exit.to_string()]).collect();
-        played::apart(before, &after, &changed).map_err(|why| format!("PLAYED: {why}"))?
-    };
-    let changed: BTreeSet<String> = gone.iter().cloned().chain([exit.to_string()]).collect();
+    let changed = BTreeSet::from([exit.to_string()]);
+    let played = played::apart(before, &after, &changed).map_err(|why| format!("PLAYED: {why}"))?;
     let moved = Moved::between(before, &after, &changed);
     let dictations = played::dictations_alike(before, &after, &changed);
     let dictations = dictations.map_err(|why| format!("DICTATION: {why}"))?;

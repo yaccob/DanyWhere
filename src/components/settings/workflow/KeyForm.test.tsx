@@ -31,7 +31,6 @@ import {
   editedBy,
   editingOf,
   NOTHING_YET,
-  toldOf,
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
@@ -119,7 +118,7 @@ const show = async (workflow: Pretended) => {
     if (typeof next === "string") return err(next);
     stored = next;
     return ok({
-      told: back ? { kind: "changed" as const } : toldOf(was, next, change),
+      told: { kind: "changed" as const },
       undo: { back: was } as never,
     });
   });
@@ -403,11 +402,24 @@ describe("a box is one entry", () => {
     await pressKeys("F8");
     await settle();
     expect(edits()).toBe(6);
-    expect(ways().filter((way) => way.includes(" f8 "))).toEqual([
+    const on = (key: string) => ways().filter((way) => way.includes(key));
+    expect(on(" f8 ")).toEqual(["2 press f8 4 start_recording"]);
+    expect(on(" space ")).toEqual([`${END} history insert`]);
+
+    // The old release stands in the picture still, with all it does.
+    await openBox("release Space");
+    expect(field().getByTestId("box-runs").textContent).toContain(
+      "The key isn’t down here.",
+    );
+    await press(button(/^Change Key/));
+    await pressKeys("F8");
+    await settle();
+    expect(edits()).toBe(7);
+    expect(on(" space ")).toEqual([]);
+    expect(on(" f8 ")).toEqual([
       "2 press f8 4 start_recording",
       "4 release f8 2 stop_recording recognize history insert",
     ]);
-    expect(ways().filter((way) => way.includes(" space "))).toEqual([]);
   });
 
   test("the field shows the box that was clicked, not the other half of its tap", async () => {
@@ -467,24 +479,25 @@ describe("a box is one entry", () => {
   const below = () =>
     field().queryByTestId("workflow-message")?.textContent || null;
 
-  test("with an action others can't be without they go at once and are told, and Undo brings all back", async () => {
+  test("× takes the one action away, also where others need it, and added again the box is as before", async () => {
     await show(withF9(steps(ENDS)));
     const before = ways();
+    const now = () => ways().filter((way) => !before.includes(way));
     await openBox("press F9");
-    await removes("finish text recording");
-    expect(edits()).toBe(1);
-    expect(ways().filter((way) => !before.includes(way))).toEqual([
-      "5 press f9 7",
+    await removes("insert");
+    expect(now()).toEqual([
+      "5 press f9 7 stop_recording recognize post_process history send_key",
     ]);
-    expect(said()).toBe(
-      "Saved. Gone with it: “post-process”, “insert”, and “Enter”. Undo brings it back.",
-    );
+    expect(said()).toBe("Saved.");
     await undo();
     expect(ways()).toEqual(before);
-    // One that goes alone goes so.
-    await removes("post-process");
-    expect(edits()).toBe(3);
+    // What no box shows is part of the end it belongs to.
+    await removes("finish text recording");
+    expect(now()).toEqual(["5 press f9 7 post_process insert send_key"]);
     expect(said()).toBe("Saved.");
+    await add(/^finish text recording/);
+    expect(ways()).toEqual(before);
+    expect(edits()).toBe(4);
   });
 
   test("nothing below the form says “Saved.” while something in it lacks its key", async () => {
@@ -546,13 +559,13 @@ describe("a box is one entry", () => {
     }
   });
 
-  test("another key goes for the press and the release, and the button says so", async () => {
+  test("another key goes for the press alone, and its title says so", async () => {
     await show(PLAN);
     await openBox("press Space");
     await press(button(/^Change Key/));
     await pressKeys("F8");
     await settle();
-    expect(ways().filter((way) => way.includes(" f8 ")).length).toBe(2);
+    expect(ways().filter((way) => way.includes(" f8 ")).length).toBe(1);
     expect(title()).toBe("“press F8” in state 2 · Off");
   });
 });

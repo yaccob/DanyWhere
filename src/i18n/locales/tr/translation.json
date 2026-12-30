@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "İş akışında bu sürümün adlandıramadığı bir sorun var ({{code}}).",
         "key-twice": "Aynı durumun iki kutusu {{keys}} tuşuna tepki veriyor.",
-        "unreachable": "Bir duruma beklemeden ulaşılamıyor.",
         "step-needs": "{{keys}} için bir eylemin ihtiyaç duyduğu şey eksik.",
         "phase-conflict": "Aynı duruma giden iki yoldan sonra aynı kayıt sürmüyor.",
         "exit-twice": "İki kutunun adı aynı.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Kaydedildi.",
           "unchanged": "Hiçbir şey değişmedi.",
-          "removedWith": "Kaydedildi. Yalnızca bu yoldan ulaşılabilen kısım da gitti; Geri Al onu geri getirir.",
           "wentWith": "Kaydedildi. Bununla birlikte gitti: {{what}}. “Geri Al” onları geri getirir.",
-          "onlyByCommand": "Artık şemada yok: {{what}}; oraya yalnızca dışarıdan bir komut götürüyor.",
           "undone": "Geri alındı.",
           "startedOver": "Başlangıç şeması geri geldi.",
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Diyagramda durumun yanında görünür.",
         "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” diğer uygulamalara ulaşmaz.",
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
-        "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
-        "emptyState": "boş"
+        "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer."
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Zaten bu kutuda.",
           "takeAwayFirst": "“{{action}}” ile birlikte olmaz. Önce onu kaldırın.",
           "addFirst": "Önce “{{action}}” gerekir.",
-          "wholeBox": "Bu kutuya aittir ve yalnızca onunla birlikte silinir (“{{remove}}”).",
-          "neededBy": "“{{action}}” buna ihtiyaç duyar. Önce onu kaldırın.",
           "afterEnd": "Yalnızca bir kaydın bitiminden sonra olur."
         },
         "text": "Metin",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Henüz kaydedilmedi: alandan çık ya da Enter tuşuna bas.",
         "nameStored": "Ad kaydedildi.",
         "rest": "Bekleme",
-        "quoted": "“{{text}}”",
-        "removedWith": "Kaydedildi. Artık gerçekleşemeyecek olanlar da gitti: {{exits}}. “Geri Al” onları geri getirir."
+        "quoted": "“{{text}}”"
       },
       "addHere": {
         "hint": "Bir durumun üzerine gel, bir “+” belirir: oraya bir kutu ekler."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

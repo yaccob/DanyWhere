@@ -8,20 +8,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { DrawAction, Drawn } from "@/lib/workflowDiagram/draw";
-import {
-  actionNames,
-  ActionRows,
-  openedMoved,
-  type ActionsAround,
-} from "./ActionRows";
+import { ActionRows, openedMoved, type ActionsAround } from "./ActionRows";
 import { AddAction } from "./AddAction";
-import { removing } from "./boxActions";
-import { cannotWords } from "./cannotWords";
-import { phaseOfCircle } from "./circleFacts";
+import { without } from "./boxActions";
 import { ActionsPart } from "./KeyForm";
 import { stepsOfBox } from "./sharedEnd";
 import { lacks, moved, phaseOf, stepsOf, type Step } from "./stepsOfExit";
-import { quotedList, type WorkflowEdit } from "./workflowEdits";
+import type { WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
 
@@ -36,7 +29,7 @@ interface Props extends ActionsAround {
   /** The steps opened, by their place among the exit's steps. */
   opened: readonly number[];
   onOpened: (opened: number[]) => void;
-  onEdit: (edit: WorkflowEdit, saved?: string) => Promise<boolean>;
+  onEdit: (edit: WorkflowEdit) => Promise<boolean>;
   onCapturing: (capturing: boolean) => void;
 }
 
@@ -44,35 +37,16 @@ interface Props extends ActionsAround {
  * others alike. */
 const useBoxRows = ({
   exits,
-  editing,
-  picture,
   onOpened,
   onEdit,
   opened,
   ...around
 }: Pick<
   Props,
-  | "exits"
-  | "editing"
-  | "picture"
-  | "opened"
-  | "onOpened"
-  | "onEdit"
-  | keyof ActionsAround
+  "exits" | "opened" | "onOpened" | "onEdit" | keyof ActionsAround
 >) => {
-  const { t, i18n } = useTranslation();
   const [exit] = exits;
   const steps = stepsOf(exit);
-  const runs = phaseOfCircle(editing, exit.from);
-  const { why } = cannotWords({
-    runs,
-    editing,
-    drawn: picture,
-    scope: around.scope,
-    os: around.os,
-    t,
-  });
-  const without = steps.map((_, at) => removing(steps, at, runs));
   /** Changes the order or the number of the steps; one opened stays open
    * where it goes. */
   const rearrange = async (
@@ -89,8 +63,6 @@ const useBoxRows = ({
     ...around,
     steps,
     phase: phaseOf(exit),
-    cannotGo: (at: number) => without[at].cannot,
-    why,
     onMove: (at: number, by: 1 | -1) =>
       void rearrange(moved(steps, at, by), openedMoved(at, by)),
     onChange: (at: number, next: Step) =>
@@ -103,53 +75,20 @@ const useBoxRows = ({
     opened,
     onOpened,
   };
-  /** The steps without the action at `at`, one opened staying open. */
-  const goWithout = async (at: number): Promise<boolean> => {
-    const { steps: next } = without[at];
-    if (!next) return false;
-    // With what a box is there for the actions go that can't be without it: no
-    // file may hold them, so that is told once it is done.
-    const alone = next.length === steps.length - 1;
-    const along = actionNames(
-      steps.filter((step, i) => i !== at && !next.includes(step)),
-      phaseOf(exit),
-      around,
-      t,
-    );
-    const said =
-      along.length > 0
-        ? t("settings.workflow.edit.told.wentWith", {
-            what: quotedList(along, t, i18n.language),
-          })
-        : undefined;
-    if (!(await onEdit(stepsOfBox(exits, next), said))) return false;
-    onOpened(
-      alone
-        ? opened.filter((o) => o !== at).map((o) => (o > at ? o - 1 : o))
-        : [],
-    );
-    return true;
-  };
-  return { steps, runs, why, without, rearrange, goWithout, rows };
+  return { steps, rearrange, rows };
 };
 
 /** The steps of a box that stand in no box (recognizing, History), which are
  * listed under "More". */
 export const UnseenSteps: React.FC<Parameters<typeof useBoxRows>[0]> = (
   props,
-) => {
-  const { rows, goWithout } = useBoxRows(props);
-  return (
-    <ActionRows {...rows} only="unseen" onRemove={(at) => void goWithout(at)} />
-  );
-};
+) => <ActionRows {...useBoxRows(props).rows} only="unseen" />;
 
 export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
   const { t } = useTranslation();
   const { exits, editing, picture, scope, os, prompts, onEdit, onCapturing } =
     props;
-  const { steps, runs, why, without, rearrange, goWithout, rows } =
-    useBoxRows(props);
+  const { steps, rearrange, rows } = useBoxRows(props);
   const [exit] = exits;
   /** An action that was chosen and still lacks its text or its key, and where
    * it goes. */
@@ -169,7 +108,8 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
       return;
     }
     isRemoving.current = true;
-    const went = await goWithout(at);
+    const next = without(steps, at);
+    const went = await rearrange(next, (o) => next.indexOf(steps[o]));
     isRemoving.current = false;
     // Turned down, the reason stands there first.
     if (went) waiting.current.after = editing;
@@ -207,7 +147,6 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
         <ActionRows
           {...rows}
           steps={[begun.step]}
-          cannotGo={() => null}
           opened={[0]}
           onOpened={() => setBegun(null)}
           chosen={0}
