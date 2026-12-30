@@ -134,7 +134,15 @@ const Field = ({
     : steps.includes("with_instruction")
       ? "instruction"
       : "text";
-  const from = { id: 1, number: 4, circles: [4], held: [], phase, at: box.at };
+  const from = {
+    id: 1,
+    number: 4,
+    circles: [4],
+    called: [4],
+    held: [],
+    phase,
+    at: box.at,
+  };
   return (
     <BoxField
       otherKey={undefined}

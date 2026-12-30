@@ -86,7 +86,7 @@ export const StateExitField: React.FC<
   const prompts = useSettingsStore(
     (s) => s.settings?.post_process_prompts ?? NO_PROMPTS,
   );
-  const { circles: from, phase: runs } = circle;
+  const { circles: from, called, phase: runs } = circle;
   const atRest = from.includes(0);
   const fresh: StateExit =
     releasing === null ? NOTHING_CHOSEN : releaseForm(releasing);
@@ -123,7 +123,7 @@ export const StateExitField: React.FC<
       ? refusalSentence(code, t, scope.kind === "defaults", os)
       : null;
   const isNew = now.to === NEW;
-  const downHere = keysDownAt(editing, from);
+  const downHere = keysDownAt(editing, called);
   const events = eventsForNew(downHere, keys, runs);
   const cannot = events.find((event) => event.on === on)?.cannot ?? null;
   const lacks = lacking(now);

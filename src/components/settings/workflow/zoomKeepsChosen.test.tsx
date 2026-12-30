@@ -84,7 +84,15 @@ const drawnWith = (at: Rect): Drawn => ({
     } as unknown as DrawnBox,
   ],
   states: [
-    { id: 0, number: 0, circles: [0], held: [], phase: "idle", at },
+    {
+      id: 0,
+      number: 0,
+      circles: [0],
+      called: [0],
+      held: [],
+      phase: "idle",
+      at,
+    },
   ] as Drawn["states"],
   lines: [],
   missing: [],

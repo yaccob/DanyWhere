@@ -143,7 +143,8 @@ pub struct WorkflowEditing {
     /// `Edit::SetCircleName`; a circle without a name isn't in it.
     pub circle_names: Vec<CircleName>,
     pub exits: Vec<EditableExit>,
-    /// Every circle, rest included, with the keys down in it.
+    /// Every state as the picture draws it, rest included, with the keys down
+    /// in it.
     pub keys_at: Vec<KeysAt>,
     /// The workflow's defaults of its own as they are, and as the factory
     /// has them.

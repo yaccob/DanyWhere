@@ -26,6 +26,7 @@ const state = (
   id: number,
   number,
   circles,
+  called: circles,
   held,
   phase,
   at: { x: 0, y: 0, width: 1, height: 1 },

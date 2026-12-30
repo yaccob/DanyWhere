@@ -21,7 +21,7 @@ import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { CirclePhase } from "./circleFacts";
 import { entriesOf } from "./landing";
 import { circleNumbered } from "./pictureWalk";
-import { keysAt } from "./possibleHere";
+import { keysDownAt } from "./possibleHere";
 import {
   asDrawn,
   CHECK_NAMES,
@@ -186,31 +186,6 @@ export const recordingGoesOn = (
 
 const isKey = (a: string, b: string) => mainKeyOf(a) === mainKeyOf(b);
 
-/** The keys down where `box` stands, in the order the workflow has them, each
- * with whether it is on every way there; one pressed as two combinations stands
- * there twice. The picture draws the state once for
- * each set of those whose release has a box. */
-const downAt = (exit: EditableExit, box: DrawnBox, around: Around) => {
-  const { drawn, editing } = around;
-  const held = circleNumbered(drawn, box.from)?.held ?? [];
-  const isDrawn = (keys: string) =>
-    editing.exits.some(
-      (one) =>
-        one.from === exit.from &&
-        one.on === "release" &&
-        one.keys !== null &&
-        isKey(one.keys, keys),
-    );
-  const down = exit.from === 0 ? [] : keysAt(editing, exit.from)?.down;
-  return (down ?? []).flatMap((key) =>
-    !isDrawn(key.keys)
-      ? [key]
-      : held.some((keys) => identicalPress(keys, key.keys))
-        ? [{ ...key, always: true }]
-        : [],
-  );
-};
-
 /** Why what `box` waits for never happens there: which keys are down instead,
  * as the program knows them, and never which one was meant. */
 export const neverHappens = (box: DrawnBox, around: Around): string => {
@@ -223,7 +198,11 @@ export const neverHappens = (box: DrawnBox, around: Around): string => {
   // Once it is pressed, it is let go of or held for sure.
   const { press } = entriesOf(around.drawn, box, editing.exits);
   if (box.on === "press" || press) return never("press", { key });
-  const all = exit ? downAt(exit, box, around) : [];
+  // One pressed as two combinations stands there twice.
+  const { called = [] } = circleNumbered(around.drawn, box.from) ?? {};
+  const all = keysDownAt(editing, called, (one, other) =>
+    identicalPress(one.keys, other.keys),
+  );
   const own = all.filter((one) => isKey(one.keys, keys));
   if (box.on === "time" && own.length > 0 && own.every(({ held }) => held))
     return never("holdOver", { key });

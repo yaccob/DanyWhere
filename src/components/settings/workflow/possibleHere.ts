@@ -22,29 +22,34 @@ export const isBothHalves = (on: FormEvent | ""): boolean => on === "tap";
 
 type Keys = Pick<WorkflowEditing, "keys_at">;
 
-/** What the program says of `circle`; undefined where it says nothing. */
-export const keysAt = ({ keys_at }: Keys, circle: number): KeysAt | undefined =>
-  keys_at.find((one) => one.circle === circle);
-
 /** Whether `key` is the one that goes down with `keys`. */
 const sameKey = (key: KeyDownAt, keys: string): boolean =>
   mainKeyOf(key.main_key) === mainKeyOf(keys);
 
-/** The keys down in the states `circles`, which one circle of the picture
- * stands for. None at rest: rest is where every key is up, also while a
- * workflow of an older version still leads there with one down. */
+/** The number the picture calls a state by. */
+const numberOf = ({ circle, number }: KeysAt): number => number ?? circle;
+
+/** The numbers of every state `circle` is drawn as: the one between a tap's
+ * press and its release has none in the compact picture. */
+export const allCalled = ({ keys_at }: Keys, circle: number): number[] =>
+  keys_at.filter((one) => one.circle === circle).map(numberOf);
+
+/** The keys down in the states the program calls by the numbers `called`, which
+ * one state of the picture stands for; those that are the `same` are one. None
+ * at rest: rest is where every key is up, also while a workflow of an older
+ * version still leads there with one down. */
 export const keysDownAt = (
-  editing: Keys,
-  circles: readonly number[],
+  { keys_at }: Keys,
+  called: readonly number[],
+  same = (one: KeyDownAt, other: KeyDownAt) => sameKey(one, other.main_key),
 ): KeyDownAt[] => {
-  const all = circles.map((circle) =>
-    circle === 0 ? [] : (keysAt(editing, circle)?.down ?? []),
-  );
+  const all = keys_at
+    .filter((one) => called.includes(numberOf(one)))
+    .map(({ circle, down }) => (circle === 0 ? [] : down));
   const down: KeyDownAt[] = [];
   for (const one of all.flat()) {
-    const same = (other: KeyDownAt) => sameKey(other, one.main_key);
-    if (down.some(same)) continue;
-    const there = all.map((keys) => keys.find(same));
+    if (down.some((other) => same(other, one))) continue;
+    const there = all.map((keys) => keys.find((other) => same(other, one)));
     down.push({
       ...one,
       always: there.every((key) => key?.always),
@@ -55,13 +60,13 @@ export const keysDownAt = (
   return down;
 };
 
-/** The keys down in `circles` on every way there. One that is down on some
- * ways only, as in a workflow of an older version, may be let go of there,
+/** The keys down in the states `called` on every way there. One that is down
+ * on some ways only, as in a workflow of an older version, may be let go of there,
  * but nothing is taken for granted of it. */
 export const surelyDownAt = (
   editing: Keys,
-  circles: readonly number[],
-): KeyDownAt[] => keysDownAt(editing, circles).filter((key) => key.always);
+  called: readonly number[],
+): KeyDownAt[] => keysDownAt(editing, called).filter((key) => key.always);
 
 /** The keys of which `on` may be said where `down` are down; for a key that
  * is up, tapped or pressed, the person names one. */

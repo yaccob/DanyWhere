@@ -141,77 +141,6 @@ const placesOf = (exits: EditableExit[]): Place[] => {
   return places;
 };
 
-/** Which keys are down in each state, as the program says it. */
-export const keysAtOf = (
-  editing: Pick<WorkflowEditing, "exits" | "circles">,
-): KeysAt[] => {
-  const places = placesOf(editing.exits);
-  return editing.circles.map((circle) => {
-    const ways = places.filter((place) => place.circle === circle);
-    const all = ways.flatMap(({ down }) => down);
-    const down: KeyDownAt[] = [];
-    for (const { keys } of all) {
-      if (down.some((one) => same(one.keys, keys))) continue;
-      const own = all.filter((one) => same(one.keys, keys));
-      const always = own.length === ways.length;
-      // Where no exit waits for its release it goes up all the same and can
-      // be pressed again; with a secret recording's key, that one ends.
-      const waitedFor = editing.exits.some(
-        (exit) =>
-          exit.from === circle &&
-          exit.on === "release" &&
-          same(exit.keys ?? "", keys),
-      );
-      const goesUp =
-        !waitedFor && !ways.some(({ phase }) => phase === "secret");
-      down.push({
-        keys,
-        main_key: mainName(keys),
-        always,
-        held: own.every((one) => one.held),
-        pressable: !always || goesUp,
-      });
-    }
-    return { circle, down };
-  });
-};
-
-const PIECES: WorkflowView["pieces"] = {
-  text: { along: true, after: "disabled" },
-  context: { along: true, after: "kept" },
-};
-
-export interface Pretended {
-  exits: EditableExit[];
-  names: CircleName[];
-}
-
-/** Rest, and nothing else. */
-export const NOTHING_YET: Pretended = { exits: [], names: [] };
-
-/** What the page reads of `workflow` to change it. */
-export const editingOf = ({ exits, names }: Pretended): WorkflowEditing => {
-  const circles = [
-    ...new Set([0, ...exits.flatMap(({ from, to }) => [from, to])]),
-  ].sort((a, b) => a - b);
-  const defaults = { earlier_dictations: false, pieces: PIECES };
-  const editing = {
-    editable: true,
-    runs: true,
-    changed: true,
-    hold_ms: 300,
-    own_entries: 0,
-    circles,
-    circle_names: names,
-    exits,
-    defaults,
-    factory: defaults,
-    parameters: [],
-    keys_at: [],
-  } as WorkflowEditing;
-  return { ...editing, keys_at: keysAtOf(editing) };
-};
-
 /** Whether `circle` has a box for letting go of `keys`. */
 const letsGo = (exits: EditableExit[], circle: number, keys: string) =>
   exits.some(
@@ -222,7 +151,7 @@ const letsGo = (exits: EditableExit[], circle: number, keys: string) =>
   );
 
 /** Of each place in `drawn` the first it is drawn as one with (`as_one` in
- * `workflow/diagram.rs`): the same with a key up whose release isn't there, and
+ * `workflow/diagram.rs`): the same but for keys whose release isn't there, and
  * where the same box of two such places leads. */
 const asOne = (
   exits: EditableExit[],
@@ -238,13 +167,14 @@ const asOne = (
     });
     return true;
   };
+  const alike = new Map<string, number>();
   drawn.forEach((place, at) => {
-    for (const { keys } of place.down) {
-      if (letsGo(exits, place.circle, keys)) continue;
-      const down = place.down.filter((key) => key.keys !== keys);
-      const up = indexOf({ ...place, down });
-      if (up >= 0) join(at, up);
-    }
+    const down = place.down.filter(({ keys }) =>
+      letsGo(exits, place.circle, keys),
+    );
+    const name = nameOf({ ...place, down });
+    if (!alike.has(name)) alike.set(name, at);
+    join(alike.get(name)!, at);
   });
   for (let again = true; again; ) {
     again = false;
@@ -263,57 +193,29 @@ const asOne = (
   return first;
 };
 
-/** The taps the core names in a picture (`workflow/diagram/taps.rs`), none at the
- * states `unseen`: those with a name, and those a release is missing in. */
-const tapsIn = (
-  { states, transitions }: WorkflowView["diagram"],
-  unseen: ReadonlySet<number>,
-): WorkflowView["taps"] =>
-  states.flatMap(({ circle }, state) => {
-    const all = transitions.map((way, index) => ({ ...way, index }));
-    const into = all.filter(({ to }) => to === state);
-    const out = all.filter(({ from }) => from === state);
-    const [release, ...more] = out.filter(({ on }) => on === "release");
-    const holds = out.filter(({ on }) => on === "time");
-    const isTap =
-      into.length > 0 &&
-      release !== undefined &&
-      more.length === 0 &&
-      holds.length < 2 &&
-      out.length === 1 + holds.length &&
-      into.every(({ on, steps }) => on === "press" && steps.length === 0) &&
-      new Set([...into, ...out].map((way) => way.main_key)).size === 1 &&
-      !unseen.has(circle);
-    return isTap
-      ? [
-          {
-            state,
-            presses: into.map(({ index }) => index),
-            release: release.index,
-            hold: holds[0]?.index ?? null,
-          },
-        ]
-      : [];
-  });
+interface DrawnState extends Place {
+  /** Its number, where the picture draws its circle once more. */
+  number?: number;
+}
 
-/** What the page reads of `workflow` to draw it. */
-export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
+/** The picture of `exits`: its states and transitions, the places each state is
+ * drawn for, and the boxes no key ever comes to, which stand there all the
+ * same. */
+const drawnOf = (exits: EditableExit[]) => {
+  const places = placesOf(exits);
   // The hold time alone tells no two states of a circle apart.
-  const places = placesOf(exits).map(({ down, ...place }) => ({
+  const unheld = ({ down, ...place }: Place): Place => ({
     ...place,
     down: down.map(({ keys }) => ({ keys, held: false })),
-  }));
+  });
   const drawn: Place[] = [];
   const at = new Map<string, number>();
-  for (const place of places)
+  for (const place of places.map(unheld))
     if (!at.has(nameOf(place))) {
       at.set(nameOf(place), drawn.length);
       drawn.push(place);
     }
-  const indexOf = (place: Place) => {
-    const down = place.down.map(({ keys }) => ({ keys, held: false }));
-    return at.get(nameOf({ ...place, down })) ?? -1;
-  };
+  const indexOf = (place: Place) => at.get(nameOf(unheld(place))) ?? -1;
   const one = asOne(exits, drawn, indexOf);
   const shown = drawn.map((_, at) => at).filter((at) => one[at] === at);
   const wayOf = (
@@ -380,6 +282,130 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
     transitions.push(
       wayOf(exit, stateOf(exit.from), exit.to === 0 ? null : stateOf(exit.to)),
     );
+  let last = Math.max(...states.map(({ circle }) => circle));
+  const isFirst = (circle: number, at: number) =>
+    states.findIndex((one) => one.circle === circle) === at;
+  return {
+    // Drawn once more, a state has a number of its own.
+    states: states.map(
+      (state, at): DrawnState => ({
+        ...state,
+        ...(isFirst(state.circle, at) ? {} : { number: ++last }),
+      }),
+    ),
+    places: grouped(places, (place) => shown.indexOf(one[indexOf(place)])),
+    transitions,
+    never,
+  };
+};
+
+/** Which keys are down in each state as it is drawn, as the program says it. */
+export const keysAtOf = (
+  editing: Pick<WorkflowEditing, "exits" | "circles">,
+): KeysAt[] => {
+  const { exits, circles } = editing;
+  const { states, places } = drawnOf(exits);
+  const all = states.map(({ circle, number }, at): KeysAt => {
+    const ways = places.get(at) ?? [];
+    const all = ways.flatMap(({ down }) => down);
+    const down: KeyDownAt[] = [];
+    for (const { keys } of all) {
+      if (down.some((one) => same(one.keys, keys))) continue;
+      const own = all.filter((one) => same(one.keys, keys));
+      const always = own.length === ways.length;
+      // Where no exit waits for its release it goes up all the same and can
+      // be pressed again; with a secret recording's key, that one ends.
+      const goesUp =
+        !letsGo(exits, circle, keys) &&
+        !ways.some(({ phase }) => phase === "secret");
+      down.push({
+        keys,
+        main_key: mainName(keys),
+        always,
+        held: own.every((one) => one.held),
+        pressable: !always || goesUp,
+      });
+    }
+    return { circle, ...(number === undefined ? {} : { number }), down };
+  });
+  return circles.flatMap((circle) => {
+    const drawn = all.filter((one) => one.circle === circle);
+    return drawn.length > 0 ? drawn : [{ circle, down: [] }];
+  });
+};
+
+const PIECES: WorkflowView["pieces"] = {
+  text: { along: true, after: "disabled" },
+  context: { along: true, after: "kept" },
+};
+
+export interface Pretended {
+  exits: EditableExit[];
+  names: CircleName[];
+}
+
+/** Rest, and nothing else. */
+export const NOTHING_YET: Pretended = { exits: [], names: [] };
+
+/** What the page reads of `workflow` to change it. */
+export const editingOf = ({ exits, names }: Pretended): WorkflowEditing => {
+  const circles = [
+    ...new Set([0, ...exits.flatMap(({ from, to }) => [from, to])]),
+  ].sort((a, b) => a - b);
+  const defaults = { earlier_dictations: false, pieces: PIECES };
+  const editing = {
+    editable: true,
+    runs: true,
+    changed: true,
+    hold_ms: 300,
+    own_entries: 0,
+    circles,
+    circle_names: names,
+    exits,
+    defaults,
+    factory: defaults,
+    parameters: [],
+    keys_at: [],
+  } as WorkflowEditing;
+  return { ...editing, keys_at: keysAtOf(editing) };
+};
+
+/** The taps the core names in a picture (`workflow/diagram/taps.rs`), none at the
+ * states `unseen`: those with a name, and those a release is missing in. */
+const tapsIn = (
+  { states, transitions }: WorkflowView["diagram"],
+  unseen: ReadonlySet<number>,
+): WorkflowView["taps"] =>
+  states.flatMap(({ circle }, state) => {
+    const all = transitions.map((way, index) => ({ ...way, index }));
+    const into = all.filter(({ to }) => to === state);
+    const out = all.filter(({ from }) => from === state);
+    const [release, ...more] = out.filter(({ on }) => on === "release");
+    const holds = out.filter(({ on }) => on === "time");
+    const isTap =
+      into.length > 0 &&
+      release !== undefined &&
+      more.length === 0 &&
+      holds.length < 2 &&
+      out.length === 1 + holds.length &&
+      into.every(({ on, steps }) => on === "press" && steps.length === 0) &&
+      new Set([...into, ...out].map((way) => way.main_key)).size === 1 &&
+      !unseen.has(circle);
+    return isTap
+      ? [
+          {
+            state,
+            presses: into.map(({ index }) => index),
+            release: release.index,
+            hold: holds[0]?.index ?? null,
+          },
+        ]
+      : [];
+  });
+
+/** What the page reads of `workflow` to draw it. */
+export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
+  const { states, places, transitions, never } = drawnOf(exits);
   // The box into a state where nothing says what the release of a key does, by
   // `nothing_ends` in `workflow/runnable.rs`: where a recording runs and no box
   // is drawn, what is missing is its end.
@@ -401,7 +427,7 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
         : [];
     }
     const { circle } = states[to];
-    const there = drawn.filter((_, at) => shown.indexOf(one[at]) === to);
+    const there = places.get(to) ?? [];
     const down = there.flatMap((place) => place.down.map(({ keys }) => keys));
     const keys = [...new Set(down)].filter(
       (key) => !letsGo(exits, circle, key),
@@ -413,15 +439,9 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
       ? []
       : lacks({ kind, keys, state: circle });
   });
-  let last = Math.max(...states.map(({ circle }) => circle));
-  const isFirst = (circle: number, at: number) =>
-    states.findIndex((one) => one.circle === circle) === at;
   const diagram = {
-    states: states.map(({ circle, down, phase }, at) => ({
-      circle,
-      // Drawn once more, a state has a number of its own.
-      ...(isFirst(circle, at) ? {} : { number: ++last }),
-      phase,
+    states: states.map(({ down, ...state }) => ({
+      ...state,
       held: down.map(({ keys }) => keys),
       main_keys: down.map(({ keys }) => mainName(keys)),
     })),
@@ -460,19 +480,16 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
     cancel_keys: "escape",
     keys_unheard: null,
     not_running: [
-      ...never.map(({ id, from }) => ({
-        id,
-        state: from,
-        down: states[stateOf(from)].down.map(({ keys }) => keys),
-        phase: states[stateOf(from)].phase,
-        lacks: [
-          {
-            kind: drawn.some(({ circle }) => circle === from)
-              ? "never-happens"
-              : "nobody-comes",
-          },
-        ],
-      })),
+      ...never.map(({ id, from }) => {
+        const at = states.findIndex(({ circle }) => circle === from);
+        return {
+          id,
+          state: from,
+          down: states[at].down.map(({ keys }) => keys),
+          phase: states[at].phase,
+          lacks: [{ kind: places.has(at) ? "never-happens" : "nobody-comes" }],
+        };
+      }),
       ...lacking,
     ],
   } as unknown as WorkflowView;

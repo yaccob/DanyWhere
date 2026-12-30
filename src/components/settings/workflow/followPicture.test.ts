@@ -43,6 +43,7 @@ const picture = (
     id: ids(number),
     number,
     circles: [circle],
+    called: [circle],
     held,
     phase: "idle" as const,
     at: AT,

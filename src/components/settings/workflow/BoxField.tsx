@@ -23,6 +23,7 @@ import { entriesOf } from "./landing";
 import { LeadsTo } from "./LeadsTo";
 import { circleNumbered, phaseAt } from "./pictureWalk";
 import {
+  allCalled,
   eventsForBox,
   eventsOfWhole,
   isBothHalves,
@@ -154,7 +155,10 @@ export const BoxField: React.FC<
       : editing.exits.some((one) => one.from === 0 && one.keys === exit.keys);
   const on = press && exit.on === "release" ? "tap" : (exit.on as FormEvent);
   const runs = phaseAt(drawn, box.from);
-  const events = eventsForBox(keysDownAt(editing, [exit.from]), exit, runs);
+  const called = press
+    ? allCalled(editing, exit.from)
+    : (circleNumbered(drawn, box.from)?.called ?? []);
+  const events = eventsForBox(keysDownAt(editing, called), exit, runs);
   const eventEdit = (to: FormEvent): WorkflowEdit =>
     several(
       exits.map(({ id, keys }) => ({

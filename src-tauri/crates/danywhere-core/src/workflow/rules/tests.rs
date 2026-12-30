@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use serde_json::Value;
 
 use super::super::checks::phases_of;
+use super::super::diagram::diagram;
 use super::super::evaluator::{Evaluator, Happening, Place};
 use super::super::keys_at::{keys_at, KeyDownAt};
 use super::super::model::{Exit, Workflow, REST};
@@ -344,14 +345,20 @@ fn at_now(mut place: Place, now_ms: u64) -> Place {
     place
 }
 
+/// The places a workflow comes to, each with whether it is come to with each of
+/// the keys as it is there.
+type Places = HashMap<Place, [bool; 2]>;
+
 /// Every order of the keys' events in `workflow` from rest, followed until
 /// nothing new comes: the places it comes to, each with whether an exit leads
-/// there, as rest is come to at the start; any other is what became of one
-/// when a key went up unasked. An exit is taken only where its key is as the
-/// rules need it, and only a repeat does nothing.
-fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashMap<Place, bool> {
+/// there with that key as it is, as rest is come to at the start; any other is
+/// what became of one when a key went up unasked, and what leaves the state and
+/// a key as they are is no other way there for that key. An exit is taken only
+/// where its key is as the rules need it, and only a repeat does nothing.
+/// `up_at_rest`: a way that leads to rest with a key down ends there.
+fn followed(workflow: &Workflow, up_at_rest: bool, taken: &mut HashSet<String>) -> Places {
     let evaluator = Evaluator::of(workflow);
-    let mut known = HashMap::from([(Place::rest(), true)]);
+    let mut known = Places::from([(Place::rest(), [true; 2])]);
     let mut todo = VecDeque::from([Place::rest()]);
     while let Some(place) = todo.pop_front() {
         let mut events: Vec<(Happening, u64)> = Vec::new();
@@ -389,10 +396,20 @@ fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashMap<Place, 
             }
             assert_eq!(answer.place.state, state, "{}", name());
             let next = at_now(answer.place, now_ms);
-            match known.get_mut(&next) {
-                Some(known) => *known |= arrived,
-                None => {
-                    known.insert(next.clone(), arrived);
+            let before = known[&place];
+            let arrives = [0, 1].map(|key| {
+                let stays = next.state == place.state && is(&next, key) == is(&place, key);
+                if stays {
+                    before[key]
+                } else {
+                    arrived
+                }
+            });
+            let had = known.get(&next).copied();
+            let now = [0, 1].map(|key| arrives[key] || had.is_some_and(|had| had[key]));
+            if had != Some(now) {
+                known.insert(next.clone(), now);
+                if !up_at_rest || next.state != REST || next.down.is_empty() {
                     todo.push_back(next);
                 }
             }
@@ -403,16 +420,16 @@ fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashMap<Place, 
 
 /// Which keys are down in each state of `workflow`, read off the places it
 /// comes to.
-fn down_by(places: &HashMap<Place, bool>) -> HashMap<u32, Vec<KeyDownAt>> {
-    let mut states: HashMap<u32, Vec<(&Place, bool)>> = HashMap::new();
+fn down_by(places: &Places) -> HashMap<u32, Vec<KeyDownAt>> {
+    let mut states: HashMap<u32, Vec<(&Place, [bool; 2])>> = HashMap::new();
     for (place, arrived) in places {
         let state = states.entry(place.state).or_default();
         state.push((place, *arrived));
     }
-    let down_in = |places: Vec<(&Place, bool)>| {
+    let down_in = |places: Vec<(&Place, [bool; 2])>| {
         let down = (0..KEYS.len()).filter_map(|key| {
             let ways: Vec<KeyIs> = places.iter().map(|(place, _)| is(place, key)).collect();
-            let mut arrivals = places.iter().filter(|(_, arrived)| *arrived);
+            let mut arrivals = places.iter().filter(|(_, arrived)| arrived[key]);
             let down = ways.iter().any(|is| *is != KeyIs::Up);
             down.then(|| KeyDownAt {
                 keys: KEYS[key].to_string(),
@@ -483,6 +500,23 @@ fn add(all: &[Exit], left: usize, exits: &mut Vec<Exit>, each: &mut impl FnMut(&
     }
 }
 
+/// The keys down in the state whose drawings have `drawn` down, as one drawing
+/// of them all would have them.
+fn as_one(drawn: &[&Vec<KeyDownAt>]) -> Vec<KeyDownAt> {
+    let of_key = |key: &&str| {
+        let there = drawn
+            .iter()
+            .map(|down| down.iter().find(|one| one.keys == *key));
+        let there: Vec<Option<&KeyDownAt>> = there.collect();
+        let mut one = there.iter().flatten().next().copied()?.clone();
+        one.always = there.iter().all(|key| key.is_some_and(|key| key.always));
+        one.held = there.iter().flatten().all(|key| key.held);
+        one.pressable = there.iter().any(|key| key.is_none_or(|key| key.pressable));
+        Some(one)
+    };
+    KEYS.iter().filter_map(of_key).collect()
+}
+
 /// What the page is told of the keys down is what every order of the keys
 /// comes to, and what it is told can't be never happens, for every small
 /// workflow, whether a person would draw it or not.
@@ -491,19 +525,34 @@ fn every_small_workflow_goes_by_the_rules_in_every_order_of_its_keys() {
     let most = std::env::var("DANYWHERE_RULES_EXITS");
     let most = most.ok().and_then(|most| most.parse().ok()).unwrap_or(3);
     let began = std::time::Instant::now();
-    let (mut workflows, mut places) = (0, 0);
+    let (mut workflows, mut places, mut twice) = (0, 0, 0);
     small_workflows(most, &mut |workflow| {
         let mut taken = HashSet::new();
-        let found = followed(workflow, &mut taken);
+        followed(workflow, false, &mut taken);
+        let found = followed(workflow, true, &mut HashSet::new());
         workflows += 1;
         places += found.len();
         let down = down_by(&found);
-        for at in keys_at(workflow) {
+        let told = keys_at(workflow);
+        for circle in workflow.circle_numbers() {
             // A state no order comes to has no key down.
-            let expected = down.get(&at.circle).cloned().unwrap_or_default();
-            let mut told = at.down;
-            told.sort_by_key(|one| KEYS.iter().position(|key| *key == one.keys));
-            assert_eq!(told, expected, "state {}: {workflow:?}", at.circle);
+            let expected = down.get(&circle).cloned().unwrap_or_default();
+            let of_it = told.iter().filter(|at| at.circle == circle);
+            let drawn: Vec<&Vec<KeyDownAt>> = of_it.map(|at| &at.down).collect();
+            assert_eq!(as_one(&drawn), expected, "state {circle}: {workflow:?}");
+            twice += usize::from(drawn.len() > 1);
+        }
+        // A key the picture names in a state is down there, on every way.
+        for state in diagram(workflow).states {
+            let mut there = told.iter();
+            let there = there.find(|at| (at.circle, at.number) == (state.circle, state.number));
+            for keys in &state.held {
+                let mut down = there.unwrap().down.iter();
+                assert!(
+                    down.any(|one| one.keys == *keys && one.always),
+                    "{keys} in {state:?}: {workflow:?}"
+                );
+            }
         }
         // A press never taken in a state that is come to with its key up.
         for exit in &workflow.exits {
@@ -521,5 +570,5 @@ fn every_small_workflow_goes_by_the_rules_in_every_order_of_its_keys() {
         "{workflows} workflows, {places} places, {:?}",
         began.elapsed()
     );
-    assert!(workflows > 1_000, "{workflows}");
+    assert!(workflows > 1_000 && twice > 10, "{workflows}, {twice}");
 }

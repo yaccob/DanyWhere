@@ -428,7 +428,7 @@ describe("what can happen to a key", () => {
     const form = { ...NOTHING_CHOSEN, keys: "alt_left" };
     // The form still says what was chosen, and the list why it can't be.
     expect(
-      filled(editing, { circles: [1], phase: "idle" }, form),
+      filled(editing, { circles: [1], called: [1], phase: "idle" }, form),
     ).toMatchObject({
       on: "",
       keys: "alt_left",
@@ -1188,7 +1188,7 @@ test("a key that is down on some ways only, as in an older workflow, isn't in th
     down: one.circle === 0 || one.circle === 2 ? [sometimes] : one.down,
   }));
   const form = { ...NOTHING_CHOSEN, keys: "f8", on: "tap" as const, to: "0" };
-  const here = { circles: [2], phase: "idle" as const };
+  const here = { circles: [2], called: [2], phase: "idle" as const };
   expect(filled(editing, here, form).down).toEqual([]);
   expect(impossible(editing, here, form)).toBe(null);
   // At rest every key is up.

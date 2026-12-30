@@ -216,6 +216,51 @@ test("the form says that it is the same state, and what tells the two apart", as
   expect(field().queryByTestId("workflow-same-state") === null).toBe(true);
 });
 
+/** What the list named `name` lets one choose. */
+const inList = async (name: string) => {
+  const list = field().getByRole("combobox", { name });
+  await press(list);
+  const all = screen.getAllByRole("option");
+  const can = all.filter((one) => one.getAttribute("aria-disabled") !== "true");
+  const labels = can.map(labelOf);
+  await press(list);
+  return labels;
+};
+
+test("a key held on one way alone is let go of or held only where it is down", async () => {
+  await show(twoWays("start_recording", ENDS), false);
+  await addAt(WITHOUT_RECORDING);
+  expect(await inList("Event")).toEqual([
+    "tap",
+    "press down",
+    "hold",
+    "let go",
+  ]);
+  await choose(field().getByRole("combobox", { name: "Event" }), "let go");
+  expect(await inList("Key")).toEqual(["F8"]);
+  await press(field().getByRole("button", { name: "Cancel" }));
+  await addAt(WITH_RECORDING);
+  expect(await inList("Event")).toEqual(["tap", "press down"]);
+});
+
+test("so it is where the state has no transition for its release yet", async () => {
+  // F8 held records, F9 tapped leads there without a recording.
+  await show(
+    [
+      [0, "press", "f8", 1, "start_recording"],
+      [0, "press", "f9", 2],
+      [2, "release", "f9", 1],
+      [1, "press", "f7", 0, ENDS],
+    ],
+    false,
+  );
+  await addAt(1);
+  expect(await inList("Event")).toContain("let go");
+  await press(field().getByRole("button", { name: "Cancel" }));
+  await addAt(3);
+  expect(await inList("Event")).toEqual(["tap", "press down"]);
+});
+
 test("a transition may lead to every state, whatever is recorded there", async () => {
   await show(twoWays("start_recording", ENDS), false);
   await addAt(WITH_RECORDING);

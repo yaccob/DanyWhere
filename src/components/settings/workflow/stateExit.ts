@@ -13,7 +13,7 @@
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { effect, effectsOf, SWITCH, type Effect } from "./boxActions";
-import type { Here } from "./circleFacts";
+import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import type { AddedExit } from "./NewCommandField";
 import {
   downAfter,
@@ -31,6 +31,9 @@ import {
 
 /** A new state, as a target of the form. */
 export const NEW = "new";
+
+/** The state a new exit leaves, as the picture draws it. */
+type From = Pick<DrawnCircle, "circles" | "called" | "phase">;
 
 /** The form as far as it is chosen; empty where nothing is. */
 export interface StateExit {
@@ -125,11 +128,11 @@ export const firstTargets = (targets: readonly { value: string }[]): number =>
  * not. Nothing is proposed, and no choice moves another (user, 2026-12-29). */
 export const filled = (
   editing: WorkflowEditing,
-  here: Here,
+  here: From,
   form: StateExit,
 ): Filled => {
   const { on, keys, to } = form;
-  const down = surelyDownAt(editing, here.circles);
+  const down = surelyDownAt(editing, here.called);
   const { earlier_dictations: earlier } = editing.defaults;
   const does =
     (form.own && doing(form.own, earlier)) ??
@@ -154,7 +157,7 @@ export type Impossible = { kind: "taken"; keys: string; by: string };
 
 export const impossible = (
   editing: WorkflowEditing,
-  here: Here,
+  here: From,
   form: StateExit,
 ): Impossible | null => {
   const { on, keys, to } = filled(editing, here, form);
@@ -218,7 +221,7 @@ export const lacking = ({
  * a part of an action is missing, or where it can't be. */
 export const addingOf = (
   editing: WorkflowEditing,
-  here: Here,
+  here: From,
   form: StateExit,
 ): WorkflowEdit | null => {
   const now = filled(editing, here, form);

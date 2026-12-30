@@ -1112,6 +1112,8 @@ export interface DrawnCircle {
   number: number;
   /** The workflow's circles it shows. */
   circles: number[];
+  /** The numbers the core calls the states by that it is drawn for. */
+  called: number[];
   /** The keys down in it, as the workflow names them. */
   held: string[];
   /** The name a person gave it. */
@@ -1645,6 +1647,7 @@ async function drawLaidOut(
         id: s.id,
         number: numbered(s.id),
         circles: s.circles,
+        called: s.called,
         held: s.held,
         ...(s.name ? { name: s.name } : {}),
         phase: s.phase,

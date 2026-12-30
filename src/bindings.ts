@@ -6394,13 +6394,19 @@ export type KeyboardImplementation = "tauri" | "handy_keys" |
  */
 "none"
 /**
- * One state, rest among them, with the keys down in it.
+ * One state as the picture draws it, rest among them, with the keys down in
+ * it. A state of the workflow drawn more than once is one of these for each.
  */
 export type KeysAt = { 
 /**
  * The state's number in the workflow; 0 is rest.
  */
 circle: number; 
+/**
+ * The number the picture calls it by, where that is another one
+ * (`WorkflowState::number`).
+ */
+number?: number | null; 
 /**
  * The keys that are down there on some way at least, in the order the
  * exits name them; empty where none can be.
@@ -11009,7 +11015,8 @@ circles: number[];
  */
 circle_names: CircleName[]; exits: EditableExit[]; 
 /**
- * Every circle, rest included, with the keys down in it.
+ * Every state as the picture draws it, rest included, with the keys down
+ * in it.
  */
 keys_at: KeysAt[]; 
 /**
