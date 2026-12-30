@@ -3418,11 +3418,6 @@
           "send_key": "Egy billentyűleütés az előtérben lévő alkalmazásnak.",
           "check_names": "Ha egy szó hasonlít a szólisták egy bejegyzésére, a teljes szöveg egy nyelvi modellhez kerül, amely eldönti, hogy azt a bejegyzést jelentette-e."
         },
-        "moments": {
-          "press": "a billentyű lenyomásakor",
-          "time": "a billentyű nyomva tartása után",
-          "release": "a billentyű felengedésekor"
-        },
         "textMissing": "Még nincs mentve: hiányzik a szöveg.",
         "keyMissing": "Még nincs mentve: hiányzik a billentyű.",
         "alwaysAlong": "Mindig hozzátartozik: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Átmenet törlése",
-        "noAction": "Nincs művelet.",
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
           "isUp": "A billentyű itt nincs lenyomva. Előbb le kell nyomni.",
-          "holdFromUp": "A billentyű itt még nincs lenyomva. Ha nyomva tartás közben szeretnél felvenni, válaszd ezt: „{{tap}}”, indítsd a felvételt itt: „{{press}}”, és fejezd be itt: „{{release}}”.",
           "holdOver": "A nyomva tartás ideje itt már letelt.",
           "holdRecording": "Itt már fut egy felvétel, a nyomva tartás ezért nem indít újat.",
           "twoBoxes": "„Tömör nézet” nélkül ez két átmenet: lenyomás és felengedés."

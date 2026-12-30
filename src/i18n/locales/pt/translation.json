@@ -3418,11 +3418,6 @@
           "send_key": "Uma pressão de tecla para o aplicativo da frente.",
           "check_names": "Quando uma palavra se parece com uma entrada das listas de palavras, todo o texto vai para um modelo de linguagem que decide se a entrada era a pretendida."
         },
-        "moments": {
-          "press": "ao pressionar a tecla",
-          "time": "depois de segurar a tecla",
-          "release": "ao soltar a tecla"
-        },
         "textMissing": "Ainda não foi salvo: falta o texto.",
         "keyMissing": "Ainda não foi salvo: falta a tecla.",
         "alwaysAlong": "Sempre faz parte: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Excluir transição",
-        "noAction": "Nenhuma ação.",
         "cannot": {
           "alreadyDown": "{{keys}} já está pressionada aqui.",
           "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",
-          "holdFromUp": "A tecla ainda não está pressionada aqui. Para gravar enquanto a mantém pressionada, escolha “{{tap}}”, inicie a gravação em “{{press}}” e termine-a em “{{release}}”.",
           "holdOver": "Aqui o tempo de segurar já passou.",
           "holdRecording": "Já há uma gravação em andamento aqui; segurar não inicia nenhuma.",
           "twoBoxes": "Sem “Visualização compacta”, são duas transições: pressionar e soltar."

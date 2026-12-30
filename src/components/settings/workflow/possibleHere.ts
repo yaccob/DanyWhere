@@ -20,9 +20,6 @@ export type FormEvent = "tap" | "press" | "time" | "release";
 /** Whether `on` is a key's press and its release at once. */
 export const isBothHalves = (on: FormEvent | ""): boolean => on === "tap";
 
-/** Where a tapped key does what it does, as the workflow's rules have it. */
-export const TAP_ACTS_ON = rules.editor.tap.steps_at;
-
 type Keys = Pick<WorkflowEditing, "keys_at">;
 
 /** What the program says of `circle`; undefined where it says nothing. */
@@ -123,7 +120,6 @@ export const downAfter = (
 export type EventCannot =
   | "alreadyDown"
   | "isUp"
-  | "holdFromUp"
   | "holdOver"
   | "holdRecording"
   | "twoBoxes";
@@ -143,7 +139,7 @@ const inOrder = (cannot: Record<FormEvent, EventCannot | null>): EventHere[] =>
 
 /** Why a key that is up can't be held where `runs` runs. */
 const heldFromUp = (runs: string): EventCannot =>
-  runs === "idle" ? "holdFromUp" : "holdRecording";
+  runs === "idle" ? "isUp" : "holdRecording";
 
 /** What can happen to a new key where `down` are down, all of it: `keys` is
  * the one chosen; empty for none, and then what can happen to any. A hold time

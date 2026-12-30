@@ -3418,11 +3418,6 @@
           "send_key": "Một lần nhấn phím gửi đến ứng dụng ở phía trước.",
           "check_names": "Khi một từ giống một mục trong danh sách từ, toàn bộ văn bản được gửi đến một mô hình ngôn ngữ để quyết định có phải mục đó được nhắc đến không."
         },
-        "moments": {
-          "press": "khi nhấn phím",
-          "time": "sau khi giữ phím",
-          "release": "khi nhả phím"
-        },
         "textMissing": "Chưa lưu: còn thiếu văn bản.",
         "keyMissing": "Chưa lưu: còn thiếu phím.",
         "alwaysAlong": "Luôn đi kèm: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Xóa chuyển tiếp",
-        "noAction": "Không có hành động.",
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
           "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",
-          "holdFromUp": "Phím này chưa được nhấn ở đây. Để ghi âm trong khi giữ phím, hãy chọn “{{tap}}”, bắt đầu ghi âm ở “{{press}}” và kết thúc ở “{{release}}”.",
           "holdOver": "Thời gian giữ ở đây đã hết.",
           "holdRecording": "Ở đây đã có bản ghi âm đang chạy, nên giữ phím không bắt đầu bản nào.",
           "twoBoxes": "Không có “Chế độ xem gọn” thì đây là hai chuyển tiếp: nhấn xuống và nhả ra."

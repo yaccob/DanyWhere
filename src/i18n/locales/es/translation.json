@@ -3418,11 +3418,6 @@
           "send_key": "Una pulsación de tecla a la aplicación de delante.",
           "check_names": "Cuando una palabra se parece a una entrada de las listas de palabras, todo el texto va a un modelo de lenguaje que decide si se quería decir esa entrada."
         },
-        "moments": {
-          "press": "al pulsar la tecla",
-          "time": "tras mantener pulsada la tecla",
-          "release": "al soltar la tecla"
-        },
         "textMissing": "Aún no se ha guardado: falta el texto.",
         "keyMissing": "Aún no se ha guardado: falta la tecla.",
         "alwaysAlong": "Siempre forma parte: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Eliminar transición",
-        "noAction": "Ninguna acción.",
         "cannot": {
           "alreadyDown": "{{keys}} ya está pulsada aquí.",
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",
-          "holdFromUp": "La tecla todavía no está pulsada aquí. Para grabar mientras la mantienes pulsada, elige «{{tap}}», inicia la grabación en «{{press}}» y termínala en «{{release}}».",
           "holdOver": "Aquí ya ha pasado el tiempo de mantener pulsado.",
           "holdRecording": "Aquí ya hay una grabación en marcha; mantener pulsado no inicia ninguna.",
           "twoBoxes": "Sin «Vista compacta» son dos transiciones: pulsar y soltar."

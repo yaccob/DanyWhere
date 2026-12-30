@@ -293,10 +293,10 @@ test("the user's example: ⌥ Space tapped, and only then the space bar dictates
     [pressed, "release", "alt+space", dictate, ""],
     [dictate, "press", "alt+space", up, ""],
     [up, "release", "alt+space", 0, ""],
-    [dictate, "press", "space", starts, STARTS],
-    [starts, "release", "space", recording, ""],
-    [recording, "press", "space", ends, ENDS],
-    [ends, "release", "space", dictate, ""],
+    [dictate, "press", "space", starts, ""],
+    [starts, "release", "space", recording, STARTS],
+    [recording, "press", "space", ends, ""],
+    [ends, "release", "space", dictate, ENDS],
   ]);
   // The circle, its button, the key, "Add", and two for each list one chooses
   // from: the event, where it leads, and what it does.
@@ -348,7 +348,7 @@ describe("what can happen to a key", () => {
         .filter((one) => one.getAttribute("aria-disabled") === "true")
         .map((one) => one.textContent),
     ).toEqual([
-      "holdThe key isn't pressed here yet. To record while you hold it, choose “tap”, start the recording under “As the key is pressed” and finish it under “As the key is let go of”.",
+      "holdThe key isn't pressed here. It has to be pressed first.",
       "let goThe key isn't pressed here. It has to be pressed first.",
     ]);
     await press(list(EVENT));
@@ -1131,7 +1131,7 @@ test("in German, with the user's keys", async () => {
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
     "tippenDrücken und gleich wieder loslassen. Ohne „Kompakte Darstellung“ sind das zwei Übergänge: drücken und loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-    "festhaltenDie Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „tippen“, starte die Aufnahme unter „Beim Drücken“ und schließ sie unter „Beim Loslassen“ ab.",
+    "festhaltenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
   ]);
   expect(rawTextIn()).toEqual([]);

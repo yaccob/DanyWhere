@@ -178,7 +178,7 @@ describe("a field is for what it was opened with", () => {
           name: "Add an action",
         });
         // The half that ends the recording: only there a key can follow.
-        await addSentKey(undefined, lists[0]);
+        await addSentKey(lists[0]);
         await drawnAnew();
       },
     ],

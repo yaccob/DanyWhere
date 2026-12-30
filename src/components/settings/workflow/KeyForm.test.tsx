@@ -626,7 +626,7 @@ test("a command from outside into a new state adds that one entry, and the state
 test("actions added to a new box and taken away again leave nothing begun", () => {
   const begun = (part: Partial<StateExit>) =>
     hasBegun({ ...NOTHING_CHOSEN, ...part }, NOTHING_CHOSEN);
-  expect([begun({}), begun({ own: [], late: [] })]).toEqual([false, false]);
+  expect([begun({}), begun({ own: [] })]).toEqual([false, false]);
   expect([begun({ own: [{ do: "insert" }] }), begun({ to: "0" })]).toEqual([
     true,
     true,
@@ -691,14 +691,14 @@ describe("a new box", () => {
     ]);
   });
 
-  test("a key that is up can't be held there yet: grey, with the two boxes that do it", async () => {
+  test("a key that is up can't be held there yet: grey, with why", async () => {
     await openNew();
     const hold = await optionNamed(list("Event"), "hold");
     expect(hold.grey).toBe(true);
     await press(button("Choose Key"));
     await pressKeys("F9");
     const held = await optionNamed(list("Event"), "hold");
-    expect([held.grey, held.text.includes("isn't pressed here yet")]).toEqual([
+    expect([held.grey, held.text.includes("isn't pressed here")]).toEqual([
       true,
       true,
     ]);

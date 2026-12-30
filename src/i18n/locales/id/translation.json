@@ -3418,11 +3418,6 @@
           "send_key": "Satu penekanan tombol ke aplikasi di depan.",
           "check_names": "Bila sebuah kata mirip entri daftar kata, seluruh teks dikirim ke model bahasa yang memutuskan apakah entri itu yang dimaksud."
         },
-        "moments": {
-          "press": "saat tombol ditekan",
-          "time": "setelah tombol ditahan",
-          "release": "saat tombol dilepas"
-        },
         "textMissing": "Belum tersimpan: teksnya belum ada.",
         "keyMissing": "Belum tersimpan: tombolnya belum ada.",
         "alwaysAlong": "Selalu termasuk: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Hapus Transisi",
-        "noAction": "Tidak ada tindakan.",
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
-          "holdFromUp": "Tombol ini belum ditekan di sini. Untuk merekam selama kamu menahannya, pilih “{{tap}}”, mulai rekaman di bawah “{{press}}” dan akhiri di bawah “{{release}}”.",
           "holdOver": "Waktu tahan sudah lewat di sini.",
           "holdRecording": "Sudah ada rekaman yang berjalan di sini, jadi menahan tombol tidak memulai rekaman.",
           "twoBoxes": "Tanpa “Tampilan Ringkas”, ini dua transisi: tekan dan lepas."

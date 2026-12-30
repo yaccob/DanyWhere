@@ -254,7 +254,7 @@ const fillIn = async (
   await pressKeys("ControlLeft", key);
   await choose("Event", /^tap/, by);
   if (to !== "a new state") {
-    await press(inActions("press").getByRole("combobox", { name: ADD_ACTION }));
+    await press(inActions().getByRole("combobox", { name: ADD_ACTION }));
     await press(
       screen.getAllByRole("option", { name: /^finish text recording/ })[0],
     );

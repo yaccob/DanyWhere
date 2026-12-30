@@ -3418,11 +3418,6 @@
           "send_key": "Una pressione di tasto verso l'app in primo piano.",
           "check_names": "Quando una parola somiglia a una voce degli elenchi di parole, tutto il testo va a un modello linguistico che decide se si intendeva quella voce."
         },
-        "moments": {
-          "press": "alla pressione del tasto",
-          "time": "dopo aver tenuto premuto il tasto",
-          "release": "al rilascio del tasto"
-        },
         "textMissing": "Non ancora salvato: manca il testo.",
         "keyMissing": "Non ancora salvato: manca il tasto.",
         "alwaysAlong": "Ne fa sempre parte: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Elimina transizione",
-        "noAction": "Nessuna azione.",
         "cannot": {
           "alreadyDown": "{{keys}} è già premuto qui.",
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",
-          "holdFromUp": "Qui il tasto non è ancora premuto. Per registrare mentre lo tieni premuto, scegli «{{tap}}», avvia la registrazione sotto «{{press}}» e terminala sotto «{{release}}».",
           "holdOver": "Qui il tempo di pressione è già trascorso.",
           "holdRecording": "Qui è già in corso una registrazione, quindi tenere premuto non ne avvia un'altra.",
           "twoBoxes": "Senza «Vista compatta» sono due transizioni: premere e rilasciare."

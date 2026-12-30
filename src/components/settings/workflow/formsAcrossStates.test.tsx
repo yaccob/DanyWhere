@@ -165,8 +165,7 @@ const undo = async () => {
   await settle();
 };
 
-const addList = (half?: "press" | "release") =>
-  inActions(half).getByRole("combobox", { name: ADD_ACTION });
+const addList = () => inActions().getByRole("combobox", { name: ADD_ACTION });
 /** The form of a new box in `state` with its key and event, and where it leads
  * unless that is null; nothing of it is added yet. */
 const newKey = async (
@@ -199,9 +198,11 @@ describe("recordings over several states", () => {
   test("a key held to talk is two boxes, and each goes alone", async () => {
     await show(PLAN);
     const was = ways();
-    await newKey(2, "F9", /^tap$/, null);
-    await pick(addList("press"), /^start text/);
-    await pick(addList("release"), /^finish text recording, insert$/);
+    await newKey(2, "F9", /^press down$/);
+    await pick(addList(), /^start text/);
+    await add();
+    await press(button("Add the Release"));
+    await pick(addList(), /^finish text recording, insert$/);
     await pick(list(LEADS), /^state 2$/);
     await add();
     const stored = ways();
@@ -248,7 +249,7 @@ describe("recordings over several states", () => {
     await add();
     const first = has("f9");
     await newKey(5, "F9", /^tap$/, null);
-    await pick(addList("press"), /discard/);
+    await pick(addList(), /discard/);
     await pick(list(LEADS), /^rest/);
     await add();
     expect(has("f9")).toEqual(expect.arrayContaining(first));
@@ -265,12 +266,12 @@ describe("recordings over several states", () => {
     await show(PLAN);
     const was = ways();
     await newKey(2, "F9");
-    await pick(addList("press"), /^start text/);
-    const chosen = doesNow("press");
+    await pick(addList(), /^start text/);
+    const chosen = doesNow();
     await openState(5);
     expect(ways()).toEqual(was);
     await openState(2);
-    expect(doesNow("press")).toBe(chosen);
+    expect(doesNow()).toBe(chosen);
   });
 
   test("two forms one after the other each add their own key", async () => {

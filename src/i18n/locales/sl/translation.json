@@ -3418,11 +3418,6 @@
           "send_key": "Pritisk tipke v aplikaciji v ospredju.",
           "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos."
         },
-        "moments": {
-          "press": "ob pritisku tipke",
-          "time": "po držanju tipke",
-          "release": "ob spustitvi tipke"
-        },
         "textMissing": "Še ni shranjeno: manjka besedilo.",
         "keyMissing": "Še ni shranjeno: manjka tipka.",
         "alwaysAlong": "K temu vedno spada: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Izbriši prehod",
-        "noAction": "Brez dejanja.",
         "cannot": {
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
-          "holdFromUp": "Tipka tu še ni pritisnjena. Če želiš snemati med držanjem, izberi „{{tap}}“, začni snemanje pod „{{press}}“ in ga končaj pod „{{release}}“.",
           "holdOver": "Čas držanja je tukaj že potekel.",
           "holdRecording": "Tu snemanje že teče, zato držanje ne začne nobenega.",
           "twoBoxes": "Brez možnosti »Strnjen pogled« sta to dva prehoda: pritisk in spustitev."

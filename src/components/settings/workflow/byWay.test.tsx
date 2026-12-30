@@ -11,7 +11,7 @@ import {
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import { ADD_ACTION, inActions, LEADS } from "@/test/keyForm";
+import { ADD_ACTION, doesNow, inActions, LEADS } from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import {
@@ -21,6 +21,7 @@ import {
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
+import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 
@@ -251,3 +252,66 @@ test("the end added at the state with the recording is stored as it was chosen",
     String(WITH_RECORDING),
   );
 });
+
+test.each([
+  ["whole", false, ["press down F9", "let go F9"]],
+  ["compact", true, ["tap F9"]],
+])(
+  "a tap does what it does as its key goes up, in the %s picture",
+  async (_, compact, drawn) => {
+    await show(
+      [
+        [0, "press", "f5", 1],
+        [1, "release", "f5", 2, "start_recording"],
+      ],
+      compact,
+    );
+    await addAt(2);
+    await press(field().getByRole("button", { name: /Key/ }));
+    await pressKeys("F9");
+    const event = () => field().getByRole("combobox", { name: "Event" });
+    await choose(event(), "tap");
+    // One list, of all that can be done with the recording that runs.
+    expect(field().getAllByTestId("box-steps")).toHaveLength(1);
+    const can = await offered();
+    expect(can).toEqual(
+      expect.arrayContaining([
+        "finish text recording, insert",
+        "finish text recording, post-process, insert",
+        "discard text recording",
+      ]),
+    );
+    for (const one of STARTS) expect(can).not.toContain(one);
+    await choose(adding(), "finish text recording, insert");
+    // What is chosen stays, whichever of the two one means.
+    const chosen = doesNow();
+    for (const on of ["press down", "tap"]) {
+      await choose(event(), on);
+      expect(field().getAllByTestId("box-steps")).toHaveLength(1);
+      expect(doesNow()).toBe(chosen);
+    }
+    await press(field().getByRole("combobox", { name: LEADS }));
+    await press(screen.getAllByRole("option")[0]);
+    await press(field().getByRole("button", { name: "Add" }));
+    await settle();
+    const added = stored.exits
+      .filter(({ keys }) => keys === "f9")
+      .map(({ on, steps }) => [
+        on,
+        (steps as { do: string }[]).map((one) => one.do).join(" "),
+      ]);
+    expect(added).toEqual([
+      ["press", ""],
+      ["release", ENDS],
+    ]);
+    expect(rules.editor.tap.steps_at).toBe("release");
+    const boxes = [
+      ...screen
+        .getByTestId("workflow-picture")
+        .querySelectorAll("svg [data-box]"),
+    ].map((box) => box.textContent!);
+    expect(boxes.filter((text) => text.includes("F9"))).toHaveLength(
+      drawn.length,
+    );
+  },
+);

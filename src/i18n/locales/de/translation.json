@@ -3418,11 +3418,6 @@
           "send_key": "Ein Tastendruck an die App vorne.",
           "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war."
         },
-        "moments": {
-          "press": "beim Drücken",
-          "time": "nach dem Festhalten",
-          "release": "beim Loslassen"
-        },
         "textMissing": "Noch nicht gespeichert: Text fehlt.",
         "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
         "alwaysAlong": "Dazu gehört immer: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Übergang löschen",
-        "noAction": "Keine Aktion.",
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
-          "holdFromUp": "Die Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „{{tap}}“, starte die Aufnahme unter „{{press}}“ und schließ sie unter „{{release}}“ ab.",
           "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
           "holdRecording": "Hier läuft schon eine Aufnahme, beim Festhalten beginnt also keine.",
           "twoBoxes": "Ohne „Kompakte Darstellung“ sind das zwei Übergänge: drücken und loslassen."

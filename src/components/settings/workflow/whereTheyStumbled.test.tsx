@@ -252,14 +252,14 @@ describe("“press a key”", () => {
     await show(PLAN);
     await openBox("press Space", 1);
     await pick(
-      inActions("press").getByRole("combobox", { name: ADD_ACTION }),
+      inActions().getByRole("combobox", { name: ADD_ACTION }),
       /^press a key$/,
     );
   };
   const which = () => list("press a key: Key");
   /** The action called `name`, which opens what one can set for it. */
   const actionButton = (name: RegExp) =>
-    inActions("press")
+    inActions()
       .getAllByRole("button", { expanded: false })
       .find((one) => name.test(one.textContent ?? ""))!;
 
@@ -379,7 +379,7 @@ describe("“press a key”", () => {
     await pick(list("Leads to"), /^a new state$/);
     for (const action of [/^finish text recording, insert$/, /^press a key$/])
       await pick(
-        inActions("press").getByRole("combobox", { name: ADD_ACTION }),
+        inActions().getByRole("combobox", { name: ADD_ACTION }),
         action,
       );
     expect(says("action-lacks")).toBe("Not saved yet: the key is missing.");
@@ -398,8 +398,10 @@ describe("“press a key”", () => {
     await settle();
     const own = ways().filter((way) => !before.includes(way));
     expect(own).toHaveLength(2);
-    expect(own[0]).toMatch(/^5 press f9 \d+ stop_recording .*send_key=Tab$/);
-    expect(own[1]).toMatch(/^\d+ release f9 \d+$/);
+    expect(own[0]).toMatch(/^5 press f9 \d+$/);
+    expect(own[1]).toMatch(
+      /^\d+ release f9 \d+ stop_recording .*send_key=Tab$/,
+    );
   });
 
   test("a box without a text presses one as well", async () => {
@@ -435,7 +437,7 @@ describe("“press a key”", () => {
     } as Pretended;
     await show(odd);
     await openBox("press Space", 1);
-    const rows = inActions("press").getAllByRole("button", { expanded: false });
+    const rows = inActions().getAllByRole("button", { expanded: false });
     await press(rows[rows.length - 1]);
     await press(which());
     expect(options()).toHaveLength(7);
@@ -465,36 +467,40 @@ describe("a new box", () => {
     expect(list("Event").textContent).toBe("let go");
   });
 
-  test("is held to talk with the start under the press and the end under the release, each chosen by hand", async () => {
+  test("is held to talk with the start at its press and the end at its release, each a box chosen by hand", async () => {
     await show(PLAN);
     await newBox(2);
     await chooseKey("F9");
-    // Holding it is no choice of its own: that is grey, and says how.
+    // Holding it is no choice before it is down: that is grey, and says so.
     await press(list("Event"));
     const hold = options().find((one) => labelOf(one) === "hold")!;
     expect(hold.getAttribute("aria-disabled")).toBe("true");
     expect(hold.textContent).toContain(
-      "To record while you hold it, choose “tap”, start the recording under “As the key is pressed” and finish it under “As the key is let go of”.",
+      "The key isn't pressed here. It has to be pressed first.",
     );
     await press(list("Event"));
-    await pick(list("Event"), /^tap$/);
+    await pick(list("Event"), /^press down$/);
     // The event brings no action and no target along.
-    expect([
-      doesNow("press"),
-      doesNow("release"),
-      list("Leads to").textContent,
-    ]).toEqual([ONLY_LEADS, ONLY_LEADS, "Choose…"]);
-    for (const [half, action] of [
-      ["press", /^start text recording$/],
-      ["release", /^finish text recording, insert$/],
-    ] as const)
+    expect([doesNow(), list("Leads to").textContent]).toEqual([
+      ONLY_LEADS,
+      "Choose…",
+    ]);
+    for (const [action, to] of [
+      [/^start text recording$/, /^a new state$/],
+      [/^finish text recording, insert$/, /^state 2$/],
+    ]) {
       await pick(
-        inActions(half).getByRole("combobox", { name: ADD_ACTION }),
+        inActions().getByRole("combobox", { name: ADD_ACTION }),
         action,
       );
-    await pick(list("Leads to"), /^state 2$/);
-    await press(button("Add"));
-    await settle();
+      await pick(list("Leads to"), to);
+      await press(button("Add"));
+      await settle();
+      const release = field().queryByRole("button", {
+        name: "Add the Release",
+      });
+      if (release) await press(release);
+    }
     const own = ways().filter((way) => way.includes("f9"));
     expect(own).toHaveLength(2);
     expect(own[0]).toMatch(/^2 press f9 \d+ start_recording$/);
@@ -514,17 +520,16 @@ describe("a new box", () => {
     await pick(list("Event"), /^tap$/);
     await chooseKey("F9");
     await pick(
-      inActions("press").getByRole("combobox", { name: ADD_ACTION }),
+      inActions().getByRole("combobox", { name: ADD_ACTION }),
       /^start text recording$/,
     );
     await pick(list("Leads to"), /^a new state$/);
     const held = () => [
       list("Event").textContent,
-      doesNow("press"),
-      doesNow("release"),
+      doesNow(),
       list("Leads to").textContent,
     ];
-    const asked = ["tap", "start text recording", ONLY_LEADS, "a new state"];
+    const asked = ["tap", "start text recording", "a new state"];
     expect(held()).toEqual(asked);
     await press(button(/^Change Key/));
     await pressKeys("F10");
@@ -548,10 +553,7 @@ describe("a new box", () => {
     await remove("insert");
     expect(doesNow()).toBe(ONLY_LEADS);
     await pick(list("Event"), /^tap$/);
-    expect([doesNow("press"), doesNow("release")]).toEqual([
-      ONLY_LEADS,
-      ONLY_LEADS,
-    ]);
+    expect(doesNow()).toBe(ONLY_LEADS);
   });
 
   test("can't be held to start a recording where one runs, and that is why", async () => {

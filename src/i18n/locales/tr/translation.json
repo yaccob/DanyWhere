@@ -3418,11 +3418,6 @@
           "send_key": "Öndeki uygulamaya bir tuş basışı.",
           "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider."
         },
-        "moments": {
-          "press": "tuşa basınca",
-          "time": "tuş basılı tutulduktan sonra",
-          "release": "tuş bırakılınca"
-        },
         "textMissing": "Henüz kaydedilmedi: metin eksik.",
         "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
         "alwaysAlong": "Buna her zaman dahildir: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Geçişi Sil",
-        "noAction": "Eylem yok.",
         "cannot": {
           "alreadyDown": "{{keys}} burada zaten basılı.",
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",
-          "holdFromUp": "Tuş burada henüz basılı değil. Basılı tutarken kaydetmek için “{{tap}}” seç, kaydı “{{press}}” altında başlat ve “{{release}}” altında bitir.",
           "holdOver": "Basılı tutma süresi burada zaten doldu.",
           "holdRecording": "Burada zaten bir kayıt sürüyor, bu yüzden basılı tutmak kayıt başlatmaz.",
           "twoBoxes": "“Kompakt Görünüm” olmadan bunlar iki geçiştir: basma ve bırakma."

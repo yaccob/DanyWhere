@@ -3418,11 +3418,6 @@
           "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
           "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis."
         },
-        "moments": {
-          "press": "przy naciśnięciu klawisza",
-          "time": "po przytrzymaniu klawisza",
-          "release": "przy puszczeniu klawisza"
-        },
         "textMissing": "Jeszcze nie zapisano: brakuje tekstu.",
         "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
         "alwaysAlong": "Zawsze do tego należy: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Usuń przejście",
-        "noAction": "Brak akcji.",
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
-          "holdFromUp": "Klawisz nie jest tu jeszcze wciśnięty. Aby nagrywać podczas przytrzymywania, wybierz „{{tap}}”, rozpocznij nagranie w „{{press}}” i zakończ je w „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
           "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
           "twoBoxes": "Gdy „Widok kompaktowy” jest wyłączony, to są dwa przejścia: naciśnięcie i puszczenie."

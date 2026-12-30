@@ -1,4 +1,4 @@
-import React, { useId } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { Dropdown } from "../../ui/Dropdown";
@@ -11,22 +11,13 @@ import { TakesFromTyping } from "./TakesFromTyping";
 
 const P = "settings.workflow.possible";
 
-/** The names of a tap's two halves, as its form and a screen reader say them. */
-export const halfTitle = (
-  on: "press" | "release",
-  t: (key: string) => string,
-): string => {
-  const moment = t(`settings.workflow.box.moments.${on}`);
-  return moment.charAt(0).toLocaleUpperCase() + moment.slice(1);
-};
-
 /**
  * DanyWhere: the one form of a key in a state, for one that is there
  * (`BoxField`), whose changes are stored at once, and for a new one
  * (`StateExitField`), which is there only with "Add" (user, 2026-12-28): its
  * key, what happens to it, all of it, what can't be grey with why, its
- * actions, of a tap apart as it goes down and as it goes up, and where it
- * leads. `actions` are `ActionsPart`s, `foot` what one does with the key; for
+ * actions, of a tap those as it goes up, and where it leads. `actions` is an
+ * `ActionsPart`, `foot` what one does with the key; for
  * a new one where it leads stands there too, and `leads` is what a new state
  * it leads to needs, if any.
  */
@@ -76,9 +67,6 @@ export const KeyForm: React.FC<{
     description: cannot
       ? t(`settings.workflow.form.cannot.${cannot}`, {
           keys: named(keys),
-          tap: t(`${P}.events.tap`),
-          press: halfTitle("press", t),
-          release: halfTitle("release", t),
         })
       : [
           t(`${P}.eventIs.${value}`),
@@ -154,33 +142,16 @@ export const KeyForm: React.FC<{
   );
 };
 
-/** The actions of a key, of a tap those of one half, whose name then stands
- * above them; `marked`: that half is the box one clicked. */
-export const ActionsPart: React.FC<{
-  half: "press" | "release" | null;
-  marked?: boolean;
-  children: React.ReactNode;
-}> = ({ half, marked = false, children }) => {
+/** The actions of a key. */
+export const ActionsPart: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const { t } = useTranslation();
-  const id = useId();
   return (
     <section
-      aria-labelledby={half ? id : undefined}
-      aria-label={half ? undefined : t("settings.workflow.box.stepsTitle")}
-      aria-current={marked || undefined}
+      aria-label={t("settings.workflow.box.stepsTitle")}
       data-testid="box-steps"
-      data-half={half ?? undefined}
-      className={
-        half
-          ? `-mx-2 rounded px-2 py-1 ${marked ? "bg-[var(--form-under)] [--form-under:color-mix(in_srgb,var(--color-logo-primary)_15%,var(--color-background))]" : ""}`
-          : undefined
-      }
     >
-      {half && (
-        <p id={id} className="font-semibold">
-          {halfTitle(half, t)}
-        </p>
-      )}
       {children}
     </section>
   );

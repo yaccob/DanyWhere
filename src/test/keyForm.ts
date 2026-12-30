@@ -11,24 +11,14 @@ export const ADD_ACTION = "Add an action";
 /** What the actions of a key are called that only leads on. */
 export const ONLY_LEADS = "only switch to another state";
 
-/** The actions of the half of a tap one clicked, else of its press; where the
- * key isn't tapped, all of them. */
-export const actionsPart = (half?: "press" | "release"): HTMLElement => {
-  const parts = screen.getAllByTestId("box-steps");
-  return (
-    (half
-      ? parts.find((part) => part.dataset.half === half)
-      : parts.find((part) => part.hasAttribute("aria-current"))) ?? parts[0]
-  );
-};
-export const inActions = (half?: "press" | "release") =>
-  within(actionsPart(half));
+/** The actions of the key, in the one list there is of them. */
+export const actionsPart = (): HTMLElement => screen.getByTestId("box-steps");
+export const inActions = () => within(actionsPart());
 
 /** Adds the action "press a key", from the list `adding`, and says which: none
  * is proposed. */
 export const addSentKey = async (
-  half?: "press" | "release",
-  adding = inActions(half).getByRole("combobox", { name: ADD_ACTION }),
+  adding = inActions().getByRole("combobox", { name: ADD_ACTION }),
 ) => {
   mockCommand("appendKeyOptions", async () => ["enter", "tab"]);
   await press(adding);
@@ -41,8 +31,8 @@ export const addSentKey = async (
 };
 
 /** The actions as one line. */
-export const doesNow = (half?: "press" | "release"): string =>
-  [...actionsPart(half).querySelectorAll("li")]
+export const doesNow = (): string =>
+  [...actionsPart().querySelectorAll("li")]
     .map((row) =>
       [...row.querySelectorAll(":scope > div:first-child > button > span")]
         .map((line) => line.textContent!.replace(/^• /, ""))

@@ -3418,11 +3418,6 @@
           "send_key": "A key press to the app in front.",
           "check_names": "When a word resembles an entry in your word lists, the whole text goes to a language model that decides whether the entry was meant."
         },
-        "moments": {
-          "press": "as the key is pressed",
-          "time": "once the key was held",
-          "release": "as the key is let go of"
-        },
         "textMissing": "Not saved yet: the text is missing.",
         "keyMissing": "Not saved yet: the key is missing.",
         "alwaysAlong": "Always part of it: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Delete Transition",
-        "noAction": "No action.",
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
           "isUp": "The key isn't pressed here. It has to be pressed first.",
-          "holdFromUp": "The key isn't pressed here yet. To record while you hold it, choose “{{tap}}”, start the recording under “{{press}}” and finish it under “{{release}}”.",
           "holdOver": "The hold time is already over here.",
           "holdRecording": "A recording is already running here, so holding the key starts none.",
           "twoBoxes": "Without “Compact View” these are two transitions: press down and let go."

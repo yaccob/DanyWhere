@@ -3418,11 +3418,6 @@
           "send_key": "Ett tangenttryck till appen längst fram.",
           "check_names": "När ett ord liknar en post i ordlistorna går hela texten till en språkmodell som avgör om posten var avsedd."
         },
-        "moments": {
-          "press": "när tangenten trycks ned",
-          "time": "när tangenten har hållits ned",
-          "release": "när tangenten släpps"
-        },
         "textMissing": "Inte sparat ännu: texten saknas.",
         "keyMissing": "Inte sparat ännu: tangenten saknas.",
         "alwaysAlong": "Hör alltid till: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Radera övergång",
-        "noAction": "Ingen åtgärd.",
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",
-          "holdFromUp": "Tangenten är inte nedtryckt här än. Vill du spela in medan du håller den, välj ”{{tap}}”, starta inspelningen under ”{{press}}” och avsluta den under ”{{release}}”.",
           "holdOver": "Hålltiden har redan gått ut här.",
           "holdRecording": "Här pågår redan en inspelning, så att hålla ned tangenten startar ingen.",
           "twoBoxes": "Utan ”Kompakt vy” är det här två övergångar: tryck ned och släpp."

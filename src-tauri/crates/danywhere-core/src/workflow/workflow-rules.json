@@ -145,7 +145,7 @@
   ],
 
   "editor": {
-    "tap": {"writes": ["press", "release"], "steps_at": "press", "says": "Only the editor offers a tap; it writes an ordinary press and release, and puts the steps at the press unless a person moves them. The workflow, the checks and the run know no tap."}
+    "tap": {"writes": ["press", "release"], "steps_at": "release", "says": "Only the editor offers a tap; it writes an ordinary press and release, and puts the steps at the release: a press with steps of its own is no tap. The workflow, the checks and the run know no tap."}
   },
 
   "older_files": [

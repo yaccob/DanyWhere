@@ -12,20 +12,13 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
-import {
-  effect,
-  effectsOf,
-  phaseThrough,
-  SWITCH,
-  type Effect,
-} from "./boxActions";
-import type { CirclePhase, Here } from "./circleFacts";
+import { effect, effectsOf, SWITCH, type Effect } from "./boxActions";
+import type { Here } from "./circleFacts";
 import type { AddedExit } from "./NewCommandField";
 import {
   downAfter,
   isBothHalves,
   surelyDownAt,
-  TAP_ACTS_ON,
   type FormEvent,
 } from "./possibleHere";
 import { stepsOfBox } from "./sharedEnd";
@@ -48,8 +41,6 @@ export interface StateExit {
   /** The actions once the person changed them one by one: they hold instead
    * of `does`. */
   own: Step[] | null;
-  /** Of a tap the actions as its key goes up. */
-  late: Step[] | null;
   to: string;
   /** The new state's name. */
   name: string;
@@ -60,7 +51,6 @@ export const NOTHING_CHOSEN: StateExit = {
   keys: "",
   does: "",
   own: null,
-  late: null,
   to: "",
   name: "",
 };
@@ -85,10 +75,6 @@ export interface Filled {
   on: FormEvent | "";
   keys: string;
   does: Effect;
-  /** Of a tap what runs while its key is down, and what it does as that goes
-   * up. */
-  between: CirclePhase;
-  late: Effect;
   /** The keys still down afterwards. */
   down: string[];
   to: string;
@@ -149,16 +135,12 @@ export const filled = (
     (form.own && doing(form.own, earlier)) ??
     effectsOf(editing, here).find(({ id }) => id === form.does) ??
     doing([], earlier);
-  const between = phaseThrough(does.steps, here.phase);
-  const late = doing((isBothHalves(on) && form.late) || [], earlier);
   return {
     on,
     keys,
     does,
-    between,
-    late,
     down: on
-      ? downAfter(down, on, keys, [...does.steps, ...late.steps])
+      ? downAfter(down, on, keys, does.steps)
       : down.map((key) => key.keys),
     to,
   };
@@ -199,21 +181,18 @@ const exit = (
 });
 
 /** A tap as it is stored: `keys` go down out of each of `starts` into
- * `pressed`, and up again to `to`; `late`: what it does only then. */
+ * `pressed`, which does nothing, and up again to `to`, which does what the tap
+ * does. */
 export const tapping = (
   starts: WorkflowTarget[],
   keys: string,
   pressed: WorkflowTarget,
   to: WorkflowTarget,
-  does: Effect | null,
-  late: Effect | null = null,
-): WorkflowEdit[] => {
-  const at = (on: "press" | "release") => (TAP_ACTS_ON === on ? does : late);
-  return [
-    ...starts.map((from) => exit(from, "press", keys, pressed, at("press"))),
-    exit(pressed, "release", keys, to, at("release")),
-  ];
-};
+  does: Effect,
+): WorkflowEdit[] => [
+  ...starts.map((from) => exit(from, "press", keys, pressed, null)),
+  exit(pressed, "release", keys, to, does),
+];
 
 const target = (to: string): WorkflowTarget =>
   to === NEW ? { new: 0 } : { circle: Number(to) };
@@ -228,9 +207,8 @@ const newState = (name: string): WorkflowEdit[] =>
  * null where none does. */
 export const lacking = ({
   does,
-  late,
-}: Pick<Filled, "does" | "late">): "text" | "key" | null =>
-  [...does.steps, ...late.steps].reduce<"text" | "key" | null>(
+}: Pick<Filled, "does">): "text" | "key" | null =>
+  does.steps.reduce<"text" | "key" | null>(
     (found, step) => found ?? lacks(step),
     null,
   );
@@ -249,7 +227,7 @@ export const addingOf = (
   const starts = here.circles.map((circle) => ({ circle }));
   const to = target(now.to);
   const edits = isBothHalves(now.on)
-    ? tapping(starts, now.keys, { new: 1 }, to, now.does, now.late)
+    ? tapping(starts, now.keys, { new: 1 }, to, now.does)
     : starts.map((start) => exit(start, now.on, now.keys, to, now.does));
   if (now.to === NEW) edits.push(...newState(form.name));
   return several(edits);

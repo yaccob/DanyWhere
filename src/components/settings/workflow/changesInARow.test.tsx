@@ -153,8 +153,8 @@ const newBox = async (number: number) => {
   await press(button("Add a Transition"));
 };
 /** Has the box that is open do `action` too. */
-const act1 = (action: RegExp, half?: "press" | "release") =>
-  pick(inActions(half).getByRole("combobox", { name: ADD_ACTION }), action);
+const act1 = (action: RegExp) =>
+  pick(inActions().getByRole("combobox", { name: ADD_ACTION }), action);
 const chooseKey = async (key: string) => {
   await press(button("Choose Key"));
   await pressKeys(key);
@@ -245,21 +245,16 @@ test("another target and back, an action less, and Undo step by step gives each 
   }
 });
 
-test("what a new key is to do at its release is there again with the event it was chosen for, and doesn't go in with a press alone", async () => {
+test("what a new key is to do stays with it from a tap to a press and back, and goes in once", async () => {
   await show(PLAN);
   await newBox(2);
   await chooseKey("F9");
   await pick(list("Event"), /^tap$/);
-  await act1(/^start text recording$/, "press");
-  await act1(/^discard text recording$/, "release");
-  await pick(list("Event"), /^press down$/);
-  expect(doesNow()).toBe("start text recording");
-  await pick(list("Event"), /^tap$/);
-  expect([doesNow("press"), doesNow("release")]).toEqual([
-    "start text recording",
-    "discard text recording",
-  ]);
-  await pick(list("Event"), /^press down$/);
+  await act1(/^start text recording$/);
+  for (const event of [/^press down$/, /^tap$/, /^press down$/]) {
+    await pick(list("Event"), event);
+    expect(doesNow()).toBe("start text recording");
+  }
   await pick(list("Leads to"), /^a new state$/);
   await press(button("Add"));
   await settle();
@@ -288,7 +283,7 @@ test("another key goes to the box one clicked alone", async () => {
   expect(pressed()).toEqual([0, 2]);
 });
 
-test("a key held to talk leads where one chose, back to where it was pressed or to rest, and nowhere by itself", async () => {
+test("a tapped key leads where one chose, back to where it was pressed or to rest, and nowhere by itself", async () => {
   const dead = made([
     [0, "press", "alt+space", 1],
     [1, "release", "alt+space", 2],
@@ -303,8 +298,7 @@ test("a key held to talk leads where one chose, back to where it was pressed or 
     await newBox(state);
     await chooseKey("F9");
     await pick(list("Event"), /^tap$/);
-    await act1(/^start text recording$/, "press");
-    await act1(/^finish text recording, insert$/, "release");
+    await act1(/^start text recording$/);
     expect(list("Leads to").textContent).toBe("Choose…");
     expect((button("Add") as HTMLButtonElement).disabled).toBe(true);
     await pick(
@@ -328,8 +322,8 @@ test("a text to append is open with the focus as it is chosen, and empty, on a l
   await newBox(5);
   await chooseKey("KeyT");
   await pick(list("Event"), /^tap$/);
-  await act1(/^finish text recording, insert$/, "press");
-  await act1(/^append a text/, "press");
+  await act1(/^finish text recording, insert$/);
+  await act1(/^append a text/);
   expect(text().value).toBe("");
   expect(field().getByTestId("workflow-action-lacks").textContent).toBe(
     "Not saved yet: the text is missing.",
@@ -341,7 +335,7 @@ test("a text to append is open with the focus as it is chosen, and empty, on a l
   await openBox("press Space", 1);
   const was = ways();
   await pick(
-    inActions("press").getByRole("combobox", { name: ADD_ACTION }),
+    inActions().getByRole("combobox", { name: ADD_ACTION }),
     /^append a text/,
   );
   expect(document.activeElement === text()).toBe(true);
@@ -356,7 +350,7 @@ test("a text to append is open with the focus as it is chosen, and empty, on a l
   expect(JSON.stringify(stored.exits)).toContain('"text":"!"');
   // Begun and left without a text, it is gone with its ×.
   await pick(
-    inActions("press").getByRole("combobox", { name: ADD_ACTION }),
+    inActions().getByRole("combobox", { name: ADD_ACTION }),
     /^append a text/,
   );
   await press(button("Remove “append a text”"));
@@ -368,11 +362,11 @@ test("a text to append is open with the focus as it is chosen, and empty, on a l
   await newBox(5);
   await chooseKey("F9");
   await pick(list("Event"), /^tap$/);
-  await act1(/^finish text recording, insert$/, "press");
+  await act1(/^finish text recording, insert$/);
   await pick(list("Leads to"), /^a new state$/);
   const add = () => button("Add") as HTMLButtonElement;
   expect(add().disabled).toBe(false);
-  await act1(/^append a text/, "press");
+  await act1(/^append a text/);
   expect(text().value).toBe("");
   expect(add().disabled).toBe(true);
   expect(field().getByTestId("workflow-action-lacks").textContent).toBe(

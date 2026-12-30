@@ -14,10 +14,16 @@ import { moved, POST_PROCESS, type Step } from "./stepsOfExit";
 
 const B = "settings.workflow.box";
 
+/** Post-processing stands open at a new key: which prompt, and whether earlier
+ * dictations go along, belongs to choosing it. */
+const postProcessAt = (steps: readonly Step[]): number[] =>
+  steps.flatMap((step, at) => (step.do.startsWith(POST_PROCESS) ? [at] : []));
+
 /**
- * DanyWhere: the actions of a new key in its form, of a tap those of each half,
- * as at one that is there (`BoxSteps`); nothing is stored, a change only is
- * what the form then says (`own` and `late` in `stateExit.ts`).
+ * DanyWhere: the actions of a new key in its form, one list as at one that is
+ * there (`BoxSteps`), of a tap those as its key goes up: its press does nothing,
+ * and who wants an action there chooses "press down". Nothing is stored, a
+ * change only is what the form then says (`own` in `stateExit.ts`).
  */
 export const NewActions: React.FC<
   Omit<ActionsAround, "own"> & {
@@ -28,101 +34,29 @@ export const NewActions: React.FC<
     editing: WorkflowEditing;
     drawn: Drawn;
   }
-> = ({ now, put, here, editing, drawn, ...around }) => {
-  const { does, late, between } = now;
-  const setFirst = (steps: Step[]) => put({ does: "", own: steps });
+> = ({ now, put, here: from, editing, drawn, ...given }) => {
+  const { keys } = now;
+  const { steps } = now.does;
+  const around = { ...given, own: keys };
+  // A tap's key goes up out of a state that has no number yet.
+  const here = isBothHalves(now.on) ? { ...from, circles: [] } : from;
+  const onSteps = (own: Step[]) => put({ does: "", own });
   // Only one that has to name the exit it is like goes by its name: the steps
   // of another by that name may have a key or a text this one still lacks.
-  const choose = (chosen: Effect) =>
+  const onChoose = (chosen: Effect) =>
     chosen.like !== null &&
     effectsOf(editing, here).some(({ id }) => id === chosen.id)
       ? put({ does: chosen.id, own: null })
-      : setFirst(chosen.steps);
-  const setLate = (steps: Step[]) => put({ late: steps });
-  const common = {
-    ...around,
-    keys: now.keys,
-    own: now.keys,
-    leadsOn: !!now.keys && !!now.to,
-    editing,
-    drawn,
-  };
-  if (!isBothHalves(now.on))
-    return (
-      <Half
-        {...common}
-        half={null}
-        here={here}
-        steps={does.steps}
-        onSteps={setFirst}
-        onChoose={choose}
-      />
-    );
-  return (
-    <div className="space-y-2">
-      <Half
-        {...common}
-        half="press"
-        here={here}
-        steps={does.steps}
-        onSteps={setFirst}
-        onChoose={choose}
-      />
-      <Half
-        {...common}
-        half="release"
-        // The state it is down in has no number yet.
-        here={{ circles: [], phase: between }}
-        steps={late.steps}
-        onSteps={setLate}
-        onChoose={(chosen) => setLate(chosen.steps)}
-      />
-    </div>
-  );
-};
-
-/** Post-processing stands open at a new key: which prompt, and whether earlier
- * dictations go along, belongs to choosing it. */
-const postProcessAt = (steps: readonly Step[]): number[] =>
-  steps.flatMap((step, at) => (step.do.startsWith(POST_PROCESS) ? [at] : []));
-
-const Half: React.FC<
-  ActionsAround & {
-    half: "press" | "release" | null;
-    here: Here;
-    keys: string;
-    steps: Step[];
-    /** The key and where it leads are chosen: without an action that is all it
-     * does. */
-    leadsOn: boolean;
-    editing: WorkflowEditing;
-    drawn: Drawn;
-    onSteps: (steps: Step[]) => void;
-    onChoose: (does: Effect) => void;
-  }
-> = ({
-  half,
-  here,
-  keys,
-  steps,
-  leadsOn,
-  editing,
-  drawn,
-  onSteps,
-  onChoose,
-  ...around
-}) => {
+      : onSteps(chosen.steps);
   const { t } = useTranslation();
   const { scope, os, prompts } = around;
   const [opened, setOpened] = useState(() => postProcessAt(steps));
   const [chosen, setChosen] = useState<number | null>(null);
   return (
-    <ActionsPart half={half}>
-      {steps.length === 0 && leadsOn && (
+    <ActionsPart>
+      {steps.length === 0 && keys && now.to && (
         <p className="text-ink-2" data-testid="only-leads-on">
-          {half
-            ? t("settings.workflow.form.noAction")
-            : t(`${B}.noSteps`, { add: t(`${B}.addStep`) })}
+          {t(`${B}.noSteps`, { add: t(`${B}.addStep`) })}
         </p>
       )}
       <ActionRows

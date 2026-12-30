@@ -3418,11 +3418,6 @@
           "send_key": "Stisk klávesy do aplikace v popředí.",
           "check_names": "Když se slovo podobá položce seznamů slov, celý text jde do jazykového modelu, který rozhodne, zda byla položka myšlena."
         },
-        "moments": {
-          "press": "při stisknutí klávesy",
-          "time": "po podržení klávesy",
-          "release": "při puštění klávesy"
-        },
         "textMissing": "Zatím neuloženo: chybí text.",
         "keyMissing": "Zatím neuloženo: chybí klávesa.",
         "alwaysAlong": "Vždy k tomu patří: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Smazat přechod",
-        "noAction": "Žádná akce.",
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
-          "holdFromUp": "Klávesa tu ještě není stisknutá. Chceš-li nahrávat při držení, vyber „{{tap}}“, spusť nahrávání pod „{{press}}“ a ukonči ho pod „{{release}}“.",
           "holdOver": "Doba podržení tady už uplynula.",
           "holdRecording": "Tady už nahrávání běží, podržení tedy žádné nezačne.",
           "twoBoxes": "Bez volby „Kompaktní zobrazení“ jsou to dva přechody: stisknutí a puštění."

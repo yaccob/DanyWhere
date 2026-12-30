@@ -3418,11 +3418,6 @@
           "send_key": "Et tastetryk til appen forrest.",
           "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment."
         },
-        "moments": {
-          "press": "når tasten trykkes ned",
-          "time": "når tasten har været holdt",
-          "release": "når tasten slippes"
-        },
         "textMissing": "Ikke gemt endnu: teksten mangler.",
         "keyMissing": "Ikke gemt endnu: tasten mangler.",
         "alwaysAlong": "Hører altid med: {{what}}",
@@ -3585,11 +3580,9 @@
       },
       "form": {
         "removeBox": "Slet overgang",
-        "noAction": "Ingen handling.",
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",
-          "holdFromUp": "Tasten er ikke trykket ned her endnu. Vil du optage, mens du holder den, så vælg “{{tap}}”, start optagelsen under “{{press}}”, og afslut den under “{{release}}”.",
           "holdOver": "Holdetiden er allerede gået her.",
           "holdRecording": "Her kører allerede en optagelse, så at holde tasten nede starter ingen.",
           "twoBoxes": "Uden »Kompakt visning« er det to overgange: tryk ned og slip."
