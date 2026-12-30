@@ -320,7 +320,7 @@ pub(crate) fn sluice_op_or_back(
     keys.sluice(|s, now| match op {
         SluiceOp::Close { .. } => ((), s.close(now)),
         SluiceOp::Refresh => ((), s.refresh(now)),
-        SluiceOp::Drop => ((), s.drop_held(now)),
+        SluiceOp::Release(release, typed) => ((), s.release(release, typed, now)),
         SluiceOp::OpenAll => ((), s.open_all(now)),
         SluiceOp::Held(reply) => {
             let (held, noted) = s.held(now);

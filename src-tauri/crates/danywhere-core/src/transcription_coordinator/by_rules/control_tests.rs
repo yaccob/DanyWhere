@@ -4,7 +4,7 @@
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
-use crate::workflow::{Followed, KeptWorkflows};
+use crate::workflow::{Action, Exit, Followed, KeptWorkflows, Step};
 
 const KEY: &str = "ctrl+space";
 
@@ -25,6 +25,8 @@ struct App {
     told: Option<(Followed, String)>,
     /// The one each stop so far was told.
     ended: Vec<Option<(Followed, String)>>,
+    /// Since when and until when what was typed goes nowhere.
+    dropped: Vec<(Instant, Instant)>,
 }
 
 impl App {
@@ -66,6 +68,9 @@ impl EffectRunner for App {
     fn ended_through(&mut self, followed: Followed, exit: String) {
         self.told = Some((followed, exit));
     }
+    fn drop_typed(&mut self, since: Instant, until: Instant) {
+        self.dropped.push((since, until));
+    }
     fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
         self.did.push("cut".to_string());
         !self.refuses
@@ -90,6 +95,24 @@ fn kept(change: impl FnOnce(&mut crate::settings::AppSettings)) -> Arc<Kept> {
     KeptWorkflows::default().of(&settings, platform, KeyboardImplementation::Tauri)
 }
 
+fn on_its_key(exit: &Exit) -> bool {
+    let keys = exit.keys.as_deref();
+    keys.is_some_and(|keys| crate::workflow::keys::same_key(keys, KEY))
+}
+
+/// The factory's workflow, where what was typed is appended only by the exits
+/// that `append` it.
+fn appending(append: impl Fn(&Exit) -> bool) -> Arc<Kept> {
+    let factory = kept(|_| {});
+    let mut made = factory.made.clone();
+    for exit in &mut made.workflow.exits {
+        let appends = append(exit);
+        let stays = |step: &Step| appends || step.action != Action::AppendTyped;
+        exit.steps.retain(stays);
+    }
+    Arc::new(Kept::of(made, true, factory.values.clone(), None))
+}
+
 struct Thread {
     control: Control<App>,
     now: Instant,
@@ -108,6 +131,7 @@ impl Thread {
             did: Vec::new(),
             told: None,
             ended: Vec::new(),
+            dropped: Vec::new(),
         };
         Self {
             control: Control::new(app, PhaseBoard::default()),
@@ -335,6 +359,78 @@ fn a_stop_is_told_the_exit_the_recording_ended_through() {
         let stops =
             |step: &crate::workflow::Step| step.action == crate::workflow::Action::StopRecording;
         assert!(exit.steps.iter().any(stops), "{layer}: {exit:?}");
+    }
+}
+
+/// Nobody chose against what was typed where no exit of the workflow ended the
+/// recording: a service, the overlay's button, a microphone that closed.
+#[test]
+fn what_was_typed_is_dropped_only_through_an_exit_that_lacks_the_step() {
+    let ways: [(&str, fn(&mut Thread)); 4] = [
+        ("its key", Thread::tap),
+        ("a service", |thread| {
+            thread.take(Some(Command::Finish { end: None }))
+        }),
+        ("the microphone closed", |thread| {
+            thread.control.runner.open = false;
+            thread.take(None);
+        }),
+        ("escape", |thread| thread.take(Some(Command::Cancel))),
+    ];
+    for (way, ends) in ways {
+        for (name, workflow, lacks) in [
+            ("every end has it", appending(|_| true), false),
+            ("this one lacks it", appending(|e| !on_its_key(e)), true),
+            ("none has it", appending(|_| false), false),
+        ] {
+            let mut thread = Thread::new();
+            thread.control.runner.kept = workflow;
+            let before = thread.now;
+            thread.tap();
+            let recording = thread.now;
+            ends(&mut thread);
+            let app = &thread.control.runner;
+            assert!(!app.open, "{way}, {name}: it ended");
+            let dropped = usize::from(lacks && way == "its key");
+            assert_eq!(app.dropped.len(), dropped, "{way}, {name}");
+            for (since, until) in &app.dropped {
+                assert!(before < *since && *since < recording, "from the start");
+                assert!(recording < *until && *until < thread.now, "to the end");
+            }
+        }
+    }
+}
+
+/// There is no text to append it to, so it goes where it was typed, at once
+/// (`typed_keys::Keeper::on_cancelled`).
+#[test]
+fn a_recording_an_exit_discards_drops_nothing_that_was_typed() {
+    let mut thread = Thread::new();
+    // Held alone, and let go too soon.
+    thread.control.runner.kept = kept(|settings| settings.start_keys.clear());
+    for is_pressed in [true, false] {
+        thread.edge(KEY, is_pressed, thread.now + Duration::from_millis(100));
+        thread.take(None);
+    }
+    let app = &thread.control.runner;
+    assert_eq!(app.did, ["start", "discard"]);
+    assert!(app.kept.holds_typed() && app.dropped.is_empty());
+}
+
+/// It began in a profile that appends what was typed at every end. Where the
+/// other one never holds anything back, its ends say nothing about it either.
+#[test]
+fn the_profile_a_recording_ends_in_says_what_becomes_of_what_was_typed() {
+    let lacks = appending(|exit| !on_its_key(exit));
+    for (other, dropped) in [(appending(|_| false), 0), (lacks, 1)] {
+        let mut thread = Thread::new();
+        thread.tap();
+        thread.control.runner.kept = other;
+        thread.control.runner.layer = "other";
+        thread.take(Some(Command::WorkflowChanged));
+        thread.tap();
+        let app = &thread.control.runner;
+        assert_eq!((app.did.len(), app.dropped.len()), (2, dropped));
     }
 }
 

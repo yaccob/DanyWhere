@@ -1400,6 +1400,10 @@ pub trait EffectRunner: Send + 'static {
     /// of. Two exits of one end may differ where the text and the spoken
     /// instruction lead into one circle.
     fn ended_through(&mut self, _followed: crate::workflow::Followed, _exit: String) {}
+    /// Told right before [`Self::stop`]: that exit doesn't append what was
+    /// typed, so what was typed after `since` and until `until` goes nowhere
+    /// (`typed_keys`).
+    fn drop_typed(&mut self, _since: Instant, _until: Instant) {}
     /// Press `keys` in the app in front now; they go into no log either.
     fn press_keys(&mut self, _keys: Vec<String>) {}
     /// Drop the recording of `binding_id`, as a cancel would, without a

@@ -35,6 +35,7 @@
 //! before the next key. ("Forward typed keys" doesn't act on Windows yet,
 //! `typed_keys::ACTS_ON`: nothing holds there, and the looks sleep.)
 
+use std::ops::Bound;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -45,6 +46,7 @@ use danywhere_core::typed_keys::{
     self, Forwarding, GateChange, HeldEvents, KeeperAction, Look, TypedKeys,
 };
 use danywhere_platform::focused_field::WatchedField;
+use ::handy_keys::Release;
 use log::{info, warn};
 use tauri::{AppHandle, Manager};
 
@@ -168,11 +170,12 @@ impl AppTypedKeys {
         self.act(|forwarding| forwarding.on_step(Instant::now(), session, limit, &surface));
     }
 
-    /// The recording of session `session` ended through an exit that throws
-    /// away what was typed (`typed_keys::Keeper::on_dropped`).
-    pub fn on_dropped(&self, session: u64) {
-        let surface = AppSide::of(&self.app);
-        self.act(|forwarding| forwarding.on_dropped(session, &surface));
+    /// What was typed after `since` and until `until` goes nowhere
+    /// (`EffectRunner::drop_typed`); the clock tells the overlay what is left.
+    pub fn drop_typed(&self, since: Instant, until: Instant) {
+        info!("Forward typed keys: this end doesn't append what was typed; dropping it");
+        let typed = (Bound::Excluded(since), Bound::Included(until));
+        handy_keys::sluice(&self.app, SluiceOp::Release(Release::Drop, typed));
     }
 
     /// The pipeline of the dictation of recording session `session`
@@ -410,10 +413,6 @@ impl AppTypedKeys {
                 }
             }
             KeeperAction::Refresh => SluiceOp::Refresh,
-            KeeperAction::DropHeld => {
-                info!("Forward typed keys: this end doesn't append what was typed; dropping it");
-                SluiceOp::Drop
-            }
             KeeperAction::ReleaseAll => {
                 info!("Forward typed keys: letting the held keys out");
                 SluiceOp::OpenAll

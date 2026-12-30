@@ -109,13 +109,6 @@ impl Forwarding {
         self.after(action, surface)
     }
 
-    /// The recording of session `session` ended through an exit that throws
-    /// away what was typed (`Keeper::on_dropped`).
-    pub fn on_dropped(&mut self, session: u64, surface: &dyn Surface) -> KeeperAction {
-        let action = self.keeper.on_dropped(session);
-        self.after(action, surface)
-    }
-
     /// The pipeline of the dictation of recording session `session`
     /// finished.
     pub fn on_finished(
@@ -215,7 +208,7 @@ impl Forwarding {
                 self.last_refresh = None;
                 self.show(0, surface);
             }
-            KeeperAction::ReleaseAll | KeeperAction::DropHeld => {
+            KeeperAction::ReleaseAll => {
                 self.holding_no += 1;
                 self.last_refresh = None;
                 self.show(0, surface);

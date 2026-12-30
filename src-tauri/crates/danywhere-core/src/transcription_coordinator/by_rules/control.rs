@@ -316,10 +316,14 @@ impl<R: EffectRunner> Control<R> {
             } => {
                 self.step = FlowStep::Transcribing;
                 self.cancelled = false;
-                runner.keep_keys(kept);
                 if let Some((followed, exit)) = exit {
+                    let drops = followed.kept.drops_typed(&exit);
+                    if let Some((since, until)) = kept.unappended().filter(|_| drops) {
+                        runner.drop_typed(since, until);
+                    }
                     runner.ended_through(followed, exit);
                 }
+                runner.keep_keys(kept);
                 runner.stop(&binding_id, &hotkey_string, &end);
                 self.rules.is_of(runner.stopped_session());
                 runner.phase(RecordingPhase::Stopped);

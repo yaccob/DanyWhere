@@ -5,6 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use super::{deliver_by_steps, ByStepsOutcome};
 use crate::append_text::AppendKey;
@@ -671,7 +672,7 @@ struct Sluice {
     calls: Arc<Mutex<Vec<String>>>,
     forwarding: Mutex<crate::typed_keys::Forwarding>,
     surface: crate::surface::testing::RecordingSurface,
-    held: Mutex<Vec<&'static str>>,
+    held: Mutex<Vec<(Instant, &'static str)>>,
 }
 
 impl Sluice {
@@ -689,11 +690,10 @@ impl Sluice {
         match action {
             KeeperAction::ReleaseAll => {
                 let held: Vec<_> = self.held.lock().unwrap().drain(..).collect();
-                for key in held {
+                for (_, key) in held {
                     self.calls.lock().unwrap().push(format!("typed {key}"));
                 }
             }
-            KeeperAction::DropHeld => self.held.lock().unwrap().clear(),
             KeeperAction::Nothing | KeeperAction::Close | KeeperAction::Refresh => {}
         }
     }
@@ -712,7 +712,7 @@ impl Sluice {
     /// The person types `key`.
     fn type_key(&self, key: &'static str) {
         if self.forwarding.lock().unwrap().holding() {
-            self.held.lock().unwrap().push(key);
+            self.held.lock().unwrap().push((Instant::now(), key));
         } else {
             self.calls.lock().unwrap().push(format!("typed {key}"));
         }
@@ -761,12 +761,12 @@ fn typed_around_the_end(steps: &[Step], stored: &str) -> Vec<String> {
 /// [`typed_around_the_end`] with the paste thread's wait for what it put
 /// in ("in").
 fn typed_and_waited_around_the_end(steps: &[Step], stored: &str) -> Vec<String> {
-    around_the_end(steps, stored, false)
+    around_the_end(Some(steps), stored, false)
 }
 
 /// [`typed_and_waited_around_the_end`], where the end `drops` what was typed
-/// before it (`Kept::drops_typed`).
-fn around_the_end(steps: &[Step], stored: &str, drops: bool) -> Vec<String> {
+/// before it (`Kept::drops_typed`); without `steps`, no text comes of it.
+fn around_the_end(steps: Option<&[Step]>, stored: &str, drops: bool) -> Vec<String> {
     use crate::transcription_coordinator::RecordingPhase;
     let mut ports = Ports::new();
     let sluice = Arc::new(Sluice::new(Arc::clone(&ports.calls)));
@@ -774,19 +774,18 @@ fn around_the_end(steps: &[Step], stored: &str, drops: bool) -> Vec<String> {
     sluice.phase(RecordingPhase::Started);
     sluice.type_key("!");
     // The end key: the recording stops.
+    let until = Instant::now();
     if drops {
-        let action = sluice
-            .forwarding
-            .lock()
-            .unwrap()
-            .on_dropped(1, &sluice.surface);
-        sluice.run(action);
+        let mut held = sluice.held.lock().unwrap();
+        held.retain(|(at, _)| *at > until);
     }
     sluice.phase(RecordingPhase::Stopped);
     sluice.type_key("?");
-    let delivering = crate::typed_keys::Delivering::begin(ports.typed.clone(), 1);
-    deliver(&ports, &with_accessibility(), steps, stored);
-    drop(delivering);
+    if let Some(steps) = steps {
+        let delivering = crate::typed_keys::Delivering::begin(ports.typed.clone(), 1);
+        deliver(&ports, &with_accessibility(), steps, stored);
+        drop(delivering);
+    }
     sluice.finished();
     ports
         .calls()
@@ -812,9 +811,17 @@ fn assert_typed_after_all_of(steps: &[Step], stored: &str) {
 
 #[test]
 fn an_end_that_drops_lets_out_only_what_is_typed_after_it() {
-    let mut arrived = around_the_end(&[insert()], "", true);
+    let mut arrived = around_the_end(Some(&[insert()]), "", true);
     arrived.retain(|call| call != "in");
     assert_eq!(arrived, [r#"paste "Hello" + """#, "typed ?"]);
+}
+
+/// The transcription failed, say: what the person typed was not of its text's
+/// making, and only the end says whether it is wanted.
+#[test]
+fn without_a_text_what_was_typed_comes_all_the_same() {
+    assert_eq!(around_the_end(None, "", false), ["typed !", "typed ?"]);
+    assert_eq!(around_the_end(None, "", true), ["typed ?"]);
 }
 
 #[test]

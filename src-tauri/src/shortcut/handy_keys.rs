@@ -32,6 +32,7 @@ use log::{debug, error, info, warn};
 use serde::Serialize;
 use specta::Type;
 use std::collections::HashMap;
+use std::ops::Bound;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -236,8 +237,9 @@ pub(crate) enum SluiceOp {
     Close { switch_keys: Vec<String> },
     /// Still at work.
     Refresh,
-    /// Throw away what it holds, and go on holding.
-    Drop,
+    /// Let out, or throw away, what was typed within a time, and go on
+    /// holding the rest.
+    Release(handy_keys::Release, (Bound<Instant>, Bound<Instant>)),
     /// Let everything out.
     OpenAll,
     /// How many events it holds now; `None` where it can't say.
@@ -487,9 +489,7 @@ impl HandyKeysState {
                     .and_then(|()| manager.close_sluice())
             }
             SluiceOp::Refresh => manager.refresh_sluice(),
-            SluiceOp::Drop => manager
-                .open_sluice(Release::Drop)
-                .and_then(|()| manager.close_sluice()),
+            SluiceOp::Release(release, typed) => manager.release_sluice(release, typed),
             SluiceOp::OpenAll => manager.open_sluice(Release::Replay),
             SluiceOp::Held(reply) => {
                 let held = match manager.sluice_state() {

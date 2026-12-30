@@ -5,6 +5,7 @@
 //! keeps the state machine and its thread and needs no app.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use log::{debug, warn};
 use tauri::{AppHandle, Manager};
@@ -163,19 +164,9 @@ impl EffectRunner for AppEffects {
             debug!("Stop of '{binding_id}' while it was secret: shown first");
             self.reveal(binding_id);
         }
-        let session = crate::actions::current_recording_session(&self.app);
-        self.stopped = Some(session);
+        self.stopped = Some(crate::actions::current_recording_session(&self.app));
         let kept = std::mem::take(&mut self.kept);
         let ended = self.ended.take();
-        // DanyWhere: before its flow, so that all of it is thrown away and
-        // nothing typed after the end key is (`shortcut::typed_keys`).
-        let drops =
-            |(of, exit): &(danywhere_core::workflow::Followed, String)| of.kept.drops_typed(exit);
-        if ended.as_ref().is_some_and(drops) {
-            if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
-                typed.on_dropped(session);
-            }
-        }
         crate::actions::stop_transcription(&self.app, binding_id, hotkey, kept, end, ended);
     }
 
@@ -185,6 +176,12 @@ impl EffectRunner for AppEffects {
 
     fn ended_through(&mut self, followed: danywhere_core::workflow::Followed, exit: String) {
         self.ended = Some((followed, exit));
+    }
+
+    fn drop_typed(&mut self, since: Instant, until: Instant) {
+        if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
+            typed.drop_typed(since, until);
+        }
     }
 
     fn press_keys(&mut self, keys: Vec<String>) {

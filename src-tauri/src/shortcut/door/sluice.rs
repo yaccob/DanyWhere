@@ -17,6 +17,8 @@
 //! and the keys that act at once: a command, a window switch, a click and
 //! a release key (every key typed here is an ordinary one).
 
+use handy_keys::Release;
+use std::ops::{Bound, RangeBounds};
 use std::time::{Duration, Instant};
 
 /// Why held keys went out.
@@ -26,6 +28,8 @@ pub(crate) enum Out {
     All,
     /// Everything, after the hold time without a word.
     HoldTime,
+    /// What was typed within a time, to the application or nowhere (`release`).
+    Within(Release),
 }
 
 impl Out {
@@ -33,6 +37,8 @@ impl Out {
         match self {
             Out::All => "all",
             Out::HoldTime => "hold_time",
+            Out::Within(Release::Replay) => "until",
+            Out::Within(Release::Drop) => "nowhere",
         }
     }
 }
@@ -45,10 +51,6 @@ pub(crate) enum Noted {
     Typed {
         keys: usize,
         held: bool,
-    },
-    /// Keys thrown away.
-    Dropped {
-        keys: usize,
     },
     /// Keys let out.
     Out {
@@ -64,7 +66,6 @@ impl Noted {
             Noted::Closed => "close".into(),
             Noted::Typed { keys, held: true } => format!("typed {keys} held"),
             Noted::Typed { keys, held: false } => format!("typed {keys} passed"),
-            Noted::Dropped { keys } => format!("dropped {keys}"),
             Noted::Out { keys, why } => format!("out {keys} {}", why.name()),
         }
     }
@@ -83,8 +84,8 @@ enum Gate {
 #[derive(Debug)]
 pub(crate) struct Sluice {
     gate: Gate,
-    /// Events held, in order.
-    held: usize,
+    /// When each key held was typed, in order.
+    held: Vec<Instant>,
     max_hold: Duration,
 }
 
@@ -92,7 +93,7 @@ impl Sluice {
     pub(crate) fn new(max_hold: Duration) -> Self {
         Self {
             gate: Gate::Open,
-            held: 0,
+            held: Vec::new(),
             max_hold,
         }
     }
@@ -110,8 +111,7 @@ impl Sluice {
         if self.gate == Gate::Open {
             return None;
         }
-        let keys = self.held / EVENTS_PER_KEY;
-        self.held = 0;
+        let keys = std::mem::take(&mut self.held).len();
         self.gate = Gate::Open;
         Some(Noted::Out { keys, why })
     }
@@ -132,7 +132,7 @@ impl Sluice {
         self.expire(now, &mut noted);
         let held = self.gate != Gate::Open;
         if held {
-            self.held += keys * EVENTS_PER_KEY;
+            self.held.extend(std::iter::repeat_n(now, keys));
         }
         noted.push(Noted::Typed { keys, held });
         noted
@@ -147,13 +147,21 @@ impl Sluice {
         noted
     }
 
-    /// Throws away what it holds; it stays closed.
-    pub(crate) fn drop_held(&mut self, now: Instant) -> Vec<Noted> {
+    /// Lets out, or throws away, what was typed within `typed`; it stays
+    /// closed.
+    pub(crate) fn release(
+        &mut self,
+        release: Release,
+        typed: (Bound<Instant>, Bound<Instant>),
+        now: Instant,
+    ) -> Vec<Noted> {
         let mut noted = Vec::new();
         self.expire(now, &mut noted);
         if self.gate != Gate::Open {
-            let keys = std::mem::take(&mut self.held) / EVENTS_PER_KEY;
-            noted.push(Noted::Dropped { keys });
+            let held = self.held.len();
+            self.held.retain(|at| !typed.contains(at));
+            let (keys, why) = (held - self.held.len(), Out::Within(release));
+            noted.push(Noted::Out { keys, why });
         }
         noted
     }
@@ -177,7 +185,7 @@ impl Sluice {
     pub(crate) fn held(&mut self, now: Instant) -> (usize, Vec<Noted>) {
         let mut noted = Vec::new();
         self.expire(now, &mut noted);
-        (self.held, noted)
+        (self.held.len() * EVENTS_PER_KEY, noted)
     }
 }
 
@@ -230,15 +238,21 @@ mod tests {
     }
 
     #[test]
-    fn what_is_dropped_never_goes_out_and_what_follows_waits() {
-        let t = Instant::now();
-        let mut s = Sluice::new(HOLD);
-        s.close(t);
-        s.type_keys(2, t);
-        assert_eq!(words(&s.drop_held(t)), ["dropped 2"]);
-        assert_eq!(words(&s.type_keys(1, t)), ["typed 1 held"]);
-        assert_eq!(words(&s.open_all(t)), ["out 1 all"]);
-        assert!(s.drop_held(t).is_empty(), "open: nothing to drop");
+    fn what_was_typed_within_a_time_goes_and_the_rest_waits() {
+        let at = [0, 1, 2, 3].map(|s| Instant::now() + Duration::from_secs(s));
+        let [_, begins, ends, after] = at;
+        for (release, why) in [(Release::Drop, "nowhere"), (Release::Replay, "until")] {
+            let recording = (Bound::Excluded(begins), Bound::Included(ends));
+            let mut s = Sluice::new(HOLD);
+            s.close(at[0]);
+            for (keys, at) in (1..).zip(at) {
+                s.type_keys(keys, at);
+            }
+            let went = s.release(release, recording, after);
+            assert_eq!(words(&went), [format!("out 3 {why}")]);
+            assert_eq!(words(&s.open_all(after)), ["out 7 all"]);
+            assert!(s.release(release, recording, after).is_empty(), "open");
+        }
     }
 
     #[test]
