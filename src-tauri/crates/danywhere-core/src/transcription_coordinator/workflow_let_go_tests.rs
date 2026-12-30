@@ -166,3 +166,40 @@ fn a_release_after_a_change_of_the_profile_ends_nothing_that_isnt_drawn() {
         assert!(desk.records(), "{name}");
     });
 }
+
+/// A key whose release begins the recording, as the page adds a "tap": the key
+/// that ends it is heard from then on and not before, a bare one too, whether
+/// its press ends or its release.
+#[test]
+fn the_key_that_ends_is_heard_once_a_key_let_go_of_began() {
+    everywhere(|platform, library, name| {
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        for (end, by_its_press) in [("space", true), ("space", false), ("ctrl+f7", false)] {
+            let mut edits = vec![
+                exit(REST_, On::Press, A, TWO),
+                doing(exit(TWO, On::Release, A, THREE), &[Action::StartRecording]),
+            ];
+            match by_its_press {
+                true => edits.push(ending(THREE, end, REST_, &known.end)),
+                false => edits.extend([
+                    exit(THREE, On::Press, end, FOUR),
+                    letting_go(FOUR, end, REST_, &known.end),
+                ]),
+            }
+            let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+            let mut desk = Desk::new(&settings, platform, library);
+            let way = format!("{name}, {end}, by its press {by_its_press}");
+            desk.press(A);
+            assert!(!desk.records() && desk.hears(end).is_none(), "{way}: down");
+            desk.release(A);
+            assert!(desk.records() && desk.hears(end).is_some(), "{way}: up");
+            desk.tap(end);
+            desk.settled();
+            assert!(!desk.records(), "{way}: it ends");
+            let ended = [STARTS.to_string(), stopped(&known, &settings, platform)];
+            assert_eq!(desk.did(), ended, "{way}");
+            assert_eq!(desk.reached(), Vec::<String>::new(), "{way}");
+        }
+    });
+}
