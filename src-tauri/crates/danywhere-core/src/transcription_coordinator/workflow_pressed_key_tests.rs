@@ -4,13 +4,17 @@
 //! the key as the system reports it to the key press that follows the text, on
 //! every system with every keyboard library.
 
-use super::workflow_states::{edited, everywhere, exits, factory, known, staying, Desk, SWITCH};
+use super::workflow_states::{
+    doing, edited, everywhere, exit, exits, factory, known, staying, Desk, REST_, SWITCH, THREE,
+    TWO,
+};
 use crate::append_text::{AppendKey, KeyPlatform};
 use crate::end_run::{key_of, plan_after};
 use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::transcription_coordinator::Command;
 use crate::workflow::edit::Edit;
-use crate::workflow::{Action, Step as WorkflowStep, PRESSED_KEY};
+use crate::workflow::{Action, On, Step as WorkflowStep, PRESSED_KEY};
 
 /// In the state [`SWITCH`] leads to, `start` begins a dictation and `end` ends
 /// it: its text goes in, and the key of that exit follows.
@@ -121,4 +125,163 @@ fn an_exit_on_a_key_that_can_t_be_sent_doesn_t_run() {
     desk.tap(SWITCH);
     desk.tap("f8");
     assert!(!desk.records());
+}
+
+// ---- At every exit -----------------------------------------------------------
+
+/// `edit`, and its exit presses its key.
+fn sending(mut edit: Edit) -> Edit {
+    if let Edit::AddExit { steps, .. } = &mut edit {
+        steps.push(WorkflowStep::with_key(Action::SendKey, PRESSED_KEY));
+    }
+    edit
+}
+
+/// A desk in the state [`SWITCH`] leads to, where f8 begins a dictation and
+/// ends it, with the exits `also`, on every system with every library.
+fn at_the_desk(also: impl Fn() -> Vec<Edit>, check: impl Fn(Desk, &str)) {
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let settings = factory(platform, library);
+        let mut edits = staying(&known(&settings, platform), "f8", "f8");
+        // One on a key that is taken stands in its place.
+        for edit in also() {
+            let place = |one: &Edit| match (one, &edit) {
+                (
+                    Edit::AddExit { from, keys, .. },
+                    Edit::AddExit {
+                        from: at, keys: on, ..
+                    },
+                ) => from == at && keys == on,
+                _ => false,
+            };
+            match edits.iter().position(place) {
+                Some(at) => edits[at] = edit,
+                None => edits.push(edit),
+            }
+        }
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        let mut desk = Desk::new(&settings, platform, library);
+        desk.tap(SWITCH);
+        desk.did();
+        check(desk, name);
+    });
+}
+
+/// What was done with keys since it was asked last, the end of a recording
+/// among it.
+fn with_keys(desk: &mut Desk) -> Vec<String> {
+    let done = desk.did().into_iter();
+    done.filter_map(|did| match did.starts_with("stop_recording") {
+        true => Some("stop".to_string()),
+        false => did.starts_with("keys").then_some(did),
+    })
+    .collect()
+}
+
+/// The recording goes on, and its text takes them along in their order; the
+/// next one has none.
+#[test]
+fn keys_pressed_during_a_recording_go_in_with_its_text() {
+    let also = || {
+        ["f7", "space"]
+            .map(|keys| sending(exit(THREE, On::Press, keys, THREE)))
+            .to_vec()
+    };
+    at_the_desk(also, |mut desk, name| {
+        desk.tap("f8");
+        for keys in ["f7", "space"] {
+            desk.tap(keys);
+            assert!(desk.records(), "{name}: {keys}");
+        }
+        assert_eq!(with_keys(&mut desk), Vec::<String>::new(), "{name}");
+        desk.tap("f8");
+        let kept = r#"keys with the text ["f7", "space"]"#;
+        assert_eq!(with_keys(&mut desk), [kept, "stop"], "{name}");
+        desk.finish();
+        desk.tap("f8");
+        desk.tap("f8");
+        assert_eq!(with_keys(&mut desk), ["stop"], "{name}: the next one");
+    });
+}
+
+#[test]
+fn where_nothing_is_recorded_the_key_goes_at_once_and_once() {
+    at_the_desk(
+        || {
+            vec![
+                sending(exit(TWO, On::Press, "f7", TWO)),
+                sending(exit(REST_, On::Press, "ctrl+f7", REST_)),
+            ]
+        },
+        |mut desk, name| {
+            for (place, keys) in [("in a state of its own", "f7"), ("at rest", "ctrl+f7")] {
+                desk.press(keys);
+                desk.until(desk.now + 3_000);
+                let now = format!("keys now {:?}", [keys]);
+                assert_eq!(with_keys(&mut desk), [now], "{name}: {place}");
+                desk.release(keys);
+                assert_eq!(with_keys(&mut desk), Vec::<String>::new(), "{name}");
+                assert!(!desk.records(), "{name}: {place}");
+                desk.tap(SWITCH);
+            }
+        },
+    );
+}
+
+/// It begins right at the press, and only its text brings the key.
+#[test]
+fn the_key_that_begins_a_recording_goes_in_with_its_text() {
+    let also = || {
+        let start = exit(TWO, On::Press, "f8", THREE);
+        vec![sending(doing(start, &[Action::StartRecording]))]
+    };
+    at_the_desk(also, |mut desk, name| {
+        desk.press("f8");
+        assert_eq!(desk.did(), ["start_recording"], "{name}");
+        desk.release("f8");
+        desk.tap("f8");
+        let kept = r#"keys with the text ["f8"]"#;
+        assert_eq!(with_keys(&mut desk), [kept, "stop"], "{name}");
+    });
+}
+
+#[test]
+fn a_recording_that_is_cancelled_takes_its_keys_with_it() {
+    let also = || vec![sending(exit(THREE, On::Press, "f7", THREE))];
+    at_the_desk(also, |mut desk, name| {
+        desk.tap("f8");
+        desk.tap("f7");
+        desk.escape();
+        assert!(!desk.records(), "{name}");
+        desk.until(desk.now + 3_000);
+        if desk.circle() == 0 {
+            desk.tap(SWITCH);
+        }
+        desk.tap("f8");
+        desk.tap("f8");
+        assert_eq!(with_keys(&mut desk), ["stop"], "{name}");
+    });
+}
+
+/// Nothing in the workflow began that recording, but one of its exits ends it.
+#[test]
+fn the_key_that_ends_a_recording_a_service_began_is_named_too() {
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let settings = pressing(platform, library, "f8", "space");
+        let mut desk = Desk::new(&settings, platform, library);
+        desk.tap(SWITCH);
+        desk.command(Command::StartLocked {
+            binding_id: "start_key:start".to_string(),
+        });
+        assert!(desk.records(), "{name}");
+        desk.tap("space");
+        assert!(!desk.records(), "{name}");
+        assert_eq!(desk.shared.app().ended_with, ["space"], "{name}");
+    });
 }

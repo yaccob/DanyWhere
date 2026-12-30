@@ -485,6 +485,12 @@ impl EffectRunner for Shared {
         self.app().ended_with.push(hotkey.to_string());
         self.did(format!("stop_recording as {end:?}"));
     }
+    fn keep_keys(&mut self, keys: Vec<String>) {
+        self.did(format!("keys with the text {keys:?}"));
+    }
+    fn press_keys(&mut self, keys: Vec<String>) {
+        self.did(format!("keys now {keys:?}"));
+    }
     fn discard(&mut self, _binding_id: &str) {
         self.app().lets_go();
         self.did("discard_recording".into());

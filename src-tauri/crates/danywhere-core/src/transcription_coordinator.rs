@@ -1380,6 +1380,12 @@ pub trait EffectRunner: Send + 'static {
     fn start(&mut self, binding_id: &str, hotkey: &str) -> bool;
     /// Stop the recording of `binding_id`, ending it with `end`.
     fn stop(&mut self, binding_id: &str, hotkey: &str, end: &EndChoice);
+    /// Told right before [`Self::stop`]: the keys that go in with that
+    /// recording's text, in their order (`workflow::orders`). A person may
+    /// have typed them, so they go into no log.
+    fn keep_keys(&mut self, _keys: Vec<String>) {}
+    /// Press `keys` in the app in front now; they go into no log either.
+    fn press_keys(&mut self, _keys: Vec<String>) {}
     /// Drop the recording of `binding_id`, as a cancel would, without a
     /// transcription (a hold shortcut alone released before the threshold).
     fn discard(&mut self, binding_id: &str);
