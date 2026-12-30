@@ -10,6 +10,7 @@ use crate::settings::PostProcessMode;
 use crate::workflow::checks::phases_of;
 use crate::workflow::complete::changing::older;
 use crate::workflow::edit::HOLD_MS_MIN;
+use crate::workflow::tests::own_last;
 use crate::workflow::tests::users_keys::users_keys;
 use crate::workflow::{Exit, TOGGLE};
 
@@ -647,8 +648,8 @@ fn a_new_end_comes_where_the_other_ends_are_drawn_and_nothing_else_changes() {
         );
         for exit in &told.added {
             assert_eq!(exit.keys.as_deref(), Some("f7"));
-            let last = exit.steps.last().unwrap();
-            assert_eq!(last.action, Action::SendKey, "its own key after the text");
+            let own = own_last(&exit.steps).1;
+            assert_eq!(own.action, Action::SendKey, "its own key after the text");
         }
         assert_eq!(told.added.len(), states(&before, &ends).len());
     }
@@ -736,9 +737,9 @@ fn another_text_after_an_end_changes_its_boxes_alone() {
         assert!(!told.changed.is_empty());
         for (was, is) in &told.changed {
             assert_eq!(now.origins.get(&is.id), Some(&ends_with("return")));
-            assert_eq!(is.steps.last().unwrap().key.as_deref(), Some("Tab"));
-            let but_the_last = |exit: &Exit| exit.steps[..exit.steps.len() - 1].to_vec();
-            assert_eq!(but_the_last(was), but_the_last(is));
+            let ((was, _), (is, own)) = (own_last(&was.steps), own_last(&is.steps));
+            assert_eq!(own.key.as_deref(), Some("Tab"));
+            assert_eq!(was, is);
         }
     }
 }
@@ -829,7 +830,7 @@ fn another_text_after_a_hold_or_an_instruction_key_changes_its_boxes_alone() {
             assert!(!told.changed.is_empty(), "{list}");
             for (_, is) in &told.changed {
                 assert_eq!(now.origins.get(&is.id), Some(&origin));
-                assert_eq!(is.steps.last().unwrap().key.as_deref(), Some("Tab"));
+                assert_eq!(own_last(&is.steps).1.key.as_deref(), Some("Tab"));
             }
         }
     }

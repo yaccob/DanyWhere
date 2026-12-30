@@ -27,6 +27,7 @@ pub(crate) mod users_keys;
 mod view;
 
 use super::*;
+use crate::end_steps::append_typed;
 
 /// An exit for a test.
 pub(super) fn exit(
@@ -61,6 +62,28 @@ pub(super) fn ending() -> Vec<Step> {
     .into_iter()
     .map(Step::of)
     .collect()
+}
+
+/// The steps of `steps`, an end's the lists make, before what it types or
+/// presses last itself, and that step; after it comes only what was typed
+/// meanwhile.
+pub(super) fn own_last(steps: &[Step]) -> (&[Step], &Step) {
+    let [before @ .., own, typed] = steps else {
+        panic!("{steps:?}");
+    };
+    assert_eq!(typed.action, Action::AppendTyped);
+    (before, own)
+}
+
+/// `made`, what `lists` make, as a settings file has it whose "Forward Typed
+/// Keys" was off: a person's own, no end of which appends what was typed
+/// meanwhile (`stored::typed_meanwhile`).
+pub(crate) fn switched_off(made: &Workflow, lists: &Made) -> Workflow {
+    let mut own = edit::with_origins(made, lists);
+    for exit in &mut own.exits {
+        append_typed(&mut exit.steps, false);
+    }
+    own
 }
 
 /// macOS with handy-keys, where every action can run.

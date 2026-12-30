@@ -1,4 +1,4 @@
-# 92 places, 68 played, 6 of them otherwise than was read. Written by side_by_side/proof.rs with DANYWHERE_WRITE_SEQUENCES=1.
+# 93 places, 68 played, 6 of them otherwise than was read. Written by side_by_side/proof.rs with DANYWHERE_WRITE_SEQUENCES=1.
 place	sequence	today	new	the rules say	note
 commands/toggle	factory: 0 command toggle, 1000 command toggle, 1500 finished	records the text; ends: as spoken, inserted, then " " [nothing]	the same	The command line's --toggle-transcription and its signal.	
 commands/toggle_post_process	factory: 0 command toggle_post_process, 1000 command toggle_post_process, 1500 finished	records the text; ends: post-processed with earlier dictations, inserted, then " " [nothing]	the same	The command line's --toggle-post-process and its signal.	

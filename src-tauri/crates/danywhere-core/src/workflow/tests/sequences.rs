@@ -4,6 +4,7 @@
 
 use super::super::run::{next_due, step, Event, Position};
 use super::super::*;
+use super::own_last;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
 use crate::profiles::ProfileValues;
@@ -121,6 +122,7 @@ fn instruction_end_steps(values: &ProfileValues, platform: KeyPlatform) -> Vec<A
         steps.push(Action::TypeText);
     }
     steps.extend(append.keys.iter().map(|_| Action::SendKey));
+    steps.push(Action::AppendTyped);
     let _ = platform;
     steps
 }
@@ -241,14 +243,14 @@ fn a_held_key_s_modifier_may_go_up_before_an_end_is_pressed() {
     let w = workflow_of(&values, KeyPlatform::Windows);
     let taken = play1(&w, &[Key::Down(0, "ctrl+space"), Key::Down(1000, "return")]);
     let end = end_of(&taken).unwrap_or_else(|| panic!("no end: {taken:?}"));
-    assert_eq!(end.last().unwrap().key.as_deref(), Some("Enter"));
+    assert_eq!(own_last(&end).1.key.as_deref(), Some("Enter"));
     // ⌃F8 held, right ⌥ as an end shortcut of modifiers only.
     let taken = play1(
         &w,
         &[Key::Down(0, "ctrl+f8"), Key::Down(1000, "option_right")],
     );
     let end = end_of(&taken).unwrap_or_else(|| panic!("no end: {taken:?}"));
-    assert_eq!(end.last().unwrap().text.as_deref(), Some("\n\n"));
+    assert_eq!(own_last(&end).1.text.as_deref(), Some("\n\n"));
 }
 
 #[test]
@@ -293,7 +295,7 @@ fn an_end_and_an_instruction_key_on_one_combination_are_the_end_s() {
             ],
         );
         let end = end_of(&taken).unwrap_or_else(|| panic!("{platform:?}: no end: {taken:?}"));
-        assert_eq!(end.last().unwrap().key.as_deref(), Some("Enter"));
+        assert_eq!(own_last(&end).1.key.as_deref(), Some("Enter"));
     }
 }
 

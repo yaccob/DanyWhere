@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use super::*;
 use crate::settings::testing::MemoryFile;
 use crate::settings::SystemFacts;
+use crate::workflow::tests::switched_off;
 use crate::workflow::{check, errors, Action, CheckContext, Problem, Step};
 
 mod another_library;
@@ -254,9 +255,12 @@ fn noting_entries(
 
 // ---- 2a: where it is stored ----------------------------------------------
 
+/// Off, the setting "Forward Typed Keys" of a file makes them a person's own,
+/// no end of which appends what was typed meanwhile.
 #[test]
 fn every_layer_of_every_file_holds_the_workflow_its_lists_make_on_every_system_and_library() {
     for (version, stored) in every_file() {
+        let off = stored["forward_typed_keys"] == false;
         for platform in SYSTEMS {
             for library in LIBRARIES {
                 let mut stored = stored.clone();
@@ -267,10 +271,19 @@ fn every_layer_of_every_file_holds_the_workflow_its_lists_make_on_every_system_a
                     let case = format!("{version}, {id}, {platform:?}, {library:?}");
                     // One a file has already stays as it is there.
                     let workflow = whole(&workflow_of(&values));
-                    is_made(&body(&workflow), &made(&settings, &values, platform), &case);
+                    let made = made(&settings, &values, platform);
+                    let hold_ms = settings.hold_threshold_ms;
+                    let (made, sha256) = match off {
+                        true => (
+                            switched_off(&made, &from_lists(&values, hold_ms, platform, library)),
+                            changed_sha_of(&settings, &values, platform),
+                        ),
+                        false => (made, sha_of(&settings, &values, platform)),
+                    };
+                    is_made(&body(&workflow), &made, &case);
                     let note = from_lists_of(values.workflow.as_ref().unwrap()).unwrap();
-                    assert_eq!(note.sha256, sha_of(&settings, &values, platform), "{case}");
-                    assert!(note.lossless, "{case}");
+                    assert_eq!(note.sha256, sha256, "{case}");
+                    assert_eq!(note.lossless, !off, "{case}");
                     assert_eq!(note.sha256.len(), 64, "{case}");
                 }
                 // The flat copy is the layer's in use, by the layer itself

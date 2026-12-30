@@ -130,7 +130,8 @@ fn out_of_the_box_tapped_twice_post_processes_and_held_inserts() {
                 PostProcess,
                 History,
                 Insert,
-                TypeText
+                TypeText,
+                AppendTyped
             ],
             REST
         )
@@ -146,7 +147,14 @@ fn out_of_the_box_tapped_twice_post_processes_and_held_inserts() {
     assert_eq!(
         held,
         (
-            vec![StopRecording, Recognize, History, Insert, TypeText],
+            vec![
+                StopRecording,
+                Recognize,
+                History,
+                Insert,
+                TypeText,
+                AppendTyped
+            ],
             REST
         )
     );
@@ -213,7 +221,8 @@ fn on_linux_the_second_combination_goes_on_to_the_instruction() {
             Recognize,
             PostProcessWithInstruction,
             History,
-            Insert
+            Insert,
+            AppendTyped
         ]
     );
 }
@@ -287,7 +296,14 @@ fn commands_start_and_end_as_remote_control_does() {
     assert_eq!(
         toggled,
         (
-            vec![StopRecording, Recognize, History, Insert, TypeText],
+            vec![
+                StopRecording,
+                Recognize,
+                History,
+                Insert,
+                TypeText,
+                AppendTyped
+            ],
             REST
         )
     );

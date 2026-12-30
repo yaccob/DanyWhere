@@ -31,6 +31,9 @@
 //!   drawing sends there (`from_lists::SHORT_HOLD_WITH_INSTRUCTION_SENDS`;
 //!   4 places).
 //!
+//! Each end appends what was typed meanwhile as its last step (`append_typed`,
+//! since 2026-12-30), which the drawn model doesn't know.
+//!
 //! An exit for the time names the key it waits for; the drawing named none,
 //! since one key's time runs in each of its circles. What becomes of the
 //! pieces is no step.

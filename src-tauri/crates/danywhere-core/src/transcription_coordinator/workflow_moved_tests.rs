@@ -7,7 +7,8 @@
 //! lists, exactly as the workflow the lists make: the same length, the
 //! same sequences, the same SHA-256 of today's lines as
 //! `workflow/tests/today_sequences.txt` holds for the case, and no
-//! difference beside the known ones.
+//! difference beside the known ones. Where the file's "Forward Typed Keys"
+//! was off, no end of the stored one appends what was typed meanwhile.
 
 use std::path::Path;
 
@@ -18,6 +19,7 @@ use super::workflow_proof::{
 };
 use crate::workflow::same_but_for_numbers;
 use crate::workflow::stored::{runs, Source};
+use crate::workflow::tests::switched_off;
 
 /// What `today_sequences.txt` holds for the case `name`: its head line and
 /// its known differences.
@@ -65,6 +67,7 @@ fn every_moved_settings_file_runs_its_stored_workflow_as_its_lists_on_every_syst
         let text =
             std::fs::read_to_string(folder.join(&version).join("settings_store.json")).unwrap();
         let file: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let off = file["settings"]["forward_typed_keys"] == false;
         for platform in SYSTEMS {
             for library in LIBRARIES {
                 let mut stored = file["settings"].clone();
@@ -91,7 +94,10 @@ fn every_moved_settings_file_runs_its_stored_workflow_as_its_lists_on_every_syst
                     let (made, source) = runs(&values, HOLD_MS, platform, library);
                     assert_eq!(source, Source::Stored, "{name}");
                     let lists = crate::workflow::from_lists(&values, HOLD_MS, platform, library);
-                    let whole = crate::workflow::complete::whole(&lists.workflow);
+                    let mut whole = crate::workflow::complete::whole(&lists.workflow);
+                    if off {
+                        whole = switched_off(&whole, &lists);
+                    }
                     // Under the numbers its circles have in the file.
                     let same = same_but_for_numbers(&made.workflow, &whole);
                     assert!(same, "{name}: {:?} isn't {whole:?}", made.workflow);

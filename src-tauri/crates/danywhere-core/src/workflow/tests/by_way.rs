@@ -8,6 +8,7 @@ use sha2::{Digest, Sha256};
 
 use super::exit;
 use crate::append_text::KeyPlatform;
+use crate::end_steps::append_typed;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::diagram::{diagram, WorkflowDiagram, WorkflowState};
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
@@ -202,28 +203,41 @@ fn the_two_states_of_one_circle_keep_their_numbers() {
 }
 
 /// The pictures of the workflows the app makes, but for what is recorded in
-/// each state, as they were before that was drawn.
+/// each state, as they were before that was drawn; and with what each end does
+/// since then, append what was typed meanwhile.
 #[test]
 fn the_pictures_of_the_apps_own_workflows_stay_as_they_were() {
     let on = |platform| super::view::settings_on(platform).default_values.unwrap();
-    let mut told = Sha256::new();
-    for (platform, values) in [
-        (KeyPlatform::Macos, on(KeyPlatform::Macos)),
-        (KeyPlatform::Windows, on(KeyPlatform::Windows)),
-        (KeyPlatform::Linux, on(KeyPlatform::Linux)),
-        (KeyPlatform::Macos, super::users_keys::users_keys()),
-    ] {
-        let kept = make(&values, 300, platform, KeyboardImplementation::HandyKeys);
-        let mut drawn = serde_json::to_value(diagram(&kept.made.workflow)).unwrap();
-        for state in drawn["states"].as_array_mut().unwrap() {
-            state.as_object_mut().unwrap().remove("phase");
+    let told = |with_typed: bool| -> String {
+        let mut told = Sha256::new();
+        for (platform, values) in [
+            (KeyPlatform::Macos, on(KeyPlatform::Macos)),
+            (KeyPlatform::Windows, on(KeyPlatform::Windows)),
+            (KeyPlatform::Linux, on(KeyPlatform::Linux)),
+            (KeyPlatform::Macos, super::users_keys::users_keys()),
+        ] {
+            let kept = make(&values, 300, platform, KeyboardImplementation::HandyKeys);
+            let mut workflow = kept.made.workflow.clone();
+            if !with_typed {
+                for exit in &mut workflow.exits {
+                    append_typed(&mut exit.steps, false);
+                }
+            }
+            let mut drawn = serde_json::to_value(diagram(&workflow)).unwrap();
+            for state in drawn["states"].as_array_mut().unwrap() {
+                state.as_object_mut().unwrap().remove("phase");
+            }
+            told.update(drawn.to_string());
         }
-        told.update(drawn.to_string());
-    }
-    let told = told.finalize();
-    let told: String = told.iter().map(|byte| format!("{byte:02x}")).collect();
+        let told = told.finalize();
+        told.iter().map(|byte| format!("{byte:02x}")).collect()
+    };
     assert_eq!(
-        told,
+        told(false),
         "bb538fcb83390c05ed45fc198cef382419aa9e87e2cc04d28e6d8b902ac84b56"
+    );
+    assert_eq!(
+        told(true),
+        "cc293e10b73d33c07a042d5704a8f16eb575a89c6ae63722faa615b2b2a39ec1"
     );
 }
