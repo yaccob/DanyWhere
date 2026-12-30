@@ -13,7 +13,8 @@
 //! Windows registers what a key says too, and the window has its virtual
 //! key in the event (`src/lib/utils/pressedKey.ts`). macOS registers places,
 //! as the window records them. A stored name always meant the letter, so
-//! nothing stored changes.
+//! nothing stored changes. A key DanyWhere presses itself by such a name is
+//! found by the same search (`keys_here`).
 
 use std::collections::BTreeMap;
 
@@ -100,6 +101,12 @@ pub(super) fn places() -> impl Iterator<Item = (&'static str, Option<char>)> {
 pub fn x_key_code(place: &str) -> Option<u8> {
     let (_, code, _) = PLACES.iter().find(|(name, _, _)| *name == place)?;
     Some(*code)
+}
+
+/// The place of the key with the X key code `code`, where it is a writing key.
+pub(super) fn place_of(code: u16) -> Option<&'static str> {
+    let (place, _, _) = PLACES.iter().find(|(_, one, _)| u16::from(*one) == code)?;
+    Some(*place)
 }
 
 /// The symbol global-hotkey looks for under X11 for `name`: the capital

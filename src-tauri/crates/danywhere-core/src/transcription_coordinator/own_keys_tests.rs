@@ -202,6 +202,7 @@ fn without_a_key_sent_an_end_shortcut_ends_as_before() {
 use std::cell::RefCell;
 
 use crate::append_text::KeyPlatform;
+use crate::key_combo::keys_here::KeysHere;
 use crate::own_keys::{
     heard_by, FrontWindow, Heard, KeySender, Pace, Reach, StepAside, Unsent, Why,
 };
@@ -321,6 +322,11 @@ impl<'a> Desktop<'a> {
         }
     }
 
+    /// Its keyboard, which isn't read.
+    fn here(&self) -> KeysHere {
+        KeysHere::new(self.platform, self.implementation, None)
+    }
+
     fn hears(&self, marked: bool) -> bool {
         match (self.implementation, self.platform) {
             (KeyboardImplementation::HandyKeys, KeyPlatform::Linux) => false,
@@ -388,6 +394,10 @@ impl<'a> Desktop<'a> {
 struct Keys<'d, 'a>(&'d Desktop<'a>);
 
 impl KeySender for Keys<'_, '_> {
+    fn keys_here(&mut self) -> KeysHere {
+        self.0.here()
+    }
+
     fn reach(&mut self) -> Reach {
         Reach::of(self.0.implementation, self.0.platform)
     }
@@ -409,7 +419,7 @@ impl KeySender for Keys<'_, '_> {
             .borrow()
             .registered
             .iter()
-            .find(|(_, combination)| heard_by(combination, key))
+            .find(|(_, combination)| heard_by(combination, key, &desktop.here()))
             .copied()
             .filter(|_| desktop.hears(marked));
         match taker {
@@ -467,6 +477,7 @@ struct Aside<'d, 'a>(&'d Desktop<'a>);
 
 impl StepAside for Aside<'_, '_> {
     fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
+        let here = self.0.here();
         let mut state = self.0.state.borrow_mut();
         if state.stuck {
             return Err("the registrations are busy".into());
@@ -475,7 +486,7 @@ impl StepAside for Aside<'_, '_> {
         let (off, on): (Vec<_>, Vec<_>) = state
             .registered
             .iter()
-            .partition(|(_, combination)| heard_by(combination, key));
+            .partition(|(_, combination)| heard_by(combination, key, &here));
         state.registered = on;
         let in_the_way = !off.is_empty();
         state.aside.extend(off);

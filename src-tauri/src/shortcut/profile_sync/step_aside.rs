@@ -18,10 +18,11 @@ pub fn take_off(
     app: &AppHandle,
     key: danywhere_core::append_text::AppendKey,
 ) -> Result<bool, String> {
+    let here = crate::app_ports::key_labels::keys_here(app);
     take_off_those(
         app,
         "take shortcuts off for a key of DanyWhere's",
-        move |combination| danywhere_core::own_keys::heard_by(combination, key),
+        move |combination| danywhere_core::own_keys::heard_by(combination, key, &here),
     )
 }
 
@@ -119,19 +120,23 @@ pub(crate) fn take_off_those_on(
     .unwrap_or_else(|| Err("the shortcuts' thread didn't answer in time".to_string()))
 }
 
-/// DanyWhere: whether a shortcut registered now would hear `key`, asked
-/// where nothing can be taken off (the main thread): never waiting for the
-/// lock, which a pass holds while a registration may wait for the main
-/// thread; `None` while a pass holds it.
-pub fn lies_on(key: danywhere_core::append_text::AppendKey) -> Option<bool> {
+/// DanyWhere: whether a shortcut registered now would hear `key` on the
+/// keyboard `here`, asked where nothing can be taken off (the main thread):
+/// never waiting for the lock, which a pass holds while a registration may
+/// wait for the main thread; `None` while a pass holds it.
+pub fn lies_on(
+    key: danywhere_core::append_text::AppendKey,
+    here: &danywhere_core::key_combo::keys_here::KeysHere,
+) -> Option<bool> {
     let following = match FOLLOWING.try_lock() {
         Ok(following) => following,
         Err(std::sync::TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
         Err(std::sync::TryLockError::WouldBlock) => return None,
     };
     Some(
-        following
-            .lies_on(|binding| danywhere_core::own_keys::heard_by(&binding.current_binding, key)),
+        following.lies_on(|binding| {
+            danywhere_core::own_keys::heard_by(&binding.current_binding, key, here)
+        }),
     )
 }
 

@@ -71,6 +71,11 @@
 //! failed paste where the paste's own keys couldn't be sent
 //! ([`Why::PasteFailed`]), since the text isn't in either.
 //!
+//! Which key of the keyboard a combination means is the shortcut library's to
+//! say ([`KeysHere`]): Tauri's goes by what a key says on Windows and Linux,
+//! so DanyWhere presses the key that says "z" there, and a shortcut hears it
+//! where it lies on that very key, by whatever name ([`heard_by`]).
+//!
 //! The ledger is the second line of defence on the way of [`Reach::Taken`]:
 //! a key sent there that still comes back as the press of a shortcut, within
 //! [`RETURN_WITHIN`] of the shortcuts' return, was taken from the
@@ -132,6 +137,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::append_text::{AppendKey, KeyPlatform};
+use crate::key_combo::keys_here::KeysHere;
 use crate::key_combo::{Hotkey, Key, Modifiers};
 use crate::notices::{self, NoticeSource, NoticeStoreHost};
 use crate::settings::KeyboardImplementation;
@@ -279,6 +285,8 @@ pub enum Tell {
 struct Waiting {
     id: u64,
     key: AppendKey,
+    /// The keyboard it was pressed on.
+    here: KeysHere,
     /// When the shortcuts were back; `None` while it is still being sent.
     went_out: Option<Instant>,
 }
@@ -339,7 +347,7 @@ impl Ledger {
             .fold(Modifiers::empty(), |all, out| all | out.modifiers);
         let on_a_key_out = self.modifiers_out.iter().any(|out| {
             out.key
-                .is_some_and(|key| heard_as(&bound, &combination_of(key)))
+                .is_some_and(|key| heard_as(&bound, &combination_of(key), &handy_keys()))
         });
         if !ours.is_empty() && !on_a_key_out {
             match edge {
@@ -383,11 +391,9 @@ impl Ledger {
         }
         let heard = match edge {
             Edge::Down => {
-                let Some(index) = self
-                    .waiting
-                    .iter()
-                    .position(|waiting| heard_as(&bound, &combination_of(waiting.key)))
-                else {
+                let Some(index) = self.waiting.iter().position(|waiting| {
+                    heard_as(&bound, &combination_of(waiting.key), &waiting.here)
+                }) else {
                     return (Heard::Persons, false, false);
                 };
                 let waiting = self.waiting.remove(index);
@@ -443,9 +449,15 @@ impl OwnKeys {
 
     /// DanyWhere is about to send `key`, which a shortcut may take, by a
     /// way on which no shortcut hears its modifiers alone (see
-    /// [`Reach::modifiers_heard`]).
+    /// [`Reach::modifiers_heard`]), each key found by its place.
     pub fn sending(&self, key: AppendKey) -> Outgoing {
-        self.outgoing(key, false)
+        self.sending_on(key, handy_keys())
+    }
+
+    /// [`OwnKeys::sending`] on the keyboard `here`: a press of any shortcut
+    /// on the very key that goes out is DanyWhere's, whatever it is called.
+    pub fn sending_on(&self, key: AppendKey, here: KeysHere) -> Outgoing {
+        self.outgoing(key, here, false)
     }
 
     /// DanyWhere is about to send `key`, which a shortcut may take, by a
@@ -455,16 +467,17 @@ impl OwnKeys {
     /// the modifiers by the way that sends them instead, since that is
     /// known only once the ways before it failed.
     pub fn sending_heard(&self, key: AppendKey) -> Outgoing {
-        self.outgoing(key, true)
+        self.outgoing(key, handy_keys(), true)
     }
 
-    fn outgoing(&self, key: AppendKey, modifiers_heard: bool) -> Outgoing {
+    fn outgoing(&self, key: AppendKey, here: KeysHere, modifiers_heard: bool) -> Outgoing {
         let mut ledger = self.ledger();
         ledger.next += 1;
         let id = ledger.next;
         ledger.waiting.push(Waiting {
             id,
             key,
+            here,
             went_out: None,
         });
         if modifiers_heard {
@@ -795,18 +808,29 @@ fn set_off_by(bound: &Hotkey, modifiers: Modifiers) -> bool {
         && bound.modifiers.all_in(modifiers)
 }
 
-/// Whether a shortcut on `combination` hears DanyWhere's `key`.
-pub fn heard_by(combination: &str, key: AppendKey) -> bool {
+/// Whether a shortcut on `combination` hears DanyWhere's `key` on the
+/// keyboard `here`.
+pub fn heard_by(combination: &str, key: AppendKey, here: &KeysHere) -> bool {
     combination
         .parse::<Hotkey>()
-        .is_ok_and(|bound| heard_as(&bound, &combination_of(key)))
+        .is_ok_and(|bound| heard_as(&bound, &combination_of(key), here))
 }
 
 /// Whether a shortcut whose combination is `bound` hears the key press
-/// `sent`: the same key, and the modifiers the shortcut asks for, no
+/// `sent`: the same key on the keyboard `here`, whatever each is called
+/// ([`KeysHere::same_key`]), and the modifiers the shortcut asks for, no
 /// others (handy-keys' rule, `Modifiers::matches`).
-fn heard_as(bound: &Hotkey, sent: &Hotkey) -> bool {
-    bound.key == sent.key && bound.modifiers.matches(sent.modifiers)
+fn heard_as(bound: &Hotkey, sent: &Hotkey, here: &KeysHere) -> bool {
+    let same_key = match (bound.key, sent.key) {
+        (Some(bound), Some(sent)) => here.same_key(bound, sent),
+        (bound, sent) => bound == sent,
+    };
+    same_key && bound.modifiers.matches(sent.modifiers)
+}
+
+/// The keyboard as handy-keys finds its keys.
+fn handy_keys() -> KeysHere {
+    KeysHere::by_place(KeyPlatform::current())
 }
 
 /// The combination DanyWhere's key press `key` is: Enigo presses the left

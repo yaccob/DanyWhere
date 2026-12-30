@@ -57,8 +57,9 @@ impl StepAside for ShortcutsAside {
             .try_state::<danywhere_platform::secure_input::SecureInput>()
         {
             Some(monitor) => {
+                let here = super::key_labels::keys_here(&self.app);
                 danywhere_platform::secure_input::take_off_hot_keys(&monitor, &|combination| {
-                    danywhere_core::own_keys::heard_by(combination, key)
+                    danywhere_core::own_keys::heard_by(combination, key, &here)
                 })?
             }
             None => false,
@@ -97,16 +98,17 @@ impl StepAside for ShortcutsAside {
 /// `PlatformHost::shortcuts_on_key`). One that lies on it decides; else
 /// one that can't be told now leaves it untold.
 pub fn shortcuts_on_key(app: &AppHandle, key: AppendKey) -> Option<bool> {
+    let here = super::key_labels::keys_here(app);
     let carbon = match app.try_state::<danywhere_platform::secure_input::SecureInput>() {
         Some(monitor) => {
             danywhere_platform::secure_input::hot_keys_lie_on(&monitor, &|combination| {
-                danywhere_core::own_keys::heard_by(combination, key)
+                danywhere_core::own_keys::heard_by(combination, key, &here)
             })
         }
         None => Some(false),
     };
     any_lies_on([
-        crate::shortcut::profile_sync::lies_on(key),
+        crate::shortcut::profile_sync::lies_on(key, &here),
         crate::shortcut::cancel_lies_on(app, key),
         carbon,
     ])

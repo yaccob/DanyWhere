@@ -197,7 +197,8 @@ fn take_off_cancel_here(
     let Some(cancel) = settings.bindings.get("cancel") else {
         return Ok(false);
     };
-    if !danywhere_core::own_keys::heard_by(&cancel.current_binding, key) {
+    let here = crate::app_ports::key_labels::keys_here(app);
+    if !danywhere_core::own_keys::heard_by(&cancel.current_binding, key, &here) {
         return Ok(false);
     }
     backend::for_implementation(app, settings.keyboard_implementation)
@@ -228,11 +229,10 @@ pub(crate) fn cancel_lies_on(
             return Some(false);
         }
         let settings = crate::settings_store::get_settings(app);
-        Some(
-            settings.bindings.get("cancel").is_some_and(|cancel| {
-                danywhere_core::own_keys::heard_by(&cancel.current_binding, key)
-            }),
-        )
+        let here = crate::app_ports::key_labels::keys_here(app);
+        Some(settings.bindings.get("cancel").is_some_and(|cancel| {
+            danywhere_core::own_keys::heard_by(&cancel.current_binding, key, &here)
+        }))
     }
 }
 

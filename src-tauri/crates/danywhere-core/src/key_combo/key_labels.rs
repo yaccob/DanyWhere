@@ -5,11 +5,11 @@
 //! key a name means depends on who registers it: handy-keys and macOS go by
 //! the key's place, so the name of the key that says Z on a German keyboard is
 //! "y"; the system's shortcuts on Windows and Linux go by what the key says
-//! (`pressed_keys`). [`labels`] finds the key of each name as the library in
-//! use finds it, and says what the key says without Shift: a letter as the
-//! capital Shift makes of it, "ß", "&" or a dead key's "´" as they are. The
-//! stored name never changes, and it stays what is shown where no layout can
-//! be read.
+//! (`pressed_keys`, `keys_here::goes_by_sign`). [`labels`] finds the key of
+//! each name as the library in use finds it, and says what the key says
+//! without Shift: a letter as the capital Shift makes of it, "ß", "&" or a
+//! dead key's "´" as they are. The stored name never changes, and it stays
+//! what is shown where no layout can be read.
 //!
 //! A layout without Latin letters (Russian, Greek, Arabic) says nothing here:
 //! its keyboards have the Latin letters printed beside the others, and the
@@ -20,6 +20,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
+use super::keys_here::{goes_by_sign, KeysHere};
 use super::pressed_keys::{places, Keymap};
 use crate::append_text::KeyPlatform;
 use crate::events::{CoreEvent, EventSink};
@@ -67,7 +68,7 @@ impl Layout {
     }
 
     /// The place of the key with a virtual key of Windows'.
-    fn with_virtual_key(&self, key: u16) -> Option<&'static str> {
+    pub(super) fn with_virtual_key(&self, key: u16) -> Option<&'static str> {
         let mut keys = self.0.iter();
         let (place, _) = keys.find(|(_, sign)| sign.virtual_key == key)?;
         Some(*place)
@@ -88,14 +89,24 @@ fn names() -> impl Iterator<Item = (&'static str, String)> {
         .chain(others.map(|(place, name)| (place, name.to_string())))
 }
 
+/// [`virtual_key`] of a name of one character.
+fn virtual_key_of(name: &str) -> Option<u16> {
+    virtual_key(one_sign(name)?)
+}
+
+/// The character `name` is, where it is a single one.
+fn one_sign(name: &str) -> Option<char> {
+    let mut chars = name.chars();
+    let (Some(sign), None) = (chars.next(), chars.next()) else {
+        return None;
+    };
+    Some(sign)
+}
+
 /// The virtual key by which Windows takes `name`: a letter's or digit's own,
 /// and for a sign the one global-hotkey 0.8 registers, as in
 /// `src/lib/utils/pressedKey.ts`.
-fn virtual_key(name: &str) -> Option<u16> {
-    let mut chars = name.chars();
-    let (Some(name), None) = (chars.next(), chars.next()) else {
-        return None;
-    };
+pub(super) fn virtual_key(name: char) -> Option<u16> {
     Some(match name {
         'a'..='z' | '0'..='9' => name.to_ascii_uppercase() as u16,
         ';' => 0xBA,
@@ -130,10 +141,12 @@ fn key_of(
     layout: &Layout,
     keymap: Option<&Keymap>,
 ) -> Option<&'static str> {
-    let handy_keys = implementation == KeyboardImplementation::HandyKeys;
+    let by_sign = goes_by_sign(platform, implementation);
     match platform {
-        KeyPlatform::Windows if handy_keys => {
-            let by_name = virtual_key(name).filter(|key| is_letter_or_digit(*key));
+        KeyPlatform::Windows if by_sign => layout.with_virtual_key(virtual_key_of(name)?),
+        KeyPlatform::Linux if by_sign => keymap?.registered(one_sign(name)?),
+        KeyPlatform::Windows => {
+            let by_name = virtual_key_of(name).filter(|key| is_letter_or_digit(*key));
             match by_name {
                 Some(key) => layout.with_virtual_key(key),
                 None => {
@@ -142,14 +155,6 @@ fn key_of(
                     (!named_by_it).then_some(place)
                 }
             }
-        }
-        KeyPlatform::Windows => layout.with_virtual_key(virtual_key(name)?),
-        KeyPlatform::Linux if !handy_keys => {
-            let mut chars = name.chars();
-            let (Some(sign), None) = (chars.next(), chars.next()) else {
-                return None;
-            };
-            keymap?.registered(sign)
         }
         _ => Some(place),
     }
@@ -269,7 +274,13 @@ impl KeyboardNow {
         let now = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         labels(platform, implementation, now.as_ref())
     }
+
+    /// Which key a name means on the keyboard read last.
+    pub fn keys(&self, platform: KeyPlatform, implementation: KeyboardImplementation) -> KeysHere {
+        let now = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        KeysHere::new(platform, implementation, now.clone())
+    }
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

@@ -1,4 +1,7 @@
 use super::*;
+use crate::key_combo::key_codes::{pressed_for, Code};
+use crate::key_combo::key_labels::Keyboard;
+use crate::key_combo::keys_here::tests::{grabbed, under_x11};
 
 const DOWN: Edge = Edge::Down;
 const UP: Edge = Edge::Up;
@@ -268,6 +271,8 @@ fn while_carbon_hot_keys_may_hold_the_shortcuts_a_marked_key_is_taken() {
 
 #[test]
 fn heard_by_follows_the_shortcuts_rule() {
+    let here = KeysHere::by_place(KeyPlatform::current());
+    let heard_by = |combination, key| heard_by(combination, key, &here);
     assert!(heard_by("enter", AppendKey::Enter));
     assert!(heard_by("Enter", AppendKey::Enter));
     assert!(!heard_by("shift+enter", AppendKey::Enter));
@@ -519,4 +524,177 @@ fn the_real_key_going_up_after_ours_went_out_is_the_persons() {
     assert_eq!(own.heard("space", Edge::Down, t0), Heard::Persons);
     own.sending(space).went_out(t0 + ms(30));
     assert_eq!(own.heard("space", Edge::Up, t0 + ms(60)), Heard::Persons);
+}
+
+/// Tauri's shortcuts under X11 as global-hotkey registers them: each at the key
+/// code its sign is found at, which hears whatever is pressed there; and the
+/// application in front, which gets the rest.
+struct X11<'a> {
+    own: &'a OwnKeys,
+    /// The server's own list, and what DanyWhere could read of it.
+    keyboard: Keyboard,
+    here: KeysHere,
+    registered: Vec<&'static str>,
+    aside: Vec<&'static str>,
+    /// Whether the shortcuts only seem to go: the system still hands them the
+    /// key.
+    stay: bool,
+    heard: Vec<(&'static str, Heard)>,
+    /// The key codes the application got.
+    app: Vec<u16>,
+}
+
+impl<'a> X11<'a> {
+    fn german(own: &'a OwnKeys, read: bool, registered: &[&'static str]) -> Self {
+        let keyboard = under_x11("German", 0);
+        let here = KeysHere::new(
+            KeyPlatform::Linux,
+            KeyboardImplementation::Tauri,
+            read.then(|| keyboard.clone()),
+        );
+        Self {
+            own,
+            keyboard,
+            here,
+            registered: registered.to_vec(),
+            aside: Vec::new(),
+            stay: false,
+            heard: Vec::new(),
+            app: Vec::new(),
+        }
+    }
+
+    /// DanyWhere sends `keys`.
+    fn sends(&mut self, keys: &str) {
+        let key = AppendKey::sent_as(keys, KeyPlatform::Linux, false).expect("a key");
+        let desk = std::cell::RefCell::new(self);
+        let own = desk.borrow().own.clone();
+        let (mut sender, mut aside) = (OnX11(&desk), OnX11(&desk));
+        let window = Some(FrontWindow::named("chat"));
+        let sent = own.send(&[key], window, &mut sender, &mut aside, Pace::WORKER);
+        assert_eq!(sent, Ok(()));
+    }
+}
+
+struct OnX11<'d, 'x, 'a>(&'d std::cell::RefCell<&'x mut X11<'a>>);
+
+impl KeySender for OnX11<'_, '_, '_> {
+    fn reach(&mut self) -> Reach {
+        Reach::Taken
+    }
+    fn keys_here(&mut self) -> KeysHere {
+        self.0.borrow().here.clone()
+    }
+    fn front_window(&mut self) -> Option<FrontWindow> {
+        Some(FrontWindow::named("chat"))
+    }
+    fn can_mark(&mut self) -> bool {
+        false
+    }
+    fn press(&mut self, key: AppendKey, _marked: bool) -> Result<(), String> {
+        let mut desk = self.0.borrow_mut();
+        let sent = combination_of(key);
+        let codes = pressed_for(&sent, &desk.here).expect("its codes");
+        let Some(Code::Place(code)) = codes.last().copied() else {
+            panic!("X11 is sent key codes");
+        };
+        let keymap = desk.keyboard.keymap.clone().expect("a list");
+        let taker = desk.registered.iter().copied().find(|combination| {
+            let bound: Hotkey = combination.parse().expect("a combination");
+            let name = bound.key.expect("a key").to_string();
+            grabbed(&keymap, &name) == Some(code) && bound.modifiers.matches(sent.modifiers)
+        });
+        match taker {
+            Some(taker) => {
+                let heard = desk.own.heard(taker, DOWN, Instant::now());
+                desk.heard.push((taker, heard));
+            }
+            None => desk.app.push(code),
+        }
+        Ok(())
+    }
+    fn modifiers_held(&mut self) -> bool {
+        false
+    }
+    fn held_modifiers_join(&mut self) -> bool {
+        true
+    }
+    fn pause(&mut self, _time: Duration) {}
+}
+
+impl StepAside for OnX11<'_, '_, '_> {
+    fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
+        let mut desk = self.0.borrow_mut();
+        let here = desk.here.clone();
+        let registered = std::mem::take(&mut desk.registered);
+        let (off, on): (Vec<_>, Vec<_>) = registered
+            .into_iter()
+            .partition(|combination| heard_by(combination, key, &here));
+        let any = !off.is_empty();
+        desk.registered = on;
+        if desk.stay {
+            desk.registered.extend(off);
+        } else {
+            desk.aside = off;
+        }
+        Ok(any)
+    }
+    fn put_back(&mut self) {
+        let mut desk = self.0.borrow_mut();
+        let aside = std::mem::take(&mut desk.aside);
+        desk.registered.extend(aside);
+    }
+}
+
+/// The start key is on the key that says Y, which has the place of Z.
+#[test]
+fn a_z_sent_on_a_german_keyboard_starts_no_dictation_on_the_y() {
+    for start in ["ctrl+y", "ctrl+z"] {
+        let own = OwnKeys::new();
+        let mut desk = X11::german(&own, true, &[start]);
+        desk.sends("ctrl+z");
+        assert_eq!(desk.heard, [], "{start}");
+        assert_eq!(desk.app, [29], "the key that says Z, with {start}");
+        assert_eq!(desk.registered, [start]);
+    }
+    let own = OwnKeys::new();
+    let mut desk = X11::german(&own, true, &["ctrl+y"]);
+    desk.sends("ctrl+z");
+    let persons = own.heard("ctrl+y", DOWN, Instant::now());
+    assert_eq!(persons, Heard::Persons, "the person's own Y");
+}
+
+/// "[" is on the key of the 8 there: another name, the same key.
+#[test]
+fn a_shortcut_on_the_very_key_steps_aside_whatever_it_is_called() {
+    for stay in [false, true] {
+        let own = OwnKeys::new();
+        let mut desk = X11::german(&own, true, &["ctrl+[", "ctrl+-"]);
+        desk.stay = stay;
+        desk.sends("ctrl+8");
+        if stay {
+            let key = AppendKey::sent_as("ctrl+8", KeyPlatform::Linux, false).expect("a key");
+            assert_eq!(desk.heard, [("ctrl+[", Heard::OwnTaken(key))]);
+        } else {
+            assert_eq!((desk.heard, desk.app), (vec![], vec![17]));
+        }
+    }
+}
+
+/// The key goes by its place, where any shortcut may lie: each steps aside, and
+/// one that hears it all the same knows it for DanyWhere's.
+#[test]
+fn on_a_keyboard_that_cannot_be_read_no_shortcut_takes_our_key_for_the_persons() {
+    for stay in [false, true] {
+        let own = OwnKeys::new();
+        let mut desk = X11::german(&own, false, &["ctrl+y", "ctrl+f5"]);
+        desk.stay = stay;
+        desk.sends("ctrl+z");
+        if stay {
+            let key = AppendKey::sent_as("ctrl+z", KeyPlatform::Linux, false).expect("a key");
+            assert_eq!(desk.heard, [("ctrl+y", Heard::OwnTaken(key))]);
+        } else {
+            assert_eq!((desk.heard, desk.app), (vec![], vec![52]));
+        }
+    }
 }

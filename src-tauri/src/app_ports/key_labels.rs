@@ -1,13 +1,15 @@
 //! DanyWhere: the keyboard's layout (`danywhere_platform::keyboard_signs`)
 //! handed to the core (`key_combo::key_labels::KeyboardNow`), which says what
 //! is printed on the keys and tells the windows of a change; the tray's
-//! Secure Input warning names keys by it too.
+//! Secure Input warning names keys by it too, and the keys DanyWhere presses
+//! itself are found by it.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::key_combo::key_labels::{Keyboard, KeyboardNow};
+use danywhere_core::key_combo::keys_here::KeysHere;
 use danywhere_platform::keyboard_signs;
 use tauri::{AppHandle, Manager};
 
@@ -37,4 +39,13 @@ pub fn labels(app: &AppHandle) -> BTreeMap<String, String> {
     let implementation = crate::settings_store::get_settings(app).keyboard_implementation;
     app.state::<KeyboardNow>()
         .labels(KeyPlatform::current(), implementation)
+}
+
+/// Which key of the keyboard a combination means for the library that
+/// registers the shortcuts now: for the keys DanyWhere presses itself and the
+/// shortcuts that hear them.
+pub fn keys_here(app: &AppHandle) -> KeysHere {
+    let implementation = crate::settings_store::get_settings(app).keyboard_implementation;
+    app.state::<KeyboardNow>()
+        .keys(KeyPlatform::current(), implementation)
 }
