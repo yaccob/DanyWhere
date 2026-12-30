@@ -95,6 +95,8 @@ impl PartialEq for Followed {
     }
 }
 
+impl Eq for Followed {}
+
 /// The workflow the keys of `layer` follow while a recording runs:
 /// `followed`'s where it is of that layer, else `fresh`, the one worked out
 /// from the settings now (the profile whose keys apply changed, A239).

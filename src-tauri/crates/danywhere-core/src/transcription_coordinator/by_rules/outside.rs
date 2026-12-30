@@ -267,6 +267,7 @@ impl ByRules {
                 hotkey_string: String::new(),
                 kept: Vec::new(),
                 end: EndChoice::InsertOnly,
+                exit: None,
             });
         }
     }
@@ -301,6 +302,7 @@ impl ByRules {
                     hotkey_string: by.unwrap_or_default(),
                     kept,
                     end,
+                    exit: None,
                 });
             }
             return;

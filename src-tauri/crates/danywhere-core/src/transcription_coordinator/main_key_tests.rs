@@ -579,6 +579,7 @@ fn stop_of(at: u64, hotkey: &str, end: EndChoice) -> (u64, Effect) {
             hotkey_string: hotkey.to_string(),
             kept: Vec::new(),
             end,
+            exit: None,
         },
     )
 }

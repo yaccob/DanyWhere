@@ -312,13 +312,14 @@ impl<R: EffectRunner> Control<R> {
                 hotkey_string,
                 kept,
                 end,
+                exit,
             } => {
                 self.step = FlowStep::Transcribing;
                 self.cancelled = false;
                 if !kept.is_empty() {
                     runner.keep_keys(kept);
                 }
-                if let Some((followed, exit)) = self.rules.ended.take() {
+                if let Some((followed, exit)) = exit {
                     runner.ended_through(followed, exit);
                 }
                 runner.stop(&binding_id, &hotkey_string, &end);

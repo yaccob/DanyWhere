@@ -272,6 +272,9 @@ enum Effect {
         /// or as a press of a start shortcut for the services and remote
         /// control.
         end: EndChoice,
+        /// The exit it ends through, where the run by the rules says it
+        /// ([`EffectRunner::ended_through`]).
+        exit: Option<(crate::workflow::Followed, String)>,
     },
     /// DanyWhere: the recording of `binding_id` is dropped, as a cancel
     /// would drop it (a hold shortcut alone released before the threshold).
@@ -1363,6 +1366,7 @@ impl CoordinatorState {
             hotkey_string,
             kept: Vec::new(),
             end,
+            exit: None,
         }
     }
 

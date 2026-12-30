@@ -88,6 +88,7 @@ fn the_release_of_a_hold_ends_at_once_with_the_hold_shortcut() {
             hotkey_string: "space".to_string(),
             kept: Vec::new(),
             end: held_end(),
+            exit: None,
         })
     );
     assert_eq!(state.stage, Stage::Processing);
@@ -174,6 +175,7 @@ fn during_a_shown_recording_a_press_goes_the_way_of_any_press() {
             hotkey_string: "space".to_string(),
             kept: Vec::new(),
             end: EndChoice::Key("end_send".to_string()),
+            exit: None,
         })
     );
     // Its hold and release then mean nothing more.

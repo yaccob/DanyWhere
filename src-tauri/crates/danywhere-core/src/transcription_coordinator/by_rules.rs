@@ -34,7 +34,7 @@ use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
 use crate::workflow::stored::what_runs;
-use crate::workflow::{from_lists, phases_of, Action, Exit, Followed, Kept, Made, On, Phases};
+use crate::workflow::{from_lists, phases_of, Action, Exit, Kept, Made, On, Phases};
 
 pub(super) mod beside;
 pub(super) mod control;
@@ -261,8 +261,6 @@ pub(super) struct ByRules {
     reports: KeyReports,
     orders: Orders,
     runs: Option<Runs>,
-    /// The exit the recording ends through now, in its workflow, for its stop.
-    ended: Option<(Followed, String)>,
     /// Where the run was before the exit that cut the recording to its
     /// instruction: back there where the cut fails.
     before_cut: Option<Place>,
@@ -302,7 +300,6 @@ impl Default for ByRules {
             reports: KeyReports::new(LostRelease::ReleaseFirst),
             orders: Orders::default(),
             runs: None,
-            ended: None,
             before_cut: None,
             before_hold: None,
             at_work: None,
@@ -822,7 +819,7 @@ impl ByRules {
                 })
             }
             Order::End { nr, from, kept, .. } => {
-                self.ended = self.followed().zip(Some(from.exit.clone()));
+                let exit = self.followed().zip(Some(from.exit.clone()));
                 let began = self.runs.take().map(|runs| runs.began);
                 self.at_work = Some(nr);
                 let end = decided(&from)
@@ -844,6 +841,7 @@ impl ByRules {
                     kept,
                     // Whatever is unclear, what was spoken goes in.
                     end: end.unwrap_or(EndChoice::InsertOnly),
+                    exit,
                 })
             }
             Order::Press { keys } => Some(Effect::PressKeys { keys }),

@@ -125,17 +125,22 @@ impl Thread {
 
     fn tap(&mut self) {
         for is_pressed in [true, false] {
-            self.take(Some(Command::Input(InputEvent {
-                binding_id: "start".to_string(),
-                hotkey_string: KEY.to_string(),
-                is_pressed,
-                hold_threshold: Duration::from_millis(300),
-                external: None,
-                received_at: self.now + Duration::from_millis(100),
-                roles: Default::default(),
-            })));
+            self.edge(KEY, is_pressed, self.now + Duration::from_millis(100));
             self.take(None);
         }
+    }
+
+    /// `keys` went down or up at `at`, and that is heard of now.
+    fn edge(&mut self, keys: &str, is_pressed: bool, at: Instant) {
+        self.take(Some(Command::Input(InputEvent {
+            binding_id: "start".to_string(),
+            hotkey_string: keys.to_string(),
+            is_pressed,
+            hold_threshold: Duration::from_millis(300),
+            external: None,
+            received_at: at,
+            roles: Default::default(),
+        })));
     }
 
     fn did(&mut self) -> Vec<String> {
@@ -369,4 +374,38 @@ fn an_exit_counts_for_its_own_stop_alone() {
         .collect();
     assert_eq!(by_a_key, [true, false, false, true], "{:?}", app.did);
     assert!(app.told.is_none());
+}
+
+/// The key that began was still down as another one ended the recording, and it
+/// is heard late to have gone up long before: it was tapped. What was carried
+/// out stays as it is, and the next stop, which no key makes, has no exit.
+#[test]
+fn a_release_heard_late_leaves_no_exit_for_the_next_stop() {
+    const ENDS: &str = "ctrl+e";
+    let mut thread = Thread::new();
+    thread.control.runner.kept = kept(|settings| {
+        settings.end_keys.push(crate::end_keys::EndKey {
+            id: "e".to_string(),
+            shortcut: ENDS.to_string(),
+            ..Default::default()
+        });
+    });
+    let soon = Duration::from_millis(100);
+    let pressed = thread.now + soon;
+    thread.edge(KEY, true, pressed);
+    for _ in 0..5 {
+        thread.take(None);
+    }
+    for is_pressed in [true, false] {
+        thread.edge(ENDS, is_pressed, thread.now + soon);
+    }
+    thread.edge(KEY, false, pressed + soon);
+    assert_eq!(thread.did().len(), 2, "it began and was ended");
+    thread.worked();
+    thread.tap();
+    thread.control.runner.open = false;
+    thread.take(None);
+    let app = &thread.control.runner;
+    let told: Vec<_> = app.ended.iter().map(Option::is_some).collect();
+    assert_eq!(told, [true, false], "{:?}", app.did);
 }

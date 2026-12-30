@@ -1598,6 +1598,7 @@ mod tests {
             hotkey_string: "ctrl+space".to_string(),
             kept: Vec::new(),
             end: EndChoice::Key("press".to_string()),
+            exit: None,
         });
         follow.settle(false);
         assert_eq!(follow.differed, 1);
