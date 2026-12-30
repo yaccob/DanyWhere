@@ -196,7 +196,7 @@ const add = async () => {
 const news = (was: string[]) => ways().filter((way) => !was.includes(way));
 
 describe("recordings over several states", () => {
-  test("a key held to talk is two boxes: its release goes alone, and with its press what only that led to", async () => {
+  test("a key held to talk is two boxes, and each goes alone", async () => {
     await show(PLAN);
     const was = ways();
     await newKey(2, "F9", /^tap$/, null);
@@ -215,7 +215,7 @@ describe("recordings over several states", () => {
     expect(ways()).toEqual(stored);
     await openBox("press F9");
     await removeKey();
-    expect(ways()).toEqual(was);
+    expect(news(was)).toEqual([release]);
   });
 
   test("a recording over three states goes from its middle and comes back", async () => {
@@ -232,12 +232,12 @@ describe("recordings over several states", () => {
     expect(news(was).length).toBe(4);
     await openBox("press F6");
     await removeKey();
-    expect(has("f6")).toEqual([]);
+    expect(ways()).toEqual(before.filter((way) => !/press f6/.test(way)));
     await undo();
     expect(ways()).toEqual(before);
     await openBox("press F7");
     await removeKey();
-    expect(ways()).toEqual(was);
+    expect(ways()).toEqual(before.filter((way) => !/press f7/.test(way)));
     await undo();
     expect(ways()).toEqual(before);
   });
@@ -255,7 +255,8 @@ describe("recordings over several states", () => {
     const both = has("f9");
     await openBox("press F9", 0);
     await removeKey();
-    expect(has("f9")).toEqual(both.filter((way) => !first.includes(way)));
+    const press = first.filter((way) => way.includes("press"));
+    expect(has("f9")).toEqual(both.filter((way) => !press.includes(way)));
     await undo();
     expect(has("f9")).toEqual(both);
   });

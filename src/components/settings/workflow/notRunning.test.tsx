@@ -203,7 +203,12 @@ for (const [on, says] of [
         lacks: [{ kind: "never-happens" }],
       },
     ];
-    await show([], shown);
+    const [like] = FIRST.editing.exits;
+    const never = { ...like, id: "never", from: AFTER.circle, on, keys: "f9" };
+    await show([], shown, {
+      ...FIRST.editing,
+      exits: [...FIRST.editing.exits, never],
+    });
     expect(signs()).toHaveLength(1);
     await openStopped();
     expect(field().getByTestId("box-runs").textContent!.trim()).toBe(
