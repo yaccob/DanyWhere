@@ -3650,8 +3650,7 @@
         "notYetOnThisSystem": "Non ancora disponibile su questo sistema.",
         "needsInputDevices": "Solo dove DanyWhere può leggere la tastiera: aggiungiti al gruppo «input», consentigli di scrivere su /dev/uinput e riavvia DanyWhere.",
         "needsFocusReading": "Solo dove è attivo il servizio di accessibilità del desktop (AT-SPI): senza di esso DanyWhere non riconosce un campo password e non trattiene nulla.",
-        "windowsLimits": "Su Windows, i tasti digitati in un campo password, in un programma eseguito come amministratore, nella schermata di blocco o in una richiesta del Controllo account utente arrivano subito all'app. Lo stesso vale per i tasti digitati in un terminale, un desktop remoto o una macchina virtuale, e per il tasto Windows e ciò che digiti con esso.",
-        "discardedHere": "Se la dettatura termina qui, ciò che hai digitato nel frattempo viene scartato."
+        "windowsLimits": "Su Windows, i tasti digitati in un campo password, in un programma eseguito come amministratore, nella schermata di blocco o in una richiesta del Controllo account utente arrivano subito all'app. Lo stesso vale per i tasti digitati in un terminale, un desktop remoto o una macchina virtuale, e per il tasto Windows e ciò che digiti con esso."
       }
     }
   },

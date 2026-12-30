@@ -3650,8 +3650,7 @@
         "notYetOnThisSystem": "Belum tersedia di sistem ini.",
         "needsInputDevices": "Hanya jika DanyWhere boleh membaca keyboard: tambahkan diri Anda ke grup “input”, izinkan grup itu menulis ke /dev/uinput, lalu mulai ulang DanyWhere.",
         "needsFocusReading": "Hanya jika layanan aksesibilitas desktop (AT-SPI) berjalan: tanpanya DanyWhere tidak dapat mengenali kolom kata sandi dan tidak menahan apa pun.",
-        "windowsLimits": "Di Windows, tombol yang Anda ketik di kolom kata sandi, di program yang dijalankan sebagai administrator, di layar kunci, atau di jendela Kontrol Akun Pengguna langsung masuk ke aplikasi. Begitu juga tombol yang kamu ketik di terminal, desktop jarak jauh atau mesin virtual, serta tombol Windows dan apa pun yang kamu ketik bersamanya.",
-        "discardedHere": "Jika dikte berakhir di sini, yang Anda ketik selama itu dibuang."
+        "windowsLimits": "Di Windows, tombol yang Anda ketik di kolom kata sandi, di program yang dijalankan sebagai administrator, di layar kunci, atau di jendela Kontrol Akun Pengguna langsung masuk ke aplikasi. Begitu juga tombol yang kamu ketik di terminal, desktop jarak jauh atau mesin virtual, serta tombol Windows dan apa pun yang kamu ketik bersamanya."
       }
     }
   },

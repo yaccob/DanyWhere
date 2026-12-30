@@ -3650,8 +3650,7 @@
         "notYetOnThisSystem": "Chưa khả dụng trên hệ thống này.",
         "needsInputDevices": "Chỉ khi DanyWhere được đọc bàn phím: thêm bạn vào nhóm “input”, cho nhóm đó ghi vào /dev/uinput rồi khởi động lại DanyWhere.",
         "needsFocusReading": "Chỉ khi dịch vụ trợ năng của màn hình nền (AT-SPI) đang chạy: không có nó, DanyWhere không nhận ra ô mật khẩu và không giữ lại gì.",
-        "windowsLimits": "Trên Windows, các phím bạn gõ vào ô mật khẩu, vào chương trình chạy với quyền quản trị, trên màn hình khóa hoặc trong hộp thoại Kiểm soát Tài khoản Người dùng sẽ đến ứng dụng ngay. Các phím gõ trong terminal, máy tính từ xa hoặc máy ảo, cùng phím Windows và những gì gõ kèm nó cũng vậy.",
-        "discardedHere": "Nếu việc đọc chính tả kết thúc ở đây, những gì bạn đã gõ trong lúc đó bị bỏ."
+        "windowsLimits": "Trên Windows, các phím bạn gõ vào ô mật khẩu, vào chương trình chạy với quyền quản trị, trên màn hình khóa hoặc trong hộp thoại Kiểm soát Tài khoản Người dùng sẽ đến ứng dụng ngay. Các phím gõ trong terminal, máy tính từ xa hoặc máy ảo, cùng phím Windows và những gì gõ kèm nó cũng vậy."
       }
     }
   },
