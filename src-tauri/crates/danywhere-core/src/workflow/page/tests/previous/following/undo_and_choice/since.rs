@@ -177,6 +177,8 @@ fn an_undo_is_turned_down_as_a_whole_once_one_thing_it_writes_over_changed() {
                 (PROFILE, Since::ProfileGone),
             ][..],
         ),
+        // One that followed the defaults until the change.
+        (&[], PROFILE, Changed::Key, &[(PROFILE, Since::Choice)]),
         // And the four lists where they go back with it.
         (
             &[PROFILE],
