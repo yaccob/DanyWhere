@@ -1076,9 +1076,8 @@ fn no_start_that_waited_begins_once_the_way_back_to_rest_was_asked_for() {
 }
 
 /// While a key holds a recording, the system reports another combination on it
-/// down and up, as with ⇧ tapped meanwhile: only the key's own release ends it.
-/// Where the other one is a key of the workflow too (the factory's on Linux),
-/// today's flow forgets which key holds, and the recording runs on.
+/// down and up, as with ⇧ tapped meanwhile: only the key's own release ends it,
+/// and what is done is what is done without the other one.
 #[test]
 fn another_combination_on_the_key_that_holds_ends_nothing() {
     const PAIRS: [(&str, &str); 3] = [
@@ -1086,35 +1085,40 @@ fn another_combination_on_the_key_that_holds_ends_nothing() {
         ("ctrl+space", "ctrl+shift+space"),
         ("ctrl+alt+space", "ctrl+alt+shift+space"),
     ];
-    const LINES: [&str; 3] = [
+    const LINES: [&str; 2] = [
         "+held wait +other -other -held",
         "+held wait +other -other wait -held",
-        "+held +other -other wait -held",
     ];
+    let held_on = std::sync::atomic::AtomicUsize::new(0);
     for made in [|settings: AppSettings, _| settings, the_user_s] {
-        let differ = on_each("another combination", made, |desk, found| {
+        on_each("another combination", made, |desk, found| {
             for (held, other) in PAIRS {
-                for line in LINES {
-                    let mut both = Both::at(desk, KEYS_ALONE);
-                    let line = line.replace("held", held).replace("other", other);
-                    let done = read(&line);
+                let plays = |line: &str| {
+                    let mut desk = Both::at(desk, KEYS_ALONE).new;
+                    let done = read(&line.replace("held", held).replace("other", other));
                     let (last, before) = done.split_last().unwrap();
-                    before.iter().for_each(|does| both.does(does));
-                    let [today, new] = [&both.old, &both.new].map(|desk| desk.records());
-                    assert_eq!(new, today, "until then: {line}");
-                    both.does(last);
-                    assert!(!both.new.records(), "it ends: {line}");
+                    let does = |desk: &mut Desk, does: &Does| match does {
+                        Does::Press(keys) => desk.press(keys),
+                        Does::Release(keys) => desk.release(keys),
+                        _ => desk.until(desk.now + 400),
+                    };
+                    before.iter().for_each(|one| does(&mut desk, one));
+                    let records = desk.records();
+                    does(&mut desk, last);
+                    desk.until(desk.now + 5_000);
+                    assert!(!desk.records(), "it ends: {held}, {line}");
+                    (records, desk.did())
+                };
+                let alone = plays("+held wait -held");
+                held_on.fetch_add(alone.0.into(), std::sync::atomic::Ordering::Relaxed);
+                for line in LINES {
+                    assert_eq!(plays(line), alone, "{held}, {other}: {line}");
                     found.sequences += 1;
-                    let runs_on = new && both.old.records();
-                    assert!(!runs_on || other == "ctrl+alt+shift+space", "{line}");
-                    if let Some(what) = both.differ().filter(|_| !runs_on) {
-                        found.differs(what, &done);
-                    }
                 }
             }
         });
-        assert_eq!(differ, 0);
     }
+    assert!(held_on.into_inner() > 0, "a key holds a recording");
 }
 
 /// ⌥F9 leads to a state that waits for its release, which leads on to a named

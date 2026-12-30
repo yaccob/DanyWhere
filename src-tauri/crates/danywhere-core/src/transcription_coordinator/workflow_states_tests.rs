@@ -1411,11 +1411,12 @@ fn played(
     use super::workflow_taken_down::{leads_to, named, says, ANOTHER_KEY};
     use crate::workflow::diagram::{WorkflowMoves, WorkflowTransition};
     let view = app::worked_out(false, || {
-        crate::workflow::view::view(
+        crate::workflow::view::view_by(
             settings,
             &crate::profile_layers::Scope::Defaults,
             platform,
             false,
+            true,
         )
         .expect("the page shows it")
     });
