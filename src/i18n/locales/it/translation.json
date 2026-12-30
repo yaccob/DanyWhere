@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Salvato.",
           "unchanged": "Nessuna modifica.",
-          "removedWith": "Salvato. Ciò che si raggiungeva solo così è sparito con esso; Annulla lo ripristina.",
           "wentWith": "Salvato. È sparito anche: {{what}}. «Annulla modifica» lo ripristina.",
-          "onlyByCommand": "Non è più nel diagramma: {{what}}; ci porta solo un comando dall'esterno.",
           "undone": "Annullato.",
           "startedOver": "Il diagramma iniziale è tornato.",
           "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Compare accanto allo stato nel diagramma.",
         "takesFromTyping": "Finché vale questo stato, «{{keys}}» non arriva alle altre app.",
         "needsHeld": "La registrazione {{circle}} presuppone che {{keys}} sia tenuto premuto.",
-        "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
-        "emptyState": "vuoto"
+        "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}."
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Non ancora salvato: esci dal campo o premi Invio.",
         "nameStored": "Nome salvato.",
         "rest": "Riposo",
-        "quoted": "«{{text}}»",
-        "removedWith": "Salvato. È sparito anche ciò che non può più succedere: {{exits}}. «Annulla modifica» lo ripristina."
+        "quoted": "«{{text}}»"
       },
       "addHere": {
         "hint": "Punta su uno stato e appare un «+»: aggiunge lì un riquadro."

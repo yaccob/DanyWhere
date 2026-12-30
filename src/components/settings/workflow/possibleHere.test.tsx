@@ -1146,42 +1146,6 @@ test("changing a box: only the events its key can have there are offered", async
   ]);
 });
 
-test("exits a change makes impossible are named with it, and Undo brings them back", async () => {
-  await show(made(TAPPED, DICTATE));
-  const all = stored;
-  mockCommand("editWorkflow", async (_scope, edit) => {
-    const back = (edit as { op: string }).op === "replace";
-    stored = back ? all : made(PRESSED);
-    return ok({
-      told: back
-        ? { kind: "changed" as const }
-        : {
-            kind: "removed_with" as const,
-            circles: [2, 3],
-            exits: ["w2", "w4"],
-            by_command: { circles: [], exits: [] },
-          },
-      undo: back ? null : ({ op: "replace" } as never),
-    });
-  });
-  await openNew("Dictate");
-  await key("F9");
-  await choose(EVENT, "tap");
-  await choose(TARGET, NEW_STATE);
-  await click(addButton());
-  await settle();
-  const said = () =>
-    screen
-      .getAllByRole("status")
-      .map((one) => one.textContent)
-      .join(" ");
-  expect(said()).toContain(
-    "Gone with it: state 2 · Dictate (tap Alt+Space), state 3 (release Alt+Space), and “release Alt+Space” in state 1. Undo brings it back.",
-  );
-  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
-  expect(stored === all).toBe(true);
-});
-
 test("in German, with the user's keys", async () => {
   await switchTestLanguage("de");
   await show(made(TAPPED, [[2, "Diktieren"]]));

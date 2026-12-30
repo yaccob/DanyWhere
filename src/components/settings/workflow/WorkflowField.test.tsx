@@ -1643,18 +1643,13 @@ describe("the picture stays where it is", () => {
     expect(edits().length).toBe(1);
   });
 
-  test("a long answer takes the place of the sentence above the diagram, whole and in its height, so it moves nothing", async () => {
+  test("the answer takes the place of the sentence above the diagram, in its height, so it moves nothing", async () => {
     await atWork();
     mockCommand("editWorkflow", async (_scope, edit) => {
       const before = structuredClone(view);
       change(edit as Record<string, unknown>);
       return ok({
-        told: {
-          kind: "removed_with" as const,
-          circles: [4],
-          exits: [],
-          by_command: { circles: [], exits: [] },
-        },
+        told: { kind: "changed" },
         undo: { op: "replace", workflow: before, entries: [] } as never,
       });
     });
@@ -1668,13 +1663,7 @@ describe("the picture stays where it is", () => {
     expect(screen.getByTestId("workflow-circle")).toBeTruthy();
     const said = screen.getByTestId("workflow-message");
     expect(field()!.contains(said)).toBe(false);
-    expect(message()).toContain("Undo brings it back.");
-    // How it comes back is never cut off.
-    expect(message()).toContain("Gone with it: state 4 (");
-    expect(said.lastElementChild!.textContent).toBe("Undo brings it back.");
-    expect(said.lastElementChild!.className).not.toContain("truncate");
-    expect(said.className).not.toContain("truncate");
-    expect(said.title).toBe(message());
+    expect([said.textContent, said.title]).toEqual(["Saved.", "Saved."]);
     expect(visibleText()).not.toContain(hint);
     // It keeps the sentence's height, which may be two lines.
     const place = said.closest(".grid")!;

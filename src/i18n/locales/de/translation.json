@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Gespeichert.",
           "unchanged": "Nichts geändert.",
-          "removedWith": "Gespeichert. Was nur auf diesem Weg erreichbar war, ist mit verschwunden; „Rückgängig“ bringt es zurück.",
           "wentWith": "Gespeichert. Mit verschwunden: {{what}}. „Rückgängig“ bringt es zurück.",
-          "onlyByCommand": "Nicht mehr im Diagramm: {{what}}; dorthin führt nur noch ein Befehl von außen.",
           "undone": "Rückgängig gemacht.",
           "startedOver": "Das Ausgangsbild ist wieder da.",
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Steht im Diagramm am Zustand.",
         "takesFromTyping": "Solange dieser Zustand gilt, kommt „{{keys}}“ in anderen Programmen nicht an.",
         "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
-        "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
-        "emptyState": "leer"
+        "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter."
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Noch nicht gespeichert: Verlass das Feld oder drück die Eingabetaste.",
         "nameStored": "Name gespeichert.",
         "rest": "Ruhe",
-        "quoted": "„{{text}}“",
-        "removedWith": "Gespeichert. Mit verschwunden, weil es nicht mehr vorkommen kann: {{exits}}. „Rückgängig“ bringt es zurück."
+        "quoted": "„{{text}}“"
       },
       "addHere": {
         "hint": "Zeig auf einen Zustand, und ein „+“ erscheint: Es fügt dort einen Kasten hinzu."

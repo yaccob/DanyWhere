@@ -71,8 +71,7 @@ fn in_place_of_ignored(before: &Workflow, changed: &mut Workflow) {
     });
 }
 
-/// `changed`, made of `workflow`, with whether it is another one. What left the
-/// picture with it the page tells (`page::left_picture`).
+/// `changed`, made of `workflow`, with whether it is another one.
 fn told(workflow: &Workflow, changed: Workflow) -> Edited {
     let told = match changed == *workflow {
         true => Told::Unchanged,

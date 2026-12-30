@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Enregistré.",
           "unchanged": "Rien n'a changé.",
-          "removedWith": "Enregistré. Ce qui n'était accessible que par là est parti avec ; Annuler le rétablit.",
           "wentWith": "Enregistré. Parti avec : {{what}}. « Annuler » le rétablit.",
-          "onlyByCommand": "N'est plus dans le schéma : {{what}} ; seule une commande venue de l'extérieur y mène encore.",
           "undone": "Annulé.",
           "startedOver": "Le schéma de départ est de retour.",
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Affiché près de l'état dans le diagramme.",
         "takesFromTyping": "Tant que cet état s'applique, « {{keys}} » n'arrive pas aux autres applications.",
         "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
-        "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
-        "emptyState": "vide"
+        "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue."
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Pas encore enregistré : quittez le champ ou appuyez sur Entrée.",
         "nameStored": "Nom enregistré.",
         "rest": "Repos",
-        "quoted": "« {{text}} »",
-        "removedWith": "Enregistré. Ce qui ne peut plus se produire est parti avec : {{exits}}. « Annuler » le rétablit."
+        "quoted": "« {{text}} »"
       },
       "addHere": {
         "hint": "Pointez un état et un « + » apparaît : il y ajoute une boîte."

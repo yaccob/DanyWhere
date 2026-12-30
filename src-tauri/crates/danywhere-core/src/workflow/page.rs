@@ -314,23 +314,7 @@ pub fn editing(
 /// ([`brings_an_unheard_end`]), or `since::CHANGED_SINCE` for an undo that
 /// would write over what changed since. Called under
 /// `update_settings`' lock.
-///
-/// Told with it is what left the picture beside the box it was made to
-/// ([`left_picture`]).
 pub fn edit(
-    settings: &mut AppSettings,
-    scope: &Scope,
-    edit: &Value,
-    platform: KeyPlatform,
-) -> Result<WorkflowEdited, String> {
-    let before = settings.clone();
-    let mut done = change(settings, scope, edit, platform)?;
-    done.told = left_picture::told(done.told, &before, settings, scope, edit);
-    Ok(done)
-}
-
-/// [`edit`], told as the workflow alone says it.
-fn change(
     settings: &mut AppSettings,
     scope: &Scope,
     edit: &Value,
@@ -417,7 +401,7 @@ pub fn refusal(
     platform: KeyPlatform,
 ) -> Option<String> {
     let mut next = settings.clone();
-    let refused = change(&mut next, scope, edit, platform).err();
+    let refused = self::edit(&mut next, scope, edit, platform).err();
     refused.or_else(|| stored::refusal(settings, &next, platform))
 }
 
@@ -480,7 +464,6 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
     Ok(())
 }
 
-mod left_picture;
 pub mod previous;
 
 #[cfg(test)]
