@@ -4438,10 +4438,6 @@ export type Availability = "available" |
 export type AvailableAccelerators = { transcribe: string[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**
- * Circles and exits only a command from outside still leads to.
- */
-export type ByCommand = { circles: number[]; exits: string[] }
-/**
  * The short texts the browser shows after the callback, and on a tab of a
  * try that is over (`loopback::KeptPorts`), in the app's language.
  */

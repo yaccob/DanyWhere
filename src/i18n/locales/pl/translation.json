@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Zapisano.",
           "unchanged": "Nic się nie zmieniło.",
-          "removedWith": "Zapisano. To, do czego dało się dojść tylko tą drogą, zniknęło razem z nią; Cofnij to przywraca.",
           "wentWith": "Zapisano. Zniknęło też: {{what}}. „Cofnij” to przywróci.",
-          "onlyByCommand": "Nie ma już na diagramie: {{what}}; prowadzi tam tylko polecenie z zewnątrz.",
           "undone": "Cofnięto.",
           "startedOver": "Diagram początkowy wrócił.",
           "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Widoczna przy stanie na diagramie.",
         "takesFromTyping": "Dopóki ten stan obowiązuje, „{{keys}}” nie dociera do innych aplikacji.",
         "needsHeld": "W {{circle}} nagrywanie zakłada, że {{keys}} jest przytrzymany.",
-        "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",
-        "emptyState": "pusty"
+        "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza."
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Jeszcze nie zapisano: opuść pole albo naciśnij Enter.",
         "nameStored": "Nazwa zapisana.",
         "rest": "Spoczynek",
-        "quoted": "„{{text}}”",
-        "removedWith": "Zapisano. Zniknęło też to, co nie może się już zdarzyć: {{exits}}. „Cofnij” to przywróci."
+        "quoted": "„{{text}}”"
       },
       "addHere": {
         "hint": "Wskaż stan, a pojawi się „+”: dodaje tam pole."

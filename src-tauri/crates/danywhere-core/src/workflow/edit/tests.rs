@@ -698,17 +698,8 @@ fn an_edit_reads_from_its_json_form() {
             like: None,
         }
     );
-    let told = serde_json::to_value(Told::RemovedWith {
-        circles: vec![4],
-        exits: vec!["x18".to_string()],
-        by_command: ByCommand::default(),
-    })
-    .unwrap();
-    assert_eq!(
-        told,
-        json!({ "kind": "removed_with", "circles": [4], "exits": ["x18"],
-                "by_command": { "circles": [], "exits": [] } })
-    );
+    let told = serde_json::to_value(Told::Changed).unwrap();
+    assert_eq!(told, json!({ "kind": "changed" }));
 }
 
 #[test]

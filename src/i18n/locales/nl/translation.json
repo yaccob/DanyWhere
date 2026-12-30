@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Opgeslagen.",
           "unchanged": "Niets gewijzigd.",
-          "removedWith": "Opgeslagen. Wat alleen zo bereikbaar was, is mee verdwenen; Ongedaan maken haalt het terug.",
           "wentWith": "Opgeslagen. Mee verdwenen: {{what}}. „Ongedaan maken” haalt het terug.",
-          "onlyByCommand": "Niet meer in het diagram: {{what}}; alleen een opdracht van buiten leidt er nog heen.",
           "undone": "Ongedaan gemaakt.",
           "startedOver": "Het beginplaatje is terug.",
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Staat in het diagram bij de toestand.",
         "takesFromTyping": "Zolang deze toestand geldt, komt “{{keys}}” niet aan in andere apps.",
         "needsHeld": "In {{circle}} gaat de opname ervan uit dat {{keys}} ingedrukt blijft.",
-        "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets.",
-        "emptyState": "leeg"
+        "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets."
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Nog niet opgeslagen: verlaat het veld of druk op Enter.",
         "nameStored": "Naam opgeslagen.",
         "rest": "Rust",
-        "quoted": "„{{text}}”",
-        "removedWith": "Opgeslagen. Wat niet meer kan voorkomen, is mee verdwenen: {{exits}}. „Ongedaan maken” haalt het terug."
+        "quoted": "„{{text}}”"
       },
       "addHere": {
         "hint": "Wijs een toestand aan en er verschijnt een „+”: die voegt daar een vak toe."

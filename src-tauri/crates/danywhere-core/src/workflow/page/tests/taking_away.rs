@@ -7,7 +7,6 @@ use std::ops::Range;
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
-use crate::workflow::edit::ByCommand;
 use crate::workflow::runnable::Lacks;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
@@ -96,31 +95,11 @@ impl Page {
     }
 
     /// [`Self::hidden`] in the picture that shows `drawn`.
-    /// Not those of a state a command from outside leads to, which the picture
-    /// leaves out where no key does and which work all the same.
     fn hidden_in(&self, drawn: &BTreeSet<String>) -> BTreeSet<String> {
-        let exits = self.reads().exits;
-        let commands = exits.iter().filter(|exit| exit.on == "command");
-        let mut by_command: BTreeSet<u32> = commands.map(|exit| exit.to).collect();
-        by_command.remove(&0);
-        loop {
-            let further: Vec<u32> = exits
-                .iter()
-                .filter(|exit| by_command.contains(&exit.from))
-                .map(|exit| exit.to)
-                .filter(|to| *to != 0 && !by_command.contains(to))
-                .collect();
-            if further.is_empty() {
-                break;
-            }
-            by_command.extend(further);
-        }
-        exits
-            .into_iter()
-            .filter(|exit| exit.on != "command" && !by_command.contains(&exit.from))
-            .map(|exit| exit.id)
-            .filter(|id| !drawn.contains(id))
-            .collect()
+        let exits = self.reads().exits.into_iter();
+        let by_key = exits.filter(|exit| exit.on != "command");
+        let ids = by_key.map(|exit| exit.id);
+        ids.filter(|id| !drawn.contains(id)).collect()
     }
 
     /// The key that leads out of rest on `keys` into a new state, and the one
@@ -290,9 +269,8 @@ enum Order {
     Any,
 }
 
-/// Takes every exit of `page` away in `order`, one at a time, and back again;
-/// how many went along with another.
-fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str) -> usize {
+/// Takes every exit of `page` away in `order`, one at a time, and back again.
+fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str) {
     let mut undo: Vec<(Value, Value)> = Vec::new();
     let mut drawn = page.drawn();
     // What the picture never showed, such as a press that does nothing.
@@ -303,7 +281,6 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         .map(|exit| exit.id)
         .filter(|id| !drawn.contains(id))
         .collect();
-    let mut along = 0;
     loop {
         let exits = page.reads().exits;
         if exits.is_empty() {
@@ -320,28 +297,14 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         let done = page
             .remove(&exit.id)
             .unwrap_or_else(|code| panic!("{what}: refused with {code}"));
-        let left: BTreeSet<String> = page.reads().exits.into_iter().map(|one| one.id).collect();
-        // The release of an end's key before rest is part of the end's box.
-        let of_an_end = |id: &String| {
-            let mut exits_before = exits.iter();
-            let from = exits_before.find(|one| one.id == *id).map(|one| one.from);
-            from.is_some_and(|from| from != 0 && rests(&exits, from))
-        };
-        let gone: BTreeSet<String> = exits
-            .iter()
-            .map(|one| one.id.clone())
-            .filter(|id| *id != exit.id && !left.contains(id) && !of_an_end(id))
-            .collect();
-        // What went along is told.
-        let told: BTreeSet<String> = match &done.told {
-            Told::RemovedWith { exits, .. } => {
-                exits.iter().filter(|id| !of_an_end(id)).cloned().collect()
-            }
-            _ => BTreeSet::new(),
-        };
-        assert_eq!(told, gone, "{what}");
-        along += gone.len();
         let now = page.reads();
+        // No other goes along.
+        let ids = |exits: Vec<EditableExit>| -> Vec<String> {
+            exits.into_iter().map(|one| one.id).collect()
+        };
+        let mut others = exits;
+        others.remove(at);
+        assert_eq!(ids(now.exits), ids(others), "{what}");
         assert!(now.runs, "{what}: what is stored runs");
         let shows = page.drawn();
         let new: Vec<String> = page
@@ -372,7 +335,6 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
             .unwrap_or_else(|code| panic!("{what}: undo refused with {code}"));
         assert_eq!(page.holds(), before, "{what}: undone");
     }
-    along
 }
 
 /// A few states and boxes added as the page's form adds them; what it
@@ -420,7 +382,7 @@ fn built_up(page: &mut Page, numbers: &mut Numbers) {
 fn any_workflow(orders: usize) {
     const ORDERS: [Order; 3] = [Order::FromBehind, Order::FromTheFront, Order::Any];
     let mut numbers = Numbers(0x5eed_2026_1227);
-    let (mut along, mut turn) = (0, 0);
+    let mut turn = 0;
     for platform in SYSTEMS {
         for library in LIBRARIES {
             for template in [
@@ -445,12 +407,11 @@ fn any_workflow(orders: usize) {
                         built_up(&mut page, &mut numbers);
                     }
                     let what = format!("{platform:?} {library:?} {template:?}, {turn}");
-                    along += down_to_rest(&mut page, order, &mut numbers, &what);
+                    down_to_rest(&mut page, order, &mut numbers, &what);
                 }
             }
         }
     }
-    assert!(along > 0, "some went along");
 }
 
 /// Keys at random, every third in a profile of its own; only workflows of
@@ -563,5 +524,4 @@ fn random_keys_with_many_exits_go_box_by_box_at_length() {
     random_keys(0..30, 120..usize::MAX);
 }
 
-mod left_picture;
 mod read_again;

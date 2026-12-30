@@ -31,7 +31,6 @@ import {
   editedBy,
   editingOf,
   NOTHING_YET,
-  toldOf,
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
@@ -119,7 +118,7 @@ const show = async (workflow: Pretended) => {
     if (typeof next === "string") return err(next);
     stored = next;
     return ok({
-      told: back ? { kind: "changed" as const } : toldOf(was, next, change),
+      told: { kind: "changed" as const },
       undo: { back: was } as never,
     });
   });
