@@ -359,6 +359,27 @@ fn a_way_that_comes_to_no_end_stops_no_other_into_its_state() {
     assert!(runs_at(&boxes, "0 press f5", &[]));
 }
 
+// The way without a recording may take that box, but it isn't there itself:
+// the recording would be cut off by a box that says nothing of it.
+#[test]
+fn a_box_to_rest_that_ends_no_recording_doesnt_run_during_one() {
+    let without = [
+        (0, On::Press, "f7", 1, NOTHING),
+        (1, On::Press, "f8", 3, NOTHING),
+        (3, On::Release, "f8", 0, NOTHING),
+    ];
+    let boxes = [&DICTATION[..], &without].concat();
+    let action = Action::StopRecording;
+    let expected = [
+        lacks("0 press f7", &[], Lacks::Recording { action }),
+        lacks("1 press f8", &[], Lacks::EndOfRecording { state: 3 }),
+    ];
+    assert_eq!(not_running(&boxes), expected);
+    assert!(!runs_at(&boxes, "1 press f8", &[]));
+    assert!(runs_at(&boxes, "0 press f5", &[]));
+    assert!(runs_at(&boxes, "1 press f6", &[]));
+}
+
 // Both would end, but a state is recorded in or not: the first in the file runs.
 #[test]
 fn a_way_without_a_recording_into_a_state_with_one_doesnt_run() {
