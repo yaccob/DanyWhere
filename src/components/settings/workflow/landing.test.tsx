@@ -88,7 +88,7 @@ test("held past its hold time a key is let go of too, but isn't tapped", async (
   expect(way.release?.from).toBe(8);
   expect(way.does.map(({ on, actions }) => [on, actions.length])).toEqual([
     ["time", 0],
-    ["release", 4],
+    ["release", 5],
   ]);
   expect(tapsOf(drawn, held)).toEqual([]);
   expect(tapsOf(drawn, way.release!)).toEqual([]);

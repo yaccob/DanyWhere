@@ -27,6 +27,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { binding, prompt, settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
+import { TYPED } from "@/test/keyForm";
 import { expectSame } from "@/test/same";
 import {
   press,
@@ -303,11 +304,19 @@ test("the list has every circle and box, and what is typed makes it shorter: by 
   expect(inserts.length).toBe(8);
   expect(inserts.every((one) => one.includes("insert"))).toBe(true);
   expect(await typed("nsert spac")).toEqual(inserts);
-  // Keys by their sign, their name and as Windows calls them.
+  // Keys by their sign, their name and as Windows calls them. An end that
+  // appends everything pressed so far has the word "press" too, and comes along.
+  const pressesOf = (found: string[], event: string) => {
+    const [presses, others] = [true, false].map((is) =>
+      found.filter((one) => one.startsWith(event) === is),
+    );
+    expect(others.every((one) => one.includes(TYPED))).toBe(true);
+    return presses.length;
+  };
   const tab = await typed("press ⇥");
-  expect(tab.length).toBe(3);
+  expect(pressesOf(tab, "press ⇥")).toBe(3);
   expect(await typed("press tab")).toEqual(tab);
-  expect((await typed("press ctrl")).length).toBe(5);
+  expect(pressesOf(await typed("press ctrl"), "press ⌃")).toBe(5);
   // The prompt the settings have active, at the steps that take it.
   const tidy = await typed("tidy");
   expect(tidy.length).toBe(7);

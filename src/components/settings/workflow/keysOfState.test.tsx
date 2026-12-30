@@ -18,7 +18,7 @@ import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
 import { switchTestLanguage } from "@/test/i18n";
-import { doesNow, ONLY_LEADS } from "@/test/keyForm";
+import { doesNow, ONLY_LEADS, TYPED } from "@/test/keyForm";
 import { press, renderPage, settle } from "@/test/render";
 import { expectSame } from "@/test/same";
 import { setOsType } from "@/test/tauri-mock";
@@ -222,7 +222,7 @@ test("held past its hold time and let go of: the two moments of one key", async 
     [
       [
         "hold Ctrl+Alt+Space",
-        "on release | finish text recording, insert",
+        `on release | finish text recording, insert, ${TYPED}`,
         "then rest",
       ],
       [

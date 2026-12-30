@@ -6,7 +6,13 @@
 // here (`withSizes`), and where things lie is read from the styles the page
 // gives them. The program's side is a stand-in that stores what an edit
 // names and shows it in the next view.
-import { addSentKey, ADD_ACTION, actionsPart, inActions } from "@/test/keyForm";
+import {
+  addSentKey,
+  ADD_ACTION,
+  actionsPart,
+  inActions,
+  TYPED,
+} from "@/test/keyForm";
 import { openPanel } from "@/test/workflowPanels";
 import {
   beforeEach,
@@ -273,6 +279,7 @@ const TAPPED = [
   "with earlier dictations",
   "insert",
   "space",
+  TYPED,
 ];
 const tapped = () => boxOf(...TAPPED);
 
@@ -639,9 +646,8 @@ describe("the field at the box", () => {
     });
     const after = { box: box(), field: fieldLies() };
     expect(after.box.x === before.box.x).toBe(false);
-    expect(Math.round(after.field.x - after.box.x)).toBe(
-      Math.round(before.field.x - before.box.x),
-    );
+    const beside = ({ field, box }: typeof before) => field.x - box.x;
+    expect(Math.abs(beside(after) - beside(before)) < 1).toBe(true);
     // Larger and in a window of another size it is beside the box again.
     await press(screen.getByRole("button", { name: "Larger" }));
     expect(meet(fieldLies(), box())).toBe(false);
@@ -724,7 +730,7 @@ describe("the field at the box", () => {
       await close();
       expect(isClosed()).toBe(true);
       const steps = (edits()[asked] as { steps?: { text?: string }[] }).steps!;
-      expect(steps[steps.length - 1].text).toBe(" – sent");
+      expect(steps.flatMap(({ text }) => text ?? [])).toEqual([" – sent"]);
       await drawnAgain(before);
       // The hold time.
       await click(boxOf("hold ⌃ Space"));
@@ -958,6 +964,7 @@ describe("what stands in the field", () => {
       "post-process with earlier dictations",
       "insert",
       "space",
+      TYPED,
     ]);
   });
 
@@ -1240,11 +1247,13 @@ describe("a second change while the first is still being made", () => {
     await act(async () => answers[0]());
     expect(message()).toContain(`Saved. ${tooSoon}`);
     await drawnAgain(first);
-    const after = [...TAPPED.slice(0, 5)];
+    const without = (...gone: string[]) =>
+      TAPPED.filter((line) => !gone.includes(line));
+    const after = without("space");
     expect(boxOf(...after) === undefined).toBe(false);
     // One of them grey: the recording's end is always part of the box.
     expect(inField().getAllByRole("button", { name: /^Remove “/ }).length).toBe(
-      3,
+      4,
     );
     // The next one goes in, and nothing is said of it any more.
     await remove("insert");
@@ -1252,7 +1261,7 @@ describe("a second change while the first is still being made", () => {
     expect(message()).not.toContain(tooSoon);
     expect(edits().length).toBe(2);
     await waitFor(() =>
-      expect(boxOf(...after.slice(0, 4)) === undefined).toBe(false),
+      expect(boxOf(...without("space", "insert")) === undefined).toBe(false),
     );
     // Undo takes one back at a time.
     for (const lines of [after, TAPPED]) {
@@ -1484,6 +1493,7 @@ describe("the picture stays where it is", () => {
       "finish text recording",
       "insert",
       "space",
+      TYPED,
     );
     // Whole pixels of the scrolling apart.
     rounded(onScreen(now.firstElementChild!)).forEach((n, i) =>
@@ -1511,7 +1521,13 @@ describe("the picture stays where it is", () => {
     const n = (box: Element, name: string) =>
       Number(box.firstElementChild!.getAttribute(name));
     const [end] = boxes()
-      .filter((box) => /^press ⌃ Space\|.*space$/.test(textsOf(box).join("|")))
+      .filter((box) => {
+        const texts = textsOf(box);
+        return (
+          texts[0] === "press ⌃ Space" &&
+          texts[texts.length - 2].endsWith("space")
+        );
+      })
       .sort((a, b) => n(b, "x") - n(a, "x") || n(b, "y") - n(a, "y"));
     await click(end);
     const box = () =>

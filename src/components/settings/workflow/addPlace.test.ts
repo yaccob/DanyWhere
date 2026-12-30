@@ -80,7 +80,7 @@ const SIZES = [...SMALL, 0.5, 0.75, 1, 1.5, 2.5];
  * its own, so their circles lie closer to lines; drawing states that do the same
  * as one circle (#843) lowers these limits again. */
 const MAY_BE_SMALLER: Record<string, number> = {
-  "factory-macos": 16,
+  "factory-macos": 18,
   "factory-windows": 21,
   "users-keys": 137,
   "windows-unregistered-f8": 38,

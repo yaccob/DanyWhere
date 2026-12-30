@@ -403,7 +403,7 @@ const inGerman = await drawView(
     ]).map((text) => text.replace(/\d (von \d)/, "n $1")),
     [
       "Control+Leertaste festhalten: nichts. Führt zu Zustand 2. Übergang n von 3 aus Zustand 1.",
-      `Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe (solange die Taste unten ist: Zustand ${boxNamed(inGerman, 3, "⌃ Leertaste drücken").to}). Übergang n von 2 aus Zustand 3.`,
+      `Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen, alles bisher Gedrückte anhängen. Führt zurück in die Ruhe (solange die Taste unten ist: Zustand ${boxNamed(inGerman, 3, "⌃ Leertaste drücken").to}). Übergang n von 2 aus Zustand 3.`,
       "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 4. Übergang n von 3 aus Zustand 1.",
     ],
   );
