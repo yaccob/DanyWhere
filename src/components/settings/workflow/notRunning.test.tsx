@@ -128,15 +128,16 @@ test("its form says what is missing and draws it only as one presses the button"
   expect(callsOf("editWorkflow")).toEqual([]);
 });
 
+// What an action lacks, and at which box, is in `missingInWords.test.tsx`.
 for (const [lack, says] of [
   [
     { kind: "end-of-recording", state: AFTER.circle },
-    "No key ends this recording.",
+    /^Doesn’t run yet: No key ends the recording in state \d+\.$/,
   ],
   [
     // Its own way on, which leaves the recording running.
     { kind: "end-of-recording", state: 0 },
-    "The recording would go on. An action that finishes or discards it is missing.",
+    "The recording would go on. “finish text recording” or “discard text recording” is missing.",
   ],
   [
     { kind: "release", keys: ["f9"], state: 0 },
@@ -146,39 +147,22 @@ for (const [lack, says] of [
     { kind: "way-to-rest", state: AFTER.circle },
     /^Doesn’t run yet: No way leads from state \d+ back to rest\.$/,
   ],
-  [
-    { kind: "recording", action: "stop_recording" },
-    "“finish the text recording” isn’t possible here, since no recording runs.",
-  ],
-  [
-    { kind: "step", action: "insert", need: "recognize" },
-    "“insert” needs “recognize speech”.",
-  ],
-  [
-    { kind: "step", action: "recognize", need: "history" },
-    "“save to History” is missing.",
-  ],
-  [
-    { kind: "step", action: "send_key", need: "key" },
-    "“press a key” has no key yet.",
-  ],
-  [
-    { kind: "step", action: "insert", need: "insert_or_clipboard" },
-    "“insert” isn’t possible in this place.",
-  ],
-  [{ kind: "never-happens" }, "The key is already down here."],
-  // What the program can't carry out there, and whatever it may name that this
-  // page doesn't know.
-  [{ kind: "not-carried-out" } as never, "That can’t be done in this state."],
-  [{ kind: "of-a-later-day" } as never, "That can’t be done in this state."],
+  [{ kind: "never-happens" }, "Ctrl+Alt+Shift+Space is already down here."],
+  // An action no box has, what the program can't carry out there, and
+  // whatever it may name that this page doesn't know.
+  ...[
+    { kind: "step", action: "type_text", need: "insert" },
+    { kind: "not-carried-out" },
+    { kind: "of-a-later-day" },
+  ].map((lack) => [
+    lack as never,
+    "DanyWhere can’t carry out this transition’s actions in rest (0).",
+  ]),
 ] as [Lacks, string | RegExp][])
   test(`what is missing in a person's words: ${JSON.stringify(lack)}`, async () => {
     await show([lack]);
     await openStopped();
-    const text = field()
-      .getByTestId("box-runs")
-      .textContent!.trim()
-      .replace(/“finish[^”]*”/i, "“finish the text recording”");
+    const text = field().getByTestId("box-runs").textContent!.trim();
     if (typeof says === "string") expect(text).toBe(`Doesn’t run yet: ${says}`);
     else expect(text).toMatch(says);
     // Rest has no place for a release.
@@ -189,9 +173,9 @@ for (const [lack, says] of [
   });
 
 for (const [on, says] of [
-  ["press", "The key is already down here."],
-  ["release", "The key isn’t down here."],
-  ["time", "The key’s hold time doesn’t run here."],
+  ["press", "F9 is already down here."],
+  ["release", "Ctrl+Alt+Shift+Space is down here, not F9."],
+  ["time", "Ctrl+Alt+Shift+Space is down here, not F9."],
 ] as const)
   test(`why a box never happens goes by its event: ${on}`, async () => {
     const shown = view([]);

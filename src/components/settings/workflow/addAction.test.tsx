@@ -293,7 +293,7 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
     "finish text recording": none,
     "discard the recording": none,
     "let the key through":
-      "That only works where a recording started ahead is discarded, and only on the Mac.",
+      "That only works where a text recording started ahead is discarded, and only on the Mac.",
     "post-process": none,
     "check names": none,
     insert: none,

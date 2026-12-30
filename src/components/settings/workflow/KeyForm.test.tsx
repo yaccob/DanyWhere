@@ -409,7 +409,7 @@ describe("a box is one entry", () => {
     // The old release stands in the picture still, with all it does.
     await openBox("release Space");
     expect(field().getByTestId("box-runs").textContent).toContain(
-      "The key isn’t down here.",
+      "F8 is down here, not Space.",
     );
     await press(button(/^Change Key/));
     await pressKeys("F8");
