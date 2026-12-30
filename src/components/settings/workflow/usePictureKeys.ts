@@ -24,6 +24,7 @@ import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { says } from "@/lib/windowKeys";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
+import { entriesOf } from "./landing";
 import { doingThere, standSentence } from "./pictureSentence";
 import {
   circleAt,
@@ -118,9 +119,8 @@ export const usePictureKeys = ({
       if (circle) onAdd({ kind: "circle", id: circle.id });
     } else if (box && marked) {
       // No box goes that one doesn't see marked: the key marks it first.
-      const ids = (editing?.exits ?? [])
-        .map(({ id }) => id)
-        .filter((id) => box.exits.includes(id));
+      const { going } = entriesOf(drawn, box, editing?.exits ?? []);
+      const ids = going.map(({ id }) => id);
       // A key going up where nothing waits for it is no exit: its field
       // says so.
       if (editing && ids.length > 0) void onEdit(removal(ids));
