@@ -3637,8 +3637,8 @@
           "release": "The key isn’t down here.",
           "time": "The key’s hold time doesn’t run here."
         },
-        "behind": "Behind it still stands {{old}}: {{boxes}}.",
-        "before": "Before it still stands {{old}}: {{boxes}}.",
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
         "give": {
           "one": "Use {{key}} Also at the Box Still on {{old}}",
           "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",

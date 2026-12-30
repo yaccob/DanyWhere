@@ -48,7 +48,7 @@ impl Seen {
             self.workflows += 1;
             self.boxes += made.workflow.exits.len();
             let found = Runnable::of(&made.workflow);
-            assert_eq!(found.other_keys(), [], "{what} {platform:?}");
+            assert_eq!(found.other_keys, [], "{what} {platform:?}");
             for one in found.not_running() {
                 if one.lacks == [Lacks::NeverHappens] {
                     self.never += 1;
