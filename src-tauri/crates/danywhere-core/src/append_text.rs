@@ -41,6 +41,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::key_combo::key_codes::{one_side, pressed_for};
+use crate::key_combo::keys_here::KeysHere;
 use crate::key_combo::Hotkey;
 use crate::settings::{AutoSubmitKey, PasteMethod};
 
@@ -167,7 +168,7 @@ impl AppendKey {
         let named = named
             .into_iter()
             .find(|key| crate::own_keys::combination_of(*key) == keys);
-        let can_be_sent = !wayland && pressed_for(&keys, platform).is_some();
+        let can_be_sent = !wayland && pressed_for(&keys, &KeysHere::by_place(platform)).is_some();
         named.or(can_be_sent.then_some(Self::Other(keys)))
     }
 

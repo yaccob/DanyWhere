@@ -39,9 +39,10 @@
 
 use std::time::Duration;
 
-use danywhere_core::append_text::{AppendKey, KeyPlatform};
+use danywhere_core::append_text::AppendKey;
 use danywhere_core::key_combo::{
     key_codes::{pressed_for, Code},
+    keys_here::KeysHere,
     Hotkey,
 };
 use danywhere_core::own_keys::{
@@ -272,6 +273,10 @@ impl KeySender for WorkerKeys<'_> {
         self.host.own_key_reach(&self.ways)
     }
 
+    fn keys_here(&mut self) -> KeysHere {
+        self.host.keys_here()
+    }
+
     fn modifiers_heard(&mut self) -> bool {
         self.host.own_modifiers_heard(&self.ways)
     }
@@ -297,6 +302,7 @@ impl KeySender for WorkerKeys<'_> {
             // No mark on Linux (`MARKS`).
             let _ = marked;
             let host = self.host;
+            let here = host.keys_here();
             let own = host.own_keys();
             press_through(
                 &self.ways,
@@ -307,20 +313,22 @@ impl KeySender for WorkerKeys<'_> {
                     })
                 },
                 |key| {
-                    crate::clipboard::with_enigo(host, move |plain| press(plain, key))
+                    let here = here.clone();
+                    crate::clipboard::with_enigo(host, move |plain| press(plain, key, &here))
                         .map_err(|error| error.message)
                 },
             )
         }
         #[cfg(not(target_os = "linux"))]
         {
+            let here = self.host.keys_here();
             crate::clipboard::with_enigo(self.host, move |plain| {
                 if marked {
                     let mut enigo = Enigo::new(&marked_settings())
                         .map_err(|e| format!("No Enigo with the mark: {e}"))?;
-                    press(&mut enigo, key)
+                    press(&mut enigo, key, &here)
                 } else {
-                    press(plain, key)
+                    press(plain, key, &here)
                 }
             })
             .map_err(|error| error.message)
@@ -353,6 +361,10 @@ impl KeySender for MainKeys<'_> {
         self.host.own_key_reach(&[KeyWay::Enigo])
     }
 
+    fn keys_here(&mut self) -> KeysHere {
+        self.host.keys_here()
+    }
+
     fn front_window(&mut self) -> Option<FrontWindow> {
         self.host.front_window()
     }
@@ -362,12 +374,13 @@ impl KeySender for MainKeys<'_> {
     }
 
     fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String> {
+        let here = self.host.keys_here();
         if marked {
             let mut enigo = Enigo::new(&marked_settings())
                 .map_err(|e| format!("No Enigo with the mark: {e}"))?;
-            press(&mut enigo, key)
+            press(&mut enigo, key, &here)
         } else {
-            press(self.plain, key)
+            press(self.plain, key, &here)
         }
     }
 
@@ -413,15 +426,16 @@ fn marked_settings() -> Settings {
     }
 }
 
-/// Presses and releases `key` with its modifier around it.
-fn press(enigo: &mut Enigo, key: AppendKey) -> Result<(), String> {
+/// Presses and releases `key` with its modifier around it, on the keyboard
+/// `here`.
+fn press(enigo: &mut Enigo, key: AppendKey, here: &KeysHere) -> Result<(), String> {
     let (modifier, key) = match key {
         AppendKey::Enter => (None, Key::Return),
         AppendKey::Tab => (None, Key::Tab),
         AppendKey::ShiftEnter => (Some(Key::Shift), Key::Return),
         AppendKey::CtrlEnter => (Some(Key::Control), Key::Return),
         AppendKey::CmdEnter => (Some(Key::Meta), Key::Return),
-        AppendKey::Other(keys) => return press_codes(enigo, &keys),
+        AppendKey::Other(keys) => return press_codes(enigo, &keys, here),
     };
     if let Some(modifier) = modifier {
         enigo
@@ -444,10 +458,10 @@ fn press(enigo: &mut Enigo, key: AppendKey) -> Result<(), String> {
     tapped
 }
 
-/// Presses and releases `keys` by its codes on this system, its modifiers
-/// around the key. What went down goes up again, also where a later one fails.
-fn press_codes(enigo: &mut Enigo, keys: &Hotkey) -> Result<(), String> {
-    let codes = pressed_for(keys, KeyPlatform::current()).ok_or("this system has no such key")?;
+/// Presses and releases `keys` by its codes on the keyboard `here`, its
+/// modifiers around the key. What went down goes up again, also where a later one fails.
+fn press_codes(enigo: &mut Enigo, keys: &Hotkey, here: &KeysHere) -> Result<(), String> {
+    let codes = pressed_for(keys, here).ok_or("this system has no such key")?;
     let mut send = |code: &Code, direction| {
         match *code {
             Code::Virtual(key) => enigo.key(Key::Other(u32::from(key)), direction),
@@ -1005,7 +1019,8 @@ pub(crate) mod tests {
     mod linux_ways {
         use super::super::{press_through, ways_on};
         use crate::clipboard::linux_tools::{key_ways, Chord, Desktop};
-        use danywhere_core::append_text::AppendKey;
+        use danywhere_core::append_text::{AppendKey, KeyPlatform};
+        use danywhere_core::key_combo::keys_here::KeysHere;
         use danywhere_core::own_keys::{
             CannotStepAside, FrontWindow, KeySender, KeyWay, OwnKeys, Pace, Place, Reach, Why,
         };
@@ -1178,6 +1193,9 @@ pub(crate) mod tests {
         impl KeySender for StandIns {
             fn reach(&mut self) -> Reach {
                 Reach::Unheard
+            }
+            fn keys_here(&mut self) -> KeysHere {
+                KeysHere::by_place(KeyPlatform::Linux)
             }
             fn front_window(&mut self) -> Option<FrontWindow> {
                 None

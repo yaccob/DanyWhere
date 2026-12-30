@@ -1,4 +1,5 @@
 use super::*;
+use crate::append_text::KeyPlatform;
 use crate::own_keys::{Edge, FocusedWindow, Heard, Place, SameWindow, RETURN_WITHIN};
 
 const DOWN: Edge = Edge::Down;
@@ -120,6 +121,9 @@ impl Script {
 }
 
 impl KeySender for Script {
+    fn keys_here(&mut self) -> KeysHere {
+        KeysHere::by_place(KeyPlatform::Macos)
+    }
     fn reach(&mut self) -> Reach {
         self.note(AskReach);
         self.reaches.next()
@@ -325,6 +329,9 @@ fn a_key_whose_shortcuts_cant_step_aside_is_not_sent_at_all() {
 fn the_shortcuts_come_back_after_a_panic_too() {
     struct Panics;
     impl KeySender for Panics {
+        fn keys_here(&mut self) -> KeysHere {
+            KeysHere::by_place(KeyPlatform::Macos)
+        }
         fn reach(&mut self) -> Reach {
             Reach::Taken
         }
@@ -762,6 +769,9 @@ fn a_later_key_that_waited_isnt_sent_where_the_window_is_unknown() {
     let sender = script.clone().reaches(&[Reach::Unheard]);
     struct HeldLater(Script, usize);
     impl KeySender for HeldLater {
+        fn keys_here(&mut self) -> KeysHere {
+            KeysHere::by_place(KeyPlatform::Macos)
+        }
         fn reach(&mut self) -> Reach {
             self.0.reach()
         }

@@ -1083,10 +1083,17 @@ fn the_table_holds_what_was_noted_until_it_is_taken() {
 
 // ---- stepping aside for a key of DanyWhere's (`own_keys`) ----
 
+fn by_place() -> danywhere_core::key_combo::keys_here::KeysHere {
+    danywhere_core::key_combo::keys_here::KeysHere::by_place(
+        danywhere_core::append_text::KeyPlatform::current(),
+    )
+}
+
 fn hears_enter(binding: &ShortcutBinding) -> bool {
     danywhere_core::own_keys::heard_by(
         &binding.current_binding,
         danywhere_core::append_text::AppendKey::Enter,
+        &by_place(),
     )
 }
 
@@ -1217,7 +1224,7 @@ fn whether_a_shortcut_lies_on_the_key_is_told_without_taking_it_off() {
 fn while_a_pass_holds_the_shortcuts_whether_one_lies_on_a_key_isnt_told() {
     let pass = lock(&FOLLOWING);
     let on_another_thread =
-        std::thread::spawn(|| lies_on(danywhere_core::append_text::AppendKey::Enter))
+        std::thread::spawn(|| lies_on(danywhere_core::append_text::AppendKey::Enter, &by_place()))
             .join()
             .expect("no panic");
     drop(pass);

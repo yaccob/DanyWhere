@@ -156,6 +156,10 @@ impl PlatformHost for AppSide {
         super::own_keys::reach(&self.0, ways)
     }
 
+    fn keys_here(&self) -> danywhere_core::key_combo::keys_here::KeysHere {
+        super::key_labels::keys_here(&self.0)
+    }
+
     fn step_aside(&self) -> Box<dyn danywhere_core::own_keys::StepAside + '_> {
         Box::new(super::own_keys::ShortcutsAside::new(&self.0))
     }

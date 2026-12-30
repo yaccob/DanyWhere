@@ -1,9 +1,11 @@
 //! The codes a system sends a key press by, for the keys DanyWhere presses
-//! itself (`own_keys`): the other way round than handy-keys reads them, so a
-//! key goes out as the very one that was pressed, whatever the keyboard has
-//! printed on it. A test beside what sends them (`danywhere-platform`'s
-//! `own_keys_out`) holds the table to handy-keys' own.
+//! itself (`own_keys`): the other way round than handy-keys reads them, by the
+//! key's place. Where the library in use goes by what a key says,
+//! [`KeysHere::pressed`] finds the key by the keyboard. A test beside what
+//! sends them (`danywhere-platform`'s `own_keys_out`) holds the table to
+//! handy-keys' own.
 
+use super::keys_here::KeysHere;
 use super::{Hotkey, Key, Modifiers};
 use crate::append_text::KeyPlatform;
 
@@ -27,7 +29,7 @@ pub struct KeyCodes {
 }
 
 impl KeyCodes {
-    fn on(self, platform: KeyPlatform) -> Option<Code> {
+    pub(super) fn on(self, platform: KeyPlatform) -> Option<Code> {
         match platform {
             KeyPlatform::Macos => self.macos.map(Code::Place),
             KeyPlatform::Windows => self.windows,
@@ -199,11 +201,11 @@ const MODIFIERS: [(Modifiers, u16, Option<u16>, Option<u16>); 9] = [
     (Modifiers::FN, 0x3f, None, None),
 ];
 
-/// What `platform` presses for `combination`, in its order, the key last; none
-/// where it lacks one of them. Modifiers alone and a mouse button are no key
-/// press.
-pub fn pressed_for(combination: &Hotkey, platform: KeyPlatform) -> Option<Vec<Code>> {
-    let key = combination.key.and_then(codes_of)?;
+/// What DanyWhere presses for `combination` on the keyboard `here`, in its
+/// order, the key last; none where the system lacks one of them. Modifiers
+/// alone and a mouse button are no key press.
+pub fn pressed_for(combination: &Hotkey, here: &KeysHere) -> Option<Vec<Code>> {
+    let key = here.pressed(combination.key?)?;
     let held = one_side(combination.modifiers);
     let held = MODIFIERS.iter().filter(|(one, ..)| held.contains(*one));
     held.map(|(_, macos, windows, linux)| KeyCodes {
@@ -211,8 +213,8 @@ pub fn pressed_for(combination: &Hotkey, platform: KeyPlatform) -> Option<Vec<Co
         windows: windows.map(Code::Virtual),
         linux: *linux,
     })
-    .chain([key])
-    .map(|codes| codes.on(platform))
+    .map(|codes| codes.on(here.platform()))
+    .chain([Some(key)])
     .collect()
 }
 
@@ -246,7 +248,9 @@ mod tests {
 
     #[test]
     fn modifiers_go_down_before_the_key_and_what_a_system_lacks_is_none() {
-        let on = |keys: &str, platform| pressed_for(&keys.parse().unwrap(), platform);
+        let on = |keys: &str, platform| {
+            pressed_for(&keys.parse().unwrap(), &KeysHere::by_place(platform))
+        };
         let places = |codes: &[u16]| Some(codes.iter().copied().map(Code::Place).collect());
         let linux = on("ctrl+alt_right+f5", KeyPlatform::Linux);
         assert_eq!(linux, places(&[37, 108, 71]));

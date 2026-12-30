@@ -2,12 +2,12 @@ use super::*;
 use crate::events::testing::RecordingSink;
 use serde_json::Value;
 
-fn table() -> Value {
+pub(in crate::key_combo) fn table() -> Value {
     serde_json::from_str(include_str!("../key_labels_cases.json")).expect("the table")
 }
 
 /// The layout called `name` in the table.
-fn layout(table: &Value, name: &str) -> Layout {
+pub(in crate::key_combo) fn layout(table: &Value, name: &str) -> Layout {
     let layout = &table["layouts"][name];
     let signs = layout["signs"].as_object().expect("its signs");
     let place = |name: &str| {

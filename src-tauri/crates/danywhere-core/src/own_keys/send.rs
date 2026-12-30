@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use super::{FrontWindow, HeldKeys, OwnKeys, Place, Reach};
 use crate::append_text::AppendKey;
+use crate::key_combo::keys_here::KeysHere;
 use crate::key_combo::{Hotkey, Modifiers};
 
 /// How often a key looks whether the modifier keys are up.
@@ -45,6 +46,9 @@ pub trait KeySender {
     /// How a key DanyWhere sends reaches the application now
     /// ([`Reach::of`], with the Carbon hot keys held now).
     fn reach(&mut self) -> Reach;
+    /// Which key of the keyboard a combination means now, for the shortcuts
+    /// as for the keys pressed.
+    fn keys_here(&mut self) -> KeysHere;
     /// The window in front now; `None` where the system doesn't say.
     fn front_window(&mut self) -> Option<FrontWindow>;
     /// Whether a key can go out with the mark ([`Reach::Marked`]).
@@ -451,7 +455,7 @@ impl OwnKeys {
                 .map_err(Why::ShortcutsStay)?;
         }
         front.after_a_wait(sender)?;
-        let outgoing = self.sending(key);
+        let outgoing = self.sending_on(key, sender.keys_here());
         let marked = sender.can_mark();
         let pressed = sender.press(key, marked);
         sender.pause(pace.settle);

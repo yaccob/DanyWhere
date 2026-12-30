@@ -1283,12 +1283,15 @@ mod fallback_tests {
 
     #[test]
     fn the_hot_keys_on_a_key_step_aside_and_come_back() {
+        use danywhere_core::append_text::KeyPlatform;
+        use danywhere_core::key_combo::keys_here::KeysHere;
+        use danywhere_core::own_keys::heard_by;
+        let by_place = KeysHere::by_place(KeyPlatform::Macos);
         let (state, calls) = held("");
         state.record_for_test(true);
         imp::reconcile_fallback(&state);
         taken(&calls);
-        let hears_return =
-            |combination: &str| danywhere_core::own_keys::heard_by(combination, AppendKey::Enter);
+        let hears_return = |combination: &str| heard_by(combination, AppendKey::Enter, &by_place);
         assert_eq!(
             imp::take_off_hot_keys(&state, &hears_return),
             Ok(true),
@@ -1296,8 +1299,7 @@ mod fallback_tests {
         );
         imp::reconcile_fallback(&state);
         taken(&calls);
-        let hears_tab =
-            |combination: &str| danywhere_core::own_keys::heard_by(combination, AppendKey::Tab);
+        let hears_tab = |combination: &str| heard_by(combination, AppendKey::Tab, &by_place);
         assert_eq!(
             imp::take_off_hot_keys(&state, &hears_tab),
             Ok(false),

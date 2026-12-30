@@ -171,6 +171,17 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
         .with_carbon_hot_keys(crate::secure_input::is_enabled_now())
     }
 
+    /// Which key of the keyboard a combination means for the stored shortcut
+    /// backend (`danywhere_core::key_combo::keys_here`). The app knows the
+    /// keyboard; without it, none can be read.
+    fn keys_here(&self) -> danywhere_core::key_combo::keys_here::KeysHere {
+        danywhere_core::key_combo::keys_here::KeysHere::new(
+            danywhere_core::append_text::KeyPlatform::current(),
+            danywhere_core::settings_access::read(self).keyboard_implementation,
+            None,
+        )
+    }
+
     /// The shortcuts registered now, as they step aside for a key of
     /// DanyWhere's (`danywhere_core::own_keys::StepAside`). Without the
     /// app's shortcuts, nothing can.
