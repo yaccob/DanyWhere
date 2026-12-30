@@ -8,6 +8,7 @@ use std::ops::Range;
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
 use crate::workflow::edit::ByCommand;
+use crate::workflow::runnable::Lacks;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
 use crate::workflow::view::view;
@@ -143,19 +144,16 @@ impl Page {
             .unwrap_or_else(|| panic!("{keys} out of {from}"))
     }
 
-    /// Whether the picture says of a box that it doesn't run yet.
-    fn waits(&self) -> bool {
+    /// Whether the picture says of a box that it waits for one in `circle`.
+    fn waits_for_one_in(&self, circle: u32) -> bool {
         let view = view(&self.settings, &self.scope, self.platform, false).unwrap();
-        !view.not_running.is_empty()
-    }
-
-    fn hints(&self) -> Vec<(String, bool)> {
-        view(&self.settings, &self.scope, self.platform, false)
-            .unwrap()
-            .hints
-            .into_iter()
-            .map(|hint| (hint.code, hint.error))
-            .collect()
+        let mut lacks = view.not_running.iter().flat_map(|one| &one.lacks);
+        lacks.any(|lacks| match lacks {
+            Lacks::Release { state, .. }
+            | Lacks::EndOfRecording { state }
+            | Lacks::WayToRest { state } => *state == circle,
+            Lacks::Recording { .. } | Lacks::NeverHappens => false,
+        })
     }
 }
 
@@ -182,14 +180,14 @@ fn the_last_box_of_a_branch_goes_and_then_the_one_before_it() {
         let now = page.reads();
         assert!(now.runs, "the workflow with the state runs");
         assert!(now.circles.contains(&into.to), "the state stays");
-        assert!(page.waits(), "{:?}", page.hints());
+        assert!(page.waits_for_one_in(into.to));
         // Taken back, it is as it was; and once more on to the front.
         page.made(done.undo.unwrap());
         assert_eq!(page.holds(), branch);
         page.remove(&back.id).unwrap();
         page.remove(&into.id).unwrap();
         assert_eq!(page.holds(), whole);
-        assert!(!page.waits());
+        assert!(!page.waits_for_one_in(into.to));
     });
 }
 
@@ -209,7 +207,7 @@ fn what_is_added_or_led_elsewhere_may_have_no_way_back_to_rest() {
         let begun = page.made(alone);
         let state = page.press(0, "ctrl+f6").to;
         assert!(page.reads().runs);
-        assert!(page.waits());
+        assert!(page.waits_for_one_in(state));
         let let_go = on(
             "release",
             json!({ "circle": state }),
@@ -265,7 +263,7 @@ fn what_is_added_or_led_elsewhere_may_have_no_way_back_to_rest() {
                           "to": { "circle": dead } });
         let before = page.holds();
         let undo = page.made(led).undo.unwrap();
-        assert!(page.reads().runs && page.waits());
+        assert!(page.reads().runs && page.waits_for_one_in(dead));
         page.made(undo);
         assert_eq!(page.holds(), before);
         let further = adds(json!({ "circle": dead }), "ctrl+f10", json!({ "new": 0 }));
@@ -280,7 +278,7 @@ fn what_is_added_or_led_elsewhere_may_have_no_way_back_to_rest() {
             "ctrl+f7",
             json!({ "circle": 0 }),
         ));
-        assert!(!page.waits());
+        assert!(!page.waits_for_one_in(dead));
     });
 }
 

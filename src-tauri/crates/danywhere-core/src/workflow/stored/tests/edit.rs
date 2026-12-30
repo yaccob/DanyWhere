@@ -1908,6 +1908,7 @@ mod beside_lists;
 mod carried;
 mod check_names;
 mod check_names_kept;
+mod choice_alone;
 mod circle_names;
 mod coupled;
 mod drawn_stays;

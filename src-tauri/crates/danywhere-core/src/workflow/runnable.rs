@@ -13,9 +13,9 @@
 //! A recording a key began has to end by a key: a command from outside does
 //! what is drawn for it there too, but is no way to rest.
 //!
-//! A box runs where the arrival it leads to is good and its steps have the
-//! recording they need. Found by taking every arrival for good and striking
-//! the others until nothing changes.
+//! A box runs where the arrival it leads to is good and none of its steps lacks
+//! what it needs there ([`super::checks`]). Found by taking every arrival for
+//! good and striking the others until nothing changes.
 //!
 //! A key counts as surely down at rest where it came there down without a
 //! state that has no box for its release: from such a one on it may be up, as
@@ -29,11 +29,12 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use serde::Serialize;
 use specta::Type;
 
+use super::checks::{first_lacking, Need, Phase};
 use super::down::{named, Down, Held};
 use super::evaluator::Place;
 use super::keys::Keys;
-use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
-use super::rules::{rules, KeyIs, Now, Recording};
+use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::rules::{rules, KeyIs, Recording};
 use super::walk::WaitedFor;
 
 /// At most this many keys down at once, and this many arrivals: a person has
@@ -68,6 +69,9 @@ pub enum Lacks {
     WayToRest { state: u32 },
     /// `action` needs a recording, and none runs that it could take.
     Recording { action: Action },
+    /// `action` needs something the box's own steps don't bring, whatever is
+    /// recorded, or a recording of the other kind.
+    Step { action: Action, need: Need },
     /// Its event can't happen there.
     NeverHappens,
 }
@@ -354,7 +358,7 @@ impl<'w> Boxes<'w> {
             passed.remove(&key);
             passed.extend((exit.on == On::Time).then_some(key));
         }
-        let recording = match recorded_after(&exit.steps, from) {
+        let recording = match recorded_after(exit, from) {
             Ok(recording) => recording,
             Err(lacks) => return Some(Err(lacks)),
         };
@@ -399,26 +403,26 @@ impl<'w> Boxes<'w> {
     }
 }
 
-/// What is recorded once `steps` were taken in `from`, or what the first of
-/// them lacks that can't take what is recorded. A step that lacks something
-/// else changes nothing, and the checks say so.
-fn recorded_after(steps: &[Step], from: &Arrival) -> Result<Recording, Lacks> {
-    let mut now = Now::with(from.recording);
-    for step in steps {
-        let with = |recording: Recording| rules().step(&step.action, &Now { recording, ..now });
-        if let Some(after) = with(now.recording) {
-            now = after;
-        } else if now.recording != Recording::None && with(Recording::None).is_some() {
-            return Err(Lacks::EndOfRecording { state: from.state });
-        } else if [Recording::Secret, Recording::Text, Recording::Instruction]
-            .into_iter()
-            .any(|recording| with(recording).is_some())
-        {
-            let action = step.action.clone();
-            return Err(Lacks::Recording { action });
+/// What is recorded once the steps of `exit` were taken in `from`, or what is
+/// missing for the first of them that lacks something, as the checks say.
+fn recorded_after(exit: &Exit, from: &Arrival) -> Result<Recording, Lacks> {
+    let phase = match from.recording {
+        Recording::None => Phase::Idle,
+        Recording::Secret => Phase::Secret,
+        Recording::Text => Phase::Text,
+        Recording::Instruction => Phase::Instruction,
+    };
+    let Some((step, need)) = first_lacking(exit, phase) else {
+        return Ok(rules().recorded_after(&exit.steps, from.recording));
+    };
+    let action = exit.steps[step].action.clone();
+    Err(match need {
+        Need::NoRecording => Lacks::EndOfRecording { state: from.state },
+        Need::SecretRecording | Need::AnyRecording | Need::ShownRecording => {
+            Lacks::Recording { action }
         }
-    }
-    Ok(now.recording)
+        need => Lacks::Step { action, need },
+    })
 }
 
 /// Every arrival from rest, by each exit whose event can happen and each key
@@ -648,6 +652,18 @@ impl Arrivals {
                 if !happens.contains(&exit) {
                     say(exit, vec![Lacks::NeverHappens]);
                 }
+            }
+        }
+        // The picture shows a state nothing leads to with no key down.
+        let come_to: HashSet<u32> = drawn.iter().map(|at| self.all[*at].state).collect();
+        for (at, exit) in boxes.exits.iter().enumerate() {
+            if !come_to.contains(&exit.from) && boxes.out[&exit.from].contains(&at) {
+                found.push(NotRunning {
+                    id: exit.id.clone(),
+                    state: exit.from,
+                    down: Vec::new(),
+                    lacks: vec![Lacks::NeverHappens],
+                });
             }
         }
         found

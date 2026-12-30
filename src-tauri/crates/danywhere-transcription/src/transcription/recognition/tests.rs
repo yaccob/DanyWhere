@@ -23,6 +23,9 @@ mod here_too;
 // DanyWhere: a text nobody can have said in its recording's time counts as
 // nothing said (`danywhere_core::speech_pace`).
 mod beyond_speech;
+// DanyWhere: the sentence a model makes up for the quiet moment at a
+// recording's end (`danywhere_core::made_up_ending`).
+mod made_up_ending;
 // DanyWhere: a recording that isn't to be cut and is longer than the
 // helper takes in one frame (`decode_policy::PieceLimits::SHARPLIGHT_LONGEST`).
 mod long_whole;

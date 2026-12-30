@@ -207,7 +207,9 @@ fn an_end_where_nothing_is_recorded_doesnt_run() {
     let boxes = [&DICTATION[..], &at_rest].concat();
     let action = Action::StopRecording;
     let recording = Lacks::Recording { action };
-    assert_eq!(not_running(&boxes), [lacks("0 press f7", &[], recording)]);
+    let never = lacks("3 release f7", &[], Lacks::NeverHappens);
+    let start = lacks("0 press f7", &[], recording);
+    assert_eq!(not_running(&boxes), [start, never]);
 }
 
 // A second start would drop what was said before it.
@@ -217,6 +219,56 @@ fn a_start_where_a_recording_runs_doesnt_run() {
     let boxes = [&DICTATION[..], &again].concat();
     let end = Lacks::EndOfRecording { state: 1 };
     assert_eq!(not_running(&boxes), [lacks("1 press f7", &[], end)]);
+}
+
+// What an action needs the checks say; here: a box with one that lacks it
+// doesn't run, and with it goes a start that has no other end.
+#[test]
+fn an_end_with_an_action_that_lacks_something_doesnt_run_nor_does_its_start() {
+    use Action::{History, Insert, PostProcess, Recognize, StopRecording};
+    let instruction = &[Action::StartInstruction][..];
+    let cases: [(&[Action], &[Action], Action, Need); 5] = [
+        // Taken out of the middle, off the end, and all but the first.
+        (
+            START,
+            &[StopRecording, History, Insert],
+            History,
+            Need::Recognized,
+        ),
+        (
+            START,
+            &[StopRecording, Recognize, Insert],
+            Insert,
+            Need::History,
+        ),
+        (START, &[StopRecording], StopRecording, Need::Recognize),
+        // Something the action itself lacks.
+        (
+            START,
+            &[StopRecording, Recognize, History, Insert, Action::SendKey],
+            Action::SendKey,
+            Need::Key,
+        ),
+        // Its steps are whole, but for a text and not for an instruction.
+        (
+            instruction,
+            &[StopRecording, Recognize, PostProcess, History, Insert],
+            PostProcess,
+            Need::TextRecording,
+        ),
+    ];
+    for (start, end, action, need) in cases {
+        let boxes = [
+            (0, On::Press, "f5", 1, start),
+            (1, On::Release, "f5", 0, end),
+        ];
+        let lacking = Lacks::Step { action, need };
+        let expected = [
+            lacks("0 press f5", &[], lacking.clone()),
+            lacks("1 release f5", &["f5"], lacking),
+        ];
+        assert_eq!(not_running(&boxes), expected, "{end:?}");
+    }
 }
 
 /// A key that is held for the recording, and an end by another one: both are
@@ -244,7 +296,8 @@ fn two_keys_down_dont_run_where_one_order_waits_for_ever() {
     let mut boxes = TWO_DOWN.to_vec();
     boxes.remove(4);
     let missing = lacks("1 press f6", &["f5"], release("f6", 2));
-    assert_eq!(not_running(&boxes), [missing]);
+    let never = lacks("4 release f5", &[], Lacks::NeverHappens);
+    assert_eq!(not_running(&boxes), [missing, never]);
     // The recording still ends as its own key goes up.
     assert!(runs_at(&boxes, "0 press f5", &[]));
     assert!(runs_at(&boxes, "1 release f5", &[("f5", false)]));

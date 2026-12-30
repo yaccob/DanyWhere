@@ -314,7 +314,7 @@ fn each_action_needs_what_table_1a_says() {
             4,
             vec![Step::of(DiscardRecording), Step::of(PassKey)],
             0,
-            vec![Need::Parameter("key")],
+            vec![Need::Key],
         ),
         (
             4,
@@ -366,7 +366,7 @@ fn each_action_needs_what_table_1a_says() {
             2,
             steps(&[StopRecording, Recognize, History, TypeText]),
             0,
-            vec![Need::Delivered, Need::Parameter("text")],
+            vec![Need::Delivered, Need::Text],
         ),
         (2, steps(&[PostProcess]), 2, vec![Need::Recognized]),
     ];
