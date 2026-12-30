@@ -40,13 +40,13 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use ::handy_keys::{Release, SluiceState};
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::transcription_coordinator::RecordingPhase;
 use danywhere_core::typed_keys::{
     self, Forwarding, GateChange, HeldEvents, KeeperAction, Look, TypedKeys,
 };
 use danywhere_platform::focused_field::WatchedField;
-use ::handy_keys::{Release, SluiceState};
 use log::{info, warn};
 use tauri::{AppHandle, Manager};
 

@@ -449,7 +449,8 @@ fn a_stop_is_told_the_exit_the_recording_ended_through() {
 /// recording: a service, the overlay's button, a microphone that closed.
 #[test]
 fn what_was_typed_is_dropped_only_through_an_exit_that_lacks_the_step() {
-    let ways: [(&str, fn(&mut Thread)); 4] = [
+    type Ends = fn(&mut Thread);
+    let ways: [(&str, Ends); 4] = [
         ("its key", Thread::tap),
         ("a service", |thread| {
             thread.take(Some(Command::Finish { end: None }))

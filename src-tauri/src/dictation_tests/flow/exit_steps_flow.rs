@@ -566,7 +566,7 @@ fn what_was_typed_goes_out_between_only_where_a_step_follows_it() {
     let at_once = ("pasted", vec![key]);
     for waits in [false, true] {
         let ordinary = played(&[&insert, &enter, &typed], waits);
-        assert_eq!(ordinary, [at_once.clone()], "typed: {waits}");
+        assert_eq!(ordinary, std::slice::from_ref(&at_once), "typed: {waits}");
     }
     let asked = ("asked", vec![]);
     let nothing_typed = played(&[&insert, &typed, &enter], false);

@@ -238,7 +238,8 @@ pub fn handle_tap_through_event(
             binding_id.to_string(),
             hotkey_string.to_string(),
         );
-        Box::new(move || hand_on_tap_through(&app, &binding_id, &hotkey_string, phase, at)) as Release
+        Box::new(move || hand_on_tap_through(&app, &binding_id, &hotkey_string, phase, at))
+            as Release
     });
     if sent_by_danywhere(app, binding_id, hotkey_string, edge, release) {
         return;

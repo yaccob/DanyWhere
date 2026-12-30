@@ -240,7 +240,12 @@ fn deliver(ports: &Ports, settings: &AppSettings, steps: &[Step], stored: &str) 
     deliver_plan(ports, settings, &plan(steps).expect("a plan"), stored)
 }
 
-fn deliver_plan(ports: &Ports, settings: &AppSettings, plan: &Plan, stored: &str) -> ByStepsOutcome {
+fn deliver_plan(
+    ports: &Ports,
+    settings: &AppSettings,
+    plan: &Plan,
+    stored: &str,
+) -> ByStepsOutcome {
     let mut input_source = DictationInputSource {
         input_method: ports.input_method(),
         hold: None,
