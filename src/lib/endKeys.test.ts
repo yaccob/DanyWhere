@@ -238,11 +238,11 @@ const cases: Array<[string, () => void]> = [
       );
       assert.equal(
         tDe("settings.endKeys.sameAsStart"),
-        "Dieselbe Tastenkombination wie eine Starttaste: Erneutes Antippen während einer Aufnahme beendet so.",
+        "Dieselbe Tastenkombination wie eine Starttaste: Erneut getippt, beendet sie die Aufnahme so.",
       );
       assert.equal(
         tDe("settings.endKeys.sameAsHold"),
-        "Dieselbe Tastenkombination wie eine Haltetaste: Antippen während einer Aufnahme beendet so.",
+        "Dieselbe Tastenkombination wie eine Haltetaste: Während einer Aufnahme getippt, beendet sie diese so.",
       );
       const gone = [
         "settings.endKeys.builtin",
@@ -338,9 +338,11 @@ cases.push([
 ]);
 
 // Holding and tapping are the two gestures (user, 2026-11-24; sidecar qa
-// 2026-11-24_1716): a short press is "tap" / "antippen" wherever it stands
+// 2026-11-24_1716): a short press is "tap" / "tippen" wherever it stands
 // against holding, never "press" / "drücken" / "Druck", which holding is
-// too, and never a bare "Tippen", which is typing text in German.
+// too, and never a bare "Tippen", which is typing text in German: the key is
+// named with it. "tippen" instead of "antippen" is the user's word of
+// 2026-12-30.
 const SHORT_PRESS_KEYS = [
   "settings.endKeys.sameAsStart",
   "settings.endKeys.linuxNoShortcuts",
@@ -393,7 +395,8 @@ cases.push(
           `de ${key}: ${german}`,
         );
         assert.ok(
-          /[Aa]ntipp|[Tt]ipp\S* .*\ban\b/.test(german),
+          /\b([Tt]ipp(e|st|t)?|[Gg]etippte?)\b/.test(german) &&
+            !/[Aa]n(ge)?tipp/.test(german),
           `de ${key}: ${german}`,
         );
       }

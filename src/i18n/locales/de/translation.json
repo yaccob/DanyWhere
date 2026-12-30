@@ -375,7 +375,7 @@
     "demo": {
       "title": "Sprich in jeder App, mit einem Tastenkürzel",
       "hold": "<0>Klicke dorthin, wo du schreiben würdest.</0> <1>Halte dein Tastenkürzel gedrückt und sprich.</1> <2>Lass los, und deine Worte erscheinen.</2>",
-      "tap": "<0>Klicke dorthin, wo du schreiben würdest.</0> <1>Tippe dein Tastenkürzel an und sprich.</1> <2>Tippe es erneut an, und deine Worte erscheinen.</2>",
+      "tap": "<0>Klicke dorthin, wo du schreiben würdest.</0> <1>Tippe dein Tastenkürzel und sprich.</1> <2>Tippe es erneut, und deine Worte erscheinen.</2>",
       "apps": {
         "messages": "Nachrichten",
         "notes": "Notizen"
@@ -396,17 +396,17 @@
       "noteLabel": "Notiz",
       "placeholder": "Neue Notiz",
       "hold": "Halte <keys/> gedrückt und sprich.",
-      "tapNext": "Tippe <keys/> jetzt einmal an und sprich dann.",
-      "tapOnceMore": "Noch einmal: Tipp das Tastenkürzel deines Desktops an, sprich und tipp es wieder an.",
+      "tapNext": "Tippe <keys/> jetzt einmal und sprich dann.",
+      "tapOnceMore": "Noch einmal: Tipp das Tastenkürzel deines Desktops, sprich und tipp es wieder.",
       "letGo": "Lass <keys/> los, wenn du fertig bist.",
-      "tapAgain": "Tippe <keys/> erneut an, wenn du fertig bist.",
+      "tapAgain": "Tippe <keys/> erneut, wenn du fertig bist.",
       "watch": "Schau auf die Notiz.",
       "changeKeys": "Tastenkürzel ändern, {{keys}}",
       "doneHold": "Abklatschen! Das war Halten.",
       "doneHoldNext": "Als Nächstes: freihändig.",
-      "doneTap": "Hoch die Hände! Das war Antippen.",
+      "doneTap": "Hoch die Hände! So tippst du die Tasten.",
       "doneTapNext": "Probier jetzt, sie beim Sprechen gedrückt zu halten.",
-      "doneTapOnlyNext": "Hier geht es mit Antippen. Noch einmal, dann bist du durch.",
+      "doneTapOnlyNext": "Hier tippst du die Tasten nur. Noch einmal, dann bist du durch.",
       "giveFive": "Geschafft! Gib mir fünf",
       "highFive": "High Five",
       "slowLine": "{{name}} hat auf diesem Computer {{wait}} gebraucht. <faster>Probier ein schnelleres Modell</faster>",
@@ -438,7 +438,7 @@
       "desktopGnome": "<b>GNOME:</b> Einstellungen › Tastatur › Tastenkombinationen anzeigen und anpassen › Eigene Tastenkombinationen",
       "desktopKde": "<b>KDE Plasma:</b> Systemeinstellungen › Tastatur › Kurzbefehle › Neu hinzufügen › Befehl oder Skript",
       "desktopConfig": "<b>Sway, Hyprland:</b> eine Zeile mit <code>exec</code> und dem Befehl in der Konfigurationsdatei",
-      "desktopTaps": "Jeder Druck startet oder beendet ein Diktat. Antippen geht so, Halten nicht."
+      "desktopTaps": "Jeder Druck startet oder beendet ein Diktat. Die Tasten tippen geht so, sie halten nicht."
     },
     "names": {
       "say": "Jetzt sag deinen Namen: Halte <keys/> gedrückt und sag „Ich heiße …“",
@@ -469,10 +469,10 @@
       "title": "Alles bereit",
       "placeMac": "DanyWhere ist jetzt in deiner Menüleiste.",
       "placeTray": "DanyWhere ist jetzt in deinem Infobereich.",
-      "howBoth": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, dann wird dein Text nachbearbeitet; oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst.",
-      "howNoSetup": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst. Damit dein Text nachbearbeitet wird, richte die Nachbearbeitung in den Einstellungen ein.",
-      "howTap": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, dann kommen deine Worte so hinein, wie du sie sagst.",
-      "howOld": "Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
+      "howBoth": "Tippe in jeder App <keys/>, sprich und tippe sie noch einmal, dann wird dein Text nachbearbeitet; oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst.",
+      "howNoSetup": "Tippe in jeder App <keys/>, sprich und tippe sie noch einmal, oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst. Damit dein Text nachbearbeitet wird, richte die Nachbearbeitung in den Einstellungen ein.",
+      "howTap": "Tippe in jeder App <keys/>, sprich und tippe sie noch einmal, dann kommen deine Worte so hinein, wie du sie sagst.",
+      "howOld": "Halte <keys/> gedrückt oder tippe sie, um in jeder App zu sprechen.",
       "hint": "Du kannst das später in den Einstellungen ändern, was deine Tasten tun, unter {{workflow}}",
       "highFiveLabel": "High Five",
       "atLogin": "DanyWhere beim Anmelden starten",
@@ -766,8 +766,8 @@
         "conflictIn": "„{{name}}“ in „{{profile}}“ verwendet diese Tastenkombination schon"
       },
       "dictationKeyInserts": {
-        "label": "Tastenkombination fügt beim erneuten Antippen ein",
-        "description": "Tipp die Tastenkombination fürs Diktieren erneut an, um das Diktat zu beenden und einzufügen, sobald es fertig ist, in Apps, die macOS-Dienste unterstützen. Apps, die schon geöffnet sind, übernehmen das erst nach einem Neustart. Wo sich nichts einfügen lässt, wähl „Verlauf öffnen“ im Tray-Menü und kopier den Text dort."
+        "label": "Tastenkombination fügt ein, wenn du sie erneut tippst",
+        "description": "Tipp die Tastenkombination fürs Diktieren erneut, um das Diktat zu beenden und einzufügen, sobald es fertig ist, in Apps, die macOS-Dienste unterstützen. Apps, die schon geöffnet sind, übernehmen das erst nach einem Neustart. Wo sich nichts einfügen lässt, wähl „Verlauf öffnen“ im Tray-Menü und kopier den Text dort."
       },
       "dictationServiceWhenIdle": {
         "title": "Wenn gerade nichts aufgenommen wird",
@@ -779,8 +779,8 @@
       }
     },
     "startKeys": {
-      "description": "Antippen startet eine Aufnahme. Sie läuft, bis eine Endtaste sie beendet.",
-      "shortcutHint": "Antippen dieser Tastenkombination startet eine Aufnahme. Sie ist immer belegt.",
+      "description": "Tippst du eine Starttaste, beginnt eine Aufnahme. Sie läuft, bis eine Endtaste sie beendet.",
+      "shortcutHint": "Tippst du diese Tastenkombination, beginnt eine Aufnahme. Sie ist immer belegt.",
       "alsoHold": "Auch Haltetaste",
       "alsoInstruction": "Auch Anweisungstaste",
       "add": "Starttaste hinzufügen",
@@ -790,7 +790,7 @@
         "systemShortcuts": "Hier nicht belegt: Ohne Strg, Alt oder ⌘/Win würden die System-Tastenkürzel, über die DanyWhere hier hört, diese Taste dem Schreiben wegnehmen. Füge eine davon hinzu.",
         "remedyMac": "Oder gib DanyWhere die Berechtigung „Bedienungshilfen“.",
         "remedyLinux": "Oder wähle „Tastatur direkt lesen“ unter „Tastatur-Implementierung“ in App-Einstellungen › Bedienungshilfen.",
-        "notYetHere": "Unter Windows und Linux noch nicht belegt: Bis das Weiterreichen eines kurzen Antippens dort geprüft ist, ginge eine Taste ohne Strg, Alt oder Win/Super dem Schreiben verloren. Füge eine davon hinzu.",
+        "notYetHere": "Unter Windows und Linux noch nicht belegt: Bis das Weiterreichen einer kurz getippten Taste dort geprüft ist, ginge eine Taste ohne Strg, Alt oder Win/Super dem Schreiben verloren. Füge eine davon hinzu.",
         "fnNotReported": "Die Tastatur meldet Fn nicht an Windows.",
         "takenElsewhere": "Diese Tasten nutzt schon ein anderes Programm.",
         "cannotRegister": "Diese Tasten lassen sich hier nicht belegen."
@@ -806,8 +806,8 @@
     },
     "holdKeys": {
       "title": "Haltetasten",
-      "alsoStart": "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
-      "holdOnly": "Nur Haltetaste: Kurzes Antippen fügt nichts ein, und nichts davon verlässt den Computer.",
+      "alsoStart": "Auch Starttaste: Kurz getippt, startet sie eine Aufnahme, die weiterläuft.",
+      "holdOnly": "Nur Haltetaste: Kurz getippt, fügt sie nichts ein, und nichts davon verlässt den Computer.",
       "alsoInstruction": "Auch Anweisungstaste: Während einer Aufnahme schaltet sie zur Anweisung.",
       "add": "Haltetaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Haltetaste",
@@ -819,7 +819,7 @@
     },
     "instructionKeys": {
       "title": "Anweisungstasten",
-      "description": "Während einer Aufnahme schaltet eine Anweisungstaste vom Text zur Anweisung: Was du danach sprichst, wird nicht eingefügt, sondern sagt der Nachbearbeitung, was sie mit dem Text tun soll, etwa „übersetze das ins Polnische“. Antippen: Eine Endtaste schickt das Diktat ab. Halten: Das Loslassen schickt es ab, so wie hier eingestellt. Nachbearbeitet wird dann immer.",
+      "description": "Während einer Aufnahme schaltet eine Anweisungstaste vom Text zur Anweisung: Was du danach sprichst, wird nicht eingefügt, sondern sagt der Nachbearbeitung, was sie mit dem Text tun soll, etwa „übersetze das ins Polnische“. Tippst du sie, schickt eine Endtaste das Diktat ab. Hältst du sie, schickt das Loslassen es ab, so wie hier eingestellt. Nachbearbeitet wird dann immer.",
       "onlyWhileRecording": "Nur während einer Aufnahme belegt.",
       "add": "Anweisungstaste hinzufügen",
       "addPressKeys": "Drück die Tastenkombination für die neue Anweisungstaste",
@@ -833,8 +833,8 @@
     "endKeys": {
       "title": "Endtasten",
       "name": "Name",
-      "sameAsStart": "Dieselbe Tastenkombination wie eine Starttaste: Erneutes Antippen während einer Aufnahme beendet so.",
-      "sameAsHold": "Dieselbe Tastenkombination wie eine Haltetaste: Antippen während einer Aufnahme beendet so.",
+      "sameAsStart": "Dieselbe Tastenkombination wie eine Starttaste: Erneut getippt, beendet sie die Aufnahme so.",
+      "sameAsHold": "Dieselbe Tastenkombination wie eine Haltetaste: Während einer Aufnahme getippt, beendet sie diese so.",
       "insertsThroughService": "Fügt über den macOS-Dienst ein: Die App fügt den Text selbst ein, ersetzt eine Markierung und sendet danach keinen Tastendruck.",
       "insertsThroughInputSource": "Fügt über die Eingabequelle DanyWhere ein.",
       "waitsForInsertLast": "Der Text wartet auf „{{pasteLast}}“.",
@@ -864,7 +864,7 @@
         "enter": "Enter senden",
         "shiftEnter": "Shift-Enter senden"
       },
-      "linuxNoShortcuts": "Unter Linux werden die Tastenkombinationen der Endtasten während einer Aufnahme nicht belegt. Eine Aufnahme endet dort, wenn man eine Haltetaste loslässt oder eine Starttaste erneut antippt, deren Tastenkombination eine Endtaste hat.",
+      "linuxNoShortcuts": "Unter Linux werden die Tastenkombinationen der Endtasten während einer Aufnahme nicht belegt. Eine Aufnahme endet dort, wenn man eine Haltetaste loslässt oder eine Starttaste erneut tippt, deren Tastenkombination eine Endtaste hat.",
       "errors": {
         "needsShortcut": "Jede Endtaste braucht eine Tastenkombination.",
         "shortcutTwice": "Zwei Endtasten können nicht dieselbe Tastenkombination haben.",
@@ -2677,7 +2677,7 @@
       },
       "holdThreshold": {
         "title": "Halte-Schwellenwert",
-        "description": "Wie lange (in Millisekunden) eine Haltetaste gedrückt bleiben muss, damit das als Halten zählt. Bleibt sie kürzer gedrückt, zählt eine Tastenkombination, die auch Starttaste ist, als Antippen, und eine reine Haltetaste verwirft die Aufnahme. Verringern, wenn die Aufnahme nach kurzem Halten weiterläuft; erhöhen, wenn bewusstes Antippen als Halten gewertet wird."
+        "description": "Wie lange (in Millisekunden) eine Haltetaste gedrückt bleiben muss, damit das als Halten zählt. Bleibt sie kürzer gedrückt, zählt eine Tastenkombination, die auch Starttaste ist, als getippt, und eine reine Haltetaste verwirft die Aufnahme. Verringern, wenn die Aufnahme nach kurzem Halten weiterläuft; erhöhen, wenn eine bewusst getippte Taste als gehalten gilt."
       },
       "reliablePaste": {
         "title": "Zuverlässiges Einfügen (Beta)",
@@ -2992,7 +2992,7 @@
         "press": "{{key}} drücken",
         "release": "{{key}} loslassen",
         "hold": "{{key}} festhalten",
-        "tap": "{{key}} antippen",
+        "tap": "{{key}} tippen",
         "otherKey": "andere Taste drücken",
         "busy": "Das Diagramm wird gezeichnet …"
       },
@@ -3322,7 +3322,7 @@
           "textAfter": "Was mit den mitgenommenen Bausteinen geschieht, wenn der Text hineinging.",
           "contextAlong": "Deine Bausteine im Kontext gehen mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
           "contextAfter": "Was mit den Bausteinen im Kontext geschieht, die mit der Nachbearbeitung mitgingen, wenn sie eine Antwort gab.",
-          "holdMs": "Wie lange (in Millisekunden) eine Haltetaste gedrückt bleiben muss, damit das als Halten zählt. Bleibt sie kürzer gedrückt, zählt eine Tastenkombination, die auch Starttaste ist, als Antippen, und eine reine Haltetaste verwirft die Aufnahme."
+          "holdMs": "Wie lange (in Millisekunden) eine Haltetaste gedrückt bleiben muss, damit das als Halten zählt. Bleibt sie kürzer gedrückt, zählt eine Tastenkombination, die auch Starttaste ist, als getippt, und eine reine Haltetaste verwirft die Aufnahme."
         },
         "why": {
           "audioFeedback": "Wirkt nur, wenn „Audio-Feedback“ an ist.",
@@ -3432,9 +3432,9 @@
         "heading": "Mit einer Vorlage beginnen",
         "intro": "Jede Vorlage ist ein ganzer Workflow mit den Tasten dieses Systems; die Nachbearbeitung steht dann auf „{{onRequest}}“. Die Vorgaben des Workflows bleiben, wie sie sind.",
         "names": {
-          "one_key_as_spoken": "Eine Taste zum Antippen oder Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach",
-          "one_key_tap_post_processes": "Eine Taste: angetippt bearbeitet sie nach, gehalten fügt sie ein wie gesprochen (ab Werk)",
-          "separate_keys": "Eine Taste zum Antippen und eine zum Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach"
+          "one_key_as_spoken": "Eine Taste zum Tippen oder Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach",
+          "one_key_tap_post_processes": "Eine Taste: getippt bearbeitet sie nach, gehalten fügt sie ein wie gesprochen (ab Werk)",
+          "separate_keys": "Eine Taste zum Tippen und eine zum Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach"
         },
         "ask": "Den Workflow aus „{{name}}“ machen? Seine Tasten und die Änderungen hier werden ersetzt; „Rückgängig“ bringt sie zurück.",
         "yes": "Vorlage verwenden",
@@ -3539,7 +3539,7 @@
       "greyBox": "Hierher führt im Moment keine Taste, deshalb geschieht hier nichts.",
       "possible": {
         "events": {
-          "tap": "antippen",
+          "tap": "tippen",
           "press": "niederdrücken",
           "time": "festhalten",
           "release": "loslassen"

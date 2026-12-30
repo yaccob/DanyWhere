@@ -399,7 +399,7 @@ const TEXTS: Array<[string, string, string]> = [
   [
     "settings.startKeys.description",
     "Tap to start a recording. It runs until an end shortcut ends it.",
-    "Antippen startet eine Aufnahme. Sie läuft, bis eine Endtaste sie beendet.",
+    "Tippst du eine Starttaste, beginnt eine Aufnahme. Sie läuft, bis eine Endtaste sie beendet.",
   ],
   ["settings.startKeys.add", "Add Start Shortcut", "Starttaste hinzufügen"],
   [
@@ -423,12 +423,12 @@ const TEXTS: Array<[string, string, string]> = [
   [
     "settings.holdKeys.alsoStart",
     "Also a start shortcut: a short tap starts a recording that keeps running.",
-    "Auch Starttaste: kurzes Antippen startet eine Aufnahme, die weiterläuft.",
+    "Auch Starttaste: Kurz getippt, startet sie eine Aufnahme, die weiterläuft.",
   ],
   [
     "settings.holdKeys.holdOnly",
     "Hold shortcut only: a short tap inserts nothing, and nothing of it leaves this computer.",
-    "Nur Haltetaste: Kurzes Antippen fügt nichts ein, und nichts davon verlässt den Computer.",
+    "Nur Haltetaste: Kurz getippt, fügt sie nichts ein, und nichts davon verlässt den Computer.",
   ],
   [
     "settings.holdKeys.alsoInstruction",
@@ -450,7 +450,7 @@ const TEXTS: Array<[string, string, string]> = [
   [
     "settings.instructionKeys.description",
     "During a recording, an instruction shortcut switches from the text to an instruction: what you say next isn't inserted but tells post-processing what to do with the text, such as “translate this into Polish”. Tap it, and an end shortcut sends the dictation off; hold it, and releasing it sends the dictation off as set here. Such a dictation is always post-processed.",
-    "Während einer Aufnahme schaltet eine Anweisungstaste vom Text zur Anweisung: Was du danach sprichst, wird nicht eingefügt, sondern sagt der Nachbearbeitung, was sie mit dem Text tun soll, etwa „übersetze das ins Polnische“. Antippen: Eine Endtaste schickt das Diktat ab. Halten: Das Loslassen schickt es ab, so wie hier eingestellt. Nachbearbeitet wird dann immer.",
+    "Während einer Aufnahme schaltet eine Anweisungstaste vom Text zur Anweisung: Was du danach sprichst, wird nicht eingefügt, sondern sagt der Nachbearbeitung, was sie mit dem Text tun soll, etwa „übersetze das ins Polnische“. Tippst du sie, schickt eine Endtaste das Diktat ab. Hältst du sie, schickt das Loslassen es ab, so wie hier eingestellt. Nachbearbeitet wird dann immer.",
   ],
   [
     "settings.instructionKeys.onlyWhileRecording",

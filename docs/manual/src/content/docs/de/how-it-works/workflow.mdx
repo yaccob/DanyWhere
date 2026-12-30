@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps } from '@astrojs/starlight/components';
 
-Auf der Seite **Workflow** legst du fest, was deine Tasten während eines Diktats tun. Sie zeigt sie als ein Diagramm: welche Taste eine Aufnahme startet, was Antippen oder Halten danach bewirkt, wo eine gesprochene Anweisung beginnt und welche Taste alles beendet. Schau hinein, wenn eine Taste etwas tut, das du nicht erwartet hast, oder wenn eine Taste anders wirken soll. Dieses Kapitel zeigt, wie du das Diagramm liest, mit einer Vorlage beginnst und es änderst.
+Auf der Seite **Workflow** legst du fest, was deine Tasten während eines Diktats tun. Sie zeigt sie als ein Diagramm: welche Taste eine Aufnahme startet, was es danach bewirkt, sie zu tippen oder zu halten, wo eine gesprochene Anweisung beginnt und welche Taste alles beendet. Schau hinein, wenn eine Taste etwas tut, das du nicht erwartet hast, oder wenn eine Taste anders wirken soll. Dieses Kapitel zeigt, wie du das Diagramm liest, mit einer Vorlage beginnst und es änderst.
 
 ## Wo du sie findest
 
@@ -30,7 +30,7 @@ Hier einige Übergänge eines Macs mit den Tasten einer neuen Installation, so w
 | Zustand 2 | ⌃ Leertaste loslassen  | Textaufnahme abschließen, einfügen, Leerzeichen                                        | zurück in die Ruhe |
 | Zustand 1 | ⇥ drücken              | Textaufnahme abschließen, Anweisungsaufnahme starten                                   | Zustand 4          |
 
-Lies es von der Ruhe aus: Tipp <kbd>⌃ Leertaste</kbd> an, und die Aufnahme läuft, bis du sie erneut antippst; dann wird nachbearbeitet und eingefügt. Hältst du sie stattdessen länger als die Haltezeit, fügt das Loslassen sofort ein. <kbd>⇥</kbd> während der Aufnahme startet die [gesprochene Anweisung](../spoken-instruction/). Unter Windows heißt die Taste <kbd>Strg+Leertaste</kbd>. Unter Linux beginnt das Diagramm mit zwei Tasten, <kbd>Strg+Alt+Leertaste</kbd> und <kbd>Strg+Alt+Umschalt+Leertaste</kbd>.
+Lies es von der Ruhe aus: Tipp <kbd>⌃ Leertaste</kbd>, und die Aufnahme läuft, bis du sie erneut tippst; dann wird nachbearbeitet und eingefügt. Hältst du sie stattdessen länger als die Haltezeit, fügt das Loslassen sofort ein. <kbd>⇥</kbd> während der Aufnahme startet die [gesprochene Anweisung](../spoken-instruction/). Unter Windows heißt die Taste <kbd>Strg+Leertaste</kbd>. Unter Linux beginnt das Diagramm mit zwei Tasten, <kbd>Strg+Alt+Leertaste</kbd> und <kbd>Strg+Alt+Umschalt+Leertaste</kbd>.
 
 Mit **Kleiner**, **Größer** und **Auf Breite** über dem Diagramm änderst du seine Größe. Du kannst es auch ziehen, scrollen und mit <kbd>Strg</kbd> und dem Mausrad oder durch Zusammenziehen auf dem Trackpad zoomen.
 
@@ -62,11 +62,11 @@ Nimmst du einem Profil das letzte Eigene, eine Taste, die Wahl der **Nachbearbei
 
 Du musst einen Workflow nicht Übergang für Übergang bauen. **Vorlage …** über dem Diagramm bietet drei ganze Workflows an, jeden mit den Tasten dieses Computers:
 
-- **Eine Taste zum Antippen oder Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach**
-- **Eine Taste: angetippt bearbeitet sie nach, gehalten fügt sie ein wie gesprochen (ab Werk)**, der Workflow einer neuen Installation
-- **Eine Taste zum Antippen und eine zum Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach**
+- **Eine Taste zum Tippen oder Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach**
+- **Eine Taste: getippt bearbeitet sie nach, gehalten fügt sie ein wie gesprochen (ab Werk)**, der Workflow einer neuen Installation
+- **Eine Taste zum Tippen und eine zum Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach**
 
-Jeder startet außerdem aus der Ruhe mit <kbd>⌃⇧I</kbd> (<kbd>Strg+Umschalt+I</kbd> unter Windows und Linux) eine [gesprochene Anweisung](../spoken-instruction/): tipp sie an und sprich, und tipp sie wieder an, um sie zu schicken; oder halt sie, während du sprichst.
+Jeder startet außerdem aus der Ruhe mit <kbd>⌃⇧I</kbd> (<kbd>Strg+Umschalt+I</kbd> unter Windows und Linux) eine [gesprochene Anweisung](../spoken-instruction/): tipp sie und sprich, und tipp sie wieder, um sie zu schicken; oder halt sie, während du sprichst.
 
 <Steps>
 
@@ -87,7 +87,7 @@ Einen Übergang oder einen Zustand änderst du dort, wo er steht: Klick ihn an, 
 1. Klick auf einen Übergang im Diagramm oder auf **Ändern** in seiner Zeile der Liste.
 2. Ändere im Feld, was du willst:
    - **Die Taste:** Klick auf **Taste ändern (Drücken und Loslassen)** und drück die neuen Tasten. Das Drücken, die Haltezeit und das Loslassen ändern sich zusammen. Haben andere Übergänge noch die alte Taste, sagt es die Seite, und **Dort auch ändern** ändert sie auch dort.
-   - **Was mit ihr geschieht:** das **Ereignis**. Eine Taste, die du antippst, hat zwei Übergänge, einen für das Drücken und einen für das Loslassen, jeder mit eigenen Aktionen und eigenem Ziel. Was mit der Taste in diesem Zustand nicht geschehen kann, ist grau und nennt den Grund.
+   - **Was mit ihr geschieht:** das **Ereignis**. Eine Taste, die du tippst, hat zwei Übergänge, einen für das Drücken und einen für das Loslassen, jeder mit eigenen Aktionen und eigenem Ziel. Was mit der Taste in diesem Zustand nicht geschehen kann, ist grau und nennt den Grund.
    - **Die Haltezeit,** bei einem Übergang mit **festhalten**: wie lange die Taste unten bleiben muss. **für alle** ändert sie für jeden solchen Übergang, **nur hier** gibt diesem eine eigene.
    - **Die Aktionen:** Sie stehen im Feld wie im Diagramm, eine pro Zeile. **×** nimmt eine Aktion weg, die Pfeile verschieben sie. Klick auf eine Aktion, und du siehst, was sie tut und was du für sie einstellen kannst; bei **nachbearbeiten** steht dort der Prompt und ob frühere Diktate mitgehen.
    - **Aktion hinzufügen** steht bei jedem Übergang, auch bei einem, der bisher nur weiterführt: So kann zum Beispiel das Loslassen einer Taste eine Aufnahme starten. Was dort nicht geht, ist grau und sagt, warum. Passt der Zustand, zu dem der Übergang führt, nicht zur neuen Aktion, ändert sich nichts, und das Feld sagt, warum: Wähle zuerst ein anderes Ziel, oder drück **Hinzufügen und zu einem neuen Zustand führen**, dann führt der Übergang zu einem neuen, leeren Zustand.
@@ -118,7 +118,7 @@ Das Diagramm bleibt beim Ändern, wo es ist: Weder rückt der Übergang, an dem 
 
 Zeig auf einen Zustand, und ein „+“ erscheint. Es fügt dort einen Übergang hinzu: eine Taste und was sie bewirkt. Der Knopf **Übergang hinzufügen** im Feld des Zustands und die Taste <kbd>N</kbd> im Diagramm tun dasselbe.
 
-Klick auf einen Zustand, und sein Feld zeigt jede Taste des Zustands: was **beim Drücken** und was **beim Loslassen** geschieht und wo du danach bist. Eine Taste, die du antippst, steht dort als eine, auch wenn das Diagramm zwei Übergänge für sie zeigt. Klick auf ihren Namen oder eine ihrer Zeilen, um sie dort zu ändern, auf **danach …**, um zum nächsten Zustand zu gehen, und auf **was geht, solange sie unten ist**, um zu sehen, was vor dem Loslassen noch geschehen kann. Bei einer Taste, die nur weiterführt, steht das auch da: **wechselt nur nach …**. Eine Taste, die gespeichert, aber im Diagramm nicht zu sehen ist, steht ebenfalls in der Liste, und du kannst sie dort entfernen.
+Klick auf einen Zustand, und sein Feld zeigt jede Taste des Zustands: was **beim Drücken** und was **beim Loslassen** geschieht und wo du danach bist. Eine Taste, die du tippst, steht dort als eine, auch wenn das Diagramm zwei Übergänge für sie zeigt. Klick auf ihren Namen oder eine ihrer Zeilen, um sie dort zu ändern, auf **danach …**, um zum nächsten Zustand zu gehen, und auf **was geht, solange sie unten ist**, um zu sehen, was vor dem Loslassen noch geschehen kann. Bei einer Taste, die nur weiterführt, steht das auch da: **wechselt nur nach …**. Eine Taste, die gespeichert, aber im Diagramm nicht zu sehen ist, steht ebenfalls in der Liste, und du kannst sie dort entfernen.
 
 **Übergang hinzufügen** steht auch in der Liste neben jedem Zustand. Das Formular ist dasselbe wie bei einem Übergang, den es schon gibt, beginnt aber leer: Wähl die Taste, das Ereignis, die Aktionen und wohin er führt; mit **Im Diagramm wählen** klickst du das Ziel dort an. **Hinzufügen** speichert den Übergang, sobald Taste, Ereignis und Ziel gewählt sind; bis dahin ist nichts gespeichert, und das Diagramm bleibt, wie es ist. Was du begonnen hast, bleibt an seinem Zustand oder Übergang, wenn du woandershin klickst oder das Feld schließt: Über dem Diagramm steht dann **Begonnen, nicht hinzugefügt: …**, und ein Klick darauf führt zurück. **Abbrechen** verwirft es, und auch das Verlassen der Seite, die es dir beim nächsten Öffnen sagt.
 
@@ -126,9 +126,9 @@ Oben im Feld steht, ob eine Änderung für die Grundeinstellungen und alle Profi
 
 Unter **Ereignis** wählst du, was mit der Taste geschieht:
 
-- **antippen** heißt drücken und gleich wieder loslassen. Das legt zwei Übergänge an, einen für das Drücken und einen für das Loslassen, im Formular jeder mit eigenen Aktionen. Danach änderst du jeden für sich.
+- **tippen** heißt drücken und gleich wieder loslassen. Das legt zwei Übergänge an, einen für das Drücken und einen für das Loslassen, im Formular jeder mit eigenen Aktionen. Danach änderst du jeden für sich.
 - **niederdrücken** ist nur das Drücken, etwa für eine Taste, die aufnimmt, solange du sie hältst. Was beim Loslassen geschieht, ist ein eigener Übergang aus dem Zustand, zu dem das Drücken führt.
-- **festhalten** gibt es für eine Taste, die in diesem Zustand schon unten ist: was geschieht, sobald ihre Haltezeit abgelaufen ist. Um aufzunehmen, solange du eine Taste hältst, die oben ist, nimm **antippen** und füg die Aktion, die die Aufnahme startet, unter **Beim Drücken** hinzu und die, die sie abschließt, unter **Beim Loslassen**.
+- **festhalten** gibt es für eine Taste, die in diesem Zustand schon unten ist: was geschieht, sobald ihre Haltezeit abgelaufen ist. Um aufzunehmen, solange du eine Taste hältst, die oben ist, nimm **tippen** und füg die Aktion, die die Aufnahme startet, unter **Beim Drücken** hinzu und die, die sie abschließt, unter **Beim Loslassen**.
 - **loslassen** gibt es für eine Taste, die in diesem Zustand schon unten ist. Noch einmal drücken lässt sie sich nicht; zuerst muss sie losgelassen werden. Wählst du so eine Taste, sagt das Formular, dass sie schon unten ist.
 
 Die Ruhe beginnt erst, wenn alle Tasten losgelassen sind. Geht etwas nicht, was du gewählt hast, sagt das Formular, warum, und bietet an, was du stattdessen nehmen kannst.
@@ -170,13 +170,13 @@ So legst du einen Zustand an:
 <Steps>
 
 1. Klick im Diagramm auf den Zustand **0**, die Ruhe.
-2. Klick auf **Übergang hinzufügen**, dann auf **Taste wählen**, und drück die Taste, die umschalten soll, zum Beispiel <kbd>⌃F9</kbd> (<kbd>Strg+F9</kbd> unter Windows und Linux). Wähl als Ereignis **antippen** und füg keine Aktion hinzu, dann schaltet die Taste nur um. Wähl unter **Führt zu** **einem neuen Zustand**.
+2. Klick auf **Übergang hinzufügen**, dann auf **Taste wählen**, und drück die Taste, die umschalten soll, zum Beispiel <kbd>⌃F9</kbd> (<kbd>Strg+F9</kbd> unter Windows und Linux). Wähl als Ereignis **tippen** und füg keine Aktion hinzu, dann schaltet die Taste nur um. Wähl unter **Führt zu** **einem neuen Zustand**.
 3. Gib dem Zustand unter **Name (freiwillig)** einen Namen, wenn du magst, etwa „Anweisungen“.
-4. Klick auf **Hinzufügen**. Der neue Zustand ist da und leer. Für den Weg zurück klick ihn an, dann auf **Übergang hinzufügen**: dieselbe Taste oder eine andere, **antippen**, und unter **Führt zu** die Ruhe.
+4. Klick auf **Hinzufügen**. Der neue Zustand ist da und leer. Für den Weg zurück klick ihn an, dann auf **Übergang hinzufügen**: dieselbe Taste oder eine andere, **tippen**, und unter **Führt zu** die Ruhe.
 
 </Steps>
 
-Dann sagst du, was deine Tasten dort tun: Klick auf den neuen Zustand und füg eine Taste hinzu. Wähl die Taste und mit **Aktion hinzufügen** **Textaufnahme starten** oder **Anweisungsaufnahme starten**. Ein Beispiel: Tipp in der Ruhe <kbd>⌥ Leertaste</kbd> (<kbd>Strg+F8</kbd> unter Windows und Linux) an und nenn den neuen Zustand „Diktieren“. Füg dort die Leertaste mit **Textaufnahme starten** hinzu. Nun diktiert die Leertaste, aber nur dort. Wohin die Aufnahme führt, entscheidet, was danach gilt:
+Dann sagst du, was deine Tasten dort tun: Klick auf den neuen Zustand und füg eine Taste hinzu. Wähl die Taste und mit **Aktion hinzufügen** **Textaufnahme starten** oder **Anweisungsaufnahme starten**. Ein Beispiel: Tipp in der Ruhe <kbd>⌥ Leertaste</kbd> (<kbd>Strg+F8</kbd> unter Windows und Linux) und nenn den neuen Zustand „Diktieren“. Füg dort die Leertaste mit **Textaufnahme starten** hinzu. Nun diktiert die Leertaste, aber nur dort. Wohin die Aufnahme führt, entscheidet, was danach gilt:
 
 - zu **einem neuen Zustand**: Er ist leer, also legst du dort den Übergang an, der die Aufnahme beendet, mit dem, was aus dem Text wird und wo du danach bist. Führt er zurück zu deinem Zustand, gilt der über mehrere Diktate hinweg.
 - zu einem vorhandenen Zustand: Die Aufnahme läuft weiter wie jede andere, die dorthin führt, und endet wie sie, meist in der Ruhe. Setzt er eine gehaltene Taste voraus, sagt das Feld es und schlägt den Zustand vor, in dem die Aufnahme ohne sie weiterläuft.
@@ -239,7 +239,7 @@ Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt si
 - Ist **Tastatur-Implementierung** unter **App-Einstellungen › Bedienungshilfen** auf **Keine** gestellt, meldet DanyWhere keine Tasten an. Die Tasten im Diagramm bewirken dann nichts; nur die Befehle von außen starten und beenden eine Aufnahme. Ändern kannst du trotzdem jeden Übergang und Zustand; sobald du wieder eine Implementierung wählst, wirken die Tasten so, wie das Diagramm sie zeigt.
 
 :::caution[Linux]
-Unter Linux hört DanyWhere während einer Aufnahme nur Tasten, die auch eine starten, durch Antippen oder Halten. Ein Ende auf einer anderen Taste nimmt die Seite dort deshalb nicht an und sagt, warum: Nimm dieselbe Taste zum Starten und Beenden. Hat ein Workflow schon so ein Ende, etwa weil er von einem anderen Computer kommt, bleibt er, wie er ist; das Feld des Übergangs sagt, dass seine Taste dort nichts bewirkt. In einem Workflow mit einem Zustand, in den [eine Taste umschaltet](#mit-einer-taste-umschalten), wirkt ein Ende auch unter Linux auf einer eigenen Taste.
+Unter Linux hört DanyWhere während einer Aufnahme nur Tasten, die getippt oder gehalten auch eine starten. Ein Ende auf einer anderen Taste nimmt die Seite dort deshalb nicht an und sagt, warum: Nimm dieselbe Taste zum Starten und Beenden. Hat ein Workflow schon so ein Ende, etwa weil er von einem anderen Computer kommt, bleibt er, wie er ist; das Feld des Übergangs sagt, dass seine Taste dort nichts bewirkt. In einem Workflow mit einem Zustand, in den [eine Taste umschaltet](#mit-einer-taste-umschalten), wirkt ein Ende auch unter Linux auf einer eigenen Taste.
 :::
 
 ## Weiter

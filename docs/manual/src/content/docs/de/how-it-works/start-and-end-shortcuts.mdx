@@ -15,7 +15,7 @@ Mit DanyWhere musst du nicht schon vor dem Sprechen entscheiden, was mit deinen 
 
 Auf der Seite **Workflow**, unter **Grundeinstellungen** und in jedem Profil, zeigt das Diagramm, was jede Taste tut ([Workflow](../workflow/)). Die Tasten eines Diktats sind von vier Arten:
 
-- **Starttasten** starten eine Aufnahme, wenn du sie antippst. Sie läuft, bis eine Endtaste sie beendet.
+- **Starttasten** starten eine Aufnahme, wenn du sie tippst. Sie läuft, bis eine Endtaste sie beendet.
 - **Haltetasten** nehmen auf, solange du sie hältst. Das Loslassen beendet die Aufnahme mit seinen Schritten.
 - **Anweisungstasten** schalten eine laufende Aufnahme vom Text zur Anweisung: Was du danach sagst, sagt der Nachbearbeitung, was sie mit dem Text tun soll, etwa „übersetze das ins Polnische“. [Die gesprochene Anweisung](../spoken-instruction/) erklärt sie.
 - **Endtasten** beenden eine laufende Aufnahme mit ihren Schritten.
@@ -30,26 +30,26 @@ Was eine Tastenkombination tut, folgt aus den Übergängen, die sie im Diagramm 
 
 | Die Tastenkombination ist … | Ohne Aufnahme | Während einer Aufnahme |
 |---|---|---|
-| eine Starttaste | Antippen startet eine Aufnahme, die weiterläuft. | Sie beendet die Aufnahme wie die Endtaste mit derselben Tastenkombination und tut nichts, wenn es keine solche gibt. |
-| eine Haltetaste | Halten nimmt auf; das Loslassen beendet die Aufnahme mit seinen Schritten. Kurzes Antippen wirkt auf einem Mac mit Bedienungshilfen wie ohne DanyWhere und tut anderswo nichts. | Wie bei einer Starttaste. |
-| eine Start- und eine Haltetaste | Kurzes Antippen startet eine Aufnahme, die weiterläuft; Halten nimmt auf, bis du loslässt. | Wie bei einer Starttaste. |
+| eine Starttaste | Getippt, startet sie eine Aufnahme, die weiterläuft. | Sie beendet die Aufnahme wie die Endtaste mit derselben Tastenkombination und tut nichts, wenn es keine solche gibt. |
+| eine Haltetaste | Halten nimmt auf; das Loslassen beendet die Aufnahme mit seinen Schritten. Kurz getippt, wirkt sie auf einem Mac mit Bedienungshilfen wie ohne DanyWhere und tut anderswo nichts. | Wie bei einer Starttaste. |
+| eine Start- und eine Haltetaste | Kurz getippt, startet sie eine Aufnahme, die weiterläuft; gehalten, nimmt sie auf, bis du loslässt. | Wie bei einer Starttaste. |
 | eine Anweisungstaste | Nichts: Die Taste geht an die App. | Sie schaltet zur Anweisung, außer **Nachbearbeitung** steht auf **Nie**. |
 | eine Endtaste | Nichts: Die Taste geht an die App. | Sie beendet die Aufnahme mit ihren Schritten. |
 
 Eine Anweisungstaste darf die Tastenkombination einer Start- oder Haltetaste haben: Ohne Aufnahme startet die Taste eine, während einer Aufnahme schaltet sie zur Anweisung. Die Tastenkombination einer Endtaste darf sie nicht haben, denn beide sind nur während einer Aufnahme belegt.
 
-DanyWhere unterscheidet Antippen und Halten daran, wie lange du die Tasten drückst: kürzer als die **Haltezeit (ms)** auf der Seite **Workflow** ist Antippen. Auf einem Mac mit Bedienungshilfen wirkt eine Haltetaste, die nicht auch Starttaste ist, bis zum Ende dieser Zeit so, als gäbe es DanyWhere nicht. Tippst du sie an, bekommt die App im Vordergrund die Taste, so oft, wie sie sich wiederholt hätte; drückst du währenddessen eine andere Taste, kommen beide in der Reihenfolge an, in der du sie getippt hast. So kann sogar die <kbd>Leertaste</kbd> allein eine Haltetaste sein, ohne dass beim Schreiben ein Leerzeichen fehlt. DanyWhere hört schon ab dem Drücken zu, ohne Ton und ohne Anzeige, damit nichts von dem verloren geht, was du sagst; lässt du vor der Haltezeit los, wird diese Aufnahme spurlos verworfen, nicht gespeichert und nicht verschickt. Erst danach folgen Startton, Overlay und der Rest eines Starts. Ein Bluetooth-Headset als Mikrofon öffnet DanyWhere erst dann, außer **Mikrofon immer aktiv** ist eingeschaltet, damit das Headset nicht bei jedem Antippen in den Telefonmodus wechselt. Während einer Aufnahme beendet die Taste sie wie bisher und erreicht keine App.
+DanyWhere unterscheidet getippte und gehaltene Tasten daran, wie lange du sie drückst: kürzer als die **Haltezeit (ms)** auf der Seite **Workflow** heißt getippt. Auf einem Mac mit Bedienungshilfen wirkt eine Haltetaste, die nicht auch Starttaste ist, bis zum Ende dieser Zeit so, als gäbe es DanyWhere nicht. Tippst du sie, bekommt die App im Vordergrund die Taste, so oft, wie sie sich wiederholt hätte; drückst du währenddessen eine andere Taste, kommen beide in der Reihenfolge an, in der du sie getippt hast. So kann sogar die <kbd>Leertaste</kbd> allein eine Haltetaste sein, ohne dass beim Schreiben ein Leerzeichen fehlt. DanyWhere hört schon ab dem Drücken zu, ohne Ton und ohne Anzeige, damit nichts von dem verloren geht, was du sagst; lässt du vor der Haltezeit los, wird diese Aufnahme spurlos verworfen, nicht gespeichert und nicht verschickt. Erst danach folgen Startton, Overlay und der Rest eines Starts. Ein Bluetooth-Headset als Mikrofon öffnet DanyWhere erst dann, außer **Mikrofon immer aktiv** ist eingeschaltet, damit das Headset nicht jedes Mal in den Telefonmodus wechselt, wenn du die Taste tippst. Während einer Aufnahme beendet die Taste sie wie bisher und erreicht keine App.
 
-Anderswo verwirft kurzes Antippen einer solchen Haltetaste die Aufnahme; eine versehentlich gedrückte Taste bleibt so folgenlos: Nichts wird eingefügt, und nichts davon verlässt den Computer. Eine Start- oder Haltetaste ohne ⌃, ⌥ oder ⌘ (Strg, Alt oder Win) belegt DanyWhere nicht, wo die Taste dem Schreiben verloren ginge: unter Linux mit **Tastenkombinationen des Systems**, auf einem Mac ohne Bedienungshilfen oder solange Secure Input anhält, und unter Windows und unter Linux mit **Tastatur direkt lesen**, wo das Weiterreichen eines Antippens noch nicht geprüft ist. Ihr Übergang bleibt, denn Profile wandern zwischen Rechnern; das Diagramm zeigt ihn grau und gestrichelt, und die Seite sagt, warum und was hilft.
+Anderswo verwirft eine solche Haltetaste, kurz getippt, die Aufnahme; eine versehentlich gedrückte Taste bleibt so folgenlos: Nichts wird eingefügt, und nichts davon verlässt den Computer. Eine Start- oder Haltetaste ohne ⌃, ⌥ oder ⌘ (Strg, Alt oder Win) belegt DanyWhere nicht, wo die Taste dem Schreiben verloren ginge: unter Linux mit **Tastenkombinationen des Systems**, auf einem Mac ohne Bedienungshilfen oder solange Secure Input anhält, und unter Windows und unter Linux mit **Tastatur direkt lesen**, wo das Weiterreichen einer getippten Taste noch nicht geprüft ist. Ihr Übergang bleibt, denn Profile wandern zwischen Rechnern; das Diagramm zeigt ihn grau und gestrichelt, und die Seite sagt, warum und was hilft.
 
-Auch Anweisungstasten kennen beide Arten. Tippst du eine an, schickt eine Endtaste das Diktat ab; hältst du sie, während du die Anweisung sprichst, schickt das Loslassen es ab.
+Auch Anweisungstasten kennen beide Arten. Tippst du eine, schickt eine Endtaste das Diktat ab; hältst du sie, während du die Anweisung sprichst, schickt das Loslassen es ab.
 
 Eine gehaltene Kombination gilt als losgelassen, sobald du ihre Haupttaste loslässt, also die Taste, die zu ⌃, ⌥, ⇧ oder ⌘ (Strg, Alt, Umschalt oder Win) dazukommt: bei <kbd>⌃ Leertaste</kbd> die Leertaste. Lässt du ⌃ zuerst los, ändert das nichts, auch wenn du sie wieder drückst, und die Zeit, die du die Tasten hältst, läuft, bis du die Leertaste loslässt. Das gilt für Halte-, Start- und Anweisungstasten, auf dem Mac, unter Windows und unter Linux. Eine Endtaste wirkt, wenn du sie drückst, nicht, wenn du sie loslässt. Hältst du <kbd>⌃ ↩</kbd> zum Sprechen und <kbd>⇥</kbd> für eine Anweisung, ändert es nichts, ↩ zuerst loszulassen: Das Diktat wird abgeschickt, sobald du ⇥ loslässt. Eine Kombination nur aus Sondertasten, etwa <kbd>⌃ ⇧</kbd>, hat keine Haupttaste: Sie endet, sobald du eine ihrer Tasten loslässt. Auf dem Mac endet eine Kombination mit der Feststelltaste als Haupttaste auch, wenn du eine ihrer Sondertasten loslässt: Der Mac meldet nur, ob die Feststelltaste eingeschaltet ist, nicht, wann du sie loslässt.
 
 <Diagram
   name="how-a-recording-ends"
   caption="Wie eine Aufnahme endet"
-  alt="Die Wege, auf denen eine Aufnahme endet. Während sie läuft, sprichst du. Du tippst eine Endtaste an: Die Aufnahme endet mit deren Schritten. Du tippst eine Start- oder Haltetaste an: Sie endet wie mit der Endtaste derselben Tastenkombination, falls es eine gibt. Du lässt eine Haltetaste los: Sie endet mit deren Schritten. Du drückst eine Anweisungstaste, außer Nachbearbeitung steht auf Nie, und sprichst die Anweisung: Hast du sie angetippt, tippst du danach eine Endtaste an, die die Aufnahme beendet; hältst du sie, lässt du sie los, und die Aufnahme endet mit den Schritten der Anweisungstaste. Du drückst das Abbrechen-Tastenkürzel (Esc) oder klickst das ✕ im Overlay oder Abbrechen im Tray: Die Aufnahme wird abgebrochen. Danach wird der Text nachbearbeitet, wenn eine Anweisungstaste gedrückt wurde oder die Schritte des Endes nachbearbeiten, oder wenn Nachbearbeitung auf Immer steht, mit früheren Diktaten als Kontext, wenn die Schritte des Endes sie mitnehmen, und es folgt, was die Schritte anhängen. Unter Linux gilt die eigene Tastenkombination einer Endtaste nicht, eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste, und Esc bricht nicht ab."
+  alt="Die Wege, auf denen eine Aufnahme endet. Während sie läuft, sprichst du. Du tippst eine Endtaste: Die Aufnahme endet mit deren Schritten. Du tippst eine Start- oder Haltetaste: Sie endet wie mit der Endtaste derselben Tastenkombination, falls es eine gibt. Du lässt eine Haltetaste los: Sie endet mit deren Schritten. Du drückst eine Anweisungstaste, außer Nachbearbeitung steht auf Nie, und sprichst die Anweisung: Hast du sie getippt, tippst du danach eine Endtaste, die die Aufnahme beendet; hältst du sie, lässt du sie los, und die Aufnahme endet mit den Schritten der Anweisungstaste. Du drückst das Abbrechen-Tastenkürzel (Esc) oder klickst das ✕ im Overlay oder Abbrechen im Tray: Die Aufnahme wird abgebrochen. Danach wird der Text nachbearbeitet, wenn eine Anweisungstaste gedrückt wurde oder die Schritte des Endes nachbearbeiten, oder wenn Nachbearbeitung auf Immer steht, mit früheren Diktaten als Kontext, wenn die Schritte des Endes sie mitnehmen, und es folgt, was die Schritte anhängen. Unter Linux gilt die eigene Tastenkombination einer Endtaste nicht, eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste, und Esc bricht nicht ab."
 />
 
 ## Was ein Ende tut
@@ -73,25 +73,25 @@ Ob ein Diktat nachbearbeitet wird, entscheidet **Nachbearbeitung**, über dem Di
 
 ## Die Tasten einer neuen Installation
 
-Eine neue Installation hat eine Tastenkombination für alles. Tipp sie zum Starten an und zum Beenden erneut, und der Text wird nachbearbeitet, bevor er eingefügt wird. Halte sie, während du sprichst, und lass los, und der Text geht so ein, wie du ihn gesagt hast. Während einer Aufnahme schaltet die Anweisungstaste zu einer gesprochenen Anweisung; wie du dann auch beendest, der Text wird damit nachbearbeitet. Auf dem Mac und unter Windows bricht <kbd>Esc</kbd> ab.
+Eine neue Installation hat eine Tastenkombination für alles. Tipp sie zum Starten und zum Beenden erneut, und der Text wird nachbearbeitet, bevor er eingefügt wird. Halte sie, während du sprichst, und lass los, und der Text geht so ein, wie du ihn gesagt hast. Während einer Aufnahme schaltet die Anweisungstaste zu einer gesprochenen Anweisung; wie du dann auch beendest, der Text wird damit nachbearbeitet. Auf dem Mac und unter Windows bricht <kbd>Esc</kbd> ab.
 
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
 | Taste | Was sie tut | Was nach dem Text kommt |
 |---|---|---|
-| <kbd>⌃ Leertaste</kbd> angetippt | startet eine Aufnahme; erneut angetippt, beendet sie sie und bearbeitet nach | ein Leerzeichen |
+| <kbd>⌃ Leertaste</kbd> getippt | startet eine Aufnahme; erneut getippt, beendet sie sie und bearbeitet nach | ein Leerzeichen |
 | <kbd>⌃ Leertaste</kbd> gehalten | nimmt auf, bis du loslässt, und fügt dann ein, wie du es gesagt hast | ein Leerzeichen |
 | <kbd>⇥</kbd> (Tab) während einer Aufnahme | schaltet zur Anweisung | ein Leerzeichen |
 
-Das Leerzeichen verhindert, dass zwei Diktate ineinanderlaufen. Das angetippte Ende und die Anweisung haben den Schritt **mit früheren Diktaten**, sodass ein nachbearbeitetes Diktat sieht, was du vorher im selben Fenster geschrieben hast.
+Das Leerzeichen verhindert, dass zwei Diktate ineinanderlaufen. Das Ende mit der getippten Taste und die Anweisung haben den Schritt **mit früheren Diktaten**, sodass ein nachbearbeitetes Diktat sieht, was du vorher im selben Fenster geschrieben hast.
 
 </TabItem>
 <TabItem label="Windows">
 
 | Taste | Was sie tut | Was nach dem Text kommt |
 |---|---|---|
-| <kbd>Strg+Leertaste</kbd> angetippt | startet eine Aufnahme; erneut angetippt, beendet sie sie und bearbeitet nach | nichts |
+| <kbd>Strg+Leertaste</kbd> getippt | startet eine Aufnahme; erneut getippt, beendet sie sie und bearbeitet nach | nichts |
 | <kbd>Strg+Leertaste</kbd> gehalten | nimmt auf, bis du loslässt, und fügt dann ein, wie du es gesagt hast | nichts |
 | <kbd>Tab</kbd> während einer Aufnahme | schaltet zur Anweisung | nichts |
 
@@ -102,19 +102,19 @@ Nur die Anweisung hat den Schritt **mit früheren Diktaten**.
 
 | Taste | Was sie tut | Was nach dem Text kommt |
 |---|---|---|
-| <kbd>Strg+Alt+Leertaste</kbd> angetippt | startet eine Aufnahme; erneut angetippt, beendet sie sie und bearbeitet nach | nichts |
+| <kbd>Strg+Alt+Leertaste</kbd> getippt | startet eine Aufnahme; erneut getippt, beendet sie sie und bearbeitet nach | nichts |
 | <kbd>Strg+Alt+Leertaste</kbd> gehalten | nimmt auf, bis du loslässt, und fügt dann ein, wie du es gesagt hast | nichts |
 | <kbd>Strg+Alt+Umschalt+Leertaste</kbd> gehalten | nimmt auf, bis du loslässt, und fügt dann ein, wie du es gesagt hast | nichts |
 | <kbd>Strg+Alt+Umschalt+Leertaste</kbd> während einer Aufnahme | schaltet zur Anweisung | nichts |
 
-Linux belegt keine Tastenkombination nur während einer Aufnahme, deshalb kann dort nicht <kbd>⇥</kbd> zur Anweisung schalten: Das tut <kbd>Strg+Alt+Umschalt+Leertaste</kbd>, die zugleich eine Haltetaste ist. Halte sie während einer Aufnahme, während du die Anweisung sprichst, und lass los, oder tipp sie an und beende mit <kbd>Strg+Alt+Leertaste</kbd>. Unter Wayland hört DanyWhere nur auf die Tastenkombination, die du ihm in den Einstellungen des Desktops gibst (`danywhere --toggle-transcription` und `danywhere --toggle-post-process`): Jeder Druck startet oder beendet eine Aufnahme; mit dem ersten kommt der Text so hinein, wie du ihn gesagt hast, wie beim Loslassen der Haltetaste, mit dem zweiten wird er nachbearbeitet. Halten funktioniert nicht.
+Linux belegt keine Tastenkombination nur während einer Aufnahme, deshalb kann dort nicht <kbd>⇥</kbd> zur Anweisung schalten: Das tut <kbd>Strg+Alt+Umschalt+Leertaste</kbd>, die zugleich eine Haltetaste ist. Halte sie während einer Aufnahme, während du die Anweisung sprichst, und lass los, oder tipp sie und beende mit <kbd>Strg+Alt+Leertaste</kbd>. Unter Wayland hört DanyWhere nur auf die Tastenkombination, die du ihm in den Einstellungen des Desktops gibst (`danywhere --toggle-transcription` und `danywhere --toggle-post-process`): Jeder Druck startet oder beendet eine Aufnahme; mit dem ersten kommt der Text so hinein, wie du ihn gesagt hast, wie beim Loslassen der Haltetaste, mit dem zweiten wird er nachbearbeitet. Halten funktioniert nicht.
 
 Unter Linux kennt DanyWhere bisher nur seine eigenen Fenster, also gehen bei einem Diktat in eine andere App keine früheren Diktate als Kontext mit. Mehr dazu auch unter „Grenzen“ am Ende dieses Kapitels.
 
 </TabItem>
 </Tabs>
 
-**Ohne eingerichtete Nachbearbeitung** geht ein angetipptes Diktat so ein, wie du es gesagt hast. Beim ersten Mal sagt ein Hinweis, dass die Nachbearbeitung nicht eingerichtet ist, und bietet an, sie einzurichten; danach sagt es nur noch ein Diktat mit einer Anweisung wieder. Solange du DanyWhere in der ersten Einrichtung ausprobierst, wird nichts gesagt.
+**Ohne eingerichtete Nachbearbeitung** geht ein Diktat mit getippter Taste so ein, wie du es gesagt hast. Beim ersten Mal sagt ein Hinweis, dass die Nachbearbeitung nicht eingerichtet ist, und bietet an, sie einzurichten; danach sagt es nur noch ein Diktat mit einer Anweisung wieder. Solange du DanyWhere in der ersten Einrichtung ausprobierst, wird nichts gesagt.
 
 Jedes andere Ende, etwa <kbd>↩</kbd>, um eine Chatnachricht abzuschicken, oder <kbd>⌥↩</kbd> für einen neuen Absatz, fügst du selbst hinzu, wenn du es willst, wie die Rezepte unten zeigen. Die Vorlagen auf der Seite **Workflow** geben dir einen ganzen Workflow auf einmal ([Workflow](../workflow/#mit-einer-vorlage-beginnen)).
 
@@ -138,7 +138,7 @@ In einem Chat willst du deine Nachricht meist sagen und abschicken, ohne zur Mau
 
 <Steps>
 
-1. Öffne **Grundeinstellungen › Workflow** und klick auf den Zustand einer angetippten Aufnahme, den, zu dem das **loslassen** deiner Starttaste führt.
+1. Öffne **Grundeinstellungen › Workflow** und klick auf den Zustand, in dem eine Aufnahme nach dem Tippen der Taste weiterläuft, den, zu dem das **loslassen** deiner Starttaste führt.
 
 2. Klick im Feld, das sich öffnet, auf **Taste wählen** und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Im Formular stehen schon die Aktionen eines gewöhnlichen Endes: die Aufnahme abschließen und den Text einfügen. Wähl mit **Aktion hinzufügen** **Taste drücken**; das drückt <kbd>↩</kbd> (Enter). Soll der Text vorher nachbearbeitet werden, füg auch **nachbearbeiten** hinzu. Dann **Hinzufügen**.
 
@@ -158,7 +158,7 @@ Willst du ein Diktat oft von deinen Prompts glätten lassen, ohne etwas dazu zu 
 
 <Steps>
 
-1. Füg wie im Rezept oben dem Zustand einer angetippten Aufnahme eine Taste hinzu, mit einer Tastenkombination, die noch frei ist, etwa <kbd>⌘⌥↩</kbd> auf dem Mac, und gib ihr mit **Aktion hinzufügen** **nachbearbeiten**.
+1. Füg wie im Rezept oben dem Zustand, in dem eine Aufnahme nach dem Tippen der Taste weiterläuft, eine Taste hinzu, mit einer Tastenkombination, die noch frei ist, etwa <kbd>⌘⌥↩</kbd> auf dem Mac, und gib ihr mit **Aktion hinzufügen** **nachbearbeiten**.
 
 2. Soll diese Taste etwas Eigenes tun, etwa ins Englische übersetzen, klick auf die Aktion **nachbearbeiten** und wähl einen anderen **Prompt**.
 
@@ -169,13 +169,13 @@ Willst du ein Diktat oft von deinen Prompts glätten lassen, ohne etwas dazu zu 
 Eine Haltetaste, deren Loslassen nachbearbeitet, sagt es schon, sobald du sie drückst: Die Pille zeigt die Sprechblase, und ein lokales Modell für die Nachbearbeitung wärmt sich auf. Eine Starttaste überlässt es dem Ende, das du wählst.
 
 :::tip
-Eine neue Installation bringt das auf ihrer einen Tastenkombination schon mit: Tipp <kbd>⌃ Leertaste</kbd> (<kbd>Strg+Leertaste</kbd> unter Windows, <kbd>Strg+Alt+Leertaste</kbd> unter Linux) erneut an, und der Text wird nachbearbeitet, bevor er eingefügt wird.
+Eine neue Installation bringt das auf ihrer einen Tastenkombination schon mit: Tipp <kbd>⌃ Leertaste</kbd> (<kbd>Strg+Leertaste</kbd> unter Windows, <kbd>Strg+Alt+Leertaste</kbd> unter Linux) erneut, und der Text wird nachbearbeitet, bevor er eingefügt wird.
 :::
 
 ## Grenzen
 
 :::caution[Linux]
-Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Es belegt deshalb keine eigene Tastenkombination einer Endtaste, und eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste. Auf der Seite **Workflow** sagt es das Feld eines Übergangs, der eine Aufnahme beendet. Eine Aufnahme endet dort, wenn du eine Haltetaste loslässt oder eine Starttaste erneut antippst. Für das Rezept oben gibst du den Schritt **Taste drücken** deshalb dem Ende auf der Tastenkombination einer Starttaste oder dem Loslassen einer Haltetaste. Für ein Diktat, das mit einem Griff nachbearbeitet wird, gibst du dem Loslassen einer Haltetaste den Schritt **nachbearbeiten**: Halte sie, während du sprichst, und lass los.
+Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Es belegt deshalb keine eigene Tastenkombination einer Endtaste, und eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste. Auf der Seite **Workflow** sagt es das Feld eines Übergangs, der eine Aufnahme beendet. Eine Aufnahme endet dort, wenn du eine Haltetaste loslässt oder eine Starttaste erneut tippst. Für das Rezept oben gibst du den Schritt **Taste drücken** deshalb dem Ende auf der Tastenkombination einer Starttaste oder dem Loslassen einer Haltetaste. Für ein Diktat, das mit einem Griff nachbearbeitet wird, gibst du dem Loslassen einer Haltetaste den Schritt **nachbearbeiten**: Halte sie, während du sprichst, und lass los.
 :::
 
 **Auf einem Mac ohne Bedienungshilfen** kann DanyWhere keine Tasten drücken, also sendet ein Schritt **Taste drücken** nichts. Die Tasten einer neuen Installation drücken keine Taste, für sie ändert sich also nichts.

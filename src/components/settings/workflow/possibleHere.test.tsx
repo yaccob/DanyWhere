@@ -1124,9 +1124,9 @@ test("in German, with the user's keys", async () => {
   await click(field().getByRole("button", { name: "Übergang hinzufügen" }));
   await press(list("Ereignis"));
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
-    "antippenDrücken und gleich wieder loslassen. Das sind zwei Übergänge: drücken und loslassen.",
+    "tippenDrücken und gleich wieder loslassen. Das sind zwei Übergänge: drücken und loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-    "festhaltenDie Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „antippen“, starte die Aufnahme unter „Beim Drücken“ und schließ sie unter „Beim Loslassen“ ab.",
+    "festhaltenDie Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „tippen“, starte die Aufnahme unter „Beim Drücken“ und schließ sie unter „Beim Loslassen“ ab.",
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
   ]);
   expect(rawTextIn()).toEqual([]);

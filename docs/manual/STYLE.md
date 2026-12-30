@@ -269,7 +269,7 @@ Not interface labels, but use them consistently:
 | context                                | Kontext                       | contexto                       | contexte                      |
 | piece (a text added from any app)      | Baustein                      | pieza                          | morceau                       |
 | spoken instruction                     | gesprochene Anweisung         | instrucción hablada            | instruction orale             |
-| tap (a key)                            | antippen                      | tocar                          | appuyer brièvement            |
+| tap (a key)                            | tippen                        | tocar                          | appuyer brièvement            |
 | hold (a key), let go                   | halten, loslassen             | mantener pulsado, soltar       | maintenir, relâcher           |
 | a key is taken (by DanyWhere)          | belegt                        | se ocupa                       | prise                         |
 
