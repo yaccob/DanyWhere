@@ -32,10 +32,15 @@ pub(super) struct Way {
     pub records: Vec<Option<String>>,
 }
 
+/// The workflows of `rules_cases.json` with a recording that begins secretly
+/// and that letting go of its key doesn't end: today's flow has none, and in
+/// the new one such a recording doesn't begin (`workflow::runnable`).
+const WITHOUT_A_WAY_BACK: [&str; 2] = ["secret-without-release", "secret-and-another-key"];
+
 /// Every way of `rules_cases.json`, on macOS, which its workflows are of;
 /// and those nothing can be played of, each with the reason: today no message
-/// tells the coordinator of a microphone that breaks off, or the page takes
-/// no such workflow.
+/// tells the coordinator of a microphone that breaks off, or today's flow has
+/// no such workflow ([`WITHOUT_A_WAY_BACK`]), or the page takes none.
 pub(super) fn ways_of_the_rules() -> (Vec<Way>, Vec<String>) {
     let rules: Value = serde_json::from_str(RULES).unwrap();
     let platform = KeyPlatform::Macos;
@@ -48,6 +53,10 @@ pub(super) fn ways_of_the_rules() -> (Vec<Way>, Vec<String>) {
             "f9-and-t" => f9_and_t(platform, HandyKeys),
             "option-space-and-back" => option_space(platform, HandyKeys),
             "secret" => secret(platform, HandyKeys),
+            _ if WITHOUT_A_WAY_BACK.contains(&name) => {
+                left_out.push(format!("{name}: today's flow has none without a way back"));
+                continue;
+            }
             _ => {
                 let boxes = serde_json::from_value(case["exits"].clone()).unwrap();
                 let boxes: Vec<Exit> = boxes;
@@ -60,31 +69,40 @@ pub(super) fn ways_of_the_rules() -> (Vec<Way>, Vec<String>) {
                 }
             }
         };
-        let at_work = case["at_work"].as_bool().unwrap_or_default();
-        for (nr, way) in case["ways"].as_array().unwrap().iter().enumerate() {
-            let way = way.as_array().unwrap();
-            if way.iter().any(|event| event["on"] == "fail") {
-                left_out.push(format!("{name}, way {}: the microphone breaks off", nr + 1));
-                continue;
-            }
-            let name = match case["names"][nr].as_str() {
-                Some(own) => format!("{name}, {own}"),
-                None => format!("{name}, way {}", nr + 1),
-            };
-            let (events, records) = way_played(way, at_work.then_some(name.as_str()));
-            ways.push(Way {
-                sequence: Sequence {
-                    name,
-                    setup: setup.clone(),
-                    events,
-                    at_once: !at_work,
-                },
-                step: case["step"].as_u64().unwrap(),
-                records,
-            });
-        }
+        ways.extend(ways_in(case, &setup, &mut left_out));
     }
     (ways, left_out)
+}
+
+/// The ways of `case`, one of `rules_cases.json`, with its workflow in
+/// `setup`; those nothing can be played of go into `left_out`.
+fn ways_in(case: &Value, setup: &Arc<Setup>, left_out: &mut Vec<String>) -> Vec<Way> {
+    let name = case["workflow"].as_str().unwrap();
+    let at_work = case["at_work"].as_bool().unwrap_or_default();
+    let mut ways = Vec::new();
+    for (nr, way) in case["ways"].as_array().unwrap().iter().enumerate() {
+        let way = way.as_array().unwrap();
+        if way.iter().any(|event| event["on"] == "fail") {
+            left_out.push(format!("{name}, way {}: the microphone breaks off", nr + 1));
+            continue;
+        }
+        let name = match case["names"][nr].as_str() {
+            Some(own) => format!("{name}, {own}"),
+            None => format!("{name}, way {}", nr + 1),
+        };
+        let (events, records) = way_played(way, at_work.then_some(name.as_str()));
+        ways.push(Way {
+            sequence: Sequence {
+                name,
+                setup: setup.clone(),
+                events,
+                at_once: !at_work,
+            },
+            step: case["step"].as_u64().unwrap(),
+            records,
+        });
+    }
+    ways
 }
 
 /// The ways of what whoever reports the keys is told (`reports`): a key
@@ -266,15 +284,25 @@ pub(super) fn kept_sequences() -> Vec<Kept> {
     kept
 }
 
+/// The workflows of `byHand.json`, which were drawn on macOS, as they run on a
+/// computer that opens their settings: those whose name `is_asked_for`.
+pub(super) fn by_hand_on(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    is_asked_for: impl Fn(&str) -> bool,
+) -> Vec<Arc<Setup>> {
+    let all = crate::workflow::tests::by_hand::settings_after_each_change().into_iter();
+    all.map(|(name, settings)| (format!("byHand.json {name}"), settings))
+        .filter(|(name, _)| is_asked_for(name))
+        .map(|(name, settings)| setup(name, platform, library, settings))
+        .collect()
+}
+
 /// Every workflow of the tests' files: those of `byHand.json` and
 /// `states.json`, and the lists of the proof's cases, among them each
 /// settings file of an earlier version, which `views.json` shows.
 pub(super) fn workflows_of_files() -> Vec<Arc<Setup>> {
-    let mut all = Vec::new();
-    for (name, settings) in crate::workflow::tests::by_hand::settings_after_each_change() {
-        let name = format!("byHand.json {name}");
-        all.push(setup(name, KeyPlatform::Macos, HandyKeys, settings));
-    }
+    let mut all = by_hand_on(KeyPlatform::Macos, HandyKeys, |_| true);
     let states = super::super::workflow_page::settings_after_each_change;
     for (name, settings) in states(KeyPlatform::Linux, HandyKeys) {
         let name = format!("states.json {name}");

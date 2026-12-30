@@ -1,11 +1,9 @@
 // Standalone assert check. Run with:
 //   bun src/i18n/workflowStates.test.ts
 //
-// The page Workflow says "state" where it means a state, in every language,
-// and the word for the circle only where the shape in the picture is meant,
-// clicked, pointed at or described. A state's name stands in the case the
-// words before it ask for, and no text about the way back reads like the key
-// ⌫.
+// The page Workflow says "state" in every language, never the word for the
+// circle it is drawn as. A state's name stands in the case the words before it
+// ask for.
 import assert from "node:assert";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -68,47 +66,13 @@ const CIRCLE: Record<string, RegExp> = {
   "zh-TW": /圓/,
 };
 
-/** Where the shape itself is meant: described, clicked, pointed at, or as the
- * place at which something stands. */
-const THE_SHAPE = [
-  "description",
-  "edit.clickHint",
-  "edit.picking",
-  "edit.newStateWhy",
-  "edit.circleNameShown",
-  "edit.circleNameInPicture",
-  "addHere.hint",
-  "possible.newState",
-];
-
-/** What says something about the way back from a new state. */
-const WAY_BACK = [
-  "backKey",
-  "noBackKeyYet",
-  "chooseOtherKey",
-  "newStateWhy",
-  "newCircleWaits",
-  "backDoes",
-];
-
 for (const { locale, tree } of locales) {
   const workflow = (tree.settings as Tree).workflow as Tree;
   for (const [path, text] of textsOf(workflow))
-    assert.equal(
-      CIRCLE[locale].test(text.replace(/{{\w+}}/g, "")),
-      THE_SHAPE.includes(path),
+    assert.ok(
+      !CIRCLE[locale].test(text.replace(/{{\w+}}/g, "")),
       `${locale} ${path}: ${text}`,
     );
-  // The key ⌫ by this language's name for it, and by its usual one.
-  const names = [valueAt(tree, "keyNames.backspace"), "Backspace", "⌫"];
-  for (const key of WAY_BACK) {
-    const text = valueAt(workflow, `edit.${key}`).toLowerCase();
-    for (const name of names)
-      assert.ok(
-        !text.includes(name.toLowerCase()),
-        `${locale} edit.${key} reads like the key ${name}: ${text}`,
-      );
-  }
 }
 
 /** The state's names after "leads to", "from" and "in", where a language

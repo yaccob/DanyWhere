@@ -5,14 +5,20 @@
  * are down in a state the program says (`WorkflowEditing.keys_at`); this file
  * is the one place in the window that reads it.
  */
+import type { CirclePhase } from "./circleFacts";
 import type { KeyDownAt, KeysAt, WorkflowEditing } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
+import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
+import type { Step } from "./stepsOfExit";
 
-/** The events of an exit as the form offers them. `tap` is the form's alone:
- * it is stored as a press, a state in which the key is down, and its
- * release. */
+/** The events of an exit as the form offers them. `tap` is the form's alone: it
+ * is stored as a press, a state in which the key is down, and its release.
+ * `time` is a hold time that is over. */
 export type FormEvent = "tap" | "press" | "time" | "release";
+
+/** Whether `on` is a key's press and its release at once. */
+export const isBothHalves = (on: FormEvent | ""): boolean => on === "tap";
 
 /** Where a tapped key does what it does, as the workflow's rules have it. */
 export const TAP_ACTS_ON = rules.editor.tap.steps_at;
@@ -69,13 +75,6 @@ export const keysFor = (on: string, down: readonly KeyDownAt[]): KeyDownAt[] =>
       ? down.filter((key) => !key.held)
       : [];
 
-/** What can happen where `down` are down. */
-export const eventsHere = (down: readonly KeyDownAt[]): FormEvent[] => [
-  "tap",
-  "press",
-  ...(["time", "release"] as const).filter((on) => keysFor(on, down).length),
-];
-
 /** The key that is down there and so isn't to be pressed as `keys`. One that
  * is down as the state is come to counts too where no exit waits for its
  * release yet, though it could go up and be pressed again: letting go of it is
@@ -86,50 +85,103 @@ export const stillDown = (
 ): KeyDownAt | undefined =>
   down.find((key) => (key.always || !key.pressable) && sameKey(key, keys));
 
-/** The first key `circle` waits for the release or the hold time of, down on
- * every way there is, that isn't among `keys`, those down as an exit leads
- * there; undefined where the way is good. */
-export const missingAt = (
-  editing: Keys & Pick<WorkflowEditing, "exits">,
-  circle: number,
-  keys: readonly string[],
-): KeyDownAt | undefined =>
-  surelyDownAt(editing, [circle]).find(
-    (key) =>
-      !keys.some((one) => sameKey(key, one)) &&
-      editing.exits.some(
-        ({ from, on, keys: of }) =>
-          from === circle &&
-          (on === "release" || on === "time") &&
-          of !== null &&
-          sameKey(key, of),
-      ),
-  );
+/** The steps that move the key they name up, by the rules: one handed on to
+ * the app in front is the workflow's no more. */
+const LETS_GO = rules.effects
+  .filter(({ cases }) =>
+    cases.some(({ changes }) => "key" in changes && changes.key === "up"),
+  )
+  .map(({ id }) => id);
 
-/** The keys that are down after `on` of `keys`, as they are written. */
+/** The keys that are down after `on` of `keys`, which does `steps`, as they
+ * are written; "any other key" never is, as the program has it (`down.rs`). */
 export const downAfter = (
   down: readonly KeyDownAt[],
   on: string,
   keys: string,
+  steps: readonly Step[],
 ): string[] => {
+  const handedOn = steps.flatMap((step) =>
+    LETS_GO.includes(step.do) && typeof step.key === "string"
+      ? [mainKeyOf(step.key)]
+      : [],
+  );
   const others = down
     .filter((key) => !sameKey(key, keys))
     .map((key) => key.keys);
-  if (on === "press") return [...others, keys];
-  if (on === "time") return down.map((key) => key.keys);
-  return others;
+  const after =
+    on === "press"
+      ? [...others, ...(keys === OTHER_KEY ? [] : [keys])]
+      : on === "time"
+        ? down.map((key) => key.keys)
+        : others;
+  return after.filter((key) => !handedOn.includes(mainKeyOf(key)));
 };
 
-/** The events the exit `of` can have with its key as it is, the one it has
- * among them. */
-export const eventsOf = (
+/** Why something can't happen to a key in a state, as
+ * `settings.workflow.form.cannot` says it. */
+export type EventCannot =
+  | "alreadyDown"
+  | "isUp"
+  | "holdFromUp"
+  | "holdOver"
+  | "holdRecording"
+  | "twoBoxes";
+
+/** One thing that can happen to a key, or why it can't. */
+export interface EventHere {
+  on: FormEvent;
+  cannot: EventCannot | null;
+}
+
+/** All that can happen to a key. */
+const inOrder = (cannot: Record<FormEvent, EventCannot | null>): EventHere[] =>
+  (["tap", "press", "time", "release"] as const).map((on) => ({
+    on,
+    cannot: cannot[on],
+  }));
+
+/** Why a key that is up can't be held where `runs` runs. */
+const heldFromUp = (runs: string): EventCannot =>
+  runs === "idle" ? "holdFromUp" : "holdRecording";
+
+/** What can happen to a new key where `down` are down, all of it: `keys` is
+ * the one chosen; empty for none, and then what can happen to any. A hold time
+ * runs out only for one that is down; where something is recorded already
+ * (`runs`), no recording is begun by holding one either. */
+export const eventsForNew = (
   down: readonly KeyDownAt[],
-  of: { on: string; keys: string | null },
-): string[] => {
+  keys: string,
+  runs: CirclePhase = "idle",
+): EventHere[] => {
+  const those = keys ? down.filter((key) => sameKey(key, keys)) : down;
+  const pressed = keys && stillDown(down, keys) ? "alreadyDown" : null;
+  const timed = keysFor("time", those).length > 0;
+  return inOrder({
+    tap: pressed,
+    press: pressed,
+    time: timed ? null : pressed ? "holdOver" : heldFromUp(runs),
+    release: those.length ? null : "isUp",
+  });
+};
+
+/** What can happen instead at the box of the exit `of` with its key as it is,
+ * what does among it. A tap is two boxes, a press and a release. */
+export const eventsForBox = (
+  down: readonly KeyDownAt[],
+  of: { on: string; keys: string | null; phase?: string },
+): EventHere[] => {
   const keys = of.keys ?? "";
-  const can = (on: string) =>
-    on === "press"
-      ? !stillDown(down, keys)
-      : keysFor(on, down).some((key) => sameKey(key, keys));
-  return ["press", "time", "release"].filter((on) => on === of.on || can(on));
+  const key = down.find((one) => sameKey(one, keys));
+  return inOrder({
+    tap: "twoBoxes",
+    press: of.on === "press" || !stillDown(down, keys) ? null : "alreadyDown",
+    time:
+      of.on === "time" || (key && !key.held)
+        ? null
+        : key
+          ? "holdOver"
+          : heldFromUp(of.phase ?? "idle"),
+    release: of.on === "release" || key ? null : "isUp",
+  });
 };

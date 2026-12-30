@@ -1,0 +1,817 @@
+{
+  "view": {
+    "cancel_keys": "escape",
+    "diagram": {
+      "states": [
+        {
+          "circle": 0,
+          "held": [],
+          "main_keys": []
+        },
+        {
+          "circle": 1,
+          "held": ["option+space"],
+          "main_keys": ["space"]
+        },
+        {
+          "circle": 2,
+          "held": [],
+          "main_keys": []
+        },
+        {
+          "circle": 3,
+          "held": ["option+space"],
+          "main_keys": ["space"]
+        },
+        {
+          "circle": 4,
+          "held": ["space"],
+          "main_keys": ["space"]
+        },
+        {
+          "circle": 7,
+          "held": ["f12"],
+          "main_keys": ["f12"]
+        },
+        {
+          "circle": 5,
+          "held": [],
+          "main_keys": []
+        },
+        {
+          "circle": 8,
+          "held": [],
+          "main_keys": []
+        },
+        {
+          "circle": 6,
+          "held": ["space"],
+          "main_keys": ["space"]
+        },
+        {
+          "circle": 9,
+          "held": ["f12"],
+          "main_keys": ["f12"]
+        }
+      ],
+      "transitions": [
+        {
+          "exit": "w1",
+          "from": 0,
+          "keys": "option+space",
+          "main_key": "space",
+          "modifiers": ["option"],
+          "on": "press",
+          "steps": [],
+          "to": 1
+        },
+        {
+          "exit": "w2",
+          "from": 1,
+          "keys": "option+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 2
+        },
+        {
+          "exit": "w3",
+          "from": 2,
+          "keys": "option+space",
+          "main_key": "space",
+          "modifiers": ["option"],
+          "on": "press",
+          "steps": [],
+          "to": 3
+        },
+        {
+          "exit": "w5",
+          "from": 2,
+          "keys": "space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 4
+        },
+        {
+          "exit": "w9",
+          "from": 2,
+          "keys": "f12",
+          "main_key": "f12",
+          "modifiers": [],
+          "on": "press",
+          "steps": [
+            {
+              "action": "start_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            }
+          ],
+          "to": 5
+        },
+        {
+          "exit": "w4",
+          "from": 3,
+          "keys": "option+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": null
+        },
+        {
+          "exit": "w6",
+          "from": 4,
+          "keys": "space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [
+            {
+              "action": "start_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            }
+          ],
+          "to": 6
+        },
+        {
+          "exit": "w10",
+          "from": 5,
+          "keys": "f12",
+          "main_key": "f12",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 7
+        },
+        {
+          "exit": "w7",
+          "from": 6,
+          "keys": "space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "press",
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "history",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            }
+          ],
+          "to": 8
+        },
+        {
+          "exit": "w11",
+          "from": 7,
+          "keys": "f12",
+          "main_key": "f12",
+          "modifiers": [],
+          "on": "press",
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "history",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            }
+          ],
+          "to": 9
+        },
+        {
+          "exit": "w8",
+          "from": 8,
+          "keys": "space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 2
+        },
+        {
+          "exit": "w12",
+          "from": 9,
+          "keys": "f12",
+          "main_key": "f12",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 2
+        }
+      ]
+    },
+    "exit_pieces": [],
+    "follows_defaults": false,
+    "hints": [],
+    "hold_ms": 300,
+    "keys_unheard": null,
+    "left_out": [],
+    "not_running": [],
+    "pieces": {
+      "context": {
+        "after": "kept",
+        "along": true
+      },
+      "text": {
+        "after": "disabled",
+        "along": true
+      }
+    },
+    "prompts": [
+      {
+        "id": "default_improve_transcriptions",
+        "name": "Improve Transcriptions"
+      }
+    ],
+    "unreached_states": [],
+    "unreached_transitions": [],
+    "unregistered": []
+  },
+  "editing": {
+    "changed": true,
+    "circle_names": [
+      {
+        "circle": 2,
+        "name": "Off"
+      }
+    ],
+    "circles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "defaults": {
+      "earlier_dictations": false,
+      "pieces": {
+        "context": {
+          "after": "kept",
+          "along": true
+        },
+        "text": {
+          "after": "disabled",
+          "along": true
+        }
+      }
+    },
+    "editable": true,
+    "exits": [
+      {
+        "end": null,
+        "entry": null,
+        "from": 0,
+        "id": "w1",
+        "keys": "option+space",
+        "ms": null,
+        "on": "press",
+        "phase": "idle",
+        "pieces": null,
+        "steps": [],
+        "to": 1
+      },
+      {
+        "end": null,
+        "entry": null,
+        "from": 1,
+        "id": "w2",
+        "keys": "option+space",
+        "ms": null,
+        "on": "release",
+        "phase": "idle",
+        "pieces": null,
+        "steps": [],
+        "to": 2
+      },
+      {
+        "end": null,
+        "entry": null,
+        "from": 2,
+        "id": "w3",
+        "keys": "option+space",
+        "ms": null,
+        "on": "press",
+        "phase": "idle",
+        "pieces": null,
+        "steps": [],
+        "to": 3
+      },
+      {
+        "end": null,
+        "entry": null,
+        "from": 3,
+        "id": "w4",
+        "keys": "option+space",
+        "ms": null,
+        "on": "release",
+        "phase": "idle",
+        "pieces": null,
+        "steps": [],
+        "to": 0
+      },
+      {
+        "end": null,
+        "entry": null,
+        "from": 2,
+        "id": "w5",
+        "keys": "space",
+        "ms": null,
+        "on": "press",
+        "phase": "idle",
+        "pieces": null,
+        "steps": [],
+        "to": 4
+      },
+      {
+        "end": null,
+        "entry": null,
+        "from": 4,
+        "id": "w6",
+        "keys": "space",
+        "ms": null,
+        "on": "release",
+        "phase": "idle",
+        "pieces": null,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ],
+        "to": 5
+      },
+      {
+        "end": "(OfBox(\"w7\"), false)",
+        "entry": null,
+        "from": 5,
+        "id": "w7",
+        "keys": "space",
+        "ms": null,
+        "on": "press",
+        "phase": "text",
+        "pieces": null,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          }
+        ],
+        "to": 6
+      },
+      {
+        "end": null,
+        "entry": null,
+        "from": 6,
+        "id": "w8",
+        "keys": "space",
+        "ms": null,
+        "on": "release",
+        "phase": "idle",
+        "pieces": null,
+        "steps": [],
+        "to": 2
+      },
+      {
+        "end": null,
+        "entry": null,
+        "from": 2,
+        "id": "w9",
+        "keys": "f12",
+        "ms": null,
+        "on": "press",
+        "phase": "idle",
+        "pieces": null,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ],
+        "to": 7
+      },
+      {
+        "end": null,
+        "entry": null,
+        "from": 7,
+        "id": "w10",
+        "keys": "f12",
+        "ms": null,
+        "on": "release",
+        "phase": "text",
+        "pieces": null,
+        "steps": [],
+        "to": 8
+      },
+      {
+        "end": "(OfBox(\"w11\"), false)",
+        "entry": null,
+        "from": 8,
+        "id": "w11",
+        "keys": "f12",
+        "ms": null,
+        "on": "press",
+        "phase": "text",
+        "pieces": null,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          }
+        ],
+        "to": 9
+      },
+      {
+        "end": null,
+        "entry": null,
+        "from": 9,
+        "id": "w12",
+        "keys": "f12",
+        "ms": null,
+        "on": "release",
+        "phase": "idle",
+        "pieces": null,
+        "steps": [],
+        "to": 2
+      }
+    ],
+    "factory": {
+      "earlier_dictations": false,
+      "pieces": {
+        "context": {
+          "after": "kept",
+          "along": true
+        },
+        "text": {
+          "after": "disabled",
+          "along": true
+        }
+      }
+    },
+    "hold_ms": 300,
+    "keys_at": [
+      {
+        "circle": 0,
+        "down": [],
+        "phase": "idle"
+      },
+      {
+        "circle": 1,
+        "down": [
+          {
+            "always": true,
+            "held": false,
+            "keys": "option+space",
+            "main_key": "space",
+            "pressable": false
+          }
+        ],
+        "phase": "idle"
+      },
+      {
+        "circle": 2,
+        "down": [],
+        "phase": "idle"
+      },
+      {
+        "circle": 3,
+        "down": [
+          {
+            "always": true,
+            "held": false,
+            "keys": "option+space",
+            "main_key": "space",
+            "pressable": false
+          }
+        ],
+        "phase": "idle"
+      },
+      {
+        "circle": 4,
+        "down": [
+          {
+            "always": true,
+            "held": false,
+            "keys": "space",
+            "main_key": "space",
+            "pressable": false
+          }
+        ],
+        "phase": "idle"
+      },
+      {
+        "circle": 5,
+        "down": [],
+        "phase": "text"
+      },
+      {
+        "circle": 6,
+        "down": [
+          {
+            "always": true,
+            "held": false,
+            "keys": "space",
+            "main_key": "space",
+            "pressable": false
+          }
+        ],
+        "phase": "idle"
+      },
+      {
+        "circle": 7,
+        "down": [
+          {
+            "always": true,
+            "held": false,
+            "keys": "f12",
+            "main_key": "f12",
+            "pressable": false
+          }
+        ],
+        "phase": "text"
+      },
+      {
+        "circle": 8,
+        "down": [],
+        "phase": "text"
+      },
+      {
+        "circle": 9,
+        "down": [
+          {
+            "always": true,
+            "held": false,
+            "keys": "f12",
+            "main_key": "f12",
+            "pressable": false
+          }
+        ],
+        "phase": "idle"
+      }
+    ],
+    "own_entries": 0,
+    "parameters": [
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "selected_microphone"
+      },
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "selected_channel"
+      },
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "clamshell_microphone"
+      },
+      {
+        "actions": [
+          "start_recording",
+          "start_secret",
+          "reveal_recording",
+          "stop_recording"
+        ],
+        "name": "audio_feedback"
+      },
+      {
+        "actions": [
+          "start_recording",
+          "start_secret",
+          "reveal_recording",
+          "stop_recording"
+        ],
+        "name": "audio_feedback_volume"
+      },
+      {
+        "actions": [
+          "start_recording",
+          "start_secret",
+          "reveal_recording",
+          "stop_recording"
+        ],
+        "name": "sound_theme"
+      },
+      {
+        "actions": [
+          "start_recording",
+          "start_secret",
+          "reveal_recording",
+          "stop_recording"
+        ],
+        "name": "selected_output_device"
+      },
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "mute_while_recording"
+      },
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "raise_microphone_level"
+      },
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "airpods_mode"
+      },
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "overlay_style"
+      },
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "overlay_position"
+      },
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "live_preview_beside_model"
+      },
+      {
+        "actions": ["start_recording", "start_secret", "reveal_recording"],
+        "name": "vad_enabled"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "selected_model"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "selected_language"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "spoken_languages"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "language_detection"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "language_detection_window_secs"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "translate_to_english"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "chinese_script"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "profile_words"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "word_lists"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "active_word_list_id"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "custom_words"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "filler_word_removal_enabled"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "custom_filler_words"
+      },
+      {
+        "actions": ["recognize"],
+        "name": "long_form_chunking"
+      },
+      {
+        "actions": ["post_process", "post_process_with_instruction"],
+        "name": "post_process_provider_id"
+      },
+      {
+        "actions": ["post_process", "post_process_with_instruction"],
+        "name": "post_process_models"
+      },
+      {
+        "actions": ["post_process", "post_process_with_instruction"],
+        "name": "post_process_efforts"
+      },
+      {
+        "actions": ["post_process", "post_process_with_instruction"],
+        "name": "post_process_prompt_order"
+      },
+      {
+        "actions": ["post_process", "post_process_with_instruction"],
+        "name": "post_process_timeout_secs"
+      },
+      {
+        "actions": ["post_process", "post_process_with_instruction"],
+        "name": "context_age_limit_minutes"
+      },
+      {
+        "actions": ["post_process", "post_process_with_instruction"],
+        "name": "context_max_entries"
+      },
+      {
+        "actions": ["post_process", "post_process_with_instruction"],
+        "name": "context_char_budget"
+      },
+      {
+        "actions": ["post_process", "post_process_with_instruction"],
+        "name": "context_scope"
+      },
+      {
+        "actions": ["insert"],
+        "name": "paste_method"
+      },
+      {
+        "actions": ["insert"],
+        "name": "typing_tool"
+      },
+      {
+        "actions": ["insert"],
+        "name": "external_script_path"
+      },
+      {
+        "actions": ["insert"],
+        "name": "clipboard_handling"
+      },
+      {
+        "actions": ["insert"],
+        "name": "clipboard_notice_ms"
+      },
+      {
+        "actions": ["insert", "clipboard"],
+        "name": "done_sound"
+      }
+    ],
+    "runs": true
+  }
+}

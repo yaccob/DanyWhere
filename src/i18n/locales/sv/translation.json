@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Efterbearbetning",
-        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
-        "serverDescription": "När servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
+        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion.",
+        "serverDescription": "När servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På begäran",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna.",
           "withInstructionKey": "En diktering går till leverantören när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har steget ”efterbearbeta”.",
-          "always": "Varje diktering går till leverantören; ett instruktionskortkommando lägger till en instruktion."
+          "always": "Varje diktering går till leverantören, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion."
         },
         "serverHints": {
           "never": "Servern efterbearbetar ingen diktering, och instruktionskortkommandon är inte upptagna.",
           "withInstructionKey": "Servern efterbearbetar en diktering när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har steget ”efterbearbeta”.",
-          "always": "Servern efterbearbetar varje diktering; ett instruktionskortkommando lägger till en instruktion."
+          "always": "Servern efterbearbetar varje diktering, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Arbetsflöde",
-      "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Varje ändring sparas direkt.",
+      "description": "Vad dina tangenter gör, i ett enda diagram med tillstånd och rutor: varje ruta är en tangent som för vidare, och det som följer. Ändringar sparas direkt, en ny ruta först med ”Lägg till”.",
       "none": "Den här profilen finns inte längre.",
       "follows": "Den här profilen följer grundinställningarnas arbetsflöde; diagrammet visar deras.",
       "ownWorkflow": "Den här profilen har ett eget arbetsflöde; diagrammet visar det.",
+      "layer": {
+        "defaults": "Ändringar här gäller för grundinställningarna och alla profiler som följer dem.",
+        "own": "Ändringar här gäller bara för den här profilen.",
+        "follows": "Med den första ändringen här får den här profilen ett eget arbetsflöde."
+      },
+      "begun": "Påbörjat, inte tillagt: {{what}}",
       "failed": "Diagrammet kunde inte ritas.",
       "viewFailed": "Arbetsflödet kunde inte beräknas.",
       "grey": "Grått och streckat: just nu leder ingen tangent dit. De här rutorna gör ingenting.",
@@ -2986,6 +2992,7 @@
         "press": "tryck på {{key}}",
         "release": "släpp {{key}}",
         "hold": "håll ned {{key}}",
+        "tap": "tryck kort på {{key}}",
         "otherKey": "tryck på en annan tangent",
         "busy": "Ritar diagrammet …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "stycke",
         "newLine": "ny rad",
         "typeText": "”{{text}}”",
-        "unknown": "okänt steg {{name}}",
+        "unknown": "okänd åtgärd {{name}}",
         "textAlong": "med textbitar",
         "textNotAlong": "utan textbitar",
         "contextAlong": "med kontext",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "Arbetsflödet har ett problem som den här versionen inte kan namnge ({{code}}).",
         "key-twice": "Två rutor i ett tillstånd reagerar på {{keys}}.",
-        "release-without-press": "En ruta släpper {{keys}}, som inte är nedtryckt där.",
-        "time-where-none-runs": "En ruta väntar på tiden för {{keys}}, som inte löper där.",
-        "no-way-to-rest": "Från ett tillstånd leder ingen väg tillbaka till vila.",
-        "unreachable": "Ett tillstånd kan inte nås från vila.",
-        "step-needs": "Ett steg för {{keys}} saknar det det behöver.",
+        "step-needs": "En åtgärd för {{keys}} saknar det det behöver.",
         "phase-conflict": "Efter två vägar in i ett tillstånd pågår inte samma inspelning.",
-        "recording-left-running": "En ruta för {{keys}} går tillbaka till vila medan inspelningen fortfarande pågår.",
         "exit-twice": "Två rutor har samma namn.",
         "missing-key": "En ruta nämner ingen tangent.",
         "unreadable-key": "En tangent kan inte läsas.",
         "unknown-command": "Ett kommando som den här versionen inte känner till.",
         "unknown-event": "En händelse som den här versionen inte känner till.",
-        "unknown-step": "Ett steg för {{keys}} som den här versionen inte känner till.",
+        "unknown-step": "En åtgärd för {{keys}} som den här versionen inte känner till.",
         "unknown-piece-rule": "En regel för bitarna som den här versionen inte känner till.",
         "unknown-prompt": "{{keys}} nämner en prompt som inte finns längre; diktatet efterbearbetas utan den.",
         "not-on-this-system": "{{keys}} är inte registrerad på den här datorn.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} kontrollerar namnen bredvid efterbearbetningen, som redan får ordlistorna."
       },
       "edit": {
-        "clickHint": "Klicka på en ruta eller en cirkel för att ändra den.",
+        "clickHint": "Klicka på en ruta eller ett tillstånd för att ändra det.",
         "more": "Mer",
         "undo": "Ångra",
         "startOver": "Startbild",
@@ -3139,18 +3141,11 @@
         "changeBox": "Ändra ”{{event}}” i {{circle}}",
         "boxIn": "”{{event}}” i {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Den här rutan är en tangent som släpps där inget väntar på den; den är ingen egen utgång. Lägg i stället till en utgång från dess tillstånd.",
         "key": "Tangent: {{keys}}",
         "changeKey": "Ändra tangent",
         "chooseKey": "Välj tangent",
-        "chooseOtherKey": "Välj en annan tangent",
         "pressKeys": "Tryck på tangenterna …",
-        "noKeyYet": "Ingen tangent vald ännu",
-        "noBackKeyYet": "Från det nya tillståndet tillbaka till vila: ingen tangent vald ännu",
-        "backKey": "Från det nya tillståndet tillbaka till vila: med {{keys}}",
-        "backDoes": "På vägen tillbaka gör den",
         "event": "Händelse",
-        "newEvent": "Den nya utgångens händelse",
         "events": {
           "press": "tryck",
           "release": "släpp",
@@ -3167,16 +3162,16 @@
         "restIn": "vila",
         "circleNotDrawn": "{{circle}} i arbetsflödet (inte i bilden)",
         "newCircle": "ett nytt tillstånd",
-        "newStatePart": "Det nya tillståndet",
-        "newStateWhy": "Varje tillstånd behöver en väg tillbaka till vila. Fler utgångar lägger du sedan till i diagrammet, vid det nya tillståndets cirkel.",
-        "newStateName": "Namn på det nya tillståndet",
+        "newStateName": "Namn (valfritt)",
+        "whileDownAt": "så länge tangenten är nedtryckt: {{circle}}",
         "pickTarget": "Välj i bilden",
-        "picking": "Klicka på cirkeln den ska leda till; cirkel 0 är vila.",
-        "remove": "Ta bort utgång",
-        "add": "Lägg till en utgång",
-        "addFrom": "Lägg till en utgång från {{circle}}",
+        "picking": "Klicka på tillståndet den ska leda till; tillstånd 0 är vila.",
+        "add": "Lägg till en ruta",
+        "addFrom": "Ny ruta i {{circle}}",
+        "removeState": "Ta bort tillstånd",
+        "removeStateHow": "Ett tillstånd försvinner när det inte längre går att nå från vila. Hit leder:",
+        "showBox": "Visa: {{box}}",
         "addConfirm": "Lägg till",
-        "from": "Från",
         "does": "Gör",
         "command": "Kommando",
         "commandOf": "Kommando i {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Sparat.",
           "unchanged": "Inget ändrades.",
-          "removedWith": "Sparat. Det som bara kunde nås på det sättet försvann med den; Ångra tar tillbaka det.",
-          "wentWith": "Sparat. Försvann på samma gång: {{what}}. ”Ångra” tar tillbaka det.",
-          "onlyByCommand": "Inte längre i diagrammet: {{what}}; bara ett kommando utifrån leder dit.",
           "undone": "Ångrat.",
           "startedOver": "Startbilden är tillbaka.",
           "templateApplied": "Arbetsflödet är gjort av mallen. {{keys}} startar en talad instruktion.",
-          "broughtBack": "Föregående läge är tillbaka; ”Ångra” tar tillbaka det."
+          "broughtBack": "Föregående läge är tillbaka; ”Ångra” tar tillbaka det.",
+          "begunGone": "Tangenten du hade börjat på lades inte till: här finns nu ett annat arbetsflöde.",
+          "begunWent": "Påbörjat, inte tillagt och nu borta: {{what}}."
         },
-        "newCircleWaits": "Det nya tillståndet sparas bara tillsammans med sin väg tillbaka till vila: välj först tangenten för den.",
         "commandsCount": "Kommandon utifrån ({{n}})",
         "holdForAll": "för alla",
         "holdForAllMs": "för alla ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Kommandon i tillstånd som bilden inte visar ({{n}})",
         "addCommand": "Lägg till ett kommando",
         "onlySwitches": "växla bara till ett annat tillstånd",
-        "circleName": "Namn",
-        "circleNameShown": "Står vid cirkeln i diagrammet, och i överlägget och vid DanyWheres ikon så länge tillståndet gäller. Utan namn är det numret.",
-        "circleNameInPicture": "Står vid cirkeln i diagrammet.",
-        "takesFromTyping": "Så länge detta tillstånd gäller kan du inte skriva ”{{keys}}”.",
+        "circleNameShown": "Står vid tillståndet i diagrammet, och i överlägget och vid DanyWheres ikon så länge tillståndet gäller. Utan namn är det numret.",
+        "circleNameInPicture": "Står vid tillståndet i diagrammet.",
+        "takesFromTyping": "Så länge detta tillstånd gäller når ”{{keys}}” inte andra appar.",
         "needsHeld": "I {{circle}} förutsätter inspelningen att {{keys}} hålls nere.",
-        "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt.",
-        "leadToFree": "Led till {{circle}}"
+        "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt."
       },
       "refused": {
         "holdTime": "Hålltiden är {{min}} till {{max}} ms.",
         "breaks": {
           "keyTwice": "Inte sparat: den tangenten skulle då göra två saker i ett tillstånd.",
-          "releaseWithoutPress": "Inte sparat: en tangent skulle släppas där den inte kan vara nedtryckt.",
-          "timeWhereNoneRuns": "Inte sparat: ingen tangent hålls ned där, så ingen hålltid kan löpa.",
-          "noWayToRest": "Inte sparat: från ett tillstånd skulle ingen väg leda tillbaka till vila.",
-          "recordingLeftRunning": "Inte sparat: en inspelning skulle lämnas igång utan väg att avsluta den.",
-          "stepNeeds": "Inte sparat: ett steg skulle köras där det saknas det det behöver.",
-          "phaseConflict": "Inte sparat: efter två vägar in i ett tillstånd skulle inte samma inspelning pågå, till exempel en gång en och en gång ingen.",
           "missingKey": "Inte sparat: utgången behöver en tangent.",
           "unreadableKey": "Inte sparat: DanyWhere kan inte läsa den tangenten.",
           "checkNamesPlace": "Inte sparat: namn kontrolleras en gång, direkt efter att texten känts igen.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "Inte sparat: på Linux skulle {{keys}} aldrig avsluta inspelningen, för under en inspelning hör DanyWhere där bara tangenter som också startar en. Använd samma tangent för att starta och avsluta.",
         "keyOfShortcut": "Inte sparat: den tangenten hör till kortkommandot ”{{name}}”; ett tryck skulle utlösa båda.",
         "keyOfProfileShortcut": "Inte sparat: i profilen ”{{profile}}”, som följer det här arbetsflödet, hör den tangenten till kortkommandot ”{{name}}”; ett tryck skulle utlösa båda.",
-        "stepsNotCarriedOut": "Det här slutet kan inte utföra de här stegen. Stoppa, känna igen och historik förblir som de är, och infoga, skriva och tangenter kommer efter dem.",
+        "stepsNotCarriedOut": "Det här slutet kan inte utföra de här åtgärderna. Stoppa, känna igen och historik förblir som de är, och infoga, skriva och tangenter kommer efter dem.",
         "msOnlyForTime": "Bara en utgång på hålltiden har en egen hålltid.",
         "gone": "Den delen av arbetsflödet finns inte längre; sidan visar det som det är nu.",
         "notEditable": "Det här arbetsflödet skrevs av en nyare DanyWhere eller kan inte läsas, så det kan inte ändras här.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "Efterbearbetning sker en gång, direkt efter att texten känts igen.",
         "postProcessNever": "Den här profilen efterbearbetar aldrig. Slå först på efterbearbetning för den.",
         "postProcessNeverInDefaults": "Efterbearbetning är avstängd i grundinställningarna. Slå först på den.",
-        "deliveryNotCarriedOut": "Med de här stegen kan texten inte komma fram: en tangent kräver infogad text, och texten går bara till ett ställe.",
-        "endStepsDiffer": "Det här slutet går även ut från andra tillstånd, och inspelningens slut utför samma steg för alla. Ändra dem likadant."
+        "keyNotPressed": "Inte sparat: DanyWhere kan inte trycka på en av tangenterna efter texten. Välj en annan.",
+        "keyWithoutInsert": "Inte sparat: En tangent trycks bara när texten är infogad. Lägg till ”{{insert}}” före den.",
+        "twoDeliveries": "Inte sparat: Texten går bara till ett ställe, infogad eller till urklipp. Ta bort en av dem.",
+        "commandActions": "Åtgärderna för det här kommandot kan inte ändras här: Ett kommando utifrån avslutar en inspelning med åtgärderna för det slut som det hör till i inställningarna."
       },
       "keyOfWorkflow": "En tangent i arbetsflödet använder redan det här kortkommandot",
       "keyOfWorkflowIn": "En tangent i arbetsflödet för ”{{profile}}” använder redan det här kortkommandot",
       "defaults": {
         "title": "Arbetsflödets standardvärden",
-        "intro": "Vad varje steg arbetar med där dess ruta inte säger något annat. Det är samma värden som på de andra sidorna: en ändring här syns också där.",
+        "intro": "Vad varje åtgärd arbetar med där dess ruta inte säger något annat. Det är samma värden som på de andra sidorna: en ändring här syns också där.",
         "mode": "Visa",
         "onlyDiffering": "bara det som avviker",
         "everything": "allt på en gång",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Steg, i ordning",
-        "stepLabel": "Steg {{n}}: {{step}}",
-        "noSteps": "Den här utgången leder bara vidare; den har inga steg.",
+        "stepsTitle": "Åtgärder, i ordning",
+        "stepLabel": "Åtgärd {{n}}: {{step}}",
+        "noSteps": "Den här tangenten har ingen åtgärd här än; den leder bara vidare. Ge den en med ”+ {{add}}”.",
         "always": "alltid en del av den",
-        "asDefaults": "Som standardvärdena.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Standard",
         "backToDefaultOf": "{{name}}: tillbaka till standard",
@@ -3369,21 +3355,28 @@
         "removeStep": "Ta bort ”{{step}}”",
         "up": "Flytta ”{{step}}” uppåt",
         "down": "Flytta ”{{step}}” nedåt",
-        "addStep": "Lägg till ett steg",
+        "addStep": "Lägg till en åtgärd",
+        "replaces": "Ersätter: {{what}}.",
+        "cannot": {
+          "startsHere": "Den här rutan startar bara inspelningen. Vad som händer med den bestämmer rutorna efter den.",
+          "goesOnSpoken": "Här fortsätter inspelningen med din talade instruktion. Vad som händer med texten bestämmer rutan som avslutar den.",
+          "overHere": "Inspelningen slutar här. Vad som ska komma sedan ställer du in i tillståndet som tangenten leder till.",
+          "dropped": "Den här rutan kastar inspelningen, så det finns ingen text.",
+          "recordsAlready": "Här pågår redan en inspelning.",
+          "showsAlready": "Inspelningen syns redan här.",
+          "noRecording": "Här spelas inget in, så det finns ingen text heller.",
+          "onlyToHold": "Det går bara i vila, med en tangent du håller nere.",
+          "noInstructionKey": "Kräver en instruktionstangent, och här gäller ingen.",
+          "passOnlyHeldBack": "Det går bara där en inspelning som startats i förväg kastas, och bara på Mac.",
+          "standsAlready": "Finns redan i den här rutan.",
+          "takeAwayFirst": "Går inte ihop med ”{{action}}”. Ta bort det först.",
+          "addFirst": "Kräver först ”{{action}}”.",
+          "afterEnd": "Går bara efter slutet på en inspelning."
+        },
         "text": "Text",
-        "keyOf": "Tangent: {{key}}",
-        "changeStepKey": "Ändra tangenten",
         "prompt": "Prompt",
         "promptMissing": "Prompt saknas",
-        "sharedEnd": "Det här är också slutet för {{ways}}: samma steg, samma prompt. Det du ändrar i dem gäller också där.",
-        "sharedPostProcess": "Då går texten till en språkmodell också för {{ways}}.",
-        "sharedSendKey": "Då trycks tangenten ned också för {{ways}}.",
-        "sharedCommand": "kommandot {{command}}",
-        "sharedMore": "{{n}} till",
-        "savedShared": "Sparat, gäller också för {{ways}}.",
-        "nowPostProcess": "Också där går texten nu till en språkmodell.",
-        "nowSendKey": "Också där trycks nu {{keys}}.",
-        "piecesTitle": "Bitar vid den här utgången",
+        "piecesTitle": "Bitar vid den här tangenten",
         "piecesAsDefaults": "Som arbetsflödets standardvärden.",
         "asWorkflow": "som arbetsflödets standardvärden",
         "on": "på",
@@ -3395,11 +3388,11 @@
           "discard_recording": "mikrofon av",
           "pass_key": "släpp igenom tangenten",
           "stop_recording": "slutför",
-          "recognize": "känn igen",
+          "recognize": "känn igen tal",
           "start_instruction": "till instruktionen",
           "post_process": "efterbearbeta",
           "post_process_with_instruction": "efterbearbeta med instruktionen",
-          "history": "till historiken",
+          "history": "spara i historiken",
           "insert": "infoga",
           "clipboard": "till urklipp",
           "type_text": "lägg till en text",
@@ -3420,10 +3413,20 @@
           "history": "En post i historiken.",
           "insert": "Hela texten i appen längst fram.",
           "clipboard": "Hela texten till urklipp.",
-          "type_text": "En tillagd text.",
+          "type_text": "Lägger till en fast text efter dikteringen.",
           "send_key": "Ett tangenttryck till appen längst fram.",
           "check_names": "När ett ord liknar en post i ordlistorna går hela texten till en språkmodell som avgör om posten var avsedd."
-        }
+        },
+        "moments": {
+          "press": "när tangenten trycks ned",
+          "time": "när tangenten har hållits ned",
+          "release": "när tangenten släpps"
+        },
+        "keyOnlyThese": "Bara de här tangenterna kan tryckas här. ”{{typeText}}” skriver en bokstav.",
+        "textMissing": "Inte sparat ännu: texten saknas.",
+        "keyMissing": "Inte sparat ännu: tangenten saknas.",
+        "alwaysAlong": "Hör alltid till: {{what}}",
+        "moreSettings": "Fler inställningar för den här tangenten…"
       },
       "templates": {
         "heading": "Börja från en mall",
@@ -3442,11 +3445,19 @@
         "ask": "Den här ändringen ersätter ett arbetsflöde som du själv har ändrat, och dina ändringar i det går förlorade. Det gäller:",
         "yes": "Ersätt"
       },
+      "changesBoxes": {
+        "title": "Ändra även rutor i ditt arbetsflöde?",
+        "ask": "Det här ändrar även rutor i ett arbetsflöde som du själv har ändrat:",
+        "changed": "ändrade: {{boxes}}",
+        "added": "nya: {{boxes}}",
+        "gone": "borttagna: {{boxes}}",
+        "yes": "Ändra"
+      },
       "stays": {
         "title": "Ändra detta i arbetsflödet",
         "detail": "Den här ändringen passar inte in i ett arbetsflöde som du själv har ändrat, så ingenting har ändrats. Ändra det där, i rutan det gäller. Det gäller: {{layers}}.",
         "never": "”Aldrig” går inte: arbetsflödet som du har ändrat går vidare till en talad instruktion, och någon sådan finns inte med ”Aldrig”. Ta först bort de rutorna ur arbetsflödet.",
-        "modes": "Går inte med arbetsflödet som du har ändrat: {{modes}}. Välj det i stället i arbetsflödet, med steget ”efterbearbeta” i rutorna för dina tangenter.",
+        "modes": "Går inte med arbetsflödet som du har ändrat: {{modes}}. Välj det i stället i arbetsflödet, med åtgärden ”efterbearbeta” i rutorna för dina tangenter.",
         "holds": "Oförändrat, eftersom ändringen inte passar in i ett eget arbetsflöde: {{profiles}}. Kortkommandona och valet av när efterbearbetning sker förblir där som de var."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "De här namnen på kortkommandon kommer tillbaka: {{names}}.",
           "otherwise": "Något annat i arbetsflödet är åter som då."
         },
-        "missing": "Finns inte längre, men nämns i dess steg: {{parts}}. Ge de stegen något annat efteråt.",
+        "missing": "Finns inte längre, men nämns i dess åtgärder: {{parts}}. Ge de åtgärderna något annat efteråt.",
         "parts": {
           "prompt": "en prompt",
           "speech_model": "talmodellen ”{{name}}”",
@@ -3509,7 +3520,7 @@
         "find": "Sök"
       },
       "find": {
-        "search": "Tangent, steg, prompt eller tillstånd",
+        "search": "Tangent, åtgärd, prompt eller tillstånd",
         "press": "Tryck på en tangent",
         "boxesOf": "Rutor med {{keys}}",
         "noBox": "Ingen ruta har {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} anmärkningar"
       },
       "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting.",
-      "deadEnd": {
-        "here": "Härifrån leder ingen tangent tillbaka till vila.",
-        "fix": "Lägg till en utgång som leder dit.",
-        "missing": "Det saknas en utgång från {{state}}.",
-        "from": "Ingen tangent leder tillbaka till vila från {{state}}.",
-        "fromSeveral_zero": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_one": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_two": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_few": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_many": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_other": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "inside": "DanyWhere är här just nu: {{state}}. ”{{toRest}}” i menyn i systemfältet tar dig ut."
-      },
-      "withoutEnd": {
-        "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
-        "commands": "Utifrån avslutar även detta den: {{commands}}.",
-        "note": "I tillstånden med en varningstriangel avslutar ingen tangent inspelningen med dess text. Det gör ”{{insert}}” i överlagringen och i menyn i systemfältet."
-      },
       "possible": {
         "events": {
           "tap": "tryck kort",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Tryck på tangenten och släpp den direkt.",
           "press": "Bara själva nedtryckningen, när olika saker ska hända när du håller ned tangenten och när du släpper den.",
-          "time": "Tangenten är nedtryckt tills hålltiden har gått.",
+          "time": "Tangenten är nere tills hålltiden har gått; sedan händer det du väljer här.",
           "release": "Tangenten går upp igen."
         },
         "whichKey": "Tangent",
-        "stillDown": "{{keys}} är redan nedtryckt i det här tillståndet och kan inte tryckas ned igen. Den måste släppas först.",
-        "stillDownInstead": "Välj ”släpp”",
-        "stillDownTaken": "{{keys}} är redan nedtryckt i det här tillståndet och kan inte tryckas ned igen. ”släpp” har också redan en ruta här.",
         "openBox": "Öppna den rutan",
         "taken": "{{keys}} har redan en ruta för det i det här tillståndet. Välj en annan tangent eller ändra den rutan.",
-        "restPress": "Vila börjar först när {{keys}} har släppts. Med ”tryck kort” ingår det att släppa.",
-        "restPressInstead": "Välj ”tryck kort”",
-        "restKeys": "Vila börjar först när även {{keys}} har släppts. Led först utgången till ett nytt tillstånd och lägg till släppet där.",
-        "restKeysInstead": "Led till ett nytt tillstånd",
-        "tapped": "Nedtryckning och släpp av {{keys}} läggs till tillsammans.",
-        "newAfterTap": "Det gäller när {{keys}} har tryckts ned och släppts. Båda läggs till samtidigt, och det gör vägen tillbaka också.",
-        "newState": "Vägen tillbaka läggs till samtidigt. Fler utgångar lägger du sedan till vid det nya tillståndets cirkel.",
-        "needsRelease": "Det gäller så länge {{keys}} är nedtryckt. Vad som händer när du släpper bestämmer du direkt efteråt.",
-        "leftBy": "Lämna med: tryck kort på {{keys}}",
-        "endedBy": "Avsluta med: tryck kort på {{keys}}",
-        "thenText": "Därefter",
-        "backTo": "Tillbaka till",
         "textOnlyHistory": "bara till historiken",
         "earlier": "med tidigare diktat",
         "asThere": "Som vid ”{{exit}}” i {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Inte sparat än: lämna fältet eller tryck på Enter.",
         "nameStored": "Namnet är sparat.",
         "rest": "Vila",
-        "quoted": "”{{text}}”",
-        "removedWith": "Sparat. Det som inte längre kan hända försvann på samma gång: {{exits}}. ”Ångra” tar tillbaka det.",
-        "refused": {
-          "keyStillDown": "Inte sparat: {{keys}} är redan nedtryckt i det tillståndet och kan inte tryckas ned igen där. Den måste släppas först.",
-          "keyAlreadyHeld": "Inte sparat: hålltiden för {{keys}} har redan gått i det tillståndet. Där kan den bara släppas.",
-          "restWithKeyDown": "Inte sparat: vila börjar först när {{keys}} har släppts. Led först utgången till ett tillstånd där den släpps."
-        }
+        "quoted": "”{{text}}”"
       },
       "addHere": {
-        "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en utgång där, alltså en tangent och vad den gör."
+        "hint": "Peka på ett tillstånd så visas ett ”+”: det lägger till en ruta där."
+      },
+      "keys": {
+        "title": "Tangenter i det här tillståndet",
+        "none": "Ingen tangent än.",
+        "on": {
+          "press": "vid nedtryckning",
+          "time": "efter hålltiden",
+          "release": "när den släpps"
+        },
+        "after": "därefter: {{circle}}",
+        "afterRest": "därefter: vila",
+        "afterHere": "därefter: här igen",
+        "whileDown": "vad som fungerar så länge den är nedtryckt",
+        "onlyTo": "växlar bara till {{circle}}",
+        "onlyToRest": "växlar bara till vila",
+        "notDrawn": "Sparat, men syns inte i diagrammet."
+      },
+      "form": {
+        "removeBox": "Radera ruta",
+        "noAction": "Ingen åtgärd.",
+        "cannot": {
+          "alreadyDown": "{{keys}} är redan nedtryckt här.",
+          "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",
+          "holdFromUp": "Tangenten är inte nedtryckt här än. Vill du spela in medan du håller den, välj ”{{tap}}”, starta inspelningen under ”{{press}}” och avsluta den under ”{{release}}”.",
+          "holdOver": "Hålltiden har redan gått ut här.",
+          "holdRecording": "Här pågår redan en inspelning, så att hålla ned tangenten startar ingen.",
+          "twoBoxes": "Det här är två rutor: tryck ned och släpp."
+        },
+        "addRelease": "Lägg till släppet",
+        "stillMissing": "Kvar att välja: {{what}}.",
+        "notSaved": "Inte sparat än",
+        "savedAtOnce": "Sparat. Ändringar gäller direkt.",
+        "sameEntry": "Samma post finns på {{n}} ställen i bilden."
+      },
+      "undo": {
+        "none": "Det finns inget att ångra.",
+        "changed": "Arbetsflödet ändrades senast någon annanstans, till exempel bland kortkommandona, i grundinställningarna eller under ”{{mode}}”. Det tar ångra inte tillbaka.",
+        "startedOver": "Ångra kan inte få tillbaka arbetsflödet från före startbilden. Det kan ”{{previous}}” under ”{{template}}”."
+      },
+      "onlyThisKey": {
+        "thereToo": "Ändra där också",
+        "there": "Inte sparat: i det här tillståndet har {{box}} redan den tangenten.",
+        "inProfiles": {
+          "title": "Ändra även i de här profilerna?",
+          "ask": "De här profilerna har ett eget arbetsflöde men får också den nya tangenten:"
+        },
+        "shared": "Andra vägar leder också till {{circle}}, totalt {{what}}. Där får den nya tangenten ett eget släpp.",
+        "pressedAt": "Den här tangenten trycks ned på {{n}} ställen. Ändra den där den trycks ned."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Kopiera",
     "clear": "Rensa",
     "noOptionsFound": "Inga alternativ hittades",
-    "moreInformation": "Mer information"
+    "moreInformation": "Mer information",
+    "choose": "Välj …"
   },
   "errors": {
     "loadDirectory": "Fel vid laddning av mapp: {{error}}",

@@ -79,7 +79,7 @@ fn at_work(desk: &mut Desk) {
     desk.busy = true;
     desk.commanded(TOGGLE);
     desk.commanded(TOGGLE);
-    assert!(desk.state.stage == Stage::Processing);
+    assert!(desk.is_at_work());
     desk.did();
 }
 
@@ -147,11 +147,8 @@ fn a_remembered_hold_ends_with_its_key_where_the_other_profile_has_no_box_for_it
                 if desk.records() {
                     desk.command(Command::Cancel);
                 }
-                if !desk.state.follow.standing().held.is_empty() {
-                    say(format!(
-                        "still held: {:?}",
-                        desk.state.follow.standing().held
-                    ));
+                if !desk.held().is_empty() {
+                    say(format!("still held: {:?}", desk.held()));
                 }
                 let did = desk.did();
                 let texts = did.iter().filter(|one| one.starts_with("stop_recording"));
@@ -227,7 +224,7 @@ fn no_order_of_keys_and_profiles_leaves_a_recording_without_an_end() {
                         "busy" => desk.busy = true,
                         _ => {
                             desk.busy = false;
-                            if desk.state.stage == Stage::Processing {
+                            if desk.is_at_work() {
                                 desk.finish();
                             }
                         }
@@ -252,16 +249,16 @@ fn no_order_of_keys_and_profiles_leaves_a_recording_without_an_end() {
                     desk.release(EITHER);
                 }
                 desk.until(desk.now + 2 * HOLD_MS);
-                if desk.state.stage == Stage::Processing {
+                if desk.is_at_work() {
                     desk.finish();
                 }
                 if desk.records() {
                     desk.command(Command::Cancel);
                 }
-                if desk.state.stage == Stage::Processing {
+                if desk.is_at_work() {
                     desk.finish();
                 }
-                let held = desk.state.follow.standing().held;
+                let held = desk.held();
                 desk.did();
                 desk.tap(EITHER);
                 if !held.is_empty() || !desk.records() {

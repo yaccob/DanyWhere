@@ -222,7 +222,7 @@ fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_origin
     let mut done = [0; 3];
     std::thread::scope(|scope| {
         let part = |first: u64| {
-            let seeds = (1..=25).skip(first as usize).step_by(4);
+            let seeds = (1..=28).skip(first as usize).step_by(4);
             scope.spawn(move || {
                 let mut found = Vec::new();
                 let done: Vec<_> = seeds.map(|seed| sequence(seed, 8, &mut found)).collect();

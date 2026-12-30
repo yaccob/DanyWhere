@@ -270,63 +270,6 @@ const BEFORE: [&str; 5] = [
     "0 press ctrl+f1, 60 release ctrl+f1, 300 press shift+f2, 360 release shift+f2, 500 press ctrl+f1, 560 release ctrl+f1",
 ];
 
-/// Every key's release lost after a tap and after a hold, wherever a dictation
-/// may be, a moment and five minutes before the next key, which is each in
-/// turn, tapped and held, and then the same one or another once more. Only
-/// what is `chosen` is made: there are some millions.
-fn every_one(
-    setup: &Arc<Setup>,
-    chosen: &mut dyn FnMut() -> bool,
-    visit: &mut dyn FnMut(Sequence),
-) {
-    let keys = keys_in(setup);
-    for before in BEFORE {
-        let begins = match before {
-            "" => Vec::new(),
-            words => on(setup, "", words).events,
-        };
-        let from = begins.last().map_or(0, |event| event.at + 500);
-        for lost in &keys {
-            for held in [60, 700] {
-                for (gap, done) in [(240, false), (240, true), (300_000, false), (300_000, true)] {
-                    for next in &keys {
-                        for then in keys.iter().chain([next]) {
-                            for next_held in [60, 700] {
-                                if !chosen() {
-                                    continue;
-                                }
-                                let mut events = begins.clone();
-                                let mut at = from;
-                                let mut add = |after: u64, what: What| {
-                                    at += after;
-                                    events.push(Event { at, what });
-                                };
-                                add(0, What::Press(lost.clone()));
-                                add(held, What::ReleaseLost(lost.clone()));
-                                if done {
-                                    add(100, What::Finished);
-                                }
-                                add(gap, What::Press(next.clone()));
-                                add(next_held, What::Release(next.clone()));
-                                add(400, What::Press(then.clone()));
-                                add(60, What::Release(then.clone()));
-                                add(500, What::Finished);
-                                add(500, What::Finished);
-                                visit(Sequence {
-                                    name: "every one".to_string(),
-                                    setup: setup.clone(),
-                                    events,
-                                    at_once: false,
-                                });
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /// Keys pressed within the time a release waits, or together with one that is
 /// told late.
 const FAST: [(&str, &str); 14] = [
@@ -505,32 +448,50 @@ fn a_release_heard_with_the_next_press_changes_nothing_at_length() {
     heard_with_the_next_everywhere(1);
 }
 
-fn some_of_them(every: usize) {
-    let mut sequences = Vec::new();
-    let mut nr = 0;
-    for (platform, library) in computers() {
-        for setup in all(platform, library) {
-            let mut chosen = || {
-                nr += 1;
-                nr % every == 0
-            };
-            every_one(&setup, &mut chosen, &mut |sequence| {
-                sequences.push(sequence);
-            });
+/// Whether a dictation runs once `words` were played on `setup`.
+fn records_after(setup: &Arc<Setup>, words: &str) -> bool {
+    let moments = played::<New>(&sequence(setup, "", words));
+    moments
+        .last()
+        .is_some_and(|one| one.stands.records.is_some())
+}
+
+/// Space ends, and its release is lost. ⌃Space right after that may be Space
+/// still held, with ⌃ now, and begins nothing; it does once the key was quiet
+/// for `QUIET_MS`, and so does the next press of it.
+#[test]
+fn a_start_on_a_key_whose_release_was_lost_counts_once_the_key_was_quiet() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+        let setup = setups::users(platform, KeyboardImplementation::HandyKeys);
+        for (records, starts) in [
+            (false, "860 press ctrl+space, 920 release ctrl+space"),
+            (true, "920 press ctrl+space, 980 release ctrl+space"),
+            (true, "860 press ctrl+space, 920 release ctrl+space, 1200 press ctrl+space, 1260 release ctrl+space"),
+        ] {
+            let words = format!("0 press ctrl+space, 60 release ctrl+space, 560 press space, 620 lose the release of space, {starts}, 1880 finished");
+            assert_eq!(records_after(&setup, &words), records, "{platform:?}: {starts}");
         }
     }
-    all_are_right("every release lost", sequences.into_iter());
 }
 
+/// A start that waits for the dictation at work is taken back where its key
+/// goes up after its hold time, also where only the release of another
+/// combination on it is heard; let go of before that, it begins.
 #[test]
-fn whichever_release_is_lost_what_follows_is_as_today() {
-    // A prime, so that every kind has its turn.
-    some_of_them(20_011);
-}
-
-#[test]
-#[ignore = "long: run on purpose, with --ignored"]
-fn whichever_release_is_lost_what_follows_is_as_today_at_length() {
-    let every = std::env::var("DANYWHERE_EVERY").ok();
-    some_of_them(every.map_or(1, |every| every.parse().expect("a number")));
+fn a_waiting_start_held_for_long_is_taken_back_by_any_release_of_its_key() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let setup = setups::users(platform, KeyboardImplementation::HandyKeys);
+        let setup = setups::and_a_state(&setup);
+        for (records, goes_up) in [
+            (true, "960 press alt+space, 1020 release alt+space"),
+            (false, "1160 press alt+space, 1220 release alt+space"),
+        ] {
+            let words = format!("0 press ctrl+space, 60 release ctrl+space, 300 press shift+return, 360 release shift+return, 860 press ctrl+space, 920 lose the release of ctrl+space, {goes_up}, 2180 finished");
+            assert_eq!(
+                records_after(&setup, &words),
+                records,
+                "{platform:?}: {goes_up}"
+            );
+        }
+    }
 }

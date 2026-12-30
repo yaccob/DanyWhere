@@ -8,13 +8,18 @@ import type { Drawn } from "@/lib/workflowDiagram/draw";
 import {
   actionsOfSteps,
   inOneLine,
+  type Phase,
   type T,
 } from "@/lib/workflowDiagram/fromView";
 import type { OSType } from "@/lib/utils/keyboard";
 import { circleName, exitName } from "./circleNames";
 import type { CirclePhase } from "./circleFacts";
-import { SWITCH, type Effect } from "./stateExit";
+import { SWITCH, type Effect } from "./boxActions";
 import { asDrawn, POST_PROCESS } from "./stepsOfExit";
+
+/** What runs, as the picture's words take it. */
+export const phaseShown = (runs: CirclePhase): Phase =>
+  runs === "secret" ? "ahead" : runs === "idle" ? "rest" : runs;
 
 interface Told {
   editing: WorkflowEditing;
@@ -44,13 +49,7 @@ const wordsOf = (
   const instruction = t("settings.workflow.steps.withInstruction");
   const lines = [
     ...new Set(
-      actionsOfSteps(
-        plain.map(asDrawn),
-        phase === "secret" ? "ahead" : phase === "idle" ? "rest" : phase,
-        { prompts },
-        os,
-        t,
-      )
+      actionsOfSteps(plain.map(asDrawn), phaseShown(phase), { prompts }, os, t)
         .filter((action) => action !== null)
         .map((action) =>
           inOneLine(
@@ -67,9 +66,13 @@ const wordsOf = (
     t(`settings.workflow.steps.${name}`),
   );
   const does = lines.filter((line) => !end || !finishes.includes(line));
-  return does.length
-    ? does.join(t("settings.workflow.steps.separator"))
-    : t("settings.workflow.possible.textOnlyHistory");
+  // A text that goes nowhere else is said too.
+  const kept =
+    steps.some((step) => step.do === "history") &&
+    lines.length === lines.filter((line) => finishes.includes(line)).length;
+  if (kept || !does.length)
+    does.push(t("settings.workflow.possible.textOnlyHistory"));
+  return does.join(t("settings.workflow.steps.separator"));
 };
 
 /** `effects` as the options of a list. */

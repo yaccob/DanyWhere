@@ -1,33 +1,25 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
-import { AddKeyButton } from "../end-keys/AddKeyButton";
-import { LeadsTo, type FieldProps } from "./BoxField";
+import type { FieldProps } from "./BoxField";
+import { effectsOfCommand, like, once } from "./boxActions";
 import { canBeLedTo, leadsTo, phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
+import { FormFoot } from "./FormFoot";
 import { FormRow } from "./FormRow";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
-import { NewStatePart } from "./NewStatePart";
-import {
-  effectsOfCommand,
-  endingsOf,
-  like,
-  NEW,
-  once,
-  phaseThrough,
-  tapping,
-} from "./stateExit";
-import { stepsOf } from "./stepsOfExit";
-import { TakesFromTyping } from "./TakesFromTyping";
+import { LeadsTo } from "./LeadsTo";
+import { NEW } from "./stateExit";
+import { stepsOf, type Step } from "./stepsOfExit";
 import {
   COMMANDS,
   commandAsTyped,
+  quotedList,
   several,
   type WorkflowEdit,
 } from "./workflowEdits";
@@ -37,9 +29,9 @@ interface NewCommand {
   command: string;
   to: string;
   does: string;
-  backKeys: string;
-  backDoes: string;
 }
+
+const NOTHING_CHOSEN: NewCommand = { command: "", to: "", does: "" };
 
 /** An exit just added, by which its box is found in the next picture. */
 export interface AddedExit {
@@ -48,6 +40,8 @@ export interface AddedExit {
   key: string;
   /** The person goes on at the state it leads to: a key is down there. */
   thenState?: boolean;
+  /** What went in is whole without that: it stays when the person leaves. */
+  whole?: boolean;
 }
 
 export type NewExitProps = FieldProps & {
@@ -57,8 +51,9 @@ export type NewExitProps = FieldProps & {
 
 /**
  * DanyWhere: a new exit by a command from outside, to a state there is or a
- * new one with its way back, doing what an exit of that state can. What is
- * chosen and not added goes with the field (`newExitDrafts.ts`).
+ * new, empty one, doing what an exit of that state can. It begins empty and
+ * can be added once command, effect and target are chosen. What is chosen and
+ * not added goes with the field (`newExitDrafts.ts`).
  */
 export const NewCommandField: React.FC<NewExitProps> = ({
   circle,
@@ -69,49 +64,35 @@ export const NewCommandField: React.FC<NewExitProps> = ({
   picking,
   onPicking,
   onTarget,
-  onCapturing,
   onClose,
   onAdded,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const prompts = useSettingsStore(
     (s) => s.settings?.post_process_prompts ?? NO_PROMPTS,
   );
   const from = circle.circles;
   const here = from[0] ?? 0;
   const runs = phaseOfCircle(editing, here);
-  // A command does and leads where the state's other one does, else what an
-  // end out of the state does: anything else is chosen, not the rule.
+  // First of what it can do stands what the state's other command does, else
+  // what an end out of the state does.
   const there = editing.exits.filter((exit) => exit.from === here);
   const commands = there.filter((exit) => exit.on === "command");
   const model =
     commands[0] ??
     there.find((exit) => exit.end !== null && leadsTo(editing, exit) === 0);
-  const as = model && stepsOf(model).length ? like(editing, model) : undefined;
+  const as =
+    model && stepsOf(model).length ? like(editing, model, true) : undefined;
   const effects = once([
     ...(as ? [as] : []),
     ...effectsOfCommand(editing, from),
   ]);
-  const fresh: NewCommand = {
-    command:
-      COMMANDS.find((name) => !commands.some((exit) => exit.keys === name)) ??
-      COMMANDS[0],
-    to: String(model ? leadsTo(editing, model) : 0),
-    does: effects[0].id,
-    backKeys: "",
-    backDoes: "",
-  };
   const [form, setForm] = useNewExitDraft<NewCommand>(
     "command",
-    fresh,
-    (form) =>
-      // The way back shows only with a new state.
-      hasBegun(
-        form.to === NEW ? form : { ...form, backKeys: "", backDoes: "" },
-        fresh,
-      ),
+    NOTHING_CHOSEN,
+    (form) => hasBegun(form, NOTHING_CHOSEN),
   );
-  const { command, to, backKeys } = form;
+  const { command, to } = form;
   const put = (part: Partial<NewCommand>) =>
     setForm((now) => ({ ...now, ...part }));
 
@@ -127,19 +108,23 @@ export const NewCommandField: React.FC<NewExitProps> = ({
     return () => onTarget(null);
   });
 
-  const does = effects.find((one) => one.id === form.does) ?? effects[0];
-  const phase = phaseThrough(does.steps, runs);
-  const endings = endingsOf(editing, phase);
-  const backDoes =
-    endings.find((end) => end.id === form.backDoes) ?? endings[0] ?? null;
+  const does = effects.find((one) => one.id === form.does);
+  const target = t("settings.workflow.edit.target");
+  /** What is still to be chosen, by the names of its rows. */
+  const missing = [
+    ...(command ? [] : [t("settings.workflow.edit.command")]),
+    ...(does ? [] : [t("settings.workflow.edit.does")]),
+    ...(to ? [] : [target]),
+  ];
   const told = { editing, drawn, os, t, prompts };
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = () => {
-    setForm(fresh);
+    setForm(NOTHING_CHOSEN);
     onClose();
   };
 
   const add = async () => {
+    if (!does || missing.length > 0) return;
     const edits: WorkflowEdit[] = from.map((circle) => ({
       op: "add_exit",
       from: { circle },
@@ -149,17 +134,12 @@ export const NewCommandField: React.FC<NewExitProps> = ({
       steps: does.steps,
       like: does.like,
     }));
-    if (to === NEW)
-      edits.push(
-        ...tapping([{ new: 0 }], backKeys, { new: 1 }, { circle: 0 }, backDoes),
-      );
     if (!(await onEdit(several(edits)))) return;
     onAdded({ from, on: "command", key: command });
     over();
   };
 
   const doing = effectOptions(effects, runs, false, told);
-  const ends = effectOptions(endings, phase, false, told);
 
   return (
     <div className="space-y-2" data-testid="workflow-add-command">
@@ -181,11 +161,12 @@ export const NewCommandField: React.FC<NewExitProps> = ({
           compact
           options={doing}
           menuClassName={menuFor(doing)}
-          selectedValue={does.id}
+          selectedValue={does?.id ?? ""}
           onSelect={(value) => put({ does: value })}
         />
       </FormRow>
       <LeadsTo
+        label={target}
         ariaLabel={t("settings.workflow.edit.newTarget")}
         options={[
           ...canBeLedTo(editing).map((circle) => stateOption(circle, drawn, t)),
@@ -195,54 +176,21 @@ export const NewCommandField: React.FC<NewExitProps> = ({
         onSelect={(value) => put({ to: value })}
         onPick={() => onPicking(true)}
       />
-      {to === NEW && (
-        <NewStatePart why={t("settings.workflow.edit.newStateWhy")}>
-          <FormRow
-            grouped
-            label={
-              backKeys
-                ? t("settings.workflow.edit.backKey", {
-                    keys: formatKeyCombination(backKeys, os, t),
-                  })
-                : t("settings.workflow.edit.noBackKeyYet")
-            }
-          >
-            <AddKeyButton
-              captureId={(now) => `workflow_state:back:${now}`}
-              label={t(
-                backKeys
-                  ? "settings.workflow.edit.chooseOtherKey"
-                  : "settings.workflow.edit.chooseKey",
-              )}
-              pressKeys={t("settings.workflow.edit.pressKeys")}
-              onAdd={(captured) => put({ backKeys: captured })}
-              onCapturingChange={onCapturing}
-            />
-          </FormRow>
-          <TakesFromTyping keys={backKeys} os={os} />
-          {backDoes && (
-            <FormRow label={t("settings.workflow.edit.backDoes")}>
-              <Dropdown
-                ariaLabel={t("settings.workflow.edit.backDoes")}
-                compact
-                options={ends}
-                menuClassName={menuFor(ends)}
-                selectedValue={backDoes.id}
-                onSelect={(value) => put({ backDoes: value })}
-              />
-            </FormRow>
-          )}
-        </NewStatePart>
-      )}
-      {to === NEW && !backKeys && (
-        <p className="text-ink-2" role="status">
-          {t("settings.workflow.edit.newCircleWaits")}
-        </p>
-      )}
-      <div className="flex gap-2">
+      <FormFoot
+        reason={null}
+        says={
+          missing.length > 0 && (
+            <p className="text-ink-2" data-testid="workflow-still-missing">
+              {t("settings.workflow.form.stillMissing", {
+                what: quotedList(missing, t, i18n.language),
+              })}
+            </p>
+          )
+        }
+      >
         <Button
           size="sm"
-          disabled={to === NEW && backKeys === ""}
+          disabled={missing.length > 0}
           onClick={() => void add()}
         >
           {t("settings.workflow.edit.addConfirm")}
@@ -250,7 +198,7 @@ export const NewCommandField: React.FC<NewExitProps> = ({
         <Button variant="secondary" size="sm" onClick={over}>
           {t("settings.workflow.edit.cancel")}
         </Button>
-      </div>
+      </FormFoot>
     </div>
   );
 };

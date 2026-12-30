@@ -13,6 +13,7 @@ use crate::workflow::{check, errors, Action, CheckContext, Problem, Step};
 
 mod another_library;
 mod edit;
+mod not_running;
 mod older_file;
 mod own_keys;
 mod template;

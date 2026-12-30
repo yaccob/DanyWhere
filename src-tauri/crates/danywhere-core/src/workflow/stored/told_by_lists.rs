@@ -18,10 +18,16 @@
 //!   post-processing at all, is remembered beside the boxes ([`BESIDE_CHOICE`])
 //!   and there again with the choice it was drawn beside, however many
 //!   choices came between;
-//! - an end shortcut that is new gets a box wherever the others have one,
-//!   leading where they lead and doing what they do there, with what its own
-//!   entry says otherwise; where they differ among themselves nobody says
-//!   which it is like;
+//! - an end shortcut that is new ends every recording the lists have an end
+//!   for: it gets a box in each such state its key can be pressed in, one a
+//!   person drew without any of the lists' ends too. The box is the lists' own
+//!   for that phase, whatever a person made of the other ends' boxes, which
+//!   stay as they are. The ends the lists had before get no box with it: one
+//!   that isn't in a state may have been taken away there. A spoken
+//!   instruction a person drew beside lists without a shortcut for one gets
+//!   none: the lists say nothing of an end there. Where the key has a box of
+//!   the person's own already, nobody says which of the two is meant; only in
+//!   a recording of their own one that ends it stays without a question;
 //! - one taken away loses its boxes where they are the lists' own or do what
 //!   another end does in that phase, and one with another key gets it at its boxes;
 //! - a start, hold or instruction shortcut that is new or gone, or has
@@ -42,10 +48,13 @@ use crate::json_conversion::Serde;
 use crate::key_sides::{identical_press, same_press};
 use crate::profiles::ProfileValues;
 use crate::settings::PostProcessMode;
-use crate::workflow::checks::{check, errors, phases_of, CheckContext, Phase};
+use crate::workflow::change::refused;
+use crate::workflow::checks::{phases_of, CheckContext, Phase};
+use crate::workflow::complete::{changing::waits, led_through};
+use crate::workflow::edit::of_end::ended_as;
 use crate::workflow::edit::{
-    carried_out, delivers, fresh_id, keys_taken, nameable, origins_of, post_processes, prune,
-    with_origins, STANDS_FOR,
+    delivers, fresh_id, keep_origins_of_its_exits, origins_of, post_processes, with_origins,
+    EditContext, STANDS_FOR,
 };
 use crate::workflow::from_lists::{Made, Origin};
 use crate::workflow::keys::can_press;
@@ -147,14 +156,33 @@ impl Listed {
         let exits = || self.made.workflow.exits.iter().filter(of_it);
         exits().find(same).or_else(|| exits().next())
     }
+
+    /// The phase in which the box for `origin` does what `drawn` does.
+    fn phase_like(&self, origin: &Origin, drawn: &Exit) -> Option<&Phase> {
+        let mut exits = self.made.workflow.exits.iter();
+        let like = exits.find(|exit| {
+            self.made.origins.get(&exit.id) == Some(origin) && exit.steps == drawn.steps
+        });
+        self.phases.get(&like?.from)
+    }
+
+    /// The box out of a state of `phase` on a press of the key of `origin`.
+    fn pressed(&self, origin: &Origin, phase: Option<&Phase>) -> Option<&Exit> {
+        let mut exits = self.made.workflow.exits.iter();
+        exits.find(|exit| {
+            on_press(exit)
+                && self.made.origins.get(&exit.id) == Some(origin)
+                && self.phases.get(&exit.from) == phase
+        })
+    }
 }
 
 /// `workflow`, one a person drew beside the lists of `then`, with what those
 /// of `now` say otherwise; `None` where that can't be said in it (module
-/// comment). `making`: what the lists' workflows are made with. Both without
-/// the states that only wait for a key's release
-/// ([`crate::workflow::complete::changing::Older`]), of which each end has
-/// one of its own: ends that lead to rest lead to one place.
+/// comment). `making`: what the lists' workflows are made with. A state nothing
+/// leads to any more stays, as whatever else is drawn does; only an end the
+/// lists have new, or on another key, is led through its key's release, as
+/// they draw it.
 pub(super) fn carried(
     workflow: &Workflow,
     then: &ProfileValues,
@@ -181,11 +209,24 @@ pub(super) fn carried(
     let choice = (then.post_process_mode != now.post_process_mode).then_some(now.post_process_mode);
 
     let mut own = remembered(workflow);
-    let mut next = with_origins(&body(workflow), &was.made);
-    let origins = origins_of(&next, &was.made);
+    let before = with_origins(&body(workflow), &was.made);
+    let mut next = before.clone();
+    // Where an end leads that leads to rest: there, or where its key goes up.
+    let mut rests = waits(&next);
+    rests.push(REST);
+    let mut origins = origins_of(&next, &was.made);
+    // A box a change gave an end of its own follows a choice as the end it was.
+    for exit in &next.exits {
+        let origin = origins.get_mut(&exit.id);
+        if let (Some(origin @ Origin::Ends(EndChoice::OfBox(_))), Some(end)) =
+            (origin, ended_as(exit))
+        {
+            *origin = Origin::Ends(end);
+        }
+    }
     let phases = phases_of(&next);
-    let mut left = keys_moved(&mut next, &origins, then, now)?;
-    let gone = boxes_gone(&next, &origins, &phases, &was, &is)?;
+    let (mut left, mut led) = keys_moved(&mut next, &origins, &rests, then, now)?;
+    let gone = boxes_gone(&next, &origins, &phases, &rests, &was, &is)?;
 
     let new = new_boxes(&next, &origins, &phases, then, now, &is)?;
     for exit in &mut next.exits {
@@ -195,7 +236,11 @@ pub(super) fn carried(
         if !matches!(origin, Origin::Ends(_)) {
             continue;
         }
-        let phase = phases.get(&exit.from);
+        // Where nothing leads to its state, the lists' box that does the same
+        // says which one it was drawn in.
+        let phase = phases
+            .get(&exit.from)
+            .or_else(|| was.phase_like(origin, exit));
         // One the lists had no box for in this phase wasn't carried out.
         let Some(listed) = was.exit(origin, phase, exit) else {
             continue;
@@ -217,74 +262,37 @@ pub(super) fn carried(
     next.exits.retain(|exit| !gone.contains(&exit.id));
     idle_again(&mut next, &left, &phases, &is);
     if !new.is_empty() {
-        add(&mut next, new, &is)?;
+        led.extend(add(&mut next, new, &is)?);
     }
+    next = led_through(&next, &led);
+    keep_origins_of_its_exits(&mut next);
     own.retain(|id, _| next.exits.iter().any(|exit| exit.id == *id));
     note(&mut next, own);
-    // No state goes with the boxes that led into it: each here is one a
-    // person or the lists drew.
-    let named = next.circle_names.len();
-    if !prune(&mut next).is_empty() || named != next.circle_names.len() {
-        return None;
-    }
-    let runs = |workflow: &Workflow, lists: &Made, values: &ProfileValues| {
-        Runs::of(workflow, lists, values, making)
+    let beside = |lists, values: &ProfileValues| {
+        let mut checks = CheckContext::new(making.platform, making.library);
+        checks.never_post_processes = values.post_process_mode == PostProcessMode::Never;
+        EditContext { checks, lists }
     };
-    let before = runs(&with_origins(&body(workflow), &was.made), &was.made, then);
-    runs(&next, &is.made, now)
-        .is_no_worse_than(&before)
-        .then_some(next)
+    let (then, now) = (beside(&was.made, then), beside(&is.made, now));
+    let refused = refused((&before, &then), (&next, &now));
+    refused.is_ok().then_some(next)
 }
 
-/// What keeps a workflow from running, or a key of it from being taken.
-struct Runs {
-    errors: BTreeSet<String>,
-    carried_out: bool,
-    named: bool,
-    taken: bool,
-}
+/// Which key left which state, and which boxes lead to rest anew.
+type Moved = (Vec<(u32, String)>, Vec<String>);
 
-impl Runs {
-    fn of(
-        workflow: &Workflow,
-        lists: &Made,
-        values: &ProfileValues,
-        making: &Making<Serde>,
-    ) -> Self {
-        let never = values.post_process_mode == PostProcessMode::Never;
-        let mut context = CheckContext::new(making.platform, making.library);
-        context.never_post_processes = never;
-        let problems = check(workflow, &context);
-        Self {
-            errors: errors(&problems)
-                .iter()
-                .map(|problem| format!("{problem:?}"))
-                .collect(),
-            carried_out: carried_out(workflow, lists, never).is_ok(),
-            named: nameable(workflow, lists).is_ok(),
-            taken: keys_taken(workflow, lists, making.library).is_ok(),
-        }
-    }
-
-    fn is_no_worse_than(&self, before: &Self) -> bool {
-        self.errors.is_subset(&before.errors)
-            && self.carried_out >= before.carried_out
-            && self.named >= before.named
-            && self.taken >= before.taken
-    }
-}
-
-/// Gives the boxes of each end shortcut its other key, and says which key
-/// left which state; `None` where a start,
+/// Gives the boxes of each end shortcut its other key, and says what that moved;
+/// `None` where a start,
 /// hold or instruction shortcut has another one (all that share a key and
 /// change it together were renamed before, `beside_lists::with_renames`).
 fn keys_moved(
     workflow: &mut Workflow,
     origins: &HashMap<String, Origin>,
+    rests: &[u32],
     then: &ProfileValues,
     now: &ProfileValues,
-) -> Option<Vec<(u32, String)>> {
-    let mut left = Vec::new();
+) -> Option<Moved> {
+    let (mut left, mut led) = (Vec::new(), Vec::new());
     let start = |values: &ProfileValues| -> Vec<(String, String)> {
         let of = values.start_keys.iter();
         of.map(|key| (key.id.clone(), key.shortcut.clone()))
@@ -341,9 +349,13 @@ fn keys_moved(
         }
         for exit in workflow.exits.iter_mut().filter(|exit| its(exit)) {
             exit.keys = Some(is.to_string());
+            if rests.contains(&exit.to) {
+                exit.to = REST;
+                led.push(exit.id.clone());
+            }
         }
     }
-    Some(left)
+    Some((left, led))
 }
 
 /// The keys down in state `circle`: those it waits for to go up or to be held.
@@ -436,9 +448,14 @@ fn boxes_gone(
     workflow: &Workflow,
     origins: &HashMap<String, Origin>,
     phases: &HashMap<u32, Phase>,
+    rests: &[u32],
     was: &Listed,
     is: &Listed,
 ) -> Option<BTreeSet<String>> {
+    let to = |exit: &Exit| match rests.contains(&exit.to) {
+        true => REST,
+        false => exit.to,
+    };
     let mut gone = BTreeSet::new();
     for exit in &workflow.exits {
         let Some(origin) = origins.get(&exit.id) else {
@@ -456,7 +473,7 @@ fn boxes_gone(
             && same_key.is_some_and(|(a, b)| identical_press(a, b))
             && exit.steps == listed.steps
             && exit.pieces == listed.pieces
-            && exit.to == REST;
+            && to(exit) == REST;
         // What another end does in that phase too, as one the lists had new.
         let phase = phases.get(&exit.from);
         let as_another = workflow.exits.iter().any(|other| {
@@ -465,7 +482,7 @@ fn boxes_gone(
                 && on_press(other)
                 && origin.is_some_and(|origin| is.has(origin))
                 && matches!(origin, Some(Origin::Ends(EndChoice::Key(_))))
-                && (other.to, &other.steps, &other.pieces) == (exit.to, &exit.steps, &exit.pieces)
+                && (to(other), &other.steps, &other.pieces) == (to(exit), &exit.steps, &exit.pieces)
         });
         if !as_listed && !(on_press(exit) && as_another) {
             return None;
@@ -480,33 +497,30 @@ struct NewBox {
     origin: Origin,
     from: u32,
     keys: String,
-    to: u32,
     steps: Vec<Step>,
     pieces: Option<PiecesOverride>,
-}
-
-/// What the end shortcuts drawn in the states of one phase do.
-struct Like {
-    phase: Option<Phase>,
-    to: u32,
-    steps: Vec<Step>,
-    pieces: Option<PiecesOverride>,
-    keys: BTreeSet<String>,
-    circles: BTreeSet<u32>,
-}
-
-impl Like {
-    fn does_the_same(&self, other: &Self) -> bool {
-        (self.to, &self.steps, &self.pieces) == (other.to, &other.steps, &other.pieces)
-    }
 }
 
 fn on_press(exit: &Exit) -> bool {
     exit.on == On::Press
 }
 
-/// The boxes of the end shortcuts the lists have new; `None` where nobody
-/// says where one goes, or where another entry is new.
+/// Whether a person drew a box in state `circle` that ends the recording on a
+/// press of `keys`.
+fn ends_there(workflow: &Workflow, circle: u32, keys: &str) -> bool {
+    workflow.exits_from(circle).any(|exit| {
+        let its = |other: &str| other != OTHER_KEY && same_press(other, keys);
+        on_press(exit)
+            && exit.keys.as_deref().is_some_and(its)
+            && exit
+                .steps
+                .iter()
+                .any(|step| step.action == Action::StopRecording)
+    })
+}
+
+/// The boxes of the end shortcuts the lists have new, each as the lists have
+/// it; `None` where one goes nowhere, or where another entry is new.
 fn new_boxes(
     workflow: &Workflow,
     origins: &HashMap<String, Origin>,
@@ -543,63 +557,27 @@ fn new_boxes(
             continue;
         }
         let keys = end.shortcut.trim();
-        // What the others do in each phase, and where that is.
-        let mut like: Vec<Like> = Vec::new();
-        for other in &workflow.exits {
-            let others = on_press(other)
-                && matches!(
-                    origins.get(&other.id),
-                    Some(Origin::Ends(EndChoice::Key(_)))
-                );
-            let phase = phases.get(&other.from);
-            // One that goes with this change says nothing about it.
-            let Some(listed) = others
-                .then(|| is.exit(&origins[&other.id], phase, other))
-                .flatten()
-            else {
-                continue;
-            };
-            let its = is.exit(&origin, phase, other)?;
-            let (steps, pieces) = merged(other, listed, its)?;
-            let one = Like {
-                phase: phase.copied(),
-                to: other.to,
-                steps,
-                pieces,
-                keys: other.keys.iter().cloned().collect(),
-                circles: BTreeSet::from([other.from]),
-            };
-            match like.iter_mut().find(|like| like.phase == one.phase) {
-                Some(like) if !like.does_the_same(&one) => return None,
-                Some(like) => {
-                    like.keys.extend(one.keys);
-                    like.circles.extend(one.circles);
-                }
-                None => like.push(one),
-            }
-        }
+        let of_a_key = |exit: &Exit| {
+            on_press(exit) && matches!(origins.get(&exit.id), Some(Origin::Ends(EndChoice::Key(_))))
+        };
         let mut any = false;
         for circle in workflow.circle_numbers() {
-            let like = like
-                .iter()
-                .find(|like| like.phase.as_ref() == phases.get(&circle));
-            let down = |keys: &str| !can_press(held_in(workflow, circle), keys);
-            // There too where none of the others can be pressed, whose keys
-            // are down.
-            let there = |like: &&Like| {
-                like.circles.contains(&circle) || like.keys.iter().all(|keys| down(keys))
-            };
-            let Some(like) = like.filter(there).filter(|_| !down(keys)) else {
+            let Some(listed) = is.pressed(&origin, phases.get(&circle)) else {
                 continue;
             };
+            let beside_others = workflow.exits_from(circle).any(of_a_key);
+            if !can_press(held_in(workflow, circle), keys)
+                || (!beside_others && ends_there(workflow, circle, keys))
+            {
+                continue;
+            }
             any = true;
             new.push(NewBox {
                 origin: origin.clone(),
                 from: circle,
                 keys: keys.to_string(),
-                to: like.to,
-                steps: like.steps.clone(),
-                pieces: like.pieces.clone(),
+                steps: listed.steps.clone(),
+                pieces: listed.pieces.clone(),
             });
         }
         if !any {
@@ -609,8 +587,10 @@ fn new_boxes(
     Some(new)
 }
 
-/// Puts `new` into `workflow`, each noted with the entry it stands for.
-fn add(workflow: &mut Workflow, new: Vec<NewBox>, is: &Listed) -> Option<()> {
+/// Puts `new` into `workflow`, each noted with the entry it stands for; their
+/// ids.
+fn add(workflow: &mut Workflow, new: Vec<NewBox>, is: &Listed) -> Option<Vec<String>> {
+    let mut ids = Vec::new();
     for one in new {
         let origins = origins_of(workflow, &is.made);
         make_room(workflow, &origins, one.from, &one.keys)?;
@@ -618,19 +598,20 @@ fn add(workflow: &mut Workflow, new: Vec<NewBox>, is: &Listed) -> Option<()> {
         if let Some(Value::Object(noted)) = workflow.extra.get_mut(STANDS_FOR) {
             noted.insert(id.clone(), serde_json::to_value(&one.origin).ok()?);
         }
+        ids.push(id.clone());
         workflow.exits.push(Exit {
             id,
             from: one.from,
             on: On::Press,
             keys: Some(one.keys),
             ms: None,
-            to: one.to,
+            to: REST,
             steps: one.steps,
             pieces: one.pieces,
             extra: Extra::new(),
         });
     }
-    Some(())
+    Some(ids)
 }
 
 /// Whether `step` post-processes or stands in the place of it.

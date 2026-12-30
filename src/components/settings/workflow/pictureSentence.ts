@@ -13,7 +13,9 @@ import {
 } from "@/lib/utils/keyboard";
 import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
+import { keyWayOf, landingOf, landsIn } from "./landing";
 import { boxesFrom } from "./pictureWalk";
+import { wayDoes } from "./wayWords";
 
 const phases = new WeakMap<WorkflowView, Map<number, Phase>>();
 
@@ -42,6 +44,14 @@ const lower = (text: string) =>
 const nameOf = (n: number, drawn: Drawn, t: T) =>
   n === 0 ? t("settings.workflow.list.rest") : drawnName(n, drawn, t);
 
+/** That a box leads to the circle `to`, null for rest. */
+const leadsSentence = (to: number | null, drawn: Drawn, t: T): string =>
+  to === null
+    ? t("settings.workflow.stand.leadsToRest")
+    : t("settings.workflow.stand.leadsTo", {
+        circle: drawnName(to, drawn, t, "to"),
+      });
+
 /** A box in words: what moves it, what it does (empty where it does nothing
  * but lead on) and where it leads. */
 const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
@@ -52,34 +62,20 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
         key: spokenKeyCombination(box.names, os, t),
       });
   return {
-    event: box.muted
-      ? `${event} ${t("settings.workflow.list.notHere")}`
-      : event,
+    event: box.lacks?.length
+      ? `${event} ${t("settings.workflow.notRunning.short")}`
+      : box.muted
+        ? `${event} ${t("settings.workflow.list.notHere")}`
+        : event,
     // A key a step sends is named by its symbols; a text it types stays.
     does: (box.steps.length ? box.steps : [box.text])
       .filter(Boolean)
       .map((line) => (/^[⌃⌥⌘⇧]/u.test(line) ? spokenSymbols(line, t) : line))
       .join(t("settings.workflow.steps.separator")),
-    leads:
-      box.to === null
-        ? t("settings.workflow.stand.leadsToRest")
-        : t("settings.workflow.stand.leadsTo", {
-            circle: drawnName(box.to, drawn, t, "to"),
-          }),
+    leads: landsIn(landingOf(drawn, box), drawn, t, (to) =>
+      leadsSentence(to, drawn, t),
+    ),
   };
-};
-
-/** Where `box` leads once its key is up: one that leads into a circle where
- * that is all there is to wait for is heard as leading on from there. */
-const onceUp = (box: DrawnBox, drawn: Drawn): DrawnBox => {
-  const [next, ...others] = box.to === null ? [] : boxesFrom(drawn, box.to);
-  return next?.on === "release" &&
-    next.key === box.key &&
-    !others.length &&
-    !next.steps.length &&
-    !next.text
-    ? { ...box, to: next.to }
-    : box;
 };
 
 /** The circle one stands on, where no recording runs in it: a state, in
@@ -107,7 +103,14 @@ export const doingThere = (
   const state = stateAt(drawn, view, at);
   return (state ? boxesFrom(drawn, state.number) : [])
     .map((box) => {
-      const { event, does, leads } = boxWords(onceUp(box, drawn), drawn, os, t);
+      const { event, does: atOnce, leads } = boxWords(box, drawn, os, t);
+      // What only the release of its key does is said with it.
+      const moments = wayDoes(keyWayOf(drawn, box), t);
+      const does = moments.some((moment) => moment.box !== box)
+        ? moments
+            .map(({ when, what }) => `${when}: ${what}`)
+            .join(t("settings.workflow.steps.separator"))
+        : atOnce;
       return upper(
         t("settings.workflow.stand.doing", {
           event,

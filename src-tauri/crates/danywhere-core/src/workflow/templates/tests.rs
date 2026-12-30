@@ -4,7 +4,8 @@
 
 use super::*;
 use crate::settings::KeyboardImplementation;
-use crate::workflow::edit::{apply, EditContext};
+use crate::workflow::change::apply;
+use crate::workflow::edit::EditContext;
 use crate::workflow::{check, errors, from_lists, CheckContext, Problem, REST};
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
@@ -14,7 +15,10 @@ const LIBRARIES: [KeyboardImplementation; 2] = [
 ];
 
 /// The factory's values on `platform` with `template`'s lists.
-fn values_of(template: Template, platform: KeyPlatform) -> crate::profiles::ProfileValues {
+pub(in crate::workflow) fn values_of(
+    template: Template,
+    platform: KeyPlatform,
+) -> crate::profiles::ProfileValues {
     let facts = crate::settings::SystemFacts {
         platform: Some(platform),
         ..Default::default()

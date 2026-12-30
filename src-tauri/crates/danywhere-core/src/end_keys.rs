@@ -673,11 +673,12 @@ fn as_spoken() -> EndKey {
 /// What the id of the end of [`EndChoice::OfBox`] begins with in History.
 pub const OF_BOX_PREFIX: &str = "box:";
 
-/// The end of the box `exit`: what the box doesn't say itself, nothing
-/// does.
-fn of_box(exit: &str) -> EndKey {
+/// The end of the box `exit`, with its key where the workflow of `values`
+/// has it: what the box doesn't say itself, nothing does.
+fn of_box(values: &ProfileValues, exit: &str) -> EndKey {
     EndKey {
         id: format!("{OF_BOX_PREFIX}{exit}"),
+        shortcut: crate::workflow::edit::own_end::key_of(values, exit).unwrap_or_default(),
         ..Default::default()
     }
 }
@@ -786,7 +787,7 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
         EndChoice::Start(id) => as_start(values, id),
         EndChoice::InsertOnly => insert_only(values),
         EndChoice::AsSpoken => as_spoken(),
-        EndChoice::OfBox(exit) => of_box(exit),
+        EndChoice::OfBox(exit) => of_box(values, exit),
         EndChoice::Instruction(id) => crate::instruction_keys::instruction_end(values, id)
             .unwrap_or_else(|| {
                 log::warn!(
@@ -816,7 +817,7 @@ pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
         return Some(as_spoken());
     }
     if let Some(exit) = id.strip_prefix(OF_BOX_PREFIX) {
-        return crate::workflow::edit::own_end::is_in(values, exit).then(|| of_box(exit));
+        return crate::workflow::edit::own_end::is_in(values, exit).then(|| of_box(values, exit));
     }
     if let Some(hold) = id.strip_prefix(crate::start_keys::HOLD_END_PREFIX) {
         return hold_end(values, hold);
@@ -1576,25 +1577,6 @@ pub fn check_end_keys(
             values,
         )?;
     }
-    Ok(())
-}
-
-/// The active profile's end shortcuts replaced by `end_keys` (the whole
-/// list, as the editor holds it), if they are valid, a recording can still
-/// end ([`still_ends`]) and still start on `platform`
-/// (`start_keys::still_starts`).
-pub fn set_end_keys(
-    settings: &mut AppSettings,
-    end_keys: Vec<EndKey>,
-    platform: KeyPlatform,
-) -> Result<(), String> {
-    let before = crate::app_keys::values_to_check(settings);
-    let mut after = before.clone();
-    after.end_keys = end_keys;
-    check_end_keys(&mut after, settings.keyboard_implementation)?;
-    still_ends(&before, &after)?;
-    crate::start_keys::still_starts(&before, &after, platform == KeyPlatform::Linux)?;
-    settings.end_keys = after.end_keys;
     Ok(())
 }
 

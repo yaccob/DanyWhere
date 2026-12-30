@@ -25,10 +25,8 @@ fn every_state(workflow: &Workflow) -> Walk {
     let mut walk = Walk {
         states: vec![WalkState::rest()],
         edges: vec![Vec::new()],
-        // Only `reaching_by` reads these, which this walk doesn't ask.
+        // Only `come_to` reads it, which this walk isn't asked.
         by: Vec::new(),
-        cut: HashSet::new(),
-        reaching: HashSet::new(),
         released: HashSet::new(),
         time_without_key: BTreeSet::new(),
         rest_with_key: BTreeSet::new(),
@@ -111,21 +109,6 @@ fn every_state(workflow: &Workflow) -> Walk {
             walk.edges[at].push(to);
         }
         at += 1;
-    }
-    let mut into: Vec<Vec<usize>> = vec![Vec::new(); walk.states.len()];
-    for (from, tos) in walk.edges.iter().enumerate() {
-        tos.iter().for_each(|&to| into[to].push(from));
-    }
-    let mut back: Vec<usize> = (0..walk.states.len())
-        .filter(|at| walk.states[*at].circle == REST)
-        .collect();
-    walk.reaching = back.iter().copied().collect();
-    while let Some(at) = back.pop() {
-        for &from in &into[at] {
-            if walk.reaching.insert(from) {
-                back.push(from);
-            }
-        }
     }
     walk
 }

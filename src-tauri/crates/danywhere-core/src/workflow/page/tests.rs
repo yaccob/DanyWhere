@@ -60,12 +60,13 @@ fn edit_anywhere(
             let before = settings.clone();
             let done = stored::edit_layer(settings, layer_id(scope), &edit, platform());
             let done = done.map_err(|refused| refused.code)?;
+            let undo = done.undo.map(|undo| {
+                let undo = serde_json::to_value(undo).unwrap();
+                since::noted_once_stored(undo, &before, settings, layer_id(scope), platform())
+            });
             Ok(WorkflowEdited {
                 told: done.told,
-                undo: done.undo.map(|undo| {
-                    let undo = serde_json::to_value(undo).unwrap();
-                    since::noted_once_stored(undo, &before, settings, layer_id(scope), platform())
-                }),
+                undo,
             })
         }
         done => done,
@@ -465,13 +466,19 @@ fn the_defaults_starting_picture_comes_back_whatever_keys_the_lists_hold_now() {
 
 mod beside;
 mod defaults;
+mod drawn_entries;
 mod editor_review;
+mod missing_end;
 mod no_library;
 mod numbers;
+mod plain_cases;
 mod previous;
+mod shared_release;
 mod taking_away;
 mod to_be_continued;
+mod undone_form;
 mod unheard_ends;
+mod verbatim;
 
 /// The entry of the lists an exit of `page` stands for, by list and id.
 fn entries_of(page: &WorkflowEditing) -> Vec<(String, String, String)> {

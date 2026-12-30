@@ -2,6 +2,8 @@
 //! ends, like no end there is. As the page hands it over, through what is
 //! stored, undo, and an export and its import.
 
+use std::collections::HashSet;
+
 use super::*;
 use crate::end_keys::EndChoice;
 use crate::workflow::edit::of_end::end_groups;
@@ -180,6 +182,107 @@ fn a_recording_is_added_with_an_end_like_no_other_and_stays_through_everything()
     }
 }
 
+/// The id and the key History keeps of the end `snapshot` took.
+fn kept_in_history(snapshot: &crate::dictation_snapshot::DictationSnapshot) -> (String, String) {
+    let end = snapshot.recorded_end();
+    assert_eq!(end.name, "");
+    (end.id, end.shortcut)
+}
+
+/// History names the key of the box a dictation ended at, as it names that
+/// of an end of the lists; in a profile that follows the defaults' workflow
+/// too, whose values hold no copy of it.
+#[test]
+fn history_keeps_the_key_of_the_box_a_dictation_ended_at() {
+    for on in ENDS_ON {
+        let memory = fresh();
+        make(&memory, &branch(on, "start_recording", &TEXT)).unwrap();
+        let settings = crate::settings::load(&memory);
+        let (_, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
+        let kept = (format!("box:{}", exit.id), "space".to_string());
+        // Of another application's profile, and the same as the one in use.
+        let follows = crate::profiles::values_of(&settings, FOLLOWS).unwrap();
+        let mut in_use = crate::app_profiles::with_values(&settings, Some(&follows));
+        in_use.active_profile_id = FOLLOWS.to_string();
+        for (settings, layer) in [(&settings, Some(FOLLOWS)), (&in_use, None)] {
+            let what = format!("{on}, {layer:?}");
+            let snapshot = ended(settings, layer, &end);
+            assert_eq!(kept_in_history(&snapshot), kept, "{what}");
+            let after = end.clone().with_instruction_key();
+            let snapshot = ended(settings, layer, &after);
+            assert_eq!(kept_in_history(&snapshot), kept, "{what}");
+        }
+    }
+}
+
+/// The key is the one that ended it, of the workflow its recording followed,
+/// not one the box got while it ran.
+#[test]
+fn history_keeps_the_key_the_box_had_while_the_dictation_was_recorded() {
+    let memory = fresh();
+    make(&memory, &branch("press", "start_recording", &TEXT)).unwrap();
+    let settings = crate::settings::load(&memory);
+    let (_, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
+    let began = crate::workflow::make(
+        &layer(&settings, FOLLOWS),
+        settings.hold_threshold_ms,
+        platform(),
+        settings.keyboard_implementation,
+    );
+    let followed = crate::workflow::Followed {
+        layer: FOLLOWS.to_string(),
+        kept: std::sync::Arc::new(began),
+    };
+    let change = json!({ "op": "change_key", "exits": [exit.id], "keys": "f6" });
+    make(&memory, &change).unwrap();
+    let settings = crate::settings::load(&memory);
+    let inputs = || crate::dictation_snapshot::SnapshotInputs {
+        stored: &settings,
+        own_profile: Some(crate::app_profiles::DictationProfile {
+            id: FOLLOWS.to_string(),
+            values: crate::profiles::values_of(&settings, FOLLOWS).unwrap(),
+        }),
+        end: &end,
+        binding_id: "start_key:start",
+        transcribed_with_end_values: false,
+        streaming: false,
+        session: 1,
+        cancel_generation: 0,
+        collected: &crate::context_collection::NoCollection,
+        recording_began_ms: 0,
+    };
+    let key = |followed| {
+        let snapshot = crate::dictation_snapshot::build_followed(inputs(), followed);
+        kept_in_history(&snapshot).1
+    };
+    assert_eq!(key(Some(&followed)), "space");
+    assert_eq!(key(None), "f6");
+}
+
+/// A box on any other key says no key, and neither does one that is gone.
+#[test]
+fn no_key_is_made_up_for_a_box_on_any_other_key() {
+    let memory = fresh();
+    make(&memory, &branch("press", "start_recording", &TEXT)).unwrap();
+    let settings = crate::settings::load(&memory);
+    let (_, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
+    let mut values = layer(&settings, DEFAULT_PROFILE_ID);
+    let key_on = |values: &ProfileValues, end: &EndChoice| {
+        crate::end_keys::resolve(values, end, "start_key:start").shortcut
+    };
+    assert_eq!(key_on(&values, &end), "space");
+    let gone = EndChoice::OfBox("nowhere".to_string());
+    assert_eq!(key_on(&values, &gone), "");
+    let exits = values.workflow.as_mut().unwrap()["exits"].as_array_mut();
+    for one in exits.unwrap() {
+        if one["id"] == json!(exit.id) {
+            one["keys"] = json!(crate::workflow::model::OTHER_KEY);
+        }
+    }
+    assert!(crate::workflow::edit::own_end::is_in(&values, &exit.id));
+    assert_eq!(key_on(&values, &end), "");
+}
+
 /// It is coupled with no other end: beside the factory's, its steps change
 /// alone, and theirs without it.
 #[test]
@@ -216,30 +319,115 @@ fn branch_again() -> Value {
     serde_json::from_str(&text).unwrap()
 }
 
-/// What the dictation's end can't carry out is refused as for any other.
+/// What the dictation's end can't carry out is stored and doesn't run, as for
+/// any other.
 #[test]
-fn an_end_of_its_own_that_can_t_be_carried_out_is_refused() {
-    let memory = fresh();
-    let cases: [(&[&str], &str); 4] = [
-        (&["stop_recording", "recognize", "insert"], "breaks:"),
-        (
-            &[
-                "stop_recording",
-                "recognize",
-                "history",
-                "post_process",
-                "insert",
-            ],
-            "post-process-place",
-        ),
-        (
-            &["stop_recording", "recognize", "insert", "history"],
-            "steps-not-carried-out",
-        ),
-        (&["stop_recording"], "breaks:"),
+fn an_end_of_its_own_that_can_t_be_carried_out_doesnt_run() {
+    let cases: [&[&str]; 2] = [
+        &[
+            "stop_recording",
+            "recognize",
+            "history",
+            "post_process",
+            "insert",
+        ],
+        &["stop_recording", "recognize", "insert", "history"],
     ];
-    for (ending, code) in cases {
-        let refused = make(&memory, &branch("press", "start_recording", ending)).unwrap_err();
-        assert!(refused.starts_with(code), "{ending:?}: {refused}");
+    for ending in cases {
+        let memory = fresh();
+        make(&memory, &branch("press", "start_recording", ending)).unwrap();
+        let settings = crate::settings::load(&memory);
+        let (made, exit, _) = own_end(&settings, DEFAULT_PROFILE_ID);
+        assert_eq!(made.not_carried_out, HashSet::from([exit.id]), "{ending:?}");
     }
+}
+
+/// "Insert" in the overlay ends no box; what happens to its text is what the
+/// box of the end shortcut says, also where the one box of it left has an end of
+/// its own by a change. Only that end post-processes here: the box of another
+/// would lose it.
+#[test]
+fn insert_does_as_the_box_that_got_an_end_of_its_own() {
+    let mut settings = crate::settings::load(&fresh());
+    let defaults = settings.default_values.as_mut().unwrap();
+    defaults.end_keys[0].post_processes = true;
+    defaults.workflow = None;
+    settings.end_keys = defaults.end_keys.clone();
+    crate::profile_layers::propagate(&mut settings);
+    let memory = MemoryFile::holding(serde_json::to_value(settings).unwrap());
+    let insert = || {
+        let settings = crate::settings::load(&memory);
+        let snapshot = ended(&settings, Some(FOLLOWS), &EndChoice::InsertOnly);
+        actions(snapshot.carried.as_ref().expect("its steps"))
+    };
+    make(&memory, &json!({ "op": "set_hold_ms", "ms": 700 })).unwrap();
+    let before = insert();
+    assert!(before.contains(&"post_process".to_string()), "{before:?}");
+    let settings = crate::settings::load(&memory);
+    let first = layer(&settings, DEFAULT_PROFILE_ID).end_keys[0].id.clone();
+    let first = Origin::Ends(EndChoice::Key(first));
+    let boxes = |settings: &AppSettings| -> Vec<Exit> {
+        let (made, _) = what_runs(settings, DEFAULT_PROFILE_ID);
+        let exits = made.workflow.exits.iter();
+        exits
+            .filter(|exit| exit.on != On::Command && made.origins.get(&exit.id) == Some(&first))
+            .cloned()
+            .collect()
+    };
+    // On Linux a recording ends only on a key that starts one.
+    if platform() == crate::append_text::KeyPlatform::Linux {
+        return;
+    }
+    let one = &boxes(&settings)[0];
+    let beside = json!({
+        "op": "add_exit", "from": { "circle": one.from }, "on": "press", "keys": "f8",
+        "to": { "circle": one.to }, "steps": one.steps, "like": one.id,
+    });
+    make(&memory, &beside).unwrap();
+    let changed = boxes(&crate::settings::load(&memory));
+    {
+        let exit = &changed[0];
+        let mut steps = serde_json::to_value(&exit.steps).unwrap();
+        let text = json!({ "do": "type_text", "text": "!" });
+        steps.as_array_mut().unwrap().push(text);
+        let change = json!({ "op": "set_steps_of_end", "exit": exit.id, "steps": steps });
+        make(&memory, &change).unwrap();
+    }
+    for exit in &changed[1..] {
+        make(&memory, &json!({ "op": "remove_exit", "exit": exit.id })).unwrap();
+    }
+    assert!(boxes(&crate::settings::load(&memory)).is_empty());
+    assert_eq!(insert(), before);
+}
+
+/// A file in which one end of the lists inserts its text before the entry is
+/// kept, which the app can't carry out: the keys it draws are registered as it
+/// is loaded, not the lists'.
+#[test]
+fn a_file_with_a_box_that_isn_t_carried_out_keeps_the_keys_it_draws() {
+    let memory = fresh();
+    make(&memory, &branch("press", "start_recording", &TEXT)).unwrap();
+    let mut settings = crate::settings::load(&memory);
+    let registered = |settings: &AppSettings| -> Vec<String> {
+        let values = layer(settings, DEFAULT_PROFILE_ID);
+        let (hold_ms, library) = (settings.hold_threshold_ms, settings.keyboard_implementation);
+        let kept = crate::workflow::kept::make(&values, hold_ms, platform(), library);
+        let lists = crate::workflow::registration::list_bindings(&values, platform());
+        let all = crate::workflow::registration::at_rest_of(lists, &values, &kept.made);
+        all.into_iter().map(|one| one.current_binding).collect()
+    };
+    let drawn = registered(&settings);
+    assert!(drawn.contains(&"option+f9".to_string()), "{drawn:?}");
+    let stored = &mut settings.default_values.as_mut().unwrap().workflow;
+    let mut workflow = Workflow::from_json(stored.as_ref().unwrap()).unwrap();
+    let is_of_the_lists = |exit: &&mut Exit| {
+        let inserts = exit.steps.iter().any(|step| step.action == Action::Insert);
+        inserts && exit.on != On::Command && exit.id.starts_with('x')
+    };
+    let end = workflow.exits.iter_mut().find(is_of_the_lists).unwrap();
+    let at = |action: Action| end.steps.iter().position(|step| step.action == action);
+    let (kept, inserted) = (at(Action::History).unwrap(), at(Action::Insert).unwrap());
+    end.steps.swap(kept, inserted);
+    *stored = Some(workflow.to_json());
+    assert_eq!(registered(&settings), drawn);
 }

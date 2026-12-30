@@ -3,18 +3,24 @@
  * (`useScopedDraft`), one per form of a circle's field. What is begun belongs
  * to the field it was begun in, by the field's opening and never by its
  * circle's number, which the program gives to the next new circle once this
- * one is deleted. It lives as long as that field is open at that circle:
- * whatever draws the picture anew leaves it, since the person closed nothing;
- * closing the field, opening it at another part, leaving the page and "Undo"
- * end it, so a field always opens empty (`endDrafts`). A form in which
- * something is chosen counts as text typed and not saved (`hasBegun`), so a
- * restart by itself waits for it and one asked for says that it goes.
+ * one is deleted. It stays until it is added or cancelled: whatever draws the
+ * picture anew leaves it, and a field that closes or opens at another part
+ * leaves it at its own, whose opening it has again (`useBegunFields.ts`).
+ * It ends with that part, with the workflow and with the page (`endDrafts`),
+ * which each say so. A form in which something is chosen counts as text typed
+ * and not saved (`hasBegun`), so a restart by itself waits for it and one
+ * asked for says that it goes.
  */
 import { createContext, useContext } from "react";
 import type { WorkflowEditing } from "@/bindings";
 import { useScopedDraft } from "@/hooks/useScopedDraft";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
-import { changeDrafts } from "@/stores/scopedDraftStore";
+import {
+  changeDrafts,
+  draftsOf,
+  keepDraft,
+  useScopedDrafts,
+} from "@/stores/scopedDraftStore";
 import { phaseOfCircle } from "./circleFacts";
 import type { Renumbered } from "./followPicture";
 
@@ -24,7 +30,7 @@ export const NEW_EXIT_DRAFTS = "workflow/add/";
 /** Which opening of the field the forms stand in. */
 export const FieldOpening = createContext(0);
 
-/** The form for a key out of a circle without a recording, the one out of
+/** The form for a new box out of a circle without a recording, the one out of
  * any other, and the one for a command from outside. */
 type Form = "state" | "key" | "command";
 
@@ -53,13 +59,43 @@ export const useNewExitDraft = <T extends object>(
   ];
 };
 
-/** The field opened as `opening` is closed: what was begun in it at `place`
- * is over. */
+/** Whether a form of the field opened as `opening` at `place` waits for its
+ * "Add": something is chosen in it, or it is the one for a command, which is
+ * there only once it was asked for (`true`). */
+export const useFormWaits = (place: string, opening: number): boolean =>
+  useScopedDrafts(({ drafts }) =>
+    Object.entries(drafts[place] ?? {}).some(
+      ([name, { value, unsaved }]) =>
+        name.startsWith(draftsOfOpening(opening)) &&
+        (unsaved || value === true),
+    ),
+  );
+
+/** Whether anything at `place` is begun and not added, in any form. */
+export const isAnyBegun = (place: string): boolean =>
+  Object.entries(draftsOf(place)).some(
+    ([name, { unsaved }]) => name.startsWith(NEW_EXIT_DRAFTS) && unsaved,
+  );
+
+/** Whether anything is chosen and not added in a form of the field opened as
+ * `opening` at `place`; of all its forms, or of those in `forms`. */
+export const holdsBegun = (
+  place: string,
+  opening: number,
+  forms: readonly (Form | "")[] = [""],
+): boolean =>
+  Object.entries(draftsOf(place)).some(
+    ([name, { unsaved }]) =>
+      unsaved &&
+      forms.some((form) => name.startsWith(draftsOfOpening(opening) + form)),
+  );
+
+/** What was begun in the field opened as `opening` at `place` is over. */
 export const endDrafts = (place: string, opening: number): void =>
   changeDrafts(place, draftsOfOpening(opening), () => null);
 
 /** The parts of a form that name a circle, and those that name an exit. */
-const CIRCLES = ["from", "to", "backTo"];
+const CIRCLES = ["from", "to"];
 const EXITS = ["does", "like", "backLike"];
 
 /** The picture was drawn anew, and the program may have numbered the circles
@@ -96,6 +132,11 @@ export const isIdle = (
 ): boolean => circles.every((one) => phaseOfCircle(editing, one) === "idle");
 
 /** Whether anything in `form` is chosen otherwise than in `fresh`, as it
- * opens. */
-export const hasBegun = <T extends object>(form: T, fresh: T): boolean =>
-  (Object.keys(fresh) as (keyof T)[]).some((key) => form[key] !== fresh[key]);
+ * opens; actions added and all taken away again are none. */
+export const hasBegun = <T extends object>(form: T, fresh: T): boolean => {
+  const chosen = (value: unknown) =>
+    Array.isArray(value) && value.length === 0 ? null : value;
+  return (Object.keys(fresh) as (keyof T)[]).some(
+    (key) => chosen(form[key]) !== chosen(fresh[key]),
+  );
+};

@@ -98,16 +98,29 @@ const onNow = () => {
   const label = on instanceof HTMLInputElement ? on.labels?.[0] : null;
   return (label ?? on).getAttribute("aria-label") ?? (label ?? on).textContent;
 };
-/** Tab until one is on `name`. */
-const tabTo = async (name: string | RegExp) => {
+/** Tab until one is on `name`; with Shift in `init` back to it. */
+const tabTo = async (name: string | RegExp, init: KeyboardEventInit = {}) => {
   const seen: (string | null)[] = [onNow()];
   const there = () =>
     typeof name === "string" ? onNow() === name : name.test(onNow() ?? "");
   for (let i = 0; i < 40 && !there(); i++) {
-    await key("Tab");
+    await key("Tab", init);
     seen.push(onNow());
   }
   expect([there(), there() ? [] : seen]).toEqual([true, []]);
+};
+/** Tab to the list `name`, and on it to `label`, which Enter takes. */
+const choose = async (name: string, label: string) => {
+  await tabTo(name);
+  await key("Enter");
+  const on = () =>
+    document.getElementById(
+      `${document.activeElement!.getAttribute("aria-activedescendant")}-label`,
+    )?.textContent;
+  await key("Home");
+  for (let i = 0; i < 40 && on() !== label; i++) await key("ArrowDown");
+  expect(on()).toBe(label);
+  await key("Enter");
 };
 const type = async (text: string) => {
   await act(async () => {
@@ -125,7 +138,7 @@ const walkTo = async (starts: string) => {
   expect([there, there ? [] : heard]).toEqual([true, []]);
 };
 
-test("a state is added by keyboard alone: N, the key, its name, Add; the keyboard goes on from there and hears the state", async () => {
+test("a state is added by keyboard alone: N, the key, its event, a new state, its name, Add; the keyboard goes on from there and hears the state", async () => {
   const n = at("a key that switches, and back");
   await show(n);
   expect(sentence()).toStartWith("Rest (0)");
@@ -133,15 +146,16 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   await tabTo("Choose Key");
   await key("Enter");
   await pressKeys("ControlLeft", "F9");
-  await tabTo("Name of the new state");
+  await choose("Event", "tap");
+  await choose("Leads to", "a new state");
+  await tabTo("Name (optional)", { shiftKey: true });
   await type("English");
   await tabTo("Add");
   await key("Enter");
-  // A tap in, a tap out and the name.
+  // A tap in and the name; the way out is a box of its own, and so is the
+  // release after it, which nobody drew: the answer has a way that lacks it.
   const { edits: made } = edits()[0] as { edits: { op: string }[] };
   expect(made.map(({ op }) => op)).toEqual([
-    "add_exit",
-    "add_exit",
     "add_exit",
     "add_exit",
     "set_circle_name",
@@ -151,31 +165,16 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   if (!inPicture()) await key("Escape");
   expect(inPicture()).toBe(true);
   const english = own(n + 1);
-  expect(sentence()).toStartWith(
-    `Press Control+F9: nothing. Leads to state ${english} · English.`,
-  );
-  // The way back: the press leads to where the key is down, its release to rest.
-  const { states: circles, transitions } = STATES[n + 1].view.diagram;
-  const back = transitions.find(
-    ({ from }) => circles[from].circle === english,
-  )!;
-  const down = circles[back.to!].circle;
-  await key("ArrowRight");
-  expect(sentence()).toBe(
-    `State ${english} · English: no recording runs, 1 box. Press Control+F9: leads back to rest.`,
-  );
-  await key("ArrowRight");
-  expect(sentence()).toBe(
-    `Press Control+F9: nothing. Leads to state ${down}. Box 1 of 1 in state ${english} · English.`,
-  );
-  await key("ArrowRight");
-  expect(sentence()).toStartWith(
-    `State ${down}: no recording runs, held: Control+F9, 1 box.`,
-  );
-  await key("ArrowRight");
-  expect(sentence()).toBe(
-    `Release Control+F9: nothing. Leads back to rest. Box 1 of 1 in state ${down}.`,
-  );
+  const heard = [sentence()];
+  for (let i = 0; i < 2; i++) {
+    await key("ArrowRight");
+    heard.push(sentence());
+  }
+  expect(heard).toEqual([
+    `Press Control+F9 (doesn’t run yet): nothing. Leads to state ${english} · English. Box 3 of 3 in rest (0).`,
+    `State ${english} · English: no recording runs, 1 box. Press Control+F9 (doesn’t run yet): leads back to rest.`,
+    `Press Control+F9 (doesn’t run yet): nothing. Leads back to rest. Box 1 of 1 in state ${english} · English.`,
+  ]);
   expect(rawTextIn()).toEqual([]);
 });
 
@@ -206,7 +205,8 @@ test("a state is found by its name and named anew by keyboard", async () => {
 });
 
 test("a state's boxes are heard at its circle, what they do or where they lead", async () => {
-  await show(at("an instruction, back in the state"));
+  const n = at("an instruction, back in the state");
+  await show(n);
   await key("f");
   await type("letters");
   await settle();
@@ -215,7 +215,7 @@ test("a state's boxes are heard at its circle, what they do or where they lead",
     /^State \d+ · Letters: no recording runs, 3 boxes\. /,
   );
   for (const said of [
-    "Press Control+F8: leads back to rest.",
+    "Press Control+F8 (doesn’t run yet): leads back to rest.",
     "Press T: start text recording.",
     "Press E: start text recording.",
   ])
@@ -248,7 +248,7 @@ test("a state is the target of another box by keyboard, by its name in the list 
   const there = sentence().includes("Letters:");
   expect([there, there ? [] : heard]).toEqual([true, []]);
   await key("Enter");
-  const { circle } = STATES[4].editing.circle_names[0];
+  const { circle } = STATES[5].editing.circle_names[0];
   expect(edits().length).toBe(1);
   expect(JSON.stringify(edits()[0])).toContain(`{"circle":${circle}}`);
 });

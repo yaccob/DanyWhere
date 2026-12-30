@@ -5,9 +5,9 @@
 //! key that led there is up again and its name stands; the others get the
 //! numbers no circle has, after the highest.
 //!
-//! That rule alone would move numbers a person has just read: with the
-//! release of a key taken out of a circle, that circle is drawn a second time,
-//! with the key up. So a change notes in the workflow ([`DRAWN`]) the numbers
+//! That rule alone would move numbers a person has just read: with another
+//! key into a circle, and a release of its own there, that circle is drawn a
+//! second time, for that key. So a change notes in the workflow ([`DRAWN`]) the numbers
 //! the rule would move ([`keep_seen`]), for every state that is still there,
 //! and a new circle takes none of those that are shown ([`beside_circles`]).
 //! The note is part of the workflow, so an undo, a state brought back and the
@@ -217,6 +217,24 @@ pub(crate) mod testing {
                 .insert(number);
         }
         called
+    }
+
+    /// The number of each state in the picture of the stored `workflow`, by its
+    /// circle and how many keys are down in it. Where the lists make the
+    /// workflow, without those that wait for a release: with a key by a name
+    /// nobody could read they waited for other keys.
+    pub(crate) fn numbers_of_the_picture(
+        workflow: &serde_json::Value,
+    ) -> BTreeSet<(u32, usize, u32)> {
+        let workflow = Workflow::from_json(workflow).unwrap();
+        let waits = match workflow.extra["from_lists"]["lossless"] == serde_json::json!(true) {
+            true => crate::workflow::complete::changing::waits(&workflow),
+            false => Vec::new(),
+        };
+        let states = diagram(&workflow).states.into_iter();
+        let states = states.filter(|state| !waits.contains(&state.circle));
+        let called = states.map(|state| (state.circle, state.held.len(), number_of(&state)));
+        called.collect()
     }
 
     /// The states `now` calls otherwise than `was` did.

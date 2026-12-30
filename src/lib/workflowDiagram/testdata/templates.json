@@ -32,7 +32,8 @@
           "circle": 8,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
-        }
+        },
+        { "circle": 10, "held": [], "main_keys": [] }
       ],
       "transitions": [
         {
@@ -568,6 +569,16 @@
             }
           ],
           "to": null
+        },
+        {
+          "exit": "x35",
+          "from": 14,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": null
         }
       ]
     },
@@ -577,7 +588,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -590,8 +601,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   },
   "template-one_key_as_spoken-macos": {
     "cancel_keys": "escape",
@@ -1559,7 +1569,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -1572,8 +1582,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   },
   "template-one_key_as_spoken-windows": {
     "cancel_keys": "escape",
@@ -2461,7 +2470,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -2474,8 +2483,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   },
   "template-one_key_tap_post_processes-linux": {
     "cancel_keys": "escape",
@@ -2510,7 +2518,8 @@
           "circle": 7,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
-        }
+        },
+        { "circle": 10, "held": [], "main_keys": [] }
       ],
       "transitions": [
         {
@@ -3054,6 +3063,16 @@
             }
           ],
           "to": null
+        },
+        {
+          "exit": "x35",
+          "from": 14,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": null
         }
       ]
     },
@@ -3063,7 +3082,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -3076,8 +3095,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   },
   "template-one_key_tap_post_processes-macos": {
     "cancel_keys": "escape",
@@ -4053,7 +4071,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -4066,8 +4084,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   },
   "template-one_key_tap_post_processes-windows": {
     "cancel_keys": "escape",
@@ -4963,7 +4980,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -4976,8 +4993,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   },
   "template-separate_keys-linux": {
     "cancel_keys": "escape",
@@ -4989,34 +5005,29 @@
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
         },
-        {
-          "circle": 1,
-          "held": ["ctrl+alt+space"],
-          "main_keys": ["space"],
-          "number": 9
-        },
-        { "circle": 10, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        { "circle": 1, "held": [], "main_keys": [] },
+        { "circle": 9, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
           "circle": 4,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
         },
-        { "circle": 1, "held": [], "main_keys": [] },
-        { "circle": 11, "held": [], "main_keys": [] },
-        { "circle": 12, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
           "circle": 3,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
         },
         { "circle": 7, "held": ["ctrl+alt+space"], "main_keys": ["space"] },
-        { "circle": 13, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        { "circle": 10, "held": [], "main_keys": [] },
+        { "circle": 11, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         { "circle": 5, "held": [], "main_keys": [] },
         {
           "circle": 6,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
-        }
+        },
+        { "circle": 12, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        { "circle": 8, "held": [], "main_keys": [] }
       ],
       "transitions": [
         {
@@ -5106,14 +5117,82 @@
           "to": 4
         },
         {
-          "exit": null,
+          "exit": "x7",
+          "from": 2,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift", "option"],
+          "on": "press",
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "start_instruction",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            }
+          ],
+          "to": 5
+        },
+        {
+          "exit": "x8",
           "from": 2,
           "keys": "ctrl+alt+space",
           "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 5
+          "modifiers": ["ctrl", "option"],
+          "on": "press",
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "history",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            }
+          ],
+          "to": 6
         },
         {
           "exit": "w2",
@@ -5123,7 +5202,7 @@
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 6
+          "to": 7
         },
         {
           "exit": "w3",
@@ -5133,7 +5212,7 @@
           "modifiers": [],
           "on": "time",
           "steps": [],
-          "to": 7
+          "to": 8
         },
         {
           "exit": "x19",
@@ -5179,86 +5258,38 @@
           "to": null
         },
         {
-          "exit": "x7",
+          "exit": "x15",
           "from": 5,
           "keys": "ctrl+alt+shift+space",
           "main_key": "space",
-          "modifiers": ["ctrl", "shift", "option"],
-          "on": "press",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "start_instruction",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            }
-          ],
-          "to": 8
-        },
-        {
-          "exit": "x8",
-          "from": 5,
-          "keys": "ctrl+alt+space",
-          "main_key": "space",
-          "modifiers": ["ctrl", "option"],
-          "on": "press",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "history",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "insert",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            }
-          ],
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
           "to": 9
         },
         {
-          "exit": "w4",
+          "exit": "x16",
+          "from": 5,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "time",
+          "steps": [],
+          "to": 10
+        },
+        {
+          "exit": "x27",
           "from": 6,
+          "keys": "ctrl+alt+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": null
+        },
+        {
+          "exit": "w4",
+          "from": 7,
           "keys": "ctrl+shift+i",
           "main_key": "i",
           "modifiers": ["ctrl", "shift"],
@@ -5305,11 +5336,11 @@
               "values": []
             }
           ],
-          "to": 10
+          "to": 11
         },
         {
           "exit": "w5",
-          "from": 7,
+          "from": 8,
           "keys": "ctrl+shift+i",
           "main_key": "i",
           "modifiers": [],
@@ -5359,48 +5390,8 @@
           "to": null
         },
         {
-          "exit": "x15",
-          "from": 8,
-          "keys": "ctrl+alt+shift+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 11
-        },
-        {
-          "exit": "x16",
-          "from": 8,
-          "keys": "ctrl+alt+shift+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "time",
-          "steps": [],
-          "to": 12
-        },
-        {
-          "exit": "x27",
-          "from": 9,
-          "keys": "ctrl+alt+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": null
-        },
-        {
-          "exit": "x29",
-          "from": 10,
-          "keys": "ctrl+shift+i",
-          "main_key": "i",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": null
-        },
-        {
           "exit": "x23",
-          "from": 11,
+          "from": 9,
           "keys": "ctrl+alt+space",
           "main_key": "space",
           "modifiers": ["ctrl", "option"],
@@ -5447,11 +5438,11 @@
               "values": []
             }
           ],
-          "to": 9
+          "to": 6
         },
         {
           "exit": "x26",
-          "from": 12,
+          "from": 10,
           "keys": "ctrl+alt+shift+space",
           "main_key": "space",
           "modifiers": [],
@@ -5499,6 +5490,26 @@
             }
           ],
           "to": null
+        },
+        {
+          "exit": "x29",
+          "from": 11,
+          "keys": "ctrl+shift+i",
+          "main_key": "i",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": null
+        },
+        {
+          "exit": "x28",
+          "from": 12,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": null
         }
       ]
     },
@@ -5508,7 +5519,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -5521,8 +5532,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   },
   "template-separate_keys-macos": {
     "cancel_keys": "escape",
@@ -5530,58 +5540,35 @@
       "states": [
         { "circle": 0, "held": [], "main_keys": [] },
         { "circle": 2, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
-        {
-          "circle": 1,
-          "held": ["ctrl+space"],
-          "main_keys": ["space"],
-          "number": 15
-        },
-        { "circle": 19, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
-        { "circle": 4, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
-        {
-          "circle": 3,
-          "held": ["ctrl+space", "tab"],
-          "main_keys": ["space", "tab"],
-          "number": 16
-        },
         { "circle": 1, "held": [], "main_keys": [] },
-        { "circle": 20, "held": [], "main_keys": [] },
-        { "circle": 21, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        { "circle": 15, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        { "circle": 4, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
+        { "circle": 13, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 3, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 16, "held": [], "main_keys": [] },
+        { "circle": 17, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
           "circle": 7,
           "held": ["ctrl+shift+space", "tab"],
           "main_keys": ["space", "tab"]
         },
         {
-          "circle": 5,
-          "held": ["ctrl+space"],
-          "main_keys": ["space"],
-          "number": 17
-        },
-        {
-          "circle": 6,
+          "circle": 10,
           "held": ["ctrl+space", "tab"],
-          "main_keys": ["space", "tab"],
-          "number": 18
+          "main_keys": ["space", "tab"]
         },
-        { "circle": 3, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 13, "held": ["ctrl+space"], "main_keys": ["space"] },
-        { "circle": 22, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        { "circle": 5, "held": [], "main_keys": [] },
+        { "circle": 6, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 18, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         { "circle": 8, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
         {
           "circle": 9,
           "held": ["ctrl+shift+space", "tab"],
           "main_keys": ["space", "tab"]
         },
-        { "circle": 5, "held": [], "main_keys": [] },
-        { "circle": 6, "held": ["tab"], "main_keys": ["tab"] },
-        {
-          "circle": 10,
-          "held": ["ctrl+space", "tab"],
-          "main_keys": ["space", "tab"]
-        },
+        { "circle": 12, "held": ["tab"], "main_keys": ["tab"] },
         { "circle": 14, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
-        { "circle": 12, "held": ["tab"], "main_keys": ["tab"] }
+        { "circle": 11, "held": [], "main_keys": [] }
       ],
       "transitions": [
         {
@@ -5723,6 +5710,57 @@
           "to": 4
         },
         {
+          "exit": "x8",
+          "from": 2,
+          "keys": "ctrl+space",
+          "main_key": "space",
+          "modifiers": ["ctrl"],
+          "on": "press",
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "history",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "type_text",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": " ",
+              "values": []
+            }
+          ],
+          "to": 5
+        },
+        {
           "exit": "x9",
           "from": 2,
           "keys": "tab",
@@ -5755,16 +5793,6 @@
               "values": []
             }
           ],
-          "to": 5
-        },
-        {
-          "exit": null,
-          "from": 2,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
           "to": 6
         },
         {
@@ -5866,37 +5894,17 @@
           "to": null
         },
         {
-          "exit": "x19",
-          "from": 5,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 10
-        },
-        {
-          "exit": "x20",
-          "from": 5,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "time",
-          "steps": [],
-          "to": 11
-        },
-        {
-          "exit": null,
+          "exit": "x53",
           "from": 5,
           "keys": "ctrl+space",
           "main_key": "space",
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 12
+          "to": null
         },
         {
-          "exit": "x8",
+          "exit": "x18",
           "from": 6,
           "keys": "ctrl+space",
           "main_key": "space",
@@ -5914,6 +5922,14 @@
             {
               "action": "recognize",
               "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "post_process_with_instruction",
+              "earlier_dictations": true,
               "key": null,
               "prompt_id": null,
               "text": null,
@@ -5944,41 +5960,26 @@
               "values": []
             }
           ],
-          "to": 13
+          "to": 10
         },
         {
-          "exit": "x9",
+          "exit": "x19",
           "from": 6,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
-          "on": "press",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "start_instruction",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            }
-          ],
+          "on": "release",
+          "steps": [],
+          "to": 11
+        },
+        {
+          "exit": "x20",
+          "from": 6,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "time",
+          "steps": [],
           "to": 12
         },
         {
@@ -6038,7 +6039,7 @@
               "values": []
             }
           ],
-          "to": 14
+          "to": 13
         },
         {
           "exit": "w5",
@@ -6107,7 +6108,7 @@
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 12
+          "to": 6
         },
         {
           "exit": "x38",
@@ -6117,7 +6118,7 @@
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 15
+          "to": 14
         },
         {
           "exit": "x39",
@@ -6127,25 +6128,35 @@
           "modifiers": [],
           "on": "time",
           "steps": [],
-          "to": 16
+          "to": 15
         },
         {
-          "exit": null,
+          "exit": "x48",
           "from": 10,
           "keys": "ctrl+space",
           "main_key": "space",
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 17
+          "to": 16
         },
         {
-          "exit": "x34",
-          "from": 11,
+          "exit": "x49",
+          "from": 10,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
           "on": "release",
+          "steps": [],
+          "to": 5
+        },
+        {
+          "exit": "x28",
+          "from": 11,
+          "keys": "ctrl+space",
+          "main_key": "space",
+          "modifiers": ["ctrl"],
+          "on": "press",
           "steps": [
             {
               "action": "stop_recording",
@@ -6196,20 +6207,10 @@
               "values": []
             }
           ],
-          "to": null
+          "to": 5
         },
         {
-          "exit": null,
-          "from": 11,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 18
-        },
-        {
-          "exit": "x18",
+          "exit": "x33",
           "from": 12,
           "keys": "ctrl+space",
           "main_key": "space",
@@ -6265,41 +6266,70 @@
               "values": []
             }
           ],
-          "to": 19
+          "to": 10
         },
         {
-          "exit": "x19",
+          "exit": "x34",
           "from": 12,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
           "on": "release",
-          "steps": [],
-          "to": 17
-        },
-        {
-          "exit": "x20",
-          "from": 12,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "time",
-          "steps": [],
-          "to": 18
-        },
-        {
-          "exit": "x53",
-          "from": 13,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "post_process_with_instruction",
+              "earlier_dictations": true,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "history",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "type_text",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": " ",
+              "values": []
+            }
+          ],
           "to": null
         },
         {
           "exit": "x55",
-          "from": 14,
+          "from": 13,
           "keys": "ctrl+shift+i",
           "main_key": "i",
           "modifiers": [],
@@ -6309,7 +6339,7 @@
         },
         {
           "exit": "x43",
-          "from": 15,
+          "from": 14,
           "keys": "ctrl+shift+space",
           "main_key": "space",
           "modifiers": [],
@@ -6360,273 +6390,86 @@
         },
         {
           "exit": "x46",
-          "from": 16,
+          "from": 15,
           "keys": "ctrl+shift+space",
           "main_key": "space",
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 18
+          "to": 12
         },
         {
           "exit": "x47",
+          "from": 15,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "release",
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "post_process_with_instruction",
+              "earlier_dictations": true,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "history",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "type_text",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": " ",
+              "values": []
+            }
+          ],
+          "to": 17
+        },
+        {
+          "exit": "x52",
           "from": 16,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
           "on": "release",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "post_process_with_instruction",
-              "earlier_dictations": true,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "history",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "insert",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "type_text",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": " ",
-              "values": []
-            }
-          ],
-          "to": 20
-        },
-        {
-          "exit": "x28",
-          "from": 17,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": ["ctrl"],
-          "on": "press",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "post_process_with_instruction",
-              "earlier_dictations": true,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "history",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "insert",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "type_text",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": " ",
-              "values": []
-            }
-          ],
-          "to": 13
-        },
-        {
-          "exit": "x33",
-          "from": 18,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": ["ctrl"],
-          "on": "press",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "post_process_with_instruction",
-              "earlier_dictations": true,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "history",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "insert",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "type_text",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": " ",
-              "values": []
-            }
-          ],
-          "to": 19
-        },
-        {
-          "exit": "x34",
-          "from": 18,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "release",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "post_process_with_instruction",
-              "earlier_dictations": true,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "history",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "insert",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "type_text",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": " ",
-              "values": []
-            }
-          ],
+          "steps": [],
           "to": null
         },
         {
-          "exit": "x48",
-          "from": 19,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 21
-        },
-        {
-          "exit": "x49",
-          "from": 19,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 13
-        },
-        {
           "exit": "x54",
-          "from": 20,
+          "from": 17,
           "keys": "ctrl+shift+space",
           "main_key": "space",
           "modifiers": [],
@@ -6635,14 +6478,24 @@
           "to": null
         },
         {
-          "exit": "x52",
-          "from": 21,
+          "exit": "x50",
+          "from": 18,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 16
+        },
+        {
+          "exit": "x51",
+          "from": 18,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": null
+          "to": 17
         }
       ]
     },
@@ -6652,7 +6505,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -6665,8 +6518,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   },
   "template-separate_keys-windows": {
     "cancel_keys": "escape",
@@ -6674,29 +6526,18 @@
       "states": [
         { "circle": 0, "held": [], "main_keys": [] },
         { "circle": 2, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
-        {
-          "circle": 1,
-          "held": ["ctrl+space"],
-          "main_keys": ["space"],
-          "number": 17
-        },
-        { "circle": 21, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        { "circle": 1, "held": [], "main_keys": [] },
+        { "circle": 17, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
           "circle": 4,
           "held": ["ctrl+shift+space", "tab"],
           "main_keys": ["space", "tab"]
         },
         { "circle": 5, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
-        {
-          "circle": 3,
-          "held": ["ctrl+space", "tab"],
-          "main_keys": ["space", "tab"],
-          "number": 18
-        },
-        { "circle": 1, "held": [], "main_keys": [] },
-        { "circle": 22, "held": [], "main_keys": [] },
-        { "circle": 23, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        { "circle": 15, "held": ["ctrl+space"], "main_keys": ["space"] },
         { "circle": 3, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 18, "held": [], "main_keys": [] },
+        { "circle": 19, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         { "circle": 8, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
         {
           "circle": 9,
@@ -6704,26 +6545,13 @@
           "main_keys": ["space", "tab"]
         },
         {
-          "circle": 6,
-          "held": ["ctrl+space"],
-          "main_keys": ["space"],
-          "number": 19
-        },
-        {
-          "circle": 7,
-          "held": ["ctrl+space", "tab"],
-          "main_keys": ["space", "tab"],
-          "number": 20
-        },
-        { "circle": 15, "held": ["ctrl+space"], "main_keys": ["space"] },
-        { "circle": 24, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
-        {
           "circle": 12,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         },
         { "circle": 6, "held": [], "main_keys": [] },
         { "circle": 7, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 20, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         { "circle": 10, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
         {
           "circle": 11,
@@ -6731,7 +6559,8 @@
           "main_keys": ["space", "tab"]
         },
         { "circle": 14, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 16, "held": ["ctrl+shift+space"], "main_keys": ["space"] }
+        { "circle": 16, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
+        { "circle": 13, "held": [], "main_keys": [] }
       ],
       "transitions": [
         {
@@ -6856,6 +6685,49 @@
           "to": 5
         },
         {
+          "exit": "x8",
+          "from": 2,
+          "keys": "ctrl+space",
+          "main_key": "space",
+          "modifiers": ["ctrl"],
+          "on": "press",
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "history",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            }
+          ],
+          "to": 6
+        },
+        {
           "exit": "x9",
           "from": 2,
           "keys": "tab",
@@ -6888,16 +6760,6 @@
               "values": []
             }
           ],
-          "to": 6
-        },
-        {
-          "exit": null,
-          "from": 2,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
           "to": 7
         },
         {
@@ -6928,7 +6790,7 @@
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 10
+          "to": 7
         },
         {
           "exit": "x24",
@@ -6938,7 +6800,7 @@
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 11
+          "to": 10
         },
         {
           "exit": "x25",
@@ -6948,7 +6810,7 @@
           "modifiers": [],
           "on": "time",
           "steps": [],
-          "to": 12
+          "to": 11
         },
         {
           "exit": "x28",
@@ -6983,7 +6845,7 @@
               "values": []
             }
           ],
-          "to": 12
+          "to": 11
         },
         {
           "exit": "x29",
@@ -7029,37 +6891,17 @@
           "to": null
         },
         {
-          "exit": "x19",
-          "from": 6,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 13
-        },
-        {
-          "exit": "x20",
-          "from": 6,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "time",
-          "steps": [],
-          "to": 14
-        },
-        {
-          "exit": null,
+          "exit": "x63",
           "from": 6,
           "keys": "ctrl+space",
           "main_key": "space",
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 10
+          "to": null
         },
         {
-          "exit": "x8",
+          "exit": "x18",
           "from": 7,
           "keys": "ctrl+space",
           "main_key": "space",
@@ -7083,6 +6925,14 @@
               "values": []
             },
             {
+              "action": "post_process_with_instruction",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
               "action": "history",
               "earlier_dictations": null,
               "key": null,
@@ -7099,42 +6949,27 @@
               "values": []
             }
           ],
-          "to": 15
+          "to": 12
         },
         {
-          "exit": "x9",
+          "exit": "x19",
           "from": 7,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
-          "on": "press",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "start_instruction",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            }
-          ],
-          "to": 10
+          "on": "release",
+          "steps": [],
+          "to": 13
+        },
+        {
+          "exit": "x20",
+          "from": 7,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "time",
+          "steps": [],
+          "to": 14
         },
         {
           "exit": "w4",
@@ -7185,7 +7020,7 @@
               "values": []
             }
           ],
-          "to": 16
+          "to": 15
         },
         {
           "exit": "w5",
@@ -7239,79 +7074,8 @@
           "to": null
         },
         {
-          "exit": "x18",
-          "from": 10,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": ["ctrl"],
-          "on": "press",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "post_process_with_instruction",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "history",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "insert",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            }
-          ],
-          "to": 17
-        },
-        {
-          "exit": "x19",
-          "from": 10,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 18
-        },
-        {
-          "exit": "x20",
-          "from": 10,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "time",
-          "steps": [],
-          "to": 19
-        },
-        {
           "exit": "x43",
-          "from": 11,
+          "from": 10,
           "keys": "ctrl+shift+space",
           "main_key": "space",
           "modifiers": [],
@@ -7330,47 +7094,47 @@
         },
         {
           "exit": "x44",
+          "from": 10,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "time",
+          "steps": [],
+          "to": 16
+        },
+        {
+          "exit": "x47",
           "from": 11,
           "keys": "ctrl+shift+space",
           "main_key": "space",
           "modifiers": [],
-          "on": "time",
-          "steps": [],
-          "to": 20
-        },
-        {
-          "exit": "x47",
-          "from": 12,
-          "keys": "ctrl+shift+space",
-          "main_key": "space",
-          "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 10
+          "to": 7
         },
         {
           "exit": "x48",
-          "from": 12,
+          "from": 11,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 20
+          "to": 16
         },
         {
           "exit": "x49",
-          "from": 12,
+          "from": 11,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
           "on": "time",
           "steps": [],
-          "to": 21
+          "to": 17
         },
         {
-          "exit": null,
-          "from": 13,
+          "exit": "x58",
+          "from": 12,
           "keys": "ctrl+space",
           "main_key": "space",
           "modifiers": [],
@@ -7379,6 +7143,118 @@
           "to": 18
         },
         {
+          "exit": "x59",
+          "from": 12,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 6
+        },
+        {
+          "exit": "x33",
+          "from": 13,
+          "keys": "ctrl+space",
+          "main_key": "space",
+          "modifiers": ["ctrl"],
+          "on": "press",
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "post_process_with_instruction",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "history",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            }
+          ],
+          "to": 6
+        },
+        {
+          "exit": "x38",
+          "from": 14,
+          "keys": "ctrl+space",
+          "main_key": "space",
+          "modifiers": ["ctrl"],
+          "on": "press",
+          "steps": [
+            {
+              "action": "stop_recording",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "recognize",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "post_process_with_instruction",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "history",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            }
+          ],
+          "to": 12
+        },
+        {
           "exit": "x39",
           "from": 14,
           "keys": "tab",
@@ -7430,28 +7306,8 @@
           "to": null
         },
         {
-          "exit": null,
-          "from": 14,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 19
-        },
-        {
-          "exit": "x63",
-          "from": 15,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": null
-        },
-        {
           "exit": "x65",
-          "from": 16,
+          "from": 15,
           "keys": "ctrl+shift+i",
           "main_key": "i",
           "modifiers": [],
@@ -7460,181 +7316,8 @@
           "to": null
         },
         {
-          "exit": "x58",
-          "from": 17,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 22
-        },
-        {
-          "exit": "x59",
-          "from": 17,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "release",
-          "steps": [],
-          "to": 15
-        },
-        {
-          "exit": "x33",
-          "from": 18,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": ["ctrl"],
-          "on": "press",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "post_process_with_instruction",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "history",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "insert",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            }
-          ],
-          "to": 15
-        },
-        {
-          "exit": "x38",
-          "from": 19,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "modifiers": ["ctrl"],
-          "on": "press",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "post_process_with_instruction",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "history",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "insert",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            }
-          ],
-          "to": 17
-        },
-        {
-          "exit": "x39",
-          "from": 19,
-          "keys": "tab",
-          "main_key": "tab",
-          "modifiers": [],
-          "on": "release",
-          "steps": [
-            {
-              "action": "stop_recording",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "recognize",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "post_process_with_instruction",
-              "earlier_dictations": true,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "history",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            },
-            {
-              "action": "insert",
-              "earlier_dictations": null,
-              "key": null,
-              "prompt_id": null,
-              "text": null,
-              "values": []
-            }
-          ],
-          "to": null
-        },
-        {
           "exit": "x53",
-          "from": 20,
+          "from": 16,
           "keys": "ctrl+shift+space",
           "main_key": "space",
           "modifiers": [],
@@ -7685,17 +7368,17 @@
         },
         {
           "exit": "x56",
-          "from": 21,
+          "from": 17,
           "keys": "ctrl+shift+space",
           "main_key": "space",
           "modifiers": [],
           "on": "release",
           "steps": [],
-          "to": 19
+          "to": 14
         },
         {
           "exit": "x57",
-          "from": 21,
+          "from": 17,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
@@ -7742,11 +7425,11 @@
               "values": []
             }
           ],
-          "to": 23
+          "to": 19
         },
         {
           "exit": "x62",
-          "from": 22,
+          "from": 18,
           "keys": "tab",
           "main_key": "tab",
           "modifiers": [],
@@ -7756,13 +7439,33 @@
         },
         {
           "exit": "x64",
-          "from": 23,
+          "from": 19,
           "keys": "ctrl+shift+space",
           "main_key": "space",
           "modifiers": [],
           "on": "release",
           "steps": [],
           "to": null
+        },
+        {
+          "exit": "x60",
+          "from": 20,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 18
+        },
+        {
+          "exit": "x61",
+          "from": 20,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 19
         }
       ]
     },
@@ -7772,7 +7475,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -7785,7 +7488,6 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   }
 }

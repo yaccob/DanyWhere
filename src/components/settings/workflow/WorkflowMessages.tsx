@@ -18,14 +18,14 @@ export const Said: React.FC<{
     .join(" ");
   const end = onOneLine ? message?.end : undefined;
   const colour = message?.refused ? "text-error" : "text-ink-2";
-  if (end !== undefined) {
-    const list = message!.text.slice(0, -end.length);
-    return (
+  const list = end !== undefined && message!.text.slice(0, -end.length);
+  const said =
+    end !== undefined ? (
       <p
         role="status"
         data-testid="workflow-message"
         title={text}
-        className={`flex text-sm ${colour}`}
+        className={`flex min-w-0 text-sm ${colour}`}
       >
         {list && (
           <span className="min-w-0 truncate whitespace-pre">{list}</span>
@@ -34,18 +34,17 @@ export const Said: React.FC<{
           {end + text.slice(message!.text.length)}
         </span>
       </p>
+    ) : (
+      <p
+        role="status"
+        data-testid="workflow-message"
+        title={onOneLine ? text : undefined}
+        className={`text-sm ${onOneLine ? "min-w-0 truncate " : ""}${colour}`}
+      >
+        {text}
+      </p>
     );
-  }
-  return (
-    <p
-      role="status"
-      data-testid="workflow-message"
-      title={onOneLine ? text : undefined}
-      className={`text-sm ${onOneLine ? "truncate " : ""}${colour}`}
-    >
-      {text}
-    </p>
-  );
+  return said;
 };
 
 /** What the program says of the workflow as it is: one straight away,
@@ -88,8 +87,8 @@ const Notes: React.FC<{ notes: string[] }> = ({ notes }) => {
  * workflow can't be changed, isn't the one that runs or has no key that is
  * heard (`states`), what else the program says of it (`notes`), and last
  * one line: that a click changes a box and the "+" at a circle adds an exit,
- * and in its place what came of the
- * last change, so that nothing below it moves. What is about one box alone
+ * and in its place what came of the last change and the way to what is begun
+ * and not added, so that nothing below it moves. What is about one box alone
  * stands in its field.
  */
 export const WorkflowMessages: React.FC<{
@@ -99,8 +98,10 @@ export const WorkflowMessages: React.FC<{
   clickable: boolean;
   /** What is said here, not in a field or where the change was made. */
   message: Message | null;
+  /** The way to what is begun and not added (`BegunLine`). */
+  begun?: React.ReactNode;
   drawing: boolean;
-}> = ({ states, notes, clickable, message, drawing }) => {
+}> = ({ states, notes, clickable, message, begun = null, drawing }) => {
   const { t } = useTranslation();
   const says = message !== null || drawing;
   return (
@@ -112,7 +113,7 @@ export const WorkflowMessages: React.FC<{
       ))}
       <Notes notes={notes} />
       {(clickable || says) && (
-        <OneOf shown={says ? 1 : 0}>
+        <OneOf shown={says || begun ? 1 : 0}>
           <p data-testid="workflow-click-hint">
             {clickable && (
               <>
@@ -121,7 +122,19 @@ export const WorkflowMessages: React.FC<{
               </>
             )}
           </p>
-          {says && <Said message={message} drawing={drawing} onOneLine />}
+          <div className="flex gap-3">
+            {says && (
+              <div className="min-w-0 flex-1">
+                <Said message={message} drawing={drawing} onOneLine />
+              </div>
+            )}
+            <div
+              role="status"
+              className={`min-w-0 ${says && begun ? "max-w-1/2 shrink-0" : ""}`}
+            >
+              {begun}
+            </div>
+          </div>
         </OneOf>
       )}
     </div>

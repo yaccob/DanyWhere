@@ -1,7 +1,7 @@
 // DanyWhere: what the field at a box of the page "Workflow" changes (W11):
 // the steps as the picture draws them, one per line in their order, a step
 // added, removed and moved, what a step holds of its own opened by a click
-// on its line ("Deviate in", "Default"), and below "More" the steps that
+// on its line ("Deviate in", "Default"), and below "More Settings" the steps that
 // stand in no box and the pieces at the exit; each change goes for the whole
 // end (`set_steps_of_end`, `set_pieces_of_end`), by mouse and by keyboard.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -24,7 +24,6 @@ import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { setLaptop } from "@/test/laptop";
-import { useKeyLabelsStore } from "@/stores/keyLabelsStore";
 import { setOsType } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
@@ -74,6 +73,7 @@ const DRAWN: Drawn = {
   circles: [],
   boxes: [],
   states: [],
+  missing: [],
   problems: [],
   heads: { line: "", dead: "" },
   lines: [],
@@ -125,7 +125,9 @@ const Field = ({
   };
   return (
     <BoxField
-      notes={[]}
+      otherKey={undefined}
+      onOpen={() => {}}
+      notesOf={() => []}
       box={box}
       editing={{
         editable: true,
@@ -144,7 +146,9 @@ const Field = ({
       drawn={DRAWN}
       scope={DEFAULTS_SCOPE}
       os={os}
-      onAdd={() => {}}
+      onAddRelease={() => {}}
+      onRemoved={() => {}}
+      onUndo={null}
       onEdit={async (edit) => {
         edits.push(edit);
         return makes;
@@ -178,7 +182,7 @@ const show = async (
 const field = () => screen.getByTestId("workflow-box");
 const stepItems = () =>
   within(screen.getByTestId("box-steps")).getAllByRole("listitem", {
-    name: /^Step|^Schritt/,
+    name: /^Action|^Aktion/,
   });
 /** The line of the step that reads `name`, in the box's words. */
 const step = (name: string) =>
@@ -191,38 +195,45 @@ const openStep = async (name: string) => {
   return step(name);
 };
 const openMore = () =>
-  press(within(field()).getByRole("button", { name: "More" }));
+  press(
+    within(field()).getByRole("button", {
+      name: "More Settings for This Key…",
+    }),
+  );
 const stepsOf = (edit: WorkflowEdit) =>
   edit.op === "set_steps_of_end"
     ? (edit.steps as { do: string }[]).map((s) => s.do)
     : null;
 
 describe("the steps of a box", () => {
-  test("as the picture draws them: its words, one per line, in its order; those always part of it without a removal", async () => {
+  test("as the picture draws them: its words, one per line, in its order; each can be taken away", async () => {
     await show();
     expect(stepItems().map((s) => s.getAttribute("aria-label"))).toEqual([
-      "Step 1: finish text recording",
-      "Step 2: insert",
-      "Step 3: enter",
+      "Action 1: finish text recording",
+      "Action 2: insert",
+      "Action 3: enter",
     ]);
-    // Recognizing and History stand in no box, and so under "More".
-    expect(visibleText(field())).not.toContain("recognize");
-    expect(
-      within(stepItems()[0]).queryAllByRole("button", { name: /Remove/ })
-        .length,
-    ).toBe(0);
-    expect(
-      within(stepItems()[1]).getAllByRole("button", { name: "Remove “insert”" })
-        .length,
-    ).toBe(1);
-    await openStep("finish text recording");
-    expect(visibleText(stepItems()[0])).toContain(
-      "finish: Microphone off. (always part of it)",
+    // Recognizing and History stand in no box: one line says that they go
+    // with the end, and what they hold lies folded away.
+    expect(screen.getByTestId("action-always-along").textContent).toBe(
+      "Always part of it: recognize speech, save to History",
     );
+    expect(screen.queryByTestId("box-steps-unseen") === null).toBe(true);
+    // Any of them can go, also one that another needs: the box says what it
+    // lacks then.
+    expect(
+      stepItems().map((item) =>
+        within(item)
+          .getByRole("button", { name: /^Remove/ })
+          .getAttribute("aria-disabled"),
+      ),
+    ).toEqual([null, null, null]);
+    await openStep("finish text recording");
+    expect(visibleText(stepItems()[0])).toContain("finish: Microphone off.");
     expect(rawTextIn(field())).toEqual([]);
   });
 
-  test("the steps that stand in no box are under “More”, with all they hold", async () => {
+  test("the steps that stand in no box are folded away, with all they hold", async () => {
     await show();
     await openMore();
     const unseen = screen.getByTestId("box-steps-unseen");
@@ -230,7 +241,7 @@ describe("the steps of a box", () => {
       within(unseen)
         .getAllByRole("listitem")
         .map((item) => item.getAttribute("aria-label")),
-    ).toEqual(["recognize", "into History"]);
+    ).toEqual(["recognize speech", "save to History"]);
     await press(within(unseen).getByRole("button", { name: /recognize/ }));
     expect(visibleText(unseen)).toContain("Speech becomes text.");
     await press(within(unseen).getByRole("combobox", { name: "Deviate in" }));
@@ -274,13 +285,13 @@ describe("the steps of a box", () => {
     expect(lines[1].match(/•/g)!.length).toBe(1);
     expect(lines[3]).toContain("disable context");
     await show({ ...END, steps: [], end: null }, 1, SETTINGS, []);
-    expect(visibleText(field())).toContain("it has no steps");
+    expect(visibleText(field())).toContain("does nothing here yet");
   });
 
   test("a step removed goes for the whole end", async () => {
     await show();
     await press(
-      within(field()).getByRole("button", { name: "Remove “insert”" }),
+      within(field()).getByRole("button", { name: "Remove “enter”" }),
     );
     expect(edits.length).toBe(1);
     expect(edits[0].op).toBe("set_steps_of_end");
@@ -288,7 +299,7 @@ describe("the steps of a box", () => {
       "stop_recording",
       "recognize",
       "history",
-      "send_key",
+      "insert",
     ]);
   });
 
@@ -312,14 +323,40 @@ describe("the steps of a box", () => {
 
   test("a step added comes last", async () => {
     await show();
-    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
-    await press(screen.getByRole("option", { name: "to the clipboard" }));
+    await press(
+      within(field()).getByRole("combobox", { name: "Add an action" }),
+    );
+    await press(screen.getByRole("option", { name: "append a text" }));
+    // There once it is typed.
+    expect(edits.length).toBe(0);
+    const text = within(field()).getByRole("textbox", { name: "Text" });
+    await act(async () => {
+      fireEvent.change(text, { target: { value: "!" } });
+      text.blur();
+    });
     expect(stepsOf(edits[0])).toEqual([
       "stop_recording",
       "recognize",
       "history",
       "insert",
       "send_key",
+      "type_text",
+    ]);
+  });
+
+  test("the text goes to the clipboard once it isn't inserted any more", async () => {
+    await show({
+      ...END,
+      steps: [{ do: "stop_recording" }, { do: "recognize" }, { do: "history" }],
+    });
+    await press(
+      within(field()).getByRole("combobox", { name: "Add an action" }),
+    );
+    await press(screen.getByRole("option", { name: "to the clipboard" }));
+    expect(stepsOf(edits[0])).toEqual([
+      "stop_recording",
+      "recognize",
+      "history",
       "clipboard",
     ]);
   });
@@ -366,7 +403,7 @@ describe("the steps of a box", () => {
   test("an exit without steps only leads on", async () => {
     await show({ ...END, steps: [], end: null, phase: "idle", entry: null });
     expect(visibleText(field())).toContain(
-      "This exit only leads on; it has no steps.",
+      "This key does nothing here yet; it only leads on. Give it an action with “+ Add an action”.",
     );
   });
 
@@ -401,7 +438,7 @@ describe("the steps of a box", () => {
   test("the keyboard reaches every step's buttons", async () => {
     await show();
     const remove = within(field()).getByRole("button", {
-      name: "Remove “insert”",
+      name: "Remove “enter”",
     });
     act(() => remove.focus());
     expect(document.activeElement === remove).toBe(true);
@@ -417,7 +454,7 @@ describe("the steps of a box", () => {
     await show();
     expect(visibleText(field())).toContain("Textaufnahme abschließen");
     await openStep("Textaufnahme abschließen");
-    expect(visibleText(field())).toContain("immer dabei");
+    expect(visibleText(field())).toContain("beenden: Mikrofon aus.");
     expect(rawTextIn(field())).toEqual([]);
   });
 
@@ -460,146 +497,6 @@ describe("the steps of a box", () => {
       "Clamshell Microphone",
     ]);
   });
-});
-
-describe("an end other keys reach too", () => {
-  const way = (
-    keys: string,
-    over: Partial<EditableExit> = {},
-  ): EditableExit => ({
-    ...END,
-    id: `${keys} ${over.on} ${over.from}`,
-    keys,
-    ...over,
-  });
-  const OWN = way("f5");
-  /** The field at the box of `exit`, whose end `others` reach too. */
-  const showWith = async (others: EditableExit[], exit = OWN) => {
-    cleanup();
-    edits.length = 0;
-    makes = true;
-    await renderPage(<Field exit={exit} others={others} />, {
-      settings: SETTINGS,
-    });
-  };
-  const said = () => screen.queryByTestId("shared-end");
-  const saysOf = async (others: EditableExit[], exit = OWN) => {
-    await showWith(others, exit);
-    return said()?.textContent ?? null;
-  };
-  const APPLIES =
-    "the same steps, the same prompt. What you change in them applies there too.";
-  /** What the choice of a step says below `name`. */
-  const saysAt = async (label: string, name: string) => {
-    await press(within(field()).getByRole("combobox", { name: label }));
-    const option = screen.getByRole("option", { name });
-    const by = option.getAttribute("aria-describedby");
-    return by && document.getElementById(by)!.textContent;
-  };
-
-  test("reached one way alone, nothing is said, in the field or in the choice of a step", async () => {
-    expect(await saysOf([])).toBeNull();
-    expect(await saysAt("Add a step", "post-process")).toBeNull();
-    // An exit of another end is no other way to this one.
-    expect(await saysOf([way("alt+d", { end: "Ends(other)" })])).toBeNull();
-  });
-
-  test("the other key is named before the steps, in the field's own type", async () => {
-    expect(await saysOf([way("ctrl+space")])).toBe(
-      `This is also the end of ⌃ Space: ${APPLIES}`,
-    );
-    expect(
-      said()!.compareDocumentPosition(stepItems()[0]) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(said()!.className).not.toMatch(/text-(xs|ink)/);
-  });
-
-  test("letting go says so, a command from outside as it is typed, and last", async () => {
-    expect(
-      await saysOf([
-        way("toggle", { on: "command" }),
-        way("ctrl+space", { on: "release" }),
-        way("alt+d"),
-      ]),
-    ).toBe(
-      `This is also the end of ⌃ Space (release), ⌥D, and the command --toggle-transcription: ${APPLIES}`,
-    );
-  });
-
-  test("one key out of several circles is named once", async () => {
-    expect(
-      await saysOf([
-        way("ctrl+space", { from: 2 }),
-        way("ctrl+space", { from: 6 }),
-      ]),
-    ).toBe(`This is also the end of ⌃ Space: ${APPLIES}`);
-  });
-
-  test("the box's own key elsewhere says where, and what it does there", async () => {
-    expect(await saysOf([way("f5", { from: 6 })])).toBe(
-      `This is also the end of F5 in state 6 of the workflow (not in the picture): ${APPLIES}`,
-    );
-    expect(await saysOf([way("f5", { on: "release", from: 6 })])).toBe(
-      `This is also the end of F5 (release): ${APPLIES}`,
-    );
-    expect(await saysOf([OWN], way("f5", { on: "release", from: 6 }))).toBe(
-      `This is also the end of F5 (press): ${APPLIES}`,
-    );
-  });
-
-  test("of more than three, two are named and the others counted", async () => {
-    const four = ["ctrl+space", "alt+d", "f6", "f7"].map((keys) => way(keys));
-    expect(await saysOf(four.slice(0, 3))).toBe(
-      `This is also the end of ⌃ Space, ⌥D, and F6: ${APPLIES}`,
-    );
-    expect(await saysOf(four)).toBe(
-      `This is also the end of ⌃ Space, ⌥D, and 2 more: ${APPLIES}`,
-    );
-  });
-
-  test("where post-processing or a key is chosen, it says what that does there", async () => {
-    await showWith([way("ctrl+space")]);
-    expect(await saysAt("Add a step", "post-process")).toBe(
-      "The text then goes to a language model for ⌃ Space too.",
-    );
-    await showWith([way("ctrl+space")]);
-    expect(await saysAt("Add a step", "press a key")).toBe(
-      "The key is then pressed for ⌃ Space too.",
-    );
-    await showWith([way("ctrl+space")]);
-    expect(await saysAt("Add a step", "insert")).toBeNull();
-  });
-
-  test("in German, with the key as a German keyboard has it", async () => {
-    await switchTestLanguage("de");
-    useKeyLabelsStore.setState({ labels: { y: "Z" } });
-    try {
-      expect(await saysOf([way("ctrl+space"), way("ctrl+y")])).toBe(
-        "Das ist auch das Ende von ⌃ Leertaste und ⌃Z: dieselben Schritte, derselbe Prompt. Was du daran änderst, gilt auch dort.",
-      );
-      expect(await saysAt("Einen Schritt hinzufügen", "nachbearbeiten")).toBe(
-        "Dann geht der Text auch bei ⌃ Leertaste und ⌃Z an ein Sprachmodell.",
-      );
-      expect(rawTextIn(field())).toEqual([]);
-    } finally {
-      useKeyLabelsStore.setState({ labels: {} });
-    }
-  });
-
-  test.each(["he", "ar"])(
-    "in %s the keys and commands keep their order from left to right",
-    async (language) => {
-      await switchTestLanguage(language);
-      const text = await saysOf([
-        way("ctrl+alt+d", { on: "release" }),
-        way("toggle", { on: "command" }),
-      ]);
-      expect(text).toContain("\u2066⌥⌃D\u2069 (");
-      expect(text).toContain("\u2068--toggle-transcription\u2069");
-      expect(rawTextIn(field())).toEqual([]);
-    },
-  );
 });
 
 describe("the prompt of a post-processing step", () => {
@@ -699,7 +596,9 @@ describe("the prompt of a post-processing step", () => {
 
   test("a post-processing step added takes the defaults' prompts", async () => {
     await show(END, 1, WITH_LIBRARY);
-    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
+    await press(
+      within(field()).getByRole("combobox", { name: "Add an action" }),
+    );
     await press(screen.getByRole("option", { name: "post-process" }));
     const sent = (edits[0] as { steps: Record<string, unknown>[] }).steps;
     expect(sent[2]).toEqual({ do: "post_process" });
@@ -901,7 +800,6 @@ describe("the hold time at a box that waits for it", () => {
 
   test("only a box at the hold time has it", async () => {
     await show({ ...HOLD, on: "press" });
-    await openMore();
     expect(within(field()).queryAllByLabelText("Hold time (ms)").length).toBe(
       0,
     );
@@ -993,7 +891,9 @@ describe("the step Check names", () => {
 
   test("is added right after the recognition", async () => {
     await show();
-    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
+    await press(
+      within(field()).getByRole("combobox", { name: "Add an action" }),
+    );
     await press(screen.getByRole("option", { name: "check names" }));
     expect(stepsOf(edits[0])).toEqual([
       "stop_recording",
@@ -1016,7 +916,9 @@ describe("the step Check names", () => {
         { do: "insert" },
       ],
     });
-    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
+    await press(
+      within(field()).getByRole("combobox", { name: "Add an action" }),
+    );
     const option = screen.getByRole("option", { name: /check names/ });
     expect(option.getAttribute("aria-disabled")).toBe("true");
     expect(visibleText(option)).toContain(
@@ -1150,7 +1052,7 @@ describe("the step Check names", () => {
   });
 });
 
-test("new steps go to every exit a box stands for: one change for each end, one for each exit that ends nothing", () => {
+test("new steps go to every exit a box stands for: one change for each, also where two are of one end", () => {
   const exit = (id: string, end: string | null) =>
     ({ id, end }) as unknown as EditableExit;
   const steps = [{ do: "insert" }];
@@ -1160,7 +1062,7 @@ test("new steps go to every exit a box stands for: one change for each end, one 
     return edits.map((one) => "exit" in one && one.exit);
   };
   expect(of(exit("w1", null), exit("w2", null))).toEqual(["w1", "w2"]);
-  expect(of(exit("x1", "a"), exit("x2", "a"))).toEqual(["x1"]);
+  expect(of(exit("x1", "a"), exit("x2", "a"))).toEqual(["x1", "x2"]);
   expect(of(exit("x1", "a"), exit("x2", "b"), exit("w1", null))).toEqual([
     "x1",
     "x2",

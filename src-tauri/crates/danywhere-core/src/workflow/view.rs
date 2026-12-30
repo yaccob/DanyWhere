@@ -48,14 +48,13 @@ pub struct WorkflowView {
     /// that isn't registered, and every way out of a state nothing leads
     /// to. Drawn grey.
     pub unreached_transitions: Vec<u32>,
-    /// The states of [`Self::diagram`] in which a recording runs that no key
-    /// ends with its text here: "Insert" on the overlay and in the tray's
-    /// menu does ([`super::without_end`]).
-    pub without_end: Vec<super::without_end::CircleWithoutEnd>,
-    /// The states of [`Self::diagram`] no key that comes to DanyWhere here
-    /// leads back to rest from, also over others ([`super::dead_ends`]), each
-    /// with where an exit can be added that does ([`super::mend`]).
-    pub no_way_to_rest: Vec<super::mend::StateWithoutRest>,
+    /// The boxes that don't run, each where it doesn't, with what it lacks
+    /// ([`super::runnable`]).
+    pub not_running: Vec<super::runnable::NotRunning>,
+    /// The boxes beside which one is on another key, whether they run or not;
+    /// left out where there are none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub other_keys: Vec<super::runnable::OtherKey>,
     /// The entries of the lists left out, in the lists' order.
     pub left_out: Vec<WorkflowLeftOut>,
     /// What the checks found, beside the presses not registered here.
@@ -224,7 +223,6 @@ fn exit_of(problem: &Problem) -> Option<&str> {
     match problem {
         Problem::ReleaseWithoutPress { exit }
         | Problem::TimeWhereNoneRuns { exit }
-        | Problem::TimeNotAlways { exit }
         | Problem::StepNeeds { exit, .. }
         | Problem::RecordingLeftRunning { exit }
         | Problem::ExitTwice { exit }
@@ -242,10 +240,7 @@ fn exit_of(problem: &Problem) -> Option<&str> {
         | Problem::CheckNamesBesidePostProcess { exit, .. } => Some(exit),
         Problem::UnknownPieceRule { exit } => exit.as_deref(),
         Problem::KeyTwice { exits, .. } => Some(&exits[0]),
-        Problem::NoWayToRest { .. }
-        | Problem::Unreachable { .. }
-        | Problem::PhaseConflict { .. }
-        | Problem::PiecesInPart => None,
+        Problem::Unreachable { .. } | Problem::PhaseConflict { .. } | Problem::PiecesInPart => None,
     }
 }
 
@@ -354,8 +349,6 @@ pub(super) struct Drawing {
     /// The library the workflow is drawn with ([`super::stored::library_stored_for`]).
     pub drawn_with: KeyboardImplementation,
     pub keys_unheard: Option<WorkflowKeysUnheard>,
-    /// Whether the run by the rules decides, which says which keys are heard.
-    pub by_rules: bool,
     /// The exits whose press comes to DanyWhere (`registration::heard`, or
     /// `registration::by_state::heard` where the run by the rules decides).
     pub heard: HashSet<String>,
@@ -389,7 +382,6 @@ impl Drawing {
             made,
             drawn_with,
             keys_unheard,
-            by_rules,
             heard,
             diagram,
             unreached,
@@ -421,13 +413,12 @@ pub fn view_by(
     by_rules: bool,
 ) -> Option<WorkflowView> {
     let drawing = Drawing::of(settings, scope, platform, wayland, by_rules)?;
-    let no_way_to_rest = super::mend::without_rest(settings, scope, platform, wayland, &drawing);
+    let runnable = super::stored::runnable(&drawing.made);
     let Drawing {
         values,
         made,
         drawn_with,
         keys_unheard,
-        by_rules: _,
         heard,
         diagram,
         unreached:
@@ -444,9 +435,6 @@ pub fn view_by(
             .map(|(exit, keys)| (exit.to_string(), keys.to_string()))
             .collect(),
     };
-    let keys_heard = keys_unheard.is_none();
-    let without_end =
-        super::without_end::warned(&made, &diagram, &heard, keys_heard, &unreached_states);
     let Made {
         workflow, left_out, ..
     } = made;
@@ -494,11 +482,14 @@ pub fn view_by(
     // one sentence: it stands once, with the first exit that has it.
     let mut hints: Vec<WorkflowHint> = Vec::new();
     for problem in &problems {
-        // A hold time that runs only where its key is down still: the
-        // picture shows where.
+        // A box that doesn't run says so itself, with what it lacks.
         let shown_otherwise = matches!(
             problem,
-            Problem::NotOnThisSystem { .. } | Problem::TimeNotAlways { .. }
+            Problem::NotOnThisSystem { .. }
+                | Problem::ReleaseWithoutPress { .. }
+                | Problem::TimeWhereNoneRuns { .. }
+                | Problem::RecordingLeftRunning { .. }
+                | Problem::Unreachable { .. }
         );
         if shown_otherwise || hands_on_for_another_key(&workflow, problem) {
             continue;
@@ -555,8 +546,8 @@ pub fn view_by(
         unregistered: unregistered.into_iter().collect(),
         unreached_states,
         unreached_transitions,
-        without_end,
-        no_way_to_rest,
+        not_running: runnable.not_running().to_vec(),
+        other_keys: runnable.other_keys.clone(),
         left_out: left_out
             .iter()
             .map(|problem| WorkflowLeftOut::of(&problem.reason))

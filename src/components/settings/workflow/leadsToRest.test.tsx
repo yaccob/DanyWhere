@@ -1,10 +1,7 @@
 // DanyWhere: an end whose key goes up before rest is still an end that leads
-// to rest: a new command is proposed to do as it, and what is added beside it
-// goes where it always went.
+// to rest: a new command is proposed to do as it.
 import { expect, test } from "bun:test";
 import type { EditableExit } from "@/bindings";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
-import { goesOnFrom } from "./AddFromBox";
 import { canBeLedTo, leadsTo } from "./circleFacts";
 
 const exit = (id: string, from: number, on: string, to: number, does = "") =>
@@ -40,20 +37,4 @@ test("no exit is led to such a state on purpose, only the one that leads there n
   const editing = { exits: [STARTS, ENDS, GOES_UP], circles: [0, 1, 2] };
   expect(canBeLedTo(editing)).toEqual([0, 1]);
   expect(canBeLedTo(editing, ENDS.to)).toEqual([0, 1, 2]);
-});
-
-test("beside such an end one goes on from the state it leaves", () => {
-  const boxes = [STARTS, ENDS, GOES_UP].map((one, k) => ({
-    k,
-    from: one.from,
-    to: one.to || null,
-    on: one.on,
-    exits: [one.id],
-    actions: one.steps,
-  })) as unknown as DrawnBox[];
-  const states = [0, 1, 2].map((number) => ({ id: number, number }));
-  const drawn = { states, boxes } as unknown as Drawn;
-  const from = boxes.map((box) => goesOnFrom(drawn, box)?.number);
-  // From the start one goes on, from the end and its release one doesn't.
-  expect(from).toEqual([1, 1, 2]);
 });

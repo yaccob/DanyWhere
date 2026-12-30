@@ -82,7 +82,7 @@ Whether a dictation is post-processed is set under **Post Processing**, above th
 
 - **Never:** nothing goes to a provider, and the instruction shortcuts aren't taken. <kbd>⇥</kbd> stays a plain Tab, even during a recording.
 - **On Request**, the factory setting: a dictation in which you pressed an instruction shortcut, or that ends with a hold or end shortcut whose steps post-process.
-- **Always:** every dictation. An instruction shortcut adds an instruction.
+- **Always:** every dictation, except one whose end in the workflow doesn't have the step **post-process**, such as a key you added without it. An instruction shortcut adds an instruction.
 
 The instruction shortcuts are taken even before a provider is set up on the page **Post Process**. Until then, the transcription is inserted as it was heard, without the instruction, and the notice **Post-Processing Not Set Up** offers **Set up**; [Setting up post-processing](../post-processing/) shows the way there.
 

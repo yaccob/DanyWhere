@@ -18,6 +18,7 @@ const drawn = (height: number): Drawn => ({
   boxes: [],
   states: [],
   lines: [],
+  missing: [],
   problems: [],
   heads: { line: "", dead: "" },
 });
@@ -281,4 +282,169 @@ test("a box added comes in sight, though its picture comes before the form that 
     ),
   );
   expect(lies()[0] >= 0 && lies()[1] <= 800).toBe(true);
+});
+
+test("what leads out of a state clicked at the edge comes in sight, uncovered, and stays so as the diagram is made larger", async () => {
+  withSizes({
+    '[data-testid="workflow-picture"]': {
+      clientWidth: 800,
+      offsetWidth: 800,
+      width: 800,
+      clientHeight: 440,
+      offsetHeight: 440,
+      height: 440,
+    },
+    ".absolute:has(> [data-testid='the-field'])": {
+      offsetWidth: 300,
+      offsetHeight: 260,
+    },
+  });
+  const circle = (id: number, x: number, y: number) => ({
+    id,
+    number: id,
+    circles: [id],
+    held: [],
+    at: { x, y, width: 44, height: 44 },
+  });
+  const box = (k: number, x: number, y: number) =>
+    ({
+      k,
+      from: 1,
+      to: null,
+      on: "press",
+      key: `f${k + 1}`,
+      actions: [],
+      exits: [`e${k}`],
+      at: { x, y, width: 100, height: 24 },
+    }) as unknown as DrawnBox;
+  const page: Drawn = {
+    ...drawn(400),
+    states: [circle(0, 20, 100), circle(1, 700, 100)],
+    boxes: [box(0, 850, 90), box(1, 850, 130)],
+  };
+  render(
+    <WorkflowPicture
+      of="a"
+      label="A"
+      takes="all"
+      field={<p data-testid="the-field" />}
+      drawn={page}
+      chosen={{ kind: "circle", id: 1 }}
+    />,
+  );
+  const el = frame();
+  const hidden = () => {
+    const { style } = el.firstElementChild as HTMLElement;
+    const by = parseFloat(style.width) / WIDTH;
+    const corner = [
+      parseFloat(style.paddingLeft || "0") - el.scrollLeft,
+      parseFloat(style.paddingTop || "0") - el.scrollTop,
+    ];
+    const card = screen.getByTestId("the-field").parentElement!.style;
+    const [left, top] = [parseFloat(card.left) - 1, parseFloat(card.top) - 1];
+    const high = Math.min(260, parseFloat(card.maxHeight));
+    return [page.states[1], ...page.boxes].filter(({ at }) => {
+      const x = corner[0] + at.x * by;
+      const y = corner[1] + at.y * by;
+      const [width, height] = [at.width * by, at.height * by];
+      const isIn =
+        x >= 0 &&
+        y >= 0 &&
+        x + width <= el.clientWidth &&
+        y + height <= el.clientHeight;
+      const isUnder =
+        x < left + 300 &&
+        left < x + width &&
+        y < top + high &&
+        top < y + height;
+      return !isIn || isUnder;
+    }).length;
+  };
+  expect(hidden()).toBe(0);
+  const larger = screen.getByRole("button", { name: "Larger" });
+  for (let i = 0; i < 4; i++) {
+    await act(async () => larger.click());
+    expect([i, hidden()]).toEqual([i, 0]);
+  }
+});
+
+test("where what leads straight out of a state has no room beside its field, the diagram gets smaller, and no more than that", async () => {
+  withSizes({
+    '[data-testid="workflow-picture"]': {
+      clientWidth: 900,
+      offsetWidth: 900,
+      width: 900,
+      clientHeight: 440,
+      offsetHeight: 440,
+      height: 440,
+    },
+    ".absolute:has(> [data-testid='the-field'])": {
+      offsetWidth: 360,
+      offsetHeight: 500,
+    },
+  });
+  const circle = (id: number, x: number) => ({
+    id,
+    number: id,
+    circles: [id],
+    held: [],
+    at: { x, y: 300, width: 90, height: 90 },
+  });
+  const page = (long: number): Drawn => ({
+    ...drawn(700),
+    states: [circle(0, 20), circle(1, 200), circle(2, 200 + long)],
+    boxes: [
+      {
+        k: 0,
+        from: 1,
+        to: 2,
+        on: "press",
+        key: "space",
+        actions: [],
+        exits: ["e"],
+        at: { x: 400, y: 330, width: 160, height: 30 },
+      } as unknown as DrawnBox,
+    ],
+  });
+  /** The size of the diagram with state 1 open, at 100 % before. */
+  const sizeWith = async (long: number) => {
+    const shown = page(long);
+    const at = (chosen: number | null) => (
+      <WorkflowPicture
+        of="a"
+        label="A"
+        takes="all"
+        field={chosen === null ? undefined : <p data-testid="the-field" />}
+        drawn={shown}
+        chosen={chosen === null ? null : { kind: "circle", id: chosen }}
+      />
+    );
+    const { rerender, unmount } = render(at(null));
+    for (let i = 0; i < 10 && scale() < 1; i++)
+      await act(async () =>
+        screen.getByRole("button", { name: "Larger" }).click(),
+      );
+    const before = scale();
+    await act(async () => rerender(at(1)));
+    const { style } = frame().firstElementChild as HTMLElement;
+    const x = parseFloat(style.paddingLeft || "0") - frame().scrollLeft;
+    const card = screen.getByTestId("the-field").parentElement!.style;
+    const result = {
+      before,
+      after: scale(),
+      right: x + (200 + long + 90) * scale(),
+      top: parseFloat(style.paddingTop || "0") - frame().scrollTop,
+      card: [parseFloat(card.left), parseFloat(card.top)],
+    };
+    unmount();
+    return result;
+  };
+  const near = await sizeWith(420);
+  expect(near.after).toBe(near.before);
+  const far = await sizeWith(900);
+  expect(far.after).toBeLessThan(far.before);
+  expect(far.after).toBeGreaterThanOrEqual(0.5);
+  expect(far.right).toBeLessThanOrEqual(900);
+  // Never so small that it can't be read any more.
+  expect((await sizeWith(1300)).after).toBeGreaterThanOrEqual(0.5);
 });

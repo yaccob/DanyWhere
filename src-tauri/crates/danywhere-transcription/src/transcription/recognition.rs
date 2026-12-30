@@ -409,7 +409,7 @@ impl TranscriptionManager {
     pub(super) fn run_piece(
         &self,
         mark: CancelMark,
-        pcm: Vec<f32>,
+        pcm: &[f32],
         ahead: Option<Box<dyn RunAhead>>,
         run: &RunOptions,
     ) -> Result<Decoded, EngineError> {
@@ -419,7 +419,7 @@ impl TranscriptionManager {
         // holds a model by now.
         if let Some(server) = self.host.server.as_ref().filter(|_| !run.only_here) {
             if lock(&self.sharplight.server).is_some() {
-                match self.run_in_server(server, mark, &pcm, ahead, run) {
+                match self.run_in_server(server, mark, pcm, ahead, run) {
                     ServerRun::Done(result) => return *result,
                     // This computer holds the model now, and runs the same
                     // audio.
@@ -429,7 +429,7 @@ impl TranscriptionManager {
         }
         let mut decoded = {
             let _turn = lock(&self.sharplight.turn);
-            self.run_in_helper(mark, &pcm, run)?
+            self.run_in_helper(mark, pcm, run)?
         };
         decoded.server = self.server_part_here(sent);
         Ok(decoded)

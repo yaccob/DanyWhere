@@ -1363,42 +1363,6 @@ tapped, the next one begins, secret
   2500 finished                  => [nothing]
 
 
-# a secret start drawn on macOS, elsewhere
-
-another key before the hold time, drawn-secret
-  on macos with handy-keys
-  from part 4
-     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
-   100 press ctrl+space          => the recording is dropped; the app gets ctrl+x; records the text; [records]; keys: ctrl+space ctrl+x escape
-   160 release ctrl+space        => nothing
-  1000 release ctrl+x            => nothing
-  1500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
-  1560 release ctrl+space        => nothing
-  2000 finished                  => [nothing]
-
-another key before the hold time, drawn-secret
-  on macos with tauri, windows with handy-keys, windows with tauri
-  from part 2
-     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+space ctrl+x escape
-   100 press ctrl+space          => nothing
-   160 release ctrl+space        => nothing
-  1000 release ctrl+x            => [records]
-  1500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
-  1560 release ctrl+space        => nothing
-  2000 finished                  => [nothing]
-
-another key before the hold time, drawn-secret
-  on linux with handy-keys, linux with tauri
-  from part 2
-     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+space ctrl+x
-   100 press ctrl+space          => nothing
-   160 release ctrl+space        => nothing
-  1000 release ctrl+x            => [records]
-  1500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]
-  1560 release ctrl+space        => nothing
-  2000 finished                  => [nothing]
-
-
 # a hold key that is another entry in the other profile
 
 changed while it holds, held-elsewhere
@@ -2072,7 +2036,7 @@ held, instructs-from-rest-once-held
 # modifiers that go up lead back to rest
 
 only they go up, modifiers-lead-back
-  on macos with handy-keys, macos with tauri, windows with tauri
+  on macos with handy-keys, macos with tauri
   from part 3
      0 press ctrl+shift+f8       => [nothing, in "a state"]; keys: ctrl+f7 ctrl+shift+f8
    500 release ctrl+shift        => nothing
@@ -2083,7 +2047,7 @@ only they go up, modifiers-lead-back
   2000 finished                  => [nothing]
 
 only they go up, modifiers-lead-back
-  on windows with handy-keys
+  on windows with handy-keys, windows with tauri
   from part 3
      0 press ctrl+shift+f8       => [nothing, in "a state"]; keys: ctrl+f7 ctrl+shift+f8
    500 release ctrl+shift        => nothing
@@ -2094,23 +2058,12 @@ only they go up, modifiers-lead-back
   2000 finished                  => [nothing]
 
 only they go up, modifiers-lead-back
-  on linux with handy-keys
+  on linux with handy-keys, linux with tauri
   from part 3
      0 press ctrl+shift+f8       => [nothing, in "a state"]; keys: ctrl+f7 ctrl+shift+f8
    500 release ctrl+shift        => nothing
   1000 press ctrl+f7             => records the text; [records, in "a state"]
   1060 release ctrl+f7           => nothing
   1500 press ctrl+f7             => ends: post-processed, inserted; [at work]
-  1560 release ctrl+f7           => keys: ctrl+shift+f8
-  2000 finished                  => [nothing]
-
-only they go up, modifiers-lead-back
-  on linux with tauri
-  from part 3
-     0 press ctrl+shift+f8       => [nothing, in "a state"]; keys: ctrl+f7 ctrl+shift+f8
-   500 release ctrl+shift        => nothing
-  1000 press ctrl+f7             => records the text; [records, in "a state"]
-  1060 release ctrl+f7           => nothing
-  1500 press ctrl+f7             => ends: post-processed with earlier dictations, inserted, then " "; [at work]
   1560 release ctrl+f7           => keys: ctrl+shift+f8
   2000 finished                  => [nothing]

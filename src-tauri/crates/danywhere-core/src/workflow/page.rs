@@ -1,17 +1,17 @@
 //! The page "Workflow" changing a layer's workflow (W10): what it reads of
 //! the stored workflow to offer its changes ([`editing`]), a change as the
 //! window hands it over ([`edit`]), the starting picture ([`start_over`])
-//! and the previous state ([`previous`]). Each only reads and hands on: the operations and
-//! their checks are [`super::edit`], storing them [`super::stored`]; a
-//! later form of the picture calls the same functions.
+//! and the previous state ([`previous`]). Each only reads and hands on: the
+//! operations and their checks are [`super::change`], storing them
+//! [`super::stored`]; a later form of the picture calls the same functions.
 
 use serde::Serialize;
 use serde_json::Value;
 use specta::Type;
 
 use super::checks::Phase;
-use super::edit::taken_away::only_removes;
-use super::edit::{Edit, Told};
+use super::complete::changing::puts_back;
+use super::edit::{only_removes, Edit, Told};
 use super::from_lists::Origin;
 use super::keys_at::{keys_at, KeysAt};
 use super::model::{On, Stored, Workflow};
@@ -162,7 +162,7 @@ fn layer_id(scope: &Scope) -> &str {
 }
 
 /// The values of `scope`'s layer with the workflow it holds or follows.
-fn values_of(settings: &AppSettings, scope: &Scope) -> Option<ProfileValues> {
+pub(crate) fn values_of(settings: &AppSettings, scope: &Scope) -> Option<ProfileValues> {
     let values = match scope {
         Scope::Defaults => settings
             .default_values
@@ -309,28 +309,12 @@ pub fn editing(
 
 /// Changes `scope`'s workflow by `edit` as the window hands it over
 /// (`Edit` in its JSON form); refused with the refusal's code, nothing
-/// changed: `edit::apply`'s, or `end-not-on-linux:<keys>` where it would
+/// changed: `change::apply`'s, or `end-not-on-linux:<keys>` where it would
 /// bring an end that never ends a recording on `platform`
 /// ([`brings_an_unheard_end`]), or `since::CHANGED_SINCE` for an undo that
 /// would write over what changed since. Called under
 /// `update_settings`' lock.
-///
-/// Told with it is what left the picture beside the box it was made to
-/// ([`left_picture`]).
 pub fn edit(
-    settings: &mut AppSettings,
-    scope: &Scope,
-    edit: &Value,
-    platform: KeyPlatform,
-) -> Result<WorkflowEdited, String> {
-    let before = settings.clone();
-    let mut done = change(settings, scope, edit, platform)?;
-    done.told = left_picture::told(done.told, &before, settings, scope, edit);
-    Ok(done)
-}
-
-/// [`edit`], told as the workflow alone says it.
-fn change(
     settings: &mut AppSettings,
     scope: &Scope,
     edit: &Value,
@@ -343,7 +327,7 @@ fn change(
         since::holds(handed, settings, layer_id(scope))?;
     }
     let mut next = settings.clone();
-    let done = stored::edit_layer(&mut next, layer_id(scope), &edit, platform)
+    let done = stored::change_layer(&mut next, layer_id(scope), &edit, platform)
         .map_err(|refused| refused.code)?;
     if let Some(keys) = brings_an_unheard_end(settings, &next, scope, &edit, platform) {
         return Err(format!("{}:{keys}", super::view::END_NOT_ON_LINUX));
@@ -357,15 +341,6 @@ fn change(
         told: done.told,
         undo,
     })
-}
-
-/// Whether `edit` is an undo, or holds one.
-fn puts_back(edit: &Edit) -> bool {
-    match edit {
-        Edit::Replace { .. } => true,
-        Edit::Several { edits } => edits.iter().any(puts_back),
-        _ => false,
-    }
 }
 
 /// The key of an end `edit` brought into `scope`'s workflow, from `before`
@@ -425,7 +400,9 @@ pub fn refusal(
     edit: &Value,
     platform: KeyPlatform,
 ) -> Option<String> {
-    change(&mut settings.clone(), scope, edit, platform).err()
+    let mut next = settings.clone();
+    let refused = self::edit(&mut next, scope, edit, platform).err();
+    refused.or_else(|| stored::refusal(settings, &next, platform))
 }
 
 /// The starting picture of `scope` (`stored::start_over`): the defaults'
@@ -487,7 +464,6 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
     Ok(())
 }
 
-mod left_picture;
 pub mod previous;
 
 #[cfg(test)]

@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Post-traitement",
-        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
-        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction.",
+        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction.",
         "options": {
           "never": "Jamais",
           "withInstructionKey": "Sur demande",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
           "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
-          "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
+          "always": "Chaque dictée part chez le fournisseur, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction."
         },
         "serverHints": {
           "never": "Le serveur ne post-traite aucune dictée, et les raccourcis d'instruction ne sont pas pris.",
           "withInstructionKey": "Le serveur post-traite une dictée quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
-          "always": "Le serveur post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction."
+          "always": "Le serveur post-traite chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Flux de travail",
-      "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Chaque modification est enregistrée aussitôt.",
+      "description": "Ce que font vos touches, en un seul schéma d'états et de boîtes : chaque boîte est une touche qui fait avancer, et ce qui suit. Les modifications sont enregistrées aussitôt, une nouvelle boîte seulement avec « Ajouter ».",
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
+      "layer": {
+        "defaults": "Les modifications faites ici valent pour les paramètres de base et pour tous les profils qui les suivent.",
+        "own": "Les modifications faites ici ne valent que pour ce profil.",
+        "follows": "Dès la première modification faite ici, ce profil a son propre flux de travail."
+      },
+      "begun": "Commencé, pas ajouté : {{what}}",
       "failed": "Le schéma n'a pas pu être dessiné.",
       "viewFailed": "Le flux de travail n'a pas pu être calculé.",
       "grey": "En gris et en pointillés : aucune touche n'y mène pour le moment. Ces boîtes ne font rien.",
@@ -2986,6 +2992,7 @@
         "press": "appuyer sur {{key}}",
         "release": "relâcher {{key}}",
         "hold": "maintenir {{key}}",
+        "tap": "appuyer brièvement sur {{key}}",
         "otherKey": "appuyer sur une autre touche",
         "busy": "Dessin du schéma …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "paragraphe",
         "newLine": "nouvelle ligne",
         "typeText": "« {{text}} »",
-        "unknown": "étape inconnue {{name}}",
+        "unknown": "action inconnue {{name}}",
         "textAlong": "avec les morceaux de texte",
         "textNotAlong": "sans les morceaux de texte",
         "contextAlong": "avec le contexte",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "Le flux de travail a un problème que cette version ne sait pas nommer ({{code}}).",
         "key-twice": "Deux boîtes d'un même état réagissent à {{keys}}.",
-        "release-without-press": "Une boîte relâche {{keys}}, qui n'est pas enfoncée à cet endroit.",
-        "time-where-none-runs": "Une boîte attend le délai de {{keys}}, qui ne court pas à cet endroit.",
-        "no-way-to-rest": "Depuis un état, aucun chemin ne ramène au repos.",
-        "unreachable": "Un état est inaccessible depuis le repos.",
-        "step-needs": "Une étape de {{keys}} manque de ce dont elle a besoin.",
+        "step-needs": "Une action de {{keys}} manque de ce dont elle a besoin.",
         "phase-conflict": "Deux chemins vers un même état ne laissent pas le même enregistrement en cours.",
-        "recording-left-running": "Une boîte de {{keys}} revient au repos alors que l'enregistrement tourne encore.",
         "exit-twice": "Deux boîtes portent le même nom.",
         "missing-key": "Une boîte ne nomme aucune touche.",
         "unreadable-key": "Une touche est illisible.",
         "unknown-command": "Une commande inconnue de cette version.",
         "unknown-event": "Un événement inconnu de cette version.",
-        "unknown-step": "Une étape de {{keys}} inconnue de cette version.",
+        "unknown-step": "Une action de {{keys}} inconnue de cette version.",
         "unknown-piece-rule": "Une règle sur les morceaux inconnue de cette version.",
         "unknown-prompt": "{{keys}} nomme un prompt qui n'existe plus ; la dictée est post-traitée sans lui.",
         "not-on-this-system": "{{keys}} n'est pas enregistrée sur cet ordinateur.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} vérifie les noms à côté du post-traitement, qui reçoit déjà les listes de mots."
       },
       "edit": {
-        "clickHint": "Cliquez sur une boîte ou un cercle pour le modifier.",
+        "clickHint": "Cliquez sur une boîte ou un état pour le modifier.",
         "more": "Plus",
         "undo": "Annuler",
         "startOver": "Schéma de départ",
@@ -3139,18 +3141,11 @@
         "changeBox": "Modifier « {{event}} » dans {{circle}}",
         "boxIn": "« {{event}} » dans {{circle}}",
         "boxDoes": "{{event}} : {{does}}",
-        "notAnExit": "Cette boîte est une touche relâchée là où rien ne l'attend ; ce n'est pas une sortie à part. Ajoutez plutôt une sortie depuis son état.",
         "key": "Touche : {{keys}}",
         "changeKey": "Changer la touche",
         "chooseKey": "Choisir la touche",
-        "chooseOtherKey": "Choisir une autre touche",
         "pressKeys": "Appuyez sur les touches …",
-        "noKeyYet": "Aucune touche choisie pour l'instant",
-        "noBackKeyYet": "Du nouvel état vers le repos : aucune touche choisie pour l'instant",
-        "backKey": "Du nouvel état vers le repos : avec {{keys}}",
-        "backDoes": "Au retour, il fait",
         "event": "Événement",
-        "newEvent": "Événement de la nouvelle sortie",
         "events": {
           "press": "appui",
           "release": "relâchement",
@@ -3167,16 +3162,16 @@
         "restIn": "l'état de repos",
         "circleNotDrawn": "{{circle}} du flux de travail (absent du schéma)",
         "newCircle": "un nouvel état",
-        "newStatePart": "Le nouvel état",
-        "newStateWhy": "Chaque état a besoin d'un chemin de retour au repos. Vous ajoutez ensuite les autres sorties dans le schéma, au cercle du nouvel état.",
-        "newStateName": "Nom du nouvel état",
+        "newStateName": "Nom (facultatif)",
+        "whileDownAt": "tant que la touche est enfoncée : {{circle}}",
         "pickTarget": "Choisir dans le schéma",
-        "picking": "Cliquez sur le cercle où elle doit mener ; le cercle 0 est le repos.",
-        "remove": "Supprimer la sortie",
-        "add": "Ajouter une sortie",
-        "addFrom": "Ajouter une sortie depuis {{circle}}",
+        "picking": "Cliquez sur l'état où elle doit mener ; l'état 0 est le repos.",
+        "add": "Ajouter une boîte",
+        "addFrom": "Nouvelle boîte dans {{circle}}",
+        "removeState": "Supprimer l'état",
+        "removeStateHow": "Un état disparaît dès qu'on ne peut plus y arriver depuis le repos. Mènent ici :",
+        "showBox": "Afficher : {{box}}",
         "addConfirm": "Ajouter",
-        "from": "Depuis",
         "does": "Fait",
         "command": "Commande",
         "commandOf": "Commande dans {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Enregistré.",
           "unchanged": "Rien n'a changé.",
-          "removedWith": "Enregistré. Ce qui n'était accessible que par là est parti avec ; Annuler le rétablit.",
-          "wentWith": "Enregistré. Parti avec : {{what}}. « Annuler » le rétablit.",
-          "onlyByCommand": "N'est plus dans le schéma : {{what}} ; seule une commande venue de l'extérieur y mène encore.",
           "undone": "Annulé.",
           "startedOver": "Le schéma de départ est de retour.",
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
-          "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière."
+          "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière.",
+          "begunGone": "La touche commencée n'a pas été ajoutée : un autre flux de travail se trouve ici maintenant.",
+          "begunWent": "Commencé, pas ajouté et maintenant perdu : {{what}}."
         },
-        "newCircleWaits": "Le nouvel état n'est enregistré qu'avec son chemin de retour au repos : choisissez d'abord la touche pour cela.",
         "commandsCount": "Commandes venues de l'extérieur ({{n}})",
         "holdForAll": "pour toutes",
         "holdForAllMs": "pour toutes ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Commandes dans des états que le schéma ne montre pas ({{n}})",
         "addCommand": "Ajouter une commande",
         "onlySwitches": "passer seulement à un autre état",
-        "circleName": "Nom",
-        "circleNameShown": "Affiché près du cercle dans le diagramme, ainsi que dans l'overlay et à l'icône de DanyWhere tant que cet état s'applique. Sans nom, c'est le numéro.",
-        "circleNameInPicture": "Affiché près du cercle dans le diagramme.",
-        "takesFromTyping": "Tant que cet état s'applique, vous ne pouvez pas taper « {{keys}} ».",
+        "circleNameShown": "Affiché près de l'état dans le diagramme, ainsi que dans l'overlay et à l'icône de DanyWhere tant que cet état s'applique. Sans nom, c'est le numéro.",
+        "circleNameInPicture": "Affiché près de l'état dans le diagramme.",
+        "takesFromTyping": "Tant que cet état s'applique, « {{keys}} » n'arrive pas aux autres applications.",
         "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
-        "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
-        "leadToFree": "Mener à {{circle}}"
+        "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue."
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
         "breaks": {
           "keyTwice": "Non enregistré : cette touche ferait alors deux choses dans un état.",
-          "releaseWithoutPress": "Non enregistré : une touche serait relâchée là où elle ne peut pas être enfoncée.",
-          "timeWhereNoneRuns": "Non enregistré : aucune touche n'y est maintenue, donc aucune durée de maintien ne peut courir.",
-          "noWayToRest": "Non enregistré : depuis un état, aucun chemin ne ramènerait au repos.",
-          "recordingLeftRunning": "Non enregistré : un enregistrement resterait en cours sans moyen de le terminer.",
-          "stepNeeds": "Non enregistré : une étape s'exécuterait là où ce dont elle a besoin manque.",
-          "phaseConflict": "Non enregistré : deux chemins vers un même état ne laisseraient pas le même enregistrement en cours, par exemple l'un en laisserait un et l'autre aucun.",
           "missingKey": "Non enregistré : la sortie a besoin d'une touche.",
           "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche.",
           "checkNamesPlace": "Non enregistré : les noms sont vérifiés une fois, juste après la reconnaissance du texte.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "Non enregistré : sous Linux, {{keys}} ne terminerait jamais l'enregistrement, car DanyWhere n'y entend pendant un enregistrement que les touches qui en démarrent aussi un. Utilisez la même touche pour démarrer et terminer.",
         "keyOfShortcut": "Non enregistré : cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
         "keyOfProfileShortcut": "Non enregistré : dans le profil « {{profile}} », qui suit ce flux de travail, cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
-        "stepsNotCarriedOut": "Cette fin ne peut pas exécuter ces étapes. L'arrêt, la reconnaissance et l'historique restent tels quels, et l'insertion, la saisie et les touches viennent après.",
+        "stepsNotCarriedOut": "Cette fin ne peut pas exécuter ces actions. L'arrêt, la reconnaissance et l'historique restent tels quels, et l'insertion, la saisie et les touches viennent après.",
         "msOnlyForTime": "Seule une sortie sur la durée de maintien a sa propre durée de maintien.",
         "gone": "Cette partie du flux de travail n'existe plus ; la page la montre telle qu'elle est maintenant.",
         "notEditable": "Ce flux de travail a été écrit par un DanyWhere plus récent ou est illisible ; il ne peut pas être modifié ici.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "Le post-traitement intervient une fois, juste après la reconnaissance du texte.",
         "postProcessNever": "Ce profil ne fait jamais de post-traitement. Activez d'abord le post-traitement pour lui.",
         "postProcessNeverInDefaults": "Le post-traitement est désactivé dans les paramètres de base. Activez-le d'abord.",
-        "deliveryNotCarriedOut": "Ces étapes ne peuvent pas livrer le texte : une touche exige que le texte soit inséré, et le texte ne va qu'à un seul endroit.",
-        "endStepsDiffer": "Cette fin part aussi d'autres états, et la fin de l'enregistrement exécute les mêmes étapes pour toutes. Modifiez-les de la même façon."
+        "keyNotPressed": "Non enregistré : DanyWhere ne peut pas appuyer sur l'une des touches qui suivent le texte. Choisissez-en une autre.",
+        "keyWithoutInsert": "Non enregistré : une touche n'est pressée qu'une fois le texte inséré. Ajoutez « {{insert}} » avant.",
+        "twoDeliveries": "Non enregistré : le texte ne va qu'à un seul endroit, inséré ou dans le presse-papiers. Retirez l'un des deux.",
+        "commandActions": "Les actions de cette commande ne peuvent pas être modifiées ici : une commande externe termine un enregistrement avec les actions de la fin à laquelle elle appartient dans les réglages."
       },
       "keyOfWorkflow": "Une touche du flux de travail utilise déjà ce raccourci",
       "keyOfWorkflowIn": "Une touche du flux de travail de « {{profile}} » utilise déjà ce raccourci",
       "defaults": {
         "title": "Valeurs par défaut du workflow",
-        "intro": "Ce avec quoi chaque étape travaille là où sa boîte ne dit pas autre chose. Ce sont les mêmes valeurs que sur les autres pages : un changement ici se voit aussi là-bas.",
+        "intro": "Ce avec quoi chaque action travaille là où sa boîte ne dit pas autre chose. Ce sont les mêmes valeurs que sur les autres pages : un changement ici se voit aussi là-bas.",
         "mode": "Afficher",
         "onlyDiffering": "seulement ce qui diffère",
         "everything": "tout à la fois",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Étapes, dans leur ordre",
-        "stepLabel": "Étape {{n}} : {{step}}",
-        "noSteps": "Cette sortie ne fait que mener plus loin ; elle n'a pas d'étapes.",
+        "stepsTitle": "Actions, dans leur ordre",
+        "stepLabel": "Action {{n}} : {{step}}",
+        "noSteps": "Cette touche n'a pas encore d'action ici ; elle ne fait que mener plus loin. Donnez-lui-en une avec « + {{add}} ».",
         "always": "toujours incluse",
-        "asDefaults": "Comme les valeurs par défaut.",
         "ownValue": "{{name}} : {{value}}",
         "backToDefault": "Par défaut",
         "backToDefaultOf": "{{name}} : revenir à la valeur par défaut",
@@ -3369,21 +3355,28 @@
         "removeStep": "Supprimer « {{step}} »",
         "up": "Monter « {{step}} »",
         "down": "Descendre « {{step}} »",
-        "addStep": "Ajouter une étape",
+        "addStep": "Ajouter une action",
+        "replaces": "Remplace : {{what}}.",
+        "cannot": {
+          "startsHere": "Cette boîte ne fait que lancer l'enregistrement. Ce qu'il devient dépend des boîtes suivantes.",
+          "goesOnSpoken": "Ici, l'enregistrement continue avec votre instruction parlée. Ce que devient le texte dépend de la boîte qui le termine.",
+          "overHere": "L'enregistrement se termine ici. Ce qui doit suivre se règle dans l'état auquel mène cette touche.",
+          "dropped": "Cette boîte écarte l'enregistrement, il n'y a donc pas de texte.",
+          "recordsAlready": "Un enregistrement est déjà en cours ici.",
+          "showsAlready": "L'enregistrement est déjà visible ici.",
+          "noRecording": "Rien n'est enregistré ici, il n'y a donc pas de texte non plus.",
+          "onlyToHold": "Cela n'est possible qu'au repos, avec une touche que vous maintenez.",
+          "noInstructionKey": "Il faut une touche d'instruction, et aucune ne vaut ici.",
+          "passOnlyHeldBack": "Cela n'est possible que là où un enregistrement lancé d'avance est écarté, et seulement sur Mac.",
+          "standsAlready": "Déjà dans cette boîte.",
+          "takeAwayFirst": "Ne va pas avec « {{action}} ». Supprimez d'abord cela.",
+          "addFirst": "Il faut d'abord « {{action}} ».",
+          "afterEnd": "Fonctionne seulement après la fin d'un enregistrement."
+        },
         "text": "Texte",
-        "keyOf": "Touche : {{key}}",
-        "changeStepKey": "Changer la touche",
         "prompt": "Prompt",
         "promptMissing": "Prompt manquant",
-        "sharedEnd": "C'est aussi la fin pour {{ways}} : les mêmes étapes, le même prompt. Ce que vous y changez vaut aussi là-bas.",
-        "sharedPostProcess": "Le texte va alors aussi à un modèle de langage avec {{ways}}.",
-        "sharedSendKey": "La touche est alors aussi pressée avec {{ways}}.",
-        "sharedCommand": "la commande {{command}}",
-        "sharedMore": "{{n}} autres",
-        "savedShared": "Enregistré, vaut aussi pour {{ways}}.",
-        "nowPostProcess": "Là aussi, le texte va maintenant à un modèle de langage.",
-        "nowSendKey": "Là aussi, {{keys}} est maintenant pressé.",
-        "piecesTitle": "Morceaux à cette sortie",
+        "piecesTitle": "Morceaux à cette touche",
         "piecesAsDefaults": "Comme les valeurs par défaut du workflow.",
         "asWorkflow": "comme les valeurs par défaut du workflow",
         "on": "activé",
@@ -3395,11 +3388,11 @@
           "discard_recording": "micro désactivé",
           "pass_key": "laisser passer la touche",
           "stop_recording": "achever",
-          "recognize": "reconnaître",
+          "recognize": "reconnaître la parole",
           "start_instruction": "vers l'instruction",
           "post_process": "post-traiter",
           "post_process_with_instruction": "post-traiter avec l'instruction",
-          "history": "dans l'historique",
+          "history": "conserver dans l'historique",
           "insert": "insérer",
           "clipboard": "dans le presse-papiers",
           "type_text": "ajouter un texte",
@@ -3420,10 +3413,20 @@
           "history": "Une entrée dans l'historique.",
           "insert": "Tout le texte dans l'application au premier plan.",
           "clipboard": "Tout le texte dans le presse-papiers.",
-          "type_text": "Un texte ajouté.",
+          "type_text": "Un texte fixe, ajouté après la dictée.",
           "send_key": "Un appui de touche vers l'application au premier plan.",
           "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue."
-        }
+        },
+        "moments": {
+          "press": "à l'appui sur la touche",
+          "time": "après le maintien de la touche",
+          "release": "au relâchement de la touche"
+        },
+        "keyOnlyThese": "Seules ces touches peuvent être pressées ici. « {{typeText}} » écrit une lettre.",
+        "textMissing": "Pas encore enregistré : il manque le texte.",
+        "keyMissing": "Pas encore enregistré : il manque la touche.",
+        "alwaysAlong": "En fait toujours partie : {{what}}",
+        "moreSettings": "Autres réglages pour cette touche…"
       },
       "templates": {
         "heading": "Partir d'un modèle",
@@ -3442,11 +3445,19 @@
         "ask": "Ce changement remplace un flux de travail que vous avez modifié vous-même, et vos modifications sont perdues. Concerné :",
         "yes": "Remplacer"
       },
+      "changesBoxes": {
+        "title": "Modifier aussi des boîtes de votre flux de travail ?",
+        "ask": "Cela modifie aussi des boîtes d'un flux de travail que vous avez modifié vous-même :",
+        "changed": "modifiées : {{boxes}}",
+        "added": "nouvelles : {{boxes}}",
+        "gone": "supprimées : {{boxes}}",
+        "yes": "Modifier"
+      },
       "stays": {
         "title": "Changez cela dans le flux de travail",
         "detail": "Ce changement ne s'intègre pas à un flux de travail que vous avez modifié vous-même, rien n'a donc été changé. Changez-le là, dans la boîte concernée. Concerné : {{layers}}.",
         "never": "« Jamais » n'est pas possible : le flux de travail que vous avez modifié continue vers une instruction parlée, qui n'existe pas avec « Jamais ». Retirez d'abord ces boîtes du flux de travail.",
-        "modes": "Impossible avec le flux de travail que vous avez modifié : {{modes}}. Choisissez-le plutôt dans le flux de travail, avec l'étape « post-traiter » dans les boîtes de vos touches.",
+        "modes": "Impossible avec le flux de travail que vous avez modifié : {{modes}}. Choisissez-le plutôt dans le flux de travail, avec l'action « post-traiter » dans les boîtes de vos touches.",
         "holds": "Inchangé, car le changement ne s'intègre pas à un flux de travail propre : {{profiles}}. Les raccourcis et le choix du moment du post-traitement y restent comme avant."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "Ces noms de raccourcis reviennent : {{names}}.",
           "otherwise": "Autre chose dans le flux de travail redevient comme alors."
         },
-        "missing": "N'existe plus, mais ses étapes le mentionnent : {{parts}}. Donnez ensuite autre chose à ces étapes.",
+        "missing": "N'existe plus, mais ses actions le mentionnent : {{parts}}. Donnez ensuite autre chose à ces actions.",
         "parts": {
           "prompt": "un prompt",
           "speech_model": "le modèle vocal « {{name}} »",
@@ -3509,7 +3520,7 @@
         "find": "Rechercher"
       },
       "find": {
-        "search": "Touche, étape, prompt ou état",
+        "search": "Touche, action, prompt ou état",
         "press": "Appuyer sur une touche",
         "boxesOf": "Boîtes avec {{keys}}",
         "noBox": "Aucune boîte n'a {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} remarques"
       },
       "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
-      "deadEnd": {
-        "here": "D'ici, aucune touche ne ramène au repos.",
-        "fix": "Ajoutez une sortie qui y mène.",
-        "missing": "Il manque une sortie depuis {{state}}.",
-        "from": "Aucune touche ne ramène au repos depuis {{state}}.",
-        "fromSeveral_zero": "Aucune touche ne ramène au repos depuis {{count}} états.",
-        "fromSeveral_one": "Aucune touche ne ramène au repos depuis {{count}} état.",
-        "fromSeveral_two": "Aucune touche ne ramène au repos depuis {{count}} états.",
-        "fromSeveral_few": "Aucune touche ne ramène au repos depuis {{count}} états.",
-        "fromSeveral_many": "Aucune touche ne ramène au repos depuis {{count}} états.",
-        "fromSeveral_other": "Aucune touche ne ramène au repos depuis {{count}} états.",
-        "inside": "DanyWhere est ici en ce moment : {{state}}. « {{toRest}} », dans le menu de la barre système, permet d'en sortir."
-      },
-      "withoutEnd": {
-        "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
-        "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
-        "note": "Dans les états marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
-      },
       "possible": {
         "events": {
           "tap": "appui bref",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Appuyer sur la touche et la relâcher aussitôt.",
           "press": "Seulement l'appui, quand maintenir la touche et la relâcher doivent faire des choses différentes.",
-          "time": "La touche reste enfoncée jusqu'à la fin de la durée de maintien.",
+          "time": "La touche reste enfoncée jusqu'à la fin de la durée de maintien ; ensuite se produit ce que vous choisissez ici.",
           "release": "La touche remonte."
         },
         "whichKey": "Touche",
-        "stillDown": "{{keys}} est déjà enfoncée dans cet état : impossible d'appuyer dessus une nouvelle fois. Il faut d'abord la relâcher.",
-        "stillDownInstead": "Relâchement",
-        "stillDownTaken": "{{keys}} est déjà enfoncée dans cet état : impossible d'appuyer dessus une nouvelle fois. Le « relâchement » a lui aussi déjà une boîte ici.",
         "openBox": "Ouvrir cette boîte",
         "taken": "{{keys}} a déjà une boîte pour cela dans cet état. Choisissez une autre touche ou modifiez cette boîte.",
-        "restPress": "Le repos ne commence qu'une fois {{keys}} relâchée. Avec « appui bref », le relâchement est compris.",
-        "restPressInstead": "Appui bref",
-        "restKeys": "Le repos ne commence qu'après le relâchement de {{keys}} aussi. Menez d'abord la sortie à un nouvel état et ajoutez-y le relâchement.",
-        "restKeysInstead": "Mener à un nouvel état",
-        "tapped": "L'appui sur {{keys}} et son relâchement sont ajoutés ensemble.",
-        "newAfterTap": "Il s'applique dès que {{keys}} a été enfoncée puis relâchée. Les deux sont ajoutés avec lui, tout comme le chemin de retour.",
-        "newState": "Le chemin de retour est ajouté avec lui. Vous ajoutez ensuite les autres sorties au cercle du nouvel état.",
-        "needsRelease": "Il s'applique tant que {{keys}} est enfoncée. Vous définissez juste après ce qui se passe au relâchement.",
-        "leftBy": "Quitter avec : appui bref sur {{keys}}",
-        "endedBy": "Terminer avec : appui bref sur {{keys}}",
-        "thenText": "Ensuite",
-        "backTo": "Retour à",
         "textOnlyHistory": "seulement dans l'historique",
         "earlier": "avec les dictées précédentes",
         "asThere": "Comme pour « {{exit}} » dans {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Pas encore enregistré : quittez le champ ou appuyez sur Entrée.",
         "nameStored": "Nom enregistré.",
         "rest": "Repos",
-        "quoted": "« {{text}} »",
-        "removedWith": "Enregistré. Ce qui ne peut plus se produire est parti avec : {{exits}}. « Annuler » le rétablit.",
-        "refused": {
-          "keyStillDown": "Non enregistré : {{keys}} est déjà enfoncée dans cet état, impossible d'appuyer dessus une nouvelle fois. Il faut d'abord la relâcher.",
-          "keyAlreadyHeld": "Non enregistré : la durée de maintien de {{keys}} est déjà écoulée dans cet état. Il ne reste plus qu'à relâcher la touche.",
-          "restWithKeyDown": "Non enregistré : le repos ne commence qu'une fois {{keys}} relâchée. Menez d'abord la sortie à un état où elle est relâchée."
-        }
+        "quoted": "« {{text}} »"
       },
       "addHere": {
-        "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une sortie, c'est-à-dire une touche et ce qu'elle fait."
+        "hint": "Pointez un état et un « + » apparaît : il y ajoute une boîte."
+      },
+      "keys": {
+        "title": "Touches dans cet état",
+        "none": "Pas encore de touche.",
+        "on": {
+          "press": "à l'appui",
+          "time": "après la durée de maintien",
+          "release": "au relâchement"
+        },
+        "after": "ensuite : {{circle}}",
+        "afterRest": "ensuite : repos",
+        "afterHere": "ensuite : de nouveau ici",
+        "whileDown": "ce qui fonctionne tant qu'elle est enfoncée",
+        "onlyTo": "mène seulement à {{circle}}",
+        "onlyToRest": "revient seulement au repos",
+        "notDrawn": "Enregistré, mais invisible dans le diagramme."
+      },
+      "form": {
+        "removeBox": "Supprimer la boîte",
+        "noAction": "Aucune action.",
+        "cannot": {
+          "alreadyDown": "{{keys}} est déjà enfoncée ici.",
+          "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",
+          "holdFromUp": "La touche n'est pas encore enfoncée ici. Pour enregistrer pendant que vous la maintenez, choisissez « {{tap}} », lancez l'enregistrement sous « {{press}} » et terminez-le sous « {{release}} ».",
+          "holdOver": "Le temps de maintien est déjà écoulé ici.",
+          "holdRecording": "Un enregistrement est déjà en cours ici, le maintien n'en démarre donc aucun.",
+          "twoBoxes": "Ce sont deux boîtes : appui et relâchement."
+        },
+        "addRelease": "Ajouter le relâchement",
+        "stillMissing": "Reste à choisir : {{what}}.",
+        "notSaved": "Pas encore enregistré",
+        "savedAtOnce": "Enregistré. Les modifications s'appliquent aussitôt.",
+        "sameEntry": "La même entrée se trouve à {{n}} endroits du schéma."
+      },
+      "undo": {
+        "none": "Il n'y a rien à annuler.",
+        "changed": "Ce workflow a été modifié en dernier ailleurs, par exemple dans les raccourcis, les paramètres de base ou « {{mode}} ». L'annulation ne revient pas là-dessus.",
+        "startedOver": "L'annulation ne peut pas rétablir le workflow d'avant le schéma de départ. « {{previous}} » sous « {{template}} » le peut."
+      },
+      "onlyThisKey": {
+        "thereToo": "Changer là aussi",
+        "there": "Non enregistré : dans cet état, {{box}} a déjà cette touche.",
+        "inProfiles": {
+          "title": "Changer aussi dans ces profils ?",
+          "ask": "Ces profils ont leur propre flux de travail, mais reçoivent aussi la nouvelle touche :"
+        },
+        "shared": "D'autres chemins mènent aussi à {{circle}}, en tout {{what}}. La nouvelle touche y reçoit son propre relâchement.",
+        "pressedAt": "Cette touche est enfoncée à {{n}} endroits. Changez-la là où elle est enfoncée."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Copier",
     "clear": "Effacer",
     "noOptionsFound": "Aucune option trouvée",
-    "moreInformation": "Plus d'informations"
+    "moreInformation": "Plus d'informations",
+    "choose": "Choisir…"
   },
   "errors": {
     "loadDirectory": "Erreur lors du chargement du répertoire : {{error}}",

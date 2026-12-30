@@ -4,17 +4,16 @@
  * which it differs from the workflow's defaults ("Deviate in", "Default").
  * A step holds only what differs; every change hands the whole step back.
  */
-import React, { useId } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { ParameterView } from "@/bindings";
 import { useDraft } from "@/hooks/useDraft";
 import { useIsLaptop } from "@/hooks/useIsLaptop";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import type { OSType } from "@/lib/utils/keyboard";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
-import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import {
   DEFAULTS_ROWS,
@@ -29,7 +28,9 @@ import {
   useRowText,
   type Values,
 } from "./WorkflowDefaults";
+import { EarlierDictations } from "./EarlierDictations";
 import { PREVIEW_FIELD, PreviewModelDownload } from "./PreviewModelDownload";
+import { SentKey } from "./SentKey";
 import { ownOf, POST_PROCESS, type Step } from "./stepsOfExit";
 
 const B = "settings.workflow.box";
@@ -48,31 +49,40 @@ const rowOf = (field: string): DefaultsRow =>
 
 interface Props {
   step: Step;
-  /** The step's name and where it stands, for a key's capture. */
   name: string;
-  captureId: (now: number) => string;
   /** Whether the step stays whatever one does: no way to take it away. */
   fixed: boolean;
   parameters: ParameterView[];
   /** The values of the layer the workflow is of. */
   values: Values;
+  /** Whether earlier dictations go along where the step doesn't say. */
+  earlier: boolean;
   os: OSType;
   /** Makes the change; true where it went in. */
   onChange: (step: Step) => Promise<boolean>;
-  onCapturing: (capturing: boolean) => void;
+  /** It was only just chosen: the field of its text has the focus, all of it
+   * marked, so that what one types takes its place, or the list of the keys it
+   * can press. */
+  chosen?: boolean;
 }
 
 export const StepDetails: React.FC<Props> = ({
   step,
   name,
-  captureId,
   fixed,
   parameters,
   values,
+  earlier,
   os,
   onChange,
-  onCapturing,
+  chosen = false,
 }) => {
+  const textField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!chosen) return;
+    textField.current?.focus({ preventScroll: true });
+    textField.current?.select();
+  }, [chosen]);
   const { t, i18n } = useTranslation();
   const id = useId();
   const labels = useValueLabels();
@@ -136,6 +146,7 @@ export const StepDetails: React.FC<Props> = ({
       </p>
       {step.do === "type_text" && (
         <input
+          ref={textField}
           type="text"
           data-saves-on-blur
           aria-label={t(`${B}.text`)}
@@ -159,20 +170,12 @@ export const StepDetails: React.FC<Props> = ({
         />
       )}
       {step.do === "send_key" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span>
-            {t(`${B}.keyOf`, {
-              key: formatKeyCombination(String(step.key ?? ""), os, t),
-            })}
-          </span>
-          <AddKeyButton
-            captureId={captureId}
-            label={t(`${B}.changeStepKey`)}
-            pressKeys={t("settings.workflow.edit.pressKeys")}
-            onAdd={(key) => void onChange({ ...step, key })}
-            onCapturingChange={onCapturing}
-          />
-        </div>
+        <SentKey
+          stored={String(step.key ?? "")}
+          os={os}
+          chosen={chosen}
+          onChange={(key) => void onChange({ ...step, key })}
+        />
       )}
       {WITH_PROMPT.has(step.do) && (
         <div className="flex flex-wrap items-center gap-2">
@@ -193,6 +196,23 @@ export const StepDetails: React.FC<Props> = ({
             }}
           />
         </div>
+      )}
+      {WITH_PROMPT.has(step.do) && (
+        <EarlierDictations
+          checked={
+            typeof step.earlier_dictations === "boolean"
+              ? step.earlier_dictations
+              : earlier
+          }
+          onChange={(along) => {
+            const { earlier_dictations: _old, ...rest } = step;
+            void onChange(
+              (along === earlier
+                ? rest
+                : { ...rest, earlier_dictations: along }) as Step,
+            );
+          }}
+        />
       )}
       {Object.entries(own).map(([field, value]) => {
         const row = rowOf(field);

@@ -2,7 +2,10 @@
  * DanyWhere: the keys of the diagram on the page "Workflow" (user,
  * 2026-12-23: "dass alles ohne Maus über Tasten zu bedienen ist"): the
  * arrows and Home go from part to part (`pictureWalk.ts`), Enter opens the
- * field there, N the one for a new box (as the "+" at the circle does), ⌫ or Delete takes the box away.
+ * field there, N the one for a new box (as the "+" at the circle does), ⌫ or
+ * Delete takes the box away; where others would go with it, it opens the field,
+ * which names them at its button (`RemoveBox`), and so it does at a release
+ * several boxes lead to, where that button asks which is meant.
  * F opens "Find" (`FindPart`), which with ⌘ or Ctrl stays History's.
  * While a target is chosen the arrows go over the circles and Enter takes
  * one. Moving and sizing the picture stays the picture's
@@ -16,12 +19,12 @@
 import { useTranslation } from "react-i18next";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { keyCaptureRuns } from "@/lib/keyCapture";
+import type { Scope } from "@/lib/profileScope";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { says } from "@/lib/windowKeys";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { doingThere, standSentence } from "./pictureSentence";
-import { warningSentence } from "./withoutEnd";
 import {
   circleAt,
   walk,
@@ -43,6 +46,7 @@ interface Asked {
   drawn: Drawn | null;
   view: WorkflowView | null | undefined;
   editing: WorkflowEditing | null | undefined;
+  scope: Scope;
   os: OSType;
   /** What may be opened and changed there, as for a click. */
   takes: "all" | "circles" | "none";
@@ -65,6 +69,7 @@ export const usePictureKeys = ({
   drawn,
   view,
   editing,
+  scope,
   os,
   takes,
   stand,
@@ -113,10 +118,12 @@ export const usePictureKeys = ({
       if (circle) onAdd({ kind: "circle", id: circle.id });
     } else if (box && marked) {
       // No box goes that one doesn't see marked: the key marks it first.
-      const exits = editing?.exits.filter(({ id }) => box.exits.includes(id));
+      const ids = (editing?.exits ?? [])
+        .map(({ id }) => id)
+        .filter((id) => box.exits.includes(id));
       // A key going up where nothing waits for it is no exit: its field
       // says so.
-      if (exits?.length) void onEdit(removal(exits.map(({ id }) => id)));
+      if (editing && ids.length > 0) void onEdit(removal(ids));
       else onOpen(stand.at);
     }
     return true;
@@ -150,21 +157,10 @@ export const usePictureKeys = ({
         say("pan", key("shift")),
       ];
 
-  const warning =
-    drawn && view && there
-      ? warningSentence(drawn, view, there, t, !!editing?.editable)
-      : null;
   return {
     onKey,
     sentence: drawn && view ? standSentence(drawn, view, at, os, t) : "",
-    // The warning is seen in the picture, above it and in the field; here it
-    // is for a screen reader alone.
-    doing:
-      drawn && view
-        ? [warning, doingThere(drawn, view, at, os, t)]
-            .filter(Boolean)
-            .join(" ")
-        : "",
+    doing: drawn && view ? doingThere(drawn, view, at, os, t) : "",
     keys: keys.join(" · "),
   };
 };

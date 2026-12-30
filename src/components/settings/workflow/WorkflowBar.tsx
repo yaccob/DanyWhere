@@ -1,12 +1,29 @@
-import React from "react";
+import React, { useId } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { OSType } from "@/lib/utils/keyboard";
 import { undoKeys } from "@/lib/windowKeys";
+import type { Ended } from "@/stores/workflowStepsStore";
 import { Button } from "../../ui/Button";
 import { usePostProcessMode } from "../PostProcessMode";
 
 /** What a button above the diagram opens (`WorkflowPanel`). */
 export type Panel = "template" | "defaults" | "postProcess" | "find";
+
+/** A grey button's words, and below them why it is. */
+const withWhy = (says: string, why: string | null) =>
+  why === null ? says : `${says}\n${why}`;
+
+/** Why "Undo" goes no further back. */
+export const undoEndedText = (ended: Ended, t: TFunction): string =>
+  ended === "changed"
+    ? t("settings.workflow.undo.changed", {
+        mode: t("settings.postProcessing.mode.title"),
+      })
+    : t("settings.workflow.undo.startedOver", {
+        previous: t("settings.workflow.previous.button"),
+        template: t("settings.workflow.bar.template"),
+      });
 
 /**
  * DanyWhere: the row of buttons above the diagram, for the whole workflow:
@@ -21,31 +38,47 @@ export const WorkflowBar: React.FC<{
   /** Whether there is something to take back; null where the workflow can't
    * be changed. */
   undoable: boolean | null;
+  /** Why there is nothing, where something else ended the steps: the button
+   * is grey then, keeps its place for the keyboard and, pressed, says so. */
+  undoEnded: Ended | null;
   onUndo: () => void;
   /** What there is to open, in this order. */
   panels: Panel[];
   onOpen: (panel: Panel) => void;
   children?: React.ReactNode;
-}> = ({ os, undoable, onUndo, panels, onOpen, children }) => {
+}> = ({ os, undoable, undoEnded, onUndo, panels, onOpen, children }) => {
   const { t } = useTranslation();
   const mode = usePostProcessMode();
+  const whyId = useId();
   const undo = t("settings.workflow.edit.undo");
+  const why = undoable
+    ? null
+    : undoEnded === null
+      ? t("settings.workflow.undo.none")
+      : undoEndedText(undoEnded, t);
   return (
     <div
       data-workflow-bar=""
       className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1"
     >
       {undoable !== null && (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0 whitespace-nowrap"
-          disabled={!undoable}
-          title={`${undo} (${undoKeys(os, t)})`}
-          onClick={onUndo}
-        >
-          {undo}
-        </Button>
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0 whitespace-nowrap aria-disabled:opacity-50"
+            disabled={!undoable && undoEnded === null}
+            aria-disabled={!undoable || undefined}
+            aria-describedby={why === null ? undefined : whyId}
+            title={withWhy(`${undo} (${undoKeys(os, t)})`, why)}
+            onClick={onUndo}
+          >
+            {undo}
+          </Button>
+          <span id={whyId} hidden>
+            {why}
+          </span>
+        </>
       )}
       {panels.map((panel) => (
         <Button

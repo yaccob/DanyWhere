@@ -60,6 +60,9 @@
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
+use serde::Serialize;
+use specta::Type;
+
 use super::happening::happening;
 use super::keys::{readable, same_key};
 use super::model::{
@@ -116,8 +119,10 @@ impl CheckContext {
     }
 }
 
-/// What a step needs and doesn't have.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// What a step needs and doesn't have. The page is told the action that is
+/// missing by its name in the file, where one is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
 pub enum Need {
     /// No recording may run (start, start secretly).
     NoRecording,
@@ -128,12 +133,15 @@ pub enum Need {
     /// A recording that shows (stop).
     ShownRecording,
     /// The recording discarded earlier in the exit (pass a key).
+    #[serde(rename = "discard_recording")]
     Discarded,
     /// A system that hands a key on (pass a key).
     PassingKeys,
     /// The recording stopped earlier in the exit (recognize).
+    #[serde(rename = "stop_recording")]
     Stopped,
     /// The speech recognized earlier in the exit.
+    #[serde(rename = "recognize")]
     Recognized,
     /// The recording was of the text, not of an instruction (go on to the
     /// instruction, post-process without one).
@@ -145,16 +153,20 @@ pub enum Need {
     NotOnToInstruction,
     /// The text inserted in the exit, before or after the step, or on the
     /// clipboard (type a text).
+    #[serde(rename = "insert")]
     Delivered,
     /// The text inserted in the exit, before or after the key, and never
     /// on the clipboard (send a key): a key goes only where a text goes in.
+    #[serde(rename = "insert")]
     Inserted,
     /// The step once in an exit only.
     Once,
     /// Insert and clipboard exclude each other.
     InsertOrClipboard,
-    /// The parameter of this name.
-    Parameter(&'static str),
+    /// The key it sends or hands on.
+    Key,
+    /// The text it types.
+    Text,
     /// An exit that recognizes ends in History (recognize, then history).
     History,
     /// A stopped recording is recognized (stop, then recognize).
@@ -173,13 +185,6 @@ pub enum Problem {
     ReleaseWithoutPress { exit: String },
     /// "Time passed" at rest, or for a key that is never down in its circle.
     TimeWhereNoneRuns { exit: String },
-    /// "Time passed" for a key that may be up already in its circle, as
-    /// where the box of its release was taken away: it passes wherever the
-    /// key is down. A hint.
-    TimeNotAlways { exit: String },
-    /// With keys that can be down in `circle`, no way leads back to rest. A
-    /// hint.
-    NoWayToRest { circle: u32 },
     /// No way leads from rest to `circle`.
     Unreachable { circle: u32 },
     /// Step `step` of the exit lacks what it needs.
@@ -254,8 +259,7 @@ impl Problem {
         match self {
             Self::KeyTwice { .. } => "key-twice",
             Self::ReleaseWithoutPress { .. } => "release-without-press",
-            Self::TimeWhereNoneRuns { .. } | Self::TimeNotAlways { .. } => "time-where-none-runs",
-            Self::NoWayToRest { .. } => "no-way-to-rest",
+            Self::TimeWhereNoneRuns { .. } => "time-where-none-runs",
             Self::Unreachable { .. } => "unreachable",
             Self::StepNeeds { .. } => "step-needs",
             Self::PhaseConflict { .. } => "phase-conflict",
@@ -292,8 +296,6 @@ impl Problem {
                 need: Need::PassingKeys,
                 ..
             }
-            | Self::NoWayToRest { .. }
-            | Self::TimeNotAlways { .. }
             | Self::UnknownPrompt { .. }
             | Self::NotOnThisSystem { .. }
             | Self::InsertBeforePostProcess { .. }
@@ -306,6 +308,24 @@ impl Problem {
     /// Whether it is an error: the workflow doesn't run.
     pub fn is_error(&self) -> bool {
         self.severity() == Severity::Error
+    }
+}
+
+impl Problem {
+    /// Whether nothing of the workflow runs with it: what the file says can't
+    /// be read for sure. With any other error it runs without the boxes that
+    /// can't ([`super::runnable`]).
+    pub fn stops_all(&self) -> bool {
+        match self {
+            Self::ReleaseWithoutPress { .. }
+            | Self::TimeWhereNoneRuns { .. }
+            | Self::Unreachable { .. }
+            | Self::StepNeeds { .. }
+            | Self::CheckNamesPlace { .. }
+            | Self::PhaseConflict { .. }
+            | Self::RecordingLeftRunning { .. } => false,
+            _ => self.is_error(),
+        }
     }
 }
 
@@ -442,7 +462,7 @@ fn form(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
 }
 
 /// Whether `a` and `b` wait for the same event.
-fn same_event(a: &Exit, b: &Exit) -> bool {
+pub(super) fn same_event(a: &Exit, b: &Exit) -> bool {
     if a.on != b.on {
         return false;
     }
@@ -473,8 +493,7 @@ fn keys_twice(workflow: &Workflow) -> Vec<Problem> {
 }
 
 /// Follows every way from rest with the keys it presses and releases
-/// ([`Walk`]): which releases and times can come, which circles are
-/// reached, and from which of them, with the keys down there, rest is
+/// ([`Walk`]): which releases and times can come, and which circles are
 /// reached.
 fn followed(workflow: &Workflow) -> Vec<Problem> {
     followed_by(workflow, &Walk::of(workflow))
@@ -483,16 +502,10 @@ fn followed(workflow: &Workflow) -> Vec<Problem> {
 /// [`followed`], read from `walk`, the walk through `workflow`.
 pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
     let reached: HashSet<u32> = walk.states.iter().map(|state| state.circle).collect();
-    let stuck: BTreeSet<u32> = (0..walk.states.len())
-        .filter(|at| !walk.reaching.contains(at))
-        .map(|at| walk.states[at].circle)
-        .collect();
     let mut problems = Vec::new();
     for nr in workflow.circle_numbers() {
         if !reached.contains(&nr) {
             problems.push(Problem::Unreachable { circle: nr });
-        } else if stuck.contains(&nr) {
-            problems.push(Problem::NoWayToRest { circle: nr });
         }
     }
     // The walk knows no key any other key's exit took: where it finds none, the
@@ -514,11 +527,9 @@ pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
         if walk.time_without_key.contains(&exit.id) {
             let id = exit.id.clone();
             let passes = passes_somewhere(exit, walk) || exit.from != REST && happens(exit);
-            problems.push(if passes {
-                Problem::TimeNotAlways { exit: id }
-            } else {
-                Problem::TimeWhereNoneRuns { exit: id }
-            });
+            if !passes {
+                problems.push(Problem::TimeWhereNoneRuns { exit: id });
+            }
         }
     }
     problems
@@ -617,7 +628,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                     lacks(Need::PassingKeys);
                 }
                 if step.key.as_deref().is_none_or(|key| key.trim().is_empty()) {
-                    lacks(Need::Parameter("key"));
+                    lacks(Need::Key);
                 }
             }
             Action::StopRecording => {
@@ -714,7 +725,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                     lacks(Need::Delivered);
                 }
                 if step.text.as_deref().is_none_or(str::is_empty) {
-                    lacks(Need::Parameter("text"));
+                    lacks(Need::Text);
                 }
             }
             Action::SendKey => {
@@ -722,7 +733,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                     lacks(Need::Inserted);
                 }
                 if step.key.as_deref().is_none_or(|key| key.trim().is_empty()) {
-                    lacks(Need::Parameter("key"));
+                    lacks(Need::Key);
                 }
             }
             Action::CheckNames => {
@@ -778,6 +789,20 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
         };
     }
     (now, problems)
+}
+
+/// The first step of `exit`, begun in `phase`, that lacks something, with what
+/// it needs. That a key can't go on to the app in front on this system
+/// ([`Need::PassingKeys`]) is none: the box runs without it.
+pub(super) fn first_lacking(exit: &Exit, phase: Phase) -> Option<(usize, Need)> {
+    let context = CheckContext::new(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let (_, problems) = simulate(exit, phase, &context);
+    problems.into_iter().find_map(|problem| match problem {
+        Problem::StepNeeds { step, need, .. } => Some((step, need)),
+        // Where the recognition isn't right before it.
+        Problem::CheckNamesPlace { step, .. } => Some((step, Need::Recognized)),
+        _ => None,
+    })
 }
 
 /// The recording's phase in each circle reached from rest, as the first
@@ -905,3 +930,6 @@ fn phases(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
     );
     problems
 }
+
+#[cfg(test)]
+mod box_actions_tests;

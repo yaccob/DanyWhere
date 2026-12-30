@@ -43,7 +43,7 @@
 //! same, as today's registration does: the one registered first keeps the
 //! combination, the other is left out, and [`Made::left_out`] says why.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
 
 use super::keys::can_press;
@@ -113,6 +113,9 @@ pub struct Made {
     /// instruction (the commands from outside among them); an exit that
     /// only locks, shows, discards or waits stands for nothing.
     pub origins: HashMap<String, Origin>,
+    /// The exits a person drew that the app can't carry out, by their ids:
+    /// they don't run (`edit::named`). The lists make none.
+    pub not_carried_out: HashSet<String>,
 }
 
 /// The workflows of the defaults and of each profile.
@@ -171,6 +174,7 @@ pub fn from_lists(
         workflow,
         left_out,
         origins,
+        not_carried_out: HashSet::new(),
     }
 }
 

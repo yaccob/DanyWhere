@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Naverwerking",
-        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
-        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe.",
+        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe.",
         "options": {
           "never": "Nooit",
           "withInstructionKey": "Op verzoek",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet.",
           "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
-          "always": "Elk dictaat gaat naar de aanbieder; een instructiesneltoets voegt een instructie toe."
+          "always": "Elk dictaat gaat naar de aanbieder, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe."
         },
         "serverHints": {
           "never": "De server naverwerkt geen enkel dictaat en instructiesneltoetsen zijn niet bezet.",
           "withInstructionKey": "De server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
-          "always": "De server naverwerkt elk dictaat; een instructiesneltoets voegt een instructie toe."
+          "always": "De server naverwerkt elk dictaat, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Elke wijziging wordt meteen opgeslagen.",
+      "description": "Wat je toetsen doen, in één diagram van toestanden en vakken: elk vak is een toets die verder brengt, en wat erop volgt. Wijzigingen worden meteen opgeslagen, een nieuw vak pas met „Toevoegen”.",
       "none": "Dit profiel bestaat niet meer.",
       "follows": "Dit profiel volgt de workflow van de basisinstellingen; het diagram toont die.",
       "ownWorkflow": "Dit profiel heeft een eigen workflow; het diagram toont die.",
+      "layer": {
+        "defaults": "Wijzigingen hier gelden voor de basisinstellingen en alle profielen die ze volgen.",
+        "own": "Wijzigingen hier gelden alleen voor dit profiel.",
+        "follows": "Met de eerste wijziging hier krijgt dit profiel een eigen workflow."
+      },
+      "begun": "Begonnen, niet toegevoegd: {{what}}",
       "failed": "Het diagram kon niet worden getekend.",
       "viewFailed": "De workflow kon niet worden bepaald.",
       "grey": "Grijs en onderbroken: op dit moment leidt geen toets daarheen. Deze vakken doen niets.",
@@ -2986,6 +2992,7 @@
         "press": "{{key}} indrukken",
         "release": "{{key}} loslaten",
         "hold": "{{key}} ingedrukt houden",
+        "tap": "{{key}} aantikken",
         "otherKey": "een andere toets indrukken",
         "busy": "Diagram tekenen …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "alinea",
         "newLine": "nieuwe regel",
         "typeText": "“{{text}}”",
-        "unknown": "onbekende stap {{name}}",
+        "unknown": "onbekende actie {{name}}",
         "textAlong": "met tekststukjes",
         "textNotAlong": "zonder tekststukjes",
         "contextAlong": "met context",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "De workflow heeft een probleem dat deze versie niet kan benoemen ({{code}}).",
         "key-twice": "Twee vakken van één toestand reageren op {{keys}}.",
-        "release-without-press": "Een vak laat {{keys}} los, die daar niet is ingedrukt.",
-        "time-where-none-runs": "Een vak wacht op de tijd van {{keys}}, die daar niet loopt.",
-        "no-way-to-rest": "Vanuit een toestand leidt geen weg terug naar rust.",
-        "unreachable": "Een toestand is vanuit rust niet te bereiken.",
-        "step-needs": "Een stap van {{keys}} mist wat hij nodig heeft.",
+        "step-needs": "Een actie van {{keys}} mist wat hij nodig heeft.",
         "phase-conflict": "Via twee wegen naar één toestand loopt daarna niet dezelfde opname.",
-        "recording-left-running": "Een vak van {{keys}} gaat terug naar rust terwijl de opname nog loopt.",
         "exit-twice": "Twee vakken hebben dezelfde naam.",
         "missing-key": "Een vak noemt geen toets.",
         "unreadable-key": "Een toets is onleesbaar.",
         "unknown-command": "Een opdracht die deze versie niet kent.",
         "unknown-event": "Een gebeurtenis die deze versie niet kent.",
-        "unknown-step": "Een stap van {{keys}} die deze versie niet kent.",
+        "unknown-step": "Een actie van {{keys}} die deze versie niet kent.",
         "unknown-piece-rule": "Een regel voor de stukjes die deze versie niet kent.",
         "unknown-prompt": "{{keys}} noemt een prompt die er niet meer is; het dictaat wordt zonder naverwerkt.",
         "not-on-this-system": "{{keys}} is op deze computer niet geregistreerd.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} controleert de namen naast de naverwerking, die de woordenlijsten al krijgt."
       },
       "edit": {
-        "clickHint": "Klik op een vak of een cirkel om het te wijzigen.",
+        "clickHint": "Klik op een vak of een toestand om die te wijzigen.",
         "more": "Meer",
         "undo": "Ongedaan maken",
         "startOver": "Beginplaatje",
@@ -3139,18 +3141,11 @@
         "changeBox": "“{{event}}” in {{circle}} wijzigen",
         "boxIn": "“{{event}}” in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Dit vak is een toets die wordt losgelaten waar niets erop wacht; het is geen eigen uitgang. Voeg in plaats daarvan een uitgang toe vanuit de toestand.",
         "key": "Toets: {{keys}}",
         "changeKey": "Toets wijzigen",
         "chooseKey": "Toets kiezen",
-        "chooseOtherKey": "Andere toets kiezen",
         "pressKeys": "Druk op de toetsen …",
-        "noKeyYet": "Nog geen toets gekozen",
-        "noBackKeyYet": "Van de nieuwe toestand terug naar rust: nog geen toets gekozen",
-        "backKey": "Van de nieuwe toestand terug naar rust: met {{keys}}",
-        "backDoes": "Op de terugweg doet het",
         "event": "Gebeurtenis",
-        "newEvent": "Gebeurtenis van de nieuwe uitgang",
         "events": {
           "press": "indrukken",
           "release": "loslaten",
@@ -3167,16 +3162,16 @@
         "restIn": "rust",
         "circleNotDrawn": "{{circle}} van de workflow (niet in het diagram)",
         "newCircle": "een nieuwe toestand",
-        "newStatePart": "De nieuwe toestand",
-        "newStateWhy": "Elke toestand heeft een weg terug naar rust nodig. Andere uitgangen voeg je daarna toe in het diagram, bij de cirkel van de nieuwe toestand.",
-        "newStateName": "Naam van de nieuwe toestand",
+        "newStateName": "Naam (optioneel)",
+        "whileDownAt": "zolang de toets ingedrukt is: {{circle}}",
         "pickTarget": "Kiezen in het diagram",
-        "picking": "Klik op de cirkel waar het heen moet leiden; cirkel 0 is rust.",
-        "remove": "Uitgang verwijderen",
-        "add": "Een uitgang toevoegen",
-        "addFrom": "Een uitgang toevoegen vanuit {{circle}}",
+        "picking": "Klik op de toestand waar het heen moet leiden; toestand 0 is rust.",
+        "add": "Vak toevoegen",
+        "addFrom": "Nieuw vak in {{circle}}",
+        "removeState": "Toestand verwijderen",
+        "removeStateHow": "Een toestand verdwijnt zodra je er vanuit rust niet meer kunt komen. Hierheen leiden:",
+        "showBox": "Tonen: {{box}}",
         "addConfirm": "Toevoegen",
-        "from": "Van",
         "does": "Doet",
         "command": "Opdracht",
         "commandOf": "Opdracht in {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Opgeslagen.",
           "unchanged": "Niets gewijzigd.",
-          "removedWith": "Opgeslagen. Wat alleen zo bereikbaar was, is mee verdwenen; Ongedaan maken haalt het terug.",
-          "wentWith": "Opgeslagen. Mee verdwenen: {{what}}. „Ongedaan maken” haalt het terug.",
-          "onlyByCommand": "Niet meer in het diagram: {{what}}; alleen een opdracht van buiten leidt er nog heen.",
           "undone": "Ongedaan gemaakt.",
           "startedOver": "Het beginplaatje is terug.",
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",
-          "broughtBack": "De vorige stand is terug; ‘Ongedaan maken’ draait dat terug."
+          "broughtBack": "De vorige stand is terug; ‘Ongedaan maken’ draait dat terug.",
+          "begunGone": "De begonnen toets is niet toegevoegd: hier staat nu een andere workflow.",
+          "begunWent": "Begonnen, niet toegevoegd en nu weg: {{what}}."
         },
-        "newCircleWaits": "De nieuwe toestand wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets daarvoor.",
         "commandsCount": "Opdrachten van buiten ({{n}})",
         "holdForAll": "voor alle",
         "holdForAllMs": "voor alle ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Opdrachten in toestanden die het diagram niet toont ({{n}})",
         "addCommand": "Een opdracht toevoegen",
         "onlySwitches": "alleen naar een andere toestand wisselen",
-        "circleName": "Naam",
-        "circleNameShown": "Staat in het diagram bij de cirkel, en in de overlay en bij het pictogram van DanyWhere zolang deze toestand geldt. Zonder naam is het het nummer.",
-        "circleNameInPicture": "Staat in het diagram bij de cirkel.",
-        "takesFromTyping": "Zolang deze toestand geldt, kun je “{{keys}}” niet typen.",
+        "circleNameShown": "Staat in het diagram bij de toestand, en in de overlay en bij het pictogram van DanyWhere zolang deze toestand geldt. Zonder naam is het het nummer.",
+        "circleNameInPicture": "Staat in het diagram bij de toestand.",
+        "takesFromTyping": "Zolang deze toestand geldt, komt “{{keys}}” niet aan in andere apps.",
         "needsHeld": "In {{circle}} gaat de opname ervan uit dat {{keys}} ingedrukt blijft.",
-        "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets.",
-        "leadToFree": "Naar {{circle}} leiden"
+        "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets."
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
         "breaks": {
           "keyTwice": "Niet opgeslagen: die toets zou dan twee dingen doen in één toestand.",
-          "releaseWithoutPress": "Niet opgeslagen: een toets zou worden losgelaten waar hij niet ingedrukt kan zijn.",
-          "timeWhereNoneRuns": "Niet opgeslagen: daar is geen toets ingedrukt, dus er kan geen houdtijd lopen.",
-          "noWayToRest": "Niet opgeslagen: vanuit een toestand zou geen weg terug naar rust leiden.",
-          "recordingLeftRunning": "Niet opgeslagen: een opname zou blijven doorlopen zonder manier om hem te beëindigen.",
-          "stepNeeds": "Niet opgeslagen: een stap zou draaien waar ontbreekt wat hij nodig heeft.",
-          "phaseConflict": "Niet opgeslagen: via twee wegen naar één toestand zou daarna niet dezelfde opname lopen, bijvoorbeeld de ene keer wel een en de andere keer geen.",
           "missingKey": "Niet opgeslagen: de uitgang heeft een toets nodig.",
           "unreadableKey": "Niet opgeslagen: DanyWhere kan die toets niet lezen.",
           "checkNamesPlace": "Niet opgeslagen: namen worden één keer gecontroleerd, direct na het herkennen van de tekst.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "Niet opgeslagen: op Linux zou {{keys}} de opname nooit beëindigen, want tijdens een opname hoort DanyWhere daar alleen toetsen die er ook een starten. Gebruik dezelfde toets om te starten en te beëindigen.",
         "keyOfShortcut": "Niet opgeslagen: die toets hoort bij de sneltoets ‘{{name}}’; één druk zou beide activeren.",
         "keyOfProfileShortcut": "Niet opgeslagen: in het profiel ‘{{profile}}’, dat deze workflow volgt, hoort die toets bij de sneltoets ‘{{name}}’; één druk zou beide activeren.",
-        "stepsNotCarriedOut": "Dit einde kan deze stappen niet uitvoeren. Stoppen, herkennen en geschiedenis blijven zoals ze zijn, en invoegen, typen en toetsen komen erna.",
+        "stepsNotCarriedOut": "Dit einde kan deze acties niet uitvoeren. Stoppen, herkennen en geschiedenis blijven zoals ze zijn, en invoegen, typen en toetsen komen erna.",
         "msOnlyForTime": "Alleen een uitgang op de houdtijd heeft een eigen houdtijd.",
         "gone": "Dat deel van de workflow bestaat niet meer; de pagina toont hem zoals hij nu is.",
         "notEditable": "Deze workflow is geschreven door een nieuwere DanyWhere of kan niet worden gelezen, dus hij kan hier niet worden gewijzigd.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "Nabewerking komt één keer, direct nadat de tekst is herkend.",
         "postProcessNever": "Dit profiel bewerkt nooit na. Zet nabewerking er eerst voor aan.",
         "postProcessNeverInDefaults": "Naverwerking staat uit in de basisinstellingen. Zet die eerst aan.",
-        "deliveryNotCarriedOut": "Met deze stappen kan de tekst niet aankomen: een toets heeft de ingevoegde tekst nodig, en de tekst gaat naar één plek.",
-        "endStepsDiffer": "Dit einde vertrekt ook vanuit andere toestanden, en het einde van de opname voert voor allemaal dezelfde stappen uit. Wijzig ze gelijk."
+        "keyNotPressed": "Niet opgeslagen: DanyWhere kan een van de toetsen na de tekst niet indrukken. Kies een andere.",
+        "keyWithoutInsert": "Niet opgeslagen: een toets wordt alleen ingedrukt als de tekst is ingevoegd. Voeg er „{{insert}}” voor toe.",
+        "twoDeliveries": "Niet opgeslagen: de tekst gaat maar naar één plek, ingevoegd of naar het klembord. Haal een van de twee weg.",
+        "commandActions": "De acties van deze opdracht kunnen hier niet worden gewijzigd: een opdracht van buitenaf beëindigt een opname met de acties van het einde waar hij in de instellingen bij hoort."
       },
       "keyOfWorkflow": "Een toets van de workflow gebruikt deze sneltoets al",
       "keyOfWorkflowIn": "Een toets van de workflow van ‘{{profile}}’ gebruikt deze sneltoets al",
       "defaults": {
         "title": "Standaardwaarden van de workflow",
-        "intro": "Waarmee elke stap werkt waar zijn vak niets anders zegt. Het zijn dezelfde waarden als op de andere pagina's: een wijziging hier zie je daar ook.",
+        "intro": "Waarmee elke actie werkt waar haar vak niets anders zegt. Het zijn dezelfde waarden als op de andere pagina's: een wijziging hier zie je daar ook.",
         "mode": "Tonen",
         "onlyDiffering": "alleen wat afwijkt",
         "everything": "alles tegelijk",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Stappen, in hun volgorde",
-        "stepLabel": "Stap {{n}}: {{step}}",
-        "noSteps": "Deze uitgang leidt alleen verder; hij heeft geen stappen.",
+        "stepsTitle": "Acties, in hun volgorde",
+        "stepLabel": "Actie {{n}}: {{step}}",
+        "noSteps": "Deze toets heeft hier nog geen actie; hij leidt alleen verder. Geef hem er een met ‘+ {{add}}’.",
         "always": "altijd onderdeel ervan",
-        "asDefaults": "Zoals de standaardwaarden.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Standaard",
         "backToDefaultOf": "{{name}}: terug naar de standaardwaarde",
@@ -3369,21 +3355,28 @@
         "removeStep": "“{{step}}” verwijderen",
         "up": "“{{step}}” omhoog",
         "down": "“{{step}}” omlaag",
-        "addStep": "Een stap toevoegen",
+        "addStep": "Een actie toevoegen",
+        "replaces": "Vervangt: {{what}}.",
+        "cannot": {
+          "startsHere": "Dit vak start de opname alleen. Wat ermee gebeurt, bepalen de vakken erna.",
+          "goesOnSpoken": "Hier gaat de opname verder met je gesproken instructie. Wat er met de tekst gebeurt, bepaalt het vak dat haar beëindigt.",
+          "overHere": "Hier eindigt de opname. Wat daarna komt, stel je in bij de toestand waar de toets heen leidt.",
+          "dropped": "Dit vak verwerpt de opname, dus er is geen tekst.",
+          "recordsAlready": "Hier loopt al een opname.",
+          "showsAlready": "De opname is hier al te zien.",
+          "noRecording": "Hier wordt niets opgenomen, dus er is ook geen tekst.",
+          "onlyToHold": "Dat kan alleen in rust, met een toets die je ingedrukt houdt.",
+          "noInstructionKey": "Heeft een instructietoets nodig, en hier geldt er geen.",
+          "passOnlyHeldBack": "Dat kan alleen waar een vooraf gestarte opname wordt verworpen, en alleen op de Mac.",
+          "standsAlready": "Staat al in dit vak.",
+          "takeAwayFirst": "Gaat niet samen met ‘{{action}}’. Verwijder dat eerst.",
+          "addFirst": "Heeft eerst ‘{{action}}’ nodig.",
+          "afterEnd": "Kan alleen na het einde van een opname."
+        },
         "text": "Tekst",
-        "keyOf": "Toets: {{key}}",
-        "changeStepKey": "De toets wijzigen",
         "prompt": "Prompt",
         "promptMissing": "Prompt ontbreekt",
-        "sharedEnd": "Dit is ook het einde van {{ways}}: dezelfde stappen, dezelfde prompt. Wat je eraan verandert, geldt ook daar.",
-        "sharedPostProcess": "Dan gaat de tekst ook bij {{ways}} naar een taalmodel.",
-        "sharedSendKey": "Dan wordt de toets ook bij {{ways}} ingedrukt.",
-        "sharedCommand": "de opdracht {{command}}",
-        "sharedMore": "nog {{n}}",
-        "savedShared": "Opgeslagen, geldt ook voor {{ways}}.",
-        "nowPostProcess": "Ook daar gaat de tekst nu naar een taalmodel.",
-        "nowSendKey": "Ook daar wordt nu {{keys}} ingedrukt.",
-        "piecesTitle": "Stukjes bij deze uitgang",
+        "piecesTitle": "Stukjes bij deze toets",
         "piecesAsDefaults": "Zoals de standaardwaarden van de workflow.",
         "asWorkflow": "zoals de standaardwaarden van de workflow",
         "on": "aan",
@@ -3395,11 +3388,11 @@
           "discard_recording": "microfoon uit",
           "pass_key": "de toets doorlaten",
           "stop_recording": "afronden",
-          "recognize": "herkennen",
+          "recognize": "spraak herkennen",
           "start_instruction": "naar de instructie",
           "post_process": "naverwerken",
           "post_process_with_instruction": "naverwerken met de instructie",
-          "history": "naar de geschiedenis",
+          "history": "opslaan in de geschiedenis",
           "insert": "invoegen",
           "clipboard": "naar het klembord",
           "type_text": "een tekst toevoegen",
@@ -3420,10 +3413,20 @@
           "history": "Een item in de geschiedenis.",
           "insert": "De hele tekst in de app op de voorgrond.",
           "clipboard": "De hele tekst op het klembord.",
-          "type_text": "Een toegevoegde tekst.",
+          "type_text": "Voegt na het dictaat een vaste tekst toe.",
           "send_key": "Een toetsaanslag naar de app op de voorgrond.",
           "check_names": "Lijkt een woord op een item van de woordenlijsten, dan gaat de hele tekst naar een taalmodel dat beslist of dat item bedoeld was."
-        }
+        },
+        "moments": {
+          "press": "bij het indrukken van de toets",
+          "time": "na het ingedrukt houden van de toets",
+          "release": "bij het loslaten van de toets"
+        },
+        "keyOnlyThese": "Alleen deze toetsen kunnen hier worden ingedrukt. „{{typeText}}” schrijft een letter.",
+        "textMissing": "Nog niet opgeslagen: de tekst ontbreekt.",
+        "keyMissing": "Nog niet opgeslagen: de toets ontbreekt.",
+        "alwaysAlong": "Hoort er altijd bij: {{what}}",
+        "moreSettings": "Meer instellingen voor deze toets…"
       },
       "templates": {
         "heading": "Beginnen met een sjabloon",
@@ -3442,11 +3445,19 @@
         "ask": "Deze wijziging vervangt een workflow die je zelf hebt gewijzigd, en je wijzigingen daarin gaan verloren. Het gaat om:",
         "yes": "Vervangen"
       },
+      "changesBoxes": {
+        "title": "Ook vakken in je workflow wijzigen?",
+        "ask": "Dit wijzigt ook vakken in een workflow die je zelf hebt gewijzigd:",
+        "changed": "gewijzigd: {{boxes}}",
+        "added": "nieuw: {{boxes}}",
+        "gone": "verwijderd: {{boxes}}",
+        "yes": "Wijzigen"
+      },
       "stays": {
         "title": "Wijzig dit in de workflow",
         "detail": "Deze wijziging past niet in een workflow die je zelf hebt gewijzigd, dus er is niets gewijzigd. Wijzig het daar, in het vak waar het om gaat. Het gaat om: {{layers}}.",
         "never": "‘Nooit’ kan niet: de workflow die je hebt gewijzigd gaat verder naar een gesproken instructie, en die is er bij ‘Nooit’ niet. Haal eerst die vakken uit de workflow.",
-        "modes": "Niet mogelijk met de workflow die je hebt gewijzigd: {{modes}}. Kies het in plaats daarvan in de workflow, met de stap ‘naverwerken’ in de vakken van je toetsen.",
+        "modes": "Niet mogelijk met de workflow die je hebt gewijzigd: {{modes}}. Kies het in plaats daarvan in de workflow, met de actie ‘naverwerken’ in de vakken van je toetsen.",
         "holds": "Ongewijzigd, omdat de wijziging niet in een eigen workflow past: {{profiles}}. De sneltoetsen en de keuze wanneer er wordt naverwerkt blijven daar zoals ze waren."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "Deze namen van sneltoetsen komen terug: {{names}}.",
           "otherwise": "Iets anders in de workflow is weer zoals toen."
         },
-        "missing": "Bestaat niet meer, maar wordt in de stappen genoemd: {{parts}}. Geef die stappen daarna iets anders.",
+        "missing": "Bestaat niet meer, maar wordt in de acties genoemd: {{parts}}. Geef die acties daarna iets anders.",
         "parts": {
           "prompt": "een prompt",
           "speech_model": "het spraakmodel ‘{{name}}’",
@@ -3509,7 +3520,7 @@
         "find": "Zoeken"
       },
       "find": {
-        "search": "Toets, stap, prompt of toestand",
+        "search": "Toets, actie, prompt of toestand",
         "press": "Toets indrukken",
         "boxesOf": "Vakken met {{keys}}",
         "noBox": "Geen vak heeft {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} opmerkingen"
       },
       "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets.",
-      "deadEnd": {
-        "here": "Vanaf hier leidt geen toets terug naar rust.",
-        "fix": "Voeg een uitgang toe die daarheen leidt.",
-        "missing": "Er ontbreekt een uitgang vanuit {{state}}.",
-        "from": "Vanuit {{state}} leidt geen toets terug naar rust.",
-        "fromSeveral_zero": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "fromSeveral_one": "Vanuit {{count}} toestand leidt geen toets terug naar rust.",
-        "fromSeveral_two": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "fromSeveral_few": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "fromSeveral_many": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "fromSeveral_other": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "inside": "DanyWhere is nu hier: {{state}}. “{{toRest}}” in het systeemvakmenu brengt je eruit."
-      },
-      "withoutEnd": {
-        "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
-        "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
-        "note": "In de toestanden met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
-      },
       "possible": {
         "events": {
           "tap": "tikken",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "De toets indrukken en meteen weer loslaten.",
           "press": "Alleen het indrukken, als er bij ingedrukt houden en bij loslaten iets verschillends moet gebeuren.",
-          "time": "De toets blijft ingedrukt tot de houdtijd voorbij is.",
+          "time": "De toets blijft ingedrukt tot de houdtijd voorbij is; dan gebeurt wat je hier kiest.",
           "release": "De toets komt weer omhoog."
         },
         "whichKey": "Toets",
-        "stillDown": "{{keys}} is in deze toestand al ingedrukt en kan niet nog een keer worden ingedrukt. Eerst moet de toets worden losgelaten.",
-        "stillDownInstead": "„loslaten” kiezen",
-        "stillDownTaken": "{{keys}} is in deze toestand al ingedrukt en kan niet nog een keer worden ingedrukt. Ook „loslaten” heeft hier al een vak.",
         "openBox": "Dat vak openen",
         "taken": "{{keys}} heeft daarvoor in deze toestand al een vak. Kies een andere toets of wijzig dat vak.",
-        "restPress": "De rust begint pas als {{keys}} is losgelaten. Bij „tikken” hoort het loslaten erbij.",
-        "restPressInstead": "„tikken” kiezen",
-        "restKeys": "De rust begint pas als ook {{keys}} is losgelaten. Leid de uitgang eerst naar een nieuwe toestand en voeg daar het loslaten toe.",
-        "restKeysInstead": "Naar een nieuwe toestand",
-        "tapped": "Het indrukken en loslaten van {{keys}} worden samen toegevoegd.",
-        "newAfterTap": "Deze geldt zodra {{keys}} is ingedrukt en weer losgelaten. Beide worden meteen ook toegevoegd, net als de weg terug.",
-        "newState": "De weg terug wordt meteen ook toegevoegd. Andere uitgangen voeg je daarna toe bij de cirkel van de nieuwe toestand.",
-        "needsRelease": "Deze geldt zolang {{keys}} ingedrukt is. Wat er bij het loslaten gebeurt, bepaal je meteen hierna.",
-        "leftBy": "Verlaten met: op {{keys}} tikken",
-        "endedBy": "Beëindigen met: op {{keys}} tikken",
-        "thenText": "Daarna",
-        "backTo": "Terug naar",
         "textOnlyHistory": "alleen naar de geschiedenis",
         "earlier": "met eerdere dictaten",
         "asThere": "Zoals bij „{{exit}}” in {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Nog niet opgeslagen: verlaat het veld of druk op Enter.",
         "nameStored": "Naam opgeslagen.",
         "rest": "Rust",
-        "quoted": "„{{text}}”",
-        "removedWith": "Opgeslagen. Wat niet meer kan voorkomen, is mee verdwenen: {{exits}}. „Ongedaan maken” haalt het terug.",
-        "refused": {
-          "keyStillDown": "Niet opgeslagen: {{keys}} is in die toestand al ingedrukt en kan daar niet nog een keer worden ingedrukt. Eerst moet de toets worden losgelaten.",
-          "keyAlreadyHeld": "Niet opgeslagen: de houdtijd van {{keys}} is in die toestand al voorbij. Daar kan de toets alleen nog worden losgelaten.",
-          "restWithKeyDown": "Niet opgeslagen: de rust begint pas als {{keys}} is losgelaten. Leid de uitgang eerst naar een toestand waarin de toets wordt losgelaten."
-        }
+        "quoted": "„{{text}}”"
       },
       "addHere": {
-        "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een uitgang toe, dus een toets en wat die doet."
+        "hint": "Wijs een toestand aan en er verschijnt een „+”: die voegt daar een vak toe."
+      },
+      "keys": {
+        "title": "Toetsen in deze toestand",
+        "none": "Nog geen toets.",
+        "on": {
+          "press": "bij indrukken",
+          "time": "na de houdtijd",
+          "release": "bij loslaten"
+        },
+        "after": "daarna {{circle}}",
+        "afterRest": "daarna rust",
+        "afterHere": "daarna weer hier",
+        "whileDown": "wat werkt zolang hij ingedrukt is",
+        "onlyTo": "wisselt alleen naar {{circle}}",
+        "onlyToRest": "wisselt alleen naar rust",
+        "notDrawn": "Opgeslagen, maar niet te zien in het diagram."
+      },
+      "form": {
+        "removeBox": "Vak verwijderen",
+        "noAction": "Geen actie.",
+        "cannot": {
+          "alreadyDown": "{{keys}} is hier al ingedrukt.",
+          "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",
+          "holdFromUp": "De toets is hier nog niet ingedrukt. Wil je opnemen terwijl je hem ingedrukt houdt, kies dan “{{tap}}”, start de opname onder “{{press}}” en beëindig die onder “{{release}}”.",
+          "holdOver": "De ingedrukthoudtijd is hier al voorbij.",
+          "holdRecording": "Hier loopt al een opname, dus ingedrukt houden start er geen.",
+          "twoBoxes": "Dit zijn twee vakken: indrukken en loslaten."
+        },
+        "addRelease": "Loslaten toevoegen",
+        "stillMissing": "Nog te kiezen: {{what}}.",
+        "notSaved": "Nog niet opgeslagen",
+        "savedAtOnce": "Opgeslagen. Wijzigingen gelden meteen.",
+        "sameEntry": "Hetzelfde item staat op {{n}} plaatsen in het diagram."
+      },
+      "undo": {
+        "none": "Er is niets om ongedaan te maken.",
+        "changed": "Deze workflow is het laatst ergens anders gewijzigd, bijvoorbeeld bij de sneltoetsen, in de basisinstellingen of onder ‘{{mode}}’. Ongedaan maken draait dat niet terug.",
+        "startedOver": "Ongedaan maken brengt de workflow van vóór het beginplaatje niet terug. ‘{{previous}}’ onder ‘{{template}}’ wel."
+      },
+      "onlyThisKey": {
+        "thereToo": "Daar ook wijzigen",
+        "there": "Niet opgeslagen: in deze toestand heeft {{box}} die toets al.",
+        "inProfiles": {
+          "title": "Ook in deze profielen wijzigen?",
+          "ask": "Deze profielen hebben een eigen workflow, maar krijgen de nieuwe toets ook:"
+        },
+        "shared": "Andere wegen leiden ook naar {{circle}}, in totaal {{what}}. Daar krijgt de nieuwe toets een eigen loslaten.",
+        "pressedAt": "Deze toets wordt op {{n}} plaatsen ingedrukt. Wijzig hem waar hij wordt ingedrukt."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Kopiëren",
     "clear": "Wissen",
     "noOptionsFound": "Geen opties gevonden",
-    "moreInformation": "Meer informatie"
+    "moreInformation": "Meer informatie",
+    "choose": "Kiezen…"
   },
   "errors": {
     "loadDirectory": "Fout bij laden van map: {{error}}",

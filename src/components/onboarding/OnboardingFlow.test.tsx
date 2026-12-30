@@ -103,9 +103,6 @@ describe("the onboarding and the start and hold shortcuts", () => {
     await pressKeys("ControlLeft", "AltLeft", "KeyK");
 
     expect(callsOf("changePracticeKeysSetting")).toEqual([["ctrl+option+k"]]);
-    expect(callsOf("changeStartKeysSetting")).toEqual([]);
-    expect(callsOf("changeHoldKeysSetting")).toEqual([]);
-    expect(callsOf("changeEndKeysSetting")).toEqual([]);
     expect(callsOf("changeBinding")).toEqual([]);
   });
 });

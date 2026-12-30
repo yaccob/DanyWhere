@@ -105,23 +105,6 @@ export function checkNamesWords(
   }
 }
 
-/** Whether `steps`, an exit's, may take the step: it recognizes, doesn't
- * post-process and doesn't check yet (the core's checks
- * `check-names-place` and `check-names-beside-post-process`). */
-export function mayCheckNames(steps: { do: string }[]): boolean {
-  return (
-    steps.some((step) => step.do === "recognize") &&
-    !steps.some((step) => step.do.startsWith("post_process")) &&
-    !steps.some((step) => step.do === STEP)
-  );
-}
-
-/** Whether `steps` post-process: the step is offered grey there, since
- * post-processing gets the word lists itself. */
-export function postProcesses(steps: { do: string }[]): boolean {
-  return steps.some((step) => step.do.startsWith("post_process"));
-}
-
 /** `steps` with the check right after the recognition. */
 export function withCheckNames<S extends { do: string }>(
   steps: S[],

@@ -59,7 +59,6 @@ const OF_THE_RULES: &[Played] = &[
     Played("unanswered/press while secret", secret, "0 press ctrl+x, 100 press v, 160 release v, 1000 release ctrl+x", AsPlayed),
     Played("unanswered/press", as_new, "0 press v, 60 release v", AsPlayed),
     Played("unanswered/hold", f9_and_t, "0 press ctrl+f9, 1000 release ctrl+f9, 1500 press t, 1560 release t", AsPlayed),
-    Played("unanswered/release while secret", tap_undrawn, "0 press ctrl+x, 100 release ctrl+x", AsPlayed),
     Played("unanswered/release", f9_and_t, "0 press ctrl+f9, 60 release ctrl+f9", AsPlayed),
     Played("unanswered/command", f9_and_t, "0 press ctrl+f9, 60 release ctrl+f9, 500 command toggle", AsPlayed),
     Played("unanswered/cancel while secret, text, instruction", as_new, "0 press $key, 500 cancel, 1000 release $key", AsPlayed),
@@ -117,10 +116,7 @@ const OF_TODAY: &[Played] = &[
     Played("transcription_coordinator.rs, finish_pending_hold: a key held and let go of while one is worked on starts nothing", as_new, "0 press $key, 60 release $key, 1000 press $key, 1060 release $key, 1200 press $key, 1700 release $key, 2000 finished", AsPlayed),
     Played("transcription_coordinator/external.rs, command_does_nothing_at_work: a command takes a waiting start back", as_new, "0 press $key, 60 release $key, 1000 press $key, 1060 release $key, 1200 press $key, 1260 release $key, 1500 command toggle, 2000 finished", AsPlayed),
     Played("transcription_coordinator/between.rs, first_let_go: two releases right after each other", as_new, "0 press $key, 500 press $spoken, 1000 release $key, 1020 release $spoken, 1500 finished", AsPlayed),
-    Played("transcription_coordinator/insert_offer.rs, look_at_offer: Insert is offered where no key ends the recording", no_key_ends, "0 press ctrl+x, 1000 release ctrl+x, 1500 insert, 1520 insert too late, 2000 finished", AsPlayed),
-    Played("transcription_coordinator/follow.rs, outlives_its_hold: a hold key without a box for its release records on", hold_runs_on, "0 press ctrl+x, 1000 release ctrl+x, 1500 press ctrl+space, 1560 release ctrl+space, 2000 finished", AsPlayed),
     Played("transcription_coordinator.rs, next_deadline: in a recording no hold time is waited for", instructs_once_held, "0 press ctrl+f8, 1000 release ctrl+f8, 1500 press $key, 1560 release $key, 2000 finished", Otherwise("a box at the hold time that goes on to the instruction does nothing")),
-    Played("transcription_coordinator/tap_through.rs, on_tap_through: held on, a secret recording without a box for its hold time stays unseen", tap_undrawn, "0 press ctrl+x, 1000 release ctrl+x, 5000 press v, 5060 release v", Otherwise("it records on unseen after its key went up, and nothing shows it")),
     Played("app_profiles/held_key.rs, keys_layer: the keys stay the profile's in which the recording began while the held key means nothing in the one in front", as_new, "0 press $key, 500 profile other keys, 1000 release $key, 1500 finished", AsPlayed),
     Played("end_keys.rs, followed: the end takes the values of the profile in front where its key means something there", as_new, "0 press $key, 60 release $key, 500 profile other end, 1000 press $end, 1060 release $end, 1500 finished", AsPlayed),
 ];

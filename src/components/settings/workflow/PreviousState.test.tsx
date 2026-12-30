@@ -160,7 +160,7 @@ describe("the previous state", () => {
     expect(message()).toBe("The previous state is back; Undo takes it back.");
     // What is previous now is asked again.
     expect(callsOf("getPreviousWorkflow").length).toBeGreaterThan(1);
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     expect(callsOf("undoWorkflowTemplate")).toEqual([[UNDO]]);
     expect(message()).toBe("Undone.");
   });
@@ -183,7 +183,7 @@ describe("the previous state", () => {
     });
     await open();
     expect(visibleText(question())).toContain(
-      "No longer there, but named in its steps: the speech model “my-finetune.gguf” and a prompt.",
+      "No longer there, but named in its actions: the speech model “my-finetune.gguf” and a prompt.",
     );
   });
 
@@ -213,7 +213,9 @@ describe("the previous state", () => {
     );
     expect(callsOf("getPreviousWorkflow").length).toBeGreaterThan(before);
     expect(
-      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 
@@ -282,7 +284,7 @@ describe("the previous state of a profile", () => {
     await press(within(dialog).getByRole("button", { name: "Replace" }));
     expect(callsOf("restorePreviousWorkflow").length).toBe(1);
     // Undo brings back both.
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     expect(callsOf("undoWorkflowTemplate")).toEqual([
       [[{ layer: "default" }, { layer: WORK }]],
     ]);

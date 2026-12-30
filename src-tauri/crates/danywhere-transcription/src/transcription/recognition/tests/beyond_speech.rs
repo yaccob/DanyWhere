@@ -18,7 +18,7 @@ fn section() -> Vec<f32> {
 /// The four ways a dictation's audio is transcribed, each giving its text:
 /// the recording, the section before an instruction, the instruction, and a
 /// part of a recording cut for a text piece.
-fn every_way(
+pub(super) fn every_way(
     manager: &TranscriptionManager,
     settings: &AppSettings,
     audio: Vec<f32>,
@@ -48,6 +48,7 @@ fn answer(text: &str) -> Result<RunText, RunError> {
     Ok(RunText {
         text: text.to_string(),
         language: None,
+        last: None,
     })
 }
 
@@ -110,7 +111,7 @@ fn the_fastest_real_speech_stays_whole() {
 }
 
 /// A server holds the dictation's model.
-fn server_that_writes() -> WithServer {
+pub(super) fn server_that_writes() -> WithServer {
     let with = with_server();
     with.server_is_there();
     with.test.manager.load_model(&id(ULTRA)).unwrap();

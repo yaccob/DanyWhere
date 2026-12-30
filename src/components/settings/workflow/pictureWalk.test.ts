@@ -45,6 +45,42 @@ const BY_HAND = Object.entries(
     ) as { states: Record<string, { view: WorkflowView }> }
   ).states,
 ).map(([key, { view }]) => [`by hand ${key}`, view] as const);
+/** Two recordings, one begun by Space and one by F12, which F12 ends alike;
+ * Space ends the first one too. Without that box both are the same circle. */
+const ALIKE = (() => {
+  const { view } = JSON.parse(
+    readFileSync(join(import.meta.dir, "testdata/offState.json"), "utf8"),
+  ) as { view: WorkflowView };
+  const { transitions } = view.diagram;
+  const by = (keys: string) =>
+    transitions.find(
+      (one) =>
+        one.on === "press" &&
+        one.keys === keys &&
+        one.steps.some(({ action }) => action === "insert"),
+    )!;
+  transitions.push({ ...by("f12"), from: by("space").from, exit: "alike" });
+  return view;
+})();
+/** The same two, one of them an instruction's, which F9 alone leads on from,
+ * without ending either: they are two circles all the same. */
+const RUNS_APART = (() => {
+  const view = structuredClone(ALIKE);
+  const { states, transitions } = view.diagram;
+  view.diagram.transitions = transitions.filter(({ exit }) => exit !== "alike");
+  const does = (one: (typeof transitions)[number], action: string) =>
+    one.steps.some((step) => step.action === action);
+  const F9 = { keys: "f9", main_key: "f9" };
+  for (const one of view.diagram.transitions)
+    if (does(one, "insert")) {
+      Object.assign(one, F9, { steps: [] });
+      Object.assign(states[one.to!], { held: ["f9"], main_keys: ["f9"] });
+      for (const up of transitions)
+        if (up.from === one.to) Object.assign(up, F9);
+    } else if (one.keys === "f12" && does(one, "start_recording"))
+      one.steps[0].action = "start_instruction";
+  return view;
+})();
 const words = async (lng: string, translation: object) => {
   const i18n = createInstance();
   await i18n.init({
@@ -268,6 +304,7 @@ const says = (
   for (const [name, view, os] of [
     ["factory-macos", VIEWS["factory-macos"], "macos"],
     ["factory-windows", VIEWS["factory-windows"], "windows"],
+    ["two recordings alike", ALIKE, "macos"],
     ...BY_HAND.filter(
       ([, { diagram }]) => diagram.transitions.length <= 45,
     ).map(([key, one]) => [key, one, "macos"] as const),
@@ -286,7 +323,11 @@ const says = (
         },
         os,
       );
+      // From rest, and from each state no box leads to, which is there too.
       const pairs: [number, number][] = [[0, 0]];
+      for (const { number } of before.states)
+        if (number !== 0 && !before.boxes.some(({ to }) => to === number))
+          pairs.push([number, number]);
       for (const [there, now] of pairs)
         for (const one of before.boxes.filter((b) => b.from === there)) {
           const same = after.boxes.find(
@@ -296,7 +337,9 @@ const says = (
           if (same && !pairs.some(([a, b]) => a === to[0] && b === to[1]))
             pairs.push(to);
         }
-      const may = pairs.filter(([a]) => a === gone.from).map(([, b]) => b);
+      const led = pairs.filter(([a]) => a === gone.from).map(([, b]) => b);
+      // A circle no way from rest leads to is the one with its number.
+      const may = led.length ? led : [gone.from];
       const followed = followPicture(before, after);
       const from = before.states.find((s) => s.number === gone.from)!;
       if (!followed.circles.has(from.id)) merged += 1;
@@ -316,18 +359,19 @@ const says = (
       );
     }
   }
-  assert.ok(merged > 0, "no circle was merged with another one");
+  // Two states of the file stay two in the picture, also where they do the same.
+  assert.equal(merged, 0, "a circle was drawn as one with another one");
 }
 
-// A circle's sentence says what records in it, in every workflow of the tests:
-// nothing where it shows two circles that do the same and one of them records a
-// text, the other an instruction.
+// A circle's sentence says what records in it, in every workflow of the tests,
+// and no circle shows two states, also where they lead on alike.
 {
   const wrong: string[] = [];
   let both = 0;
   for (const view of [
     ...["factory-macos", "factory-windows"].map((name) => VIEWS[name]),
     ...BY_HAND.map(([, view]) => view),
+    RUNS_APART,
   ]) {
     const drawn = await drawnOf(view);
     const each = phasesOf(view);
@@ -355,7 +399,7 @@ const says = (
     }
   }
   assert.deepEqual(wrong, []);
-  assert.ok(both > 0, "no circle shows two in which something else records");
+  assert.equal(both, 0, "a circle shows two in which something else records");
 }
 
 const inGerman = await drawView(
@@ -389,7 +433,7 @@ const inGerman = await drawView(
     ]).map((text) => text.replace(/\d (von \d)/, "n $1")),
     [
       "Control+Leertaste festhalten: nichts. Führt zu Zustand 2. Kasten n von 3 in Zustand 1.",
-      `Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zu Zustand ${boxNamed(inGerman, 3, "⌃ Leertaste drücken").to}. Kasten n von 2 in Zustand 3.`,
+      `Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe (solange die Taste unten ist: Zustand ${boxNamed(inGerman, 3, "⌃ Leertaste drücken").to}). Kasten n von 2 in Zustand 3.`,
       "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 4. Kasten n von 3 in Zustand 1.",
     ],
   );
@@ -416,11 +460,18 @@ for (const [view, os] of [
       ),
       text,
     );
-    assert.ok(
-      text.includes(
-        box.to === null ? "Leads back to rest." : `Leads to state ${box.to}.`,
-      ),
-    );
+    // Where all there is to do there is to let go of the key, it is where
+    // that leads, and the state in between as the one while the key is down.
+    const next = box.to === null ? [] : boxesFrom(drawn, box.to);
+    const passes =
+      box.on !== "release" &&
+      next.length === 1 &&
+      next[0].on === "release" &&
+      next[0].key === box.key;
+    const end = passes ? next[0].to : box.to;
+    const leads = end === null ? "Leads back to rest" : `Leads to state ${end}`;
+    const between = passes ? ` (while the key is down: state ${box.to})` : "";
+    assert.ok(text.includes(` ${leads}${between}. Box `), text);
     assert.equal(text.includes("(doesn't work here)"), box.muted);
     if (os === "macos") continue;
     assert.ok(text.toLowerCase().startsWith(box.event.toLowerCase()), text);

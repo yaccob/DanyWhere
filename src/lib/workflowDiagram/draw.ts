@@ -14,6 +14,7 @@
  * circles and lines beside it where nothing leads there.
  */
 
+import type { Lacks } from "@/bindings";
 import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
 import { stateNumbers } from "./stateNumbers";
 import { SPACING, straighten, type JumpRoom } from "./straighten";
@@ -104,8 +105,16 @@ export interface DrawTransition {
    * lines. Unlike `muted` it doesn't keep two states apart that go on
    * alike, so the picture lies as if everything happened. */
   dead?: boolean;
+  /** What it lacks to run in the state it leaves: drawn grey and dashed
+   * with its lines, and marked by the page. */
+  lacks?: Lacks[];
   /** The workflow's exit it takes, for a page that changes it. */
   exit?: string | null;
+  /** It begins a recording where none runs, or ends the one that runs. */
+  recording?: "begins" | "ends";
+  /** No way out but the place of a release a box lacks and nothing is stored
+   * for: drawn empty and dashed with nothing behind it. */
+  missing?: boolean;
 }
 
 export interface Graph {
@@ -250,6 +259,10 @@ const arrow = (id: string, fill: string) =>
 const isGrey = (b: Pick<DrawTransition, "muted" | "dead">) =>
   b.muted || !!b.dead;
 
+/** Whether something is missing for it to run where it stands. */
+const stops = (b: Pick<DrawTransition, "lacks"> | undefined) =>
+  !!b?.lacks?.length;
+
 interface Box extends DrawTransition {
   /** The exits of every transition the box stands for. */
   exits?: string[];
@@ -264,7 +277,8 @@ interface Box extends DrawTransition {
   bh?: number;
 }
 
-/** The states numbered by a walk from rest in the transitions' order. */
+/** The states numbered by a walk from rest in the transitions' order, then
+ * those no way from rest leads to. */
 function topo(g: Graph): number[] {
   const succ = new Map<number, number[]>();
   for (const t of g.trans) {
@@ -273,16 +287,19 @@ function topo(g: Graph): number[] {
       succ.get(t.from)!.push(t.to);
     }
   }
-  const seen = new Set<number>(),
-    post: number[] = [];
-  const dfs = (u: number) => {
-    seen.add(u);
-    for (const v of (succ.get(u) || []).slice().reverse())
-      if (!seen.has(v)) dfs(v);
-    post.push(u);
+  const seen = new Set<number>();
+  const from = (start: number) => {
+    const post: number[] = [];
+    const dfs = (u: number) => {
+      seen.add(u);
+      for (const v of (succ.get(u) || []).slice().reverse())
+        if (!seen.has(v)) dfs(v);
+      post.push(u);
+    };
+    if (!seen.has(start)) dfs(start);
+    return post.reverse();
   };
-  dfs(0);
-  return post.reverse();
+  return g.states.flatMap((_, start) => from(start));
 }
 
 function physical(names: KeyNames, held: string[]): Set<string> {
@@ -467,16 +484,28 @@ export function mergedGraph(
   const states = allStates.map((s) => s.id);
   const out = new Map<number, Box[]>(states.map((s) => [s, []]));
   for (const b of allBoxes) out.get(b.from)!.push(b);
-  // States numbered by a larger picture stay apart, and so do two of
-  // different names.
+  // Only one state of a workflow's file is drawn as one, whichever keys are
+  // down in it: a box is one entry of the file, and two that do the same are
+  // two (user, 2026-12-29). States numbered by a larger picture stay apart, and
+  // so do two of different names, and those of a workflow no key leads out of
+  // yet: each is where one goes on from, with its own keys down.
   const named = [...new Set(allStates.map((s) => s.name ?? ""))].sort(
     (a, b) => Number(a !== "") - Number(b !== ""),
   );
+  const isEnd = (id: number) =>
+    out.get(id)!.length === 0 && graph.states[order[id]].circle !== undefined;
+  const kinds = new Map<string, number>();
   let block = new Map(
-    allStates.map((s) => [
-      s.id,
-      (s.number ?? -1) + 1e6 * named.indexOf(s.name ?? ""),
-    ]),
+    allStates.map((s) => {
+      const kind = key([
+        s.number ?? -1,
+        named.indexOf(s.name ?? ""),
+        graph.states[order[s.id]].circle ?? -1,
+        isEnd(s.id) ? s.id : -1,
+      ]);
+      if (!kinds.has(kind)) kinds.set(kind, kinds.size);
+      return [s.id, kinds.get(kind)!];
+    }),
   );
   // Rest as a target is a block of its own from the start: with that of a
   // state without a number and a name, a key that leads away from rest and
@@ -528,11 +557,20 @@ export function mergedGraph(
       b.to === null ? REST_BLOCK : block.get(b.to)!,
     ]);
   const happens = new Set(allBoxes.filter((b) => !b.dead).map(boxKey));
+  // One drawn for several says what any of them lacks.
+  const lacking = new Map<string, Lacks[]>();
+  for (const b of allBoxes)
+    for (const lack of b.lacks ?? []) {
+      const all = lacking.get(boxKey(b)) ?? [];
+      if (!all.some((one) => key(one) === key(lack)))
+        lacking.set(boxKey(b), [...all, lack]);
+    }
   const boxes = allBoxes
     .filter((b) => rep.get(block.get(b.from)!) === b.from)
     .map((b) => ({
       ...b,
       dead: !happens.has(boxKey(b)),
+      lacks: lacking.get(boxKey(b)),
       to: b.to === null ? null : rep.get(block.get(b.to)!)!,
     }));
   // What a page changes: the workflow's circles each drawn state shows,
@@ -612,7 +650,7 @@ function orderStates(g: Merged, startOrder: string[]) {
     for (const b of out.get(u)!)
       if (b.to !== null && !seen.has(b.to)) dfs(b.to);
   };
-  dfs(0);
+  for (const { id } of g.states) if (!seen.has(id)) dfs(id);
   return { order, out };
 }
 
@@ -649,6 +687,7 @@ function withLines(all: readonly string[]): string[] {
  * is done with below it, else its text on one line, else none. */
 function lowerLines(b: DrawTransition): LowerLine[] {
   const plain = (text: string) => ({ text, indent: 0 });
+  if (b.missing) return [];
   if (b.actions?.length)
     return b.actions.flatMap((action) => [
       plain(BULLET + action.does),
@@ -774,7 +813,7 @@ function elkGraph(
     const lines = lowerLines(b);
     let head = fits(widths, b.event!, true),
       headH = LINE + 8;
-    if (look === "caps") {
+    if (look === "caps" && !b.missing) {
       const st = stateOf.get(b.from)!;
       const moves =
         b.on === "time" || b.other
@@ -795,11 +834,11 @@ function elkGraph(
     const h = headH + (lines.length ? lines.length * LINE + 6 : 0);
     b.bw = w;
     b.bh = h;
-    const ball = b.to === null;
+    const ball = b.to === null && !b.missing;
     const ports = [
       { id: `b${k}i`, layoutOptions: { "elk.port.side": "WEST" } },
     ];
-    if (!ball)
+    if (b.to !== null)
       ports.push({ id: `b${k}o`, layoutOptions: { "elk.port.side": "EAST" } });
     nodes.push({
       id: `b${k}`,
@@ -856,6 +895,9 @@ function elkGraph(
   return { graph, boxes };
 }
 
+/** What leads to every node that no way from another begins at. */
+const BEGIN = "";
+
 /**
  * The start circles in one column, as in the approved picture: each node
  * gets the column of its longest way from rest, counted without the
@@ -863,12 +905,14 @@ function elkGraph(
  * and ELK takes the columns from there. A line never stays in a column:
  * circles have the even ones, boxes the odd. Where the ways from rest run in
  * a circle all the same, the boxes in it that lead no farther from rest
- * don't count either.
+ * don't count either. A circle no way from rest leads to begins in rest's
+ * column.
  */
 function columns(graph: ElkNode) {
   const nodeOf = (port: string) =>
     port[0] === "s" ? port.split("o")[0].split("i")[0] : port.slice(0, -1);
-  const succ = new Map<string, string[]>();
+  const begins: string[] = [];
+  const succ = new Map([[BEGIN, begins]]);
   const into = new Set<string>();
   for (const e of graph.edges!) {
     const u = nodeOf(e.sources[0]),
@@ -881,6 +925,16 @@ function columns(graph: ElkNode) {
   )?.id;
   if (rest === undefined) return;
   const after = (u: string) => succ.get(u) ?? [];
+  const reached = new Set<string>();
+  const follow = (u: string) => {
+    if (reached.has(u)) return;
+    reached.add(u);
+    after(u).forEach(follow);
+  };
+  for (const u of [rest, ...graph.children!.map((n) => n.id)]) {
+    if (!reached.has(u)) begins.push(u);
+    follow(u);
+  }
   const starts = new Set(after(rest).flatMap(after));
   const takeover = new Set<string>();
   for (const c of starts)
@@ -888,9 +942,8 @@ function columns(graph: ElkNode) {
       for (const t of after(box))
         if (starts.has(t)) takeover.add(`${box}>${t}`);
   const depth =
-    depths(graph, rest, succ, takeover) ??
-    depths(graph, rest, succ, waysBack(graph, rest, succ));
-  if (depth === null || graph.children!.some((n) => !depth.has(n.id))) return;
+    depths(graph, succ, takeover) ?? depths(graph, succ, waysBack(graph, succ));
+  if (depth === null) return;
   // Two ways to say it, with the same columns: neither has ELK work them out
   // itself (its network simplex), which took most of a large picture's time.
   if (graph.children!.some((n) => n.labels)) {
@@ -921,11 +974,10 @@ function columns(graph: ElkNode) {
  * where the others run in a circle. */
 function depths(
   graph: ElkNode,
-  rest: string,
   succ: Map<string, string[]>,
   skip: Set<string>,
 ): Map<string, number> | null {
-  const depth = new Map([[rest, 0]]);
+  const depth = new Map([[BEGIN, -1]]);
   let changed = true,
     rounds = 0;
   while (changed) {
@@ -946,11 +998,7 @@ function depths(
 
 /** The ways out of a box that can lead back to it and whose circle is no
  * farther from rest than the box: without them no way runs in a circle. */
-function waysBack(
-  graph: ElkNode,
-  rest: string,
-  succ: Map<string, string[]>,
-): Set<string> {
+function waysBack(graph: ElkNode, succ: Map<string, string[]>): Set<string> {
   const reach = (from: string) => {
     const steps = new Map([[from, 0]]);
     for (const u of steps.keys())
@@ -958,7 +1006,7 @@ function waysBack(
         if (!steps.has(v)) steps.set(v, steps.get(u)! + 1);
     return steps;
   };
-  const far = reach(rest);
+  const far = reach(BEGIN);
   const back = new Set<string>();
   for (const { id } of graph.children!) {
     if (id.startsWith("s")) continue;
@@ -1017,6 +1065,8 @@ export interface DrawnBox {
   /** The circle it leads to; null for rest. */
   to: number | null;
   muted: boolean;
+  /** What it lacks to run in the state it leaves; none where it runs. */
+  lacks?: Lacks[];
   /** Its index, as `data-box` names it in a picture drawn with `ids`. */
   k: number;
   /** The workflow's exits it stands for. */
@@ -1028,6 +1078,7 @@ export interface DrawnBox {
    * whether it stands for any other key. */
   names: string;
   other: boolean;
+  recording?: "begins" | "ends";
   /** Where its frame lies, without the ball of a way back to rest. */
   at: DrawnAt;
 }
@@ -1044,6 +1095,20 @@ export interface DrawnCircle {
   held: string[];
   /** The name a person gave it. */
   name?: string;
+  at: DrawnAt;
+}
+
+/** The place of a release a box lacks: no box, nothing is stored for it. */
+export interface DrawnMissing {
+  /** The circle it is missing at, by its number in the picture. */
+  from: number;
+  /** The key that would go up, as the workflow names it. */
+  key: string;
+  /** Its line. */
+  text: string;
+  /** Its index, as `data-place` names it in a picture drawn with `ids`, and
+   * as its line has it. */
+  k: number;
   at: DrawnAt;
 }
 
@@ -1067,6 +1132,8 @@ export interface Drawn {
   circles: number[];
   /** Every box, by the circle it leaves, in the picture's numbers. */
   boxes: DrawnBox[];
+  /** The places of missing releases, which are none of the boxes. */
+  missing: DrawnMissing[];
   /** Every circle, by its number. */
   states: DrawnCircle[];
   /** The lines, each by the box it leads to (`into`) or away from. */
@@ -1250,18 +1317,24 @@ function render(
       d.push(`L${f1(b[0])},${f1(b[1])}`);
     }
     LN.path = d.join(" ");
-    const dead = !!boxes.get(Number(LN.id.slice(1, -1)))?.dead;
+    const box = boxes.get(Number(LN.id.slice(1, -1)));
+    const [stroke, dash, head] =
+      box?.dead || stops(box)
+        ? [palette.mutedInk, DASHED, "g"]
+        : [palette.line, box?.missing ? DASHED : "", "a"];
     parts.push(
-      `<path d="${LN.path}" fill="none" stroke="${dead ? palette.mutedInk : palette.line}" stroke-width="1.2"${dead ? DASHED : ""} marker-end="url(#${dead ? "g" : "a"})"/>`,
+      `<path d="${LN.path}" fill="none" stroke="${stroke}" stroke-width="1.2"${dash} marker-end="url(#${head})"/>`,
     );
   });
   for (const [nid, n] of nodes) {
     const x = n.x! + ox,
       y = n.y! + oy;
-    if (ids)
+    if (ids) {
+      const place = boxes.get(Number(nid.slice(1)))?.missing ? "place" : "box";
       parts.push(
-        `<g data-${nid.startsWith("s") ? "state" : "box"}="${nid.slice(1)}">`,
+        `<g data-${nid.startsWith("s") ? "state" : place}="${nid.slice(1)}">`,
       );
+    }
     if (nid.startsWith("s")) {
       const r = n.width! / 2;
       const dead = deadStates.has(Number(nid.slice(1)));
@@ -1296,13 +1369,16 @@ function render(
       const b = boxes.get(Number(nid.slice(1)))!;
       const w = b.bw!,
         h = b.bh!;
-      const grey = isGrey(b);
-      const fill = grey ? palette.mutedFill : palette.boxFill;
+      const grey = isGrey(b) || stops(b);
+      // An empty place is no box: no fill, no line under its first words.
+      const empty = !!b.missing;
+      const fill = empty ? "none" : grey ? palette.mutedFill : palette.boxFill;
       const ink = grey ? palette.mutedInk : palette.ink;
-      const dash = grey ? DASHED : "";
-      const stroke = grey ? palette.mutedInk : palette.boxStroke;
+      const dash = grey || empty ? DASHED : "";
+      const placed = empty ? palette.line : palette.boxStroke;
+      const stroke = grey ? palette.mutedInk : placed;
       parts.push(
-        `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${dash}/>`,
+        `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${empty ? ` rx="6"` : ""}${dash}/>`,
       );
       if (b.caps)
         parts.push(
@@ -1326,9 +1402,10 @@ function render(
       const lines = lowerLines(b);
       if (lines.length) {
         const hl = y + (b.caps ? CAP_ROW : LINE + 8);
-        parts.push(
-          `<line x1="${f1(x)}" y1="${f1(hl)}" x2="${f1(x + w)}" y2="${f1(hl)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
-        );
+        if (!empty)
+          parts.push(
+            `<line x1="${f1(x)}" y1="${f1(hl)}" x2="${f1(x + w)}" y2="${f1(hl)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
+          );
         lines.forEach((line, i) =>
           parts.push(
             T(
@@ -1343,13 +1420,13 @@ function render(
           ),
         );
       }
-      if (b.to === null) {
+      if (b.to === null && !empty) {
         const cy = y + h / 2;
         parts.push(
-          `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${b.dead ? palette.mutedInk : palette.line}" stroke-width="1.2"/>`,
+          `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${b.dead || stops(b) ? palette.mutedInk : palette.line}" stroke-width="1.2"/>`,
         );
         parts.push(
-          `<circle cx="${f1(x + w + 8 + BALL)}" cy="${f1(cy)}" r="${BALL}" fill="${b.dead ? palette.mutedInk : palette.ink}"/>`,
+          `<circle cx="${f1(x + w + 8 + BALL)}" cy="${f1(cy)}" r="${BALL}" fill="${b.dead || stops(b) ? palette.mutedInk : palette.ink}"/>`,
         );
       }
     }
@@ -1371,7 +1448,7 @@ function render(
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${f1(W, 0)}" height="${f1(H, 0)}" viewBox="0 0 ${f1(W, 0)} ${f1(H, 0)}" ` +
     `font-family="${FONT}">\n` +
-    `<defs>${arrow("a", palette.line)}${[...boxes.values()].some((b) => b.dead) ? arrow("g", palette.mutedInk) : ""}</defs>\n` +
+    `<defs>${arrow("a", palette.line)}${[...boxes.values()].some((b) => b.dead || stops(b)) ? arrow("g", palette.mutedInk) : ""}</defs>\n` +
     `<rect width="100%" height="100%" fill="${palette.background}"/>\n` +
     head.concat(parts).join("\n") +
     "\n</svg>\n";
@@ -1497,11 +1574,26 @@ async function drawLaidOut(
       into: id.endsWith("a"),
       points: pts,
       path,
-      dead: !!boxes[Number(id.slice(1, -1))].dead,
+      dead:
+        !!boxes[Number(id.slice(1, -1))].dead ||
+        stops(boxes[Number(id.slice(1, -1))]),
     })),
-    heads: { line: palette.line, dead: palette.mutedInk },
+    heads: {
+      line: palette.line,
+      dead: palette.mutedInk,
+    },
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
+    missing: boxes
+      .filter((b) => b.missing)
+      .map((b) => ({
+        from: numbered(b.from),
+        key: b.key,
+        text: b.event!,
+        k: b.k!,
+        at: place(`b${b.k}`, b.bw, b.bh),
+      })),
     boxes: boxes
+      .filter((b) => !b.missing)
       .map((b) => ({
         from: numbered(b.from),
         event: b.event!,
@@ -1512,12 +1604,14 @@ async function drawLaidOut(
         caps: b.caps ?? [],
         to: b.to === null ? null : numbered(b.to),
         muted: isGrey(b),
+        ...(stops(b) && { lacks: b.lacks }),
         k: b.k!,
         exits: b.exits ?? [],
         on: b.on,
         key: b.key,
         names: b.names!,
         other: b.other,
+        ...(b.recording ? { recording: b.recording } : {}),
         at: place(`b${b.k}`, b.bw, b.bh),
       }))
       .sort((a, b) => a.from - b.from),

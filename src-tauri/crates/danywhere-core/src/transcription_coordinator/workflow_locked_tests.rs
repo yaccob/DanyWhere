@@ -44,8 +44,8 @@ fn exits(settings: &AppSettings, layer: &str) -> Vec<crate::workflow::Exit> {
 }
 
 /// The three changes in `layer`: the start box on ⌥D taken away, the end on
-/// ⌃↩ moved to ⌃F10 (with `end_keys` another key), and a start box added at
-/// rest on `added`, whose recording ends by the same key.
+/// ⌃↩ moved to ⌃F10 (with `end_keys` another key) with its release, and a start
+/// box added at rest on `added`, whose recording ends by the same key.
 fn changed(layer: &str, end_keys: &str, added: &str) -> AppSettings {
     let mut settings = lists();
     let before = exits(&settings, layer);
@@ -55,10 +55,10 @@ fn changed(layer: &str, end_keys: &str, added: &str) -> AppSettings {
         .expect("the second start box");
     let mut edits: Vec<Edit> = before
         .iter()
-        .filter(|exit| exit.on == On::Press && exit.keys.as_deref() == Some("ctrl+return"))
+        .filter(|exit| exit.keys.as_deref() == Some("ctrl+return"))
         .map(|exit| Edit::SetEvent {
             exit: exit.id.clone(),
-            on: On::Press,
+            on: exit.on.clone(),
             keys: Some(end_keys.to_string()),
         })
         .collect();
@@ -107,17 +107,24 @@ impl Keyboard {
     /// of the settings' library, what is registered goes through Tauri's.
     pub(super) fn locked(settings: &AppSettings) -> Self {
         let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
-        let through = workflow_for(false, settings, platform, library);
+        let through = workflow_for(rules_decide(), settings, platform, library);
         let on = |recording| {
             let mut keys = registered(settings, &through, platform, library, recording);
             keys.retain(|one| heard_under_secure_input(&one.current_binding));
             Rc::new(keys)
         };
+        let free = Self::new(settings, platform, settings.keyboard_implementation);
+        let desk = free.desk.is_some().then(|| {
+            let mut desk = Desk::locked(settings);
+            desk.tells_passes = true;
+            Box::new(desk)
+        });
         Self {
+            desk,
             at_rest: on(false),
             recording: on(true),
             library,
-            ..Self::new(settings, platform, settings.keyboard_implementation)
+            ..free
         }
     }
 
@@ -148,6 +155,8 @@ fn key(id: &str) -> String {
 
 #[test]
 fn a_changed_workflow_s_keys_are_registered_and_no_other() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     for layer in [DEFAULT_PROFILE_ID, WORK] {
         let settings = changed(layer, "ctrl+f10", "ctrl+f11");
         let keyboard = Keyboard::locked(&settings);
@@ -197,7 +206,7 @@ fn each_key_does_what_the_changed_workflow_says() {
             assert_eq!(keyboard.done(), ["start_recording"], "{way}");
             keyboard.hold("ctrl+f11", 0);
             assert_eq!(keyboard.done(), [key("enter")], "{way}");
-            assert_eq!(keyboard.state.follow.differed, 0, "{way}");
+            assert_eq!(keyboard.differed(), 0, "{way}");
         }
     }
 }
@@ -243,8 +252,8 @@ fn a_hold_shortcut_alone_records_and_ends_through_the_system_s_shortcuts() {
             ["start_recording".to_string(), key("press")],
             "{what}"
         );
-        let difference = &keyboard.state.follow.last_difference;
-        assert_eq!(keyboard.state.follow.differed, 0, "{what}: {difference:?}");
+        let difference = keyboard.last_difference();
+        assert_eq!(keyboard.differed(), 0, "{what}: {difference:?}");
     }
 }
 
@@ -253,6 +262,8 @@ fn a_hold_shortcut_alone_records_and_ends_through_the_system_s_shortcuts() {
 /// the start shortcuts that are left are the way out.
 #[test]
 fn a_key_the_system_s_shortcuts_can_t_have_is_not_replaced_by_the_lists() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     for layer in [DEFAULT_PROFILE_ID, WORK] {
         let settings = changed(layer, "fn+f10", "fn+f11");
         let mut keyboard = Keyboard::locked(&settings);
@@ -284,6 +295,8 @@ fn a_key_the_system_s_shortcuts_can_t_have_is_not_replaced_by_the_lists() {
 /// recording none that no box of the workflow has.
 #[test]
 fn whatever_boxes_are_taken_down_only_the_workflow_s_keys_are_registered() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     let (mut steps, mut wrong) = (0, Vec::new());
     let changed = all_steps().iter().filter(|step| {
         step.platform == KeyPlatform::Macos

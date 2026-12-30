@@ -5,13 +5,16 @@
 //!
 //! No rule stands here. [`KeysNow::at`] asks the evaluator of each key the
 //! workflow names what its press would do in this very place
-//! ([`Evaluator::pressed_exit`]), so a state that only waits for releases and
+//! ([`Evaluator::pressed_exit`]), so the key of a box that doesn't run there
+//! stays with the app in front, and a state that only waits for releases and
 //! a key pressed with a modifier that is still down come out as the run takes
-//! them. While a start waits for the last dictation nothing is recorded yet,
-//! and the place is the one it was asked for in, or that of the workflow in
-//! front since: its keys stay registered, whatever has asked, and none of them
-//! reaches the app in front. What a system or a keyboard library can't do is
-//! asked where it is known (`key_combo::registration`, [`library_takes`]):
+//! them, and so does a key that leaves a secret recording as any other key and
+//! begins one where that leads. While a start waits for the last dictation
+//! nothing is recorded yet, and the place is the one it was asked for in, or
+//! that of the workflow in front since: its keys stay registered, whatever has
+//! asked, and none of them reaches the app in front. What a system or a
+//! keyboard library can't do is asked where it is known
+//! (`key_combo::registration`, [`library_takes`]):
 //! - a key is held back from the app in front only where its exit begins a
 //!   recording secretly, and only by handy-keys on macOS; elsewhere such a
 //!   key is taken at once;
@@ -33,7 +36,7 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use crate::key_sides::{recorded_string, same_press};
+use crate::key_sides::{recorded_string, same_press, without_sides};
 use crate::workflow::evaluator::{Evaluator, Place};
 use crate::workflow::keys::{normalized, of_kinds};
 use crate::workflow::keys_at::StatePhase;
@@ -77,6 +80,15 @@ pub struct KeysNow {
     keys: Vec<KeyNow>,
     /// What is recorded there.
     phase: StatePhase,
+    /// Asked by the Secure Input fallback ([`Self::in_fallback`]).
+    in_fallback: bool,
+}
+
+/// Whether the Secure Input fallback can ask the system for `combo`: it takes
+/// the side off each modifier itself (`secure_input::plan_fallback_binding`).
+fn fallback_takes(combo: &str, library: KeyboardImplementation) -> bool {
+    let either_side = without_sides(combo, KeyPlatform::Macos);
+    library_takes(either_side.as_deref().unwrap_or(combo), library)
 }
 
 /// `name` with each set of modifiers of `more` added, by kind.
@@ -109,6 +121,7 @@ impl KeysNow {
         let mut found = Self {
             keys: Vec::new(),
             phase: evaluator.records(place.state),
+            in_fallback: false,
         };
         for keys in held {
             found.put(KeyNow::only_down(keys));
@@ -157,6 +170,7 @@ impl KeysNow {
         let mut found = Self {
             keys: Vec::new(),
             phase: StatePhase::Text,
+            in_fallback: false,
         };
         let held = held.iter().cloned().map(|combo| (combo, false));
         for (combo, ends) in held.chain(combos.into_iter().map(|combo| (combo, true))) {
@@ -212,6 +226,14 @@ impl KeysNow {
         self.phase
     }
 
+    /// The same as the Secure Input fallback asks the system for them.
+    pub fn in_fallback(self) -> Self {
+        Self {
+            in_fallback: true,
+            ..self
+        }
+    }
+
     /// Those `library` takes on `platform`; `today` says of a combination
     /// whether it is registered during a recording without this list, which
     /// is all Linux gets then, and everywhere all there is of the other
@@ -225,6 +247,10 @@ impl KeysNow {
         let limited = self.phase != StatePhase::Idle && platform == KeyPlatform::Linux;
         self.keys
             .iter()
+            .filter(move |key| match self.in_fallback {
+                true => fallback_takes(&key.combo, library),
+                false => library_takes(&key.combo, library),
+            })
             .filter(move |key| key.registers(platform, library))
             .filter(move |key| {
                 let freely = !limited || key.is_only_down();
@@ -285,9 +311,8 @@ impl KeyNow {
             true => crate::start_keys::start_binding_id("workflow"),
             false => crate::workflow::decide::binding_in_state("workflow"),
         };
-        library_takes(&self.combo, library)
-            && (self.how(platform, library) != How::AtOnce
-                || key_registration(&id, &self.combo, platform, library).registers())
+        self.how(platform, library) != How::AtOnce
+            || key_registration(&id, &self.combo, platform, library).registers()
     }
 
     fn how(&self, platform: KeyPlatform, library: KeyboardImplementation) -> How {
@@ -445,7 +470,7 @@ pub fn with_way_out(
         let there =
             |one: &ShortcutBinding| same_press(&one.current_binding, &start.current_binding);
         if how.registers()
-            && library_takes(&start.current_binding, library)
+            && fallback_takes(&start.current_binding, library)
             && !wanted.values().any(there)
         {
             wanted.insert(start.id.clone(), start);
@@ -463,7 +488,7 @@ pub fn heard(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> HashSet<String> {
-    let evaluator = Evaluator::of(&crate::workflow::complete::complete(&made.workflow));
+    let evaluator = Evaluator::of(&crate::workflow::complete::as_it_runs(&made.workflow));
     let mut known = registered_at_rest(values, made, platform, library);
     known.extend(recording_bindings_of(values, made, platform, library));
     let today = |combo: &str| {

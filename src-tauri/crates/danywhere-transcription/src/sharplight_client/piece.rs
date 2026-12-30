@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
-use danywhere_core::recognition::{RunError, RunRequest, RunText};
+use danywhere_core::recognition::{LastPiece, RunError, RunRequest, RunText};
 use danywhere_core::sharplight_server::{vocabulary_prompt, wait_after_busy};
 use danywhere_core::speech_model_map::MapModel;
 use danywhere_core::speech_server::ServerDown;
@@ -256,5 +256,20 @@ pub(super) async fn text_of(response: reqwest::Response) -> Result<RunText, RunE
     Ok(RunText {
         text: text.text,
         language: text.language.filter(|language| !language.is_empty()),
+        last: last_of(&text.segments),
+    })
+}
+
+/// The last of the pieces an answer names (`segments`, as OpenAI's
+/// `verbose_json` has them), where there are several and it says where it
+/// begins.
+fn last_of(segments: &serde_json::Value) -> Option<LastPiece> {
+    let [_, .., last] = segments.as_array()?.as_slice() else {
+        return None;
+    };
+    let start = last.get("start")?.as_f64().filter(|start| *start >= 0.0)?;
+    Some(LastPiece {
+        text: last.get("text")?.as_str()?.to_string(),
+        start_ms: (start * 1000.0).round() as u64,
     })
 }

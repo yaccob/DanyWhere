@@ -450,37 +450,35 @@ fn transcribed_again_no_names_go_out_of_an_entry_whose_text_went_to_nobody() {
 #[test]
 fn without_an_end_shortcut_s_box_the_hold_shortcut_s_counts() {
     let secs = crate::settings::get_default_settings().post_process_timeout_secs + 7;
-    for stored in [
-        factory(PostProcessMode::Always),
-        with_own_hold(PostProcessMode::Always, true),
-    ] {
-        let changed = without_end_boxes(&stored, |exit| {
-            let steps = with_steps(exit, |steps| {
-                for step in steps.iter_mut().filter(|step| is_post_processing(step)) {
-                    step.prompt_id = Some("prompt_1797000000001".to_string());
-                    step.values.insert(
-                        "post_process_timeout_secs".to_string(),
-                        serde_json::json!(secs),
-                    );
-                }
-            });
-            Some(Edit::Several {
-                edits: steps.into_iter().chain([without_context(exit)]).collect(),
-            })
-        });
-        for (who, end) in ends_without_a_key(&changed) {
-            for spoken in [false, true] {
-                let snapshot = ended(&changed, &end, spoken);
-                assert!(snapshot.post_process, "{who} {spoken}");
-                assert_eq!(
-                    snapshot.taken.prompt_id.as_deref(),
-                    Some("prompt_1797000000001"),
-                    "{who} {spoken}"
+    // On a combination of its own: on the start shortcut's it doesn't run
+    // either once a tap has no end.
+    let stored = with_own_hold(PostProcessMode::Always, true);
+    let changed = without_end_boxes(&stored, |exit| {
+        let steps = with_steps(exit, |steps| {
+            for step in steps.iter_mut().filter(|step| is_post_processing(step)) {
+                step.prompt_id = Some("prompt_1797000000001".to_string());
+                step.values.insert(
+                    "post_process_timeout_secs".to_string(),
+                    serde_json::json!(secs),
                 );
-                assert_eq!(snapshot.settings.post_process_timeout_secs, secs, "{who}");
-                assert!(!snapshot.pieces_go(), "{who} {spoken}");
             }
-        }
+        });
+        Some(Edit::Several {
+            edits: steps.into_iter().chain([without_context(exit)]).collect(),
+        })
+    });
+    // Without an instruction only: its key, once up, would leave a
+    // recording no key ends, so its box doesn't run.
+    for (who, end) in ends_without_a_key(&changed) {
+        let snapshot = ended(&changed, &end, false);
+        assert!(snapshot.post_process, "{who}");
+        assert_eq!(
+            snapshot.taken.prompt_id.as_deref(),
+            Some("prompt_1797000000001"),
+            "{who}"
+        );
+        assert_eq!(snapshot.settings.post_process_timeout_secs, secs, "{who}");
+        assert!(!snapshot.pieces_go(), "{who}");
     }
 }
 

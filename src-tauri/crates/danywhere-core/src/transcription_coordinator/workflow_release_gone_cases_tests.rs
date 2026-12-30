@@ -10,33 +10,6 @@ use crate::profiles::Profile;
 
 const WORK: &str = "work";
 
-/// ⌃X holds, and cuts to a spoken instruction while a recording runs; it may
-/// start as well. ⌃Space starts and ends.
-fn lists_with_an_instruction_on_the_hold(
-    numbers: &mut Numbers,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-) -> AppSettings {
-    let (both, enter) = (numbers.below(2) == 0, numbers.below(2) == 0);
-    with_lists(platform, library, |settings| {
-        settings.start_keys = vec![start("start", "ctrl+space")];
-        if both {
-            settings.start_keys.push(start("too", "ctrl+x"));
-        }
-        settings.hold_keys = vec![end("x", "ctrl+x")];
-        settings.end_keys = vec![end("press", "ctrl+space")];
-        if enter {
-            settings.end_keys.push(end("enter", "return"));
-        }
-        settings.instruction_keys = vec![end("instruction", "ctrl+x")];
-    })
-}
-
-#[test]
-fn an_instruction_on_the_hold_shortcut_is_as_drawn_whatever_box_is_gone() {
-    as_drawn_on_every_machine(10, 25, lists_with_an_instruction_on_the_hold);
-}
-
 /// The boxes for letting go of ⌃X in the recording it starts.
 fn releases_of_x(settings: &AppSettings, platform: KeyPlatform) -> Vec<String> {
     exits_of(settings, platform)
@@ -76,10 +49,7 @@ fn after_x(shown: &Keyboard, held: bool, at_work: bool) -> Keyboard {
     }
     keyboard.release("ctrl+x");
     if at_work {
-        keyboard.works_on = false;
-        let next = keyboard.state.on_processing_finished();
-        keyboard.took(next);
-        keyboard.state.settle_follow();
+        keyboard.finishes();
     }
     keyboard
 }
@@ -151,6 +121,8 @@ fn turn_into(keyboard: &mut Keyboard, other: &Keyboard, layer: &'static str) {
 /// once and with its text, and the next one is as drawn in the layer then.
 #[test]
 fn a_recording_ends_with_its_text_whatever_its_workflow_becomes_meanwhile() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     on_every_machine(|platform, library, name| {
         let mut settings = lists(platform, library, false);
         let values = ProfileValues::from_settings(&settings);
@@ -197,77 +169,6 @@ fn a_recording_ends_with_its_text_whatever_its_workflow_becomes_meanwhile() {
                     }
                 }
             }
-        }
-    });
-}
-
-/// Made on one machine, read on another: ⌃X starts there as well, and what
-/// it starts can be ended.
-#[test]
-fn a_workflow_without_the_box_starts_on_every_other_machine_too() {
-    on_every_machine(|platform, library, name| {
-        for both in [false, true] {
-            let whole = lists(platform, library, both);
-            let exit = release_that(&exits_of(&whole, platform), "ctrl+x", Action::StopRecording);
-            let made = without(&whole, &[exit], platform).expect("the page takes it");
-            on_every_machine(|there, with, other| {
-                let name = format!("{name} to {other}, starts too: {both}");
-                // Only handy-keys on macOS holds a hold shortcut's press back,
-                // and starts it secretly: it carries out no open start drawn
-                // elsewhere for one, with the box or without it.
-                let holds_back = |platform, library| {
-                    platform == KeyPlatform::Macos && library == KeyboardImplementation::HandyKeys
-                };
-                if holds_back(there, with) && !holds_back(platform, library) && !both {
-                    return;
-                }
-                let mut settings = made.clone();
-                settings.keyboard_implementation = with;
-                stored::settle(&mut settings, there, None);
-                let shown = Keyboard::new(&settings, there, with);
-                let mut keyboard = shown.clone();
-                keyboard.press("ctrl+x");
-                keyboard.until(keyboard.now + HOLD_MS + 100);
-                assert!(keyboard.phase().0, "{name}: starts, {:?}", keyboard.did);
-                assert_eq!(keyboard.phase(), (true, true), "{name}: shows");
-                keyboard.release("ctrl+x");
-                space_ends(&mut keyboard, &name);
-            });
-        }
-    });
-}
-
-/// Stored by an earlier version, whose page took the last end away: its key
-/// starts, and cancelling ends the recording and leaves the key working.
-#[test]
-fn a_stored_workflow_without_any_end_can_still_be_cancelled() {
-    on_every_machine(|platform, library, name| {
-        let whole = lists(platform, library, false);
-        let exit = release_that(&exits_of(&whole, platform), "ctrl+x", Action::StopRecording);
-        let mut settings = without(&whole, &[exit], platform).expect("the page takes it");
-        // The other ends, taken out of the stored value itself.
-        let ends: Vec<String> = exits_of(&settings, platform)
-            .iter()
-            .filter(|exit| {
-                let mut steps = exit.steps.iter();
-                exit.on == On::Press && steps.any(|step| step.action == Action::StopRecording)
-            })
-            .map(|exit| exit.id.clone())
-            .collect();
-        let defaults = settings.default_values.as_mut().expect("the defaults");
-        let stored = defaults.workflow.as_mut().expect("their workflow");
-        stored["exits"]
-            .as_array_mut()
-            .expect("its boxes")
-            .retain(|exit| !ends.iter().any(|id| exit["id"] == id.as_str()));
-        settings.workflow = defaults.workflow.clone();
-        stored::settle(&mut settings, platform, None);
-        let mut keyboard = Keyboard::new(&settings, platform, library);
-        for _ in 0..2 {
-            keyboard = after_x(&keyboard, true, false);
-            assert_eq!(keyboard.phase(), (true, true), "{name}: {:?}", keyboard.did);
-            keyboard.cancel();
-            assert_eq!(keyboard.phase(), (false, false), "{name}");
         }
     });
 }

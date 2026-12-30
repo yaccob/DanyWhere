@@ -629,6 +629,7 @@ mod tests {
             Ok(RunText {
                 text: text.to_string(),
                 language: None,
+                last: None,
             })
         }
 
@@ -724,6 +725,7 @@ mod tests {
                 // As the helper wrote it, its leading space included.
                 text: " Heute prüfen wir.".to_string(),
                 language: Some("de".to_string()),
+                last: None,
             };
             assert_eq!(a_run(&engine), Ok(text));
             assert_eq!((started(&engine), failures(&engine)), (1, 0));

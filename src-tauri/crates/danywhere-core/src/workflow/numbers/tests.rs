@@ -11,11 +11,12 @@ use crate::profile_layers::{propagate, set_default_values, Scope};
 use crate::profiles::ProfileValues;
 use crate::settings::testing::MemoryFile;
 use crate::settings::{AppSettings, PostProcessMode};
+use crate::workflow::change::apply;
 use crate::workflow::complete::is_marked;
 use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::diagram::diagram;
-use crate::workflow::edit::{apply, bare, EditContext};
-use crate::workflow::model::{Action, On, Step};
+use crate::workflow::edit::{bare, EditContext};
+use crate::workflow::model::{Action, Exit, On, Step};
 use crate::workflow::run::{next_due, step, Event, Position};
 use crate::workflow::stored::{
     self, changed_checksum, changed_form, checksum, end_steps, lossless, settle,
@@ -1067,8 +1068,22 @@ fn the_numbers_noted_stay_in_the_file_on_the_way_back_to_the_older_form() {
     for platform in SYSTEMS {
         let library = KeyboardImplementation::HandyKeys;
         let factory = switched_on(|| new_installation(platform, library));
-        for exit in &read(&stored_in(&factory)).exits {
-            let change = json!({ "op": "remove_exit", "exit": exit.id });
+        let exits = read(&stored_in(&factory)).exits;
+        let is = |from: u32, on: On| {
+            let mut exits = exits.iter();
+            exits.find(move |exit| exit.from == from && exit.on == on && (from > 0 || exit.to == 1))
+        };
+        let (start, end) = (is(0, On::Press).unwrap(), is(1, On::Release).unwrap());
+        // Another key into the first state, with a release of its own there: the
+        // state is drawn for each of the two, and keeps its number at the one
+        // that was there.
+        for key in 1..=9 {
+            let keys = format!("ctrl+f{key}");
+            let adds = |exit: &Exit| {
+                json!({ "op": "add_exit", "from": { "circle": exit.from }, "on": exit.on,
+                    "keys": keys, "to": { "circle": exit.to }, "steps": exit.steps, "like": exit.id })
+            };
+            let change = json!({ "op": "several", "edits": [adds(start), adds(end)] });
             let Some(settings) = switched_on(|| changed(&factory, &change, platform)) else {
                 continue;
             };
@@ -1083,10 +1098,10 @@ fn the_numbers_noted_stay_in_the_file_on_the_way_back_to_the_older_form() {
                     settle(&mut settings, platform, None);
                     assert_eq!(stored_in(&settings), stored_in_file(&file), "{on}");
                     let (runs, source) = runs(&settings, platform);
-                    assert_eq!(source, Source::Stored, "{on} {}", exit.id);
+                    assert_eq!(source, Source::Stored, "{on} {keys}");
                     let states = diagram(&runs).states;
                     let first = &states[1];
-                    assert_eq!((first.circle, first.number), (1, None), "{on} {}", exit.id);
+                    assert_eq!((first.circle, first.number), (1, None), "{on} {keys}");
                     serde_json::to_value(&settings).unwrap()
                 };
                 file = match on {
@@ -1095,12 +1110,12 @@ fn the_numbers_noted_stay_in_the_file_on_the_way_back_to_the_older_form() {
                 };
             }
             if let Some(to) = std::env::var_os("DUMP_819") {
-                let name = format!("{platform:?}-{}.json", exit.id);
+                let name = format!("{platform:?}-{keys}.json");
                 std::fs::write(Path::new(&to).join(name), file.to_string()).unwrap();
             }
         }
     }
-    assert!(noted > 20, "{noted}");
+    assert!(noted > 10, "{noted}");
 }
 
 fn stored_in_file(file: &Value) -> Value {

@@ -1,33 +1,27 @@
 // The program's side of the page "Workflow" as far as the form of a new exit
 // needs it: a workflow made of the changes the page hands over, which keys
-// are down in each of its states (`keys_at`), and its diagram. It refuses
-// what the program refuses of a key that is down. For tests and pictures of
-// the page only; what the program really does its own tests hold.
+// are down in each of its states (`keys_at`), and its diagram. A change makes
+// the box it names another one and leaves every other as it is, and refused is
+// only what can't be read in one way alone (`workflow/change.rs`). For tests and
+// pictures of the page only; what the program really does its own tests hold.
 import type {
   CircleName,
   EditableExit,
   JsonValue,
   KeyDownAt,
   KeysAt,
+  Result,
+  Told,
   WorkflowEditing,
   WorkflowMoves,
   WorkflowTransition,
   WorkflowView,
 } from "@/bindings";
-import { mainKeyOf } from "@/lib/keyPress";
+import { mainKeyOf as readMainKey, samePress } from "@/lib/keyPress";
+import { phaseThrough } from "../boxActions";
 import type { CirclePhase } from "../circleFacts";
 import { asDrawn, stepsOf } from "../stepsOfExit";
 import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
-
-/** What runs once a step ran. */
-const AFTER: Record<string, CirclePhase> = {
-  start_recording: "text",
-  start_secret: "secret",
-  reveal_recording: "text",
-  start_instruction: "instruction",
-  stop_recording: "idle",
-  discard_recording: "idle",
-};
 
 interface Down {
   keys: string;
@@ -38,6 +32,17 @@ interface Place {
   circle: number;
   down: Down[];
 }
+
+/** Read once for each combination: a large workflow asks for a few of them
+ * hundreds of thousands of times. */
+const mainKeys = new Map<string, string>();
+const mainKeyOf = (keys: string): string => {
+  const known = mainKeys.get(keys);
+  if (known !== undefined) return known;
+  const read = readMainKey(keys);
+  mainKeys.set(keys, read);
+  return read;
+};
 
 const mainName = (keys: string) => {
   const main = mainKeyOf(keys);
@@ -50,8 +55,29 @@ const nameOf = ({ circle, down }: Place) =>
     down.map(({ keys, held }) => `${mainKeyOf(keys)} ${held}`).sort(),
   ]);
 
-/** Where `exit` leads from `place`; null where its key can't do that. */
-const stepTo = (exit: EditableExit, { down }: Place): Place | null => {
+/** The keys `exit` hands on to the app in front. */
+const handedOnBy = (exit: EditableExit): string[] =>
+  stepsOf(exit).flatMap((step) =>
+    step.do === "pass_key" && typeof step.key === "string" ? [step.key] : [],
+  );
+
+/** Where `exit` leads from `place`; null where its key can't do that. A key
+ * handed on to the app in front is down there no more. */
+const stepTo = (exit: EditableExit, place: Place): Place | null => {
+  const next = moved(exit, place);
+  const handedOn = handedOnBy(exit);
+  return (
+    next && {
+      ...next,
+      down: next.down.filter(
+        ({ keys }) => !handedOn.some((key) => same(key, keys)),
+      ),
+    }
+  );
+};
+
+/** Where the key of `exit` leads from `place` by itself. */
+const moved = (exit: EditableExit, { down }: Place): Place | null => {
   const keys = exit.keys ?? "";
   const others = down.filter((one) => !same(one.keys, keys));
   const own = down.find((one) => same(one.keys, keys));
@@ -71,13 +97,29 @@ const stepTo = (exit: EditableExit, { down }: Place): Place | null => {
   }
 };
 
+/** The places of a list of exits already walked; none is changed in place
+ * after that. */
+const placesKnown = new WeakMap<
+  EditableExit[],
+  { count: number; places: Place[] }
+>();
+
+/** `of` by what `by` says of each. */
+const grouped = <V>(of: readonly V[], by: (one: V) => number) => {
+  const all = new Map<number, V[]>();
+  for (const one of of) all.set(by(one), [...(all.get(by(one)) ?? []), one]);
+  return all;
+};
+
 /** Every state with the keys that can be down in it, from rest on. */
 const placesOf = (exits: EditableExit[]): Place[] => {
+  const known = placesKnown.get(exits);
+  if (known?.count === exits.length) return known.places;
   const places: Place[] = [{ circle: 0, down: [] }];
   const seen = new Set(places.map(nameOf));
+  const out = grouped(exits, ({ from }) => from);
   for (const place of places)
-    for (const exit of exits) {
-      if (exit.from !== place.circle) continue;
+    for (const exit of out.get(place.circle) ?? []) {
       const next = stepTo(exit, place);
       // Rest is without keys, also where a workflow of before leads there
       // with one down.
@@ -86,6 +128,7 @@ const placesOf = (exits: EditableExit[]): Place[] => {
       seen.add(nameOf(there));
       places.push(there);
     }
+  placesKnown.set(exits, { count: exits.length, places });
   return places;
 };
 
@@ -100,20 +143,8 @@ export const keysAtOf = (
       if (exit.from === circle && !phases.has(exit.to))
         phases.set(
           exit.to,
-          stepsOf(exit).reduce(
-            (phase, step) => AFTER[step.do] ?? phase,
-            phases.get(circle) ?? "idle",
-          ),
+          phaseThrough(stepsOf(exit), phases.get(circle) ?? "idle"),
         );
-  const toRest = new Set([0]);
-  for (let more = true; more; ) {
-    more = false;
-    for (const { from, to } of editing.exits)
-      if (toRest.has(to) && !toRest.has(from)) {
-        toRest.add(from);
-        more = true;
-      }
-  }
   return editing.circles.map((circle) => {
     const ways = places.filter((place) => place.circle === circle);
     const all = ways.flatMap(({ down }) => down);
@@ -143,7 +174,6 @@ export const keysAtOf = (
       circle,
       phase: phases.get(circle) ?? "idle",
       down,
-      leads_to_rest: toRest.has(circle),
     };
   });
 };
@@ -190,6 +220,57 @@ export const editingOf = ({ exits, names }: Pretended): WorkflowEditing => {
   } as WorkflowEditing;
 };
 
+/** Whether `circle` has a box for letting go of `keys`. */
+const letsGo = (exits: EditableExit[], circle: number, keys: string) =>
+  exits.some(
+    (exit) =>
+      exit.from === circle &&
+      exit.on === "release" &&
+      same(exit.keys ?? "", keys),
+  );
+
+/** Of each place in `drawn` the first it is drawn as one with (`as_one` in
+ * `workflow/diagram.rs`): the same with a key up whose release isn't there, and
+ * where the same box of two such places leads. */
+const asOne = (
+  exits: EditableExit[],
+  drawn: Place[],
+  indexOf: (place: Place) => number,
+): number[] => {
+  const first = drawn.map((_, at) => at);
+  const join = (a: number, b: number) => {
+    const [low, high] = [first[a], first[b]].sort((x, y) => x - y);
+    if (low === high || low < 0 || high === undefined) return false;
+    first.forEach((of, at) => {
+      if (of === high) first[at] = low;
+    });
+    return true;
+  };
+  drawn.forEach((place, at) => {
+    for (const { keys } of place.down) {
+      if (letsGo(exits, place.circle, keys)) continue;
+      const down = place.down.filter((key) => key.keys !== keys);
+      const up = indexOf({ ...place, down });
+      if (up >= 0) join(at, up);
+    }
+  });
+  for (let again = true; again; ) {
+    again = false;
+    for (const exit of exits.filter(({ on }) => on !== "command")) {
+      const leads = new Map<number, number>();
+      drawn.forEach((place, at) => {
+        const next = exit.from === place.circle ? stepTo(exit, place) : null;
+        const to = next && next.circle !== 0 ? indexOf(next) : -1;
+        if (to < 0) return;
+        const before = leads.get(first[at]);
+        if (before === undefined) leads.set(first[at], to);
+        else if (join(before, to)) again = true;
+      });
+    }
+  }
+  return first;
+};
+
 /** What the page reads of `workflow` to draw it. */
 export const viewOf = ({ exits }: Pretended): WorkflowView => {
   // The hold time alone tells no two states of a circle apart.
@@ -197,48 +278,111 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     circle,
     down: down.map(({ keys }) => ({ keys, held: false })),
   }));
-  const drawn = places.filter(
-    (place, at) =>
-      places.findIndex((one) => nameOf(one) === nameOf(place)) === at,
-  );
+  const drawn: Place[] = [];
+  const at = new Map<string, number>();
+  for (const place of places)
+    if (!at.has(nameOf(place))) {
+      at.set(nameOf(place), drawn.length);
+      drawn.push(place);
+    }
   const indexOf = (place: Place) => {
     const down = place.down.map(({ keys }) => ({ keys, held: false }));
-    return drawn.findIndex((one) => nameOf(one) === nameOf({ ...place, down }));
+    return at.get(nameOf({ ...place, down })) ?? -1;
   };
-  const transitions: WorkflowTransition[] = drawn.flatMap((place, from) =>
+  const one = asOne(exits, drawn, indexOf);
+  const shown = drawn.map((_, at) => at).filter((at) => one[at] === at);
+  const wayOf = (
+    exit: EditableExit,
+    from: number,
+    to: number | null,
+  ): WorkflowTransition => {
+    const keys = exit.keys ?? "";
+    return {
+      from,
+      on: exit.on as WorkflowMoves,
+      keys,
+      main_key: mainName(keys),
+      modifiers:
+        exit.on === "press"
+          ? keys
+              .split("+")
+              .slice(0, -1)
+              .map((part) => (part === "alt" ? "option" : part))
+          : [],
+      to,
+      exit: exit.id,
+      steps: stepsOf(exit).map(asDrawn),
+    };
+  };
+  const ways = drawn.flatMap((place, from) =>
     exits.flatMap((exit) => {
       const next =
         exit.from === place.circle && exit.on !== "command"
           ? stepTo(exit, place)
           : null;
-      if (!next) return [];
-      const keys = exit.keys ?? "";
-      return [
-        {
-          from,
-          on: exit.on as WorkflowMoves,
-          keys,
-          main_key: mainName(keys),
-          modifiers:
-            exit.on === "press"
-              ? keys
-                  .split("+")
-                  .slice(0, -1)
-                  .map((part) => (part === "alt" ? "option" : part))
-              : [],
-          to: next.circle === 0 ? null : indexOf(next),
-          exit: exit.id,
-          steps: stepsOf(exit).map(asDrawn),
-        },
-      ];
+      return next
+        ? [wayOf(exit, from, next.circle === 0 ? null : indexOf(next))]
+        : [];
     }),
   );
+  const known = new Set<string>();
+  const transitions = ways
+    .map((way) => ({
+      ...way,
+      from: shown.indexOf(one[way.from]),
+      to: way.to === null ? null : shown.indexOf(one[way.to]),
+    }))
+    .filter((way) => {
+      const name = JSON.stringify([way.from, way.exit, way.to]);
+      return !known.has(name) && !!known.add(name);
+    });
+  const states = shown.map((at) => {
+    const alike = drawn.filter((_, other) => one[other] === at);
+    const down = drawn[at].down.filter(({ keys }) =>
+      alike.every((other) => other.down.some((key) => key.keys === keys)),
+    );
+    const { circle } = drawn[at];
+    return { circle, down };
+  });
+  const stateOf = (circle: number) => {
+    const at = states.findIndex((one) => one.circle === circle);
+    return at >= 0 ? at : states.push({ circle, down: [] }) - 1;
+  };
+  const never = exits.filter(
+    ({ id, on }) =>
+      on !== "command" && !transitions.some(({ exit }) => exit === id),
+  );
+  for (const exit of never)
+    transitions.push(
+      wayOf(exit, stateOf(exit.from), exit.to === 0 ? null : stateOf(exit.to)),
+    );
+  // The box into a state where nothing says what the release of a key does.
+  const lacking = transitions.flatMap(({ exit, from, to }) => {
+    if (to === null) return [];
+    const { circle } = states[to];
+    const there = drawn.filter((place) => place.circle === circle);
+    const down = there.flatMap((place) => place.down.map(({ keys }) => keys));
+    const keys = [...new Set(down)].filter(
+      (key) => !letsGo(exits, circle, key),
+    );
+    const at = states[from];
+    return keys.length === 0 || at.circle === circle
+      ? []
+      : [
+          {
+            id: exit,
+            state: at.circle,
+            down: at.down.map(({ keys }) => keys),
+            lacks: [{ kind: "release", keys, state: circle }],
+          },
+        ];
+  });
   return {
     follows_defaults: false,
     hold_ms: 300,
     pieces: PIECES,
     diagram: {
-      states: drawn.map(({ circle, down }) => ({
+      states: states.map(({ circle, down }) => ({
         circle,
         held: down.map(({ keys }) => keys),
         main_keys: down.map(({ keys }) => mainName(keys)),
@@ -254,9 +398,40 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     left_out: [],
     cancel_keys: "escape",
     keys_unheard: null,
-    without_end: [],
-    no_way_to_rest: [],
+    not_running: [
+      ...never.map(({ id, from }) => ({
+        id,
+        state: from,
+        down: states[stateOf(from)].down.map(({ keys }) => keys),
+        lacks: [{ kind: "never-happens" }],
+      })),
+      ...lacking,
+    ],
   } as unknown as WorkflowView;
+};
+
+/** Whether one state can't have both `a` and `b`, since a key would do two
+ * things there. */
+const sameEvent = (a: EditableExit, b: EditableExit): boolean =>
+  a.from === b.from &&
+  a.on === b.on &&
+  a.keys !== null &&
+  b.keys !== null &&
+  (a.on === "press"
+    ? samePress(a.keys, b.keys)
+    : a.on !== "command" && same(a.keys, b.keys));
+
+/** Whether a key does two things in one state. */
+const keyTwice = (exits: EditableExit[]): boolean =>
+  exits.some((exit, at) =>
+    exits.some((one, i) => i < at && sameEvent(one, exit)),
+  );
+
+/** An id no exit has. */
+const freshId = (exits: EditableExit[]): string => {
+  let n = 1;
+  while (exits.some(({ id }) => id === `w${n}`)) n += 1;
+  return `w${n}`;
 };
 
 /** `workflow` after `edit`, or the code it is refused with. */
@@ -266,8 +441,19 @@ export const editedBy = (
 ): Pretended | string => {
   let { exits, names } = structuredClone(workflow);
   const news = new Map<number, number>();
+  /** The first state named that isn't there as that part of the change is made. */
+  let missing: number | null = null;
   const circle = (target: WorkflowTarget): number => {
-    if ("circle" in target) return target.circle;
+    if ("circle" in target) {
+      const { circle: nr } = target;
+      const isThere =
+        nr === 0 ||
+        // A test's workflow is made with the numbers it names.
+        workflow.exits.length === 0 ||
+        exits.some(({ from, to }) => from === nr || to === nr);
+      if (!isThere) missing ??= nr;
+      return nr;
+    }
     const known = news.get(target.new);
     if (known !== undefined) return known;
     const next =
@@ -283,13 +469,12 @@ export const editedBy = (
       case "add_exit": {
         const from = circle(one.from);
         const to = circle(one.to);
-        let n = 1;
-        while (exits.some(({ id }) => id === `w${n}`)) n += 1;
+        const id = freshId(exits);
         const ends = (one.steps as { do: string }[]).some(
           (step) => step.do === "stop_recording",
         );
         exits.push({
-          id: `w${n}`,
+          id,
           from,
           on: one.on,
           keys: one.keys,
@@ -298,7 +483,7 @@ export const editedBy = (
           steps: one.steps as JsonValue,
           pieces: null,
           end: ends
-            ? (exits.find(({ id }) => id === one.like)?.end ?? `own w${n}`)
+            ? (exits.find((exit) => exit.id === one.like)?.end ?? `own ${id}`)
             : null,
           phase: "idle",
           entry: null,
@@ -326,31 +511,51 @@ export const editedBy = (
         );
         return;
       }
+      case "set_steps_of_end": {
+        // They are those of the exit named, alone: one that shared an end
+        // has one of its own from then on.
+        const { end } = exits.find(({ id }) => id === one.exit)!;
+        const of = one.steps as JsonValue & { do: string }[];
+        const others = exits.filter(({ id }) => id !== one.exit);
+        const isTaken = (name: string | null) =>
+          others.some((exit) => exit.end === name);
+        let own = `own ${one.exit}`;
+        while (isTaken(own)) own += " alone";
+        const ends = of.some((step) => step.do === "stop_recording");
+        exits = exits.map((exit) =>
+          exit.id === one.exit
+            ? {
+                ...exit,
+                steps: of,
+                end: !ends ? null : end !== null && !isTaken(end) ? end : own,
+              }
+            : exit,
+        );
+        return;
+      }
+      case "set_pieces_of_end":
+        exits = exits.map((exit) =>
+          exit.id === one.exit
+            ? { ...exit, pieces: one.pieces as JsonValue }
+            : exit,
+        );
+        return;
+      case "change_key":
+        exits = exits.map((exit) =>
+          one.exits.includes(exit.id) ? { ...exit, keys: one.keys } : exit,
+        );
+        return;
       default:
         throw new Error(`The pretended program knows no ${one.op}`);
     }
   };
   make(edit);
-  const places = placesOf(exits);
-  exits = exits.filter(({ from }) =>
-    places.some((place) => place.circle === from),
-  );
-  for (const exit of exits) {
-    const ways = places.filter(({ circle: at }) => at === exit.from);
-    const next = ways.map((place) => stepTo(exit, place));
-    if (next.every((one) => one === null))
-      return exit.on === "press"
-        ? `key-still-down:${exit.keys}`
-        : exit.on === "time"
-          ? `key-already-held:${exit.keys}`
-          : "breaks:release-without-press";
-    const left = next.find((one) => one?.circle === 0 && one.down.length);
-    if (left) return `rest-with-key-down:${left.down[0].keys}`;
-  }
+  if (missing !== null) return `circle-not-found:${missing}`;
+  if (!keyTwice(workflow.exits) && keyTwice(exits)) return "breaks:key-twice";
   return {
     exits: editingOf({ exits, names }).exits,
     names: names.filter((name) =>
-      places.some((place) => place.circle === name.circle),
+      exits.some(({ from, to }) => [from, to].includes(name.circle)),
     ),
   };
 };

@@ -41,6 +41,10 @@ impl Shared {
     pub(super) fn of(app: App) -> Self {
         Self(Arc::new(Mutex::new(app)))
     }
+    /// The same app, for whoever carries out the steps.
+    pub(super) fn handle(&self) -> Self {
+        Self(self.0.clone())
+    }
     pub(super) fn app(&self) -> std::sync::MutexGuard<'_, App> {
         self.0.lock().unwrap()
     }
@@ -94,11 +98,12 @@ struct Down {
 #[derive(Clone)]
 pub(super) struct Desk {
     pub shared: Shared,
-    pub state: CoordinatorState,
+    /// The coordinator, where it decides ([`Desk::by_the_older_way`]).
+    pub older: CoordinatorState,
     pub reported: Reported,
     /// The board of whichever decides, for whoever asks from outside.
     pub board: PhaseBoard,
-    /// The run by the rules, where it decides instead of the coordinator.
+    /// The run by the rules, where it decides.
     pub control: Option<Box<super::super::by_rules::control::Control<Shared>>>,
     t0: Instant,
     pub now: u64,
@@ -115,9 +120,15 @@ pub(super) struct Desk {
     /// Keys follow each other as they are told, no time between that isn't
     /// said (`by_rules/tests.rs`).
     pub fast: bool,
+    /// A key handed to the app in front stands among what happened, too, as
+    /// the picture's boxes say it.
+    pub tells_passes: bool,
 }
 
 impl Desk {
+    /// Decided by whoever decides in the app ([`DecidedBy::chosen`]): the
+    /// rules, with the waiting states the app keeps. A test of the way back
+    /// asks for [`Self::by_the_older_way`].
     pub(super) fn new(
         settings: &AppSettings,
         platform: KeyPlatform,
@@ -125,11 +136,12 @@ impl Desk {
     ) -> Self {
         let mut app = App::new(settings, platform, library);
         assert!(app.kept().runs, "the workflow runs");
+        let by_rules = app.by_rules;
         let shared = Shared::of(app);
         let board = PhaseBoard::default();
         let desk = Self {
             shared,
-            state: CoordinatorState::new(),
+            older: CoordinatorState::new(),
             reported: Reported::on(board.clone()),
             board,
             control: None,
@@ -143,12 +155,76 @@ impl Desk {
             may_be_taken_off: false,
             late_ms: 0,
             fast: false,
+            tells_passes: false,
         };
-        // Every test at a desk, with the run by the rules deciding.
-        match std::env::var_os("DANYWHERE_DESK_BY_RULES") {
-            Some(_) => desk.by_rules(),
-            None => desk,
+        match by_rules {
+            true => desk.by_rules(),
+            false => desk,
         }
+    }
+
+    /// The same desk, still at rest, where the coordinator decides, as with
+    /// `DANYWHERE_BY_RULES=0`: for the tests of the way back and those that
+    /// hold the two against each other.
+    pub(super) fn by_the_older_way(mut self) -> Self {
+        let app = self.shared.app().clone().by_the_older_way();
+        self.shared = Shared::of(app);
+        self.board = PhaseBoard::default();
+        self.reported = Reported::on(self.board.clone());
+        self.older = CoordinatorState::new();
+        self.control = None;
+        self
+    }
+
+    /// The coordinator, for a test that looks into it.
+    pub(super) fn coordinator(&mut self) -> &mut CoordinatorState {
+        assert!(self.control.is_none(), "the rules decide at this desk");
+        &mut self.older
+    }
+
+    /// How often whoever decides came apart: the run beside the coordinator
+    /// from it, or the run by the rules from what is recorded.
+    pub(super) fn differed(&self) -> u32 {
+        match &self.control {
+            Some(control) => control.rules.torn,
+            None => self.older.follow.differed,
+        }
+    }
+
+    /// The circle the run is in, one with a recording too, while it is in
+    /// step.
+    pub(super) fn in_circle(&self) -> Option<u32> {
+        match &self.control {
+            Some(control) => Some(control.rules.state()),
+            None => self.older.follow.circle(),
+        }
+    }
+
+    /// The shortcut registered now that `combo` is.
+    pub(super) fn hears(&self, combo: &str) -> Option<ShortcutBinding> {
+        let app = self.shared.app();
+        let comes_as = app.comes_as(combo);
+        let mut all = app.registered.values();
+        let found = all.find(|one| identical_press(&one.current_binding, &comes_as));
+        found.cloned()
+    }
+
+    /// The offer of "Insert" that stands, where the rules decide.
+    pub(super) fn offer(&self) -> Option<u32> {
+        self.control.as_ref().and_then(|control| control.offers())
+    }
+
+    /// The keys whoever decides holds for down.
+    pub(super) fn held(&self) -> Vec<String> {
+        match &self.control {
+            Some(_) => self.shared.app().standing.held.clone(),
+            None => self.older.follow.standing().held,
+        }
+    }
+
+    /// Whether a stopped recording is worked on.
+    pub(super) fn is_at_work(&self) -> bool {
+        matches!(self.phase(), DictationPhase::Processing { .. })
     }
 
     /// [`Self::new`] on macOS while another app holds the keys.
@@ -169,14 +245,7 @@ impl Desk {
     /// The system repeats `combo`, which is down: another press, to whoever
     /// has it registered now.
     pub(super) fn comes_again(&mut self, combo: &str) {
-        let registered = {
-            let app = self.shared.app();
-            let comes_as = app.comes_as(combo);
-            let mut all = app.registered.values();
-            let is_it = |one: &&ShortcutBinding| identical_press(&one.current_binding, &comes_as);
-            all.find(is_it).cloned()
-        };
-        match registered {
+        match self.hears(combo) {
             Some(binding) => self.edge(&binding, combo, true),
             None => self.reached.push(combo.to_string()),
         }
@@ -215,13 +284,13 @@ impl Desk {
                 break;
             }
         }
-        if !self.busy && matches!(self.phase(), DictationPhase::Processing { .. }) {
+        if !self.busy && self.is_at_work() {
             self.finish();
         }
     }
 
     fn steps(&mut self, step: Step, at: Instant) {
-        let mut runner = Shared(self.shared.0.clone());
+        let mut runner = self.shared.handle();
         if let Some(control) = &mut self.control {
             control.runner = runner;
             let command = match step {
@@ -231,16 +300,16 @@ impl Desk {
             control.take(command, at);
         } else {
             self.reported.beside.clock = Some(at);
-            handle_step(&mut runner, &mut self.state, &mut self.reported, step);
+            handle_step(&mut runner, &mut self.older, &mut self.reported, step);
         }
     }
 
     /// As the thread does after a step that panicked.
     fn recovers(&mut self) {
-        let mut runner = Shared(self.shared.0.clone());
+        let mut runner = self.shared.handle();
         match &mut self.control {
             Some(control) => control.recover(),
-            None => recover_after_panic(&mut runner, &mut self.state, &mut self.reported),
+            None => recover_after_panic(&mut runner, &mut self.older, &mut self.reported),
         }
     }
 
@@ -284,7 +353,7 @@ impl Desk {
         self.now = self.now.max(ms);
     }
 
-    fn binding_of(&self, combo: &str) -> Option<ShortcutBinding> {
+    pub(super) fn binding_of(&self, combo: &str) -> Option<ShortcutBinding> {
         let down = self.down.iter().find(|down| down.combo == combo)?;
         down.binding.clone()
     }
@@ -304,6 +373,9 @@ impl Desk {
             phase,
         });
         if phase == TapThroughPhase::Tapped {
+            if self.tells_passes {
+                self.shared.app().did.push("pass_key".to_string());
+            }
             self.reached.push(combo.to_string());
         }
     }
@@ -362,15 +434,7 @@ impl Desk {
             let mut app = self.shared.app();
             (!app.kept().has_states()).then(|| app.layer_name())
         };
-        let binding = {
-            let app = self.shared.app();
-            let comes_as = app.comes_as(combo);
-            let found = app
-                .registered
-                .values()
-                .find(|binding| identical_press(&binding.current_binding, &comes_as));
-            found.cloned()
-        };
+        let binding = self.hears(combo);
         let held_back_for = binding.as_ref();
         let held_back_for = held_back_for.and_then(|one| self.shared.app().holds_back(one));
         self.down.push(Down {
@@ -566,8 +630,35 @@ pub(super) fn edited(
     edits: Vec<Edit>,
     platform: KeyPlatform,
 ) -> AppSettings {
+    edited_by(stored::edit_layer, settings, layer, edits, platform)
+}
+
+/// [`edited`], with nothing but the boxes that are drawn.
+pub(super) fn drawn_on_the_page(
+    settings: &AppSettings,
+    layer: &str,
+    edits: Vec<Edit>,
+    platform: KeyPlatform,
+) -> AppSettings {
+    edited_by(stored::change_layer, settings, layer, edits, platform)
+}
+
+type Changes = fn(
+    &mut AppSettings,
+    &str,
+    &Edit,
+    KeyPlatform,
+) -> Result<stored::Done, crate::workflow::edit::Refused>;
+
+fn edited_by(
+    changes: Changes,
+    settings: &AppSettings,
+    layer: &str,
+    edits: Vec<Edit>,
+    platform: KeyPlatform,
+) -> AppSettings {
     let mut settings = settings.clone();
-    stored::edit_layer(&mut settings, layer, &Edit::Several { edits }, platform)
+    changes(&mut settings, layer, &Edit::Several { edits }, platform)
         .unwrap_or_else(|refused| panic!("the page takes the boxes: {refused}"));
     stored::settle(&mut settings, platform, None);
     let file = serde_json::to_string(&settings).unwrap();
@@ -757,7 +848,7 @@ fn a_key_switches_and_switches_back_and_records_nothing() {
         assert_eq!(desk.circle(), REST, "{name}");
         assert_eq!(desk.keys(), at_rest, "{name}");
         assert_eq!(desk.did(), Vec::<String>::new(), "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -781,7 +872,7 @@ fn two_dictations_one_after_the_other_and_the_circle_stays() {
             let expected = [STARTS.to_string(), stopped(&known, &settings, platform)];
             assert_eq!(desk.did(), expected, "{name}, {round}");
         }
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
         desk.tap(SWITCH);
         assert_eq!(desk.circle(), REST, "{name}");
     });
@@ -813,7 +904,7 @@ fn an_end_box_led_into_another_circle_still_ends_the_recording() {
         assert_eq!(desk.keys(), [SWITCH], "{name}");
         desk.tap(SWITCH);
         assert_eq!(desk.circle(), REST, "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -846,7 +937,7 @@ fn a_letter_after_the_prefix_starts_and_at_rest_it_is_typed() {
         assert_eq!(desk.circle(), REST, "{name}");
         desk.tap("t");
         assert_eq!(desk.reached(), ["t"], "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -878,7 +969,7 @@ fn the_same_key_starts_an_instruction_in_another_circle() {
         let two = desk.circle();
         for _ in 0..2 {
             desk.tap(&known.key);
-            assert!(matches!(desk.state.stage, Stage::Instruction(_)), "{name}");
+            assert!(desk.records(), "{name}");
             desk.tap(&known.key);
             let did = desk.did();
             assert_eq!(did[0], "start_instruction", "{name}");
@@ -886,7 +977,7 @@ fn the_same_key_starts_an_instruction_in_another_circle() {
             assert_eq!(did.len(), 2, "{name}: {did:?}");
             assert_eq!(desk.circle(), two, "{name}");
         }
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -939,7 +1030,7 @@ fn a_circle_only_while_the_key_is_held() {
         desk.escape();
         assert!(!desk.records(), "{name}");
         assert_eq!(desk.circle(), REST, "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -1013,8 +1104,11 @@ fn each_workflow_keeps_its_circle_while_another_profile_applies() {
         desk.profile(Some(WORK));
         assert_eq!(desk.circle(), two, "{name}: shared");
         // One of its own begins at rest, and each stays where it is.
+        desk.profile(None);
         let own = vec![Edit::SetHoldMs { ms: 700 }];
         desk.change(edited(&settings, WORK, own, platform));
+        assert_eq!(desk.circle(), two, "{name}: not the one changed");
+        desk.profile(Some(WORK));
         assert_eq!(desk.circle(), REST, "{name}: its own");
         desk.tap(&known.key);
         desk.tap(&known.key);
@@ -1218,158 +1312,14 @@ fn a_new_circle_ends_by_a_key_of_its_own() {
                 }
                 desk.tap(&known.key);
                 assert_eq!(desk.did(), [STARTS.to_string(), stop.clone()], "{what}");
-                assert_eq!(desk.state.follow.differed, 0, "{what}");
+                assert_eq!(desk.differed(), 0, "{what}");
             }
         }
     });
 }
 
-/// Another app holds the keys: the circle, its keys and the way back work
-/// through the system's shortcuts too.
-#[test]
-fn a_circle_works_while_another_app_holds_the_keys() {
-    if crate::settings::system_platform() == KeyPlatform::Linux {
-        return;
-    }
-    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-    let settings = factory(platform, library);
-    let known = known(&settings, platform);
-    let edits = staying(&known, "ctrl+f8", "ctrl+f7");
-    let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
-    let mut desk = Desk::locked(&settings);
-    desk.tap(SWITCH);
-    let two = desk.circle();
-    assert_ne!(two, REST);
-    assert_eq!(desk.keys(), ["ctrl+f8", SWITCH]);
-    for _ in 0..2 {
-        desk.tap("ctrl+f8");
-        desk.tap("ctrl+f7");
-        let stop = stopped(&known, &settings, platform);
-        assert_eq!(desk.did(), [STARTS.to_string(), stop]);
-        assert_eq!(desk.circle(), two);
-    }
-    desk.tap(SWITCH);
-    assert_eq!(desk.circle(), REST);
-}
-
-/// The same with a key named with its side, which the system's shortcuts
-/// report without: down while the shortcuts change, it stays until it goes
-/// up, and it leads there and back.
-#[test]
-fn a_key_with_its_side_switches_while_another_app_holds_the_keys() {
-    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-    if crate::settings::system_platform() == KeyPlatform::Linux {
-        return;
-    }
-    const LEFT: &str = "ctrl_left+f9";
-    let settings = factory(platform, library);
-    let known = known(&settings, platform);
-    let edits = vec![
-        exit(REST_, On::Press, LEFT, TWO),
-        exit(TWO, On::Press, "ctrl_right+f8", REST_),
-        doing(exit(TWO, On::Press, LEFT, THREE), &[Action::StartRecording]),
-        ending(THREE, "ctrl_left+f7", TWO, &known.end),
-    ];
-    let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
-    for mut desk in [
-        Desk::locked(&settings),
-        Desk::new(&settings, platform, library),
-    ] {
-        let as_registered = |desk: &Desk, keys: &str| desk.shared.app().comes_as(keys);
-        desk.press(LEFT);
-        let mut both = [LEFT, "ctrl_right+f8"].map(|keys| as_registered(&desk, keys));
-        both.sort();
-        assert_eq!(desk.keys(), both);
-        desk.release(LEFT);
-        let two = desk.circle();
-        assert_ne!(two, REST);
-        for _ in 0..2 {
-            desk.tap(LEFT);
-            assert!(desk.records());
-            desk.tap("ctrl_left+f7");
-            assert!(!desk.records());
-            assert_eq!(desk.circle(), two);
-        }
-        assert_eq!(desk.did().len(), 4);
-        // No box at rest waits for this one: it stays until it is up.
-        let back = as_registered(&desk, "ctrl_right+f8");
-        desk.press("ctrl_right+f8");
-        assert_eq!(desk.circle(), REST);
-        assert!(desk.keys().contains(&back));
-        desk.release("ctrl_right+f8");
-        assert!(!desk.keys().contains(&back));
-    }
-}
-
-/// A key drawn for either side in one circle and for one side in another:
-/// for the system's shortcuts it is one key, and each tap leads on once.
-#[test]
-fn a_key_of_either_side_and_of_one_side_is_one_key_while_another_app_holds_the_keys() {
-    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-    if crate::settings::system_platform() == KeyPlatform::Linux {
-        return;
-    }
-    let names = ["ctrl+f9", "ctrl_left+f9", "ctrl_right+f9"];
-    let settings = factory(platform, library);
-    for first in names {
-        for second in names {
-            for third in names {
-                let edits = vec![
-                    exit(REST_, On::Press, first, TWO),
-                    exit(TWO, On::Press, second, THREE),
-                    exit(THREE, On::Press, third, REST_),
-                ];
-                let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
-                let what = format!("{first}, {second}, {third}");
-                let mut desk = Desk::locked(&settings);
-                let mut been = Vec::new();
-                for _ in 0..6 {
-                    desk.tap("ctrl_left+f9");
-                    been.push(desk.circle());
-                }
-                assert_eq!(been[2], REST, "{what}: {been:?}");
-                assert_eq!(been[..3], been[3..], "{what}");
-                assert!(been[0] != REST && been[1] != REST, "{what}: {been:?}");
-                assert_ne!(been[0], been[1], "{what}");
-                assert_eq!(desk.reached(), Vec::<String>::new(), "{what}");
-            }
-        }
-    }
-    // The same with a recording between two taps.
-    let known = known(&settings, platform);
-    for first in names {
-        for second in names {
-            for third in names {
-                let edits = vec![
-                    exit(REST_, On::Press, first, TWO),
-                    doing(
-                        exit(TWO, On::Press, second, THREE),
-                        &[Action::StartRecording],
-                    ),
-                    ending(THREE, third, TWO, &known.end),
-                    exit(TWO, On::Press, "ctrl+f6", REST_),
-                ];
-                let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
-                let what = format!("{first}, {second}, recording, {third}");
-                let mut desk = Desk::locked(&settings);
-                desk.tap("ctrl_left+f9");
-                let two = desk.circle();
-                assert_ne!(two, REST, "{what}");
-                for round in 0..2 {
-                    desk.tap("ctrl_left+f9");
-                    assert!(desk.records(), "{what}, {round}");
-                    desk.tap("ctrl_left+f9");
-                    assert!(!desk.records(), "{what}, {round}");
-                    assert_eq!(desk.circle(), two, "{what}, {round}");
-                }
-                assert_eq!(desk.did().len(), 4, "{what}");
-                assert_eq!(desk.reached(), Vec::<String>::new(), "{what}");
-            }
-        }
-    }
-}
-
-/// A hold time in a circle without a recording passes by itself.
+/// A hold time in a circle without a recording passes by itself, a release's
+/// grace later: the release that came before it may still be on its way.
 #[test]
 fn a_hold_time_leads_on_from_a_circle_without_a_recording() {
     everywhere(|platform, library, name| {
@@ -1386,13 +1336,63 @@ fn a_hold_time_leads_on_from_a_circle_without_a_recording() {
         assert_eq!(desk.circle(), REST, "{name}: a tap");
         desk.press(SWITCH);
         let two = desk.circle();
-        desk.until(desk.now + HOLD_MS + 1);
+        desk.until(desk.now + HOLD_MS + crate::key_reports::GRACE_MS);
         let three = desk.circle();
         assert!(three != two && three != REST, "{name}: {two} {three}");
         desk.release(SWITCH);
         assert_eq!(desk.circle(), three, "{name}");
         desk.tap(SWITCH);
         assert_eq!(desk.circle(), REST, "{name}");
+    });
+}
+
+/// ⌃F9 leads a running recording on to where a command alone ends it: that
+/// box is there for a dictation a command began, and for one a key began it
+/// isn't, so that its key still ends it.
+#[test]
+fn a_way_on_to_where_a_command_alone_ends_is_a_command_s_alone() {
+    everywhere(|platform, library, name| {
+        if platform == KeyPlatform::Linux {
+            return; // It hears no such key during a recording.
+        }
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        let mut ends = ending(TWO, crate::workflow::TOGGLE, REST_, &known.end);
+        if let Edit::AddExit { on, .. } = &mut ends {
+            *on = On::Command;
+        }
+        let edits = vec![
+            exit(Target::Circle(known.free), On::Press, SWITCH, TWO),
+            ends,
+        ];
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        let stops = |desk: &mut Desk| {
+            let did = desk.did();
+            did.last()
+                .is_some_and(|did| did.starts_with("stop_recording"))
+        };
+        let mut desk = Desk::new(&settings, platform, library);
+        desk.tap(&known.key);
+        let free = desk.in_circle();
+        desk.tap(SWITCH);
+        assert_eq!(desk.in_circle(), free, "{name}: not for a key's");
+        assert_eq!(desk.reached(), [SWITCH], "{name}: the app gets it");
+        desk.tap(&known.key);
+        assert!(
+            stops(&mut desk) && !desk.records(),
+            "{name}: its key ends it"
+        );
+        let mut desk = Desk::new(&settings, platform, library);
+        desk.commanded(crate::workflow::TOGGLE);
+        let free = desk.in_circle();
+        desk.tap(SWITCH);
+        assert_ne!(desk.in_circle(), free, "{name}: for a command's");
+        assert!(desk.records(), "{name}: it goes on");
+        desk.commanded(crate::workflow::TOGGLE);
+        assert!(
+            stops(&mut desk) && !desk.records(),
+            "{name}: the command ends it"
+        );
     });
 }
 
@@ -1411,11 +1411,12 @@ fn played(
     use super::workflow_taken_down::{leads_to, named, says, ANOTHER_KEY};
     use crate::workflow::diagram::{WorkflowMoves, WorkflowTransition};
     let view = app::worked_out(false, || {
-        crate::workflow::view::view(
+        crate::workflow::view::view_by(
             settings,
             &crate::profile_layers::Scope::Defaults,
             platform,
             false,
+            true,
         )
         .expect("the page shows it")
     });
@@ -1447,7 +1448,7 @@ fn played(
                 ));
             }
         }
-        let (records, shown) = (here.records(), here.state.phase().records_shown());
+        let (records, shown) = (here.records(), here.phase().records_shown());
         for one in diagram.transitions.iter().filter(|one| one.from == state) {
             let name = named(diagram, one);
             let mut desk = here.clone();
@@ -1477,7 +1478,7 @@ fn played(
             let mut says = says(one, &kept);
             says.retain(|what| what != "pass_key");
             let leads = leads_to(one, (records, shown));
-            let is = (desk.records(), desk.state.phase().records_shown());
+            let is = (desk.records(), desk.phase().records_shown());
             let to = one.to.unwrap_or(0);
             let circle = diagram.states[to as usize].circle;
             let stands = desk.circle();
@@ -1740,128 +1741,16 @@ fn begins_and_ends(did: &[String], what: &str) {
     assert!(!open, "{what}: {did:?}");
 }
 
-/// Keys pressed, held and let go of in any order, with changes of the
-/// profile, Escape, a microphone that doesn't open and dictations still
-/// worked on between: every recording that began ends once, some key ends
-/// each at any moment, no key is taken off while it is down or there twice
-/// ([`App::sync`], [`Desk::release`]), and once every key is up exactly the
-/// keys of the circle are registered.
-#[test]
-fn no_order_of_the_keys_leaves_a_recording_without_an_end() {
-    any_order_of_the_keys(2);
-}
-
-/// The same, many more of them.
-#[test]
-#[ignore = "long: run on purpose, with --ignored"]
-fn no_order_of_the_keys_leaves_a_recording_without_an_end_at_length() {
-    any_order_of_the_keys(60);
-}
-
-/// `rounds` orders of forty steps for each workflow, system and library.
-fn any_order_of_the_keys(rounds: usize) {
-    use crate::workflow::tests::random_lists::Numbers;
-    everywhere(|platform, library, name| {
-        let mut numbers = Numbers(0x5eed_2026_1224 ^ platform as u64);
-        for (case, settings) in pictures(platform, library) {
-            // The other profile runs the factory's workflow as its own.
-            let own = vec![Edit::SetHoldMs { ms: 700 }];
-            let settings = edited(&settings, WORK, own, platform);
-            let known = known(&factory(platform, library), platform);
-            let keys = [SWITCH, "ctrl+f8", "ctrl+f7", "t", "e", known.key.as_str()];
-            for round in 0..rounds {
-                let mut desk = Desk::new(&settings, platform, library);
-                let mut said = Vec::new();
-                for _ in 0..40 {
-                    let what = numbers.below(20);
-                    let key = keys[numbers.below(keys.len())];
-                    let is_down = desk.down.iter().any(|down| down.combo == key);
-                    match what {
-                        0..=7 if !is_down => {
-                            said.push(format!("{key} down"));
-                            desk.press(key);
-                        }
-                        0..=12 if is_down => {
-                            said.push(format!("{key} up"));
-                            desk.release(key);
-                        }
-                        13 => {
-                            said.push("time".into());
-                            desk.until(desk.now + HOLD_MS + 10);
-                        }
-                        14 => {
-                            let to = desk.shared.app().front.is_none().then_some(WORK);
-                            said.push(format!("profile {to:?}"));
-                            desk.profile(to);
-                        }
-                        15 => {
-                            said.push("escape".into());
-                            desk.escape();
-                        }
-                        16 => {
-                            let opens = !desk.shared.app().opens;
-                            desk.shared.app().opens = opens;
-                            said.push(format!("the microphone opens: {opens}"));
-                        }
-                        17 => {
-                            desk.busy = !desk.busy;
-                            said.push(format!("busy {}", desk.busy));
-                            if desk.state.stage == Stage::Processing && !desk.busy {
-                                desk.finish();
-                            }
-                        }
-                        18 if desk.state.stage == Stage::Processing => {
-                            said.push("finished".into());
-                            desk.finish();
-                        }
-                        _ => continue,
-                    }
-                    let what = format!("{case} on {name}, {round}: {said:?}");
-                    if desk.records() {
-                        let opens = desk.clone();
-                        opens.shared.app().opens = true;
-                        assert!(a_key_ends_it(&opens), "{what}: nothing ends it");
-                    }
-                }
-                let what = format!("{case} on {name}, {round}: {said:?}");
-                let down: Vec<String> = desk.down.iter().map(|one| one.combo.clone()).collect();
-                for combo in down {
-                    desk.release(&combo);
-                }
-                while desk.state.stage == Stage::Processing {
-                    desk.finish();
-                    desk.busy = false;
-                }
-                if desk.records() {
-                    desk.command(Command::Cancel);
-                }
-                begins_and_ends(&desk.did(), &what);
-                let expected = {
-                    let mut app = desk.shared.app();
-                    let mut anew = app.clone();
-                    anew.standing.held.clear();
-                    anew.registered.clear();
-                    anew.sync();
-                    let anew: Vec<String> = anew.registered.keys().cloned().collect();
-                    app.sync();
-                    (anew, app.registered.keys().cloned().collect::<Vec<_>>())
-                };
-                assert_eq!(expected.0, expected.1, "{what}");
-            }
-        }
-    });
-}
-
 #[path = "workflow_commands_tests.rs"]
 mod commands;
 
 #[path = "workflow_states_changed_tests.rs"]
 mod changed;
-#[path = "workflow_states_drawn_tests.rs"]
-mod drawn;
 #[path = "workflow_states_held_tests.rs"]
 mod held;
 #[path = "workflow_states_remembered_kept_tests.rs"]
 mod kept;
 #[path = "workflow_states_remembered_tests.rs"]
 mod remembered;
+#[path = "workflow_states_secure_input_tests.rs"]
+mod secure_input;

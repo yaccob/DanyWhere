@@ -1,10 +1,11 @@
 //! Workflows with many keys, as a person adds them on the page.
 
-use super::super::edit::{apply, Edit, EditContext, Target};
+use super::super::edit::{Edit, EditContext, Target};
 use super::*;
 use crate::end_keys::EndKey;
 use crate::profiles::ProfileValues;
 use crate::start_keys::StartKey;
+use crate::workflow::change::apply;
 
 /// What is added for each key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

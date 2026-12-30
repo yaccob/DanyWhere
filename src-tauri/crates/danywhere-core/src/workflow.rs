@@ -117,11 +117,11 @@
 //!   them ([`ExitValues::of`]), which the dictation's start and end read
 //!   through.
 
+pub mod change;
 mod checks;
 mod circle_now;
 pub mod commands;
 pub mod complete;
-mod dead_ends;
 pub mod decide;
 pub mod diagram;
 mod down;
@@ -130,12 +130,10 @@ pub mod ends;
 pub mod evaluator;
 pub(crate) mod from_lists;
 mod happening;
-mod impossible;
 mod kept;
 pub(crate) mod keys;
 pub mod keys_at;
 mod meaning;
-mod mend;
 mod merge;
 mod model;
 mod numbers;
@@ -146,6 +144,7 @@ pub mod registration;
 pub mod roles;
 mod rules;
 pub mod run;
+pub mod runnable;
 mod states;
 pub mod step_values;
 pub mod stored;
@@ -168,6 +167,8 @@ pub use model::{
     skipped_fields, Action, After, Defaults, Exit, On, PieceRule, Pieces, PiecesOverride,
     RuleOverride, Step, Stored, Workflow, FORMAT, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
+#[cfg(test)]
+pub(crate) use numbers::drawn::testing::numbers_of_the_picture;
 #[cfg(test)]
 pub(crate) use numbers::same_but_for_numbers;
 pub(crate) use states::drives;

@@ -431,15 +431,14 @@ describe("the download of the preview's model, under its switch", () => {
     await backend({});
     await renderPage(
       <StepDetails
+        earlier={false}
         step={{ do: "start_recording", values: { [FIELD]: true } } as never}
         name="Start"
-        captureId={() => "id"}
         fixed
         parameters={[]}
         values={{ overlay_style: "live", [FIELD]: false }}
         os="macos"
         onChange={async () => true}
-        onCapturing={() => undefined}
       />,
       { settings: settingsOf(DEFAULTS_SCOPE, { [FIELD]: false }) },
     );

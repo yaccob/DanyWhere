@@ -179,7 +179,7 @@ impl Played {
             8 => {
                 self.desk.busy = !self.desk.busy;
                 self.steps.push(format!("busy {}", self.desk.busy));
-                if !self.desk.busy && self.desk.state.stage == Stage::Processing {
+                if !self.desk.busy && self.desk.is_at_work() {
                     self.desk.finish();
                 }
             }
@@ -244,17 +244,17 @@ impl Played {
         self.desk.until(self.desk.now + 2 * HOLD_MS);
         self.desk.busy = false;
         for _ in 0..2 {
-            if self.desk.state.stage == Stage::Processing {
+            if self.desk.is_at_work() {
                 self.desk.finish();
             }
             if self.desk.records() {
                 self.desk.command(Command::Cancel);
             }
         }
-        if self.desk.records() || self.desk.state.stage == Stage::Processing {
+        if self.desk.records() || self.desk.is_at_work() {
             return Some("still at it".to_string());
         }
-        let held = self.desk.state.follow.standing().held;
+        let held = self.desk.held();
         if !held.is_empty() {
             return Some(format!("still held: {held:?}"));
         }
@@ -337,4 +337,137 @@ fn a_recording_ends_whatever_changes_in_the_settings_meanwhile() {
 #[ignore = "takes minutes"]
 fn a_recording_ends_whatever_changes_for_long() {
     play(1000..1400, 40);
+}
+
+/// The profile in front gets a workflow of its own: the one it shared until
+/// then stays in its circle for whoever follows it still.
+#[test]
+#[ignore = "that one begins at rest as well"]
+fn a_shared_workflow_keeps_its_circle_when_the_profile_in_front_gets_its_own() {
+    everywhere(|platform, library, name| {
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        let edits = staying(&known, &known.key, &known.key);
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        let mut desk = Desk::new(&settings, platform, library);
+        desk.tap(SWITCH);
+        let two = desk.circle();
+        desk.profile(Some(WORK));
+        let own = vec![Edit::SetHoldMs { ms: 700 }];
+        desk.change(edited(&settings, WORK, own, platform));
+        assert_eq!(desk.circle(), REST, "{name}: its own");
+        desk.profile(None);
+        assert_eq!(desk.circle(), two, "{name}: back");
+    });
+}
+
+/// Keys pressed, held and let go of in any order, with changes of the
+/// profile, Escape, a microphone that doesn't open and dictations still
+/// worked on between: every recording that began ends once, some key ends
+/// each at any moment, no key is taken off while it is down or there twice
+/// ([`App::sync`], [`Desk::release`]), and once every key is up exactly the
+/// keys of the circle are registered.
+#[test]
+fn no_order_of_the_keys_leaves_a_recording_without_an_end() {
+    any_order_of_the_keys(2);
+}
+
+/// The same, many more of them.
+#[test]
+#[ignore = "long: run on purpose, with --ignored"]
+fn no_order_of_the_keys_leaves_a_recording_without_an_end_at_length() {
+    any_order_of_the_keys(60);
+}
+
+/// `rounds` orders of forty steps for each workflow, system and library.
+fn any_order_of_the_keys(rounds: usize) {
+    everywhere(|platform, library, name| {
+        let mut numbers = Numbers(0x5eed_2026_1224 ^ platform as u64);
+        for (case, settings) in pictures(platform, library) {
+            // The other profile runs the factory's workflow as its own.
+            let own = vec![Edit::SetHoldMs { ms: 700 }];
+            let settings = edited(&settings, WORK, own, platform);
+            let known = known(&factory(platform, library), platform);
+            let keys = [SWITCH, "ctrl+f8", "ctrl+f7", "t", "e", known.key.as_str()];
+            for round in 0..rounds {
+                let mut desk = Desk::new(&settings, platform, library);
+                let mut said = Vec::new();
+                for _ in 0..40 {
+                    let what = numbers.below(20);
+                    let key = keys[numbers.below(keys.len())];
+                    let is_down = desk.down.iter().any(|down| down.combo == key);
+                    match what {
+                        0..=7 if !is_down => {
+                            said.push(format!("{key} down"));
+                            desk.press(key);
+                        }
+                        0..=12 if is_down => {
+                            said.push(format!("{key} up"));
+                            desk.release(key);
+                        }
+                        13 => {
+                            said.push("time".into());
+                            desk.until(desk.now + HOLD_MS + 10);
+                        }
+                        14 => {
+                            let to = desk.shared.app().front.is_none().then_some(WORK);
+                            said.push(format!("profile {to:?}"));
+                            desk.profile(to);
+                        }
+                        15 => {
+                            said.push("escape".into());
+                            desk.escape();
+                        }
+                        16 => {
+                            let opens = !desk.shared.app().opens;
+                            desk.shared.app().opens = opens;
+                            said.push(format!("the microphone opens: {opens}"));
+                        }
+                        17 => {
+                            desk.busy = !desk.busy;
+                            said.push(format!("busy {}", desk.busy));
+                            if desk.is_at_work() && !desk.busy {
+                                desk.finish();
+                            }
+                        }
+                        18 if desk.is_at_work() => {
+                            said.push("finished".into());
+                            desk.finish();
+                        }
+                        _ => continue,
+                    }
+                    let what = format!("{case} on {name}, {round}: {said:?}");
+                    if desk.records() {
+                        let opens = desk.clone();
+                        opens.shared.app().opens = true;
+                        assert!(a_key_ends_it(&opens), "{what}: nothing ends it");
+                    }
+                }
+                let what = format!("{case} on {name}, {round}: {said:?}");
+                let down: Vec<String> = desk.down.iter().map(|one| one.combo.clone()).collect();
+                for combo in down {
+                    desk.release(&combo);
+                }
+                while desk.is_at_work() {
+                    desk.finish();
+                    desk.busy = false;
+                }
+                if desk.records() {
+                    desk.command(Command::Cancel);
+                }
+                begins_and_ends(&desk.did(), &what);
+                let expected = {
+                    let mut app = desk.shared.app();
+                    let mut anew = app.clone();
+                    anew.standing.held.clear();
+                    anew.registered.clear();
+                    anew.sync();
+                    let anew: Vec<String> = anew.registered.keys().cloned().collect();
+                    app.sync();
+                    (anew, app.registered.keys().cloned().collect::<Vec<_>>())
+                };
+                assert_eq!(expected.0, expected.1, "{what}");
+            }
+        }
+    });
 }

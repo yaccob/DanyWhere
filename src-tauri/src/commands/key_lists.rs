@@ -1,48 +1,16 @@
-//! The commands that store the active profile's start, hold, end and
-//! instruction shortcuts. What a list may hold is the core's
-//! (`start_keys`, `end_keys`, `instruction_keys`); these store it, tell the
-//! windows and register what changed.
+//! The commands of the workflow and its keys. What a workflow and a key may be
+//! is the core's (`workflow`, `start_keys`, `key_choice`); these store it, tell
+//! the windows and register what changed.
 
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager, State};
 
 use crate::settings_store::{update_settings, update_settings_made};
-use danywhere_core::end_keys::EndKey;
 use danywhere_core::settings::system_platform;
-use danywhere_core::start_keys::StartKey;
 use danywhere_core::workflow::page::previous;
 use danywhere_core::workflow::stored::MadeBy;
 use danywhere_transcription::model::ModelManager;
-
-/// Stores the active profile's start shortcuts (the whole list, as the
-/// editor holds it).
-#[tauri::command]
-#[specta::specta]
-pub fn change_start_keys_setting(app: AppHandle, start_keys: Vec<StartKey>) -> Result<(), String> {
-    update_settings(&app, |settings| {
-        danywhere_core::start_keys::set_start_keys(settings, start_keys, system_platform())
-    })?;
-    crate::shortcut::profile_sync::sync_now(&app);
-    danywhere_platform::insert_service::sync_dictation_service_shortcuts(
-        &crate::app_ports::AppSide::of(&app),
-    );
-    Ok(())
-}
-
-/// Stores the active profile's hold shortcuts (the whole list).
-#[tauri::command]
-#[specta::specta]
-pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Result<(), String> {
-    update_settings(&app, |settings| {
-        danywhere_core::start_keys::set_hold_keys(settings, hold_keys, system_platform())
-    })?;
-    crate::shortcut::profile_sync::sync_now(&app);
-    danywhere_platform::insert_service::sync_dictation_service_shortcuts(
-        &crate::app_ports::AppSide::of(&app),
-    );
-    Ok(())
-}
 
 /// Changes the keys the onboarding practises with ("Demo", "Try It") to
 /// `shortcut`: the first start shortcut, the hold and the end shortcut on
@@ -136,6 +104,12 @@ pub fn get_key_test_reason(
     )
 }
 
+/// Whether the run by the rules decides the dictations.
+fn goes_by_rules(app: &AppHandle) -> bool {
+    app.try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+        .is_some_and(|coordinator| coordinator.goes_by_rules())
+}
+
 /// DanyWhere: what the page "Workflow" shows of the defaults' or a
 /// profile's keys, only to look at (`danywhere_core::workflow::view`);
 /// `None` for a profile that isn't there, an error where the thread that
@@ -150,9 +124,7 @@ pub async fn get_workflow_view(
 ) -> Result<Option<danywhere_core::workflow::view::WorkflowView>, String> {
     let settings = crate::settings_store::get_settings(&app);
     let wayland = crate::app_ports::key_test::wayland();
-    let by_rules = app
-        .try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
-        .is_some_and(|coordinator| coordinator.goes_by_rules());
+    let by_rules = goes_by_rules(&app);
     tauri::async_runtime::spawn_blocking(move || {
         danywhere_core::workflow::view::view_by(
             &settings,
@@ -433,31 +405,4 @@ fn workflow_changed(
 ) {
     danywhere_core::profile_effects::apply(&crate::app_ports::AppSide::of(app), before, after);
     crate::shortcut::profile_sync::sync_now(app);
-}
-
-/// Stores the active profile's end shortcuts (the whole list, as the editor
-/// holds it). A running recording takes the new ones at once.
-#[tauri::command]
-#[specta::specta]
-pub fn change_end_keys_setting(app: AppHandle, end_keys: Vec<EndKey>) -> Result<(), String> {
-    update_settings(&app, |settings| {
-        danywhere_core::end_keys::set_end_keys(settings, end_keys, system_platform())
-    })?;
-    crate::shortcut::profile_sync::sync_now(&app);
-    Ok(())
-}
-
-/// Stores the active profile's instruction shortcuts (the whole list, as
-/// the editor holds it). A running recording takes the new ones at once.
-#[tauri::command]
-#[specta::specta]
-pub fn change_instruction_keys_setting(
-    app: AppHandle,
-    instruction_keys: Vec<EndKey>,
-) -> Result<(), String> {
-    update_settings(&app, |settings| {
-        danywhere_core::instruction_keys::set_instruction_keys(settings, instruction_keys)
-    })?;
-    crate::shortcut::profile_sync::sync_now(&app);
-    Ok(())
 }

@@ -29,23 +29,27 @@ export const phaseOfCircle = (
 
 /** Whether `circle` is only on the way to rest: nothing but the release of the
  * keys an end left down leads out of it. The program has such circles between
- * an end and rest; an end that leads to one ends as one that leads to rest. */
+ * an end and rest; an end that leads to one ends as one that leads to rest.
+ * Releases that lead round in a circle never come there (`before`: the circles
+ * already on the way). */
 export const onlyWaits = <
   Way extends { from: number; to: number | null; on: string },
 >(
   ways: readonly Way[],
   circle: number,
   does: (way: Way) => boolean,
+  before: readonly number[] = [],
 ): boolean => {
   const out = ways.filter((way) => way.from === circle);
   return (
     circle !== 0 &&
+    !before.includes(circle) &&
     out.length > 0 &&
     out.every(
       (way) =>
         way.on === "release" &&
         !does(way) &&
-        (!way.to || onlyWaits(ways, way.to, does)),
+        (!way.to || onlyWaits(ways, way.to, does, [...before, circle])),
     )
   );
 };
@@ -98,24 +102,6 @@ export const noCommandEnds = (
           exit.from === circle && exit.on === "command" && exit.end !== null,
       ),
   );
-
-/** The circle a recording goes on in with no key held, in the place of
- * `circle`: where letting go of its key leads without ending it, else the
- * first of the same phase in which no key is down. */
-export const freeInstead = (
-  editing: Pick<WorkflowEditing, "exits" | "circles" | "keys_at">,
-  circle: number,
-): number | null => {
-  const phase = phaseOfCircle(editing, circle);
-  const free = (other: number) =>
-    other !== circle &&
-    phaseOfCircle(editing, other) === phase &&
-    surelyDownAt(editing, [other]).length === 0;
-  const tapped = editing.exits.find(
-    (exit) => exit.from === circle && exit.on === "release" && free(exit.to),
-  );
-  return tapped?.to ?? editing.circles.find(free) ?? null;
-};
 
 /** The ends a recording in `phase` has in the workflow, one exit for each
  * end the dictation reads alike. */

@@ -417,6 +417,12 @@ impl<R: EffectRunner> Control<R> {
         self.publish_offer(false);
     }
 
+    /// The offer of "Insert" that stands.
+    #[cfg(test)]
+    pub(in super::super) fn offers(&self) -> Option<u32> {
+        self.offer
+    }
+
     pub(in super::super) fn phase(&self) -> DictationPhase {
         match self.rules.phase() {
             DictationPhase::Processing { .. } => DictationPhase::Processing {

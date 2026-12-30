@@ -75,6 +75,17 @@ pub fn anew(workflow: &Workflow) -> Workflow {
     complete(workflow)
 }
 
+/// `workflow` with those of its exits `new` that lead to rest led through the
+/// release of the keys they leave down: a change of the lists drew them, and
+/// all else stays as it is drawn.
+pub(super) fn led_through(workflow: &Workflow, new: &[String]) -> Workflow {
+    if new.is_empty() || !switched_on() {
+        return workflow.clone();
+    }
+    let led = completed(workflow, |exit| new.contains(&exit.id));
+    led.unwrap_or_else(|_| workflow.clone())
+}
+
 /// Whether a workflow is completed as it is read, and those the lists and the
 /// templates make with it: where the run by the rules decides, as chosen at
 /// the start ([`DecidedBy::chosen`]).
@@ -93,7 +104,7 @@ pub mod testing {
     /// Why `workflow` stays as it was, if it does.
     #[cfg(test)]
     pub(crate) fn stays(workflow: &Workflow) -> Option<String> {
-        let kept = super::completed(workflow).err()?;
+        let kept = super::completed(workflow, |_| true).err()?;
         Some(format!("{kept:?}"))
     }
 
@@ -193,10 +204,19 @@ pub fn circles_of(mark: &Value) -> Option<Vec<u32>> {
 ///
 /// As it was where that would take something away ([`Kept`]).
 pub fn complete(workflow: &Workflow) -> Workflow {
-    completed(workflow).unwrap_or_else(|kept| {
+    completed(workflow, |_| true).unwrap_or_else(|kept| {
         log::warn!("A workflow stays as it was, not made complete: {kept:?}");
         workflow.clone()
     })
+}
+
+/// `workflow` as it runs: one that is marked as it is, so that what is stored
+/// and drawn is what runs; an older one complete.
+pub fn as_it_runs(workflow: &Workflow) -> Workflow {
+    match is_marked(workflow) {
+        true => workflow.clone(),
+        false => complete(workflow),
+    }
 }
 
 /// Why a workflow isn't completed.
@@ -208,7 +228,8 @@ enum Kept {
     Brings(&'static str),
 }
 
-fn completed(workflow: &Workflow) -> Result<Workflow, Kept> {
+/// [`complete`], for the exits into rest that `asked` names.
+fn completed(workflow: &Workflow, asked: impl Fn(&Exit) -> bool) -> Result<Workflow, Kept> {
     let down = Down::of(workflow);
     let made_before = made(workflow);
     // The circles that wait for the release of these keys.
@@ -224,7 +245,7 @@ fn completed(workflow: &Workflow) -> Result<Workflow, Kept> {
     let mut new: BTreeSet<Held> = BTreeSet::new();
     for (place, exit) in workflow.exits.iter().enumerate() {
         let nothing = exit.from == REST && exit.steps.is_empty();
-        if exit.to != REST || nothing {
+        if exit.to != REST || nothing || !asked(exit) {
             continue;
         }
         let Some(held) = down.after(exit).filter(|held| !held.is_empty()) else {

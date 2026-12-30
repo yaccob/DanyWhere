@@ -1,0 +1,355 @@
+// DanyWhere: a click on a state shows its keys (user, 2026-12-28: "dass ich
+// beim Leertaste auslassen nach Zustand 57 eine Textaufnahme starte", and he
+// didn't find where): what each does as it goes down and as it is let go of,
+// and where one is then, one click away. Also a key that is stored but has no
+// box in the picture (user, 2026-12-27, of F12).
+import { expect, setDefaultTimeout, test } from "bun:test";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
+import i18n from "i18next";
+import type { WorkflowEditing, WorkflowView } from "@/bindings";
+import { DEFAULTS_SCOPE } from "@/lib/profileScope";
+import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { settingsWith } from "@/test/fixtures";
+import { withSizes } from "@/test/layout";
+import { switchTestLanguage } from "@/test/i18n";
+import { doesNow, ONLY_LEADS } from "@/test/keyForm";
+import { press, renderPage, settle } from "@/test/render";
+import { expectSame } from "@/test/same";
+import { setOsType } from "@/test/tauri-mock";
+import { rawTextIn } from "@/test/visible";
+import { editingOfView } from "@/test/workflowEditing";
+import { WorkflowSettings } from "./WorkflowSettings";
+import off from "./testdata/offState.json";
+import views from "./testdata/views.json";
+
+setDefaultTimeout(60_000);
+
+/** "Off", which ⌥ Space leads to: Space let go of starts a recording there,
+ * F12 does as it goes down, ⌥ Space leads back to rest. */
+const OFF = off as unknown as { view: WorkflowView; editing: WorkflowEditing };
+const FACTORY = views as unknown as Record<string, WorkflowView>;
+
+const show = async (
+  { view, editing }: { view: WorkflowView; editing: WorkflowEditing } = OFF,
+  os: Parameters<typeof setOsType>[0] = "macos",
+) => {
+  cleanup();
+  setOsType(os);
+  mockCommand("getWorkflowView", async () => ok(structuredClone(view)));
+  mockCommand("getWorkflowEditing", async () => structuredClone(editing));
+  mockCommand("editWorkflow", async () =>
+    ok({ told: { kind: "changed" as const }, undo: {} as never }),
+  );
+  await renderPage(<WorkflowSettings />, {
+    settings: settingsWith({}),
+    scope: DEFAULTS_SCOPE,
+  });
+  await screen.findByTestId("workflow-picture", {}, { timeout: 20_000 });
+  await settle();
+};
+
+const field = () => screen.getByTestId("workflow-field");
+const title = () => field().getAttribute("aria-label");
+const click = async (element: Element) => {
+  await act(async () => {
+    const init = { button: 0, clientX: 0, clientY: 0 };
+    fireEvent.pointerDown(element, init);
+    fireEvent.pointerUp(element, init);
+  });
+  await settle();
+};
+const openState = async (number: number) => {
+  const circles = screen
+    .getByTestId("workflow-svg")
+    .querySelectorAll("[data-state]");
+  await click(
+    [...circles].find(
+      (one) => one.querySelector("text")!.textContent === String(number),
+    )!,
+  );
+};
+/** Each key of the field, line by line as one reads it. */
+const rows = () =>
+  within(screen.getByTestId("workflow-state-keys"))
+    .queryAllByRole("listitem")
+    .map((row) =>
+      [...row.children].map((line) =>
+        [...line.querySelectorAll("span")].length > 1 &&
+        !line.className.includes("font-semibold")
+          ? [...line.children].map((one) => one.textContent).join(" | ")
+          : line.textContent,
+      ),
+    );
+const button = (name: string | RegExp) =>
+  within(field()).getByRole("button", { name });
+
+const numberOf = async (name: string) => {
+  const circle = [
+    ...screen.getByTestId("workflow-svg").querySelectorAll("[data-state]"),
+  ].find((one) => one.textContent!.includes(name))!;
+  return Number(circle.querySelector("text")!.textContent);
+};
+
+test("a state shows its keys: what the press does, what the release does, and where one is then", async () => {
+  await show();
+  await openState(await numberOf("Off"));
+  expect(title()).toMatch(/^State \d+ · Off$/);
+  const shown = rows().map((row) =>
+    row.map((line) => line!.replace(/state \d+/, "state N")),
+  );
+  expect(shown.sort()).toEqual(
+    [
+      ["tap ⌥ Space", "only switches to rest"],
+      [
+        "tap Space",
+        "on release | start text recording",
+        "then state N, text recording runs",
+      ],
+      [
+        "tap F12",
+        "on press | start text recording",
+        "then state N, text recording runs",
+      ],
+    ].sort(),
+  );
+  // Nothing is missing there, so nothing says "yet".
+  expect(screen.getByTestId("workflow-state-keys").textContent).not.toMatch(
+    / yet|nothing/,
+  );
+  expect(rawTextIn()).toEqual([]);
+});
+
+test("the release that starts the recording is one click away, and so is the state after it", async () => {
+  await show();
+  const number = await numberOf("Off");
+  await openState(number);
+  /** The field shows the box of that half alone, with what it does. */
+  const shows = () => [
+    screen.getAllByTestId("box-steps").length,
+    within(field()).getByRole("combobox", { name: "Event" }).textContent,
+    doesNow(),
+  ];
+  await press(button("on release: start text recording"));
+  expect(title()).toMatch(/^“release Space” in state \d+$/);
+  expect(shows()).toEqual([1, "let go", "start text recording"]);
+  await openState(number);
+  await press(button("Change “tap Space” in state " + number + " · Off"));
+  expect(title()).toBe(`“press Space” in state ${number} · Off`);
+  expect(shows()).toEqual([1, "press down", ONLY_LEADS]);
+  await openState(number);
+  const [, then] = within(field()).getAllByRole("button", {
+    name: /^then state/,
+  });
+  const [state] = /state \d+/.exec(then.textContent!)!;
+  await press(then);
+  expect(title()!.toLowerCase()).toBe(state);
+  expect(rows().length).toBe(1);
+  // Rest is a state too.
+  await openState(number);
+  await press(button("only switches to rest"));
+  expect(title()).toBe("Rest (0)");
+});
+
+test("where more can happen while a key is down, one click leads to that", async () => {
+  for (const [os, expected] of [
+    [
+      "macos",
+      [
+        [
+          "press ⌃ Space",
+          "start text recording",
+          "what works while it is down",
+        ],
+      ],
+    ],
+    [
+      "windows",
+      [
+        [
+          "press Ctrl+Space",
+          "start text recording",
+          "what works while it is down",
+        ],
+      ],
+    ],
+    [
+      "linux",
+      [
+        [
+          "press Ctrl+Alt+Shift+Space",
+          "start text recording",
+          "what works while it is down",
+        ],
+        [
+          "press Ctrl+Alt+Space",
+          "start text recording",
+          "what works while it is down",
+        ],
+      ],
+    ],
+  ] as const) {
+    const view = FACTORY[`factory-${os}`];
+    await show({ view, editing: editingOfView(view) }, os);
+    await openState(0);
+    expect(rows() as unknown).toEqual(expected as unknown);
+    await press(
+      within(field()).getAllByRole("button", {
+        name: "what works while it is down",
+      })[0],
+    );
+    expect(title()).toBe("State 1");
+    expect(
+      rows()
+        .map(([event]) => event!.split(" ")[0])
+        .sort(),
+    ).toEqual(
+      os === "linux" ? ["hold", "release"] : ["hold", "press", "release"],
+    );
+  }
+});
+
+test("held past its hold time and let go of: the two moments of one key", async () => {
+  const view = FACTORY["factory-linux"];
+  await show({ view, editing: editingOfView(view) }, "linux");
+  await openState(2);
+  expect(rows().sort()).toEqual(
+    [
+      [
+        "hold Ctrl+Alt+Space",
+        "on release | finish text recording, insert",
+        "then rest",
+      ],
+      [
+        "release Ctrl+Alt+Space",
+        "only switches to state 5, text recording runs",
+      ],
+    ].sort(),
+  );
+});
+
+test("a key without a box in the picture stands there too, and can be taken away", async () => {
+  const editing = structuredClone(OFF.editing);
+  const f12 = editing.exits.find(
+    ({ on, keys }) => on === "press" && keys === "f12",
+  )!;
+  editing.exits.push({ ...f12, id: "lost", keys: "f11" });
+  await show({ view: OFF.view, editing });
+  await openState(await numberOf("Off"));
+  const row = rows().find(([event]) => event === "press F11")!;
+  expect(row[1]).toBe("start text recording");
+  expect(row).toContain("Saved, but not shown in the diagram.");
+  const before = callsOf("editWorkflow").length;
+  await press(button("Remove “press F11”"));
+  expect(JSON.stringify(callsOf("editWorkflow").slice(before))).toContain(
+    '"op":"remove_exit","exit":"lost"',
+  );
+});
+
+test("the factory's own exits without a box, a key that is taken and does nothing", async () => {
+  const editing = structuredClone(OFF.editing);
+  const at = editing.circle_names[0].circle;
+  editing.exits.push({
+    ...editing.exits[0],
+    id: "same",
+    from: at,
+    to: at,
+    keys: "tab",
+  });
+  await show({ view: OFF.view, editing });
+  await openState(await numberOf("Off"));
+  expect(
+    rows()
+      .find(([event]) => event === "press ⇥")!
+      .slice(1, 3),
+  ).toEqual([
+    "nothing, then here again",
+    "Saved, but not shown in the diagram.",
+  ]);
+});
+
+test("a state without a key says so, and adding one shows the form alone", async () => {
+  const [view, editing] = [
+    structuredClone(OFF.view),
+    structuredClone(OFF.editing),
+  ];
+  const at = editing.circle_names[0].circle;
+  const from = view.diagram.states.findIndex(({ circle }) => circle === at);
+  view.diagram.transitions = view.diagram.transitions.filter(
+    (one) => one.from !== from,
+  );
+  editing.exits = editing.exits.filter((exit) => exit.from !== at);
+  await show({ view, editing });
+  await openState(await numberOf("Off"));
+  expect(rows()).toEqual([]);
+  expect(screen.getByTestId("workflow-state-keys").textContent).toContain(
+    "No key yet.",
+  );
+  await act(async () => {
+    fireEvent.keyDown(screen.getByTestId("workflow-picture"), { key: "n" });
+  });
+  await settle();
+  expectSame(screen.queryByTestId("workflow-state-keys"), null);
+});
+
+test("the field opens at its top, at the keys", async () => {
+  const [view, editing] = [
+    structuredClone(OFF.view),
+    structuredClone(OFF.editing),
+  ];
+  // No key leads back to rest any more.
+  const at = editing.circle_names[0].circle;
+  const from = view.diagram.states.findIndex(({ circle }) => circle === at);
+  const back = view.diagram.transitions.find(
+    (one) => one.from === from && one.keys !== "space" && one.keys !== "f12",
+  )!;
+  view.diagram.transitions = view.diagram.transitions.filter(
+    (one) => one !== back,
+  );
+  editing.exits = editing.exits.filter(({ id }) => id !== back.exit);
+  // The form lies below what one sees of the field.
+  withSizes({
+    "[data-field-body]": { top: 0, height: 200, clientHeight: 200 },
+    "[data-leads-to]": { top: 500, height: 30 },
+  });
+  const real = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    constructor(private readonly tell: () => void) {}
+    observe() {
+      this.tell();
+    }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    await show({ view, editing });
+    await openState(await numberOf("Off"));
+    const body = field().querySelector("[data-field-body]")!;
+    expect(body.scrollTop).toBe(0);
+  } finally {
+    globalThis.ResizeObserver = real;
+  }
+});
+
+test("a screen reader hears at the state what the release does", async () => {
+  await show();
+  await openState(await numberOf("Off"));
+  const heard = screen.getByTestId("workflow-stand").textContent!;
+  expect(heard).toContain("on release: start text recording");
+});
+
+test("in every language without a raw key", async () => {
+  await show();
+  await openState(await numberOf("Off"));
+  for (const language of Object.keys(i18n.options.resources ?? {})) {
+    await switchTestLanguage(language);
+    await settle();
+    expect([language, rawTextIn()]).toEqual([language, []]);
+    expect([language, rows().length]).toEqual([language, 3]);
+  }
+});

@@ -976,6 +976,8 @@ mod sha;
 #[path = "workflow_taken_down_tests.rs"]
 mod workflow_taken_down;
 
+#[path = "workflow_desk_tests.rs"]
+mod workflow_desk;
 #[path = "workflow_states_tests.rs"]
 mod workflow_states;
 #[path = "workflow_waiting_tests.rs"]
@@ -1001,6 +1003,12 @@ mod workflow_built_up;
 
 #[path = "workflow_page_tests.rs"]
 mod workflow_page;
+
+#[path = "workflow_action_added_tests.rs"]
+mod workflow_action_added;
+
+#[path = "workflow_key_of_box_tests.rs"]
+mod workflow_key_of_box;
 
 #[path = "workflow_dead_end_tests.rs"]
 mod workflow_dead_end;

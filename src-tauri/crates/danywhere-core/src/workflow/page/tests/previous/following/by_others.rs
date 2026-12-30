@@ -1,9 +1,10 @@
 //! What a step elsewhere does to whether a profile follows: a new profile
 //! made from the defaults follows them, and the defaults getting a profile's
 //! switch of the names' check, or losing a shortcut it switched off, never
-//! makes it follow them.
+//! makes it follow them; getting that shortcut back leaves it switched off.
 
 use super::*;
+use crate::end_keys::EndKey;
 
 const SWITCH: &str = "word_list_llm_check";
 
@@ -169,4 +170,57 @@ fn a_profile_that_takes_a_shortcut_of_the_defaults_back_follows_again() {
     })
     .unwrap();
     assert!(says_it_follows(&memory));
+}
+
+fn holds_in(memory: &MemoryFile, scope: &Scope) -> Vec<EndKey> {
+    let settings = crate::settings::load(memory);
+    values_of(&settings, scope).unwrap().hold_keys
+}
+
+/// The state before brought back in the defaults: the profile's drawing takes
+/// neither the one nor the other, so it keeps the shortcuts it had, and the
+/// defaults' state comes back all the same.
+#[test]
+fn the_defaults_get_a_shortcut_back_a_profile_switched_off_and_lose_one_it_follows() {
+    for system in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        crate::settings::on_system(system, || {
+            let memory = with_profile();
+            let factory = holds_in(&memory, &Scope::Defaults);
+            let hold = |id: &str, keys: &str| EndKey {
+                id: id.to_string(),
+                shortcut: keys.to_string(),
+                ..factory[0].clone()
+            };
+            let switched_off = hold("hold_1795307930061", "ctrl+f6");
+            let followed = hold("hold_1795307930062", "ctrl+f8");
+            let defaults_get = |more: &EndKey| {
+                let holds: Vec<&EndKey> = factory.iter().chain([more]).collect();
+                let holds = serde_json::to_value(holds).unwrap();
+                crate::settings::update(&memory, |settings| {
+                    let scope = Scope::Defaults;
+                    crate::profile_layers::set_value(settings, &scope, "hold_keys", holds)
+                })
+                .unwrap();
+            };
+            defaults_get(&switched_off);
+            crate::settings::update(&memory, |settings| {
+                let (scope, id) = (profile_scope(), &switched_off.id);
+                crate::profile_layers::remove_entry(settings, &scope, "hold_keys", id)
+            })
+            .unwrap();
+            defaults_get(&followed);
+            hold_ms(&memory, &profile_scope(), 700);
+            let had = holds_in(&memory, &profile_scope());
+            let drawn = workflow_in(&memory, &profile_scope());
+            assert!(had.contains(&followed) && !had.contains(&switched_off));
+
+            let back = brought_back(&memory, &Scope::Defaults);
+            assert_eq!(back.err(), None, "{system:?}");
+            let memory = restarted(&memory);
+            assert!(holds_in(&memory, &Scope::Defaults).contains(&switched_off));
+            assert_eq!(holds_in(&memory, &profile_scope()), had, "{system:?}");
+            assert!(same(&workflow_in(&memory, &profile_scope()), &drawn));
+            assert!(page_of(&memory, &profile_scope()).runs, "{system:?}");
+        });
+    }
 }
