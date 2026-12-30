@@ -274,7 +274,7 @@ fn a_release_during_the_work_starts(rules: bool) {
 
 /// A key that starts at rest, pressed while the start waits, takes nothing from
 /// the start; it doesn't reach the application in front, as today while a
-/// press is remembered (`registered_today_tests.rs`).
+/// press is remembered (`side_by_side/fast.rs`).
 #[test]
 #[should_panic(expected = "no recording starts")]
 fn another_key_after_such_a_release_changes_nothing() {
