@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Mentve.",
           "unchanged": "Nem változott semmi.",
-          "wentWith": "Mentve. Vele ment: {{what}}. A „Visszavonás” visszahozza.",
           "undone": "Visszavonva.",
           "startedOver": "A kiindulási ábra visszatért.",
           "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",

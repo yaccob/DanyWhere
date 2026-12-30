@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Enregistré.",
           "unchanged": "Rien n'a changé.",
-          "wentWith": "Enregistré. Parti avec : {{what}}. « Annuler » le rétablit.",
           "undone": "Annulé.",
           "startedOver": "Le schéma de départ est de retour.",
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",

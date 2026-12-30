@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Gespeichert.",
           "unchanged": "Nichts geändert.",
-          "wentWith": "Gespeichert. Mit verschwunden: {{what}}. „Rückgängig“ bringt es zurück.",
           "undone": "Rückgängig gemacht.",
           "startedOver": "Das Ausgangsbild ist wieder da.",
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",

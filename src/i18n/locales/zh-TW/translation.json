@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "已儲存。",
           "unchanged": "沒有任何更改。",
-          "wentWith": "已儲存。一併移除：{{what}}。「復原」可以還原。",
           "undone": "已復原。",
           "startedOver": "起始圖已恢復。",
           "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。",

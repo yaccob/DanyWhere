@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Đã lưu.",
           "unchanged": "Không có gì thay đổi.",
-          "wentWith": "Đã lưu. Mất theo: {{what}}. “Hoàn tác” sẽ đưa chúng trở lại.",
           "undone": "Đã hoàn tác.",
           "startedOver": "Sơ đồ ban đầu đã trở lại.",
           "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",

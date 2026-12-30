@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Guardado.",
           "unchanged": "Nada cambió.",
-          "wentWith": "Guardado. Con ello desapareció: {{what}}. «Deshacer» lo recupera.",
           "undone": "Deshecho.",
           "startedOver": "La imagen inicial ha vuelto.",
           "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",

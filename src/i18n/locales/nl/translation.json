@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Opgeslagen.",
           "unchanged": "Niets gewijzigd.",
-          "wentWith": "Opgeslagen. Mee verdwenen: {{what}}. „Ongedaan maken” haalt het terug.",
           "undone": "Ongedaan gemaakt.",
           "startedOver": "Het beginplaatje is terug.",
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",

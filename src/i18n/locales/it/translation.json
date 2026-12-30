@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Salvato.",
           "unchanged": "Nessuna modifica.",
-          "wentWith": "Salvato. È sparito anche: {{what}}. «Annulla modifica» lo ripristina.",
           "undone": "Annullato.",
           "startedOver": "Il diagramma iniziale è tornato.",
           "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",

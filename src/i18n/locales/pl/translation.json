@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Zapisano.",
           "unchanged": "Nic się nie zmieniło.",
-          "wentWith": "Zapisano. Zniknęło też: {{what}}. „Cofnij” to przywróci.",
           "undone": "Cofnięto.",
           "startedOver": "Diagram początkowy wrócił.",
           "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",

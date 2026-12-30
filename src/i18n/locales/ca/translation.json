@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Desat.",
           "unchanged": "No ha canviat res.",
-          "wentWith": "Desat. També ha desaparegut: {{what}}. «Desfés» ho recupera.",
           "undone": "Desfet.",
           "startedOver": "La imatge inicial és de nou aquí.",
           "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada.",

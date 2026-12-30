@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Tersimpan.",
           "unchanged": "Tidak ada yang berubah.",
-          "wentWith": "Tersimpan. Ikut hilang: {{what}}. “Urungkan” mengembalikannya.",
           "undone": "Dibatalkan.",
           "startedOver": "Gambar awal kembali.",
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",

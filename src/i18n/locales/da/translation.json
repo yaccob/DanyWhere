@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Gemt.",
           "unchanged": "Intet ændret.",
-          "wentWith": "Gemt. Forsvandt med: {{what}}. »Fortryd« henter det tilbage.",
           "undone": "Fortrudt.",
           "startedOver": "Startbilledet er tilbage.",
           "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",

@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Kaydedildi.",
           "unchanged": "Hiçbir şey değişmedi.",
-          "wentWith": "Kaydedildi. Bununla birlikte gitti: {{what}}. “Geri Al” onları geri getirir.",
           "undone": "Geri alındı.",
           "startedOver": "Başlangıç şeması geri geldi.",
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
