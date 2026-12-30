@@ -34,7 +34,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::checks::{check, CheckContext, Problem};
+use super::checks::CheckContext;
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
@@ -238,50 +238,6 @@ pub struct Edited {
 pub struct EditContext<'a> {
     pub checks: CheckContext,
     pub lists: &'a Made,
-}
-
-/// `next`, which the lists of keys make of `workflow`, checked; refused with
-/// its reason where it brings an error `workflow` hadn't.
-///
-/// It names the entry each exit stands for ([`STANDS_FOR`], [`with_origins`]),
-/// so that it stays the same entry whatever the lists' numbering of their exits
-/// is later.
-pub(super) fn made_by_lists(
-    workflow: &Workflow,
-    next: Workflow,
-    context: &EditContext,
-) -> Result<Workflow, Refused> {
-    let (checks, lists) = (&context.checks, context.lists);
-    let workflow = &with_origins(workflow, lists);
-    let mut changed = next;
-    times_in_range(&[workflow, &lists.workflow], &changed)?;
-    prune(&mut changed);
-    changed = with_origins(&changed, lists);
-    keep_origins_of_its_exits(&mut changed);
-    super::stored::forget_changed(workflow, &mut changed, true);
-    let had: Vec<Problem> = check(workflow, checks);
-    let has = check(&changed, checks);
-    let brought = has.iter().find(|one| one.is_error() && !had.contains(one));
-    if let Some(problem) = brought {
-        return Err(Refused::new(format!("breaks:{}", problem.code())));
-    }
-    if let Err(unnamed) = nameable(&changed, lists) {
-        if nameable(workflow, lists).is_ok() {
-            return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
-        }
-    }
-    if let Err(exit) = keys_taken(&changed, lists, checks.library) {
-        if keys_taken(workflow, lists, checks.library).is_ok() {
-            return Err(Refused::new(format!("key-not-taken:{exit}")));
-        }
-    }
-    let never = checks.never_post_processes;
-    if let Err(code) = carried_out(&changed, lists, never) {
-        if carried_out(workflow, lists, never).is_ok() {
-            return Err(Refused::new(code));
-        }
-    }
-    Ok(changed)
 }
 
 /// Whether `edit` only takes boxes away.
@@ -1027,38 +983,6 @@ pub(super) fn fresh_id(workflow: &Workflow) -> String {
         .map(|n| format!("w{n}"))
         .find(|id| workflow.exits.iter().all(|exit| &exit.id != id))
         .unwrap_or_default()
-}
-
-/// Takes every exit out of a circle no way from rest reaches, and the
-/// name of every circle that is gone; returns the exits' ids.
-pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
-    let mut reached: BTreeSet<u32> = BTreeSet::from([REST]);
-    loop {
-        let more: Vec<u32> = workflow
-            .exits
-            .iter()
-            .filter(|exit| reached.contains(&exit.from) && !reached.contains(&exit.to))
-            .map(|exit| exit.to)
-            .collect();
-        if more.is_empty() {
-            break;
-        }
-        reached.extend(more);
-    }
-    let mut gone = Vec::new();
-    workflow.exits.retain(|exit| {
-        let stays = reached.contains(&exit.from);
-        if !stays {
-            gone.push(exit.id.clone());
-        }
-        stays
-    });
-    // A name left behind would go to the next circle that gets the number.
-    let circles = workflow.circle_numbers();
-    workflow
-        .circle_names
-        .retain(|circle, _| circles.contains(circle));
-    gone
 }
 
 pub mod of_end;

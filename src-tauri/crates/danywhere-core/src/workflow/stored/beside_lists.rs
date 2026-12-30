@@ -32,10 +32,10 @@ use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
+use crate::workflow::change::refused;
 use crate::workflow::checks::CheckContext;
-use crate::workflow::complete::changing::Older;
 use crate::workflow::complete::whole;
-use crate::workflow::edit::{bare, made_by_lists, EditContext};
+use crate::workflow::edit::{bare, with_origins, EditContext};
 use crate::workflow::from_lists::Made;
 use crate::workflow::model::{On, Stored, Workflow, OTHER_KEY};
 
@@ -292,15 +292,7 @@ impl Change {
         let Stored::Known(workflow) = Stored::read(stored) else {
             return Stays::Another;
         };
-        // Without the circles that
-        // wait for a release, which are made for what leads to rest then.
-        let workflow = whole(&workflow);
-        let older = Older::of(&workflow);
-        let complete = |next: Workflow| match &older {
-            Some(older) => older.completed(&next),
-            None => next,
-        };
-        let workflow = older.as_ref().map_or(&workflow, |older| &older.workflow);
+        let workflow = &whole(&workflow);
         let (renamed, renames) = with_renames(then, now);
         // With no keyboard library the lists make the commands' exits only,
         // whatever keys they have: compared as the system's shortcuts would
@@ -324,7 +316,7 @@ impl Change {
         );
         let with_keys = self.renamed_in(workflow, &renames, beside, &lists);
         if same {
-            let kept = with_keys.map_or_else(|| stored.clone(), |next| complete(next).to_json());
+            let kept = with_keys.map_or_else(|| stored.clone(), |next| next.to_json());
             return self
                 .noted_beside(kept, stored, now)
                 .map_or(Stays::Another, Stays::AsItWas);
@@ -339,7 +331,7 @@ impl Change {
             now,
             &self.is,
         )
-        .and_then(|next| self.noted_beside(complete(next).to_json(), stored, now))
+        .and_then(|next| self.noted_beside(next.to_json(), stored, now))
         .map_or(Stays::Not, Stays::Carried)
     }
 
@@ -408,7 +400,8 @@ impl Change {
         now: &ProfileValues,
         lists: &Made,
     ) -> Option<Workflow> {
-        let mut next = body(workflow);
+        let before = with_origins(&body(workflow), lists);
+        let mut next = before.clone();
         let mut any = false;
         for exit in &mut next.exits {
             if exit.on == On::Command {
@@ -427,7 +420,9 @@ impl Change {
         }
         let mut checks = CheckContext::new(self.platform, self.is.library);
         checks.never_post_processes = never_post_processes(now);
-        made_by_lists(&body(workflow), next, &EditContext { checks, lists }).ok()
+        let context = EditContext { checks, lists };
+        let refused = refused((&before, &context), (&next, &context));
+        refused.is_ok().then_some(next)
     }
 }
 
