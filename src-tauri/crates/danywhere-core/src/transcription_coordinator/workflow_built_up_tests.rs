@@ -200,12 +200,6 @@ fn as_drawn(looks: &mut Looks, name: &str, shown: &Shown, keys: &[&str], on: Mac
     looks.boxes += played.boxes;
     looks.grey += played.grey;
     wrong.extend(played.wrong);
-    wrong.extend(
-        played
-            .after_a_command
-            .iter()
-            .map(|keys| format!("{keys} is held back in a recording and does nothing")),
-    );
     let kept = &shown.start.kept;
     let unregistered = &shown.view.unregistered;
     let phases = phases_of(&kept.made.workflow);

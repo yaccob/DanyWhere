@@ -618,8 +618,6 @@ pub(super) struct Played {
     pub(super) grey: usize,
     /// The boxes no way leads to that passes no grey one.
     out_of_reach: usize,
-    /// The keys [`only_after_a_command`].
-    pub(super) after_a_command: BTreeSet<String>,
     /// The boxes [`tapped_before_it`].
     pub(super) tapped_before: Vec<String>,
     /// Each difference: the picture, the keyboard.
@@ -637,23 +635,6 @@ pub(super) fn named(diagram: &WorkflowDiagram, transition: &WorkflowTransition) 
         "circle {} with {:?} down: {:?} {}",
         state.circle, state.held, transition.on, transition.keys
     )
-}
-
-/// The one known exception to "no key is held back that the picture doesn't
-/// show": a key of a recording that only a command from outside begins
-/// (`--toggle-transcription`), which the picture doesn't draw. What is
-/// registered during a recording are the keys of all its circles
-/// (`registration::recording_bindings_of`), whichever way it began, so such
-/// a key is held back in a recording a key began too, and does nothing.
-fn only_after_a_command(kept: &Kept, diagram: &WorkflowDiagram, combo: &str) -> bool {
-    let drawn: BTreeSet<u32> = diagram.states.iter().map(|state| state.circle).collect();
-    let phases = crate::workflow::phases_of(&kept.made.workflow);
-    kept.made.workflow.exits.iter().any(|exit| {
-        exit.on == On::Press
-            && exit.keys.as_deref() == Some(combo)
-            && !drawn.contains(&exit.from)
-            && phases.contains_key(&exit.from)
-    })
 }
 
 /// The one known exception to "a box does what it says": the picture shows a
@@ -689,18 +670,6 @@ fn tapped_before_it(
         && after.reached.contains(keys)
         && after.desk.as_ref().and_then(|desk| desk.in_circle()) == Some(REST)
 }
-
-/// Every key [`only_after_a_command`] on macOS and Windows; Linux registers
-/// none during a recording. The template's key that starts a spoken
-/// instruction is the only box left at rest then.
-const HELD_BACK_AFTER_A_COMMAND: [&str; 6] = [
-    "OneKeyAsSpoken, the first box first, 1 gone: ctrl+space",
-    "OneKeyAsSpoken, the first box first, 1 gone: tab",
-    "OneKeyTapPostProcesses, the first box first, 1 gone: ctrl+space",
-    "OneKeyTapPostProcesses, the first box first, 1 gone: tab",
-    "SeparateKeys, the first box first, 2 gone: ctrl+space",
-    "SeparateKeys, the first box first, 2 gone: tab",
-];
 
 /// The states of the picture a command from outside leads to at rest, by
 /// circles the picture may not draw: each with the keyboard there. A key no
@@ -1082,15 +1051,6 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
                 }
                 keyboard.release(combo);
                 let reached = keyboard.reached.contains(combo);
-                let held_back = keyboard.did.is_empty() && !reached;
-                if held_back
-                    && !elsewhere
-                    && here.phase().1
-                    && only_after_a_command(&start.kept, diagram, combo)
-                {
-                    out.after_a_command.insert(combo.clone());
-                    continue;
-                }
                 if !keyboard.did.is_empty() && keyboard.did != ["pass_key"]
                     || (!reached && !elsewhere)
                 {
@@ -1585,7 +1545,6 @@ fn the_picture_and_the_registration_say_the_same() {
 fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
     let (mut steps, mut wrong) = (0, Vec::new());
     let mut sums = Played::default();
-    let mut known = BTreeSet::new();
     let mut tapped_before = 0;
     steps_down(|name, gone, settings, keys, platform| {
         steps += 1;
@@ -1594,12 +1553,6 @@ fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
         sums.boxes += played.boxes;
         sums.grey += played.grey;
         sums.out_of_reach += played.out_of_reach;
-        for combo in played.after_a_command {
-            let on = format!(" on {} with ", system_name(platform));
-            let (case, rest) = name.split_once(&on).expect("the case's name");
-            let (_, order) = rest.split_once(", ").expect("the order");
-            known.insert(format!("{case}, {order}, {gone} gone: {combo}"));
-        }
         if !played.wrong.is_empty() {
             let count = played.wrong.len();
             sums.wrong.extend(played.wrong.iter().cloned());
@@ -1617,12 +1570,6 @@ fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
         sums.wrong.len()
     );
     none_wrong("the keys beside the picture", steps, &wrong);
-    let known: Vec<&str> = known.iter().map(String::as_str).collect();
-    let expected: &[&str] = match crate::settings::system_platform() {
-        KeyPlatform::Linux => &[],
-        _ => &HELD_BACK_AFTER_A_COMMAND,
-    };
-    assert_eq!(known, expected);
 }
 
 /// What the picture shows for [`tapped_before_it`]: a start that has a box
