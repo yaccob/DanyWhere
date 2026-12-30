@@ -327,7 +327,8 @@ fn changed(
         ),
         5 => {
             let mut steps = steps_of(end);
-            if steps.iter().any(is_post_processing) || end.phase != "text" {
+            // After a spoken instruction the box is stored and doesn't run.
+            if steps.iter().any(is_post_processing) {
                 return None;
             }
             let at = steps
