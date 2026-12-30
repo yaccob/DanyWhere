@@ -2,6 +2,8 @@
 //! ends, like no end there is. As the page hands it over, through what is
 //! stored, undo, and an export and its import.
 
+use std::collections::HashSet;
+
 use super::*;
 use crate::end_keys::EndChoice;
 use crate::workflow::edit::of_end::end_groups;
@@ -317,29 +319,26 @@ fn branch_again() -> Value {
     serde_json::from_str(&text).unwrap()
 }
 
-/// What the dictation's end can't carry out is refused as for any other.
+/// What the dictation's end can't carry out is stored and doesn't run, as for
+/// any other.
 #[test]
-fn an_end_of_its_own_that_can_t_be_carried_out_is_refused() {
-    let memory = fresh();
-    let cases: [(&[&str], &str); 2] = [
-        (
-            &[
-                "stop_recording",
-                "recognize",
-                "history",
-                "post_process",
-                "insert",
-            ],
-            "post-process-place",
-        ),
-        (
-            &["stop_recording", "recognize", "insert", "history"],
-            "steps-not-carried-out",
-        ),
+fn an_end_of_its_own_that_can_t_be_carried_out_doesnt_run() {
+    let cases: [&[&str]; 2] = [
+        &[
+            "stop_recording",
+            "recognize",
+            "history",
+            "post_process",
+            "insert",
+        ],
+        &["stop_recording", "recognize", "insert", "history"],
     ];
-    for (ending, code) in cases {
-        let refused = make(&memory, &branch("press", "start_recording", ending)).unwrap_err();
-        assert!(refused.starts_with(code), "{ending:?}: {refused}");
+    for ending in cases {
+        let memory = fresh();
+        make(&memory, &branch("press", "start_recording", ending)).unwrap();
+        let settings = crate::settings::load(&memory);
+        let (made, exit, _) = own_end(&settings, DEFAULT_PROFILE_ID);
+        assert_eq!(made.not_carried_out, HashSet::from([exit.id]), "{ending:?}");
     }
 }
 
@@ -399,4 +398,36 @@ fn insert_does_as_the_box_that_got_an_end_of_its_own() {
     }
     assert!(boxes(&crate::settings::load(&memory)).is_empty());
     assert_eq!(insert(), before);
+}
+
+/// A file in which one end of the lists inserts its text before the entry is
+/// kept, which the app can't carry out: the keys it draws are registered as it
+/// is loaded, not the lists'.
+#[test]
+fn a_file_with_a_box_that_isn_t_carried_out_keeps_the_keys_it_draws() {
+    let memory = fresh();
+    make(&memory, &branch("press", "start_recording", &TEXT)).unwrap();
+    let mut settings = crate::settings::load(&memory);
+    let registered = |settings: &AppSettings| -> Vec<String> {
+        let values = layer(settings, DEFAULT_PROFILE_ID);
+        let (hold_ms, library) = (settings.hold_threshold_ms, settings.keyboard_implementation);
+        let kept = crate::workflow::kept::make(&values, hold_ms, platform(), library);
+        let lists = crate::workflow::registration::list_bindings(&values, platform());
+        let all = crate::workflow::registration::at_rest_of(lists, &values, &kept.made);
+        all.into_iter().map(|one| one.current_binding).collect()
+    };
+    let drawn = registered(&settings);
+    assert!(drawn.contains(&"option+f9".to_string()), "{drawn:?}");
+    let stored = &mut settings.default_values.as_mut().unwrap().workflow;
+    let mut workflow = Workflow::from_json(stored.as_ref().unwrap()).unwrap();
+    let is_of_the_lists = |exit: &&mut Exit| {
+        let inserts = exit.steps.iter().any(|step| step.action == Action::Insert);
+        inserts && exit.on != On::Command && exit.id.starts_with('x')
+    };
+    let end = workflow.exits.iter_mut().find(is_of_the_lists).unwrap();
+    let at = |action: Action| end.steps.iter().position(|step| step.action == action);
+    let (kept, inserted) = (at(Action::History).unwrap(), at(Action::Insert).unwrap());
+    end.steps.swap(kept, inserted);
+    *stored = Some(workflow.to_json());
+    assert_eq!(registered(&settings), drawn);
 }
