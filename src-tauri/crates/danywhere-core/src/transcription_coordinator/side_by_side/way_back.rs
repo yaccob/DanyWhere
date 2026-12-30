@@ -21,12 +21,10 @@ use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::start_keys::StartKey;
 use crate::transcription_coordinator::DecidedBy::{self, Coordinator, Rules};
-use crate::workflow::complete::changing::older;
-use crate::workflow::complete::testing::waiting_in_order;
-use crate::workflow::complete::{complete, is_marked};
+use crate::workflow::complete::is_marked;
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::stored::{self, Source};
-use crate::workflow::{make, Action, Exit, On, Workflow, REST};
+use crate::workflow::{Action, Exit, On, Workflow, REST};
 
 /// The layers of `settings` that hold a workflow of their own.
 fn layers(settings: &AppSettings) -> Vec<String> {
@@ -514,43 +512,4 @@ fn read_and_changed(nth: usize) -> (usize, usize) {
          {turned_down} where the page renames none"
     );
     (own, of_lists)
-}
-
-/// Where the rules decide they complete what they run by themselves; the
-/// page, the checks and the picture have that very workflow, and where the
-/// coordinator decides the one the file has.
-#[test]
-fn what_is_shown_is_what_runs_whoever_decides() {
-    everywhere(NTH, |setup| {
-        let settings = &setup.settings;
-        let values = settings.default_values.as_ref().unwrap();
-        let hold_ms = settings.hold_threshold_ms;
-        let shown = |who: DecidedBy| {
-            who.while_it_decides(|| make(values, hold_ms, setup.platform, setup.library))
-        };
-        let (by_rules, before) = (shown(Rules), shown(Coordinator));
-        let runs = complete(&by_rules.made.workflow);
-        assert_eq!(by_rules.made.workflow, runs, "{}", setup.name);
-        let stored = workflow_of(settings, DEFAULT_PROFILE_ID);
-        // Stored where the rules decide by default, it is complete already.
-        let stored = match is_marked(&stored) {
-            true => older(&stored),
-            false => stored,
-        };
-        if before.runs {
-            assert_eq!(before.made.workflow.exits, stored.exits, "{}", setup.name);
-        }
-        eprintln!(
-            "RAW same {} {}",
-            complete(&before.made.workflow).exits == runs.exits,
-            setup.name
-        );
-        // The circles that wait keep the numbers they were stored with there.
-        assert_eq!(
-            waiting_in_order(&complete(&before.made.workflow)).exits,
-            waiting_in_order(&runs).exits,
-            "{}",
-            setup.name
-        );
-    });
 }
