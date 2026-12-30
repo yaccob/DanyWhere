@@ -438,7 +438,7 @@
       "desktopGnome": "<b>GNOME:</b> Nastavení › Klávesnice › Zobrazit a přizpůsobit klávesové zkratky › Vlastní zkratky",
       "desktopKde": "<b>KDE Plasma:</b> Nastavení systému › Klávesnice › Zkratky › Přidat novou › Příkaz nebo skript",
       "desktopConfig": "<b>Sway, Hyprland:</b> řádek s <code>exec</code> a příkazem v konfiguračním souboru",
-      "desktopTaps": "Každé stisknutí spustí nebo ukončí diktát. Ťuknutí takto funguje, držení ne."
+      "desktopTaps": "Každé stisknutí spustí nebo ukončí diktát. Klepnutí takto funguje, držení ne."
     },
     "names": {
       "say": "Teď řekněte své jméno: podržte <keys/> a řekněte „Jmenuji se …“",
@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Pracovní postup",
-      "description": "Co dělají tvé klávesy, v jednom diagramu stavů a polí: každé pole je klávesa, která posouvá dál, a to, co následuje. Změny se ukládají hned, nové pole až tlačítkem „Přidat“.",
+      "description": "Co dělají tvé klávesy, jako diagram stavů a přechodů: každý přechod říká, co ho spouští, co se pak stane a kam vede. Změny se ukládají hned, nový přechod až tlačítkem „Přidat“.",
       "none": "Tento profil už neexistuje.",
       "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
       "ownWorkflow": "Tento profil má vlastní pracovní postup; diagram ukazuje ten.",
@@ -2969,13 +2969,13 @@
       "begun": "Rozpracováno, nepřidáno: {{what}}",
       "failed": "Diagram se nepodařilo nakreslit.",
       "viewFailed": "Pracovní postup se nepodařilo zjistit.",
-      "grey": "Šedě a přerušovaně: tam teď nevede žádná klávesa. Tato pole nic nedělají.",
+      "grey": "Šedě a přerušovaně: tam teď nevede žádná klávesa, takže se tam nic neděje.",
       "unheard": {
         "no_library": "Implementace klávesnice je nastavena na Žádná: DanyWhere neregistruje žádné klávesy, takže klávesy v diagramu tu nic nedělají; příkazy zvenčí spouštějí nahrávání textu a dokončují ho.",
         "desktop": "Na Wayland zkratky rozdává plocha: klávesy v diagramu fungují, až když je přiřadíš v nastavení plochy."
       },
       "pieces": {
-        "heading": "Pro celý pracovní postup, pokud pole neříká jinak:",
+        "heading": "Pro celý pracovní postup, pokud přechod neříká jinak:",
         "text": "Brát s sebou kousky textu: {{along}} · Kousky textu potom: {{after}}",
         "context": "Brát s sebou kontext: {{along}} · Kontext potom: {{after}}",
         "yes": "ano",
@@ -3005,6 +3005,8 @@
         "discardRecording": "zahodit nahrávání",
         "passKey": "klávesu propustit",
         "passBothKeys": "obě klávesy propustit",
+        "pressedKey": "stisknutá klávesa",
+        "pressedKeyHere": "stisknutá klávesa (zde {{key}})",
         "finishText": "dokončit nahrávání textu",
         "startInstruction": "spustit nahrávání pokynu",
         "finishInstruction": "dokončit nahrávání pokynu",
@@ -3047,7 +3049,7 @@
       },
       "list": {
         "title": "Jako seznam",
-        "caption": "Každé pole diagramu: stav, ze kterého vychází, jeho klávesa, co se děje a kam vede.",
+        "caption": "Každý přechod: stav, ze kterého vychází, jeho klávesa, co se stane a kam vede.",
         "circle": "Stav",
         "key": "Klávesa",
         "does": "Co se děje",
@@ -3061,7 +3063,7 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}} {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Přechod {{n}} z {{all}} {{circle}}.",
         "doing": "{{event}}: {{does}}.",
         "leadsTo": "Vede do {{circle}}",
         "leadsToRest": "Vede zpět do klidu",
@@ -3072,17 +3074,17 @@
           "instruction": "nahrávání pokynu běží",
           "none": "žádné nahrávání neběží"
         },
-        "boxes_zero": "{{count}} polí",
-        "boxes_one": "{{count}} pole",
-        "boxes_two": "{{count}} pole",
-        "boxes_few": "{{count}} pole",
-        "boxes_many": "{{count}} pole",
-        "boxes_other": "{{count}} polí",
+        "boxes_zero": "{{count}} přechodů",
+        "boxes_one": "{{count}} přechod",
+        "boxes_two": "{{count}} přechodů",
+        "boxes_few": "{{count}} přechody",
+        "boxes_many": "{{count}} přechodu",
+        "boxes_other": "{{count}} přechodů",
         "keys": {
           "along": "Šipky: po čarách",
           "over": "Šipky: od stavu ke stavu",
           "change": "{{key}}: změnit",
-          "add": "{{key}}: nové pole",
+          "add": "{{key}}: nový přechod",
           "remove": "{{key}}: smazat",
           "rest": "{{key}}: do klidu",
           "take": "{{key}}: vybrat tento stav",
@@ -3104,11 +3106,11 @@
       },
       "hints": {
         "other": "Pracovní postup má problém, který tato verze neumí pojmenovat ({{code}}).",
-        "key-twice": "Dvě pole jednoho stavu reagují na {{keys}}.",
+        "key-twice": "Dva přechody jednoho stavu mají stejný spouštěč: {{keys}}.",
         "step-needs": "Akci pro {{keys}} chybí, co potřebuje.",
         "phase-conflict": "Po dvou cestách do jednoho stavu pak neběží stejné nahrávání.",
-        "exit-twice": "Dvě pole mají stejný název.",
-        "missing-key": "Pole neuvádí žádnou klávesu.",
+        "exit-twice": "Dva přechody mají stejný název.",
+        "missing-key": "Přechodu chybí klávesa.",
         "unreadable-key": "Klávesu nelze přečíst.",
         "unknown-command": "Příkaz, který tato verze nezná.",
         "unknown-event": "Událost, kterou tato verze nezná.",
@@ -3125,7 +3127,7 @@
         "check-names-beside-post-process": "{{keys}} kontroluje jména vedle následného zpracování, které už seznamy slov dostává."
       },
       "edit": {
-        "clickHint": "Klikni na pole nebo stav a změň ho.",
+        "clickHint": "Klikni na přechod nebo stav a změň ho.",
         "more": "Více",
         "undo": "Zpět",
         "startOver": "Výchozí obraz",
@@ -3152,7 +3154,7 @@
           "time": "podržení po dobu držení"
         },
         "target": "Vede do",
-        "newTarget": "Kam nový výstup vede",
+        "newTarget": "Kam nový přechod vede",
         "rest": "klid",
         "stateTo": "stavu {{n}}",
         "stateFrom": "ze stavu {{n}}",
@@ -3166,8 +3168,8 @@
         "whileDownAt": "dokud je klávesa stisknutá: {{circle}}",
         "pickTarget": "Vybrat v diagramu",
         "picking": "Klikni na stav, do kterého má vést; stav 0 je klid.",
-        "add": "Přidat pole",
-        "addFrom": "Nové pole {{circle}}",
+        "add": "Přidat přechod",
+        "addFrom": "Nový přechod {{circle}}",
         "removeState": "Odebrat stav",
         "removeStateHow": "Stav zmizí, jakmile se k němu z klidu už nedá dostat. Sem vedou:",
         "showBox": "Zobrazit: {{box}}",
@@ -3212,7 +3214,7 @@
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",
         "breaks": {
           "keyTwice": "Neuloženo: ta klávesa by pak v jednom stavu dělala dvě věci.",
-          "missingKey": "Neuloženo: výstup potřebuje klávesu.",
+          "missingKey": "Neuloženo: přechod potřebuje klávesu.",
           "unreadableKey": "Neuloženo: DanyWhere tu klávesu nepřečte.",
           "checkNamesPlace": "Neuloženo: jména se kontrolují jednou, hned po rozpoznání textu.",
           "checkNamesBesidePostProcess": "Neuloženo: konec s následným zpracováním jména nekontroluje; následné zpracování už seznamy slov dostává."
@@ -3223,7 +3225,7 @@
         "keyOfShortcut": "Neuloženo: tato klávesa patří ke zkratce „{{name}}“; jeden stisk by spustil obě.",
         "keyOfProfileShortcut": "Neuloženo: v profilu „{{profile}}“, který se řídí tímto pracovním postupem, patří tato klávesa ke zkratce „{{name}}“; jedno stisknutí by spustilo obojí.",
         "stepsNotCarriedOut": "Tento konec nemůže provést tyto akce. Zastavení, rozpoznání a historie zůstávají beze změny a vložení, psaní a klávesy přicházejí po nich.",
-        "msOnlyForTime": "Vlastní dobu držení má jen výstup na dobu držení.",
+        "msOnlyForTime": "Vlastní dobu držení má jen přechod s událostí „podržení“.",
         "gone": "Tato část pracovního postupu už neexistuje; stránka ji ukazuje, jak je teď.",
         "notEditable": "Tento pracovní postup napsal novější DanyWhere nebo se nedá přečíst, proto ho tady nelze změnit.",
         "entriesNotBack": "Zpět nedokázalo vrátit zkratku, kterou změna odebrala.",
@@ -3240,7 +3242,7 @@
       "keyOfWorkflowIn": "Tuto zkratku už používá klávesa pracovního postupu profilu „{{profile}}“",
       "defaults": {
         "title": "Výchozí hodnoty pracovního postupu",
-        "intro": "S čím každá akce pracuje, kde její pole neříká jinak. Jsou to stejné hodnoty jako na ostatních stránkách: změna zde se projeví i tam.",
+        "intro": "S čím každá akce pracuje, pokud pro ni nenastavíš něco jiného. Jsou to stejné hodnoty jako na ostatních stránkách: změna zde se projeví i tam.",
         "mode": "Zobrazit",
         "onlyDiffering": "jen to, co se liší",
         "everything": "vše najednou",
@@ -3257,8 +3259,8 @@
           "recognize": "Čím „rozpoznat“ mění nahrávku na text.",
           "postProcess": "Čím „následně zpracovat“ předává text jazykovému modelu.",
           "insert": "Jak „vložit“ vkládá text do aplikace v popředí.",
-          "pieces": "Co se děje s tvými kousky, jednou pro celý pracovní postup. Výstup se může lišit; pak to říká jeho pole.",
-          "time": "Kdy se stisk stane podržením. Výstup „… podržení“ se může lišit."
+          "pieces": "Co se stane s tvými kousky, jednou pro celý pracovní postup. Přechod se může lišit; pak to u něj stojí.",
+          "time": "Kdy se ze stisku stane podržení. Přechod „podržet …“ se může lišit."
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}, {{count}} se liší od továrního nastavení",
@@ -3358,17 +3360,17 @@
         "addStep": "Přidat akci",
         "replaces": "Nahrazuje: {{what}}.",
         "cannot": {
-          "startsHere": "Toto pole nahrávání teprve spouští. Co se s ním stane, určují pole za ním.",
-          "goesOnSpoken": "Nahrávání tu pokračuje mluveným pokynem. Co se stane s textem, určuje pole, které ho ukončí.",
+          "startsHere": "Nahrávání tu teprve začíná. Co se s ním stane, určují přechody po něm.",
+          "goesOnSpoken": "Nahrávání tu pokračuje tvým mluveným pokynem. Co se stane s textem, určuje přechod, který ho ukončí.",
           "overHere": "Nahrávání tu končí. Co má přijít potom, nastavíš ve stavu, do kterého klávesa vede.",
-          "dropped": "Toto pole nahrávání zahazuje, takže žádný text není.",
+          "dropped": "Nahrávání se tu zahazuje, takže žádný text není.",
           "recordsAlready": "Tady už nahrávání běží.",
           "showsAlready": "Nahrávání je tu už vidět.",
           "noRecording": "Tady se nic nenahrává, takže není ani text.",
           "onlyToHold": "To jde jen v klidu, s klávesou, kterou držíš.",
           "noInstructionKey": "Potřebuje klávesu pro pokyn a tady žádná neplatí.",
-          "passOnlyHeldBack": "To jde jen tam, kde se zahazuje předem spuštěné nahrávání, a jen na Macu.",
-          "standsAlready": "V tomto poli už je.",
+          "passOnlyHeldBack": "To jde jen tam, kde se zahazuje předem spuštěné nahrávání textu, a jen na Macu.",
+          "standsAlready": "Už je tady.",
           "takeAwayFirst": "Nejde dohromady s „{{action}}“. Nejdřív to odeberte.",
           "addFirst": "Nejdřív potřebuje „{{action}}“.",
           "afterEnd": "Jde jen po konci nahrávání."
@@ -3422,7 +3424,6 @@
           "time": "po podržení klávesy",
           "release": "při puštění klávesy"
         },
-        "keyOnlyThese": "Tady lze stisknout jen tyto klávesy. Písmeno napíše „{{typeText}}“.",
         "textMissing": "Zatím neuloženo: chybí text.",
         "keyMissing": "Zatím neuloženo: chybí klávesa.",
         "alwaysAlong": "Vždy k tomu patří: {{what}}",
@@ -3446,8 +3447,8 @@
         "yes": "Nahradit"
       },
       "changesBoxes": {
-        "title": "Změnit i pole ve vašem pracovním postupu?",
-        "ask": "Tím se změní i pole v pracovním postupu, který jste sami změnili:",
+        "title": "Změnit i přechody ve vašem pracovním postupu?",
+        "ask": "Tím se změní i přechody v pracovním postupu, který jste sami změnili:",
         "changed": "změněná: {{boxes}}",
         "added": "nová: {{boxes}}",
         "gone": "odebraná: {{boxes}}",
@@ -3455,9 +3456,9 @@
       },
       "stays": {
         "title": "Změňte to v pracovním postupu",
-        "detail": "Tato změna se nehodí do pracovního postupu, který jste sami upravili, a proto se nic nezměnilo. Změňte to tam, v poli, kterého se to týká. Týká se: {{layers}}.",
-        "never": "„Nikdy“ není k dispozici: pracovní postup, který jste upravili, pokračuje k mluvenému pokynu, a ten při volbě „Nikdy“ neexistuje. Nejprve ta pole z pracovního postupu odeberte.",
-        "modes": "S pracovním postupem, který jste upravili, není k dispozici: {{modes}}. Zvolte to místo toho v pracovním postupu, akcí „následně zpracovat“ v polích svých kláves.",
+        "detail": "Tato změna se nehodí do pracovního postupu, který jste sami upravili, a proto se nic nezměnilo. Změňte to tam, u přechodu, kterého se to týká. Týká se: {{layers}}.",
+        "never": "„Nikdy“ není k dispozici: pracovní postup, který jste upravili, pokračuje k mluvenému pokynu, a ten při volbě „Nikdy“ neexistuje. Nejprve ty přechody z pracovního postupu odeberte.",
+        "modes": "S pracovním postupem, který jste upravili, není k dispozici: {{modes}}. Zvolte to místo toho v pracovním postupu, akcí „následně zpracovat“ u svých kláves.",
         "holds": "Beze změny, protože změna se nehodí do vlastního pracovního postupu: {{profiles}}. Zkratky a volba, kdy následně zpracovávat, tam zůstávají, jak byly."
       },
       "followsNow": {
@@ -3468,7 +3469,7 @@
           "keys": "Co dělají tyto klávesy: {{keys}}.",
           "commands": "Co dělají příkazy zvenčí.",
           "defaults": "Pravidla pro kousky textu a dřívější diktáty.",
-          "otherwise": "Něco dalšího v pracovním postupu, například kam vede některé pole."
+          "otherwise": "Něco dalšího v pracovním postupu, například kam vede některý přechod."
         },
         "yes": "Řídit se základním nastavením"
       },
@@ -3518,13 +3519,13 @@
         "defaults": "Výchozí hodnoty…",
         "postProcess": "Následné zpracování: {{mode}}…",
         "find": "Najít",
-        "compact": "Compact View"
+        "compact": "Kompaktní zobrazení"
       },
       "find": {
         "search": "Klávesa, akce, prompt nebo stav",
         "press": "Stisknout klávesu",
-        "boxesOf": "Pole s {{keys}}",
-        "noBox": "Žádné pole nemá {{keys}}.",
+        "boxesOf": "Přechody s {{keys}}",
+        "noBox": "{{keys}} v pracovním postupu není.",
         "all": "Zobrazit vše",
         "appKey": "{{keys}} je „{{name}}“, zkratka pro celou aplikaci.",
         "cancelKey": "{{keys}} zruší nahrávání, v každém stavu."
@@ -3537,7 +3538,7 @@
         "count_many": "{{count}} upozornění",
         "count_other": "{{count}} upozornění"
       },
-      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá.",
+      "greyBox": "Sem teď nevede žádná klávesa, takže se tu nic neděje.",
       "possible": {
         "events": {
           "tap": "klepnutí",
@@ -3552,8 +3553,8 @@
           "release": "Klávesa jde zase nahoru."
         },
         "whichKey": "Klávesa",
-        "openBox": "Otevřít to pole",
-        "taken": "{{keys}} už pro to v tomto stavu pole má. Vyber jinou klávesu, nebo změň tamto pole.",
+        "openBox": "Otevřít ten přechod",
+        "taken": "{{keys}} už pro to v tomto stavu přechod má. Vyber jinou klávesu, nebo změň ten přechod.",
         "textOnlyHistory": "jen do historie",
         "earlier": "s dřívějšími diktáty",
         "asThere": "Jako u „{{exit}}“ {{circle}}",
@@ -3565,7 +3566,7 @@
         "quoted": "„{{text}}“"
       },
       "addHere": {
-        "hint": "Ukaž na stav a objeví se „+“: přidá tam pole."
+        "hint": "Ukaž na stav a objeví se „+“: přidá tam přechod."
       },
       "keys": {
         "title": "Klávesy v tomto stavu",
@@ -3584,7 +3585,7 @@
         "notDrawn": "Uloženo, ale v diagramu není vidět."
       },
       "form": {
-        "removeBox": "Smazat pole",
+        "removeBox": "Smazat přechod",
         "noAction": "Žádná akce.",
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
@@ -3592,13 +3593,13 @@
           "holdFromUp": "Klávesa tu ještě není stisknutá. Chceš-li nahrávat při držení, vyber „{{tap}}“, spusť nahrávání pod „{{press}}“ a ukonči ho pod „{{release}}“.",
           "holdOver": "Doba podržení tady už uplynula.",
           "holdRecording": "Tady už nahrávání běží, podržení tedy žádné nezačne.",
-          "twoBoxes": "Jsou to dvě pole: stisknutí a puštění."
+          "twoBoxes": "Bez volby „Kompaktní zobrazení“ jsou to dva přechody: stisknutí a puštění."
         },
         "addRelease": "Přidat puštění",
         "stillMissing": "Ještě je třeba vybrat: {{what}}.",
         "notSaved": "Zatím neuloženo",
         "savedAtOnce": "Uloženo. Změny platí okamžitě.",
-        "sameEntry": "Místa v diagramu se stejným záznamem: {{n}}."
+        "sameEntry": "Stejný přechod je v diagramu na {{n}} místech."
       },
       "undo": {
         "none": "Není co vracet zpět.",
@@ -3618,31 +3619,42 @@
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
+        "atBox": "{{box}} neběží. {{why}}",
+        "atBoxThisWay": "Touto cestou {{box}} neběží. {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
         "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
-        "noKeyEnds": "No key ends this recording.",
-        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "noKeyEnds": "Žádná klávesa neukončí nahrávání {{circle}}.",
+        "endOfRecording": "Nahrávání by běželo dál. Chybí „{{finish}}“ nebo „{{discard}}“.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "notCarriedOut": "That can’t be done in this state.",
+        "noRecording": "„{{action}}“ nejde, protože {{circle}} neběží žádné nahrávání.",
+        "notAlwaysRecording": "„{{action}}“ nejde: podle toho, kudy se tam přijde, {{circle}} neběží žádné nahrávání.",
+        "recordsAlready": "„{{action}}“ nejde, protože {{circle}} už nahrávání běží.",
+        "alreadyShown": "„{{action}}“ nejde, protože nahrávání už je vidět.",
+        "notCarriedOut": "Akce tohoto přechodu nemůže DanyWhere {{circle}} provést.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
-          "missing": "“{{need}}” is missing.",
+          "after": "„{{action}}“ nejde po „{{before}}“.",
+          "again": "„{{action}}“ už takto nesedí. Odeber ji a přidej znovu.",
           "key": "“{{action}}” has no key yet.",
           "text": "“{{action}}” has no text yet.",
           "other": "“{{action}}” isn’t possible in this place."
         },
         "never": {
-          "press": "The key is already down here.",
-          "release": "The key isn’t down here.",
-          "time": "The key’s hold time doesn’t run here."
+          "press": "{{key}} už je tady stisknutá.",
+          "one": "Tady je stisknutá {{down}}, ne {{key}}.",
+          "all": "Tady jsou stisknuté {{down}}, ne {{key}}.",
+          "byWay": "Podle toho, kudy se sem přijde, je stisknutá {{down}}, ne {{key}}.",
+          "also": "Podle toho, kudy se sem přijde, je stisknutá i {{down}}.",
+          "none": "Tady není stisknutá žádná klávesa, ani {{key}}.",
+          "holdOver": "Doba držení klávesy {{key}} tady už uplynula.",
+          "nobodyComes": "Do {{circle}} nevede žádný přechod, který běží."
         },
-        "behind": "The next boxes are still on {{old}}:",
-        "before": "The boxes before it are still on {{old}}:",
+        "behind": "Stále s {{old}}:",
+        "before": "Předtím stále s {{old}}:",
         "give": {
-          "one": "Use {{key}} Also at the Box Still on {{old}}",
-          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "one": "Použít {{key}} i u přechodu, který má stále {{old}}",
+          "all": "Použít {{key}} i u {{n}} přechodů, které mají stále {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
       }

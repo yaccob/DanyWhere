@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flujo de trabajo",
-      "description": "Lo que hacen tus teclas, en un solo diagrama de estados y recuadros: cada recuadro es una tecla que avanza, y lo que sigue. Los cambios se guardan al instante; un recuadro nuevo, solo con «Añadir».",
+      "description": "Lo que hacen tus teclas, como diagrama de estados y transiciones: cada transición dice qué la activa, qué ocurre entonces y adónde lleva. Los cambios se guardan al instante; una transición nueva, solo con «Añadir».",
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
       "ownWorkflow": "Este perfil tiene un flujo de trabajo propio; el diagrama lo muestra.",
@@ -2969,13 +2969,13 @@
       "begun": "Empezado y sin añadir: {{what}}",
       "failed": "No se pudo dibujar el diagrama.",
       "viewFailed": "No se pudo calcular el flujo de trabajo.",
-      "grey": "En gris y con línea discontinua: ahora mismo ninguna tecla lleva ahí. Estos recuadros no hacen nada.",
+      "grey": "En gris y con línea discontinua: ahora mismo ninguna tecla lleva ahí, así que ahí no ocurre nada.",
       "unheard": {
         "no_library": "Implementación del teclado está en Ninguna: DanyWhere no registra ninguna tecla, por lo que las teclas del diagrama no hacen nada aquí; los comandos externos inician una grabación del texto y la completan.",
         "desktop": "En Wayland, el escritorio reparte los atajos: las teclas del diagrama solo funcionan cuando las asignas en los ajustes del escritorio."
       },
       "pieces": {
-        "heading": "Para todo el flujo de trabajo, salvo que un recuadro diga otra cosa:",
+        "heading": "Para todo el flujo de trabajo, salvo que una transición diga otra cosa:",
         "text": "Llevar piezas de texto: {{along}} · Piezas de texto después: {{after}}",
         "context": "Llevar contexto: {{along}} · Contexto después: {{after}}",
         "yes": "sí",
@@ -3005,6 +3005,8 @@
         "discardRecording": "descartar la grabación",
         "passKey": "dejar pasar la tecla",
         "passBothKeys": "dejar pasar ambas teclas",
+        "pressedKey": "la tecla pulsada",
+        "pressedKeyHere": "la tecla pulsada (aquí {{key}})",
         "finishText": "completar la grabación del texto",
         "startInstruction": "iniciar la grabación de la instrucción",
         "finishInstruction": "completar la grabación de la instrucción",
@@ -3047,7 +3049,7 @@
       },
       "list": {
         "title": "Como lista",
-        "caption": "Cada recuadro del diagrama: el estado del que sale, su tecla, lo que ocurre y adónde lleva.",
+        "caption": "Cada transición: el estado del que sale, su tecla, lo que ocurre y adónde lleva.",
         "circle": "Estado",
         "key": "Tecla",
         "does": "Qué ocurre",
@@ -3061,7 +3063,7 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. Recuadro {{n}} de {{all}} en {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Transición {{n}} de {{all}} desde {{circle}}.",
         "doing": "{{event}}: {{does}}.",
         "leadsTo": "Lleva {{circle}}",
         "leadsToRest": "Vuelve al reposo",
@@ -3072,17 +3074,17 @@
           "instruction": "la grabación de la instrucción está en marcha",
           "none": "no hay ninguna grabación en marcha"
         },
-        "boxes_zero": "{{count}} recuadros",
-        "boxes_one": "{{count}} recuadro",
-        "boxes_two": "{{count}} recuadros",
-        "boxes_few": "{{count}} recuadros",
-        "boxes_many": "{{count}} recuadros",
-        "boxes_other": "{{count}} recuadros",
+        "boxes_zero": "{{count}} transiciones",
+        "boxes_one": "{{count}} transición",
+        "boxes_two": "{{count}} transiciones",
+        "boxes_few": "{{count}} transiciones",
+        "boxes_many": "{{count}} transiciones",
+        "boxes_other": "{{count}} transiciones",
         "keys": {
           "along": "Flechas: siguiendo las líneas",
           "over": "Flechas: de estado en estado",
           "change": "{{key}}: cambiar",
-          "add": "{{key}}: recuadro nuevo",
+          "add": "{{key}}: transición nueva",
           "remove": "{{key}}: eliminar",
           "rest": "{{key}}: al reposo",
           "take": "{{key}}: elegir este estado",
@@ -3104,11 +3106,11 @@
       },
       "hints": {
         "other": "El flujo de trabajo tiene un problema que esta versión no sabe nombrar ({{code}}).",
-        "key-twice": "Dos recuadros de un mismo estado reaccionan a {{keys}}.",
+        "key-twice": "Dos transiciones de un mismo estado tienen el mismo disparador: {{keys}}.",
         "step-needs": "A una acción de {{keys}} le falta lo que necesita.",
         "phase-conflict": "Dos caminos hacia un mismo estado no dejan en marcha la misma grabación.",
-        "exit-twice": "Dos recuadros tienen el mismo nombre.",
-        "missing-key": "Un recuadro no nombra ninguna tecla.",
+        "exit-twice": "Dos transiciones tienen el mismo nombre.",
+        "missing-key": "A una transición le falta la tecla.",
         "unreadable-key": "No se puede leer una tecla.",
         "unknown-command": "Un comando que esta versión no conoce.",
         "unknown-event": "Un evento que esta versión no conoce.",
@@ -3125,7 +3127,7 @@
         "check-names-beside-post-process": "{{keys}} comprueba los nombres junto al posprocesado, que ya recibe las listas de palabras."
       },
       "edit": {
-        "clickHint": "Haz clic en un recuadro o un estado para cambiarlo.",
+        "clickHint": "Haz clic en una transición o un estado para cambiarlo.",
         "more": "Más",
         "undo": "Deshacer",
         "startOver": "Imagen inicial",
@@ -3152,7 +3154,7 @@
           "time": "mantener pulsado el tiempo de pulsación"
         },
         "target": "Adónde lleva",
-        "newTarget": "Adónde lleva la nueva salida",
+        "newTarget": "Adónde lleva la transición nueva",
         "rest": "reposo",
         "stateTo": "al estado {{n}}",
         "stateFrom": "el estado {{n}}",
@@ -3166,8 +3168,8 @@
         "whileDownAt": "mientras la tecla está pulsada: {{circle}}",
         "pickTarget": "Elegir en el diagrama",
         "picking": "Haz clic en el estado al que debe llevar; el estado 0 es el reposo.",
-        "add": "Añadir un recuadro",
-        "addFrom": "Recuadro nuevo en {{circle}}",
+        "add": "Añadir una transición",
+        "addFrom": "Transición nueva desde {{circle}}",
         "removeState": "Quitar estado",
         "removeStateHow": "Un estado desaparece cuando ya no se puede llegar a él desde el reposo. Llevan aquí:",
         "showBox": "Mostrar: {{box}}",
@@ -3212,7 +3214,7 @@
         "holdTime": "El tiempo de pulsación va de {{min}} a {{max}} ms.",
         "breaks": {
           "keyTwice": "No guardado: esa tecla haría entonces dos cosas en un estado.",
-          "missingKey": "No guardado: la salida necesita una tecla.",
+          "missingKey": "No guardado: la transición necesita una tecla.",
           "unreadableKey": "No guardado: DanyWhere no puede leer esa tecla.",
           "checkNamesPlace": "No guardado: los nombres se comprueban una vez, justo después de reconocer el texto.",
           "checkNamesBesidePostProcess": "No guardado: un final con posprocesado no comprueba nombres; el posprocesado ya recibe las listas de palabras."
@@ -3223,7 +3225,7 @@
         "keyOfShortcut": "No se ha guardado: esa tecla pertenece al atajo «{{name}}»; una sola pulsación activaría los dos.",
         "keyOfProfileShortcut": "No se ha guardado: en el perfil «{{profile}}», que sigue este flujo de trabajo, esa tecla pertenece al atajo «{{name}}»; una pulsación activaría ambos.",
         "stepsNotCarriedOut": "Este final no puede ejecutar estas acciones. Detener, reconocer y el historial se quedan como están, y insertar, escribir y las teclas van después.",
-        "msOnlyForTime": "Solo una salida con el tiempo de pulsación tiene uno propio.",
+        "msOnlyForTime": "Solo una transición con «mantener pulsado» tiene un tiempo de pulsación propio.",
         "gone": "Esa parte del flujo de trabajo ya no existe; la página la muestra como está ahora.",
         "notEditable": "Este flujo de trabajo lo escribió un DanyWhere más nuevo o no se puede leer, así que no se puede cambiar aquí.",
         "entriesNotBack": "Deshacer no pudo recuperar el atajo que el cambio había quitado.",
@@ -3240,7 +3242,7 @@
       "keyOfWorkflowIn": "Una tecla del flujo de trabajo de «{{profile}}» ya usa este atajo",
       "defaults": {
         "title": "Valores predeterminados del flujo de trabajo",
-        "intro": "Con qué trabaja cada acción donde su recuadro no dice otra cosa. Son los mismos valores que en las otras páginas: un cambio aquí también se ve allí.",
+        "intro": "Con qué trabaja cada acción, salvo que le configures otra cosa. Son los mismos valores que en las otras páginas: un cambio aquí también se ve allí.",
         "mode": "Mostrar",
         "onlyDiffering": "solo lo que difiere",
         "everything": "todo a la vez",
@@ -3257,8 +3259,8 @@
           "recognize": "Con qué «reconocer» convierte la grabación en texto.",
           "postProcess": "Con qué «postprocesar» entrega el texto a un modelo de lenguaje.",
           "insert": "Cómo «insertar» pone el texto en la aplicación de delante.",
-          "pieces": "Qué pasa con tus piezas, una vez para todo el flujo de trabajo. Una salida puede diferir; entonces su recuadro lo dice.",
-          "time": "Cuándo una pulsación pasa a ser una pulsación larga. Una salida «… mantener» puede diferir."
+          "pieces": "Qué pasa con tus piezas, una vez para todo el flujo de trabajo. Una transición puede diferir; entonces lo indica.",
+          "time": "Cuándo una pulsación pasa a ser una pulsación larga. Una transición «mantener pulsado …» puede diferir."
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}, {{count}} distintos de los de fábrica",
@@ -3358,17 +3360,17 @@
         "addStep": "Añadir una acción",
         "replaces": "Sustituye: {{what}}.",
         "cannot": {
-          "startsHere": "Este recuadro solo inicia la grabación. Qué pasa con ella lo deciden los recuadros siguientes.",
-          "goesOnSpoken": "Aquí la grabación sigue con tu instrucción hablada. Qué pasa con el texto lo decide el recuadro que la termina.",
+          "startsHere": "Aquí la grabación solo empieza. Qué pasa con ella lo deciden las transiciones siguientes.",
+          "goesOnSpoken": "Aquí la grabación sigue con tu instrucción hablada. Qué pasa con el texto lo decide la transición que la termina.",
           "overHere": "La grabación termina aquí. Lo que venga después lo configuras en el estado al que lleva la tecla.",
-          "dropped": "Este recuadro descarta la grabación, así que no hay texto.",
+          "dropped": "Aquí se descarta la grabación, así que no hay texto.",
           "recordsAlready": "Aquí ya hay una grabación en marcha.",
           "showsAlready": "La grabación ya se ve aquí.",
           "noRecording": "Aquí no se graba nada, así que tampoco hay texto.",
           "onlyToHold": "Eso solo es posible en reposo, con una tecla que mantienes pulsada.",
           "noInstructionKey": "Necesita una tecla de instrucción, y aquí no vale ninguna.",
-          "passOnlyHeldBack": "Eso solo es posible donde se descarta una grabación iniciada de antemano, y solo en el Mac.",
-          "standsAlready": "Ya está en este recuadro.",
+          "passOnlyHeldBack": "Eso solo es posible donde se descarta una grabación del texto iniciada por adelantado, y solo en el Mac.",
+          "standsAlready": "Ya está aquí.",
           "takeAwayFirst": "No va junto con «{{action}}». Quita eso primero.",
           "addFirst": "Primero necesita «{{action}}».",
           "afterEnd": "Solo funciona después del final de una grabación."
@@ -3422,7 +3424,6 @@
           "time": "tras mantener pulsada la tecla",
           "release": "al soltar la tecla"
         },
-        "keyOnlyThese": "Aquí solo se pueden pulsar estas teclas. «{{typeText}}» escribe una letra.",
         "textMissing": "Aún no se ha guardado: falta el texto.",
         "keyMissing": "Aún no se ha guardado: falta la tecla.",
         "alwaysAlong": "Siempre forma parte: {{what}}",
@@ -3432,9 +3433,9 @@
         "heading": "Empezar con una plantilla",
         "intro": "Cada plantilla es un flujo de trabajo completo con las teclas de este sistema; el posprocesado queda en «{{onRequest}}». Los valores predeterminados del flujo de trabajo se quedan como están.",
         "names": {
-          "one_key_as_spoken": "Una tecla para pulsar o mantener, insertado tal como se dictó; una instrucción posprocesa",
-          "one_key_tap_post_processes": "Una tecla: pulsada, posprocesa; mantenida, inserta tal como se dictó (de fábrica)",
-          "separate_keys": "Una tecla para pulsar y otra para mantener, insertado tal como se dictó; una instrucción posprocesa"
+          "one_key_as_spoken": "Una tecla para tocar o mantener, insertado tal como se dictó; una instrucción posprocesa",
+          "one_key_tap_post_processes": "Una tecla: tocada, posprocesa; mantenida, inserta tal como se dictó (de fábrica)",
+          "separate_keys": "Una tecla para tocar y otra para mantener, insertado tal como se dictó; una instrucción posprocesa"
         },
         "ask": "¿Crear el flujo de trabajo a partir de «{{name}}»? Sus teclas y los cambios hechos aquí se sustituyen; «Deshacer» los recupera.",
         "yes": "Usar plantilla",
@@ -3446,8 +3447,8 @@
         "yes": "Reemplazar"
       },
       "changesBoxes": {
-        "title": "¿Cambiar también recuadros de tu flujo de trabajo?",
-        "ask": "Esto también cambia recuadros de un flujo de trabajo que cambiaste tú:",
+        "title": "¿Cambiar también transiciones de tu flujo de trabajo?",
+        "ask": "Esto también cambia transiciones de un flujo de trabajo que has modificado tú:",
         "changed": "cambiados: {{boxes}}",
         "added": "nuevos: {{boxes}}",
         "gone": "eliminados: {{boxes}}",
@@ -3455,9 +3456,9 @@
       },
       "stays": {
         "title": "Cámbialo en el flujo de trabajo",
-        "detail": "Este cambio no encaja en un flujo de trabajo que has modificado tú, así que no se ha cambiado nada. Cámbialo allí, en el recuadro correspondiente. Afecta a: {{layers}}.",
-        "never": "«Nunca» no está disponible: el flujo de trabajo que has modificado continúa hacia una instrucción hablada, y con «Nunca» no la hay. Quita primero esos recuadros del flujo de trabajo.",
-        "modes": "No disponible con el flujo de trabajo que has modificado: {{modes}}. Elígelo en el flujo de trabajo, con la acción «postprocesar» en los recuadros de tus teclas.",
+        "detail": "Este cambio no encaja en un flujo de trabajo que has modificado tú, así que no se ha cambiado nada. Cámbialo allí, en la transición de la que se trata. Afecta a: {{layers}}.",
+        "never": "«Nunca» no está disponible: el flujo de trabajo que has modificado continúa hacia una instrucción hablada, y con «Nunca» no la hay. Quita primero esas transiciones del flujo de trabajo.",
+        "modes": "No disponible con el flujo de trabajo que has modificado: {{modes}}. Elígelo en el flujo de trabajo, con la acción «postprocesar» en tus teclas.",
         "holds": "Sin cambios, porque el cambio no encaja en un flujo de trabajo propio: {{profiles}}. Los atajos y la elección de cuándo hacer el posprocesamiento siguen allí como estaban."
       },
       "followsNow": {
@@ -3468,7 +3469,7 @@
           "keys": "Lo que hacen estas teclas: {{keys}}.",
           "commands": "Lo que hacen los comandos desde fuera.",
           "defaults": "Las reglas para las piezas y los dictados anteriores.",
-          "otherwise": "Otra cosa del flujo de trabajo, por ejemplo, adónde lleva un recuadro."
+          "otherwise": "Otra cosa del flujo de trabajo, por ejemplo, adónde lleva una transición."
         },
         "yes": "Seguir la configuración básica"
       },
@@ -3518,13 +3519,13 @@
         "defaults": "Valores predeterminados…",
         "postProcess": "Posprocesar: {{mode}}…",
         "find": "Buscar",
-        "compact": "Compact View"
+        "compact": "Vista compacta"
       },
       "find": {
         "search": "Tecla, acción, prompt o estado",
         "press": "Pulsar una tecla",
-        "boxesOf": "Recuadros con {{keys}}",
-        "noBox": "Ningún recuadro tiene {{keys}}.",
+        "boxesOf": "Transiciones con {{keys}}",
+        "noBox": "{{keys}} no aparece en el flujo de trabajo.",
         "all": "Mostrar todo",
         "appKey": "{{keys}} es «{{name}}», un atajo de toda la aplicación.",
         "cancelKey": "{{keys}} cancela la grabación, en todos los estados."
@@ -3537,7 +3538,7 @@
         "count_many": "{{count}} avisos",
         "count_other": "{{count}} avisos"
       },
-      "greyBox": "Ahora mismo ninguna tecla lleva aquí: este recuadro no hace nada.",
+      "greyBox": "Ahora mismo ninguna tecla lleva aquí, así que aquí no ocurre nada.",
       "possible": {
         "events": {
           "tap": "tocar",
@@ -3552,8 +3553,8 @@
           "release": "La tecla vuelve a subir."
         },
         "whichKey": "Tecla",
-        "openBox": "Abrir ese recuadro",
-        "taken": "{{keys}} ya tiene un recuadro para eso en este estado. Elige otra tecla o cambia ese recuadro.",
+        "openBox": "Abrir esa transición",
+        "taken": "{{keys}} ya tiene una transición para eso en este estado. Elige otra tecla o cambia esa transición.",
         "textOnlyHistory": "solo al historial",
         "earlier": "con dictados anteriores",
         "asThere": "Como en «{{exit}}» en {{circle}}",
@@ -3565,7 +3566,7 @@
         "quoted": "«{{text}}»"
       },
       "addHere": {
-        "hint": "Apunta a un estado y aparece un «+»: añade ahí un recuadro."
+        "hint": "Apunta a un estado y aparece un «+»: añade ahí una transición."
       },
       "keys": {
         "title": "Teclas en este estado",
@@ -3584,7 +3585,7 @@
         "notDrawn": "Guardado, pero no se ve en el diagrama."
       },
       "form": {
-        "removeBox": "Eliminar recuadro",
+        "removeBox": "Eliminar transición",
         "noAction": "Ninguna acción.",
         "cannot": {
           "alreadyDown": "{{keys}} ya está pulsada aquí.",
@@ -3592,13 +3593,13 @@
           "holdFromUp": "La tecla todavía no está pulsada aquí. Para grabar mientras la mantienes pulsada, elige «{{tap}}», inicia la grabación en «{{press}}» y termínala en «{{release}}».",
           "holdOver": "Aquí ya ha pasado el tiempo de mantener pulsado.",
           "holdRecording": "Aquí ya hay una grabación en marcha; mantener pulsado no inicia ninguna.",
-          "twoBoxes": "Son dos recuadros: pulsar y soltar."
+          "twoBoxes": "Sin «Vista compacta» son dos transiciones: pulsar y soltar."
         },
         "addRelease": "Añadir el momento de soltar",
         "stillMissing": "Falta por elegir: {{what}}.",
         "notSaved": "Aún sin guardar",
         "savedAtOnce": "Guardado. Los cambios se aplican al momento.",
-        "sameEntry": "La misma entrada está en {{n}} lugares del diagrama."
+        "sameEntry": "La misma transición está en {{n}} lugares del diagrama."
       },
       "undo": {
         "none": "No hay nada que deshacer.",
@@ -3618,31 +3619,42 @@
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
+        "atBox": "{{box}} no se ejecuta. {{why}}",
+        "atBoxThisWay": "Por este camino, {{box}} no se ejecuta. {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
         "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
-        "noKeyEnds": "No key ends this recording.",
-        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "noKeyEnds": "Ninguna tecla termina la grabación en {{circle}}.",
+        "endOfRecording": "La grabación seguiría en marcha. Falta «{{finish}}» o «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "notCarriedOut": "That can’t be done in this state.",
+        "noRecording": "«{{action}}» no es posible, porque en {{circle}} no hay ninguna grabación en marcha.",
+        "notAlwaysRecording": "«{{action}}» no es posible: según el camino hasta allí, en {{circle}} no hay ninguna grabación en marcha.",
+        "recordsAlready": "«{{action}}» no es posible, porque en {{circle}} ya hay una grabación en marcha.",
+        "alreadyShown": "«{{action}}» no es posible, porque la grabación ya se ve.",
+        "notCarriedOut": "DanyWhere no puede ejecutar las acciones de esta transición en {{circle}}.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
-          "missing": "“{{need}}” is missing.",
+          "after": "«{{action}}» no es posible después de «{{before}}».",
+          "again": "«{{action}}» ya no encaja así. Quítala y vuelve a añadirla.",
           "key": "“{{action}}” has no key yet.",
           "text": "“{{action}}” has no text yet.",
           "other": "“{{action}}” isn’t possible in this place."
         },
         "never": {
-          "press": "The key is already down here.",
-          "release": "The key isn’t down here.",
-          "time": "The key’s hold time doesn’t run here."
+          "press": "{{key}} ya está pulsada aquí.",
+          "one": "Aquí está pulsada {{down}}, no {{key}}.",
+          "all": "Aquí están pulsadas {{down}}, no {{key}}.",
+          "byWay": "Según el camino hasta aquí, está pulsada {{down}}, no {{key}}.",
+          "also": "Según el camino hasta aquí, también está pulsada {{down}}.",
+          "none": "Aquí no hay ninguna tecla pulsada, así que {{key}} tampoco.",
+          "holdOver": "Aquí el tiempo de pulsación de {{key}} ya ha terminado.",
+          "nobodyComes": "Ninguna transición que se ejecute lleva a {{circle}}."
         },
-        "behind": "The next boxes are still on {{old}}:",
-        "before": "The boxes before it are still on {{old}}:",
+        "behind": "Aún con {{old}}:",
+        "before": "Antes de esto, aún con {{old}}:",
         "give": {
-          "one": "Use {{key}} Also at the Box Still on {{old}}",
-          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "one": "Usar {{key}} también en la transición que aún tiene {{old}}",
+          "all": "Usar {{key}} también en las {{n}} transiciones que aún tienen {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
       }

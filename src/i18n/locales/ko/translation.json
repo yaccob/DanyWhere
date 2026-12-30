@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "워크플로",
-      "description": "키가 하는 일을 하나의 다이어그램으로 보여 줍니다. 다이어그램은 상태와 상자로 이루어지며, 상자는 상태를 옮기는 키와 그 뒤에 일어나는 일입니다. 변경은 바로 저장되고, 새 상자는 “추가”를 눌러야 저장됩니다.",
+      "description": "키가 하는 일을 상태와 전환으로 이루어진 다이어그램으로 보여 줍니다. 각 전환에는 무엇이 트리거인지, 그다음 무슨 일이 일어나는지, 어디로 이어지는지가 표시됩니다. 변경은 바로 저장되며, 새 전환은 “추가”를 눌러야 저장됩니다.",
       "none": "이 프로필은 더 이상 없습니다.",
       "follows": "이 프로필은 기본 설정의 워크플로를 따릅니다. 다이어그램에는 기본 설정의 워크플로가 표시됩니다.",
       "ownWorkflow": "이 프로필에는 자체 워크플로가 있습니다. 다이어그램에는 그 워크플로가 표시됩니다.",
@@ -2969,13 +2969,13 @@
       "begun": "입력하고 추가하지 않음: {{what}}",
       "failed": "다이어그램을 그리지 못했습니다.",
       "viewFailed": "워크플로를 계산할 수 없습니다.",
-      "grey": "회색 점선: 지금은 어떤 키로도 그곳에 갈 수 없습니다. 이 상자들은 아무 일도 하지 않습니다.",
+      "grey": "회색 점선: 지금은 어떤 키로도 그곳에 갈 수 없으므로 그곳에서는 아무 일도 일어나지 않습니다.",
       "unheard": {
         "no_library": "키보드 구현이 없음으로 설정되어 있습니다. DanyWhere가 키를 등록하지 않으므로 다이어그램의 키는 여기서 아무 일도 하지 않으며, 외부 명령으로 텍스트 녹음을 시작하고 완료할 수 있습니다.",
         "desktop": "Wayland에서는 데스크톱이 단축키를 배정합니다. 다이어그램의 키는 데스크톱 설정에서 지정한 뒤에야 작동합니다."
       },
       "pieces": {
-        "heading": "상자에 따로 적혀 있지 않으면 워크플로 전체에 적용됩니다:",
+        "heading": "전환에 따로 정해져 있지 않으면 워크플로 전체에 적용됩니다:",
         "text": "텍스트 조각 포함: {{along}} · 이후 텍스트 조각: {{after}}",
         "context": "컨텍스트 포함: {{along}} · 이후 컨텍스트: {{after}}",
         "yes": "예",
@@ -3005,6 +3005,8 @@
         "discardRecording": "녹음 버리기",
         "passKey": "키 통과시키기",
         "passBothKeys": "두 키 모두 통과시키기",
+        "pressedKey": "누른 키",
+        "pressedKeyHere": "누른 키 (여기서는 {{key}})",
         "finishText": "텍스트 녹음 완료",
         "startInstruction": "지시 녹음 시작",
         "finishInstruction": "지시 녹음 완료",
@@ -3047,7 +3049,7 @@
       },
       "list": {
         "title": "목록으로 보기",
-        "caption": "다이어그램의 모든 상자: 출발하는 상태, 키, 일어나는 일, 이어지는 곳.",
+        "caption": "모든 전환: 떠나는 상태, 키, 일어나는 일, 이어지는 곳.",
         "circle": "상태",
         "key": "키",
         "does": "일어나는 일",
@@ -3061,7 +3063,7 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. {{circle}}의 상자 {{all}}개 중 {{n}}번째.",
+        "box": "{{event}}: {{does}}. {{leads}}. {{circle}}의 전환 {{all}}개 중 {{n}}번째.",
         "doing": "{{event}}: {{does}}.",
         "leadsTo": "{{circle}}(으)로 이어짐",
         "leadsToRest": "대기로 돌아감",
@@ -3072,17 +3074,17 @@
           "instruction": "지시 녹음 중",
           "none": "녹음 안 함"
         },
-        "boxes_zero": "상자 {{count}}개",
-        "boxes_one": "상자 {{count}}개",
-        "boxes_two": "상자 {{count}}개",
-        "boxes_few": "상자 {{count}}개",
-        "boxes_many": "상자 {{count}}개",
-        "boxes_other": "상자 {{count}}개",
+        "boxes_zero": "전환 {{count}}개",
+        "boxes_one": "전환 {{count}}개",
+        "boxes_two": "전환 {{count}}개",
+        "boxes_few": "전환 {{count}}개",
+        "boxes_many": "전환 {{count}}개",
+        "boxes_other": "전환 {{count}}개",
         "keys": {
           "along": "화살표 키: 선을 따라 이동",
           "over": "화살표 키: 상태에서 상태로 이동",
           "change": "{{key}}: 변경",
-          "add": "{{key}}: 새 상자",
+          "add": "{{key}}: 새 전환",
           "remove": "{{key}}: 삭제",
           "rest": "{{key}}: 대기로",
           "take": "{{key}}: 이 상태 선택",
@@ -3104,11 +3106,11 @@
       },
       "hints": {
         "other": "이 버전이 이름을 붙일 수 없는 문제가 워크플로에 있습니다({{code}}).",
-        "key-twice": "한 상태의 두 상자가 {{keys}}에 반응합니다.",
+        "key-twice": "한 상태의 두 전환에 같은 트리거가 있습니다: {{keys}}.",
         "step-needs": "{{keys}}의 한 동작에 필요한 것이 빠져 있습니다.",
         "phase-conflict": "같은 상태로 들어가는 두 경로 뒤에 같은 녹음이 이어지지 않습니다.",
-        "exit-twice": "두 상자의 이름이 같습니다.",
-        "missing-key": "키가 지정되지 않은 상자가 있습니다.",
+        "exit-twice": "두 전환의 이름이 같습니다.",
+        "missing-key": "키가 없는 전환이 있습니다.",
         "unreadable-key": "읽을 수 없는 키가 있습니다.",
         "unknown-command": "이 버전이 모르는 명령입니다.",
         "unknown-event": "이 버전이 모르는 이벤트입니다.",
@@ -3125,7 +3127,7 @@
         "check-names-beside-post-process": "{{keys}}이(가) 이미 단어 목록을 받는 후처리와 함께 이름을 확인합니다."
       },
       "edit": {
-        "clickHint": "상자나 상태를 클릭하면 바꿀 수 있습니다.",
+        "clickHint": "전환이나 상태를 클릭하면 바꿀 수 있습니다.",
         "more": "더 보기",
         "undo": "실행 취소",
         "startOver": "처음 다이어그램",
@@ -3152,7 +3154,7 @@
           "time": "길게 누르는 시간만큼 누르고 있기"
         },
         "target": "이어지는 곳",
-        "newTarget": "새 출구가 이어지는 곳",
+        "newTarget": "새 전환이 이어지는 곳",
         "rest": "대기",
         "stateTo": "상태 {{n}}",
         "stateFrom": "상태 {{n}}",
@@ -3166,10 +3168,10 @@
         "whileDownAt": "키를 누르고 있는 동안: {{circle}}",
         "pickTarget": "다이어그램에서 선택",
         "picking": "이어질 상태를 클릭하세요. 상태 0은 대기입니다.",
-        "add": "상자 추가",
-        "addFrom": "{{circle}}의 새 상자",
+        "add": "전환 추가",
+        "addFrom": "{{circle}}에서 나가는 새 전환",
         "removeState": "상태 제거",
-        "removeStateHow": "상태는 대기에서 더 이상 갈 수 없게 되면 사라집니다. 여기로 이어지는 상자:",
+        "removeStateHow": "상태는 대기에서 더 이상 갈 수 없게 되면 사라집니다. 여기로 이어지는 전환:",
         "showBox": "보기: {{box}}",
         "addConfirm": "추가",
         "does": "하는 일",
@@ -3212,7 +3214,7 @@
         "holdTime": "길게 누르는 시간은 {{min}}~{{max}} ms입니다.",
         "breaks": {
           "keyTwice": "저장하지 않음: 그 키가 한 상태에서 두 가지 일을 하게 됩니다.",
-          "missingKey": "저장하지 않음: 출구에는 키가 필요합니다.",
+          "missingKey": "저장하지 않음: 전환에는 키가 필요합니다.",
           "unreadableKey": "저장하지 않음: DanyWhere가 그 키를 읽을 수 없습니다.",
           "checkNamesPlace": "저장되지 않음: 이름은 텍스트 인식 직후 한 번만 확인합니다.",
           "checkNamesBesidePostProcess": "저장되지 않음: 후처리하는 종료는 이름을 확인하지 않습니다. 후처리는 이미 단어 목록을 받습니다."
@@ -3223,7 +3225,7 @@
         "keyOfShortcut": "저장되지 않음: 그 키는 단축키 “{{name}}”에 속합니다. 한 번 누르면 둘 다 실행됩니다.",
         "keyOfProfileShortcut": "저장되지 않음: 이 워크플로를 따르는 프로필 “{{profile}}”에서 이 키는 단축키 “{{name}}”의 것입니다. 한 번 누르면 둘 다 실행됩니다.",
         "stepsNotCarriedOut": "이 종료는 이 동작들을 실행할 수 없습니다. 중지, 인식, 기록은 그대로 두고 삽입, 입력, 키는 그 뒤에 옵니다.",
-        "msOnlyForTime": "길게 누르는 시간의 출구만 자체 길게 누르는 시간을 가질 수 있습니다.",
+        "msOnlyForTime": "“길게 누르기”가 있는 전환만 자체 길게 누르는 시간을 가질 수 있습니다.",
         "gone": "워크플로의 그 부분은 더 이상 없습니다. 페이지에는 현재 상태가 표시됩니다.",
         "notEditable": "이 워크플로는 더 새로운 DanyWhere가 작성했거나 읽을 수 없어서 여기서 바꿀 수 없습니다.",
         "entriesNotBack": "실행 취소가 변경으로 사라진 단축키를 되살리지 못했습니다.",
@@ -3240,7 +3242,7 @@
       "keyOfWorkflowIn": "“{{profile}}” 워크플로의 키가 이미 이 단축키를 사용합니다",
       "defaults": {
         "title": "워크플로 기본값",
-        "intro": "상자에 다른 지정이 없을 때 각 동작이 사용하는 값입니다. 다른 페이지와 같은 값이므로 여기서 바꾸면 그쪽에도 반영됩니다.",
+        "intro": "각 동작에 따로 설정하지 않으면 그 동작이 사용하는 값입니다. 다른 페이지와 같은 값이므로 여기서 바꾸면 그쪽에도 반영됩니다.",
         "mode": "표시",
         "onlyDiffering": "다른 것만",
         "everything": "모두 한꺼번에",
@@ -3257,8 +3259,8 @@
           "recognize": "“인식”이 녹음을 무엇으로 텍스트로 바꾸는지.",
           "postProcess": "“후처리”가 텍스트를 무엇으로 언어 모델에 넘기는지.",
           "insert": "“삽입”이 텍스트를 맨 앞의 앱에 어떻게 넣는지.",
-          "pieces": "조각이 어떻게 되는지를 워크플로 전체에 대해 한 번만 정합니다. 출구마다 다를 수 있으며, 그럴 때는 그 출구의 상자에 표시됩니다.",
-          "time": "누름이 언제 길게 누르기가 되는지. “… 길게 누르기” 출구는 다를 수 있습니다."
+          "pieces": "조각이 어떻게 되는지를 워크플로 전체에 대해 한 번만 정합니다. 전환마다 다를 수 있으며, 그럴 때는 그 전환에 표시됩니다.",
+          "time": "누름이 언제 길게 누르기가 되는지. “… 길게 누르기” 전환은 다를 수 있습니다."
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}, 공장 설정과 다른 것 {{count}}개",
@@ -3358,17 +3360,17 @@
         "addStep": "동작 추가",
         "replaces": "대체 대상: {{what}}.",
         "cannot": {
-          "startsHere": "이 상자는 녹음을 시작하기만 합니다. 녹음을 어떻게 할지는 그다음 상자들이 정합니다.",
-          "goesOnSpoken": "여기서는 녹음이 음성 지시로 이어집니다. 텍스트를 어떻게 할지는 녹음을 끝내는 상자가 정합니다.",
+          "startsHere": "여기서는 녹음이 시작되기만 합니다. 녹음을 어떻게 할지는 그다음 전환들이 정합니다.",
+          "goesOnSpoken": "여기서는 녹음이 음성 지시로 이어집니다. 텍스트를 어떻게 할지는 녹음을 끝내는 전환이 정합니다.",
           "overHere": "여기서 녹음이 끝납니다. 그다음에 할 일은 이 키가 이어지는 상태에서 설정합니다.",
-          "dropped": "이 상자는 녹음을 버리므로 텍스트가 없습니다.",
+          "dropped": "여기서 녹음을 버리므로 텍스트가 없습니다.",
           "recordsAlready": "여기서는 이미 녹음 중입니다.",
           "showsAlready": "녹음이 여기서 이미 표시됩니다.",
           "noRecording": "여기서는 아무것도 녹음하지 않으므로 텍스트도 없습니다.",
           "onlyToHold": "이 동작은 대기 상태에서 길게 누르는 키로만 할 수 있습니다.",
           "noInstructionKey": "지시 키가 필요한데 여기서 적용되는 키가 없습니다.",
-          "passOnlyHeldBack": "이 동작은 미리 시작한 녹음을 버리는 곳에서만, Mac에서만 할 수 있습니다.",
-          "standsAlready": "이미 이 상자에 있습니다.",
+          "passOnlyHeldBack": "이 동작은 미리 시작한 텍스트 녹음을 버리는 곳에서만, 그리고 Mac에서만 할 수 있습니다.",
+          "standsAlready": "이미 여기에 있습니다.",
           "takeAwayFirst": "“{{action}}”와(과) 함께 쓸 수 없습니다. 먼저 그것을 제거하세요.",
           "addFirst": "먼저 “{{action}}”이(가) 필요합니다.",
           "afterEnd": "녹음이 끝난 뒤에만 됩니다."
@@ -3422,7 +3424,6 @@
           "time": "키를 길게 누른 뒤",
           "release": "키를 뗄 때"
         },
-        "keyOnlyThese": "여기서는 이 키들만 누를 수 있습니다. 글자는 “{{typeText}}”로 씁니다.",
         "textMissing": "아직 저장되지 않았습니다. 텍스트가 없습니다.",
         "keyMissing": "아직 저장되지 않았습니다. 키가 없습니다.",
         "alwaysAlong": "항상 포함됨: {{what}}",
@@ -3446,8 +3447,8 @@
         "yes": "바꾸기"
       },
       "changesBoxes": {
-        "title": "워크플로의 상자도 변경할까요?",
-        "ask": "직접 변경한 워크플로의 상자도 함께 변경됩니다:",
+        "title": "워크플로의 전환도 변경할까요?",
+        "ask": "직접 변경한 워크플로의 전환도 함께 변경됩니다:",
         "changed": "변경: {{boxes}}",
         "added": "추가: {{boxes}}",
         "gone": "제거: {{boxes}}",
@@ -3455,9 +3456,9 @@
       },
       "stays": {
         "title": "워크플로에서 변경하세요",
-        "detail": "이 변경은 직접 수정한 워크플로에 맞지 않아 아무것도 바뀌지 않았습니다. 워크플로의 해당 상자에서 변경하세요. 대상: {{layers}}.",
-        "never": "‘안 함’은 선택할 수 없습니다. 수정한 워크플로는 음성 지시로 이어지는데, ‘안 함’에는 음성 지시가 없습니다. 먼저 워크플로에서 해당 상자를 제거하세요.",
-        "modes": "수정한 워크플로에서는 선택할 수 없습니다: {{modes}}. 대신 워크플로에서 키의 상자에 ‘후처리’ 동작을 넣어 선택하세요.",
+        "detail": "이 변경은 직접 수정한 워크플로에 맞지 않아 아무것도 바뀌지 않았습니다. 워크플로에서 해당 전환을 변경하세요. 대상: {{layers}}.",
+        "never": "“안 함”은 선택할 수 없습니다. 수정한 워크플로는 음성 지시로 이어지는데, “안 함”에서는 음성 지시를 쓸 수 없습니다. 먼저 워크플로에서 해당 전환을 제거하세요.",
+        "modes": "수정한 워크플로에서는 선택할 수 없습니다: {{modes}}. 대신 워크플로에서 키에 “후처리” 동작을 넣어 선택하세요.",
         "holds": "변경이 자체 워크플로에 맞지 않아 그대로 둡니다: {{profiles}}. 그곳의 단축키와 후처리 시점 선택은 이전 그대로입니다."
       },
       "followsNow": {
@@ -3468,7 +3469,7 @@
           "keys": "이 키들의 동작: {{keys}}.",
           "commands": "외부 명령의 동작.",
           "defaults": "조각과 이전 받아쓰기에 대한 규칙.",
-          "otherwise": "워크플로의 다른 부분(예: 상자가 이어지는 곳)."
+          "otherwise": "워크플로의 다른 부분(예: 전환이 이어지는 곳)."
         },
         "yes": "기본 설정 따르기"
       },
@@ -3518,13 +3519,13 @@
         "defaults": "기본값…",
         "postProcess": "후처리: {{mode}}…",
         "find": "찾기",
-        "compact": "Compact View"
+        "compact": "컴팩트 보기"
       },
       "find": {
         "search": "키, 동작, 프롬프트 또는 상태",
         "press": "키 눌러 찾기",
-        "boxesOf": "{{keys}} 상자",
-        "noBox": "{{keys}} 상자가 없습니다.",
+        "boxesOf": "{{keys}}의 전환",
+        "noBox": "{{keys}}은(는) 워크플로에 없습니다.",
         "all": "모두 표시",
         "appKey": "{{keys}}: “{{name}}”, 앱 전체 단축키입니다.",
         "cancelKey": "{{keys}}: 모든 상태에서 녹음을 취소합니다."
@@ -3537,7 +3538,7 @@
         "count_many": "알림 {{count}}개",
         "count_other": "알림 {{count}}개"
       },
-      "greyBox": "지금은 어떤 키로도 이곳에 올 수 없습니다. 이 상자는 아무 일도 하지 않습니다.",
+      "greyBox": "지금은 어떤 키로도 이곳에 올 수 없으므로 여기서는 아무 일도 일어나지 않습니다.",
       "possible": {
         "events": {
           "tap": "탭하기",
@@ -3552,8 +3553,8 @@
           "release": "눌려 있던 키가 다시 올라옵니다."
         },
         "whichKey": "키",
-        "openBox": "해당 상자 열기",
-        "taken": "이 상태에는 {{keys}}의 해당 동작 상자가 이미 있습니다. 다른 키를 선택하거나 그 상자를 변경하세요.",
+        "openBox": "해당 전환 열기",
+        "taken": "이 상태에는 {{keys}}의 해당 전환이 이미 있습니다. 다른 키를 선택하거나 그 전환을 변경하세요.",
         "textOnlyHistory": "히스토리에만",
         "earlier": "이전 받아쓰기 포함",
         "asThere": "{{circle}}의 “{{exit}}”처럼",
@@ -3565,7 +3566,7 @@
         "quoted": "“{{text}}”"
       },
       "addHere": {
-        "hint": "상태를 가리키면 ‘+’가 나타나며, 거기에 상자를 추가합니다."
+        "hint": "상태를 가리키면 “+”가 나타나며, 이를 누르면 그곳에 전환이 추가됩니다."
       },
       "keys": {
         "title": "이 상태의 키",
@@ -3584,7 +3585,7 @@
         "notDrawn": "저장되어 있지만 다이어그램에는 보이지 않습니다."
       },
       "form": {
-        "removeBox": "상자 삭제",
+        "removeBox": "전환 삭제",
         "noAction": "동작 없음.",
         "cannot": {
           "alreadyDown": "여기서는 {{keys}}이(가) 이미 눌려 있습니다.",
@@ -3592,13 +3593,13 @@
           "holdFromUp": "이 키는 여기서 아직 눌리지 않았습니다. 누르고 있는 동안 녹음하려면 ‘{{tap}}’을 선택하고, ‘{{press}}’에서 녹음을 시작해 ‘{{release}}’에서 끝내세요.",
           "holdOver": "여기서는 길게 누르는 시간이 이미 지났습니다.",
           "holdRecording": "여기서는 이미 녹음 중이어서 길게 눌러도 녹음이 시작되지 않습니다.",
-          "twoBoxes": "상자 두 개입니다: 누르기와 떼기."
+          "twoBoxes": "“컴팩트 보기”가 아니면 전환 두 개입니다: 누르기와 떼기."
         },
         "addRelease": "떼기 추가",
         "stillMissing": "아직 선택할 항목: {{what}}.",
         "notSaved": "아직 저장되지 않음",
         "savedAtOnce": "저장했습니다. 변경 사항은 바로 적용됩니다.",
-        "sameEntry": "같은 항목이 다이어그램의 {{n}}곳에 있습니다."
+        "sameEntry": "같은 전환이 다이어그램의 {{n}}곳에 있습니다."
       },
       "undo": {
         "none": "실행 취소할 변경이 없습니다.",
@@ -3618,31 +3619,42 @@
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
+        "atBox": "{{box}}이(가) 실행되지 않습니다. {{why}}",
+        "atBoxThisWay": "이 경로에서는 {{box}}이(가) 실행되지 않습니다. {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
         "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
-        "noKeyEnds": "No key ends this recording.",
-        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "noKeyEnds": "{{circle}}에서 녹음을 끝내는 키가 없습니다.",
+        "endOfRecording": "녹음이 계속 진행됩니다. “{{finish}}” 또는 “{{discard}}”이(가) 빠져 있습니다.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "notCarriedOut": "That can’t be done in this state.",
+        "noRecording": "{{circle}}에서는 녹음 중이 아니므로 “{{action}}”을(를) 할 수 없습니다.",
+        "notAlwaysRecording": "“{{action}}”을(를) 할 수 없습니다: 거기까지 오는 경로에 따라 {{circle}}에서 녹음 중이 아닙니다.",
+        "recordsAlready": "{{circle}}에서는 이미 녹음 중이므로 “{{action}}”을(를) 할 수 없습니다.",
+        "alreadyShown": "녹음이 이미 표시되어 있으므로 “{{action}}”을(를) 할 수 없습니다.",
+        "notCarriedOut": "DanyWhere는 {{circle}}에서 이 전환의 동작을 실행할 수 없습니다.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
-          "missing": "“{{need}}” is missing.",
+          "after": "“{{before}}” 뒤에는 “{{action}}”을(를) 할 수 없습니다.",
+          "again": "“{{action}}”이(가) 이대로는 더 이상 맞지 않습니다. 제거한 뒤 다시 추가하세요.",
           "key": "“{{action}}” has no key yet.",
           "text": "“{{action}}” has no text yet.",
           "other": "“{{action}}” isn’t possible in this place."
         },
         "never": {
-          "press": "The key is already down here.",
-          "release": "The key isn’t down here.",
-          "time": "The key’s hold time doesn’t run here."
+          "press": "여기서는 {{key}}이(가) 이미 눌려 있습니다.",
+          "one": "여기서는 {{key}}이(가) 아니라 {{down}}이(가) 눌려 있습니다.",
+          "all": "여기서는 {{key}}이(가) 아니라 {{down}}이(가) 눌려 있습니다.",
+          "byWay": "여기까지 오는 경로에 따라 {{key}}이(가) 아니라 {{down}}이(가) 눌려 있습니다.",
+          "also": "여기까지 오는 경로에 따라 {{down}}도 눌려 있습니다.",
+          "none": "여기서는 아무 키도 눌려 있지 않으므로 {{key}}도 눌려 있지 않습니다.",
+          "holdOver": "여기서는 {{key}}의 길게 누르는 시간이 이미 지났습니다.",
+          "nobodyComes": "실행되는 전환 중 {{circle}}(으)로 이어지는 것이 없습니다."
         },
-        "behind": "The next boxes are still on {{old}}:",
-        "before": "The boxes before it are still on {{old}}:",
+        "behind": "아직 {{old}}을(를) 쓰는 곳:",
+        "before": "그 앞에서 아직 {{old}}을(를) 쓰는 곳:",
         "give": {
-          "one": "Use {{key}} Also at the Box Still on {{old}}",
-          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "one": "아직 {{old}}을(를) 쓰는 전환에도 {{key}} 사용",
+          "all": "아직 {{old}}을(를) 쓰는 전환 {{n}}개에도 {{key}} 사용",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
       }

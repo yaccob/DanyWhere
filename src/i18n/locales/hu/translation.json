@@ -375,7 +375,7 @@
     "demo": {
       "title": "Beszéljen bármelyik appban, egyetlen billentyűparanccsal",
       "hold": "<0>Kattintson oda, ahová gépelne.</0> <1>Tartsa lenyomva a billentyűparancsot, és beszéljen.</1> <2>Engedje fel, és megjelennek a szavai.</2>",
-      "tap": "<0>Kattintson oda, ahová gépelne.</0> <1>Nyomja meg a billentyűparancsot, és beszéljen.</1> <2>Nyomja meg újra, és megjelennek a szavai.</2>",
+      "tap": "<0>Kattintson oda, ahová gépelne.</0> <1>Koppintson a billentyűparancsra, és beszéljen.</1> <2>Koppintson rá újra, és megjelennek a szavai.</2>",
       "apps": {
         "messages": "Üzenetek",
         "notes": "Jegyzetek"
@@ -396,17 +396,17 @@
       "noteLabel": "Jegyzet",
       "placeholder": "Új jegyzet",
       "hold": "Tartsa lenyomva: <keys/>, és beszéljen.",
-      "tapNext": "Most nyomja meg egyszer: <keys/>, majd beszéljen.",
-      "tapOnceMore": "Még egyszer: nyomja meg az asztali környezet billentyűparancsát, beszéljen, majd nyomja meg újra.",
+      "tapNext": "Most koppintson egyszer erre: <keys/>, majd beszéljen.",
+      "tapOnceMore": "Még egyszer: koppintson az asztali környezet billentyűparancsára, beszéljen, majd koppintson rá újra.",
       "letGo": "Ha végzett, engedje fel: <keys/>.",
-      "tapAgain": "Ha végzett, nyomja meg újra: <keys/>.",
+      "tapAgain": "Ha végzett, koppintson újra erre: <keys/>.",
       "watch": "Figyelje a jegyzetet.",
       "changeKeys": "Billentyűparancs módosítása, {{keys}}",
       "doneHold": "Pacsi! Ez volt a nyomva tartás.",
       "doneHoldNext": "Következik: nyomva tartás nélkül.",
-      "doneTap": "Szuper! Ez volt a rövid megnyomás.",
+      "doneTap": "Szuper! Ez volt a koppintás.",
       "doneTapNext": "Most próbálja meg nyomva tartani őket, amíg beszél.",
-      "doneTapOnlyNext": "Itt a megnyomás a módja. Még egyszer, és kész.",
+      "doneTapOnlyNext": "Itt a koppintás a módja. Még egyszer, és kész.",
       "giveFive": "Sikerült! Jöhet a pacsi?",
       "highFive": "Pacsi",
       "slowLine": "{{name}} ezen a számítógépen {{wait}} alatt végzett. <faster>Próbáljon ki egy gyorsabb modellt</faster>",
@@ -469,10 +469,10 @@
       "title": "Minden kész",
       "placeMac": "A DanyWhere most már a menüsorban van.",
       "placeTray": "A DanyWhere most már a rendszertálcán van.",
-      "howBoth": "Bármelyik appban nyomja meg ezt: <keys/>, beszéljen, majd nyomja meg újra, és a szöveg javítva kerül be; vagy tartsa lenyomva beszéd közben, és a szavai úgy kerülnek be, ahogy mondta.",
-      "howNoSetup": "Bármelyik appban nyomja meg ezt: <keys/>, beszéljen, majd nyomja meg újra, vagy tartsa lenyomva beszéd közben, és a szavai úgy kerülnek be, ahogy mondta. Ha javítani szeretné a szöveget, állítsa be az utófeldolgozást a Beállításokban.",
-      "howTap": "Bármelyik appban nyomja meg ezt: <keys/>, beszéljen, majd nyomja meg újra, és a szavai úgy kerülnek be, ahogy mondta.",
-      "howOld": "Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
+      "howBoth": "Bármelyik appban koppintson erre: <keys/>, beszéljen, majd koppintson újra, és a szöveg javítva kerül be; vagy tartsa lenyomva beszéd közben, és a szavai úgy kerülnek be, ahogy mondta.",
+      "howNoSetup": "Bármelyik appban koppintson erre: <keys/>, beszéljen, majd koppintson újra, vagy tartsa lenyomva beszéd közben, és a szavai úgy kerülnek be, ahogy mondta. Ha javítani szeretné a szöveget, állítsa be az utófeldolgozást a Beállításokban.",
+      "howTap": "Bármelyik appban koppintson erre: <keys/>, beszéljen, majd koppintson újra, és a szavai úgy kerülnek be, ahogy mondta.",
+      "howOld": "Bármelyik appban beszélhet, ha lenyomva tartja ezt, vagy koppint rá: <keys/>.",
       "hint": "Ezeket később a Beállításokban módosíthatja, hogy mit tesznek a billentyűi, a(z) {{workflow}} alatt",
       "highFiveLabel": "Pacsi",
       "atLogin": "A DanyWhere indítása bejelentkezéskor",
@@ -767,7 +767,7 @@
       },
       "dictationKeyInserts": {
         "label": "A diktálási billentyűparancs be is szúr",
-        "description": "Ha a macOS-szolgáltatásokat támogató appokban újra megnyomja a diktálási billentyűparancsot, a diktálás véget ér, és a szöveg beszúródik, amint elkészül. A már megnyitott appok ezt csak újraindítás után veszik át. Ahol semmit sem lehet beszúrni, válassza a rendszertálca menüjében az „Előzmények megnyitása” pontot, és másolja ki ott a szöveget."
+        "description": "Ha a macOS-szolgáltatásokat támogató appokban újra koppint a diktálási billentyűparancsra, a diktálás véget ér, és a szöveg beszúródik, amint elkészül. A már megnyitott appok ezt csak újraindítás után veszik át. Ahol semmit sem lehet beszúrni, válassza a rendszertálca menüjében az „Előzmények megnyitása” pontot, és másolja ki ott a szöveget."
       },
       "dictationServiceWhenIdle": {
         "title": "Ha éppen nincs felvétel",
@@ -779,8 +779,8 @@
       }
     },
     "startKeys": {
-      "description": "Röviden megnyomva felvételt indít. A felvétel addig tart, amíg egy záróbillentyű be nem fejezi.",
-      "shortcutHint": "Ha röviden megnyomja ezt a billentyűkombinációt, felvétel indul. A kombináció mindig foglalt.",
+      "description": "Koppintásra felvételt indít. A felvétel addig tart, amíg egy záróbillentyű be nem fejezi.",
+      "shortcutHint": "Ha erre a billentyűkombinációra koppint, felvétel indul. A kombináció mindig foglalt.",
       "alsoHold": "Nyomva tartott billentyű is",
       "alsoInstruction": "Utasításbillentyű is",
       "add": "Indítóbillentyű hozzáadása",
@@ -790,7 +790,7 @@
         "systemShortcuts": "Itt nincs lefoglalva: Ctrl, Alt vagy ⌘/Win nélkül a rendszer-billentyűparancsok, amelyeken át a DanyWhere itt figyel, elvennék ezt a billentyűt a gépeléstől. Adjon hozzá egyet közülük.",
         "remedyMac": "Vagy adja meg a DanyWhere-nek a(z) „Kisegítő lehetőségek” engedélyt.",
         "remedyLinux": "Vagy válassza a(z) „A billentyűzet közvetlen olvasása” lehetőséget a(z) „Billentyűzetkezelés” alatt itt: Programbeállítások › Kisegítő lehetőségek.",
-        "notYetHere": "Windowson és Linuxon még nincs lefoglalva: amíg ott nem ellenőrizték a rövid megnyomás továbbadását az alkalmazásnak, a Ctrl, Alt vagy Win/Super nélküli billentyű elveszne a gépelés számára. Adjon hozzá egyet közülük.",
+        "notYetHere": "Windowson és Linuxon még nincs lefoglalva: amíg ott nem ellenőrizték a koppintás továbbadását az alkalmazásnak, a Ctrl, Alt vagy Win/Super nélküli billentyű elveszne a gépelés számára. Adjon hozzá egyet közülük.",
         "fnNotReported": "A billentyűzet nem jelzi az Fn-t a Windowsnak.",
         "takenElsewhere": "Ezeket a billentyűket már egy másik program használja.",
         "cannotRegister": "Ezeket a billentyűket itt nem lehet regisztrálni."
@@ -806,8 +806,8 @@
     },
     "holdKeys": {
       "title": "Nyomva tartott billentyűk",
-      "alsoStart": "Indítóbillentyű is: rövid megnyomásra olyan felvétel indul, amely tovább fut.",
-      "holdOnly": "Csak nyomva tartott billentyű: rövid megnyomás nem szúr be semmit, és semmi sem hagyja el belőle ezt a számítógépet.",
+      "alsoStart": "Indítóbillentyű is: koppintásra olyan felvétel indul, amely tovább fut.",
+      "holdOnly": "Csak nyomva tartott billentyű: koppintásra nem szúr be semmit, és semmi sem hagyja el belőle ezt a számítógépet.",
       "alsoInstruction": "Utasításbillentyű is: felvétel közben átvált az utasításra.",
       "add": "Nyomva tartott billentyű hozzáadása",
       "addPressKeys": "Nyomja le az új nyomva tartott billentyű kombinációját",
@@ -819,7 +819,7 @@
     },
     "instructionKeys": {
       "title": "Utasításbillentyűk",
-      "description": "Felvétel közben egy utasításbillentyű a szövegről utasításra vált: amit ezután mond, nem kerül be a szövegbe, hanem megmondja az utófeldolgozásnak, mit tegyen a szöveggel, például: „fordítsd le lengyelre”. Ha röviden megnyomja, egy záróbillentyű küldi el a diktálást; ha nyomva tartja, a felengedése küldi el, az itt beállított módon. Az ilyen diktálás mindig utófeldolgozáson megy át.",
+      "description": "Felvétel közben egy utasításbillentyű a szövegről utasításra vált: amit ezután mond, nem kerül be a szövegbe, hanem megmondja az utófeldolgozásnak, mit tegyen a szöveggel, például: „fordítsd le lengyelre”. Ha koppint rá, egy záróbillentyű küldi el a diktálást; ha nyomva tartja, a felengedése küldi el, az itt beállított módon. Az ilyen diktálás mindig utófeldolgozáson megy át.",
       "onlyWhileRecording": "Csak felvétel közben van lefoglalva.",
       "add": "Utasításbillentyű hozzáadása",
       "addPressKeys": "Nyomja meg az új utasításbillentyű billentyűkombinációját",
@@ -833,8 +833,8 @@
     "endKeys": {
       "title": "Záróbillentyűk",
       "name": "Név",
-      "sameAsStart": "Ugyanaz a billentyűkombináció, mint egy indítóbillentyűé: ha felvétel közben újra röviden megnyomja, a felvétel így ér véget.",
-      "sameAsHold": "Ugyanaz a billentyűkombináció, mint egy nyomva tartott billentyűé: ha felvétel közben röviden megnyomja, a felvétel így ér véget.",
+      "sameAsStart": "Ugyanaz a billentyűkombináció, mint egy indítóbillentyűé: ha felvétel közben újra koppint rá, a felvétel így ér véget.",
+      "sameAsHold": "Ugyanaz a billentyűkombináció, mint egy nyomva tartott billentyűé: ha felvétel közben koppint rá, a felvétel így ér véget.",
       "insertsThroughService": "A macOS-szolgáltatáson keresztül szúr be: az app maga szúrja be a szöveget, lecseréli a kijelölést, és utána nem küld billentyűleütést.",
       "insertsThroughInputSource": "A DanyWhere beviteli forráson keresztül szúr be.",
       "waitsForInsertLast": "A szöveg a(z) „{{pasteLast}}” parancsra vár.",
@@ -864,7 +864,7 @@
         "enter": "Enter küldése",
         "shiftEnter": "Shift-Enter küldése"
       },
-      "linuxNoShortcuts": "Linuxon a záróbillentyűk billentyűkombinációi felvétel közben nincsenek lefoglalva. Ott a felvétel akkor ér véget, ha felenged egy nyomva tartott billentyűt, vagy ha újra röviden megnyom egy olyan indítóbillentyűt, amelynek a kombinációját egy záróbillentyű is használja.",
+      "linuxNoShortcuts": "Linuxon a záróbillentyűk billentyűkombinációi felvétel közben nincsenek lefoglalva. Ott a felvétel akkor ér véget, ha felenged egy nyomva tartott billentyűt, vagy ha újra koppint egy olyan indítóbillentyűre, amelynek a kombinációját egy záróbillentyű is használja.",
       "errors": {
         "needsShortcut": "Minden záróbillentyűhöz billentyűkombináció kell.",
         "shortcutTwice": "Két záróbillentyűnek nem lehet ugyanaz a billentyűkombinációja.",
@@ -2677,7 +2677,7 @@
       },
       "holdThreshold": {
         "title": "Nyomva tartási küszöb",
-        "description": "Mennyi ideig (ezredmásodpercben) kell egy nyomva tartott billentyűt lenyomva tartani ahhoz, hogy nyomva tartásnak számítson. Ha rövidebb ideig marad lenyomva, akkor az a billentyűkombináció, amely indítóbillentyű is, rövid megnyomásnak számít, a csak nyomva tartott billentyű pedig elveti a felvételt. Csökkentse, ha a felvétel rövid nyomva tartás után is tovább fut; növelje, ha a szándékos rövid megnyomások nyomva tartásnak számítanak."
+        "description": "Mennyi ideig (ezredmásodpercben) kell egy nyomva tartott billentyűt lenyomva tartani ahhoz, hogy nyomva tartásnak számítson. Ha rövidebb ideig marad lenyomva, akkor az a billentyűkombináció, amely indítóbillentyű is, koppintásnak számít, a csak nyomva tartott billentyű pedig elveti a felvételt. Csökkentse, ha a felvétel rövid nyomva tartás után is tovább fut; növelje, ha a szándékos koppintások nyomva tartásnak számítanak."
       },
       "reliablePaste": {
         "title": "Megbízható beillesztés (béta)",
@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Munkafolyamat",
-      "description": "Mit csinálnak a billentyűid, állapotok és dobozok egyetlen ábráján: minden doboz egy billentyű, amely továbbvisz, és ami utána jön. A módosítások azonnal mentődnek, új doboz csak ezzel: „Hozzáadás”.",
+      "description": "Mit csinálnak a billentyűid, állapotok és átmenetek ábráján: minden átmenet megmondja, mi váltja ki, mi történik ekkor, és hová vezet. A módosítások azonnal mentődnek, új átmenet csak ezzel: „Hozzáadás”.",
       "none": "Ez a profil már nincs meg.",
       "follows": "Ez a profil az alapbeállítások munkafolyamatát követi; az ábra azt mutatja.",
       "ownWorkflow": "Ennek a profilnak saját munkafolyamata van; az ábra azt mutatja.",
@@ -2969,13 +2969,13 @@
       "begun": "Megkezdve, nincs hozzáadva: {{what}}",
       "failed": "Az ábrát nem sikerült megrajzolni.",
       "viewFailed": "A munkafolyamatot nem sikerült kiszámítani.",
-      "grey": "Szürke és szaggatott: jelenleg egyetlen billentyű sem vezet oda. Ezek a dobozok nem csinálnak semmit.",
+      "grey": "Szürke és szaggatott: jelenleg egyetlen billentyű sem vezet oda, ezért ott nem történik semmi.",
       "unheard": {
         "no_library": "A Billentyűzetkezelés értéke Nincs: a DanyWhere nem regisztrál billentyűket, ezért az ábra billentyűi itt nem csinálnak semmit; a kívülről érkező parancsok szövegfelvételt indítanak és lezárják.",
         "desktop": "Waylanden az asztal osztja ki a billentyűparancsokat: az ábra billentyűi csak akkor működnek, ha az asztal beállításaiban hozzájuk rendeled őket."
       },
       "pieces": {
-        "heading": "Az egész munkafolyamatra, hacsak egy doboz mást nem mond:",
+        "heading": "Az egész munkafolyamatra, hacsak egy átmenet mást nem mond:",
         "text": "Szövegdarabok vitele: {{along}} · Szövegdarabok utána: {{after}}",
         "context": "Kontextus vitele: {{along}} · Kontextus utána: {{after}}",
         "yes": "igen",
@@ -2992,7 +2992,7 @@
         "press": "{{key}} lenyomása",
         "release": "{{key}} felengedése",
         "hold": "{{key}} nyomva tartása",
-        "tap": "{{key}} rövid lenyomása",
+        "tap": "koppintás: {{key}}",
         "otherKey": "másik billentyű lenyomása",
         "busy": "Az ábra rajzolása …"
       },
@@ -3005,6 +3005,8 @@
         "discardRecording": "a felvétel elvetése",
         "passKey": "a billentyű átengedése",
         "passBothKeys": "mindkét billentyű átengedése",
+        "pressedKey": "a lenyomott billentyű",
+        "pressedKeyHere": "a lenyomott billentyű (itt {{key}})",
         "finishText": "a szövegfelvétel lezárása",
         "startInstruction": "utasításfelvétel indítása",
         "finishInstruction": "az utasításfelvétel lezárása",
@@ -3047,7 +3049,7 @@
       },
       "list": {
         "title": "Listaként",
-        "caption": "Az ábra minden doboza: az állapot, amelyből kiindul, a billentyűje, mi történik és hová vezet.",
+        "caption": "Minden átmenet: az állapot, amelyből kiindul, a billentyűje, mi történik és hová vezet.",
         "circle": "Állapot",
         "key": "Billentyű",
         "does": "Mi történik",
@@ -3061,7 +3063,7 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. {{n}}. doboz a(z) {{all}} közül itt: {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. {{n}}. átmenet a(z) {{all}} közül, {{circle}}.",
         "doing": "{{event}}: {{does}}.",
         "leadsTo": "Ide vezet: {{circle}}",
         "leadsToRest": "Visszavezet a nyugalomba",
@@ -3072,17 +3074,17 @@
           "instruction": "az utasításfelvétel fut",
           "none": "nem fut felvétel"
         },
-        "boxes_zero": "{{count}} doboz",
-        "boxes_one": "{{count}} doboz",
-        "boxes_two": "{{count}} doboz",
-        "boxes_few": "{{count}} doboz",
-        "boxes_many": "{{count}} doboz",
-        "boxes_other": "{{count}} doboz",
+        "boxes_zero": "{{count}} átmenet",
+        "boxes_one": "{{count}} átmenet",
+        "boxes_two": "{{count}} átmenet",
+        "boxes_few": "{{count}} átmenet",
+        "boxes_many": "{{count}} átmenet",
+        "boxes_other": "{{count}} átmenet",
         "keys": {
           "along": "Nyílbillentyűk: a vonalak mentén",
           "over": "Nyílbillentyűk: állapotról állapotra",
           "change": "{{key}}: módosítás",
-          "add": "{{key}}: új doboz",
+          "add": "{{key}}: új átmenet",
           "remove": "{{key}}: törlés",
           "rest": "{{key}}: a nyugalomba",
           "take": "{{key}}: ennek az állapotnak a kiválasztása",
@@ -3104,11 +3106,11 @@
       },
       "hints": {
         "other": "A munkafolyamatnak olyan problémája van, amelyet ez a verzió nem tud megnevezni ({{code}}).",
-        "key-twice": "Egy állapot két doboza ugyanarra reagál: {{keys}}.",
+        "key-twice": "Egy állapot két átmenetének ugyanaz a kiváltója: {{keys}}.",
         "step-needs": "A(z) {{keys}} egyik műveletéből hiányzik, amire szüksége van.",
         "phase-conflict": "Egy állapotba vezető két út után nem ugyanaz a felvétel fut.",
-        "exit-twice": "Két doboznak ugyanaz a neve.",
-        "missing-key": "Egy doboz nem nevez meg billentyűt.",
+        "exit-twice": "Két átmenetnek ugyanaz a neve.",
+        "missing-key": "Egy átmenetnek nincs billentyűje.",
         "unreadable-key": "Egy billentyű nem olvasható.",
         "unknown-command": "Egy parancs, amelyet ez a verzió nem ismer.",
         "unknown-event": "Egy esemény, amelyet ez a verzió nem ismer.",
@@ -3125,7 +3127,7 @@
         "check-names-beside-post-process": "{{keys}} az utófeldolgozás mellett ellenőrzi a neveket, pedig az már megkapja a szólistákat."
       },
       "edit": {
-        "clickHint": "Kattints egy dobozra vagy állapotra a módosításához.",
+        "clickHint": "Kattints egy átmenetre vagy állapotra a módosításához.",
         "more": "Továbbiak",
         "undo": "Visszavonás",
         "startOver": "Kiindulási ábra",
@@ -3152,7 +3154,7 @@
           "time": "nyomva tartás a tartási ideig"
         },
         "target": "Ide vezet",
-        "newTarget": "Hová vezet az új kimenet",
+        "newTarget": "Hová vezet az új átmenet",
         "rest": "nyugalom",
         "stateTo": "{{n}}. állapotba",
         "stateFrom": "{{n}}. állapotból",
@@ -3166,8 +3168,8 @@
         "whileDownAt": "amíg a billentyű le van nyomva: {{circle}}",
         "pickTarget": "Választás az ábrán",
         "picking": "Kattints arra az állapotra, ahová vezetnie kell; a 0. állapot a nyugalom.",
-        "add": "Doboz hozzáadása",
-        "addFrom": "Új doboz itt: {{circle}}",
+        "add": "Átmenet hozzáadása",
+        "addFrom": "Új átmenet {{circle}}",
         "removeState": "Állapot eltávolítása",
         "removeStateHow": "Egy állapot eltűnik, amint nyugalomból már nem lehet eljutni hozzá. Ide vezetnek:",
         "showBox": "Megjelenítés: {{box}}",
@@ -3212,7 +3214,7 @@
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
         "breaks": {
           "keyTwice": "Nincs mentve: az a billentyű akkor két dolgot tenne egy állapotban.",
-          "missingKey": "Nincs mentve: a kimenethez billentyű kell.",
+          "missingKey": "Nincs mentve: az átmenethez billentyű kell.",
           "unreadableKey": "Nincs mentve: a DanyWhere nem tudja olvasni azt a billentyűt.",
           "checkNamesPlace": "Nincs mentve: a nevek ellenőrzése egyszer történik, közvetlenül a szöveg felismerése után.",
           "checkNamesBesidePostProcess": "Nincs mentve: utófeldolgozással záruló vég nem ellenőriz neveket; az utófeldolgozás már megkapja a szólistákat."
@@ -3223,7 +3225,7 @@
         "keyOfShortcut": "Nincs mentve: ez a billentyű a(z) „{{name}}” billentyűparancsé; egy lenyomás mindkettőt elindítaná.",
         "keyOfProfileShortcut": "Nincs mentve: a(z) „{{profile}}” profilban, amely ezt a munkafolyamatot követi, ez a billentyű a(z) „{{name}}” billentyűparancsé; egy lenyomás mindkettőt elindítaná.",
         "stepsNotCarriedOut": "Ez a befejezés nem tudja végrehajtani ezeket a műveleteket. A leállítás, a felismerés és az előzmények maradnak, a beillesztés, a gépelés és a billentyűk utánuk jönnek.",
-        "msOnlyForTime": "Csak a tartási időre épülő kimenetnek van saját tartási ideje.",
+        "msOnlyForTime": "Csak a „nyomva tartás” kiváltójú átmenetnek van saját tartási ideje.",
         "gone": "A munkafolyamatnak ez a része már nincs meg; az oldal úgy mutatja, ahogy most van.",
         "notEditable": "Ezt a munkafolyamatot a DanyWhere egy újabb verziója írta, vagy nem olvasható, ezért itt nem módosítható.",
         "entriesNotBack": "A Visszavonás nem tudta visszahozni a gyorsbillentyűt, amelyet a módosítás elvett.",
@@ -3240,7 +3242,7 @@
       "keyOfWorkflowIn": "A(z) „{{profile}}” munkafolyamatának egyik billentyűje már használja ezt a billentyűparancsot",
       "defaults": {
         "title": "A munkafolyamat alapértelmezései",
-        "intro": "Mivel dolgozik az egyes művelet, ahol a doboza mást nem mond. Ugyanazok az értékek, mint a többi oldalon: ami itt változik, az ott is látszik.",
+        "intro": "Mivel dolgozik az egyes művelet, hacsak nem állítasz be hozzá mást. Ugyanazok az értékek, mint a többi oldalon: ami itt változik, az ott is látszik.",
         "mode": "Megjelenítés",
         "onlyDiffering": "csak ami eltér",
         "everything": "minden egyszerre",
@@ -3257,8 +3259,8 @@
           "recognize": "Mivel alakítja a „felismerés” a felvételt szöveggé.",
           "postProcess": "Mivel adja át az „utófeldolgozás” a szöveget egy nyelvi modellnek.",
           "insert": "Hogyan teszi a „beszúrás” a szöveget az előtérben lévő alkalmazásba.",
-          "pieces": "Mi lesz a daraboddal, egyszer az egész munkafolyamatra. Egy kimenet eltérhet; ilyenkor a doboza ezt mondja.",
-          "time": "Mikor lesz egy lenyomásból nyomva tartás. Egy „… nyomva tartás” kimenet eltérhet."
+          "pieces": "Mi lesz a darabjaiddal, egyszer az egész munkafolyamatra. Egy átmenet eltérhet; ilyenkor ott ez fel van tüntetve.",
+          "time": "Mikor lesz egy lenyomásból nyomva tartás. Egy „… nyomva tartása” átmenet eltérhet."
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}, {{count}} eltér a gyáriaktól",
@@ -3358,17 +3360,17 @@
         "addStep": "Művelet hozzáadása",
         "replaces": "Ezt váltja fel: {{what}}.",
         "cannot": {
-          "startsHere": "Ez a doboz még csak elindítja a felvételt. Hogy mi lesz vele, azt az utána következő dobozok döntik el.",
-          "goesOnSpoken": "Itt a felvétel a kimondott utasítással folytatódik. Hogy mi lesz a szöveggel, azt a felvételt befejező doboz dönti el.",
+          "startsHere": "Itt még csak elindul a felvétel. Hogy mi lesz vele, azt az utána következő átmenetek döntik el.",
+          "goesOnSpoken": "Itt a felvétel a kimondott utasítással folytatódik. Hogy mi lesz a szöveggel, azt a felvételt befejező átmenet dönti el.",
           "overHere": "A felvétel itt véget ér. Ami utána jön, azt abban az állapotban állítod be, ahová a billentyű vezet.",
-          "dropped": "Ez a doboz elveti a felvételt, ezért nincs szöveg.",
+          "dropped": "Itt a felvétel elvetésre kerül, ezért nincs szöveg.",
           "recordsAlready": "Itt már fut egy felvétel.",
           "showsAlready": "A felvétel itt már látható.",
           "noRecording": "Itt semmi sem kerül felvételre, ezért szöveg sincs.",
           "onlyToHold": "Ez csak nyugalomban lehetséges, nyomva tartott billentyűvel.",
           "noInstructionKey": "Utasításbillentyű kell hozzá, és itt egy sem érvényes.",
-          "passOnlyHeldBack": "Ez csak ott lehetséges, ahol egy előre elindított felvételt vet el, és csak Macen.",
-          "standsAlready": "Már ebben a dobozban van.",
+          "passOnlyHeldBack": "Ez csak ott lehetséges, ahol egy előre elindított szövegfelvétel elvetésre kerül, és csak Macen.",
+          "standsAlready": "Már itt van.",
           "takeAwayFirst": "Nem fér össze ezzel: „{{action}}”. Előbb azt távolítsa el.",
           "addFirst": "Előbb ez kell: „{{action}}”.",
           "afterEnd": "Csak egy felvétel vége után működik."
@@ -3422,7 +3424,6 @@
           "time": "a billentyű nyomva tartása után",
           "release": "a billentyű felengedésekor"
         },
-        "keyOnlyThese": "Itt csak ezek a billentyűk nyomhatók meg. Betűt ez ír: „{{typeText}}”.",
         "textMissing": "Még nincs mentve: hiányzik a szöveg.",
         "keyMissing": "Még nincs mentve: hiányzik a billentyű.",
         "alwaysAlong": "Mindig hozzátartozik: {{what}}",
@@ -3446,8 +3447,8 @@
         "yes": "Csere"
       },
       "changesBoxes": {
-        "title": "A munkafolyamat dobozai is változzanak?",
-        "ask": "Ez egy olyan munkafolyamat dobozait is megváltoztatja, amelyet te magad módosítottál:",
+        "title": "A munkafolyamatod átmenetei is változzanak?",
+        "ask": "Ez egy olyan munkafolyamat átmeneteit is megváltoztatja, amelyet te magad módosítottál:",
         "changed": "módosul: {{boxes}}",
         "added": "új: {{boxes}}",
         "gone": "törlődik: {{boxes}}",
@@ -3455,9 +3456,9 @@
       },
       "stays": {
         "title": "Módosítsd ezt a munkafolyamatban",
-        "detail": "Ez a változtatás nem illik bele egy általad módosított munkafolyamatba, ezért semmi sem változott. Módosítsd ott, abban a dobozban, amelyről szó van. Érintett: {{layers}}.",
-        "never": "A „Soha” nem választható: az általad módosított munkafolyamat kimondott utasításhoz vezet tovább, ilyen pedig „Soha” mellett nincs. Először vedd ki ezeket a dobozokat a munkafolyamatból.",
-        "modes": "Az általad módosított munkafolyamattal nem választható: {{modes}}. Inkább a munkafolyamatban válaszd ki, a billentyűid dobozaiban az „utófeldolgozás” művelettel.",
+        "detail": "Ez a változtatás nem illik bele egy általad módosított munkafolyamatba, ezért semmi sem változott. Módosítsd ott, annál az átmenetnél, amelyről szó van. Érintett: {{layers}}.",
+        "never": "A „Soha” nem választható: az általad módosított munkafolyamat kimondott utasításhoz vezet tovább, ilyen pedig „Soha” mellett nincs. Először vedd ki ezeket az átmeneteket a munkafolyamatból.",
+        "modes": "Az általad módosított munkafolyamattal nem választható: {{modes}}. Inkább a munkafolyamatban állítsd be, az „utófeldolgozás” művelettel a billentyűidnél.",
         "holds": "Változatlan, mert a változtatás nem illik bele egy saját munkafolyamatba: {{profiles}}. A billentyűparancsok és az utófeldolgozás idejének választása ott a régi marad."
       },
       "followsNow": {
@@ -3468,7 +3469,7 @@
           "keys": "Amit ezek a billentyűk tesznek: {{keys}}.",
           "commands": "Amit a kívülről érkező parancsok tesznek.",
           "defaults": "A darabokra és a korábbi diktálásokra vonatkozó szabályok.",
-          "otherwise": "Valami más a munkafolyamatban, például hogy hová vezet egy doboz."
+          "otherwise": "Valami más a munkafolyamatban, például hogy hová vezet egy átmenet."
         },
         "yes": "Az alapbeállítások követése"
       },
@@ -3518,13 +3519,13 @@
         "defaults": "Alapértelmezések…",
         "postProcess": "Utófeldolgozás: {{mode}}…",
         "find": "Keresés",
-        "compact": "Compact View"
+        "compact": "Tömör nézet"
       },
       "find": {
         "search": "Billentyű, művelet, prompt vagy állapot",
         "press": "Billentyű lenyomása",
-        "boxesOf": "Dobozok ezzel: {{keys}}",
-        "noBox": "Egyik dobozban sincs {{keys}}.",
+        "boxesOf": "Átmenetek ezzel: {{keys}}",
+        "noBox": "{{keys}} nem szerepel a munkafolyamatban.",
         "all": "Összes megjelenítése",
         "appKey": "{{keys}}: „{{name}}”, az egész alkalmazás billentyűparancsa.",
         "cancelKey": "{{keys}}: megszakítja a felvételt, minden állapotban."
@@ -3537,7 +3538,7 @@
         "count_many": "{{count}} megjegyzés",
         "count_other": "{{count}} megjegyzés"
       },
-      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit.",
+      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide, ezért itt nem történik semmi.",
       "possible": {
         "events": {
           "tap": "koppintás",
@@ -3552,8 +3553,8 @@
           "release": "A billentyű újra felemelkedik."
         },
         "whichKey": "Billentyű",
-        "openBox": "A doboz megnyitása",
-        "taken": "A(z) {{keys}} billentyűnek ebben az állapotban már van erre doboza. Válassz másik billentyűt, vagy módosítsd azt a dobozt.",
+        "openBox": "Az átmenet megnyitása",
+        "taken": "A(z) {{keys}} billentyűnek ebben az állapotban már van erre átmenete. Válassz másik billentyűt, vagy módosítsd azt.",
         "textOnlyHistory": "csak az előzményekbe",
         "earlier": "korábbi diktálásokkal",
         "asThere": "Mint itt: „{{exit}}”, {{circle}}",
@@ -3565,7 +3566,7 @@
         "quoted": "„{{text}}”"
       },
       "addHere": {
-        "hint": "Mutass egy állapotra, és megjelenik egy „+”: ott egy dobozt ad hozzá."
+        "hint": "Mutass egy állapotra, és megjelenik egy „+”: ott egy átmenetet ad hozzá."
       },
       "keys": {
         "title": "Billentyűk ebben az állapotban",
@@ -3584,7 +3585,7 @@
         "notDrawn": "Mentve, de az ábrán nem látszik."
       },
       "form": {
-        "removeBox": "Doboz törlése",
+        "removeBox": "Átmenet törlése",
         "noAction": "Nincs művelet.",
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
@@ -3592,13 +3593,13 @@
           "holdFromUp": "A billentyű itt még nincs lenyomva. Ha nyomva tartás közben szeretnél felvenni, válaszd ezt: „{{tap}}”, indítsd a felvételt itt: „{{press}}”, és fejezd be itt: „{{release}}”.",
           "holdOver": "A nyomva tartás ideje itt már letelt.",
           "holdRecording": "Itt már fut egy felvétel, a nyomva tartás ezért nem indít újat.",
-          "twoBoxes": "Ez két doboz: lenyomás és felengedés."
+          "twoBoxes": "„Tömör nézet” nélkül ez két átmenet: lenyomás és felengedés."
         },
         "addRelease": "Felengedés hozzáadása",
         "stillMissing": "Még ki kell választani: {{what}}.",
         "notSaved": "Még nincs mentve",
         "savedAtOnce": "Mentve. A módosítások azonnal érvényesek.",
-        "sameEntry": "Ugyanez a bejegyzés {{n}} helyen szerepel az ábrán."
+        "sameEntry": "Ugyanez az átmenet {{n}} helyen szerepel az ábrán."
       },
       "undo": {
         "none": "Nincs mit visszavonni.",
@@ -3618,31 +3619,42 @@
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
+        "atBox": "{{box}} nem fut le. {{why}}",
+        "atBoxThisWay": "Ezen az úton {{box}} nem fut le. {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
         "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
-        "noKeyEnds": "No key ends this recording.",
-        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "noKeyEnds": "Egyetlen billentyű sem fejezi be a felvételt {{circle}}.",
+        "endOfRecording": "A felvétel tovább futna. Hiányzik ez: „{{finish}}” vagy „{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "notCarriedOut": "That can’t be done in this state.",
+        "noRecording": "„{{action}}” nem lehetséges, mert {{circle}} nem fut felvétel.",
+        "notAlwaysRecording": "„{{action}}” nem lehetséges: az odavezető úttól függően {{circle}} nem fut felvétel.",
+        "recordsAlready": "„{{action}}” nem lehetséges, mert {{circle}} már fut egy felvétel.",
+        "alreadyShown": "„{{action}}” nem lehetséges, mert a felvétel már látható.",
+        "notCarriedOut": "A DanyWhere nem tudja végrehajtani ennek az átmenetnek a műveleteit {{circle}}.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
-          "missing": "“{{need}}” is missing.",
+          "after": "„{{action}}” nem lehetséges ez után: „{{before}}”.",
+          "again": "„{{action}}” így már nem illik ide. Távolítsd el, és add hozzá újra.",
           "key": "“{{action}}” has no key yet.",
           "text": "“{{action}}” has no text yet.",
           "other": "“{{action}}” isn’t possible in this place."
         },
         "never": {
-          "press": "The key is already down here.",
-          "release": "The key isn’t down here.",
-          "time": "The key’s hold time doesn’t run here."
+          "press": "{{key}} itt már le van nyomva.",
+          "one": "Itt {{down}} van lenyomva, nem {{key}}.",
+          "all": "Itt {{down}} vannak lenyomva, nem {{key}}.",
+          "byWay": "Az odavezető úttól függően itt {{down}} van lenyomva, nem {{key}}.",
+          "also": "Az odavezető úttól függően {{down}} is le van nyomva.",
+          "none": "Itt egyetlen billentyű sincs lenyomva, így {{key}} sem.",
+          "holdOver": "{{key}} tartási ideje itt már lejárt.",
+          "nobodyComes": "Egyetlen működő átmenet sem vezet {{circle}}."
         },
-        "behind": "The next boxes are still on {{old}}:",
-        "before": "The boxes before it are still on {{old}}:",
+        "behind": "Még {{old}} billentyűvel:",
+        "before": "Előtte még {{old}} billentyűvel:",
         "give": {
-          "one": "Use {{key}} Also at the Box Still on {{old}}",
-          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "one": "{{key}} használata annál az átmenetnél is, amelyen még {{old}} van",
+          "all": "{{key}} használata annál a(z) {{n}} átmenetnél is, amelyeken még {{old}} van",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
       }

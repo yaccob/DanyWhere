@@ -375,7 +375,7 @@
     "demo": {
       "title": "Mów w dowolnej aplikacji, jednym skrótem",
       "hold": "<0>Kliknij tam, gdzie chcesz pisać.</0> <1>Przytrzymaj skrót i mów.</1> <2>Puść, a Twoje słowa się pojawią.</2>",
-      "tap": "<0>Kliknij tam, gdzie chcesz pisać.</0> <1>Dotknij skrótu i mów.</1> <2>Dotknij go ponownie, a Twoje słowa się pojawią.</2>",
+      "tap": "<0>Kliknij tam, gdzie chcesz pisać.</0> <1>Stuknij skrót i mów.</1> <2>Stuknij go ponownie, a Twoje słowa się pojawią.</2>",
       "apps": {
         "messages": "Wiadomości",
         "notes": "Notatki"
@@ -396,17 +396,17 @@
       "noteLabel": "Notatka",
       "placeholder": "Nowa notatka",
       "hold": "Przytrzymaj <keys/> i mów.",
-      "tapNext": "Teraz dotknij <keys/> raz i mów.",
-      "tapOnceMore": "Jeszcze raz: dotknij skrótu swojego pulpitu, mów i dotknij go ponownie.",
+      "tapNext": "Teraz stuknij <keys/> raz i mów.",
+      "tapOnceMore": "Jeszcze raz: stuknij skrót swojego pulpitu, mów i stuknij go ponownie.",
       "letGo": "Puść <keys/>, gdy skończysz.",
-      "tapAgain": "Dotknij <keys/> ponownie, gdy skończysz.",
+      "tapAgain": "Stuknij <keys/> ponownie, gdy skończysz.",
       "watch": "Patrz na notatkę.",
       "changeKeys": "Zmień skrót, {{keys}}",
       "doneHold": "Piątka! Tak działa przytrzymanie.",
       "doneHoldNext": "Teraz sposób bez rąk.",
-      "doneTap": "Piątka! Tak działa dotknięcie.",
+      "doneTap": "Piątka! Tak działa stuknięcie.",
       "doneTapNext": "Teraz spróbuj przytrzymać je podczas mówienia.",
-      "doneTapOnlyNext": "Tutaj działa tylko dotknięcie. Jeszcze raz i gotowe.",
+      "doneTapOnlyNext": "Tutaj działa tylko stuknięcie. Jeszcze raz i gotowe.",
       "giveFive": "Udało się! Przybij piątkę",
       "highFive": "Piątka",
       "slowLine": "{{name}} potrzebował na tym komputerze: {{wait}}. <faster>Wypróbuj szybszy model</faster>",
@@ -469,10 +469,10 @@
       "title": "Wszystko gotowe",
       "placeMac": "DanyWhere jest teraz na pasku menu.",
       "placeTray": "DanyWhere jest teraz w zasobniku systemowym.",
-      "howBoth": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie, aby tekst został poprawiony, albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
-      "howNoSetup": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz. Aby tekst był poprawiany, skonfiguruj postproces w Ustawieniach.",
-      "howTap": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
-      "howOld": "Przytrzymaj lub dotknij <keys/> w dowolnej aplikacji, aby mówić.",
+      "howBoth": "W dowolnej aplikacji stuknij <keys/>, mów i stuknij ponownie, aby tekst został poprawiony, albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
+      "howNoSetup": "W dowolnej aplikacji stuknij <keys/>, mów i stuknij ponownie albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz. Aby tekst był poprawiany, skonfiguruj postproces w Ustawieniach.",
+      "howTap": "W dowolnej aplikacji stuknij <keys/>, mów i stuknij ponownie, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
+      "howOld": "Przytrzymaj lub stuknij <keys/> w dowolnej aplikacji, aby mówić.",
       "hint": "Możesz to później zmienić w Ustawieniach, a to, co robią klawisze, w sekcji {{workflow}}",
       "highFiveLabel": "Piątka",
       "atLogin": "Uruchamiaj DanyWhere po zalogowaniu",
@@ -767,7 +767,7 @@
       },
       "dictationKeyInserts": {
         "label": "Skrót dyktowania również wstawia",
-        "description": "Dotknij ponownie skrótu dyktowania, aby zakończyć dyktowanie i wstawić je, gdy tylko będzie gotowe, w aplikacjach obsługujących usługi macOS. Aplikacje, które są już otwarte, uwzględnią to dopiero po ponownym uruchomieniu. Tam, gdzie nie da się nic wstawić, wybierz „Otwórz historię” w menu zasobnika i skopiuj tam tekst."
+        "description": "Stuknij ponownie skrót dyktowania, aby zakończyć dyktowanie i wstawić je, gdy tylko będzie gotowe, w aplikacjach obsługujących usługi macOS. Aplikacje, które są już otwarte, uwzględnią to dopiero po ponownym uruchomieniu. Tam, gdzie nie da się nic wstawić, wybierz „Otwórz historię” w menu zasobnika i skopiuj tam tekst."
       },
       "dictationServiceWhenIdle": {
         "title": "Gdy nic nie jest nagrywane",
@@ -779,8 +779,8 @@
       }
     },
     "startKeys": {
-      "description": "Dotknij, aby rozpocząć nagranie. Trwa ono, dopóki nie zakończy go skrót kończący.",
-      "shortcutHint": "Dotknięcie tej kombinacji rozpoczyna nagranie. Jest ona zawsze zajęta.",
+      "description": "Stuknij, aby rozpocząć nagranie. Trwa ono, dopóki nie zakończy go skrót kończący.",
+      "shortcutHint": "Stuknięcie tej kombinacji rozpoczyna nagranie. Jest ona zawsze zajęta.",
       "alsoHold": "Także skrót przytrzymywany",
       "alsoInstruction": "Także skrót instrukcji",
       "add": "Dodaj skrót rozpoczynający",
@@ -790,7 +790,7 @@
         "systemShortcuts": "Tu niezajęty: bez Ctrl, Alt lub ⌘/Win skróty systemowe, przez które DanyWhere tu nasłuchuje, odebrałyby ten klawisz pisaniu. Dodaj jeden z nich.",
         "remedyMac": "Albo nadaj DanyWhere uprawnienie „Dostępność”.",
         "remedyLinux": "Albo wybierz „Bezpośredni odczyt klawiatury” w „Implementacja klawiatury” w Ustawienia aplikacji › Dostępność.",
-        "notYetHere": "Jeszcze niezajęty w Windows i Linuksie: dopóki nie sprawdzono tam przekazywania krótkiego dotknięcia do aplikacji, klawisz bez Ctrl, Alt lub Win/Super przepadłby dla pisania. Dodaj jeden z nich.",
+        "notYetHere": "Jeszcze niezajęty w Windows i Linuksie: dopóki nie sprawdzono tam przekazywania krótkiego stuknięcia do aplikacji, klawisz bez Ctrl, Alt lub Win/Super przepadłby dla pisania. Dodaj jeden z nich.",
         "fnNotReported": "Klawiatura nie zgłasza klawisza Fn systemowi Windows.",
         "takenElsewhere": "Inny program już używa tych klawiszy.",
         "cannotRegister": "Tych klawiszy nie można tu zarejestrować."
@@ -806,8 +806,8 @@
     },
     "holdKeys": {
       "title": "Skróty przytrzymywane",
-      "alsoStart": "Także skrót rozpoczynający: krótkie dotknięcie rozpoczyna nagranie, które trwa dalej.",
-      "holdOnly": "Tylko skrót przytrzymywany: krótkie dotknięcie niczego nie wstawia i nic z niego nie opuszcza tego komputera.",
+      "alsoStart": "Także skrót rozpoczynający: krótkie stuknięcie rozpoczyna nagranie, które trwa dalej.",
+      "holdOnly": "Tylko skrót przytrzymywany: krótkie stuknięcie niczego nie wstawia i nic z niego nie opuszcza tego komputera.",
       "alsoInstruction": "Także skrót instrukcji: podczas nagrywania przełącza na instrukcję.",
       "add": "Dodaj skrót przytrzymywany",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu przytrzymywanego",
@@ -819,7 +819,7 @@
     },
     "instructionKeys": {
       "title": "Skróty instrukcji",
-      "description": "Podczas nagrywania skrót instrukcji przełącza z tekstu na instrukcję: to, co powiesz potem, nie zostanie wstawione, tylko powie postprocesowi, co zrobić z tekstem, na przykład „przetłumacz to na angielski”. Dotknij go, a skrót kończący wyśle dyktowanie; przytrzymaj go, a puszczenie wyśle dyktowanie tak, jak ustawiono tutaj. Takie dyktowanie jest zawsze przetwarzane.",
+      "description": "Podczas nagrywania skrót instrukcji przełącza z tekstu na instrukcję: to, co powiesz potem, nie zostanie wstawione, tylko powie postprocesowi, co zrobić z tekstem, na przykład „przetłumacz to na angielski”. Stuknij go, a skrót kończący wyśle dyktowanie; przytrzymaj go, a puszczenie wyśle dyktowanie tak, jak ustawiono tutaj. Takie dyktowanie jest zawsze przetwarzane.",
       "onlyWhileRecording": "Zajęta tylko podczas nagrywania.",
       "add": "Dodaj skrót instrukcji",
       "addPressKeys": "Naciśnij kombinację dla nowego skrótu instrukcji",
@@ -833,8 +833,8 @@
     "endKeys": {
       "title": "Skróty kończące",
       "name": "Nazwa",
-      "sameAsStart": "Ta sama kombinacja co skrót rozpoczynający: ponowne dotknięcie podczas nagrywania kończy nagranie w ten sposób.",
-      "sameAsHold": "Ta sama kombinacja co skrót przytrzymywany: dotknięcie jej podczas nagrywania kończy nagranie w ten sposób.",
+      "sameAsStart": "Ta sama kombinacja co skrót rozpoczynający: ponowne stuknięcie podczas nagrywania kończy nagranie w ten sposób.",
+      "sameAsHold": "Ta sama kombinacja co skrót przytrzymywany: stuknięcie jej podczas nagrywania kończy nagranie w ten sposób.",
       "insertsThroughService": "Wstawia przez usługę macOS: aplikacja sama wstawia tekst, zastępuje zaznaczenie i potem nie wysyła żadnego naciśnięcia klawisza.",
       "insertsThroughInputSource": "Wstawia przez źródło wprowadzania DanyWhere.",
       "waitsForInsertLast": "Tekst czeka na „{{pasteLast}}”.",
@@ -864,7 +864,7 @@
         "enter": "Wyślij Enter",
         "shiftEnter": "Wyślij Shift+Enter"
       },
-      "linuxNoShortcuts": "W Linuksie kombinacje klawiszy skrótów kończących nie są zajmowane podczas nagrywania. Nagranie kończy się tam po puszczeniu skrótu przytrzymywanego albo po ponownym dotknięciu skrótu rozpoczynającego, którego kombinację ma któryś skrót kończący.",
+      "linuxNoShortcuts": "W Linuksie kombinacje klawiszy skrótów kończących nie są zajmowane podczas nagrywania. Nagranie kończy się tam po puszczeniu skrótu przytrzymywanego albo po ponownym stuknięciu skrótu rozpoczynającego, którego kombinację ma któryś skrót kończący.",
       "errors": {
         "needsShortcut": "Każdy skrót kończący potrzebuje kombinacji klawiszy.",
         "shortcutTwice": "Dwa skróty kończące nie mogą mieć tego samego skrótu.",
@@ -2677,7 +2677,7 @@
       },
       "holdThreshold": {
         "title": "Próg przytrzymania",
-        "description": "Jak długo (w milisekundach) skrót przytrzymywany musi być przytrzymany, aby liczyło się to jako przytrzymanie. Przy krótszym przytrzymaniu kombinacja, która jest też skrótem rozpoczynającym, liczy się jako dotknięcie, a skrót tylko przytrzymywany odrzuca nagranie. Zmniejsz, jeśli po krótkim przytrzymaniu nagrywanie pozostaje włączone; zwiększ, jeśli celowe dotknięcia są traktowane jako przytrzymanie."
+        "description": "Jak długo (w milisekundach) skrót przytrzymywany musi być przytrzymany, aby liczyło się to jako przytrzymanie. Przy krótszym przytrzymaniu kombinacja, która jest też skrótem rozpoczynającym, liczy się jako stuknięcie, a skrót tylko przytrzymywany odrzuca nagranie. Zmniejsz, jeśli po krótkim przytrzymaniu nagrywanie pozostaje włączone; zwiększ, jeśli celowe stuknięcia są traktowane jako przytrzymanie."
       },
       "reliablePaste": {
         "title": "Niezawodne wklejanie (Beta)",
@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Przepływ pracy",
-      "description": "Co robią twoje klawisze, na jednym diagramie stanów i pól: każde pole to klawisz, który przesuwa dalej, i to, co następuje. Zmiany są zapisywane od razu, nowe pole dopiero przyciskiem „Dodaj”.",
+      "description": "Co robią twoje klawisze, jako diagram stanów i przejść: każde przejście mówi, co je wyzwala, co się wtedy dzieje i dokąd prowadzi. Zmiany są zapisywane od razu, nowe przejście dopiero przyciskiem „Dodaj”.",
       "none": "Tego profilu już nie ma.",
       "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
       "ownWorkflow": "Ten profil ma własny przepływ pracy; diagram pokazuje ten przepływ.",
@@ -2969,13 +2969,13 @@
       "begun": "Rozpoczęte, niedodane: {{what}}",
       "failed": "Nie udało się narysować diagramu.",
       "viewFailed": "Nie udało się ustalić przepływu pracy.",
-      "grey": "Na szaro i linią przerywaną: w tej chwili żaden klawisz tam nie prowadzi. Te pola nic nie robią.",
+      "grey": "Szare i przerywane: w tej chwili żaden klawisz tam nie prowadzi, więc nic się tam nie dzieje.",
       "unheard": {
         "no_library": "Implementacja klawiatury jest ustawiona na Brak: DanyWhere nie rejestruje żadnych klawiszy, więc klawisze z diagramu nic tu nie robią; polecenia z zewnątrz rozpoczynają nagrywanie tekstu i je kończą.",
         "desktop": "W Wayland skróty rozdziela pulpit: klawisze z diagramu działają dopiero po przypisaniu ich w ustawieniach pulpitu."
       },
       "pieces": {
-        "heading": "Dla całego przepływu pracy, o ile pole nie mówi inaczej:",
+        "heading": "Dla całego przepływu pracy, o ile przejście nie mówi inaczej:",
         "text": "Dołączać kawałki tekstu: {{along}} · Kawałki tekstu potem: {{after}}",
         "context": "Dołączać kontekst: {{along}} · Kontekst potem: {{after}}",
         "yes": "tak",
@@ -3005,6 +3005,8 @@
         "discardRecording": "odrzuć nagranie",
         "passKey": "przepuść klawisz",
         "passBothKeys": "przepuść oba klawisze",
+        "pressedKey": "naciśnięty klawisz",
+        "pressedKeyHere": "naciśnięty klawisz (tu {{key}})",
         "finishText": "zakończ nagrywanie tekstu",
         "startInstruction": "rozpocznij nagrywanie instrukcji",
         "finishInstruction": "zakończ nagrywanie instrukcji",
@@ -3047,7 +3049,7 @@
       },
       "list": {
         "title": "Jako lista",
-        "caption": "Każde pole diagramu: stan, z którego wychodzi, jego klawisz, co się dzieje i dokąd prowadzi.",
+        "caption": "Każde przejście: stan, z którego wychodzi, jego klawisz, co się dzieje i dokąd prowadzi.",
         "circle": "Stan",
         "key": "Klawisz",
         "does": "Co się dzieje",
@@ -3061,7 +3063,7 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}} w {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Przejście {{n}} z {{all}} w {{circle}}.",
         "doing": "{{event}}: {{does}}.",
         "leadsTo": "Prowadzi do {{circle}}",
         "leadsToRest": "Prowadzi z powrotem do spoczynku",
@@ -3072,17 +3074,17 @@
           "instruction": "nagrywanie instrukcji trwa",
           "none": "nagrywanie nie trwa"
         },
-        "boxes_zero": "{{count}} pól",
-        "boxes_one": "{{count}} pole",
-        "boxes_two": "{{count}} pola",
-        "boxes_few": "{{count}} pola",
-        "boxes_many": "{{count}} pól",
-        "boxes_other": "{{count}} pola",
+        "boxes_zero": "{{count}} przejść",
+        "boxes_one": "{{count}} przejście",
+        "boxes_two": "{{count}} przejścia",
+        "boxes_few": "{{count}} przejścia",
+        "boxes_many": "{{count}} przejść",
+        "boxes_other": "{{count}} przejścia",
         "keys": {
           "along": "Strzałki: wzdłuż linii",
           "over": "Strzałki: od stanu do stanu",
           "change": "{{key}}: zmień",
-          "add": "{{key}}: nowe pole",
+          "add": "{{key}}: nowe przejście",
           "remove": "{{key}}: usuń",
           "rest": "{{key}}: do spoczynku",
           "take": "{{key}}: wybierz ten stan",
@@ -3104,11 +3106,11 @@
       },
       "hints": {
         "other": "Przepływ pracy ma problem, którego ta wersja nie potrafi nazwać ({{code}}).",
-        "key-twice": "Dwa pola jednego stanu reagują na {{keys}}.",
+        "key-twice": "Dwa przejścia jednego stanu mają ten sam wyzwalacz: {{keys}}.",
         "step-needs": "W akcjau dla {{keys}} brakuje tego, czego potrzebuje.",
         "phase-conflict": "Po dwóch drogach do jednego stanu nie trwa potem to samo nagrywanie.",
-        "exit-twice": "Dwa pola mają tę samą nazwę.",
-        "missing-key": "Pole nie wskazuje żadnego klawisza.",
+        "exit-twice": "Dwa przejścia mają tę samą nazwę.",
+        "missing-key": "Przejście nie ma klawisza.",
         "unreadable-key": "Klawisza nie można odczytać.",
         "unknown-command": "Polecenie, którego ta wersja nie zna.",
         "unknown-event": "Zdarzenie, którego ta wersja nie zna.",
@@ -3125,7 +3127,7 @@
         "check-names-beside-post-process": "{{keys}} sprawdza nazwy obok przetwarzania końcowego, które już dostaje listy słów."
       },
       "edit": {
-        "clickHint": "Kliknij pole lub stan, aby je zmienić.",
+        "clickHint": "Kliknij przejście lub stan, aby je zmienić.",
         "more": "Więcej",
         "undo": "Cofnij",
         "startOver": "Diagram początkowy",
@@ -3152,7 +3154,7 @@
           "time": "przytrzymanie przez czas przytrzymania"
         },
         "target": "Prowadzi do",
-        "newTarget": "Dokąd prowadzi nowe wyjście",
+        "newTarget": "Dokąd prowadzi nowe przejście",
         "rest": "spoczynek",
         "stateTo": "stanu {{n}}",
         "stateFrom": "stanu {{n}}",
@@ -3166,8 +3168,8 @@
         "whileDownAt": "dopóki klawisz jest wciśnięty: {{circle}}",
         "pickTarget": "Wybierz na diagramie",
         "picking": "Kliknij stan, do którego ma prowadzić; stan 0 to spoczynek.",
-        "add": "Dodaj pole",
-        "addFrom": "Nowe pole w {{circle}}",
+        "add": "Dodaj przejście",
+        "addFrom": "Nowe przejście w {{circle}}",
         "removeState": "Usuń stan",
         "removeStateHow": "Stan znika, gdy ze stanu spoczynku nie da się już do niego dojść. Tu prowadzą:",
         "showBox": "Pokaż: {{box}}",
@@ -3212,7 +3214,7 @@
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
         "breaks": {
           "keyTwice": "Nie zapisano: ten klawisz robiłby wtedy dwie rzeczy w jednym stanie.",
-          "missingKey": "Nie zapisano: wyjście potrzebuje klawisza.",
+          "missingKey": "Nie zapisano: przejście potrzebuje klawisza.",
           "unreadableKey": "Nie zapisano: DanyWhere nie może odczytać tego klawisza.",
           "checkNamesPlace": "Nie zapisano: nazwy sprawdza się raz, zaraz po rozpoznaniu tekstu.",
           "checkNamesBesidePostProcess": "Nie zapisano: zakończenie z przetwarzaniem końcowym nie sprawdza nazw; przetwarzanie końcowe już dostaje listy słów."
@@ -3223,7 +3225,7 @@
         "keyOfShortcut": "Nie zapisano: ten klawisz należy do skrótu „{{name}}”; jedno naciśnięcie uruchomiłoby oba.",
         "keyOfProfileShortcut": "Nie zapisano: w profilu „{{profile}}”, który podąża za tym przepływem pracy, ten klawisz należy do skrótu „{{name}}”; jedno naciśnięcie uruchomiłoby oba.",
         "stepsNotCarriedOut": "To zakończenie nie może wykonać tych akcji. Zatrzymanie, rozpoznawanie i historia pozostają bez zmian, a wstawianie, pisanie i klawisze następują po nich.",
-        "msOnlyForTime": "Tylko wyjście na czas przytrzymania ma własny czas przytrzymania.",
+        "msOnlyForTime": "Tylko przejście z wyzwalaczem „przytrzymanie” ma własny czas przytrzymania.",
         "gone": "Ta część przepływu pracy już nie istnieje; strona pokazuje go takim, jaki jest teraz.",
         "notEditable": "Ten przepływ pracy napisała nowsza wersja DanyWhere albo nie da się go odczytać, więc nie można go tu zmienić.",
         "entriesNotBack": "Cofnij nie zdołało przywrócić skrótu, który zmiana zabrała.",
@@ -3240,7 +3242,7 @@
       "keyOfWorkflowIn": "Klawisz przepływu pracy profilu „{{profile}}” już używa tego skrótu",
       "defaults": {
         "title": "Wartości domyślne przepływu pracy",
-        "intro": "Z czym pracuje każda akcja, jeśli jej pole nie mówi inaczej. To te same wartości co na innych stronach: zmiana tutaj widoczna jest także tam.",
+        "intro": "Z czym pracuje każda akcja, jeśli nie ustawisz dla niej czegoś innego. To te same wartości co na innych stronach: zmiana tutaj widoczna jest także tam.",
         "mode": "Pokaż",
         "onlyDiffering": "tylko to, co się różni",
         "everything": "wszystko naraz",
@@ -3257,8 +3259,8 @@
           "recognize": "Czym „rozpoznaj” zamienia nagranie w tekst.",
           "postProcess": "Czym „przetwórz końcowo” przekazuje tekst modelowi językowemu.",
           "insert": "Jak „wstaw” umieszcza tekst w aplikacji na wierzchu.",
-          "pieces": "Co dzieje się z twoimi kawałkami, raz dla całego przepływu pracy. Wyjście może się różnić; wtedy mówi o tym jego pole.",
-          "time": "Kiedy naciśnięcie staje się przytrzymaniem. Wyjście „… przytrzymanie” może się różnić."
+          "pieces": "Co dzieje się z twoimi kawałkami, raz dla całego przepływu pracy. Przejście może się różnić; wtedy jest to przy nim podane.",
+          "time": "Kiedy naciśnięcie staje się przytrzymaniem. Przejście „przytrzymaj …” może się różnić."
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}, {{count}} różni się od fabrycznych",
@@ -3358,17 +3360,17 @@
         "addStep": "Dodaj akcję",
         "replaces": "Zastępuje: {{what}}.",
         "cannot": {
-          "startsHere": "To pole tylko rozpoczyna nagrywanie. Co się z nim stanie, określają pola po nim.",
-          "goesOnSpoken": "Tu nagrywanie trwa dalej z wypowiedzianą instrukcją. Co się stanie z tekstem, określa pole, które je kończy.",
+          "startsHere": "Tu nagrywanie dopiero się zaczyna. Co się z nim stanie, określają przejścia po nim.",
+          "goesOnSpoken": "Tu nagrywanie trwa dalej z wypowiedzianą instrukcją. Co się stanie z tekstem, określa przejście, które je kończy.",
           "overHere": "Nagranie kończy się tutaj. Co ma być potem, ustawiasz w stanie, do którego prowadzi klawisz.",
-          "dropped": "To pole odrzuca nagranie, więc nie ma tekstu.",
+          "dropped": "Tu nagranie jest odrzucane, więc nie ma tekstu.",
           "recordsAlready": "Tutaj już trwa nagrywanie.",
           "showsAlready": "Nagrywanie jest tu już widoczne.",
           "noRecording": "Tutaj nic nie jest nagrywane, więc nie ma też tekstu.",
           "onlyToHold": "To działa tylko w spoczynku, z klawiszem, który przytrzymujesz.",
           "noInstructionKey": "Wymaga klawisza instrukcji, a tu żaden nie obowiązuje.",
-          "passOnlyHeldBack": "To działa tylko tam, gdzie odrzucane jest nagranie rozpoczęte z wyprzedzeniem, i tylko na Macu.",
-          "standsAlready": "Jest już w tym polu.",
+          "passOnlyHeldBack": "To działa tylko tam, gdzie odrzucane jest nagrywanie tekstu rozpoczęte z wyprzedzeniem, i tylko na Macu.",
+          "standsAlready": "Już jest tutaj.",
           "takeAwayFirst": "Nie łączy się z „{{action}}”. Najpierw to usuń.",
           "addFirst": "Najpierw potrzebuje „{{action}}”.",
           "afterEnd": "Działa tylko po końcu nagrania."
@@ -3422,7 +3424,6 @@
           "time": "po przytrzymaniu klawisza",
           "release": "przy puszczeniu klawisza"
         },
-        "keyOnlyThese": "Tutaj można naciskać tylko te klawisze. Literę pisze „{{typeText}}”.",
         "textMissing": "Jeszcze nie zapisano: brakuje tekstu.",
         "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
         "alwaysAlong": "Zawsze do tego należy: {{what}}",
@@ -3446,8 +3447,8 @@
         "yes": "Zastąp"
       },
       "changesBoxes": {
-        "title": "Zmienić też pola w Twoim przepływie pracy?",
-        "ask": "To zmienia też pola w przepływie pracy, który został przez Ciebie zmieniony:",
+        "title": "Zmienić też przejścia w Twoim przepływie pracy?",
+        "ask": "To zmienia też przejścia w przepływie pracy, który został przez Ciebie zmieniony:",
         "changed": "zmienione: {{boxes}}",
         "added": "nowe: {{boxes}}",
         "gone": "usunięte: {{boxes}}",
@@ -3455,9 +3456,9 @@
       },
       "stays": {
         "title": "Zmień to w przepływie pracy",
-        "detail": "Ta zmiana nie pasuje do przepływu pracy zmienionego przez Ciebie, więc nic nie zostało zmienione. Zmień to tam, w polu, którego dotyczy. Dotyczy: {{layers}}.",
-        "never": "„Nigdy” jest niedostępne: zmieniony przez Ciebie przepływ pracy prowadzi dalej do polecenia głosowego, a przy „Nigdy” go nie ma. Najpierw usuń te pola z przepływu pracy.",
-        "modes": "Niedostępne przy zmienionym przez Ciebie przepływie pracy: {{modes}}. Zamiast tego wybierz to w przepływie pracy, akcją „przetwórz końcowo” w polach swoich klawiszy.",
+        "detail": "Ta zmiana nie pasuje do przepływu pracy zmienionego przez Ciebie, więc nic nie zostało zmienione. Zmień to tam, w przejściu, którego dotyczy. Dotyczy: {{layers}}.",
+        "never": "„Nigdy” jest niedostępne: zmieniony przez Ciebie przepływ pracy prowadzi dalej do mówionej instrukcji, a przy „Nigdy” jej nie ma. Najpierw usuń te przejścia z przepływu pracy.",
+        "modes": "Niedostępne przy zmienionym przez Ciebie przepływie pracy: {{modes}}. Zamiast tego wybierz to w przepływie pracy, akcją „przetwórz końcowo” przy swoich klawiszach.",
         "holds": "Bez zmian, ponieważ zmiana nie pasuje do własnego przepływu pracy: {{profiles}}. Skróty i wybór, kiedy przetwarzać końcowo, pozostają tam bez zmian."
       },
       "followsNow": {
@@ -3468,7 +3469,7 @@
           "keys": "To, co robią te klawisze: {{keys}}.",
           "commands": "To, co robią polecenia z zewnątrz.",
           "defaults": "Reguły dla kawałków i wcześniejszych dyktowań.",
-          "otherwise": "Coś innego w przepływie pracy, na przykład dokąd prowadzi pole."
+          "otherwise": "Coś innego w przepływie pracy, na przykład dokąd prowadzi przejście."
         },
         "yes": "Korzystaj z ustawień podstawowych"
       },
@@ -3518,13 +3519,13 @@
         "defaults": "Wartości domyślne…",
         "postProcess": "Przetwarzanie końcowe: {{mode}}…",
         "find": "Znajdź",
-        "compact": "Compact View"
+        "compact": "Widok kompaktowy"
       },
       "find": {
         "search": "Klawisz, akcja, prompt lub stan",
         "press": "Naciśnij klawisz",
-        "boxesOf": "Pola z {{keys}}",
-        "noBox": "Żadne pole nie ma {{keys}}.",
+        "boxesOf": "Przejścia z {{keys}}",
+        "noBox": "{{keys}} nie występuje w przepływie pracy.",
         "all": "Pokaż wszystkie",
         "appKey": "{{keys}} to „{{name}}”, skrót całej aplikacji.",
         "cancelKey": "{{keys}} anuluje nagranie, w każdym stanie."
@@ -3537,7 +3538,7 @@
         "count_many": "{{count}} uwag",
         "count_other": "{{count}} uwagi"
       },
-      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi.",
+      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi, więc nic się tu nie dzieje.",
       "possible": {
         "events": {
           "tap": "stuknięcie",
@@ -3552,8 +3553,8 @@
           "release": "Klawisz wraca do góry."
         },
         "whichKey": "Klawisz",
-        "openBox": "Otwórz to pole",
-        "taken": "{{keys}} ma już w tym stanie pole do tego. Wybierz inny klawisz albo zmień tamto pole.",
+        "openBox": "Otwórz to przejście",
+        "taken": "{{keys}} ma już w tym stanie przejście do tego. Wybierz inny klawisz albo zmień tamto przejście.",
         "textOnlyHistory": "tylko do historii",
         "earlier": "z wcześniejszymi dyktandami",
         "asThere": "Jak przy „{{exit}}” w {{circle}}",
@@ -3565,7 +3566,7 @@
         "quoted": "„{{text}}”"
       },
       "addHere": {
-        "hint": "Wskaż stan, a pojawi się „+”: dodaje tam pole."
+        "hint": "Wskaż stan, a pojawi się „+”: dodaje tam przejście."
       },
       "keys": {
         "title": "Klawisze w tym stanie",
@@ -3584,7 +3585,7 @@
         "notDrawn": "Zapisane, ale niewidoczne na diagramie."
       },
       "form": {
-        "removeBox": "Usuń pole",
+        "removeBox": "Usuń przejście",
         "noAction": "Brak akcji.",
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
@@ -3592,13 +3593,13 @@
           "holdFromUp": "Klawisz nie jest tu jeszcze wciśnięty. Aby nagrywać podczas przytrzymywania, wybierz „{{tap}}”, rozpocznij nagranie w „{{press}}” i zakończ je w „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
           "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
-          "twoBoxes": "To dwa pola: naciśnięcie i puszczenie."
+          "twoBoxes": "Gdy „Widok kompaktowy” jest wyłączony, to są dwa przejścia: naciśnięcie i puszczenie."
         },
         "addRelease": "Dodaj puszczenie",
         "stillMissing": "Do wybrania pozostaje: {{what}}.",
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
-        "sameEntry": "Miejsca na diagramie z tym samym wpisem: {{n}}."
+        "sameEntry": "To samo przejście występuje na diagramie w {{n}} miejscach."
       },
       "undo": {
         "none": "Nie ma nic do cofnięcia.",
@@ -3618,31 +3619,42 @@
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
+        "atBox": "{{box}} nie działa. {{why}}",
+        "atBoxThisWay": "Tą drogą {{box}} nie działa. {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
         "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
-        "noKeyEnds": "No key ends this recording.",
-        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "noKeyEnds": "W {{circle}} żaden klawisz nie kończy nagrania.",
+        "endOfRecording": "Nagrywanie trwałoby dalej. Brakuje „{{finish}}” lub „{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "notCarriedOut": "That can’t be done in this state.",
+        "noRecording": "„{{action}}” nie jest możliwe, bo w {{circle}} nie trwa nagrywanie.",
+        "notAlwaysRecording": "„{{action}}” nie jest możliwe: zależnie od drogi w {{circle}} nie trwa nagrywanie.",
+        "recordsAlready": "„{{action}}” nie jest możliwe, bo w {{circle}} już trwa nagrywanie.",
+        "alreadyShown": "„{{action}}” nie jest możliwe, bo nagrywanie jest już widoczne.",
+        "notCarriedOut": "DanyWhere nie może wykonać akcji tego przejścia w {{circle}}.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
-          "missing": "“{{need}}” is missing.",
+          "after": "„{{action}}” nie jest możliwe po „{{before}}”.",
+          "again": "„{{action}}” nie pasuje już w tej postaci. Usuń i dodaj ponownie.",
           "key": "“{{action}}” has no key yet.",
           "text": "“{{action}}” has no text yet.",
           "other": "“{{action}}” isn’t possible in this place."
         },
         "never": {
-          "press": "The key is already down here.",
-          "release": "The key isn’t down here.",
-          "time": "The key’s hold time doesn’t run here."
+          "press": "{{key}} jest tu już wciśnięty.",
+          "one": "Tu wciśnięty jest {{down}}, a nie {{key}}.",
+          "all": "Tu wciśnięte są {{down}}, a nie {{key}}.",
+          "byWay": "Zależnie od drogi tutaj wciśnięty jest {{down}}, a nie {{key}}.",
+          "also": "Zależnie od drogi tutaj wciśnięty jest też {{down}}.",
+          "none": "Tu nie jest wciśnięty żaden klawisz, więc {{key}} też nie.",
+          "holdOver": "Czas przytrzymania {{key}} już tu minął.",
+          "nobodyComes": "Do {{circle}} nie prowadzi żadne działające przejście."
         },
-        "behind": "The next boxes are still on {{old}}:",
-        "before": "The boxes before it are still on {{old}}:",
+        "behind": "Nadal z {{old}}:",
+        "before": "Wcześniej, nadal z {{old}}:",
         "give": {
-          "one": "Use {{key}} Also at the Box Still on {{old}}",
-          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "one": "Użyj {{key}} także w przejściu, które ma jeszcze {{old}}",
+          "all": "Użyj {{key}} także w {{n}} przejściach, które mają jeszcze {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
       }

@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "工作流程",
-      "description": "你的按鍵會做什麼，用一張由狀態和方框組成的圖表示：每個方框是一個推動狀態的按鍵及其後續。更改會立即儲存，新方框只有按「新增」才會儲存。",
+      "description": "你的按鍵會做什麼，以狀態和轉換組成的圖表呈現：每個轉換說明它的觸發條件、接著發生什麼以及通向哪裡。變更會立即儲存，新轉換則要按「新增」才會儲存。",
       "none": "此設定檔已不存在。",
       "follows": "此設定檔沿用基本設定的工作流程；圖中顯示的是基本設定的工作流程。",
       "ownWorkflow": "此設定檔有自己的工作流程；圖中顯示的就是它。",
@@ -2969,13 +2969,13 @@
       "begun": "已開始但未新增：{{what}}",
       "failed": "無法繪製圖表。",
       "viewFailed": "無法計算工作流程。",
-      "grey": "灰色虛線：目前沒有任何按鍵通往那裡。這些方框不起作用。",
+      "grey": "灰色虛線：目前沒有任何按鍵通往那裡，因此那裡不會發生任何事。",
       "unheard": {
         "no_library": "鍵盤實作設為「無」：DanyWhere 不註冊任何按鍵，因此圖中的按鍵在這裡不起作用；來自外部的指令可以開始並完成文字錄音。",
         "desktop": "在 Wayland 上，快捷鍵由桌面分配：圖中的按鍵只有在你於桌面設定中綁定後才會生效。"
       },
       "pieces": {
-        "heading": "適用於整個工作流程，除非方框另有說明：",
+        "heading": "適用於整個工作流程，除非某個轉換另有說明：",
         "text": "攜帶文字片段：{{along}} · 之後的文字片段：{{after}}",
         "context": "攜帶上下文：{{along}} · 之後的上下文：{{after}}",
         "yes": "是",
@@ -3005,6 +3005,8 @@
         "discardRecording": "捨棄錄音",
         "passKey": "放行該按鍵",
         "passBothKeys": "放行兩個按鍵",
+        "pressedKey": "按下的按鍵",
+        "pressedKeyHere": "按下的按鍵（此處為 {{key}}）",
         "finishText": "完成文字錄音",
         "startInstruction": "開始指令錄音",
         "finishInstruction": "完成指令錄音",
@@ -3047,7 +3049,7 @@
       },
       "list": {
         "title": "清單形式",
-        "caption": "圖表中的每個方框：它離開的狀態、它的按鍵、發生的事以及通向哪裡。",
+        "caption": "每個轉換：它離開的狀態、它的按鍵、發生的事以及通向哪裡。",
         "circle": "狀態",
         "key": "按鍵",
         "does": "發生的事",
@@ -3061,7 +3063,7 @@
       "stand": {
         "rest": "{{rest}}，{{boxes}}。",
         "circle": "{{circle}}：{{state}}。",
-        "box": "{{event}}：{{does}}。{{leads}}。{{circle}} 中的第 {{n}} 個方框，共 {{all}} 個。",
+        "box": "{{event}}：{{does}}。{{leads}}。從{{circle}}出發的第 {{n}} 個轉換，共 {{all}} 個。",
         "doing": "{{event}}：{{does}}。",
         "leadsTo": "通向{{circle}}",
         "leadsToRest": "回到閒置",
@@ -3072,17 +3074,17 @@
           "instruction": "指令錄音進行中",
           "none": "沒有錄音"
         },
-        "boxes_zero": "{{count}} 個方框",
-        "boxes_one": "{{count}} 個方框",
-        "boxes_two": "{{count}} 個方框",
-        "boxes_few": "{{count}} 個方框",
-        "boxes_many": "{{count}} 個方框",
-        "boxes_other": "{{count}} 個方框",
+        "boxes_zero": "{{count}} 個轉換",
+        "boxes_one": "{{count}} 個轉換",
+        "boxes_two": "{{count}} 個轉換",
+        "boxes_few": "{{count}} 個轉換",
+        "boxes_many": "{{count}} 個轉換",
+        "boxes_other": "{{count}} 個轉換",
         "keys": {
           "along": "方向鍵：沿線移動",
           "over": "方向鍵：在狀態之間移動",
           "change": "{{key}}：變更",
-          "add": "{{key}}：新方框",
+          "add": "{{key}}：新轉換",
           "remove": "{{key}}：刪除",
           "rest": "{{key}}：回到閒置",
           "take": "{{key}}：選擇此狀態",
@@ -3104,11 +3106,11 @@
       },
       "hints": {
         "other": "工作流程存在一個此版本無法命名的問題（{{code}}）。",
-        "key-twice": "同一個狀態的兩個方框對 {{keys}} 都有反應。",
+        "key-twice": "同一個狀態的兩個轉換有相同的觸發條件：{{keys}}。",
         "step-needs": "{{keys}} 的某個動作缺少所需內容。",
         "phase-conflict": "經兩條路徑進入同一個狀態後，正在進行的錄音並不相同。",
-        "exit-twice": "有兩個方框同名。",
-        "missing-key": "有個方框沒有指定按鍵。",
+        "exit-twice": "有兩個轉換同名。",
+        "missing-key": "有個轉換沒有指定按鍵。",
         "unreadable-key": "有個按鍵無法讀取。",
         "unknown-command": "此版本不認識的指令。",
         "unknown-event": "此版本不認識的事件。",
@@ -3125,7 +3127,7 @@
         "check-names-beside-post-process": "{{keys}} 在後處理旁邊檢查名稱，而後處理已經會收到詞彙表。"
       },
       "edit": {
-        "clickHint": "點一下方框或狀態即可更改。",
+        "clickHint": "點一下轉換或狀態即可更改。",
         "more": "更多",
         "undo": "復原",
         "startOver": "起始圖",
@@ -3152,7 +3154,7 @@
           "time": "按住達到按住時間"
         },
         "target": "通向",
-        "newTarget": "新出口通向哪裡",
+        "newTarget": "新轉換通向哪裡",
         "rest": "閒置",
         "stateTo": "狀態 {{n}}",
         "stateFrom": "狀態 {{n}}",
@@ -3166,8 +3168,8 @@
         "whileDownAt": "按住按鍵期間：{{circle}}",
         "pickTarget": "在圖表中選擇",
         "picking": "點一下它要通向的狀態；狀態 0 是閒置。",
-        "add": "新增方框",
-        "addFrom": "{{circle}} 中的新方框",
+        "add": "新增轉換",
+        "addFrom": "從{{circle}}出發的新轉換",
         "removeState": "移除狀態",
         "removeStateHow": "一旦無法再從閒置到達某個狀態，它就會消失。通向這裡的有：",
         "showBox": "顯示：{{box}}",
@@ -3212,7 +3214,7 @@
         "holdTime": "按住時間可設為 {{min}} 到 {{max}} 毫秒。",
         "breaks": {
           "keyTwice": "未儲存：該按鍵會在一個狀態中做兩件事。",
-          "missingKey": "未儲存：出口需要一個按鍵。",
+          "missingKey": "未儲存：轉換需要一個按鍵。",
           "unreadableKey": "未儲存：DanyWhere 無法讀取該按鍵。",
           "checkNamesPlace": "未儲存：名稱只檢查一次，就在辨識文字之後。",
           "checkNamesBesidePostProcess": "未儲存：帶後處理的結束不檢查名稱；後處理已經會收到詞彙表。"
@@ -3223,7 +3225,7 @@
         "keyOfShortcut": "未儲存：該按鍵屬於快速鍵「{{name}}」，按一下會同時觸發兩者。",
         "keyOfProfileShortcut": "未儲存：在遵循此工作流程的設定檔「{{profile}}」中，該按鍵屬於快速鍵「{{name}}」；按一次會同時觸發兩者。",
         "stepsNotCarriedOut": "此結束無法執行這些動作。停止、辨識和歷史記錄保持不變，插入、輸入和按鍵在它們之後。",
-        "msOnlyForTime": "只有以按住時間觸發的出口才有自己的按住時間。",
+        "msOnlyForTime": "只有觸發條件為「按住」的轉換才有自己的按住時間。",
         "gone": "工作流程的那個部分已不存在；頁面顯示的是它現在的樣子。",
         "notEditable": "這個工作流程由較新的 DanyWhere 寫成或無法讀取，因此無法在這裡更改。",
         "entriesNotBack": "「復原」無法還原該更改所移除的快速鍵。",
@@ -3240,7 +3242,7 @@
       "keyOfWorkflowIn": "「{{profile}}」工作流程中的一個按鍵已在使用此快速鍵",
       "defaults": {
         "title": "工作流程的預設值",
-        "intro": "方框沒有另外說明時，每個動作所使用的值。它們與其他頁面上的值相同：在這裡更改，那裡也會跟著改變。",
+        "intro": "每個動作所使用的值，除非你為它另行設定。它們與其他頁面上的值相同：在這裡更改，那裡也會跟著改變。",
         "mode": "顯示",
         "onlyDiffering": "僅顯示不同的",
         "everything": "全部顯示",
@@ -3257,8 +3259,8 @@
           "recognize": "「辨識」用什麼把錄音轉成文字。",
           "postProcess": "「後處理」用什麼把文字交給語言模型。",
           "insert": "「插入」如何把文字放進最前面的應用程式。",
-          "pieces": "你的片段會如何處理，整個工作流程設定一次。某個出口可以不同；不同時，它的方框會註明。",
-          "time": "按鍵何時變成按住。「… 按住」出口可以不同。"
+          "pieces": "你的片段會如何處理，整個工作流程設定一次。某個轉換可以不同；不同時會在該轉換上註明。",
+          "time": "按鍵何時從按下變成按住。「按住 …」轉換可以不同。"
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}，{{count}} 項與出廠設定不同",
@@ -3358,17 +3360,17 @@
         "addStep": "新增動作",
         "replaces": "取代：{{what}}。",
         "cannot": {
-          "startsHere": "這個方框只是開始錄音。之後如何處理錄音，由後面的方框決定。",
-          "goesOnSpoken": "錄音在這裡繼續錄製你的口頭指令。文字如何處理，由結束錄音的方框決定。",
+          "startsHere": "錄音在這裡才開始。之後如何處理錄音，由後面的轉換決定。",
+          "goesOnSpoken": "錄音在這裡繼續錄製你的口述指令。文字如何處理，由結束錄音的轉換決定。",
           "overHere": "錄音在這裡結束。之後要發生什麼，請在此按鍵通向的狀態中設定。",
-          "dropped": "這個方框會捨棄錄音，因此沒有文字。",
+          "dropped": "錄音在這裡被捨棄，因此沒有文字。",
           "recordsAlready": "這裡已經在錄音。",
           "showsAlready": "錄音在這裡已經顯示。",
           "noRecording": "這裡沒有錄音，因此也沒有文字。",
           "onlyToHold": "這只能在靜止狀態下，用你按住的鍵進行。",
           "noInstructionKey": "需要一個指令鍵，而這裡沒有可用的。",
-          "passOnlyHeldBack": "這只能在捨棄提前開始的錄音時進行，而且僅限 Mac。",
-          "standsAlready": "已在這個方框中。",
+          "passOnlyHeldBack": "這只在捨棄預先開始的文字錄音時才可行，而且僅限 Mac。",
+          "standsAlready": "這裡已經有了。",
           "takeAwayFirst": "不能與「{{action}}」同時使用。請先移除它。",
           "addFirst": "需要先有「{{action}}」。",
           "afterEnd": "僅在錄音結束後可用。"
@@ -3422,7 +3424,6 @@
           "time": "按住按鍵後",
           "release": "放開按鍵時"
         },
-        "keyOnlyThese": "這裡只能按這些鍵。要寫字母，請用「{{typeText}}」。",
         "textMissing": "尚未儲存：缺少文字。",
         "keyMissing": "尚未儲存：缺少按鍵。",
         "alwaysAlong": "一律包括：{{what}}",
@@ -3432,9 +3433,9 @@
         "heading": "從範本開始",
         "intro": "每個範本都是使用本系統按鍵的完整工作流程；後處理隨之設為「{{onRequest}}」。工作流程的預設值維持不變。",
         "names": {
-          "one_key_as_spoken": "一個鍵，輕點或按住，依原話插入；指令進行後處理",
-          "one_key_tap_post_processes": "一個鍵：輕點則後處理，按住則依原話插入（出廠設定）",
-          "separate_keys": "一個鍵輕點，另一個鍵按住，依原話插入；指令進行後處理"
+          "one_key_as_spoken": "一個鍵，輕按或按住，依原話插入；指令進行後處理",
+          "one_key_tap_post_processes": "一個鍵：輕按則後處理，按住則依原話插入（出廠設定）",
+          "separate_keys": "一個鍵輕按，另一個鍵按住，依原話插入；指令進行後處理"
         },
         "ask": "要用「{{name}}」建立工作流程嗎？它的按鍵和在此所做的變更將被取代；「復原」可以還原。",
         "yes": "使用範本",
@@ -3446,8 +3447,8 @@
         "yes": "取代"
       },
       "changesBoxes": {
-        "title": "也變更您工作流程中的方框嗎？",
-        "ask": "這也會變更您自己改過的工作流程中的方框：",
+        "title": "也變更你工作流程中的轉換嗎？",
+        "ask": "這也會變更你自己改過的工作流程中的轉換：",
         "changed": "變更：{{boxes}}",
         "added": "新增：{{boxes}}",
         "gone": "移除：{{boxes}}",
@@ -3455,9 +3456,9 @@
       },
       "stays": {
         "title": "請在工作流程中變更",
-        "detail": "此變更不適合你自己變更過的工作流程，因此未做任何變更。請在那裡相應的方框中變更。受影響的有：{{layers}}。",
-        "never": "無法選擇「從不」：你變更過的工作流程會繼續到一則口述指令，而「從不」下沒有口述指令。請先從工作流程中移除那些方框。",
-        "modes": "在你變更過的工作流程中無法使用：{{modes}}。請改為在工作流程中選擇，在你的按鍵的方框中使用「後處理」動作。",
+        "detail": "此變更不適合你自己變更過的工作流程，因此未做任何變更。請在那裡相關的轉換上變更。受影響的有：{{layers}}。",
+        "never": "無法選擇「從不」：你變更過的工作流程會繼續到一則口述指令，而「從不」不支援口述指令。請先從工作流程中移除那些轉換。",
+        "modes": "在你變更過的工作流程中無法使用：{{modes}}。請改在工作流程中選擇，在你的按鍵上使用「後處理」動作。",
         "holds": "未變更，因為此變更不適合自有的工作流程：{{profiles}}。那裡的快速鍵和何時進行後處理的選擇保持原樣。"
       },
       "followsNow": {
@@ -3468,7 +3469,7 @@
           "keys": "這些按鍵的作用：{{keys}}。",
           "commands": "來自外部的指令的作用。",
           "defaults": "關於片段和先前聽寫的規則。",
-          "otherwise": "工作流程中的其他內容，例如某個方框通往哪裡。"
+          "otherwise": "工作流程中的其他內容，例如某個轉換通往哪裡。"
         },
         "yes": "遵循基本設定"
       },
@@ -3518,13 +3519,13 @@
         "defaults": "預設值…",
         "postProcess": "後處理：{{mode}}…",
         "find": "尋找",
-        "compact": "Compact View"
+        "compact": "精簡檢視"
       },
       "find": {
         "search": "按鍵、動作、提示詞或狀態",
         "press": "按下按鍵尋找",
-        "boxesOf": "帶有 {{keys}} 的方框",
-        "noBox": "沒有帶有 {{keys}} 的方框。",
+        "boxesOf": "含有 {{keys}} 的轉換",
+        "noBox": "{{keys}} 不在工作流程中。",
         "all": "全部顯示",
         "appKey": "{{keys}} 是「{{name}}」，整個應用程式的快捷鍵。",
         "cancelKey": "{{keys}} 在每個狀態中都會取消錄音。"
@@ -3537,7 +3538,7 @@
         "count_many": "{{count}} 則提示",
         "count_other": "{{count}} 則提示"
       },
-      "greyBox": "目前沒有任何按鍵通往這裡。這個方框不起作用。",
+      "greyBox": "目前沒有任何按鍵通往這裡，因此這裡不會發生任何事。",
       "possible": {
         "events": {
           "tap": "輕按",
@@ -3552,8 +3553,8 @@
           "release": "按鍵重新彈起。"
         },
         "whichKey": "按鍵",
-        "openBox": "開啟該方框",
-        "taken": "{{keys}} 在此狀態中已有對應的方框。請選擇其他按鍵，或變更那個方框。",
+        "openBox": "開啟該轉換",
+        "taken": "{{keys}} 在此狀態中已有對應的轉換。請選擇其他按鍵，或變更那個轉換。",
         "textOnlyHistory": "僅存入歷史紀錄",
         "earlier": "帶上之前的聽寫",
         "asThere": "與{{circle}} 中的「{{exit}}」相同",
@@ -3565,7 +3566,7 @@
         "quoted": "「{{text}}」"
       },
       "addHere": {
-        "hint": "指向一個狀態，就會出現「+」：它會在那裡新增一個方框。"
+        "hint": "指向一個狀態，就會出現「+」：它會在那裡新增一個轉換。"
       },
       "keys": {
         "title": "此狀態中的按鍵",
@@ -3584,7 +3585,7 @@
         "notDrawn": "已儲存，但圖中看不到。"
       },
       "form": {
-        "removeBox": "刪除方框",
+        "removeBox": "刪除轉換",
         "noAction": "無動作。",
         "cannot": {
           "alreadyDown": "{{keys}} 在這裡已經按下。",
@@ -3592,13 +3593,13 @@
           "holdFromUp": "這個按鍵在這裡還沒有按下。若要在按住時錄音，請選擇「{{tap}}」，在「{{press}}」下開始錄音，並在「{{release}}」下結束。",
           "holdOver": "按住時間在這裡已經結束。",
           "holdRecording": "這裡已經在錄音，所以按住不會開始錄音。",
-          "twoBoxes": "這是兩個方框:按下和放開。"
+          "twoBoxes": "不使用「精簡檢視」時，這是兩個轉換：按下和放開。"
         },
-        "addRelease": "新增放開時的方框",
+        "addRelease": "新增放開時的轉換",
         "stillMissing": "還需選擇:{{what}}。",
         "notSaved": "尚未儲存",
         "savedAtOnce": "已儲存。變更立即生效。",
-        "sameEntry": "同一個項目在圖表中出現在 {{n}} 處。"
+        "sameEntry": "同一個轉換在圖表中出現在 {{n}} 處。"
       },
       "undo": {
         "none": "沒有可復原的變更。",
@@ -3618,31 +3619,42 @@
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
+        "atBox": "{{box}} 不會執行。{{why}}",
+        "atBoxThisWay": "經由這條路徑時，{{box}} 不會執行。{{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
         "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
-        "noKeyEnds": "No key ends this recording.",
-        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "noKeyEnds": "在{{circle}}中沒有按鍵會結束錄音。",
+        "endOfRecording": "錄音會一直持續。缺少「{{finish}}」或「{{discard}}」。",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "notCarriedOut": "That can’t be done in this state.",
+        "noRecording": "「{{action}}」無法執行，因為{{circle}}中沒有正在進行的錄音。",
+        "notAlwaysRecording": "「{{action}}」無法執行：視經由的路徑而定，{{circle}}中可能沒有正在進行的錄音。",
+        "recordsAlready": "「{{action}}」無法執行，因為{{circle}}中已經在錄音。",
+        "alreadyShown": "「{{action}}」無法執行，因為錄音已經顯示。",
+        "notCarriedOut": "DanyWhere 無法在{{circle}}中執行此轉換的動作。",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
-          "missing": "“{{need}}” is missing.",
+          "after": "「{{action}}」不能接在「{{before}}」之後。",
+          "again": "「{{action}}」這樣已不再適用。請將它移除後重新新增。",
           "key": "“{{action}}” has no key yet.",
           "text": "“{{action}}” has no text yet.",
           "other": "“{{action}}” isn’t possible in this place."
         },
         "never": {
-          "press": "The key is already down here.",
-          "release": "The key isn’t down here.",
-          "time": "The key’s hold time doesn’t run here."
+          "press": "{{key}} 在這裡已經按下。",
+          "one": "這裡按下的是 {{down}}，不是 {{key}}。",
+          "all": "這裡按下的是 {{down}}，不是 {{key}}。",
+          "byWay": "視經由的路徑而定，這裡按下的是 {{down}}，不是 {{key}}。",
+          "also": "視經由的路徑而定，{{down}} 也已按下。",
+          "none": "這裡沒有按下任何按鍵，{{key}} 也沒有。",
+          "holdOver": "{{key}} 的按住時間在這裡已經結束。",
+          "nobodyComes": "沒有會執行的轉換通向{{circle}}。"
         },
-        "behind": "The next boxes are still on {{old}}:",
-        "before": "The boxes before it are still on {{old}}:",
+        "behind": "仍使用 {{old}}：",
+        "before": "在此之前，仍使用 {{old}}：",
         "give": {
-          "one": "Use {{key}} Also at the Box Still on {{old}}",
-          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "one": "也在仍使用 {{old}} 的轉換上使用 {{key}}",
+          "all": "也在仍使用 {{old}} 的 {{n}} 個轉換上使用 {{key}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
       }

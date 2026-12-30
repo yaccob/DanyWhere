@@ -397,7 +397,7 @@
       "placeholder": "Ghi chú mới",
       "hold": "Giữ <keys/> và nói.",
       "tapNext": "Giờ nhấn nhanh <keys/> một lần, rồi nói.",
-      "tapOnceMore": "Thêm một lần nữa: nhấn phím tắt của máy tính để bàn, nói, rồi nhấn lại.",
+      "tapOnceMore": "Thêm một lần nữa: nhấn nhanh phím tắt của máy tính để bàn, nói, rồi nhấn nhanh lại.",
       "letGo": "Thả <keys/> ra khi bạn nói xong.",
       "tapAgain": "Nhấn nhanh <keys/> lần nữa khi bạn nói xong.",
       "watch": "Nhìn vào ghi chú nhé.",
@@ -438,7 +438,7 @@
       "desktopGnome": "<b>GNOME:</b> Cài đặt › Bàn phím › Xem và tùy chỉnh phím tắt › Phím tắt tự chọn",
       "desktopKde": "<b>KDE Plasma:</b> Thiết lập hệ thống › Bàn phím › Phím tắt › Thêm mới › Lệnh hoặc tập lệnh",
       "desktopConfig": "<b>Sway, Hyprland:</b> một dòng có <code>exec</code> và lệnh trong tệp cấu hình",
-      "desktopTaps": "Mỗi lần nhấn sẽ bắt đầu hoặc kết thúc một lần đọc. Chạm thì được, giữ thì không."
+      "desktopTaps": "Mỗi lần nhấn sẽ bắt đầu hoặc kết thúc một lần đọc. Nhấn nhanh thì được, giữ thì không."
     },
     "names": {
       "say": "Giờ hãy nói tên bạn: giữ <keys/> và nói “Tôi tên là …”",
@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Quy trình",
-      "description": "Các phím của bạn làm gì, trong một sơ đồ gồm các trạng thái và ô: mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Thay đổi được lưu ngay, ô mới chỉ được lưu khi nhấn “Thêm”.",
+      "description": "Các phím của bạn làm gì, trong một sơ đồ gồm các trạng thái và chuyển tiếp: mỗi chuyển tiếp cho biết điều gì kích hoạt nó, điều gì xảy ra sau đó và nó dẫn đến đâu. Thay đổi được lưu ngay, chuyển tiếp mới chỉ được lưu khi nhấn “Thêm”.",
       "none": "Hồ sơ này không còn nữa.",
       "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
       "ownWorkflow": "Hồ sơ này có quy trình riêng; sơ đồ hiển thị quy trình đó.",
@@ -2969,13 +2969,13 @@
       "begun": "Đã bắt đầu, chưa thêm: {{what}}",
       "failed": "Không thể vẽ sơ đồ.",
       "viewFailed": "Không thể tính toán quy trình làm việc.",
-      "grey": "Màu xám và nét đứt: hiện không có phím nào dẫn tới đó. Các ô này không làm gì cả.",
+      "grey": "Màu xám và nét đứt: hiện không có phím nào dẫn tới đó, nên ở đó không có gì xảy ra.",
       "unheard": {
         "no_library": "Triển khai bàn phím được đặt là Không có: DanyWhere không đăng ký phím nào, nên các phím trong sơ đồ không làm gì ở đây; các lệnh từ bên ngoài bắt đầu ghi âm văn bản và hoàn tất nó.",
         "desktop": "Trên Wayland, màn hình nền cấp phát phím tắt: các phím trong sơ đồ chỉ hoạt động khi bạn gán chúng trong cài đặt của màn hình nền."
       },
       "pieces": {
-        "heading": "Cho cả quy trình, trừ khi một ô nói khác:",
+        "heading": "Cho cả quy trình, trừ khi một chuyển tiếp nói khác:",
         "text": "Mang theo các mẩu văn bản: {{along}} · Các mẩu văn bản sau đó: {{after}}",
         "context": "Mang theo ngữ cảnh: {{along}} · Ngữ cảnh sau đó: {{after}}",
         "yes": "có",
@@ -3005,6 +3005,8 @@
         "discardRecording": "bỏ bản ghi âm",
         "passKey": "cho phím đi qua",
         "passBothKeys": "cho cả hai phím đi qua",
+        "pressedKey": "phím được nhấn",
+        "pressedKeyHere": "phím được nhấn (ở đây là {{key}})",
         "finishText": "hoàn tất ghi âm văn bản",
         "startInstruction": "bắt đầu ghi âm chỉ dẫn",
         "finishInstruction": "hoàn tất ghi âm chỉ dẫn",
@@ -3047,7 +3049,7 @@
       },
       "list": {
         "title": "Dạng danh sách",
-        "caption": "Mọi ô của sơ đồ: trạng thái nó rời đi, phím của nó, điều xảy ra và nó dẫn đến đâu.",
+        "caption": "Mọi chuyển tiếp: trạng thái nó rời đi, phím của nó, điều xảy ra và nó dẫn đến đâu.",
         "circle": "Trạng thái",
         "key": "Phím",
         "does": "Điều xảy ra",
@@ -3061,7 +3063,7 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. Ô {{n}} trên {{all}} trong {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Chuyển tiếp {{n}} trên {{all}} từ {{circle}}.",
         "doing": "{{event}}: {{does}}.",
         "leadsTo": "Dẫn đến {{circle}}",
         "leadsToRest": "Trở về nghỉ",
@@ -3072,17 +3074,17 @@
           "instruction": "đang ghi âm chỉ dẫn",
           "none": "không ghi âm"
         },
-        "boxes_zero": "{{count}} ô",
-        "boxes_one": "{{count}} ô",
-        "boxes_two": "{{count}} ô",
-        "boxes_few": "{{count}} ô",
-        "boxes_many": "{{count}} ô",
-        "boxes_other": "{{count}} ô",
+        "boxes_zero": "{{count}} chuyển tiếp",
+        "boxes_one": "{{count}} chuyển tiếp",
+        "boxes_two": "{{count}} chuyển tiếp",
+        "boxes_few": "{{count}} chuyển tiếp",
+        "boxes_many": "{{count}} chuyển tiếp",
+        "boxes_other": "{{count}} chuyển tiếp",
         "keys": {
           "along": "Phím mũi tên: dọc theo các đường",
           "over": "Phím mũi tên: từ trạng thái này sang trạng thái khác",
           "change": "{{key}}: thay đổi",
-          "add": "{{key}}: ô mới",
+          "add": "{{key}}: chuyển tiếp mới",
           "remove": "{{key}}: xóa",
           "rest": "{{key}}: về nghỉ",
           "take": "{{key}}: chọn trạng thái này",
@@ -3104,11 +3106,11 @@
       },
       "hints": {
         "other": "Quy trình có một vấn đề mà phiên bản này không gọi tên được ({{code}}).",
-        "key-twice": "Hai ô của cùng một trạng thái phản ứng với {{keys}}.",
+        "key-twice": "Hai chuyển tiếp của cùng một trạng thái có cùng trình kích hoạt: {{keys}}.",
         "step-needs": "Một hành động của {{keys}} thiếu thứ nó cần.",
         "phase-conflict": "Sau hai đường vào cùng một trạng thái, bản ghi âm đang chạy không giống nhau.",
-        "exit-twice": "Hai ô có cùng tên.",
-        "missing-key": "Một ô không nêu phím nào.",
+        "exit-twice": "Hai chuyển tiếp có cùng tên.",
+        "missing-key": "Một chuyển tiếp không có phím.",
         "unreadable-key": "Không đọc được một phím.",
         "unknown-command": "Một lệnh mà phiên bản này không biết.",
         "unknown-event": "Một sự kiện mà phiên bản này không biết.",
@@ -3125,7 +3127,7 @@
         "check-names-beside-post-process": "{{keys}} kiểm tra tên bên cạnh bước xử lý sau, vốn đã nhận danh sách từ."
       },
       "edit": {
-        "clickHint": "Nhấp vào một ô hoặc một trạng thái để thay đổi.",
+        "clickHint": "Nhấp vào một chuyển tiếp hoặc một trạng thái để thay đổi.",
         "more": "Thêm",
         "undo": "Hoàn tác",
         "startOver": "Sơ đồ ban đầu",
@@ -3152,7 +3154,7 @@
           "time": "giữ đủ thời gian giữ"
         },
         "target": "Dẫn đến",
-        "newTarget": "Lối ra mới dẫn đến đâu",
+        "newTarget": "Chuyển tiếp mới dẫn đến đâu",
         "rest": "nghỉ",
         "stateTo": "trạng thái {{n}}",
         "stateFrom": "trạng thái {{n}}",
@@ -3166,8 +3168,8 @@
         "whileDownAt": "khi phím đang được nhấn: {{circle}}",
         "pickTarget": "Chọn trong sơ đồ",
         "picking": "Nhấp vào trạng thái mà nó sẽ dẫn đến; trạng thái 0 là nghỉ.",
-        "add": "Thêm ô",
-        "addFrom": "Ô mới trong {{circle}}",
+        "add": "Thêm chuyển tiếp",
+        "addFrom": "Chuyển tiếp mới từ {{circle}}",
         "removeState": "Xóa trạng thái",
         "removeStateHow": "Một trạng thái biến mất khi không còn đến được nó từ trạng thái nghỉ. Dẫn đến đây:",
         "showBox": "Hiện: {{box}}",
@@ -3212,7 +3214,7 @@
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
         "breaks": {
           "keyTwice": "Chưa lưu: khi đó phím đó sẽ làm hai việc trong một trạng thái.",
-          "missingKey": "Chưa lưu: lối ra cần một phím.",
+          "missingKey": "Chưa lưu: chuyển tiếp cần một phím.",
           "unreadableKey": "Chưa lưu: DanyWhere không đọc được phím đó.",
           "checkNamesPlace": "Chưa lưu: tên được kiểm tra một lần, ngay sau khi nhận dạng văn bản.",
           "checkNamesBesidePostProcess": "Chưa lưu: một kết thúc có xử lý sau không kiểm tra tên; bước xử lý sau đã nhận danh sách từ."
@@ -3223,7 +3225,7 @@
         "keyOfShortcut": "Chưa lưu: phím đó thuộc về phím tắt “{{name}}”; một lần nhấn sẽ kích hoạt cả hai.",
         "keyOfProfileShortcut": "Chưa lưu: trong hồ sơ “{{profile}}”, vốn theo quy trình này, phím đó thuộc về phím tắt “{{name}}”; một lần nhấn sẽ kích hoạt cả hai.",
         "stepsNotCarriedOut": "Kết thúc này không thể thực hiện các hành động này. Dừng, nhận dạng và lịch sử giữ nguyên, còn chèn, gõ và phím đến sau chúng.",
-        "msOnlyForTime": "Chỉ lối ra theo thời gian giữ mới có thời gian giữ riêng.",
+        "msOnlyForTime": "Chỉ chuyển tiếp có “giữ” mới có thời gian giữ riêng.",
         "gone": "Phần đó của quy trình không còn nữa; trang hiển thị nó như hiện tại.",
         "notEditable": "Quy trình này do một bản DanyWhere mới hơn viết hoặc không đọc được, nên không thể thay đổi ở đây.",
         "entriesNotBack": "Hoàn tác không thể đưa lại phím tắt mà thay đổi đã lấy đi.",
@@ -3240,7 +3242,7 @@
       "keyOfWorkflowIn": "Một phím của quy trình của “{{profile}}” đã dùng phím tắt này",
       "defaults": {
         "title": "Giá trị mặc định của quy trình",
-        "intro": "Mỗi hành động làm việc với những gì ở nơi ô của nó không nói khác. Đây là các giá trị giống như ở những trang khác: thay đổi ở đây cũng hiện ở đó.",
+        "intro": "Những gì mỗi hành động dùng, trừ khi bạn đặt giá trị khác cho nó. Đây là các giá trị giống như ở những trang khác: thay đổi ở đây cũng hiện ở đó.",
         "mode": "Hiển thị",
         "onlyDiffering": "chỉ những gì khác",
         "everything": "tất cả cùng lúc",
@@ -3257,8 +3259,8 @@
           "recognize": "“Nhận dạng” biến bản ghi âm thành văn bản bằng gì.",
           "postProcess": "“Xử lý sau” giao văn bản cho mô hình ngôn ngữ bằng gì.",
           "insert": "“Chèn” đưa văn bản vào ứng dụng ở phía trước như thế nào.",
-          "pieces": "Các mẩu của bạn sẽ ra sao, một lần cho cả quy trình. Một lối ra có thể khác; khi đó ô của nó sẽ nói rõ.",
-          "time": "Khi nào một lần nhấn trở thành giữ phím. Lối ra “… giữ” có thể khác."
+          "pieces": "Các mẩu của bạn sẽ ra sao, một lần cho cả quy trình. Một chuyển tiếp có thể khác; khi đó nó sẽ ghi rõ.",
+          "time": "Khi nào một lần nhấn trở thành giữ phím. Chuyển tiếp “giữ …” có thể khác."
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}, {{count}} khác với bản gốc",
@@ -3322,7 +3324,7 @@
           "textAfter": "Các mẩu được mang theo sẽ ra sao sau khi văn bản đã được chèn.",
           "contextAlong": "Các mẩu của bạn trong ngữ cảnh được gửi kèm. Chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
           "contextAfter": "Các mẩu trong ngữ cảnh đã được gửi kèm với bước xử lý sau sẽ ra sao, sau khi bước đó đã trả lời.",
-          "holdMs": "Phải giữ phím tắt giữ bao lâu (tính bằng mili giây) thì mới được tính là giữ. Nếu giữ ngắn hơn, tổ hợp phím cũng là phím tắt bắt đầu sẽ được tính là một lần chạm, còn phím tắt chỉ để giữ sẽ bỏ bản ghi âm."
+          "holdMs": "Phải giữ phím tắt giữ bao lâu (tính bằng mili giây) thì mới được tính là giữ. Nếu giữ ngắn hơn, tổ hợp phím cũng là phím tắt bắt đầu sẽ được tính là một lần nhấn nhanh, còn phím tắt chỉ để giữ sẽ bỏ bản ghi âm."
         },
         "why": {
           "audioFeedback": "Chỉ có tác dụng khi “Phản hồi âm thanh” đang bật.",
@@ -3358,17 +3360,17 @@
         "addStep": "Thêm một hành động",
         "replaces": "Thay cho: {{what}}.",
         "cannot": {
-          "startsHere": "Ô này chỉ bắt đầu ghi âm. Bản ghi sẽ ra sao là do các ô sau nó quyết định.",
-          "goesOnSpoken": "Ở đây bản ghi âm tiếp tục với chỉ dẫn bằng lời của bạn. Văn bản sẽ ra sao là do ô kết thúc bản ghi quyết định.",
+          "startsHere": "Ở đây bản ghi âm mới chỉ bắt đầu. Bản ghi sẽ ra sao là do các chuyển tiếp sau đó quyết định.",
+          "goesOnSpoken": "Ở đây bản ghi âm tiếp tục với chỉ dẫn bằng lời của bạn. Văn bản sẽ ra sao là do chuyển tiếp kết thúc bản ghi quyết định.",
           "overHere": "Ghi âm kết thúc ở đây. Điều gì xảy ra sau đó, bạn đặt ở trạng thái mà phím này dẫn tới.",
-          "dropped": "Ô này bỏ bản ghi âm nên không có văn bản.",
+          "dropped": "Bản ghi âm bị bỏ ở đây nên không có văn bản.",
           "recordsAlready": "Ở đây đã có bản ghi âm đang chạy.",
           "showsAlready": "Bản ghi âm đã hiển thị ở đây.",
           "noRecording": "Ở đây không ghi âm gì nên cũng không có văn bản.",
           "onlyToHold": "Việc này chỉ làm được khi nghỉ, với một phím bạn giữ.",
           "noInstructionKey": "Cần một phím chỉ dẫn, mà ở đây không có phím nào áp dụng.",
-          "passOnlyHeldBack": "Việc này chỉ làm được ở nơi bỏ một bản ghi âm đã bắt đầu trước, và chỉ trên máy Mac.",
-          "standsAlready": "Đã có trong ô này.",
+          "passOnlyHeldBack": "Việc này chỉ làm được ở nơi bỏ một bản ghi âm văn bản đã bắt đầu trước, và chỉ trên máy Mac.",
+          "standsAlready": "Đã có ở đây.",
           "takeAwayFirst": "Không đi cùng “{{action}}”. Hãy xóa cái đó trước.",
           "addFirst": "Trước hết cần “{{action}}”.",
           "afterEnd": "Chỉ được sau khi một bản ghi kết thúc."
@@ -3422,7 +3424,6 @@
           "time": "sau khi giữ phím",
           "release": "khi nhả phím"
         },
-        "keyOnlyThese": "Ở đây chỉ nhấn được các phím này. “{{typeText}}” viết một chữ cái.",
         "textMissing": "Chưa lưu: còn thiếu văn bản.",
         "keyMissing": "Chưa lưu: còn thiếu phím.",
         "alwaysAlong": "Luôn đi kèm: {{what}}",
@@ -3432,9 +3433,9 @@
         "heading": "Bắt đầu từ mẫu",
         "intro": "Mỗi mẫu là một quy trình đầy đủ với các phím của hệ thống này; xử lý sau khi đó là “{{onRequest}}”. Các giá trị mặc định của quy trình giữ nguyên.",
         "names": {
-          "one_key_as_spoken": "Một phím để chạm hoặc giữ, chèn như đã nói; chỉ dẫn sẽ xử lý sau",
-          "one_key_tap_post_processes": "Một phím: chạm thì xử lý sau, giữ thì chèn như đã nói (mặc định gốc)",
-          "separate_keys": "Một phím để chạm và một phím khác để giữ, chèn như đã nói; chỉ dẫn sẽ xử lý sau"
+          "one_key_as_spoken": "Một phím để nhấn nhanh hoặc giữ, chèn như đã nói; chỉ dẫn sẽ xử lý sau",
+          "one_key_tap_post_processes": "Một phím: nhấn nhanh thì xử lý sau, giữ thì chèn như đã nói (mặc định gốc)",
+          "separate_keys": "Một phím để nhấn nhanh và một phím khác để giữ, chèn như đã nói; chỉ dẫn sẽ xử lý sau"
         },
         "ask": "Tạo quy trình từ “{{name}}”? Các phím của nó và những thay đổi ở đây sẽ được thay thế; “Hoàn tác” sẽ đưa chúng trở lại.",
         "yes": "Dùng mẫu",
@@ -3446,8 +3447,8 @@
         "yes": "Thay thế"
       },
       "changesBoxes": {
-        "title": "Thay đổi cả các ô trong quy trình của bạn?",
-        "ask": "Việc này cũng thay đổi các ô trong một quy trình mà bạn đã tự thay đổi:",
+        "title": "Thay đổi cả các chuyển tiếp trong quy trình của bạn?",
+        "ask": "Việc này cũng thay đổi các chuyển tiếp trong một quy trình mà bạn đã tự thay đổi:",
         "changed": "thay đổi: {{boxes}}",
         "added": "mới: {{boxes}}",
         "gone": "bị xóa: {{boxes}}",
@@ -3455,9 +3456,9 @@
       },
       "stays": {
         "title": "Hãy thay đổi trong quy trình",
-        "detail": "Thay đổi này không khớp với quy trình do chính bạn đã sửa, nên không có gì được thay đổi. Hãy thay đổi ở đó, trong ô liên quan. Áp dụng cho: {{layers}}.",
-        "never": "Không chọn được “Không bao giờ”: quy trình bạn đã sửa đi tiếp đến một chỉ dẫn bằng lời nói, mà “Không bao giờ” thì không có chỉ dẫn đó. Trước tiên hãy bỏ các ô đó khỏi quy trình.",
-        "modes": "Không dùng được với quy trình bạn đã sửa: {{modes}}. Thay vào đó, hãy chọn trong quy trình, bằng hành động “xử lý sau” trong các ô của phím của bạn.",
+        "detail": "Thay đổi này không khớp với quy trình do chính bạn đã sửa, nên không có gì được thay đổi. Hãy thay đổi ở đó, tại chuyển tiếp liên quan. Bị ảnh hưởng: {{layers}}.",
+        "never": "Không chọn được “Không bao giờ”: quy trình bạn đã sửa đi tiếp đến một chỉ dẫn bằng lời nói, mà “Không bao giờ” thì không có chỉ dẫn đó. Trước tiên hãy bỏ các chuyển tiếp đó khỏi quy trình.",
+        "modes": "Không dùng được với quy trình bạn đã sửa: {{modes}}. Thay vào đó, hãy chọn trong quy trình, bằng hành động “xử lý sau” ở các phím của bạn.",
         "holds": "Không thay đổi, vì thay đổi này không khớp với một quy trình riêng: {{profiles}}. Các phím tắt và lựa chọn khi nào xử lý sau ở đó vẫn như cũ."
       },
       "followsNow": {
@@ -3468,7 +3469,7 @@
           "keys": "Việc các phím này làm: {{keys}}.",
           "commands": "Việc các lệnh từ bên ngoài làm.",
           "defaults": "Các quy tắc cho các mẩu và các lần đọc trước.",
-          "otherwise": "Một phần khác trong quy trình, ví dụ một ô dẫn đến đâu."
+          "otherwise": "Một phần khác trong quy trình, ví dụ một chuyển tiếp dẫn đến đâu."
         },
         "yes": "Theo cài đặt cơ bản"
       },
@@ -3518,13 +3519,13 @@
         "defaults": "Giá trị mặc định…",
         "postProcess": "Xử lý sau: {{mode}}…",
         "find": "Tìm",
-        "compact": "Compact View"
+        "compact": "Chế độ xem gọn"
       },
       "find": {
         "search": "Phím, hành động, câu lệnh hoặc trạng thái",
         "press": "Nhấn một phím",
-        "boxesOf": "Các ô có {{keys}}",
-        "noBox": "Không ô nào có {{keys}}.",
+        "boxesOf": "Các chuyển tiếp có {{keys}}",
+        "noBox": "{{keys}} không có trong quy trình.",
         "all": "Hiện tất cả",
         "appKey": "{{keys}} là “{{name}}”, phím tắt cho toàn bộ ứng dụng.",
         "cancelKey": "{{keys}} hủy bản ghi âm, ở mọi trạng thái."
@@ -3537,7 +3538,7 @@
         "count_many": "{{count}} lưu ý",
         "count_other": "{{count}} lưu ý"
       },
-      "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả.",
+      "greyBox": "Hiện không có phím nào dẫn tới đây, nên ở đây không có gì xảy ra.",
       "possible": {
         "events": {
           "tap": "nhấn nhanh",
@@ -3552,8 +3553,8 @@
           "release": "Phím bật lên trở lại."
         },
         "whichKey": "Phím",
-        "openBox": "Mở ô đó",
-        "taken": "{{keys}} đã có một ô cho việc đó trong trạng thái này. Hãy chọn phím khác hoặc thay đổi ô đó.",
+        "openBox": "Mở chuyển tiếp đó",
+        "taken": "{{keys}} đã có một chuyển tiếp cho việc đó trong trạng thái này. Hãy chọn phím khác hoặc thay đổi chuyển tiếp đó.",
         "textOnlyHistory": "chỉ vào Lịch sử",
         "earlier": "kèm các lần đọc trước",
         "asThere": "Như ở “{{exit}}” trong {{circle}}",
@@ -3565,7 +3566,7 @@
         "quoted": "“{{text}}”"
       },
       "addHere": {
-        "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một ô ở đó."
+        "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một chuyển tiếp ở đó."
       },
       "keys": {
         "title": "Các phím ở trạng thái này",
@@ -3584,7 +3585,7 @@
         "notDrawn": "Đã lưu, nhưng không hiển thị trong sơ đồ."
       },
       "form": {
-        "removeBox": "Xóa ô",
+        "removeBox": "Xóa chuyển tiếp",
         "noAction": "Không có hành động.",
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
@@ -3592,13 +3593,13 @@
           "holdFromUp": "Phím này chưa được nhấn ở đây. Để ghi âm trong khi giữ phím, hãy chọn “{{tap}}”, bắt đầu ghi âm ở “{{press}}” và kết thúc ở “{{release}}”.",
           "holdOver": "Thời gian giữ ở đây đã hết.",
           "holdRecording": "Ở đây đã có bản ghi âm đang chạy, nên giữ phím không bắt đầu bản nào.",
-          "twoBoxes": "Đây là hai ô: nhấn và nhả."
+          "twoBoxes": "Không có “Chế độ xem gọn” thì đây là hai chuyển tiếp: nhấn xuống và nhả ra."
         },
         "addRelease": "Thêm lúc nhả phím",
         "stillMissing": "Còn phải chọn: {{what}}.",
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
-        "sameEntry": "Cùng một mục nằm ở {{n}} chỗ trong sơ đồ."
+        "sameEntry": "Cùng một chuyển tiếp nằm ở {{n}} chỗ trong sơ đồ."
       },
       "undo": {
         "none": "Không có gì để hoàn tác.",
@@ -3618,31 +3619,42 @@
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
+        "atBox": "{{box}} không chạy. {{why}}",
+        "atBoxThisWay": "Theo đường này, {{box}} không chạy. {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
         "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
-        "noKeyEnds": "No key ends this recording.",
-        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "noKeyEnds": "Không phím nào kết thúc bản ghi âm trong {{circle}}.",
+        "endOfRecording": "Bản ghi âm sẽ tiếp tục chạy. Còn thiếu “{{finish}}” hoặc “{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "notCarriedOut": "That can’t be done in this state.",
+        "noRecording": "Không thể “{{action}}”, vì trong {{circle}} không có bản ghi âm nào đang chạy.",
+        "notAlwaysRecording": "Không thể “{{action}}”: tùy đường đến đó, trong {{circle}} có thể không có bản ghi âm nào đang chạy.",
+        "recordsAlready": "Không thể “{{action}}”, vì trong {{circle}} đã có bản ghi âm đang chạy.",
+        "alreadyShown": "Không thể “{{action}}”, vì bản ghi âm đã hiển thị.",
+        "notCarriedOut": "DanyWhere không thể thực hiện các hành động của chuyển tiếp này trong {{circle}}.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
-          "missing": "“{{need}}” is missing.",
+          "after": "Không thể “{{action}}” sau “{{before}}”.",
+          "again": "“{{action}}” không còn phù hợp như thế này. Hãy xóa rồi thêm lại.",
           "key": "“{{action}}” has no key yet.",
           "text": "“{{action}}” has no text yet.",
           "other": "“{{action}}” isn’t possible in this place."
         },
         "never": {
-          "press": "The key is already down here.",
-          "release": "The key isn’t down here.",
-          "time": "The key’s hold time doesn’t run here."
+          "press": "{{key}} đã được nhấn sẵn ở đây.",
+          "one": "Ở đây {{down}} đang được nhấn, không phải {{key}}.",
+          "all": "Ở đây {{down}} đang được nhấn, không phải {{key}}.",
+          "byWay": "Tùy đường đến đây, {{down}} đang được nhấn, không phải {{key}}.",
+          "also": "Tùy đường đến đây, {{down}} cũng đang được nhấn.",
+          "none": "Ở đây không có phím nào được nhấn, nên {{key}} cũng không.",
+          "holdOver": "Ở đây thời gian giữ của {{key}} đã hết.",
+          "nobodyComes": "Không có chuyển tiếp nào đang chạy dẫn đến {{circle}}."
         },
-        "behind": "The next boxes are still on {{old}}:",
-        "before": "The boxes before it are still on {{old}}:",
+        "behind": "Vẫn dùng {{old}}:",
+        "before": "Trước đó, vẫn dùng {{old}}:",
         "give": {
-          "one": "Use {{key}} Also at the Box Still on {{old}}",
-          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "one": "Dùng {{key}} cả ở chuyển tiếp vẫn dùng {{old}}",
+          "all": "Dùng {{key}} cả ở {{n}} chuyển tiếp vẫn dùng {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
       }

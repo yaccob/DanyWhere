@@ -397,14 +397,14 @@
       "placeholder": "Nouvelle note",
       "hold": "Maintenez <keys/> et parlez.",
       "tapNext": "Maintenant, appuyez brièvement une fois sur <keys/>, puis parlez.",
-      "tapOnceMore": "Encore une fois : appuyez sur le raccourci de votre bureau, parlez, puis appuyez de nouveau dessus.",
+      "tapOnceMore": "Encore une fois : appuyez brièvement sur le raccourci de votre bureau, parlez, puis appuyez de nouveau brièvement dessus.",
       "letGo": "Relâchez <keys/> quand vous avez terminé.",
       "tapAgain": "Appuyez à nouveau brièvement sur <keys/> quand vous avez terminé.",
       "watch": "Regardez la note.",
       "changeKeys": "Modifier votre raccourci, {{keys}}",
       "doneHold": "Topez là ! Ça, c'était en maintenant.",
       "doneHoldNext": "Place à la méthode mains libres.",
-      "doneTap": "Topez là ! Ça, c'était en appuyant brièvement.",
+      "doneTap": "Topez là ! Ça, c'est un appui bref.",
       "doneTapNext": "Essayez maintenant de les maintenir enfoncées pendant que vous parlez.",
       "doneTapOnlyNext": "Ici, on appuie brièvement. Encore une fois et c’est terminé.",
       "giveFive": "Bien joué ! Topez là",
@@ -438,7 +438,7 @@
       "desktopGnome": "<b>GNOME :</b> Paramètres › Clavier › Afficher et personnaliser les raccourcis › Raccourcis personnalisés",
       "desktopKde": "<b>KDE Plasma :</b> Configuration du système › Clavier › Raccourcis › Ajouter nouveau › Commande ou script",
       "desktopConfig": "<b>Sway, Hyprland :</b> une ligne avec <code>exec</code> et la commande dans le fichier de configuration",
-      "desktopTaps": "Chaque appui démarre ou termine une dictée. Taper fonctionne ainsi, maintenir non."
+      "desktopTaps": "Chaque appui démarre ou termine une dictée. Les appuis brefs fonctionnent ainsi, le maintien non."
     },
     "names": {
       "say": "Maintenant, dites votre nom : maintenez <keys/> et dites « Je m’appelle … »",
@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flux de travail",
-      "description": "Ce que font vos touches, en un seul schéma d'états et de boîtes : chaque boîte est une touche qui fait avancer, et ce qui suit. Les modifications sont enregistrées aussitôt, une nouvelle boîte seulement avec « Ajouter ».",
+      "description": "Ce que font vos touches, sous forme de schéma d'états et de transitions : chaque transition indique ce qui la déclenche, ce qui se passe alors et où elle mène. Les modifications sont enregistrées aussitôt, une nouvelle transition seulement avec « Ajouter ».",
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
@@ -2969,13 +2969,13 @@
       "begun": "Commencé, pas ajouté : {{what}}",
       "failed": "Le schéma n'a pas pu être dessiné.",
       "viewFailed": "Le flux de travail n'a pas pu être calculé.",
-      "grey": "En gris et en pointillés : aucune touche n'y mène pour le moment. Ces boîtes ne font rien.",
+      "grey": "En gris et en pointillés : aucune touche n'y mène pour le moment, il ne s'y passe donc rien.",
       "unheard": {
         "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
         "desktop": "Sous Wayland, le bureau distribue les raccourcis : les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau."
       },
       "pieces": {
-        "heading": "Pour tout le flux de travail, sauf indication contraire d'une boîte :",
+        "heading": "Pour tout le flux de travail, sauf indication contraire d'une transition :",
         "text": "Emporter les morceaux de texte : {{along}} · Morceaux de texte ensuite : {{after}}",
         "context": "Emporter le contexte : {{along}} · Contexte ensuite : {{after}}",
         "yes": "oui",
@@ -3005,6 +3005,8 @@
         "discardRecording": "écarter l'enregistrement",
         "passKey": "laisser passer la touche",
         "passBothKeys": "laisser passer les deux touches",
+        "pressedKey": "la touche enfoncée",
+        "pressedKeyHere": "la touche enfoncée (ici {{key}})",
         "finishText": "achever l'enregistrement du texte",
         "startInstruction": "démarrer l'enregistrement de l'instruction",
         "finishInstruction": "achever l'enregistrement de l'instruction",
@@ -3047,7 +3049,7 @@
       },
       "list": {
         "title": "En liste",
-        "caption": "Toutes les boîtes du schéma : l'état qu'elle quitte, sa touche, ce qui se passe et où elle mène.",
+        "caption": "Chaque transition : l'état qu'elle quitte, sa touche, ce qui se passe et où elle mène.",
         "circle": "État",
         "key": "Touche",
         "does": "Ce qui se passe",
@@ -3061,7 +3063,7 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}} : {{state}}.",
-        "box": "{{event}} : {{does}}. {{leads}}. Boîte {{n}} sur {{all}} dans {{circle}}.",
+        "box": "{{event}} : {{does}}. {{leads}}. Transition {{n}} sur {{all}} depuis {{circle}}.",
         "doing": "{{event}} : {{does}}.",
         "leadsTo": "Mène à {{circle}}",
         "leadsToRest": "Ramène au repos",
@@ -3072,17 +3074,17 @@
           "instruction": "l'enregistrement de l'instruction tourne",
           "none": "aucun enregistrement ne tourne"
         },
-        "boxes_zero": "{{count}} boîtes",
-        "boxes_one": "{{count}} boîte",
-        "boxes_two": "{{count}} boîtes",
-        "boxes_few": "{{count}} boîtes",
-        "boxes_many": "{{count}} boîtes",
-        "boxes_other": "{{count}} boîtes",
+        "boxes_zero": "{{count}} transitions",
+        "boxes_one": "{{count}} transition",
+        "boxes_two": "{{count}} transitions",
+        "boxes_few": "{{count}} transitions",
+        "boxes_many": "{{count}} transitions",
+        "boxes_other": "{{count}} transitions",
         "keys": {
           "along": "Flèches : le long des lignes",
           "over": "Flèches : d'état en état",
           "change": "{{key}} : modifier",
-          "add": "{{key}} : nouvelle boîte",
+          "add": "{{key}} : nouvelle transition",
           "remove": "{{key}} : supprimer",
           "rest": "{{key}} : au repos",
           "take": "{{key}} : choisir cet état",
@@ -3104,11 +3106,11 @@
       },
       "hints": {
         "other": "Le flux de travail a un problème que cette version ne sait pas nommer ({{code}}).",
-        "key-twice": "Deux boîtes d'un même état réagissent à {{keys}}.",
+        "key-twice": "Deux transitions d'un même état ont le même déclencheur : {{keys}}.",
         "step-needs": "Une action de {{keys}} manque de ce dont elle a besoin.",
         "phase-conflict": "Deux chemins vers un même état ne laissent pas le même enregistrement en cours.",
-        "exit-twice": "Deux boîtes portent le même nom.",
-        "missing-key": "Une boîte ne nomme aucune touche.",
+        "exit-twice": "Deux transitions portent le même nom.",
+        "missing-key": "Une transition n'a pas de touche.",
         "unreadable-key": "Une touche est illisible.",
         "unknown-command": "Une commande inconnue de cette version.",
         "unknown-event": "Un événement inconnu de cette version.",
@@ -3125,7 +3127,7 @@
         "check-names-beside-post-process": "{{keys}} vérifie les noms à côté du post-traitement, qui reçoit déjà les listes de mots."
       },
       "edit": {
-        "clickHint": "Cliquez sur une boîte ou un état pour le modifier.",
+        "clickHint": "Pour modifier une transition ou un état, cliquez dessus.",
         "more": "Plus",
         "undo": "Annuler",
         "startOver": "Schéma de départ",
@@ -3152,7 +3154,7 @@
           "time": "maintien pendant la durée de maintien"
         },
         "target": "Mène à",
-        "newTarget": "Où mène la nouvelle sortie",
+        "newTarget": "Où mène la nouvelle transition",
         "rest": "repos",
         "stateTo": "l'état {{n}}",
         "stateFrom": "l'état {{n}}",
@@ -3166,8 +3168,8 @@
         "whileDownAt": "tant que la touche est enfoncée : {{circle}}",
         "pickTarget": "Choisir dans le schéma",
         "picking": "Cliquez sur l'état où elle doit mener ; l'état 0 est le repos.",
-        "add": "Ajouter une boîte",
-        "addFrom": "Nouvelle boîte dans {{circle}}",
+        "add": "Ajouter une transition",
+        "addFrom": "Nouvelle transition depuis {{circle}}",
         "removeState": "Supprimer l'état",
         "removeStateHow": "Un état disparaît dès qu'on ne peut plus y arriver depuis le repos. Mènent ici :",
         "showBox": "Afficher : {{box}}",
@@ -3212,7 +3214,7 @@
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
         "breaks": {
           "keyTwice": "Non enregistré : cette touche ferait alors deux choses dans un état.",
-          "missingKey": "Non enregistré : la sortie a besoin d'une touche.",
+          "missingKey": "Non enregistré : la transition a besoin d'une touche.",
           "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche.",
           "checkNamesPlace": "Non enregistré : les noms sont vérifiés une fois, juste après la reconnaissance du texte.",
           "checkNamesBesidePostProcess": "Non enregistré : une fin avec post-traitement ne vérifie pas les noms ; le post-traitement reçoit déjà les listes de mots."
@@ -3223,7 +3225,7 @@
         "keyOfShortcut": "Non enregistré : cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
         "keyOfProfileShortcut": "Non enregistré : dans le profil « {{profile}} », qui suit ce flux de travail, cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
         "stepsNotCarriedOut": "Cette fin ne peut pas exécuter ces actions. L'arrêt, la reconnaissance et l'historique restent tels quels, et l'insertion, la saisie et les touches viennent après.",
-        "msOnlyForTime": "Seule une sortie sur la durée de maintien a sa propre durée de maintien.",
+        "msOnlyForTime": "Seule une transition avec « maintien » a sa propre durée de maintien.",
         "gone": "Cette partie du flux de travail n'existe plus ; la page la montre telle qu'elle est maintenant.",
         "notEditable": "Ce flux de travail a été écrit par un DanyWhere plus récent ou est illisible ; il ne peut pas être modifié ici.",
         "entriesNotBack": "Annuler n'a pas pu rétablir le raccourci que la modification avait retiré.",
@@ -3240,7 +3242,7 @@
       "keyOfWorkflowIn": "Une touche du flux de travail de « {{profile}} » utilise déjà ce raccourci",
       "defaults": {
         "title": "Valeurs par défaut du workflow",
-        "intro": "Ce avec quoi chaque action travaille là où sa boîte ne dit pas autre chose. Ce sont les mêmes valeurs que sur les autres pages : un changement ici se voit aussi là-bas.",
+        "intro": "Ce avec quoi chaque action travaille, tant que vous ne réglez rien d'autre pour elle. Ce sont les mêmes valeurs que sur les autres pages : un changement ici se voit aussi là-bas.",
         "mode": "Afficher",
         "onlyDiffering": "seulement ce qui diffère",
         "everything": "tout à la fois",
@@ -3257,8 +3259,8 @@
           "recognize": "Avec quoi « reconnaître » transforme l'enregistrement en texte.",
           "postProcess": "Avec quoi « post-traiter » confie le texte à un modèle de langage.",
           "insert": "Comment « insérer » met le texte dans l'application au premier plan.",
-          "pieces": "Ce qui arrive à vos morceaux, une fois pour tout le workflow. Une sortie peut différer ; sa boîte le dit alors.",
-          "time": "Quand un appui devient un maintien. Une sortie « … maintenu » peut différer."
+          "pieces": "Ce qui arrive à vos morceaux, une fois pour tout le flux de travail. Une transition peut différer ; elle l'indique alors.",
+          "time": "Quand un appui devient un maintien. Une transition « maintenir … » peut différer."
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}, {{count}} différents de l'usine",
@@ -3358,17 +3360,17 @@
         "addStep": "Ajouter une action",
         "replaces": "Remplace : {{what}}.",
         "cannot": {
-          "startsHere": "Cette boîte ne fait que lancer l'enregistrement. Ce qu'il devient dépend des boîtes suivantes.",
-          "goesOnSpoken": "Ici, l'enregistrement continue avec votre instruction parlée. Ce que devient le texte dépend de la boîte qui le termine.",
+          "startsHere": "Ici, l'enregistrement ne fait que commencer. Ce qu'il devient dépend des transitions suivantes.",
+          "goesOnSpoken": "Ici, l'enregistrement continue avec votre instruction parlée. Ce que devient le texte dépend de la transition qui termine l'enregistrement.",
           "overHere": "L'enregistrement se termine ici. Ce qui doit suivre se règle dans l'état auquel mène cette touche.",
-          "dropped": "Cette boîte écarte l'enregistrement, il n'y a donc pas de texte.",
+          "dropped": "Ici, l'enregistrement est écarté, il n'y a donc pas de texte.",
           "recordsAlready": "Un enregistrement est déjà en cours ici.",
           "showsAlready": "L'enregistrement est déjà visible ici.",
           "noRecording": "Rien n'est enregistré ici, il n'y a donc pas de texte non plus.",
           "onlyToHold": "Cela n'est possible qu'au repos, avec une touche que vous maintenez.",
-          "noInstructionKey": "Il faut une touche d'instruction, et aucune ne vaut ici.",
-          "passOnlyHeldBack": "Cela n'est possible que là où un enregistrement lancé d'avance est écarté, et seulement sur Mac.",
-          "standsAlready": "Déjà dans cette boîte.",
+          "noInstructionKey": "Il faut un raccourci d'instruction, et aucun ne s'applique ici.",
+          "passOnlyHeldBack": "Cela n'est possible que là où un enregistrement du texte lancé par avance est écarté, et seulement sur Mac.",
+          "standsAlready": "Figure déjà ici.",
           "takeAwayFirst": "Ne va pas avec « {{action}} ». Supprimez d'abord cela.",
           "addFirst": "Il faut d'abord « {{action}} ».",
           "afterEnd": "Fonctionne seulement après la fin d'un enregistrement."
@@ -3422,7 +3424,6 @@
           "time": "après le maintien de la touche",
           "release": "au relâchement de la touche"
         },
-        "keyOnlyThese": "Seules ces touches peuvent être pressées ici. « {{typeText}} » écrit une lettre.",
         "textMissing": "Pas encore enregistré : il manque le texte.",
         "keyMissing": "Pas encore enregistré : il manque la touche.",
         "alwaysAlong": "En fait toujours partie : {{what}}",
@@ -3432,9 +3433,9 @@
         "heading": "Partir d'un modèle",
         "intro": "Chaque modèle est un flux de travail complet avec les touches de ce système ; le post-traitement est alors « {{onRequest}} ». Les valeurs par défaut du flux de travail restent telles quelles.",
         "names": {
-          "one_key_as_spoken": "Une touche à toucher ou à maintenir, inséré tel que dicté ; une instruction post-traite",
-          "one_key_tap_post_processes": "Une touche : touchée, elle post-traite ; maintenue, elle insère tel que dicté (réglage d'usine)",
-          "separate_keys": "Une touche à toucher et une autre à maintenir, inséré tel que dicté ; une instruction post-traite"
+          "one_key_as_spoken": "Une touche pour un appui bref ou un maintien, inséré tel que dicté ; une instruction post-traite",
+          "one_key_tap_post_processes": "Une touche : un appui bref post-traite, un maintien insère tel que dicté (réglage d'usine)",
+          "separate_keys": "Une touche pour l'appui bref, une autre pour le maintien, inséré tel que dicté ; une instruction post-traite"
         },
         "ask": "Créer le flux de travail à partir de « {{name}} » ? Ses touches et les modifications faites ici sont remplacées ; « Annuler » vous les rend.",
         "yes": "Utiliser le modèle",
@@ -3446,8 +3447,8 @@
         "yes": "Remplacer"
       },
       "changesBoxes": {
-        "title": "Modifier aussi des boîtes de votre flux de travail ?",
-        "ask": "Cela modifie aussi des boîtes d'un flux de travail que vous avez modifié vous-même :",
+        "title": "Modifier aussi des transitions de votre flux de travail ?",
+        "ask": "Cela modifie aussi des transitions d'un flux de travail que vous avez modifié vous-même :",
         "changed": "modifiées : {{boxes}}",
         "added": "nouvelles : {{boxes}}",
         "gone": "supprimées : {{boxes}}",
@@ -3455,9 +3456,9 @@
       },
       "stays": {
         "title": "Changez cela dans le flux de travail",
-        "detail": "Ce changement ne s'intègre pas à un flux de travail que vous avez modifié vous-même, rien n'a donc été changé. Changez-le là, dans la boîte concernée. Concerné : {{layers}}.",
-        "never": "« Jamais » n'est pas possible : le flux de travail que vous avez modifié continue vers une instruction parlée, qui n'existe pas avec « Jamais ». Retirez d'abord ces boîtes du flux de travail.",
-        "modes": "Impossible avec le flux de travail que vous avez modifié : {{modes}}. Choisissez-le plutôt dans le flux de travail, avec l'action « post-traiter » dans les boîtes de vos touches.",
+        "detail": "Ce changement ne s'intègre pas à un flux de travail que vous avez modifié vous-même, rien n'a donc été changé. Changez-le là, à la transition concernée. Concerné : {{layers}}.",
+        "never": "« Jamais » n'est pas possible : le flux de travail que vous avez modifié continue vers une instruction parlée, qui n'existe pas avec « Jamais ». Retirez d'abord ces transitions du flux de travail.",
+        "modes": "Impossible avec le flux de travail que vous avez modifié : {{modes}}. Choisissez-le plutôt dans le flux de travail, avec l'action « post-traiter » à vos touches.",
         "holds": "Inchangé, car le changement ne s'intègre pas à un flux de travail propre : {{profiles}}. Les raccourcis et le choix du moment du post-traitement y restent comme avant."
       },
       "followsNow": {
@@ -3468,7 +3469,7 @@
           "keys": "Ce que font ces touches : {{keys}}.",
           "commands": "Ce que font les commandes venues de l'extérieur.",
           "defaults": "Les règles pour les morceaux et les dictées précédentes.",
-          "otherwise": "Autre chose dans le flux de travail, par exemple où mène une boîte."
+          "otherwise": "Autre chose dans le flux de travail, par exemple où mène une transition."
         },
         "yes": "Suivre les paramètres de base"
       },
@@ -3518,13 +3519,13 @@
         "defaults": "Valeurs par défaut…",
         "postProcess": "Post-traitement : {{mode}}…",
         "find": "Rechercher",
-        "compact": "Compact View"
+        "compact": "Vue compacte"
       },
       "find": {
         "search": "Touche, action, prompt ou état",
         "press": "Appuyer sur une touche",
-        "boxesOf": "Boîtes avec {{keys}}",
-        "noBox": "Aucune boîte n'a {{keys}}.",
+        "boxesOf": "Transitions avec {{keys}}",
+        "noBox": "{{keys}} n'apparaît pas dans le flux de travail.",
         "all": "Tout afficher",
         "appKey": "{{keys}} est « {{name}} », un raccourci de toute l'application.",
         "cancelKey": "{{keys}} annule l'enregistrement, dans chaque état."
@@ -3537,7 +3538,7 @@
         "count_many": "{{count}} remarques",
         "count_other": "{{count}} remarques"
       },
-      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
+      "greyBox": "Aucune touche ne mène ici pour le moment, il ne s'y passe donc rien.",
       "possible": {
         "events": {
           "tap": "appui bref",
@@ -3552,8 +3553,8 @@
           "release": "La touche remonte."
         },
         "whichKey": "Touche",
-        "openBox": "Ouvrir cette boîte",
-        "taken": "{{keys}} a déjà une boîte pour cela dans cet état. Choisissez une autre touche ou modifiez cette boîte.",
+        "openBox": "Ouvrir cette transition",
+        "taken": "{{keys}} a déjà une transition pour cela dans cet état. Choisissez une autre touche ou modifiez cette transition.",
         "textOnlyHistory": "seulement dans l'historique",
         "earlier": "avec les dictées précédentes",
         "asThere": "Comme pour « {{exit}} » dans {{circle}}",
@@ -3565,7 +3566,7 @@
         "quoted": "« {{text}} »"
       },
       "addHere": {
-        "hint": "Pointez un état et un « + » apparaît : il y ajoute une boîte."
+        "hint": "Pointez un état et un « + » apparaît : il y ajoute une transition."
       },
       "keys": {
         "title": "Touches dans cet état",
@@ -3584,7 +3585,7 @@
         "notDrawn": "Enregistré, mais invisible dans le diagramme."
       },
       "form": {
-        "removeBox": "Supprimer la boîte",
+        "removeBox": "Supprimer la transition",
         "noAction": "Aucune action.",
         "cannot": {
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
@@ -3592,13 +3593,13 @@
           "holdFromUp": "La touche n'est pas encore enfoncée ici. Pour enregistrer pendant que vous la maintenez, choisissez « {{tap}} », lancez l'enregistrement sous « {{press}} » et terminez-le sous « {{release}} ».",
           "holdOver": "Le temps de maintien est déjà écoulé ici.",
           "holdRecording": "Un enregistrement est déjà en cours ici, le maintien n'en démarre donc aucun.",
-          "twoBoxes": "Ce sont deux boîtes : appui et relâchement."
+          "twoBoxes": "Sans « Vue compacte », ce sont deux transitions : appui et relâchement."
         },
         "addRelease": "Ajouter le relâchement",
         "stillMissing": "Reste à choisir : {{what}}.",
         "notSaved": "Pas encore enregistré",
         "savedAtOnce": "Enregistré. Les modifications s'appliquent aussitôt.",
-        "sameEntry": "La même entrée se trouve à {{n}} endroits du schéma."
+        "sameEntry": "La même transition se trouve à {{n}} endroits du schéma."
       },
       "undo": {
         "none": "Il n'y a rien à annuler.",
@@ -3618,31 +3619,42 @@
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
+        "atBox": "{{box}} ne fonctionne pas. {{why}}",
+        "atBoxThisWay": "Par ce chemin, {{box}} ne fonctionne pas. {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
         "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
-        "noKeyEnds": "No key ends this recording.",
-        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "noKeyEnds": "Aucune touche ne termine l'enregistrement dans {{circle}}.",
+        "endOfRecording": "L'enregistrement continuerait. Il manque « {{finish}} » ou « {{discard}} ».",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "notCarriedOut": "That can’t be done in this state.",
+        "noRecording": "« {{action}} » n'est pas possible, car aucun enregistrement n'est en cours dans {{circle}}.",
+        "notAlwaysRecording": "« {{action}} » n'est pas possible : selon le chemin suivi, aucun enregistrement n'est en cours dans {{circle}}.",
+        "recordsAlready": "« {{action}} » n'est pas possible, car un enregistrement est déjà en cours dans {{circle}}.",
+        "alreadyShown": "« {{action}} » n'est pas possible, car l'enregistrement est déjà visible.",
+        "notCarriedOut": "DanyWhere ne peut pas exécuter les actions de cette transition dans {{circle}}.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
-          "missing": "“{{need}}” is missing.",
+          "after": "« {{action}} » n'est pas possible après « {{before}} ».",
+          "again": "« {{action}} » ne convient plus ainsi. Supprimez cette action et ajoutez-la de nouveau.",
           "key": "“{{action}}” has no key yet.",
           "text": "“{{action}}” has no text yet.",
           "other": "“{{action}}” isn’t possible in this place."
         },
         "never": {
-          "press": "The key is already down here.",
-          "release": "The key isn’t down here.",
-          "time": "The key’s hold time doesn’t run here."
+          "press": "{{key}} est déjà enfoncée ici.",
+          "one": "{{down}} est enfoncée ici, pas {{key}}.",
+          "all": "{{down}} sont enfoncées ici, pas {{key}}.",
+          "byWay": "Selon le chemin suivi, {{down}} est enfoncée ici, pas {{key}}.",
+          "also": "Selon le chemin suivi, {{down}} est aussi enfoncée ici.",
+          "none": "Aucune touche n'est enfoncée ici, donc {{key}} non plus.",
+          "holdOver": "La durée de maintien de {{key}} est déjà écoulée ici.",
+          "nobodyComes": "Aucune transition qui fonctionne ne mène à {{circle}}."
         },
-        "behind": "The next boxes are still on {{old}}:",
-        "before": "The boxes before it are still on {{old}}:",
+        "behind": "Encore avec {{old}} :",
+        "before": "Avant celle-ci, encore avec {{old}} :",
         "give": {
-          "one": "Use {{key}} Also at the Box Still on {{old}}",
-          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "one": "Utiliser {{key}} aussi pour la transition qui a encore {{old}}",
+          "all": "Utiliser {{key}} aussi pour les {{n}} transitions qui ont encore {{old}}",
           "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
         }
       }
