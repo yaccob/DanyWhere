@@ -170,6 +170,43 @@ test("a whole combination is found however it is written, with its side, a mouse
     }
 });
 
+test("a key an action presses is found however it is written, as a box's own key is", async () => {
+  let found = 0;
+  for (const os of ["macos", "linux"] as const)
+    for (const lang of ["de", "en"]) {
+      const { drawn, t, entries } = await drawnIn("users-keys", os, lang);
+      const view = VIEWS["users-keys"];
+      // The exits that press Enter, read from the file and not from the picture.
+      const pressing = new Set(
+        view.diagram.transitions
+          .filter(({ steps }) =>
+            steps.some(
+              ({ action, key }) =>
+                action === "send_key" &&
+                partsOf((key ?? "").toLowerCase()).includes("enter"),
+            ),
+          )
+          .flatMap(({ exit }) => (exit === null ? [] : [exit])),
+      );
+      const sending = drawn.boxes
+        .filter(({ exits }) => exits?.some((exit) => pressing.has(exit)))
+        .map(({ k }) => `box-${k}`);
+      found += sending.length;
+      const expected = either(
+        withPart(drawn, (parts) => parts.includes("enter")),
+        sending,
+      );
+      for (const word of ["return", "↩", "Enter"])
+        expect([os, lang, word, ids(narrowed(entries, word, t))]).toEqual([
+          os,
+          lang,
+          word,
+          expected,
+        ]);
+    }
+  expect(found).toBeGreaterThan(50);
+});
+
 test("Backspace, which Windows' keyboard library calls delete, isn't found as the Delete key", async () => {
   const { t, entries } = await drawnIn("factory-windows", "windows", "en", {
     tab: "delete",

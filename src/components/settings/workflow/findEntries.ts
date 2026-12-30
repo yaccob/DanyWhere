@@ -17,7 +17,7 @@ import {
   type OSType,
 } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
-import type { T } from "@/lib/workflowDiagram/fromView";
+import { PRESSED_KEY, type T } from "@/lib/workflowDiagram/fromView";
 import { drawnName } from "./circleNames";
 import type { Chosen } from "./followPicture";
 import { standSentence } from "./pictureSentence";
@@ -143,6 +143,18 @@ export const findEntries = (
         : [],
     ),
   );
+  // The keys the actions of each exit press; the pressed key is the box's own.
+  const pressing = new Map(
+    view.diagram.transitions.map(({ exit, steps }) => [
+      exit,
+      steps.flatMap(({ action, key }) =>
+        action === "send_key" && key && key !== PRESSED_KEY ? [key] : [],
+      ),
+    ]),
+  );
+  const pressedBy = (box: DrawnBox) => [
+    ...new Set((box.exits ?? []).flatMap((exit) => pressing.get(exit) ?? [])),
+  ];
   // A large workflow has many boxes and few keys.
   const known = new Map<string, string>();
   const spelled = (keys: string): string => {
@@ -200,6 +212,7 @@ export const findEntries = (
         text: searched(
           title,
           ...keysOf(box).map(spelled),
+          ...pressedBy(box).map(spelled),
           does,
           taken ?? "",
           place,
