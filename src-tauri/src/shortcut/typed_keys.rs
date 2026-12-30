@@ -168,6 +168,13 @@ impl AppTypedKeys {
         self.act(|forwarding| forwarding.on_step(Instant::now(), session, limit, &surface));
     }
 
+    /// The recording of session `session` ended through an exit that throws
+    /// away what was typed (`typed_keys::Keeper::on_dropped`).
+    pub fn on_dropped(&self, session: u64) {
+        let surface = AppSide::of(&self.app);
+        self.act(|forwarding| forwarding.on_dropped(session, &surface));
+    }
+
     /// The pipeline of the dictation of recording session `session`
     /// finished (`Session::finished`).
     pub fn on_finished(&self, session: u64) {
@@ -403,6 +410,10 @@ impl AppTypedKeys {
                 }
             }
             KeeperAction::Refresh => SluiceOp::Refresh,
+            KeeperAction::DropHeld => {
+                info!("Forward typed keys: this end doesn't append what was typed; dropping it");
+                SluiceOp::Drop
+            }
             KeeperAction::ReleaseAll => {
                 info!("Forward typed keys: letting the held keys out");
                 SluiceOp::OpenAll

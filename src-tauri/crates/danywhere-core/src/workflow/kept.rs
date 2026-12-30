@@ -330,6 +330,15 @@ impl Kept {
         self.made.workflow.exits.iter().any(Exit::appends_typed)
     }
 
+    /// Whether what was typed before the exit `id` ended the recording goes
+    /// nowhere: the workflow holds it back, and this end doesn't append it. An
+    /// end that no exit stands for (a service, the overlay's button) appends it.
+    pub fn drops_typed(&self, id: &str) -> bool {
+        let mut exits = self.made.workflow.exits.iter();
+        let ended = exits.find(|exit| exit.id == id);
+        self.holds_typed() && ended.is_some_and(|exit| !exit.appends_typed())
+    }
+
     /// Whether it has another circle without a recording than rest: a key
     /// may only switch there ([`super::states::has_states`]). Never in a
     /// workflow the lists make.

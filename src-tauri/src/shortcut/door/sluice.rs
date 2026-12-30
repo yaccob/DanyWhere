@@ -46,6 +46,10 @@ pub(crate) enum Noted {
         keys: usize,
         held: bool,
     },
+    /// Keys thrown away.
+    Dropped {
+        keys: usize,
+    },
     /// Keys let out.
     Out {
         keys: usize,
@@ -60,6 +64,7 @@ impl Noted {
             Noted::Closed => "close".into(),
             Noted::Typed { keys, held: true } => format!("typed {keys} held"),
             Noted::Typed { keys, held: false } => format!("typed {keys} passed"),
+            Noted::Dropped { keys } => format!("dropped {keys}"),
             Noted::Out { keys, why } => format!("out {keys} {}", why.name()),
         }
     }
@@ -142,6 +147,17 @@ impl Sluice {
         noted
     }
 
+    /// Throws away what it holds; it stays closed.
+    pub(crate) fn drop_held(&mut self, now: Instant) -> Vec<Noted> {
+        let mut noted = Vec::new();
+        self.expire(now, &mut noted);
+        if self.gate != Gate::Open {
+            let keys = std::mem::take(&mut self.held) / EVENTS_PER_KEY;
+            noted.push(Noted::Dropped { keys });
+        }
+        noted
+    }
+
     /// Lets everything out and opens.
     pub(crate) fn open_all(&mut self, now: Instant) -> Vec<Noted> {
         let mut noted = Vec::new();
@@ -211,6 +227,18 @@ mod tests {
             words(&seen),
             ["close", "typed 2 held", "typed 3 held", "out 5 all"]
         );
+    }
+
+    #[test]
+    fn what_is_dropped_never_goes_out_and_what_follows_waits() {
+        let t = Instant::now();
+        let mut s = Sluice::new(HOLD);
+        s.close(t);
+        s.type_keys(2, t);
+        assert_eq!(words(&s.drop_held(t)), ["dropped 2"]);
+        assert_eq!(words(&s.type_keys(1, t)), ["typed 1 held"]);
+        assert_eq!(words(&s.open_all(t)), ["out 1 all"]);
+        assert!(s.drop_held(t).is_empty(), "open: nothing to drop");
     }
 
     #[test]

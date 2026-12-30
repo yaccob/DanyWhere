@@ -342,6 +342,8 @@ pub enum KeeperAction {
     Close,
     /// Still at work: keep holding.
     Refresh,
+    /// Throw away what is held, and go on holding.
+    DropHeld,
     /// Let everything out and stop holding.
     ReleaseAll,
 }
@@ -453,6 +455,18 @@ impl Keeper {
         let held_any = self.holding();
         self.held.remove(newest);
         self.settle_after(now, held_any)
+    }
+
+    /// The recording of session `session` ended through an exit that throws
+    /// away what was typed (`workflow::Kept::drops_typed`); what is typed from
+    /// now on waits for its text. While an earlier dictation still holds too,
+    /// what is held may be that one's, and all of it stays.
+    pub fn on_dropped(&mut self, session: u64) -> KeeperAction {
+        let mut holding = self.held.iter().filter(|held| !held.given_up);
+        match (holding.next(), holding.next()) {
+            (Some(only), None) if only.session == session => KeeperAction::DropHeld,
+            _ => KeeperAction::Nothing,
+        }
     }
 
     /// The pipeline of session `session` finished (the flow's `finished`),

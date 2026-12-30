@@ -1,5 +1,7 @@
-//! What a workflow holds back of what is typed: `Kept::holds_typed`.
+//! What a workflow holds back of what is typed, and what an end does with it:
+//! `Kept::holds_typed`, `Kept::drops_typed` and [`Keeper::on_dropped`].
 
+use super::*;
 use crate::profiles::ProfileValues;
 use crate::workflow::{Kept, Made, Workflow};
 use serde_json::{json, Value};
@@ -49,4 +51,44 @@ fn a_workflow_holds_back_what_is_typed_once_an_exit_that_runs_appends_it() {
         !kept(&[], &[], APPEND).holds_typed(),
         "only where no way leads"
     );
+}
+
+#[test]
+fn only_an_end_without_the_step_beside_one_with_it_drops_what_was_typed() {
+    let one_has_it = kept(APPEND, &[], &[]);
+    assert!(one_has_it.drops_typed("without"));
+    assert!(!one_has_it.drops_typed("with"));
+    assert!(
+        !one_has_it.drops_typed(""),
+        "a service or the overlay's button"
+    );
+    assert!(
+        !kept(&[], &[], &[]).drops_typed("without"),
+        "nothing is held"
+    );
+}
+
+#[test]
+fn what_was_typed_before_such_an_end_goes_nowhere_and_what_follows_after_the_text() {
+    let t = Instant::now();
+    let mut k = Keeper::default();
+    k.on_started(t, 1);
+    assert_eq!(k.on_dropped(1), KeeperAction::DropHeld);
+    assert!(k.holding(), "typed after the end key: waits for the text");
+    assert_eq!(k.on_finished(t, 1), KeeperAction::ReleaseAll);
+    assert_eq!(k.on_dropped(1), KeeperAction::Nothing, "nothing held");
+}
+
+/// What the first dictation's text is still to be followed by stays.
+#[test]
+fn a_second_dictation_drops_nothing_while_the_first_still_works() {
+    let t = Instant::now();
+    let mut k = Keeper::default();
+    k.on_started(t, 1);
+    k.on_delivery_begins(1);
+    k.on_finished(t, 1);
+    k.on_started(t, 2);
+    assert_eq!(k.on_dropped(2), KeeperAction::Nothing, "the first pastes");
+    k.on_delivery_ends(t, 1);
+    assert_eq!(k.on_dropped(2), KeeperAction::DropHeld, "it is done");
 }

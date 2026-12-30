@@ -163,9 +163,19 @@ impl EffectRunner for AppEffects {
             debug!("Stop of '{binding_id}' while it was secret: shown first");
             self.reveal(binding_id);
         }
-        self.stopped = Some(crate::actions::current_recording_session(&self.app));
+        let session = crate::actions::current_recording_session(&self.app);
+        self.stopped = Some(session);
         let kept = std::mem::take(&mut self.kept);
         let ended = self.ended.take();
+        // DanyWhere: before its flow, so that all of it is thrown away and
+        // nothing typed after the end key is (`shortcut::typed_keys`).
+        let drops =
+            |(of, exit): &(danywhere_core::workflow::Followed, String)| of.kept.drops_typed(exit);
+        if ended.as_ref().is_some_and(drops) {
+            if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
+                typed.on_dropped(session);
+            }
+        }
         crate::actions::stop_transcription(&self.app, binding_id, hotkey, kept, end, ended);
     }
 

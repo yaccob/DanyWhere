@@ -693,6 +693,7 @@ impl Sluice {
                     self.calls.lock().unwrap().push(format!("typed {key}"));
                 }
             }
+            KeeperAction::DropHeld => self.held.lock().unwrap().clear(),
             KeeperAction::Nothing | KeeperAction::Close | KeeperAction::Refresh => {}
         }
     }
@@ -760,6 +761,12 @@ fn typed_around_the_end(steps: &[Step], stored: &str) -> Vec<String> {
 /// [`typed_around_the_end`] with the paste thread's wait for what it put
 /// in ("in").
 fn typed_and_waited_around_the_end(steps: &[Step], stored: &str) -> Vec<String> {
+    around_the_end(steps, stored, false)
+}
+
+/// [`typed_and_waited_around_the_end`], where the end `drops` what was typed
+/// before it (`Kept::drops_typed`).
+fn around_the_end(steps: &[Step], stored: &str, drops: bool) -> Vec<String> {
     use crate::transcription_coordinator::RecordingPhase;
     let mut ports = Ports::new();
     let sluice = Arc::new(Sluice::new(Arc::clone(&ports.calls)));
@@ -767,6 +774,14 @@ fn typed_and_waited_around_the_end(steps: &[Step], stored: &str) -> Vec<String> 
     sluice.phase(RecordingPhase::Started);
     sluice.type_key("!");
     // The end key: the recording stops.
+    if drops {
+        let action = sluice
+            .forwarding
+            .lock()
+            .unwrap()
+            .on_dropped(1, &sluice.surface);
+        sluice.run(action);
+    }
     sluice.phase(RecordingPhase::Stopped);
     sluice.type_key("?");
     let delivering = crate::typed_keys::Delivering::begin(ports.typed.clone(), 1);
@@ -793,6 +808,13 @@ fn assert_typed_after_all_of(steps: &[Step], stored: &str) {
         ],
         "appended {stored:?}"
     );
+}
+
+#[test]
+fn an_end_that_drops_lets_out_only_what_is_typed_after_it() {
+    let mut arrived = around_the_end(&[insert()], "", true);
+    arrived.retain(|call| call != "in");
+    assert_eq!(arrived, [r#"paste "Hello" + """#, "typed ?"]);
 }
 
 #[test]
