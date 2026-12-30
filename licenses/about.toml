@@ -51,3 +51,30 @@ checksum = "35e740d8a0d71739293b136b9f289c6b05f21ff6b0584b9b691dd5de5233d7e8"
 path = "LICENSE_APACHE-2.0"
 license = "Apache-2.0"
 checksum = "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+
+# DanyWhere's own crates are under the repository's LICENSE, FSL-1.1-MIT. It
+# is accepted for them alone, never for a crate of somebody else; the notices
+# leave them out (scripts/licenses.ts, isOwnCrate) and copy the LICENSE itself.
+[danywhere]
+accepted = ["FSL-1.1-MIT"]
+
+[danywhere-audio]
+accepted = ["FSL-1.1-MIT"]
+
+[danywhere-core]
+accepted = ["FSL-1.1-MIT"]
+
+[danywhere-llm]
+accepted = ["FSL-1.1-MIT"]
+
+[danywhere-platform]
+accepted = ["FSL-1.1-MIT"]
+
+[danywhere-server]
+accepted = ["FSL-1.1-MIT"]
+
+[danywhere-storage]
+accepted = ["FSL-1.1-MIT"]
+
+[danywhere-transcription]
+accepted = ["FSL-1.1-MIT"]
