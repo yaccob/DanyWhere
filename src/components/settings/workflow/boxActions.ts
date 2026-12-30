@@ -229,17 +229,33 @@ export const like = (
     : effect(steps, earlier);
 };
 
+/** Whether a box of the workflow appends what is typed meanwhile: only then is
+ * it held back (`Kept::holds_typed` in the core). */
+const holdsTyped = ({ exits }: WorkflowEditing): boolean =>
+  !exits.flatMap(stepsOf).every(isNotTyped);
+
+/** Whether what was typed is discarded where a box does `steps`: it ends the
+ * recording and doesn't append it, and the workflow holds it back. */
+export const discardsTyped = (
+  editing: WorkflowEditing,
+  steps: readonly Step[],
+): boolean =>
+  steps.some(({ do: does }) => does === "stop_recording") &&
+  phaseThrough(steps, "text") === "idle" &&
+  steps.every(isNotTyped) &&
+  holdsTyped(editing);
+
 /** What a box can do of its own where `phase` runs. An end made here appends
  * what was typed as the others do: not where the workflow has ends and none of
  * its boxes does, since one that did would have it thrown away at the rest. */
 const ownSteps = (
-  { exits }: WorkflowEditing,
+  editing: WorkflowEditing,
   of: typeof ALSO,
   phase: CirclePhase,
 ): Step[][] => {
-  const all = exits.flatMap(stepsOf);
+  const all = editing.exits.flatMap(stepsOf);
   const appends =
-    !all.every(isNotTyped) ||
+    holdsTyped(editing) ||
     all.every(({ do: does }) => does !== "stop_recording");
   return (of[phase] ?? []).map((steps) =>
     appends ? steps : steps.filter(isNotTyped),

@@ -3650,7 +3650,8 @@
         "notYetOnThisSystem": "Jeszcze niedostępne w tym systemie.",
         "needsInputDevices": "Tylko tam, gdzie DanyWhere może czytać klawiaturę: dodaj się do grupy „input”, pozwól jej zapisywać do /dev/uinput i uruchom DanyWhere ponownie.",
         "needsFocusReading": "Tylko tam, gdzie działa usługa dostępności pulpitu (AT-SPI): bez niej DanyWhere nie rozpozna pola hasła i niczego nie wstrzymuje.",
-        "windowsLimits": "W systemie Windows klawisze wpisane w polu hasła, w programie uruchomionym jako administrator, na ekranie blokady lub w oknie Kontroli konta użytkownika trafiają do aplikacji od razu. Tak samo klawisze wpisane w terminalu, pulpicie zdalnym lub maszynie wirtualnej oraz klawisz Windows ze wszystkim, co z nim wpiszesz."
+        "windowsLimits": "W systemie Windows klawisze wpisane w polu hasła, w programie uruchomionym jako administrator, na ekranie blokady lub w oknie Kontroli konta użytkownika trafiają do aplikacji od razu. Tak samo klawisze wpisane w terminalu, pulpicie zdalnym lub maszynie wirtualnej oraz klawisz Windows ze wszystkim, co z nim wpiszesz.",
+        "discardedHere": "Jeśli dyktowanie kończy się tutaj, to, co wpisano w jego trakcie, zostaje odrzucone."
       }
     }
   },

@@ -3650,7 +3650,8 @@
         "notYetOnThisSystem": "Ezen a rendszeren még nem érhető el.",
         "needsInputDevices": "Csak ott, ahol a DanyWhere olvashatja a billentyűzetet: vedd fel magad az „input” csoportba, engedd meg neki az írást a /dev/uinput eszközre, és indítsd újra a DanyWhere-t.",
         "needsFocusReading": "Csak ott, ahol fut az asztal akadálymentesítési szolgáltatása (AT-SPI): nélküle a DanyWhere nem ismer fel jelszómezőt, és semmit sem tart vissza.",
-        "windowsLimits": "Windowson a jelszómezőbe, rendszergazdaként futó programba, a zárolási képernyőn vagy a Felhasználói fiókok felügyelete ablakában leütött billentyűk azonnal az alkalmazásba kerülnek. Ugyanígy a terminálban, távoli asztalon vagy virtuális gépen leütött billentyűk, valamint a Windows-billentyű és minden, amit vele írsz."
+        "windowsLimits": "Windowson a jelszómezőbe, rendszergazdaként futó programba, a zárolási képernyőn vagy a Felhasználói fiókok felügyelete ablakában leütött billentyűk azonnal az alkalmazásba kerülnek. Ugyanígy a terminálban, távoli asztalon vagy virtuális gépen leütött billentyűk, valamint a Windows-billentyű és minden, amit vele írsz.",
+        "discardedHere": "Ha a diktálás itt ér véget, elvetésre kerül, amit közben gépeltél."
       }
     }
   },

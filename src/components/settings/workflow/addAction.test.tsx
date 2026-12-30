@@ -563,6 +563,62 @@ test("both are chosen by name, stored at once and change places", async () => {
   expect(rawTextIn()).toEqual([]);
 });
 
+const DISCARDED =
+  "If the dictation ends here, what you typed during it is discarded.";
+const discarding = () =>
+  screen.queryByTestId("typed-discarded-hint")?.textContent ?? null;
+/** The recording ends with what was typed at F9 and without it at F8, starts
+ * anew at F7 and is thrown away at F6. */
+const ONE_WITHOUT = made([
+  [0, "press", "f9", 1, "start_recording"],
+  [1, "release", "f9", 2],
+  [2, "press", "f9", 3, `${INSERTS} append_typed`],
+  [3, "release", "f9", 0],
+  [2, "press", "f8", 4, INSERTS],
+  [4, "release", "f8", 0],
+  [2, "press", "f7", 5],
+  [5, "release", "f7", 2],
+  [2, "press", "f6", 6, "discard_recording"],
+  [6, "release", "f6", 0],
+]);
+
+test("an end without it says that what one types is discarded there, and a button appends it after all", async () => {
+  mockCommand("getTypedKeysAvailability", async () => "available" as const);
+  await show(ONE_WITHOUT);
+  for (const event of ["press F7", "press F6"]) {
+    await openBox(event);
+    expect([event, discarding()]).toEqual([event, null]);
+  }
+  await openBox("press F8");
+  expect(discarding()).toContain(DISCARDED);
+  expect(rawTextIn()).toEqual([]);
+  await click(
+    within(screen.getByTestId("typed-discarded-hint")).getByRole("button", {
+      name: TYPED,
+    }),
+  );
+  await settle();
+  expect(does(2, "press", "f8")).toEqual([4, `${INSERTS} append_typed`]);
+  expect(edits().length).toBe(1);
+  expect(discarding()).toBe(null);
+});
+
+test.each([
+  ["no transition appends it", RECORDS, "available"],
+  ["nothing is held back here", ONE_WITHOUT, "not_yet_on_this_system"],
+] as const)(
+  "no end says so where what one types reaches the app at once: %s",
+  async (_, workflow, availability) => {
+    mockCommand("getTypedKeysAvailability", async () => availability);
+    await show(workflow);
+    await openBox("press F8");
+    await point(boxes("press F9")[1].querySelector("rect")!);
+    expect(discarding()).toBe(null);
+    await openBox("press F8");
+    expect(discarding()).toBe(null);
+  },
+);
+
 test("the pressed key is offered where its box has one, at rest too, and not at a command", () => {
   const editing = editingOf(BY_THE_WAY);
   const can = (keys: string | null, phase: Parameters<typeof stands>[1]) =>

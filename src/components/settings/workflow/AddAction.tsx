@@ -9,6 +9,7 @@ import { useSettingJump } from "../profiles/scope/settingJumpStore";
 import { Dropdown } from "../../ui/Dropdown";
 import {
   BESIDE,
+  discardsTyped,
   insteadAt,
   offersAt,
   phaseThrough,
@@ -22,6 +23,7 @@ import { effectOptions } from "./effectWords";
 import { FIELD_BUTTON, menuFor } from "./fieldStyle";
 import { doingNow } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
+import { TypedDiscardedHint } from "./TypedKeysHint";
 import { quotedList, several, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
@@ -77,7 +79,11 @@ const useOffered = (
   });
   const effectOf = (value: string) =>
     offers.find((offer) => valueOf(offer) === value)?.effect ?? null;
-  return { options, effectOf };
+  /** What appends what was typed, at an end that discards it. */
+  const appending = discardsTyped(editing, steps)
+    ? offers.find(({ action }) => action === "append_typed")?.effect?.id
+    : undefined;
+  return { options, effectOf, appending };
 };
 
 /** What goes beside whatever a box does is called by its name alone. */
@@ -90,13 +96,15 @@ const NEVER = "neverPostProcesses";
 const ActionList: React.FC<{
   offers: readonly Offer[];
   options: ReturnType<typeof useOffered>["options"];
+  appending: ReturnType<typeof useOffered>["appending"];
   scope: Scope;
   selected?: string | null;
   onChoose: (value: string) => void;
-}> = ({ offers, options, scope, selected = null, onChoose }) => {
+}> = ({ offers, options, appending, scope, selected = null, onChoose }) => {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {appending && <TypedDiscardedHint onAppend={() => onChoose(appending)} />}
       <Dropdown
         ariaLabel={t(`${B}.addStep`)}
         compact
@@ -156,7 +164,12 @@ export const AddToNew: React.FC<
     ({ action, cannot }) =>
       cannot === null || !instead.some((one) => one.action === action),
   );
-  const { options, effectOf } = useOffered(offers, steps, runs, told);
+  const { options, effectOf, appending } = useOffered(
+    offers,
+    steps,
+    runs,
+    told,
+  );
   const replaces = t(`${B}.replaces`, {
     what: quotedList(
       actionNames(steps, phaseShown(runs), { prompts, os }, t),
@@ -174,6 +187,7 @@ export const AddToNew: React.FC<
     <ActionList
       offers={offers}
       options={[...options, ...replaced]}
+      appending={appending}
       scope={told.scope}
       onChoose={(value) => {
         const does = effectOf(value) ?? other(value);
@@ -219,7 +233,7 @@ export const AddAction: React.FC<{
     },
   );
 
-  const { options, effectOf } = useOffered(offers, steps, runs, {
+  const { options, effectOf, appending } = useOffered(offers, steps, runs, {
     editing,
     drawn,
     scope,
@@ -240,6 +254,7 @@ export const AddAction: React.FC<{
         <ActionList
           offers={offers}
           options={options}
+          appending={appending}
           scope={scope}
           selected={null}
           onChoose={(value) => void choose(value)}

@@ -757,6 +757,35 @@ describe("the end of a recording", () => {
     expect(new Set(all.map(({ end }) => end)).size).toBe(2);
   });
 
+  test("the × at what was typed takes that alone from a new end, which then says that it is discarded", async () => {
+    mockCommand("getTypedKeysAvailability", async () => "available" as const);
+    await ending(
+      made(
+        [
+          ...RUNS,
+          [0, "press", "f9", 5, [STARTS]],
+          [5, "release", "f9", 0, INSERTS],
+        ],
+        DICTATE,
+      ),
+    );
+    const hint = () => form().queryByTestId("typed-discarded-hint");
+    await choose(DOES, FINISHES);
+    expect(hint() === null).toBe(true);
+    await click(form().getByRole("button", { name: `Remove “${TYPED}”` }));
+    expect(chosen(DOES)).toBe("finish text recording, insert");
+    expect(hint()?.textContent).toContain("what you typed during it is");
+    await click(within(hint()!).getByRole("button", { name: TYPED }));
+    expect(chosen(DOES)).toBe(FINISHES);
+    expect(hint() === null).toBe(true);
+    await click(form().getByRole("button", { name: `Remove “${TYPED}”` }));
+    await choose(TARGET, "state 2 · Dictate");
+    await add();
+    expect(ways().slice(-1)[0].slice(-1)).toEqual([
+      INSERTS.filter((action) => action !== "append_typed").join(" "),
+    ]);
+  });
+
   test("a spoken instruction is post-processed as well, without being asked about", async () => {
     await show(made(TAPPED, DICTATE));
     await openNew("Dictate");

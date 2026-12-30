@@ -3650,7 +3650,8 @@
         "notYetOnThisSystem": "Bu sistemde henüz kullanılamıyor.",
         "needsInputDevices": "Yalnızca DanyWhere'in klavyeyi okuyabildiği yerde: kendinizi “input” grubuna ekleyin, bu gruba /dev/uinput'a yazma izni verin ve DanyWhere'i yeniden başlatın.",
         "needsFocusReading": "Yalnızca masaüstünün erişilebilirlik hizmeti (AT-SPI) çalışıyorsa: o olmadan DanyWhere bir parola alanını tanıyamaz ve hiçbir şeyi bekletmez.",
-        "windowsLimits": "Windows'ta parola alanına, yönetici olarak çalışan bir programa, kilit ekranında veya Kullanıcı Hesabı Denetimi penceresinde yazdığınız tuşlar hemen uygulamaya gider. Terminalde, uzak masaüstünde veya sanal makinede yazdığın tuşlar ile Windows tuşu ve onunla yazdıkların da öyle."
+        "windowsLimits": "Windows'ta parola alanına, yönetici olarak çalışan bir programa, kilit ekranında veya Kullanıcı Hesabı Denetimi penceresinde yazdığınız tuşlar hemen uygulamaya gider. Terminalde, uzak masaüstünde veya sanal makinede yazdığın tuşlar ile Windows tuşu ve onunla yazdıkların da öyle.",
+        "discardedHere": "Dikte burada biterse bu sırada yazdıklarınız atılır."
       }
     }
   },
