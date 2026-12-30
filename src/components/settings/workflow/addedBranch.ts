@@ -11,17 +11,21 @@ export interface AddedBranch {
 }
 
 /** The box of the exit `added`, in the compact picture the tap it is a part
- * of. */
+ * of; where its state is drawn more than once, the one at the state it was
+ * added at. */
 export const boxAdded = (
   drawn: Drawn,
   exits: readonly EditableExit[],
-  added: Pick<AddedExit, "from" | "on" | "key">,
+  added: Pick<AddedExit, "from" | "on" | "key" | "state">,
 ): DrawnBox | undefined => {
   const exit = exits.find(
     ({ from, on, keys }) =>
       added.from.includes(from) && on === added.on && keys === added.key,
   );
-  return exit && drawn.boxes.find((box) => box.exits.includes(exit.id));
+  const boxes = drawn.boxes.filter(
+    ({ exits }) => exit && exits.includes(exit.id),
+  );
+  return boxes.find(({ from }) => from === added.state) ?? boxes[0];
 };
 
 /** What opens once the exit `added` went in: its box, or the state that one

@@ -36,6 +36,8 @@ const NOTHING_CHOSEN: NewCommand = { command: "", to: "", does: "" };
 /** An exit just added, by which its box is found in the next picture. */
 export interface AddedExit {
   from: number[];
+  /** The number of the state it was added at. */
+  state?: number;
   on: string;
   key: string;
   /** The person goes on at the state it leads to: a key is down there. */

@@ -139,6 +139,7 @@ export const StateExitField: React.FC<
     over();
     onAdded({
       from,
+      state: circle.number,
       on: isBothHalves(on) ? "press" : on,
       key: keys,
     });

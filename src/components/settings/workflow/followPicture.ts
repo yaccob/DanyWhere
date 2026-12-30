@@ -154,7 +154,10 @@ export const followPicture = (
     const way = waysBefore.get(a.number);
     return way !== undefined && way === waysAfter.get(b.number);
   });
-  pair((a, b) => share(a.circles, b.circles) && heldAlike(a, b) && alike(a, b));
+  const same = (a: DrawnCircle, b: DrawnCircle) =>
+    share(a.circles, b.circles) && heldAlike(a, b) && alike(a, b);
+  pair((a, b) => a.phase === b.phase && same(a, b));
+  pair(same);
 
   const boxes = new Map<number, DrawnBox>();
   const byNumber = new Map(before.states.map((state) => [state.number, state]));

@@ -245,4 +245,9 @@ test("the end added at the state with the recording is stored as it was chosen",
     ENDS.split(" "),
   );
   expect(stored.exits).toHaveLength(before.length + 1);
+  // It stands at both, and the one that opens is at the state clicked.
+  const text = document.body.textContent!;
+  expect(/Transition \d+ of \d+ from state (\d+)/i.exec(text)?.[1]).toBe(
+    String(WITH_RECORDING),
+  );
 });
