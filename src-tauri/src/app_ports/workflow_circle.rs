@@ -157,7 +157,7 @@ fn ask_again(
             now: &stand.now,
             working: recording(app),
         };
-        what(&teller, &surface, &stand, &sign_of(app, &stand.now));
+        what(teller, &surface, &stand, &sign_of(app, &stand.now));
     });
 }
 
