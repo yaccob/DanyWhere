@@ -6487,6 +6487,11 @@ export type Lacks =
  */
 { kind: "step"; action: Action; need: Need } | 
 /**
+ * The app can't do what the box says, whatever is recorded
+ * (`Made::not_carried_out`).
+ */
+{ kind: "not-carried-out" } | 
+/**
  * Its event can't happen there.
  */
 { kind: "never-happens" }
