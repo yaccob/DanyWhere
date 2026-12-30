@@ -1104,8 +1104,11 @@ fn each_workflow_keeps_its_circle_while_another_profile_applies() {
         desk.profile(Some(WORK));
         assert_eq!(desk.circle(), two, "{name}: shared");
         // One of its own begins at rest, and each stays where it is.
+        desk.profile(None);
         let own = vec![Edit::SetHoldMs { ms: 700 }];
         desk.change(edited(&settings, WORK, own, platform));
+        assert_eq!(desk.circle(), two, "{name}: not the one changed");
+        desk.profile(Some(WORK));
         assert_eq!(desk.circle(), REST, "{name}: its own");
         desk.tap(&known.key);
         desk.tap(&known.key);
