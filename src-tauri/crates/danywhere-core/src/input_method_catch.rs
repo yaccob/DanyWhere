@@ -124,7 +124,7 @@ fn keys_after_text(kept: &Kept, end: &EndChoice, spoken: bool, keys: &str) -> Ve
     } else {
         end.clone()
     };
-    if let Some(changed) = crate::workflow::stored::end_steps_in(kept, &read, spoken) {
+    if let Some(changed) = crate::workflow::stored::end_steps_in(kept, &read, spoken, None) {
         let pressed = end_run::key_of(keys);
         let plan = end_run::plan_after(&changed.steps, pressed).unwrap_or_default();
         return plan

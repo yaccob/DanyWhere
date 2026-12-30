@@ -65,6 +65,7 @@ fn changed(stored: &AppSettings, checks: bool) -> Followed {
     Followed {
         layer: stored.active_profile_id.clone(),
         kept: Arc::new(kept),
+        ended: None,
     }
 }
 

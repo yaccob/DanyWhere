@@ -421,6 +421,7 @@ fn in_library(
     danywhere_core::workflow::Followed {
         layer: followed.layer,
         kept: workflows.of(&keys, platform, library),
+        ended: followed.ended,
     }
 }
 

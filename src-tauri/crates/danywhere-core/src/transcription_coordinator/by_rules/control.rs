@@ -318,6 +318,9 @@ impl<R: EffectRunner> Control<R> {
                 if !kept.is_empty() {
                     runner.keep_keys(kept);
                 }
+                if let Some(ended) = self.rules.ended.take() {
+                    runner.workflow_followed(Some(ended));
+                }
                 runner.stop(&binding_id, &hotkey_string, &end);
                 self.rules.is_of(runner.stopped_session());
                 runner.phase(RecordingPhase::Stopped);

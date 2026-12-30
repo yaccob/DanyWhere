@@ -596,7 +596,7 @@ fn it_ends_with_the_steps_drawn() {
             let Some(Origin::Ends(end)) = kept.made.origins.get(&exit.id) else {
                 panic!("the box ends");
             };
-            let carried_out = stored::end_steps_in(&kept, end, false).expect("changed steps");
+            let carried_out = stored::end_steps_in(&kept, end, false, None).expect("changed steps");
             assert_eq!(carried_out.steps, fewer, "{platform:?} {library:?}");
             if platform == KeyPlatform::Linux {
                 continue;

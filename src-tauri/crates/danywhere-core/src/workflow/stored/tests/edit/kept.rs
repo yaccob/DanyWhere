@@ -224,6 +224,7 @@ fn a_dictation_s_end_reads_its_entry_from_the_values_its_recording_kept() {
     let followed = crate::workflow::Followed {
         layer: FOLLOWS.to_string(),
         kept: began.clone(),
+        ended: None,
     };
     let kept = crate::dictation_snapshot::build_followed(inputs(&settings), Some(&followed));
     assert_eq!(kept.end.append_text, before.append_text);
@@ -232,6 +233,7 @@ fn a_dictation_s_end_reads_its_entry_from_the_values_its_recording_kept() {
     let other = crate::workflow::Followed {
         layer: WORK.to_string(),
         kept: began,
+        ended: None,
     };
     let now = crate::dictation_snapshot::build_followed(inputs(&settings), Some(&other));
     assert_eq!(now.end.append_text, "{Tab}");

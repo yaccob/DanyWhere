@@ -514,7 +514,10 @@ fn build_from(
     // The exit a person changed that stands for `choice`, in the workflow
     // the recording kept, else in its profile's.
     let changed_for = |choice: &EndChoice, spoken: bool| match kept_here {
-        Some(followed) => crate::workflow::stored::end_steps_in(&followed.kept, choice, spoken),
+        Some(followed) => {
+            let ended = followed.ended.as_deref();
+            crate::workflow::stored::end_steps_in(&followed.kept, choice, spoken, ended)
+        }
         None => changed_exit(inputs.stored, &layer, choice, spoken),
     };
     // An exit handed in is read for its values only.
@@ -562,7 +565,13 @@ fn build_from(
     let step = match kept_here {
         _ if given => None,
         Some(followed) => {
-            crate::workflow::stored::check_names::at_end_in(&followed.kept, inputs.end, spoken)
+            let ended = followed.ended.as_deref();
+            crate::workflow::stored::check_names::at_end_in(
+                &followed.kept,
+                inputs.end,
+                spoken,
+                ended,
+            )
         }
         None => names_step(inputs.stored, &layer, End::Choice(inputs.end), spoken),
     };

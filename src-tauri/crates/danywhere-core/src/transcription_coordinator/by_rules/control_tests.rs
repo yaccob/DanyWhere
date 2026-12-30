@@ -4,7 +4,7 @@
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
-use crate::workflow::KeptWorkflows;
+use crate::workflow::{Followed, KeptWorkflows};
 
 const KEY: &str = "ctrl+space";
 
@@ -21,6 +21,9 @@ struct App {
     /// The recording session, counted by the starts.
     session: u64,
     did: Vec<String>,
+    followed: Option<Followed>,
+    /// The exit named when the last recording stopped.
+    ended: Option<String>,
 }
 
 impl App {
@@ -38,6 +41,7 @@ impl EffectRunner for App {
         true
     }
     fn stop(&mut self, binding_id: &str, _: &str, end: &EndChoice) {
+        self.ended = self.followed.take().and_then(|followed| followed.ended);
         self.closes(&format!("stop {binding_id} {end:?}"));
         assert!(!std::mem::take(&mut self.panics), "as asked");
     }
@@ -57,6 +61,9 @@ impl EffectRunner for App {
     }
     fn workflow_layer(&mut self) -> Option<String> {
         Some(self.layer.to_string())
+    }
+    fn workflow_followed(&mut self, followed: Option<Followed>) {
+        self.followed = followed;
     }
     fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
         self.did.push("cut".to_string());
@@ -98,6 +105,8 @@ impl Thread {
             layer: "default",
             session: 0,
             did: Vec::new(),
+            followed: None,
+            ended: None,
         };
         Self {
             control: Control::new(app, PhaseBoard::default()),
@@ -293,4 +302,21 @@ fn a_field_s_end_is_said_as_in_the_profile_the_dictation_began_in() {
         did.len() == 1 && did[0].ends_with(&end),
         "{did:?}, not {end}"
     );
+}
+
+/// Two exits of one end may do something else, so a dictation is told which one
+/// it ended through before its recording stops.
+#[test]
+fn a_stop_is_told_the_exit_the_recording_ended_through() {
+    let mut thread = Thread::new();
+    thread.tap();
+    assert_eq!(thread.control.runner.ended, None);
+    thread.tap();
+    let app = &thread.control.runner;
+    let ended = app.ended.as_deref().expect("the exit");
+    let mut exits = app.kept.made.workflow.exits.iter();
+    let exit = exits.find(|exit| exit.id == ended).expect("a drawn one");
+    let stops =
+        |step: &crate::workflow::Step| step.action == crate::workflow::Action::StopRecording;
+    assert!(exit.steps.iter().any(stops), "{exit:?}");
 }

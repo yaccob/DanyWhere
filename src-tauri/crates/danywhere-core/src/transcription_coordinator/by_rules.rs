@@ -34,7 +34,7 @@ use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
 use crate::workflow::stored::what_runs;
-use crate::workflow::{from_lists, phases_of, Action, Exit, Kept, Made, On, Phases};
+use crate::workflow::{from_lists, phases_of, Action, Exit, Followed, Kept, Made, On, Phases};
 
 pub(super) mod beside;
 pub(super) mod control;
@@ -261,6 +261,9 @@ pub(super) struct ByRules {
     reports: KeyReports,
     orders: Orders,
     runs: Option<Runs>,
+    /// The workflow of the recording that ends now, with the exit it ends
+    /// through, for its stop.
+    ended: Option<Followed>,
     /// Where the run was before the exit that cut the recording to its
     /// instruction: back there where the cut fails.
     before_cut: Option<Place>,
@@ -300,6 +303,7 @@ impl Default for ByRules {
             reports: KeyReports::new(LostRelease::ReleaseFirst),
             orders: Orders::default(),
             runs: None,
+            ended: None,
             before_cut: None,
             before_hold: None,
             at_work: None,
@@ -819,6 +823,10 @@ impl ByRules {
                 })
             }
             Order::End { nr, from, kept, .. } => {
+                self.ended = self.followed().map(|followed| Followed {
+                    ended: Some(from.exit.clone()),
+                    ..followed
+                });
                 let began = self.runs.take().map(|runs| runs.began);
                 self.at_work = Some(nr);
                 let end = decided(&from)

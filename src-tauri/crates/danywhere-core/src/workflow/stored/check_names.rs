@@ -330,7 +330,7 @@ pub fn at_end(values: &ProfileValues, end: End<'_>, spoken: bool, by: &MadeBy) -
         return Some(false);
     }
     let made = changed(values, by)?;
-    Some(made_checks(&made, values, end, spoken))
+    Some(made_checks(&made, values, end, spoken, None))
 }
 
 /// [`at_end`] in the workflow a recording kept until its end
@@ -339,6 +339,7 @@ pub(crate) fn at_end_in(
     kept: &crate::workflow::Kept,
     end: &EndChoice,
     spoken: bool,
+    ended: Option<&str>,
 ) -> Option<bool> {
     if End::Choice(end).is_as_spoken() {
         return Some(false);
@@ -351,6 +352,7 @@ pub(crate) fn at_end_in(
         &kept.values,
         End::Choice(end),
         spoken,
+        ended,
     ))
 }
 
@@ -414,7 +416,13 @@ fn changed(values: &ProfileValues, by: &MadeBy) -> Option<Made> {
     (source == Source::Stored).then_some(made)
 }
 
-fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) -> bool {
+fn made_checks(
+    made: &Made,
+    values: &ProfileValues,
+    end: End<'_>,
+    spoken: bool,
+    ended: Option<&str>,
+) -> bool {
     let without_exit = match end {
         End::Choice(end) => super::no_exit::steps_for(made, values, end, spoken),
         End::Id(crate::end_keys::INSERT_ONLY_ID) => {
@@ -441,8 +449,7 @@ fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) 
     };
     let by_choice = |end: &EndChoice| {
         let spoken = spoken || matches!(end, EndChoice::Instruction(_));
-        let read = |end: &EndChoice, spoken: bool| crate::workflow::edit::read_as(end, spoken);
-        ends_as(&|choice, there| read(choice, there) == read(end, spoken))
+        super::no_exit::standing_for(made, end, spoken, ended)
     };
     let exits = match end {
         End::Choice(end) => by_choice(end),

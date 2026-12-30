@@ -104,6 +104,7 @@ fn followed_in(settings: &AppSettings, layer: &str) -> Followed {
             KeyPlatform::current(),
             settings.keyboard_implementation,
         )),
+        ended: None,
     }
 }
 

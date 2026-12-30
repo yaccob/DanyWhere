@@ -65,12 +65,29 @@ fn without_an_exit(choice: &EndChoice) -> bool {
     }
 }
 
+/// The exits of `made` that say what `choice` does, after a spoken instruction
+/// where `spoken`: the one the recording `ended` through where it stands for it.
+pub(super) fn standing_for<'a>(
+    made: &'a Made,
+    choice: &EndChoice,
+    spoken: bool,
+    ended: Option<&'a str>,
+) -> Vec<&'a Exit> {
+    let ends = Ends {
+        ended,
+        ..Ends::of(made, spoken)
+    };
+    ends.standing_for(choice)
+}
+
 /// The exits of a changed workflow by the end a dictation reads them as.
 struct Ends<'a> {
     made: &'a Made,
     phases: Phases,
     /// Whether they are read after a spoken instruction.
     spoken: bool,
+    /// The one the recording ended through, where it is known.
+    ended: Option<&'a str>,
 }
 
 impl<'a> Ends<'a> {
@@ -79,6 +96,7 @@ impl<'a> Ends<'a> {
             made,
             phases: phases_of(&made.workflow),
             spoken,
+            ended: None,
         }
     }
 
@@ -126,7 +144,9 @@ impl<'a> Ends<'a> {
         })
     }
 
-    /// The exits whose end by `end_of` reads as `choice`.
+    /// The exits whose end by `end_of` reads as `choice`: of them the one
+    /// taken, else one out of a circle the text and the instruction lead into
+    /// only where no other does.
     fn reading_as(
         &self,
         choice: &EndChoice,
@@ -143,6 +163,13 @@ impl<'a> Ends<'a> {
                 end_of(exit).is_some_and(|end| spoken.any(|spoken| read_as(&end, spoken) == read))
             })
             .collect();
+        let of_both = |exit: &&Exit| self.phases.spoken(exit.from).len() > 1;
+        let taken = |exit: &&Exit| self.ended == Some(exit.id.as_str());
+        if exits.iter().any(taken) {
+            exits.retain(taken);
+        } else if !exits.iter().all(of_both) {
+            exits.retain(|exit| !of_both(exit));
+        }
         exits.sort_by_key(|exit| exit.from);
         exits
     }

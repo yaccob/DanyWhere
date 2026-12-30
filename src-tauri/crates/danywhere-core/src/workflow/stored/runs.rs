@@ -278,7 +278,7 @@ pub fn lists_beside(
 /// instruction, an instruction shortcut's always), out of a recording of
 /// the spoken instruction as the entry after an instruction key
 /// (`edit::read_as`), so a change of one counts only for the ends of its
-/// phase; within a phase the run doesn't hand over which one it took, so
+/// phase; within a phase they are read without the one the run took, so
 /// a change counts for every way to that end there, and there run
 /// only those of them that take the same steps
 /// (`edit::of_end::unlike_the_others`). An end no exit stands for (the overlay's button,
@@ -307,7 +307,8 @@ pub fn end_steps(
         return None;
     }
     let (made, _) = what_runs(made);
-    changed_steps(&made, values, choice, spoken, hold_ms, platform, library)
+    let lists = || lists_read_by(&made.workflow, values, hold_ms, platform, library);
+    changed_steps(&made, values, choice, spoken, None, lists)
 }
 
 /// The workflow `values` hold where a person changed it (the lists can't
@@ -372,11 +373,13 @@ pub fn defaults_in(kept: &crate::workflow::Kept) -> Defaults {
 /// [`end_steps`] in the workflow `kept` that a recording followed until
 /// its end ([`crate::workflow::Followed`]), as it was made then: the dictation's end
 /// reads the steps of the workflow the run ended in, not one the settings
-/// hold since (a change during the recording waits for rest).
+/// hold since (a change during the recording waits for rest); of the exit
+/// it `ended` through, where that is known.
 pub fn end_steps_in(
     kept: &crate::workflow::Kept,
     choice: &crate::end_keys::EndChoice,
     spoken: bool,
+    ended: Option<&str>,
 ) -> Option<crate::end_steps::ExitSteps> {
     if *choice == crate::end_keys::EndChoice::AsSpoken {
         return Some(super::no_exit::as_spoken());
@@ -389,15 +392,9 @@ pub fn end_steps_in(
     if from_lists_of(stored).is_none_or(|note| note.lossless) {
         return None;
     }
-    changed_steps(
-        &kept.made,
-        &kept.values,
-        choice,
-        spoken,
-        hold_ms,
-        platform,
-        library,
-    )
+    let (made, values) = (&kept.made, &kept.values);
+    let lists = || lists_read_by(&made.workflow, values, hold_ms, platform, library);
+    changed_steps(made, values, choice, spoken, ended, lists)
 }
 
 /// The ends the boxes of the workflow `kept` on the key `combination` make of
@@ -434,34 +431,16 @@ fn changed_steps(
     values: &ProfileValues,
     choice: &crate::end_keys::EndChoice,
     spoken: bool,
-    hold_ms: u64,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
+    ended: Option<&str>,
+    lists: impl FnOnce() -> Made,
 ) -> Option<crate::end_steps::ExitSteps> {
     if let Some(steps) = super::no_exit::steps_for(made, values, choice, spoken) {
         return Some(steps);
     }
-    let lists = lists_read_by(&made.workflow, values, hold_ms, platform, library);
-    let phases = checks::phases_of(&made.workflow);
-    // The end as it reads: an instruction shortcut's end always after its
-    // spoken instruction, any other after one where `spoken` says so.
+    // An instruction shortcut's end always comes after its spoken instruction.
     let spoken = spoken || matches!(choice, crate::end_keys::EndChoice::Instruction(_));
-    let read = edit::read_as(choice, spoken);
-    let stands_for = |exit: &crate::workflow::model::Exit| match made.origins.get(&exit.id) {
-        Some(Origin::Ends(end)) => {
-            let mut spoken = phases.spoken(exit.from).into_iter();
-            spoken.any(|spoken| edit::read_as(end, spoken) == read)
-        }
-        _ => false,
-    };
-    let mut exits: Vec<_> = made
-        .workflow
-        .exits
-        .iter()
-        .filter(|exit| stands_for(exit))
-        .collect();
-    exits.sort_by_key(|exit| exit.from);
-    let listed = edit::of_end::as_listed(made, &lists);
+    let exits = super::no_exit::standing_for(made, choice, spoken, ended);
+    let listed = edit::of_end::as_listed(made, &lists());
     exits
         .into_iter()
         .find(|exit| !listed.contains(&exit.id))

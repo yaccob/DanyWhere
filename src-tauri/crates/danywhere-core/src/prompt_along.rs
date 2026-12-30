@@ -308,6 +308,7 @@ fn requests(
     let followed = Followed {
         layer: layer.clone(),
         kept: Arc::clone(&kept),
+        ended: None,
     };
     let standing = Standing {
         placeholders,

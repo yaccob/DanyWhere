@@ -337,6 +337,7 @@ impl Follow {
         Some(crate::workflow::Followed {
             layer: self.layer.clone()?,
             kept: self.kept.clone()?,
+            ended: None,
         })
     }
 

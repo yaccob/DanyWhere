@@ -265,7 +265,7 @@ fn as_drawn(looks: &mut Looks, name: &str, shown: &Shown, keys: &[&str], on: Mac
             let end = (end, phases[&exit.from] == Phase::Instruction);
             let at = done.iter().position(|(known, _)| *known == end);
             let at = at.unwrap_or_else(|| {
-                done.push((end, done_at_the_end(settings, kept, end.0, end.1)));
+                done.push((end, done_at_the_end(settings, kept, end.0, end.1, None)));
                 done.len() - 1
             });
             let does = &done[at].1;
@@ -308,16 +308,19 @@ fn said_at_the_end(steps: &[Step]) -> Vec<String> {
 }
 
 /// What the end `end` of a dictation, after a spoken instruction or not,
-/// does with its text, as [`said_at_the_end`] says it.
+/// does with its text, as [`said_at_the_end`] says it; through `ended`, where
+/// that is told.
 fn done_at_the_end(
     settings: &AppSettings,
     kept: &std::sync::Arc<Kept>,
     end: &EndChoice,
     spoken: bool,
+    ended: Option<&Exit>,
 ) -> Vec<String> {
     let followed = Followed {
         layer: DEFAULT_PROFILE_ID.to_string(),
         kept: kept.clone(),
+        ended: ended.map(|exit| exit.id.clone()),
     };
     let snapshot: DictationSnapshot = build_followed_spoken(
         SnapshotInputs {
@@ -1150,4 +1153,97 @@ fn a_key_held_while_a_dictation_is_at_work_ends_as_its_box_says() {
     });
     assert!(looks.steps >= 4, "only {} looked at", looks.steps);
     none_wrong("a key held while busy", looks.steps, &looks.wrong);
+}
+
+// ---- A state the text and the spoken instruction lead into -------------------
+
+/// The key that instructs, in [`parts`].
+fn instructs(on: Machine) -> &'static str {
+    let mut parts = parts(on.0).into_iter();
+    parts.find(|part| part.id == "say").expect("say").keys
+}
+
+/// One box more, which leads a spoken instruction into the state where the
+/// text is recorded: a dictation that never takes it ends as before, also
+/// after a spoken instruction of its own.
+#[test]
+fn one_way_more_into_a_state_changes_no_end_of_the_others() {
+    let mut wrong = Vec::new();
+    let mut ways = BTreeSet::new();
+    for on in machines() {
+        let settings = entries(on, |id| ["one_end", "one", "post", "say"].contains(&id));
+        let drawn = Drawn::of(&settings, on.0);
+        let edit = does(
+            HOME,
+            On::Press,
+            "ctrl+f14",
+            drawn.text(),
+            Action::StartInstruction,
+        );
+        let (more, _) = changed(&settings, &edit, on.0).expect("the page takes it");
+        let (before, after) = (kept_of(&settings, on.0), kept_of(&more, on.0));
+        let keys = [FIRST, instructs(on), FIRST];
+        let did = taps(&more, on, &keys);
+        if did != taps(&settings, on, &keys) {
+            wrong.push(format!("{}: {keys:?} did {did:?}", machine_name(on)));
+        }
+        for (id, spoken) in [
+            ("one_end", false),
+            ("one_end", true),
+            ("post", false),
+            ("post", true),
+        ] {
+            let end = EndChoice::Key(id.to_string());
+            let was = done_at_the_end(&settings, &before, &end, spoken, None);
+            let is = done_at_the_end(&more, &after, &end, spoken, None);
+            // Asked by the end alone, after an instruction it is the lists' one.
+            let hold_ms = more.hold_threshold_ms;
+            let steps = stored::end_steps(&after.values, &end, spoken, hold_ms, on.0, on.1);
+            if let Some(changed) = steps.filter(|_| spoken) {
+                let steps: Vec<_> = changed
+                    .steps
+                    .iter()
+                    .map(|step| step.action.name())
+                    .collect();
+                wrong.push(format!(
+                    "{}: {id} is no more the lists': {steps:?}",
+                    machine_name(on)
+                ));
+            }
+            if is != was {
+                wrong.push(format!(
+                    "{}: {id}, after an instruction: {spoken}: {is:?}, not {was:?}",
+                    machine_name(on)
+                ));
+            }
+        }
+        // Told which one it took, each does what it says, on the new way too.
+        let phases = phases_of(&after.made.workflow);
+        let exits = after.made.workflow.exits.iter();
+        for exit in exits.filter(|exit| exit.on == On::Press) {
+            let Some(Origin::Ends(end)) = after.made.origins.get(&exit.id) else {
+                continue;
+            };
+            for spoken in phases.spoken(exit.from) {
+                let only = match spoken {
+                    true => Action::PostProcess,
+                    false => Action::PostProcessWithInstruction,
+                };
+                if exit.steps.iter().any(|step| step.action == only) {
+                    continue;
+                }
+                let says = said_at_the_end(&exit.steps);
+                let does = done_at_the_end(&more, &after, end, spoken, Some(exit));
+                ways.insert((exit.from == drawn.begin().to, spoken));
+                if does != says {
+                    let name = machine_name(on);
+                    let id = &exit.id;
+                    wrong.push(format!("{name}: {id}, {spoken}: {does:?}, not {says:?}"));
+                }
+            }
+        }
+    }
+    let every = [(false, true), (true, false), (true, true)];
+    assert!(every.iter().all(|way| ways.contains(way)), "{ways:?}");
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }

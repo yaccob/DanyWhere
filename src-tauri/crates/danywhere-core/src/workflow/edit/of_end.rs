@@ -1,7 +1,7 @@
 //! A change of what a box does is of that box alone (user, 2026-12-29). The
 //! boxes that end a recording by one entry of the lists are read alike by a
-//! dictation's end ([`end_groups`]), since the run doesn't hand it the box it
-//! took ([`unlike_the_others`]). So a box that says
+//! dictation's end ([`end_groups`]) where it isn't told the box taken
+//! ([`unlike_the_others`]). So a box that says
 //! something else than the others of its end after a change gets an end of its
 //! own ([`untie`], [`own_end`]), and every other box stays as it is, by sign.
 //! Which end it was it keeps to itself ([`ENDED_AS`]).
@@ -62,9 +62,7 @@ pub(in crate::workflow) fn as_listed(made: &Made, lists: &Made) -> HashSet<Strin
         let origin = made.origins.get(&exit.id);
         lists.workflow.exits.iter().any(|listed| {
             lists.origins.get(&listed.id) == origin
-                && phases
-                    .of(exit.from)
-                    .ends_with(listed_phases.of(listed.from))
+                && phases.spoken(exit.from) == listed_phases.spoken(listed.from)
                 && listed.steps == exit.steps
                 && listed.pieces == exit.pieces
         })
@@ -73,10 +71,9 @@ pub(in crate::workflow) fn as_listed(made: &Made, lists: &Made) -> HashSet<Strin
 }
 
 /// The exits of `made` that say something else than others of their end
-/// ([`end_groups`]) and can't be carried out so: the run doesn't hand the
-/// dictation's end the exit it took, and the end reads the first one of them
-/// that isn't the lists' for all, whichever was taken, also for a command from
-/// outside. Those that are the lists' go on.
+/// ([`end_groups`]) and can't be carried out so: where a dictation's end isn't
+/// told the exit taken (History, a redo, a command from outside), it reads the
+/// first one of them that isn't the lists' for all. Those that are the lists' go on.
 pub(super) fn unlike_the_others(made: &Made, lists: &Made) -> Vec<String> {
     let groups = end_groups(&made.workflow, lists);
     let listed = as_listed(made, lists);

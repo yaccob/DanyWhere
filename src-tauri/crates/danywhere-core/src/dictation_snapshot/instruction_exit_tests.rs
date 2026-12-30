@@ -70,6 +70,7 @@ fn changed_after_instruction(
     Followed {
         layer: stored.active_profile_id.clone(),
         kept: Arc::new(kept),
+        ended: None,
     }
 }
 

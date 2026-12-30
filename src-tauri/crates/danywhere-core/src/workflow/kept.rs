@@ -87,6 +87,10 @@ pub struct Kept {
 pub struct Followed {
     pub layer: String,
     pub kept: Arc<Kept>,
+    /// The exit the recording ended through, told right before its stop:
+    /// two of one end may differ where the text and the spoken instruction
+    /// lead into one circle.
+    pub ended: Option<String>,
 }
 
 impl PartialEq for Followed {

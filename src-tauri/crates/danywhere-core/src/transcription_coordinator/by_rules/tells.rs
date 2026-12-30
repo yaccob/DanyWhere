@@ -63,6 +63,7 @@ impl ByRules {
         Some(Followed {
             layer: self.layer.clone()?,
             kept: ready.kept.clone(),
+            ended: None,
         })
     }
 
