@@ -1,9 +1,9 @@
 //! DanyWhere: the keys typed during a dictation, for the step "Append
 //! everything pressed so far" (`workflow::Action::AppendTyped`). In a workflow
 //! that has it (`workflow::Kept::holds_typed`), what the user types while a
-//! dictation records and is processed goes nowhere yet; once DanyWhere is done
-//! with it, its text and what the end or hold key appends in, it follows in the
-//! order typed. In a workflow without it, it goes to the application at once.
+//! dictation records and is processed goes nowhere yet; it follows in the order
+//! typed where the step stands in the end's list. In a workflow without it, it
+//! goes to the application at once.
 //!
 //! The rule is the user's (question 280, restated on 2026-12-11): every key
 //! comes after the text in the order pressed, whatever the key and the
@@ -13,11 +13,12 @@
 //! the text arrives in the new one. Which keys switch the window is settled
 //! per system ([`switch_keys`]).
 //!
-//! Since 2026-12-18 (the user's words: "nach alledem") everything typed
-//! comes after all of DanyWhere's work, whether typed before the end key or
-//! after it, and whatever the end appends: characters, keys or both; so
-//! however a dictation ends (an end key, a hold key let go, a start key's
-//! second press, a command from outside), nothing splits the keys held.
+//! Out of the box the step is the last of every end: everything typed comes
+//! after all of DanyWhere's work (the user's words of 2026-12-18: "nach
+//! alledem"), and what is typed after the end key always does. A key behind the
+//! step waits until what was typed until the end is in ([`TypedKeys::let_out`]).
+//! An end that lacks the step throws away what was typed in its recording since
+//! the last exit that has it (`workflow::orders::KeptKeys::unappended`).
 //!
 //! A hold shortcut's key tapped meanwhile (Space or Return, whose short
 //! press passes through as its character, `transcription_coordinator::
