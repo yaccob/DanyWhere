@@ -16,6 +16,7 @@ import type {
   PieceRuleView,
   PiecesView,
   WorkflowStep,
+  WorkflowTap,
   WorkflowTransition,
   WorkflowView,
 } from "@/bindings";
@@ -26,6 +27,7 @@ import type {
   DrawWords,
   Graph,
   KeyNames,
+  Moves,
 } from "./draw";
 
 /** The translation function the words come from. */
@@ -95,6 +97,7 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
     press: (name) => t("settings.workflow.drawing.press", { key: name }),
     release: (name) => t("settings.workflow.drawing.release", { key: name }),
     hold: (name) => t("settings.workflow.drawing.hold", { key: name }),
+    tap: (name) => t("settings.workflow.drawing.tap", { key: name }),
     otherKey: t("settings.workflow.drawing.otherKey"),
   };
 }
@@ -446,14 +449,68 @@ export type LinedTransition = DrawTransition & {
   actions: DrawAction[];
 };
 
-/** The view as the drawer's graph. */
+/** The drawer's graph of a view, with its lines. */
+interface LinedGraph extends Graph {
+  trans: LinedTransition[];
+}
+
+/** `graph` as the compact picture has it: the core says which press and which
+ * release are a tap and what its key does held (`WorkflowView.taps`). The state
+ * in between goes, and each of the two leaves the state of the press. */
+function compacted(
+  graph: LinedGraph,
+  taps: readonly WorkflowTap[],
+): LinedGraph {
+  const inBetween = new Set(taps.map(({ state }) => state));
+  const kept = graph.states.flatMap((_, i) => (inBetween.has(i) ? [] : [i]));
+  const place = new Map(kept.map((state, i) => [state, i]));
+  /** What the press at `index` comes to by the box `after`. */
+  const from = (index: number, after: number, on: Moves): LinedTransition => {
+    const press = graph.trans[index];
+    return {
+      ...graph.trans[after],
+      from: press.from,
+      on,
+      key: press.key,
+      muted: press.muted,
+      dead: press.dead || graph.trans[after].dead,
+    };
+  };
+  const begun = new Map(
+    taps.flatMap(({ presses, release, hold }) =>
+      presses.map((press) => [
+        press,
+        [
+          from(press, release, "tap"),
+          ...(hold === null ? [] : [from(press, hold, "time")]),
+        ],
+      ]),
+    ),
+  );
+  return {
+    states: kept.map((state) => graph.states[state]),
+    trans: graph.trans
+      .flatMap((way, i) =>
+        inBetween.has(way.from) ? [] : (begun.get(i) ?? [way]),
+      )
+      .map((way) => ({
+        ...way,
+        from: place.get(way.from)!,
+        to: way.to === null ? null : place.get(way.to)!,
+      })),
+  };
+}
+
+/** The view as the drawer's graph; `compact`: with a tap and a hold as one box
+ * each where pressing the key does nothing yet. */
 export function graphOf(
   view: WorkflowView,
   os: OSType,
   t: T,
   valueWords?: ValueWords,
   names: readonly CircleName[] = [],
-): Graph & { trans: LinedTransition[] } {
+  compact = false,
+): LinedGraph {
   const unregistered = new Set(view.unregistered);
   const deadStates = new Set(view.unreached_states);
   const deadTransitions = new Set(view.unreached_transitions);
@@ -538,7 +595,7 @@ export function graphOf(
       }),
     };
   });
-  return {
+  const graph: LinedGraph = {
     states: view.diagram.states.map((state, index) => ({
       held: state.held,
       circle: state.circle,
@@ -548,6 +605,7 @@ export function graphOf(
     })),
     trans: [...ways, ...missing],
   };
+  return compact ? compacted(graph, view.taps ?? []) : graph;
 }
 
 /** The keys rest's boxes list first, in the workflow's order. */

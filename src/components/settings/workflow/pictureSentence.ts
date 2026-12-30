@@ -61,7 +61,12 @@ const leadsSentence = (to: number | null, drawn: Drawn, t: T): string =>
 /** A box in words: what moves it, what it does (empty where it does nothing
  * but lead on) and where it leads. */
 const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
-  const moves = { press: "press", release: "release", time: "hold" } as const;
+  const moves = {
+    press: "press",
+    release: "release",
+    time: "hold",
+    tap: "tap",
+  } as const;
   const event = box.other
     ? t("settings.workflow.drawing.otherKey")
     : t(`settings.workflow.drawing.${moves[box.on]}`, {

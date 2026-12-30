@@ -13,7 +13,7 @@ use serde::Serialize;
 use specta::Type;
 
 use super::checks::{check, CheckContext, Need, Problem};
-use super::diagram::{diagram, unreached, Unreached, WorkflowDiagram};
+use super::diagram::{diagram, taps, unreached, Unreached, WorkflowDiagram, WorkflowTap};
 use super::from_lists::Made;
 use super::model::{After, Exit, On, PieceRule, Pieces, Workflow, OTHER_KEY};
 use crate::append_text::KeyPlatform;
@@ -55,6 +55,10 @@ pub struct WorkflowView {
     /// left out where there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub other_keys: Vec<super::runnable::OtherKey>,
+    /// What the compact picture draws as one box, "tap" and "hold", by the
+    /// indices of [`Self::diagram`] ([`taps`]); left out where there is none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taps: Vec<WorkflowTap>,
     /// The entries of the lists left out, in the lists' order.
     pub left_out: Vec<WorkflowLeftOut>,
     /// What the checks found, beside the presses not registered here.
@@ -541,6 +545,7 @@ pub fn view_by(
         follows_defaults,
         hold_ms: u32::try_from(workflow.hold_ms).unwrap_or(u32::MAX),
         pieces: PiecesView::of(&defaults),
+        taps: taps(&diagram, runnable.not_running()),
         diagram,
         exit_pieces,
         unregistered: unregistered.into_iter().collect(),

@@ -52,7 +52,9 @@ interface ElkEdge {
   }[];
 }
 
-export type Moves = "press" | "release" | "time";
+/** What moves a box's key; a "tap" is its press and its release at once, which
+ * only the compact picture draws. */
+export type Moves = "press" | "release" | "time" | "tap";
 
 /** A state of the unfolded workflow: the keys down. The first is rest. */
 export interface DrawState {
@@ -142,6 +144,8 @@ export interface DrawWords {
   /** A hold time that ran out, named by its whole combination ("⌃ Leertaste
    * festhalten"; the user's choice of 2026-12-18 for "Zeit abgelaufen"). */
   hold(name: string): string;
+  /** Pressed and let go of, in the compact picture. */
+  tap(name: string): string;
   otherKey: string;
   /** The label of the cap that stands for any other key; `otherKey`
    * where not given. */
@@ -335,7 +339,7 @@ export function moving(
   held: string[],
 ): Set<string> {
   const { mods, main } = names.parts(t);
-  if (on === "press") {
+  if (on === "press" || on === "tap") {
     const k = physical(names, held);
     return new Set([...mods, main].filter((x) => !k.has(x)));
   }
@@ -365,6 +369,7 @@ function eventOf(
   const { mods, main } = keysNamed(names, b, held, whole);
   const name = names.name(mods, main);
   if (b.on === "time") return words.hold(name);
+  if (b.on === "tap") return words.tap(name);
   if (b.other) return words.otherKey;
   return b.on === "press" ? words.press(name) : words.release(name);
 }
@@ -813,7 +818,8 @@ function elkGraph(
     const lines = lowerLines(b);
     let head = fits(widths, b.event!, true),
       headH = LINE + 8;
-    if (look === "caps" && !b.missing) {
+    // A cap shows how one move leaves its key: a tap is two of them.
+    if (look === "caps" && !b.missing && b.on !== "tap") {
       const st = stateOf.get(b.from)!;
       const moves =
         b.on === "time" || b.other

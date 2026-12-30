@@ -49,6 +49,9 @@ use super::numbers::drawn;
 use super::walk::WaitedFor;
 use crate::key_combo::{Hotkey, Modifiers};
 
+mod taps;
+pub use taps::{taps, WorkflowTap};
+
 /// At most this many keys down at once, and this many runs played: a
 /// person has ten fingers, and a workflow a page made is far smaller.
 const MOST_HELD: usize = 6;

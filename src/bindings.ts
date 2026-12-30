@@ -11166,6 +11166,29 @@ values: WorkflowStepValue[] }
  */
 export type WorkflowStepValue = { name: string; json: string }
 /**
+ * A key that does something only once it is let go of or held, by the
+ * indices of the diagram's states and transitions.
+ */
+export type WorkflowTap = { 
+/**
+ * The state one is in only while the key is down, which the compact
+ * picture leaves out.
+ */
+state: number; 
+/**
+ * The presses that lead there, each the beginning of a tap and, where
+ * there is `hold`, of a hold.
+ */
+presses: number[]; 
+/**
+ * The release that makes a tap of them.
+ */
+release: number; 
+/**
+ * The hold time that passes there.
+ */
+hold: number | null }
+/**
  * One way out of a state.
  */
 export type WorkflowTransition = { 
@@ -11246,6 +11269,11 @@ not_running: NotRunning[];
  * left out where there are none.
  */
 other_keys: OtherKey[]; 
+/**
+ * What the compact picture draws as one box, "tap" and "hold", by the
+ * indices of [`Self::diagram`] ([`taps`]); left out where there is none.
+ */
+taps?: WorkflowTap[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */
