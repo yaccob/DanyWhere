@@ -463,28 +463,32 @@ fn a_text_redone_for_another_profile_goes_in_as_that_profile_s_changed_exit_says
 
 // ---- The keys of a dictation follow its end's work ---------------------------
 
+type WentOut = Vec<(&'static str, Vec<danywhere_core::append_text::AppendKey>)>;
+
 /// What left the app at the end of a dictation that puts its text where
 /// `goes` says (`None`: only into History), in order: where its text went and
 /// the keys right after it, or keys on their own.
-fn went_out(
-    goes: Option<Action>,
-    ended_by: &str,
-    kept: &[&str],
-    script: Script,
-) -> Vec<(&'static str, Vec<danywhere_core::append_text::AppendKey>)> {
+fn went_out(goes: Option<Action>, ended_by: &str, kept: &[&str], script: Script) -> WentOut {
+    let its_key = Step::with_key(Action::SendKey, danywhere_core::workflow::PRESSED_KEY);
+    let last: Vec<Step> = goes.map(Step::of).into_iter().chain([its_key]).collect();
+    went_out_by(&last, ended_by, kept, script)
+}
+
+/// The same at an end whose last steps are `last`.
+fn went_out_by(last: &[Step], ended_by: &str, kept: &[&str], script: Script) -> WentOut {
     let (url, _requests) = llm_server(vec![]);
+    let at = Some(std::time::Instant::now());
     let kept = danywhere_core::workflow::orders::KeptKeys {
-        keys: kept.iter().map(|key| (key.to_string(), None)).collect(),
-        ..Default::default()
+        keys: kept.iter().map(|key| (key.to_string(), at)).collect(),
+        since: at,
+        until: at,
     };
     let snapshot = ended_through(
         with_end(post_process_settings(&url), PLAIN, "", false),
         EndChoice::Key(PLAIN.to_string()),
         |steps| {
             steps.retain(|step| step.action != Action::Insert);
-            steps.extend(goes.clone().map(Step::of));
-            let its_key = danywhere_core::workflow::PRESSED_KEY;
-            steps.push(Step::with_key(Action::SendKey, its_key));
+            steps.extend_from_slice(last);
         },
     );
     let ports = FakePorts::new(script);
@@ -498,6 +502,8 @@ fn went_out(
             }
             Event::LeftOnClipboard(_) => Some(("on the clipboard", Vec::new())),
             Event::PressKeys(keys) => Some(("pressed", keys)),
+            Event::AskedForTyped => Some(("asked", Vec::new())),
+            Event::LetTypedOut => Some(("typed", Vec::new())),
             _ => None,
         })
         .collect()
@@ -517,15 +523,20 @@ fn the_keys_of_a_dictation_go_out_once_its_end_is_done_and_without_a_text_not_at
     let by_command = played(inserts.clone(), "toggle", &[]);
     assert_eq!(by_command, [("pasted", vec![])]);
 
-    // Those pressed during the recording come first.
+    // Those pressed during the recording come first; nothing was typed.
     let kept = ["f9", "tab"];
     let all = vec![f9, tab, space];
+    let asked = ("asked", vec![]);
     let pasted = played(inserts.clone(), "space", &kept);
-    assert_eq!(pasted, [("pasted", all.clone())]);
+    assert_eq!(pasted, [asked.clone(), ("pasted", all.clone())]);
     let copied = played(Some(Action::Clipboard), "space", &kept);
-    let then_pressed = [("on the clipboard", vec![]), ("pressed", all.clone())];
+    let then_pressed = [
+        asked.clone(),
+        ("on the clipboard", vec![]),
+        ("pressed", all.clone()),
+    ];
     assert_eq!(copied, then_pressed);
-    assert_eq!(played(None, "space", &kept), [("pressed", all)]);
+    assert_eq!(played(None, "space", &kept), [asked, ("pressed", all)]);
 
     for goes in [inserts, Some(Action::Clipboard), None] {
         let nothing_said = Script {
@@ -535,4 +546,31 @@ fn the_keys_of_a_dictation_go_out_once_its_end_is_done_and_without_a_text_not_at
         let went = went_out(goes.clone(), "space", &kept, nothing_said);
         assert_eq!(went, [], "{goes:?}");
     }
+}
+
+/// An end as every one is out of the box, whatever was typed: one insertion,
+/// and nothing is asked for it. Only a key behind the typed ones waits for them.
+#[test]
+fn what_was_typed_goes_out_between_only_where_a_step_follows_it() {
+    let [insert, typed] = [Action::Insert, Action::AppendTyped].map(Step::of);
+    let enter = Step::with_key(Action::SendKey, "Enter");
+    let key = danywhere_core::end_run::key_of("Enter").expect("a key");
+    let played = |last: &[&Step], typed_waits| {
+        let last: Vec<Step> = last.iter().map(|step| (*step).clone()).collect();
+        let script = Script {
+            typed_waits,
+            ..Script::default()
+        };
+        went_out_by(&last, "Enter", &[], script)
+    };
+    let at_once = ("pasted", vec![key]);
+    for waits in [false, true] {
+        let ordinary = played(&[&insert, &enter, &typed], waits);
+        assert_eq!(ordinary, [at_once.clone()], "typed: {waits}");
+    }
+    let asked = ("asked", vec![]);
+    let nothing_typed = played(&[&insert, &typed, &enter], false);
+    assert_eq!(nothing_typed, [asked.clone(), at_once.clone()]);
+    let between = [asked, ("pasted", vec![]), ("typed", vec![]), at_once];
+    assert_eq!(played(&[&insert, &typed, &enter], true), between);
 }

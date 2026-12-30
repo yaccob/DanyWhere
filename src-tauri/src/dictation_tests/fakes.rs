@@ -84,6 +84,8 @@ pub enum CancelAt {
 pub struct Script {
     /// DanyWhere: "Insert" while a language model's answer is waited for.
     pub insert: InsertSide,
+    /// Something typed during the dictation waits (`typed_keys`).
+    pub typed_waits: bool,
     /// What stopping the recording gives.
     pub recording: Option<Recording>,
     /// The recording is written, but reading it back gives something else
@@ -296,6 +298,7 @@ impl Default for Script {
     fn default() -> Self {
         Self {
             insert: InsertSide::default(),
+            typed_waits: false,
             recording: Some(Recording {
                 samples: samples(),
                 input_silent: false,
@@ -447,6 +450,9 @@ pub enum Event {
     /// The "Append" value's key presses after an insertion through the
     /// input method.
     PressKeys(Vec<AppendKey>),
+    /// `Deliver::typed_waits` was asked.
+    AskedForTyped,
+    LetTypedOut,
     Overlay(Overlay),
     StopSound,
     InstructionSound,
@@ -1748,6 +1754,15 @@ impl Deliver for FakePorts {
         Some(danywhere_core::own_keys::FrontWindow::named(
             "the application in front",
         ))
+    }
+
+    fn typed_waits(&self) -> bool {
+        self.record(Event::AskedForTyped);
+        self.script().typed_waits
+    }
+
+    fn let_typed_out(&self, _until: std::time::Instant) {
+        self.record(Event::LetTypedOut);
     }
 
     /// Fails as a paste that sends keys does without Accessibility.
