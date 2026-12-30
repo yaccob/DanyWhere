@@ -61,14 +61,34 @@ impl KeysHere {
 
     /// The code DanyWhere presses `key` by; `None` where this system has none.
     pub fn pressed(&self, key: Key) -> Option<Code> {
-        codes_of(key)?.on(self.platform)
+        let by_place = codes_of(key)?.on(self.platform);
+        let Some(sign) = self.sign(key) else {
+            return by_place;
+        };
+        let taken = self.taken(key);
+        if taken.is_some_and(|code| self.has(code)) {
+            return taken;
+        }
+        self.says(sign).or(taken).or(by_place)
     }
 
     /// Whether a shortcut on `bound` hears the key DanyWhere presses for
     /// `sent`. In doubt it does: it steps aside for the moment of the key
     /// then, and nothing DanyWhere sends counts as the person's.
     pub fn same_key(&self, bound: Key, sent: Key) -> bool {
-        bound == sent
+        if bound == sent || !goes_by_sign(self.platform, self.implementation) {
+            return bound == sent;
+        }
+        if self.platform == KeyPlatform::Linux && self.keymap().is_none() {
+            return self.writes(bound) && self.writes(sent);
+        }
+        match (self.taken(bound), self.pressed(sent)) {
+            (Some(Code::Virtual(taken)), Some(Code::Place(place))) => self
+                .virtual_key_at(place)
+                .map_or(self.sign(bound).is_some(), |key| key == taken),
+            (Some(taken), Some(pressed)) => taken == pressed,
+            _ => false,
+        }
     }
 
     /// The code the library registers `key` by; `None` where it takes none.
