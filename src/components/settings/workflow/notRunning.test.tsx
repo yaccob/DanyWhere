@@ -147,7 +147,7 @@ for (const [lack, says] of [
   ],
   [
     { kind: "down-at-rest", keys: ["f9"], exit: START.exit! },
-    "At rest F9 would still be down. A state with “release F9” is missing before it.",
+    "At rest F9 would still be down. A state in between is missing, from which “release F9” leads to rest.",
   ],
   [
     { kind: "way-to-rest", state: AFTER.circle },

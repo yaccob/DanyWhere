@@ -3609,7 +3609,7 @@
         "atBoxes": "{{why}} Das betrifft {{boxes}}.",
         "short": "(läuft noch nicht)",
         "release": "Es fehlt „{{release}}“ in {{circle}}.",
-        "releaseAtRest": "In der Ruhe wäre {{key}} noch gedrückt. Davor fehlt ein Zustand mit „{{release}}“.",
+        "releaseAtRest": "In der Ruhe wäre {{key}} noch gedrückt. Dazwischen fehlt ein Zustand, von dem „{{release}}“ in die Ruhe führt.",
         "noKeyEnds": "In {{circle}} beendet keine Taste die Aufnahme.",
         "endOfRecording": "Die Aufnahme liefe weiter. Es fehlt „{{finish}}“ oder „{{discard}}“.",
         "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",

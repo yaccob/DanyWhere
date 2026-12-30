@@ -3609,7 +3609,7 @@
         "atBoxes": "{{why}} This applies to {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state in between is missing, from which “{{release}}” leads to rest.",
         "noKeyEnds": "No key ends the recording in {{circle}}.",
         "endOfRecording": "The recording would go on. “{{finish}}” or “{{discard}}” is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
