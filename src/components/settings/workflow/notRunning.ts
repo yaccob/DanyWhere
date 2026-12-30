@@ -34,7 +34,21 @@ export interface Missing {
   /** The box that is missing, where it is a release: at which circle, and of
    * which key. */
   release: { circle: DrawnCircle; keys: string } | null;
+  /** Another box that lacks it, and why without its name. */
+  other?: { box: string; why: string };
 }
+
+/** `all` by what `says` has of each, in their order: those that lack the same
+ * stand together. */
+const together = <One>(
+  all: readonly One[],
+  says: (one: One) => string,
+): [string, One[]][] => {
+  const found = new Map<string, One[]>();
+  for (const one of all)
+    found.set(says(one), [...(found.get(says(one)) ?? []), one]);
+  return [...found];
+};
 
 /** The circle of the picture where the release of `keys` is missing: of those
  * that show the state `circle` the one with a place for it. */
@@ -131,18 +145,19 @@ const atItsBox = (
     : circleName(own!.from, drawn, t, "in");
   const why = says(circle, phaseAt(drawn, (at ?? box).from));
   if (at?.k === box.k) return { text: why, release: null };
-  const text = t(`${N}.${at?.lacks?.length ? "atBox" : "atBoxThisWay"}`, {
+  const other = {
     box: at
       ? t("settings.workflow.edit.boxIn", { event: at.event, circle })
       : exitName(own!, drawn, os, t),
     why,
-  });
-  return { text, release: null };
+  };
+  const text = t(`${N}.${at?.lacks?.length ? "atBox" : "atBoxThisWay"}`, other);
+  return { text, release: null, other };
 };
 
 /** What `box` lacks, one for each key whose release is missing. */
 export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
-  const { drawn, os, t } = around;
+  const { drawn, os, t, language } = around;
   const notCarriedOut = (circle: string): string =>
     t(`${N}.notCarriedOut`, { circle });
   const releaseOf = (keys: string) => {
@@ -215,9 +230,15 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
         return atItsBox(lack, box, around, notCarriedOut);
     }
   });
-  // Exits drawn as one box may lack the same, each its own.
-  const texts = all.map(({ text }) => text);
-  return all.filter(({ text }, at) => texts.indexOf(text) === at);
+  // Exits drawn as one box may lack the same, and so may boxes further on.
+  const same = together(all, ({ text, other }) => other?.why ?? text);
+  return same.map(([why, those]) => {
+    const others = those.flatMap(({ other }) => other?.box ?? []);
+    const named = [...new Set(others)];
+    if (named.length < 2) return those.find(({ other }) => !other) ?? those[0];
+    const boxes = new Intl.ListFormat(language).format(named);
+    return { text: t(`${N}.atBoxes`, { why, boxes }), release: null };
+  });
 };
 
 /** That `box` doesn't run yet and why; null for one that runs. */
@@ -247,15 +268,13 @@ export const stoppedElsewhere = (
       ? lackedAt(lack, around)[1].states.includes(circle)
       : "exit" in lack &&
         boxOf(lack, box, around.drawn)?.from === circle.number;
-  const found = new Map<string, DrawnBox[]>();
-  for (const box of around.drawn.boxes) {
-    if (box.from === circle.number || !box.lacks?.length) continue;
+  const stopped = around.drawn.boxes.filter((box) => {
+    if (box.from === circle.number || !box.lacks?.length) return false;
     const isNew = before && !box.exits.some((exit) => before.has(exit));
-    if (!isNew && !box.lacks.some((lack) => isHere(lack, box))) continue;
-    const says = notRunningSentence(box, around)!;
-    found.set(says, [...(found.get(says) ?? []), box]);
-  }
-  return [...found].map(([says, boxes]) => ({ boxes, says }));
+    return isNew || box.lacks.some((lack) => isHere(lack, box));
+  });
+  const same = together(stopped, (box) => notRunningSentence(box, around)!);
+  return same.map(([says, boxes]) => ({ boxes, says }));
 };
 
 /** The triangle's width at a box, its middle on the frame's upper right corner:

@@ -389,6 +389,49 @@ test("where a state is drawn with a recording and without one, the hint names th
   }
 });
 
+/** A start that records nothing, and three ends behind it that want a
+ * recording. */
+const WITHOUT_START: Way[] = [
+  [0, "press", "f5", 1],
+  [1, "press", "f6", 0, END],
+  [1, "press", "f7", 0, END],
+  [1, "release", "f5", 0, END],
+];
+const threeLackIt: Says = ({ exits }) => {
+  const lacks = ["w2", "w3", "w4"].map((exit) =>
+    sent({ ...ENDS, recorded: "no", exit }),
+  );
+  return {
+    not_running: exits.map(({ id, from }, at) => ({
+      id,
+      state: from,
+      down: from === 0 ? [] : ["f5"],
+      phase: "idle",
+      lacks: at === 0 ? lacks : [lacks[at - 1]],
+    })),
+  };
+};
+
+test("boxes further on that lack the same are named together, after one reason", async () => {
+  await show(made(WITHOUT_START), threeLackIt);
+  await open("box", "press F5");
+  expect(said()).toBe(
+    "Doesn’t run yet: “finish text recording” isn’t possible, since no recording runs in state 1. This applies to “press F6” in state 1, “press F7” in state 1, and “release F5” in state 1.",
+  );
+  await open("box", "press F6");
+  expect(said()).toBe(
+    "Doesn’t run yet: “finish text recording” isn’t possible, since no recording runs in state 1.",
+  );
+  expect(rawTextIn()).toEqual([]);
+  cleanup();
+  await switchTestLanguage("de");
+  await show(made(WITHOUT_START), threeLackIt);
+  await open("box", "F5");
+  expect(said()).toBe(
+    "Läuft noch nicht: „Textaufnahme abschließen“ geht nicht, weil in Zustand 1 keine Aufnahme läuft. Das betrifft „F6 drücken“ in Zustand 1, „F7 drücken“ in Zustand 1 und „F5 loslassen“ in Zustand 1.",
+  );
+});
+
 test("a command from outside is named with its own state, and only where no box lacks it too", async () => {
   const why =
     "“finish text recording” isn’t possible: depending on the way there, no recording runs in state 1.";

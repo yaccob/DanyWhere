@@ -3606,6 +3606,7 @@
         "says": "Läuft noch nicht: {{why}}",
         "atBox": "{{box}} läuft nicht. {{why}}",
         "atBoxThisWay": "Auf diesem Weg läuft {{box}} nicht. {{why}}",
+        "atBoxes": "{{why}} Das betrifft {{boxes}}.",
         "short": "(läuft noch nicht)",
         "release": "Es fehlt „{{release}}“ in {{circle}}.",
         "releaseAtRest": "In der Ruhe wäre {{key}} noch gedrückt. Davor fehlt ein Zustand mit „{{release}}“.",

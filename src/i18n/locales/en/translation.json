@@ -3606,6 +3606,7 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} doesn’t run. {{why}}",
         "atBoxThisWay": "On this way {{box}} doesn’t run. {{why}}",
+        "atBoxes": "{{why}} This applies to {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
         "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
