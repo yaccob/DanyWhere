@@ -3675,10 +3675,16 @@
         "says": "Läuft noch nicht: {{why}}",
         "short": "(läuft noch nicht)",
         "release": "Es fehlt „{{release}}“ in {{circle}}.",
-        "endOfRecording": "In der Ruhe liefe die Aufnahme weiter. Es fehlt eine Aktion, die sie abschließt oder verwirft.",
+        "releaseAtRest": "In der Ruhe wäre {{key}} noch gedrückt. Davor fehlt ein Zustand mit „{{release}}“.",
+        "noKeyEnds": "Keine Taste beendet diese Aufnahme.",
+        "endOfRecording": "Die Aufnahme liefe weiter. Es fehlt eine Aktion, die sie abschließt oder verwirft.",
         "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",
         "recording": "„{{action}}“ geht hier nicht, weil keine Aufnahme läuft.",
-        "neverHappens": "Kommt hier nie vor."
+        "never": {
+          "press": "Die Taste ist hier schon gedrückt.",
+          "release": "Die Taste ist hier nicht gedrückt.",
+          "time": "Die Haltezeit der Taste läuft hier nicht."
+        }
       }
     }
   },

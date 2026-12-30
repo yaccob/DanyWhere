@@ -23,6 +23,7 @@ import {
 import { endDrafts, holdsBegun, renumberDrafts } from "./newExitDrafts";
 import { partName, type BegunField } from "./useBegunFields";
 import type { AddedExit } from "./NewCommandField";
+import { withThoseThatNeverHappen } from "./notRunning";
 import type { OwnRelease } from "./sharedWays";
 import { addedBranch, opensNext, type AddedBranch } from "./addedBranch";
 import { atRest, standThere, type Stand } from "./pictureWalk";
@@ -455,7 +456,7 @@ export const useDrawnWorkflow = (
         if (colours.problems.length)
           console.warn(`workflow-colors.json: ${colours.problems.join("; ")}`);
         return drawView(
-          view,
+          withThoseThatNeverHappen(view, editing?.exits ?? []),
           os,
           t,
           dark ? colours.dark : colours.light,
