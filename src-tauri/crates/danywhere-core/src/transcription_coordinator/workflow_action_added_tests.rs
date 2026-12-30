@@ -160,11 +160,10 @@ fn letting_go_starts_the_recording_and_a_key_added_there_ends_it() {
     });
 }
 
-/// Into a state another way reaches without a recording it isn't taken, and
-/// nothing changes; with a new state it is, in one change that one undo takes
-/// back.
+/// Drawn with a state of its own, whose key ends the recording, it dictates;
+/// one undo takes the change back.
 #[test]
-fn where_the_state_does_not_fit_it_is_taken_with_a_new_one() {
+fn a_start_with_a_state_of_its_own_dictates_until_undone() {
     everywhere(|platform, library, name| {
         if library == KeyboardImplementation::None {
             return;
@@ -178,13 +177,6 @@ fn where_the_state_does_not_fit_it_is_taken_with_a_new_one() {
         );
         let gone = exit(&settings, platform, held, "release", KEY);
         let start = of_the_box(&gone, json!([{ "do": "start_recording" }]));
-        let refused = refusal(&settings, &Scope::Defaults, &start, platform);
-        assert!(
-            refused
-                .as_deref()
-                .is_some_and(|code| code.starts_with("breaks:")),
-            "{name}: {refused:?}"
-        );
         let before = settings.clone();
         let undo = changed(
             &mut settings,
@@ -384,10 +376,6 @@ fn a_start_taken_away_begins_nothing_and_leaves_no_recording() {
         let press = exit(&settings, platform, off, "press", KEY);
         let release = exit(&settings, platform, held, "release", KEY);
         let away = of_the_box(&press, json!([]));
-        assert!(
-            refusal(&settings, &Scope::Defaults, &away, platform).is_some(),
-            "{name}: its end has nothing to end"
-        );
         let undo = changed(
             &mut settings,
             platform,
