@@ -357,23 +357,21 @@ export const WorkflowSettings: React.FC = () => {
    * it stays where it is on the screen (`WorkflowPicture`). */
   const [goesOn, setGoesOn] = useState(0);
   const goOn = () => setGoesOn((n) => n + 1);
-  /** The picture a box was added in, until its own is there. */
-  const [addedIn, setAddedIn] = useState<typeof drawn>(null);
-  const waitsForBox = drawn !== null && addedIn === drawn;
-  const drawnNow = useRef(drawn);
-  drawnNow.current = drawn;
+  /** The round of reads with the box that was added, until it is shown. */
+  const [addedIn, setAddedIn] = useState<number | null>(null);
+  const waitsForBox = addedIn !== null && !!shown && shown.round < addedIn;
   // "Add", which had the focus, went with the form of the new box.
   useLayoutEffect(() => {
     if (waitsForBox) keepFocus();
   }, [waitsForBox, keepFocus]);
   // Its form stays until the box is there, or a picture without it.
   useLayoutEffect(() => {
-    if (addedIn === null || addedIn === drawn) return;
+    if (addedIn === null || waitsForBox) return;
     setAddedIn(null);
     setOpened(CLOSED);
     setAdding(false);
     setReleasing(null);
-  }, [addedIn, drawn]);
+  }, [addedIn, waitsForBox]);
   /** `stillSays`: the field opens by the change just made, and what the page
    * says of that stays. */
   const open = (next: Chosen, from: HTMLElement | null, stillSays = false) => {
@@ -616,13 +614,12 @@ export const WorkflowSettings: React.FC = () => {
   const exitIn = (exit: AddedExit) => {
     if (!isStill()) return;
     goOn();
-    setAddedIn(drawnNow.current);
+    setAddedIn(added(exit));
     // What else is begun in the field stays there, not at what opens next.
     if (keepBegun.current()) newOpening();
     setClicked(false);
     // Also of a form that stood there only because one was begun in it.
     setAdding(adds);
-    added(exit);
   };
   /** Opens a new box at a state: the one where `release` is let go of, or an
    * empty one. */

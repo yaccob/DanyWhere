@@ -5,7 +5,7 @@
 // where it is on the screen, the rest recedes until the next press, and the size
 // the person chose stays. And while a target is chosen in the picture nothing recedes,
 // wherever the pointer is.
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import {
   act,
   cleanup,
@@ -15,6 +15,7 @@ import {
   within,
 } from "@testing-library/react";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
+import { appColoursFile } from "@/lib/workflowDiagram/appColours";
 import { mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
@@ -33,11 +34,15 @@ const STATES = states as unknown as {
 }[];
 const CARD = { width: 340, height: 330 };
 
-/** `tells`: the program says that the settings changed, as it does after
- * each stored change, `ms` after the answer; before it where that is null. */
+/** When the program says that the settings changed, as it does after each
+ * stored change: before its answer to the change, which comes once the page
+ * has drawn the new picture or while it draws it, or so many ms after it. */
+type Told = "drawn" | "being drawn" | "before" | number;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const show = async (
   frameSize: { width: number; height: number },
-  tells?: { ms: number | null },
+  told?: Told,
 ) => {
   setOsType("macos");
   withSizes({
@@ -56,18 +61,42 @@ const show = async (
     const { settings } = useSettingsStore.getState();
     useSettingsStore.setState({ settings: structuredClone(settings) });
   };
+  /** Lets go of the picture that is held back while it is being drawn. */
+  let letGo: (() => void) | null = null;
+  let isRead = false;
   mockCommand("getWorkflowView", async () => {
     const { view } = STATES[now];
-    if (tells) await new Promise((resolve) => setTimeout(resolve, 40));
+    if (letGo) {
+      // Read once more after the answer: the picture before comes first.
+      letGo();
+      await wait(200);
+    } else if (told !== undefined) await wait(40);
+    isRead = view === STATES[1].view;
     return ok(view);
   });
   mockCommand("getWorkflowEditing", async () => STATES[now].editing);
   mockCommand("editWorkflow", async () => {
     now = 1;
-    if (tells?.ms === null) {
+    if (told === "before") {
       readsAgain();
-      await new Promise((resolve) => setTimeout(resolve, 60));
-    } else if (tells) setTimeout(() => readsAgain(), tells.ms!);
+      await wait(20);
+    } else if (told === "drawn") {
+      readsAgain();
+      while (!picture().textContent!.includes("English")) await wait(5);
+    } else if (told === "being drawn") {
+      const colours = spyOn(appColoursFile, "exists");
+      await new Promise<void>((begun) => {
+        colours.mockImplementation(async () => {
+          if (isRead) {
+            begun();
+            await new Promise<void>((resolve) => (letGo = resolve));
+          }
+          return false;
+        });
+        readsAgain();
+      });
+      colours.mockRestore();
+    } else if (told !== undefined) setTimeout(readsAgain, told);
     return ok({ told: { kind: "changed" as const }, undo: null as never });
   });
   await renderPage(<WorkflowSettings />, { settings: settingsWith({}) });
@@ -168,16 +197,23 @@ const branch = () => {
   return [...boxes, state];
 };
 
-for (const [name, size, larger, tells] of [
+for (const [name, size, larger, told] of [
   ["as it fits", { width: 1000, height: 500 }, 0, undefined],
   ["made large", { width: 1000, height: 500 }, 6, undefined],
   ["in a narrow window", { width: 620, height: 640 }, 6, undefined],
-  ["told before the answer", { width: 1000, height: 500 }, 6, { ms: null }],
-  ["told after it", { width: 1000, height: 500 }, 6, { ms: 100 }],
-  ["told with the answer", { width: 1000, height: 500 }, 6, { ms: 0 }],
+  ["told before the answer", { width: 1000, height: 500 }, 6, "before"],
+  ["drawn before the answer", { width: 1000, height: 500 }, 6, "drawn"],
+  [
+    "being drawn as the answer comes",
+    { width: 1000, height: 500 },
+    6,
+    "being drawn",
+  ],
+  ["told after it", { width: 1000, height: 500 }, 6, 100],
+  ["told with the answer", { width: 1000, height: 500 }, 6, 0],
 ] as const)
   test(`a box added is in sight beside the field, which stays where it is, ${larger ? "" : "with its state and what leads on from that, "}the picture ${name}`, async () => {
-    await show(size, tells);
+    await show(size, told);
     for (let i = 0; i < larger; i++)
       await press(screen.getByRole("button", { name: "Larger" }));
     const { size: before, lay } = await addState();
@@ -186,6 +222,8 @@ for (const [name, size, larger, tells] of [
     const added = branch();
     expect(added.length).toBe(3);
     expect(field() === null).toBe(false);
+    // It waited for its box, which is there: it takes presses again.
+    expect(field()!.querySelector("[inert]") === null).toBe(true);
     const card = fieldLies();
     // Made large, it keeps its size, and the box itself comes first.
     const asked = larger ? added.slice(0, 1) : added;
