@@ -402,11 +402,24 @@ describe("a box is one entry", () => {
     await pressKeys("F8");
     await settle();
     expect(edits()).toBe(6);
-    expect(ways().filter((way) => way.includes(" f8 "))).toEqual([
+    const on = (key: string) => ways().filter((way) => way.includes(key));
+    expect(on(" f8 ")).toEqual(["2 press f8 4 start_recording"]);
+    expect(on(" space ")).toEqual([`${END} history insert`]);
+
+    // The old release stands in the picture still, with all it does.
+    await openBox("release Space");
+    expect(field().getByTestId("box-runs").textContent).toContain(
+      "The key isn’t down here.",
+    );
+    await press(button(/^Change Key/));
+    await pressKeys("F8");
+    await settle();
+    expect(edits()).toBe(7);
+    expect(on(" space ")).toEqual([]);
+    expect(on(" f8 ")).toEqual([
       "2 press f8 4 start_recording",
       "4 release f8 2 stop_recording recognize history insert",
     ]);
-    expect(ways().filter((way) => way.includes(" space "))).toEqual([]);
   });
 
   test("the field shows the box that was clicked, not the other half of its tap", async () => {
@@ -546,13 +559,13 @@ describe("a box is one entry", () => {
     }
   });
 
-  test("another key goes for the press and the release, and the button says so", async () => {
+  test("another key goes for the press alone, and its title says so", async () => {
     await show(PLAN);
     await openBox("press Space");
     await press(button(/^Change Key/));
     await pressKeys("F8");
     await settle();
-    expect(ways().filter((way) => way.includes(" f8 ")).length).toBe(2);
+    expect(ways().filter((way) => way.includes(" f8 ")).length).toBe(1);
     expect(title()).toBe("“press F8” in state 2 · Off");
   });
 });
