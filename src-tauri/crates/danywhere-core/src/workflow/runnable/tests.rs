@@ -207,7 +207,9 @@ fn an_end_where_nothing_is_recorded_doesnt_run() {
     let boxes = [&DICTATION[..], &at_rest].concat();
     let action = Action::StopRecording;
     let recording = Lacks::Recording { action };
-    assert_eq!(not_running(&boxes), [lacks("0 press f7", &[], recording)]);
+    let never = lacks("3 release f7", &[], Lacks::NeverHappens);
+    let start = lacks("0 press f7", &[], recording);
+    assert_eq!(not_running(&boxes), [start, never]);
 }
 
 // A second start would drop what was said before it.
@@ -244,7 +246,8 @@ fn two_keys_down_dont_run_where_one_order_waits_for_ever() {
     let mut boxes = TWO_DOWN.to_vec();
     boxes.remove(4);
     let missing = lacks("1 press f6", &["f5"], release("f6", 2));
-    assert_eq!(not_running(&boxes), [missing]);
+    let never = lacks("4 release f5", &[], Lacks::NeverHappens);
+    assert_eq!(not_running(&boxes), [missing, never]);
     // The recording still ends as its own key goes up.
     assert!(runs_at(&boxes, "0 press f5", &[]));
     assert!(runs_at(&boxes, "1 release f5", &[("f5", false)]));
