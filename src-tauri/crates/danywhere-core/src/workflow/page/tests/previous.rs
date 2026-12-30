@@ -5,7 +5,7 @@
 use super::*;
 use crate::settings::{KeyboardImplementation, PostProcessMode};
 use crate::workflow::page::previous::{
-    self, made_by, MissingKind, MissingPart, PreviousWorkflow, SpeechModelHere,
+    self, made_by, MissingKind, MissingPart, PreviousWorkflow, SpeechModelHere, WorkflowChanges,
 };
 use crate::workflow::planned::{replaced_by, PlannedChange};
 use crate::workflow::stored::{MadeBy, STATES_KEPT};
@@ -1438,6 +1438,131 @@ fn a_state_brought_back_has_the_numbers_it_was_shown_with() {
     };
     crate::workflow::complete::testing::switched_on(check);
     crate::workflow::complete::testing::switched_off(check);
+}
+
+/// The state a spoken instruction runs on in once its key is up, of the page's
+/// workflow in `scope`.
+fn while_instructing(memory: &MemoryFile, scope: &Scope) -> u32 {
+    let exits = page_of(memory, scope).exits;
+    let begins = |exit: &&EditableExit| exit.steps.to_string().contains("start_instruction");
+    let begins = exits.iter().find(begins).unwrap();
+    let up = |exit: &&EditableExit| {
+        exit.from == begins.to && exit.on == "release" && exit.keys == begins.keys
+    };
+    exits.iter().find(up).unwrap().to
+}
+
+/// A new way into the state an instruction runs on in, without a recording: its
+/// exits do what they did, so only the new key is named, also by the state
+/// before it is taken away again.
+#[test]
+fn a_new_way_into_a_state_changes_the_new_key_alone() {
+    let check = || {
+        for scope in [Scope::Defaults, profile_scope()] {
+            let memory = memory_as_stored();
+            let state = while_instructing(&memory, &scope);
+            let exits = page_of(&memory, &scope).exits;
+            let there = exits.iter().filter(|exit| exit.from == state);
+            assert!(there.count() > 1, "setup: several keys do something there");
+            let way = json!({ "op": "add_exit", "from": { "circle": 0 }, "on": "press",
+                "keys": "ctrl+f9", "to": { "circle": state }, "steps": [], "like": null });
+            edited(&memory, &scope, way);
+            let changes = || offered(&memory, &scope).unwrap().changes;
+            let is_named_alone = |changes: WorkflowChanges| {
+                assert_eq!(changes.keys, ["ctrl+f9"]);
+                assert!(!changes.commands && !changes.otherwise);
+            };
+            is_named_alone(changes());
+            let exits = page_of(&memory, &scope).exits;
+            let way = exits
+                .iter()
+                .find(|exit| exit.keys.as_deref() == Some("ctrl+f9"));
+            edited(
+                &memory,
+                &scope,
+                json!({ "op": "remove_exit", "exit": way.unwrap().id }),
+            );
+            is_named_alone(changes());
+        }
+    };
+    for system in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        crate::settings::on_system(system, || {
+            crate::workflow::complete::testing::switched_on(check);
+        });
+    }
+}
+
+/// The values of a layer whose workflow is `exits`.
+fn with_exits(exits: &[(&str, u32, &str, u32, &str)]) -> ProfileValues {
+    let exits = exits.iter().map(|(on, from, keys, to, does)| {
+        let steps: Vec<Value> = does
+            .split_whitespace()
+            .map(|does| json!({ "do": does }))
+            .collect();
+        json!({ "id": format!("{from} {on} {keys}"), "from": from, "on": on, "keys": keys,
+            "to": to, "steps": steps })
+    });
+    let mut workflow = crate::workflow::model::Workflow::new(300).to_json();
+    workflow["exits"] = exits.collect();
+    let settings = crate::settings::load(&MemoryFile::default());
+    ProfileValues {
+        workflow: Some(workflow),
+        ..ProfileValues::from_settings(&settings)
+    }
+}
+
+/// F5 dictates, F6 ends it and F7 types, in state 1 where it runs.
+const DICTATES: [(&str, u32, &str, u32, &str); 3] = [
+    ("press", 0, "f5", 1, "start_recording"),
+    ("press", 1, "f6", 0, "stop_recording recognize insert"),
+    ("press", 1, "f7", 1, "clipboard"),
+];
+
+/// Which exits are the same is told by what each does and where: another
+/// recording on every way there is another place, and of two that do the same
+/// one gone is told.
+#[test]
+fn an_exit_is_the_same_where_a_recording_it_stood_in_is_left() {
+    let keys = |now: &[_], then: &[_]| {
+        let changes = previous::changes(&with_exits(now), &with_exits(then));
+        assert_eq!(
+            previous::changes(&with_exits(now), &with_exits(now)).keys,
+            [""; 0]
+        );
+        changes.keys
+    };
+    // The new way is found first.
+    let instructs = [&[("press", 0, "f8", 1, "start_instruction")][..], &DICTATES].concat();
+    assert_eq!(keys(&instructs, &DICTATES), ["f8"]);
+    assert_eq!(keys(&DICTATES, &instructs), ["f8"]);
+    // With the instruction alone they stand in no recording they stood in.
+    let spoken = [&instructs[..1], &DICTATES[1..]].concat();
+    assert_eq!(keys(&spoken, &DICTATES), ["f5", "f6", "f7", "f8"]);
+    // F7 in a second state, come to with a text recording and with none.
+    let second = [
+        ("press", 1, "f9", 2, ""),
+        ("press", 0, "f10", 2, ""),
+        ("press", 2, "f7", 1, "clipboard"),
+    ];
+    let second = [&DICTATES[..], &second].concat();
+    assert_eq!(keys(&second, &second[..5]), ["f7"]);
+    assert_eq!(keys(&second[..5], &second), ["f7"]);
+}
+
+/// What the page says of a profile's change that goes when it follows the
+/// defaults again: F7 does there what it did before, though a new way leads into
+/// its state.
+#[test]
+fn a_key_that_does_what_it_did_is_no_change_beside_a_new_way() {
+    let was = with_exits(&DICTATES);
+    let mut own = DICTATES;
+    own[2].4 = "insert";
+    let now = with_exits(&own);
+    let then = with_exits(&[&[("press", 0, "f8", 1, "")][..], &DICTATES].concat());
+    let changes = previous::changes(&now, &then);
+    assert_eq!(changes.keys, ["f8", "f7"]);
+    let left = previous::but_what_stays(changes, [&was, &now, &then]).unwrap();
+    assert_eq!(left.keys, ["f8"]);
 }
 
 /// Settings of a new installation with one profile, as they are stored.
