@@ -21,6 +21,8 @@ use crate::workflow::edit::{Edit, Target};
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS};
 
+#[path = "next_dictation_tests.rs"]
+mod next_dictation;
 #[path = "plain_cases_tests.rs"]
 mod plain_cases;
 #[path = "told_tests.rs"]

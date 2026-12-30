@@ -65,6 +65,16 @@ pub struct App {
     pub registered: BTreeMap<String, ShortcutBinding>,
     /// How each of them is, where the run by the rules says it.
     pub how: BTreeMap<String, How>,
+    /// How often each of them was registered: a key down since before isn't
+    /// heard to go up any more.
+    pub anew: BTreeMap<String, u32>,
+    /// How long a pass takes until the system hears by it, on the desk's
+    /// clock, and the one under way: when it is done, and with what. A key is
+    /// heard only by what is registered as it goes down.
+    pub pass_takes_ms: u64,
+    under_way: Option<(u64, Wanted)>,
+    /// Asked for while that one was under way.
+    once_more: bool,
     pub recording: bool,
     /// The run by the rules decides.
     pub by_rules: bool,
@@ -83,6 +93,9 @@ pub struct App {
     /// Everything it was told, each at its moment (`by_rules/told_tests.rs`).
     pub told: super::super::beside_the_rules::told::Told,
 }
+
+/// What a pass of the shortcuts is to arrive at, and how each is registered.
+type Wanted = (BTreeMap<String, ShortcutBinding>, BTreeMap<String, How>);
 
 impl App {
     /// At rest, the defaults' keys registered, with the workflows of whoever
@@ -116,6 +129,10 @@ impl App {
             standing: Standing::default(),
             registered: BTreeMap::new(),
             how: BTreeMap::new(),
+            anew: BTreeMap::new(),
+            pass_takes_ms: 0,
+            under_way: None,
+            once_more: false,
             recording: false,
             by_rules,
             by_lists: false,
@@ -237,8 +254,34 @@ impl App {
         })
     }
 
-    /// One pass of the shortcuts (`profile_sync::pass`).
+    /// One pass of the shortcuts, or one more after the one under way
+    /// (`profile_sync::sync_now`).
     pub fn sync(&mut self) {
+        if self.under_way.is_some() {
+            self.once_more = true;
+            return;
+        }
+        let wanted = self.wanted();
+        if self.pass_takes_ms == 0 {
+            self.registers(wanted);
+        } else if wanted != (self.registered.clone(), self.how.clone()) {
+            self.under_way = Some((self.told.now + self.pass_takes_ms, wanted));
+        }
+    }
+
+    /// The passes that are done by `now`.
+    pub fn passes_until(&mut self, now: u64) {
+        while let Some((at, wanted)) = self.under_way.take_if(|(at, _)| *at <= now) {
+            self.registers(wanted);
+            if std::mem::take(&mut self.once_more) {
+                self.told.now = at;
+                self.sync();
+            }
+        }
+    }
+
+    /// Where a pass that begins now is to arrive (`profile_sync::pass`).
+    fn wanted(&mut self) -> Wanted {
         let kept = self.kept();
         let mut keys = self.keys();
         kept.values.apply_to(&mut keys);
@@ -312,6 +355,11 @@ impl App {
                     && library_takes(keys, library)
             })
             .collect();
+        (wanted, now)
+    }
+
+    fn registers(&mut self, (wanted, now): Wanted) {
+        let (platform, library) = self.machine();
         let keys_of = |of: &BTreeMap<String, ShortcutBinding>, id: &String| {
             of.get(id).map(|one| one.current_binding.clone())
         };
@@ -324,6 +372,9 @@ impl App {
             |id: &&String| keys_of(&self.registered, id) != keys_of(&wanted, id) || !same_how(id);
         let off: Vec<String> = self.registered.keys().filter(differs).cloned().collect();
         let on: Vec<String> = wanted.keys().filter(differs).cloned().collect();
+        for id in &on {
+            *self.anew.entry(id.clone()).or_default() += 1;
+        }
         if !off.is_empty() || !on.is_empty() {
             self.passes.push((off, on));
         }
