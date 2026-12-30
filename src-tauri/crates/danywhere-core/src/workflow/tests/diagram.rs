@@ -1,7 +1,7 @@
 //! The workflow unfolded by the keys down, as the page draws it.
 
 use super::super::diagram::{
-    diagram, WorkflowDiagram, WorkflowMissingEnd, WorkflowMoves, WorkflowTransition,
+    diagram, that_happens, WorkflowDiagram, WorkflowMissingEnd, WorkflowMoves, WorkflowTransition,
 };
 use super::super::*;
 use super::{ending, exit};
@@ -174,8 +174,10 @@ fn a_key_already_down_isn_t_pressed_again_whatever_its_modifiers() {
         exit("tab", 1, On::Press, Some("tab"), 0, ending()),
         exit("up", 1, On::Release, Some("ctrl+tab"), 0, ending()),
     ];
-    let diagram = diagram(&workflow);
-    assert!(lines(&diagram)
+    assert!(lines(&diagram(&workflow))
+        .iter()
+        .any(|line| line.contains("press tab")));
+    assert!(lines(&that_happens(&workflow, false))
         .iter()
         .all(|line| !line.contains("press tab")));
 }
@@ -1030,7 +1032,7 @@ fn every_drawn_exit_is_the_run_s_and_every_exit_the_run_takes_is_drawn() {
     let (mut drawn_not_run, mut drawn_not_reached, mut run_not_drawn) = (0, 0, 0);
     for (name, workflow) in workflows_to_compare() {
         workflows += 1;
-        let found = against_run(&workflow, &diagram(&workflow));
+        let found = against_run(&workflow, &that_happens(&workflow, false));
         if found.is_empty() {
             continue;
         }
@@ -1175,9 +1177,9 @@ fn the_comparison_finds_a_drawing_that_differs_from_the_run() {
 }
 
 /// ⌃ going up while ⌃Space is down is no event by the rules, "whatever ⌃
-/// does": a box that waits for it is never taken there, so it isn't drawn.
+/// does": a box that waits for it is never taken there, and the picture says so.
 #[test]
-fn a_modifier_that_goes_up_under_its_key_is_not_drawn() {
+fn a_box_for_a_modifier_that_goes_up_under_its_key_never_happens() {
     let mut workflow = Workflow::new(300);
     let start = vec![Step::of(Action::StartRecording)];
     workflow.exits = vec![
@@ -1186,7 +1188,7 @@ fn a_modifier_that_goes_up_under_its_key_is_not_drawn() {
         exit("ctrl_up", 1, On::Release, Some("ctrl"), 2, vec![]),
         exit("enter_after", 2, On::Press, Some("return"), 0, ending()),
     ];
-    let drawing = diagram(&workflow);
+    let drawing = that_happens(&workflow, false);
     let drawn = lines(&drawing);
     assert_eq!(
         drawn,

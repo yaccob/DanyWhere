@@ -2,6 +2,8 @@
 //! workflow drawn by hand beside the factory's (user, 2026-12-29: which test
 //! makes sense, and why).
 
+use std::collections::BTreeSet;
+
 use super::taking_away::{Page, LIBRARIES, SYSTEMS};
 use super::*;
 use crate::workflow::view::{view, WorkflowView};
@@ -112,10 +114,10 @@ fn a_new_state_gets_the_number_of_none_in_the_file() {
     });
 }
 
-/// A box that can never happen stands in the file and in no picture: nobody
-/// sees it go, so a change somewhere else has to leave it, letter for letter.
+/// A box that can never happen stands in the file and in the picture, which
+/// says so: a change somewhere else has to leave it, letter for letter.
 #[test]
-fn a_box_the_picture_does_not_show_stays_through_a_change_elsewhere() {
+fn a_box_that_never_happens_stays_through_a_change_elsewhere() {
     each(|mut page, platform, name| {
         page.made(json!({ "op": "several", "edits": [
             adds(circle(0), "press", KEY, new(0), &STARTS),
@@ -139,7 +141,8 @@ fn a_box_the_picture_does_not_show_stays_through_a_change_elsewhere() {
             exits.push(hidden.clone());
         }
         starts_again(&mut page, platform, name);
-        assert!(page.hidden().contains("x900"), "{name}: not in the picture");
+        let never = boxes_not_running(&page, platform);
+        assert!(never.contains(&"x900".to_string()), "{name}: {never:?}");
         let before = exits(&mut page);
 
         page.made(json!({ "op": "several", "edits": [
@@ -322,6 +325,50 @@ fn another_key_for_a_box_changes_that_box_alone() {
             !boxes_not_running(&page, platform).contains(&kept),
             "{name}"
         );
+    });
+}
+
+/// Another key for a press leaves its old release where it stands, in the
+/// picture as well, where it says that it doesn't run. The same key given to it
+/// there is all it takes: the way runs again, with what the release does (user,
+/// 2026-12-29).
+#[test]
+fn the_old_release_stays_in_the_picture_until_it_gets_the_new_key() {
+    each(|mut page, platform, name| {
+        // Linux takes no end on a key that starts nothing any more.
+        if platform == KeyPlatform::Linux {
+            return;
+        }
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "release", KEY, circle(0), &ENDS),
+        ]}));
+        let press = found(&page, 0, "press", KEY);
+        let release = found(&page, press.to, "release", KEY);
+        let drawn = |page: &Page| -> BTreeSet<Option<String>> {
+            let ways = shown(page, platform).diagram.transitions.into_iter();
+            ways.map(|way| way.exit).collect()
+        };
+        let (was, picture) = (boxes(&page), drawn(&page));
+
+        page.made(json!({ "op": "change_key", "exits": [press.id], "keys": NEW }));
+        assert_eq!(drawn(&page), picture, "{name}: every box is still there");
+        let told = not_running(&page, platform);
+        let of_it = told.iter().find(|(id, _)| *id == release.id);
+        let never = json!([{ "kind": "never-happens" }]);
+        assert_eq!(of_it.map(|(_, lacks)| lacks), Some(&never), "{name}");
+        assert_eq!(told.len(), 2, "{name}: it and the press");
+
+        page.made(json!({ "op": "change_key", "exits": [release.id], "keys": NEW }));
+        assert_eq!(not_running(&page, platform), [], "{name}: it runs again");
+        assert_eq!(drawn(&page), picture, "{name}");
+        let mut only_keys = was;
+        for exit in &mut only_keys {
+            if [&press.id, &release.id].contains(&&exit.id) {
+                exit.keys = Some(NEW.to_string());
+            }
+        }
+        assert_eq!(boxes(&page), only_keys, "{name}: nothing else is another");
     });
 }
 
