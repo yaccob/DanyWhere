@@ -8,6 +8,9 @@
 //! from rest on. What comes of it is drawn, by these rules:
 //! - a press that does nothing, or leaves its circle as it is and does
 //!   nothing, isn't drawn;
+//! - a box that comes on no way from rest is drawn too, once, where its circle
+//!   is; a circle nothing leads to stands there without a line into it
+//!   ([`draw_the_others`]);
 //! - a key down for which its circle has no release goes up all the same and
 //!   does nothing. Nothing is stored for it, so it is no way of the drawing: the
 //!   circle is drawn once, with that key down and up, with its boxes for both
@@ -352,6 +355,25 @@ struct Label {
     steps: Vec<WorkflowStep>,
 }
 
+impl Label {
+    /// It as the drawing's way from the state `from` to the state `to`.
+    fn leading(&self, from: u32, to: Option<u32>) -> WorkflowTransition {
+        WorkflowTransition {
+            from,
+            on: self.on,
+            keys: self.keys.clone(),
+            main_key: main_key(&self.keys),
+            modifiers: match self.on {
+                WorkflowMoves::Press => modifier_names(&self.keys),
+                _ => Vec::new(),
+            },
+            to,
+            exit: self.exit.clone(),
+            steps: self.steps.clone(),
+        }
+    }
+}
+
 /// A way out of a run: how it is drawn, and the run it leads to, none for
 /// rest.
 type Way = (Label, Option<usize>);
@@ -529,8 +551,47 @@ fn as_one(ways: &[Signature], none: impl Fn(usize) -> bool) -> Vec<usize> {
 /// `workflow` unfolded by the keys down, from rest.
 pub fn diagram(workflow: &Workflow) -> WorkflowDiagram {
     let (mut drawn, _) = drawn_from(&runs_of(workflow, None));
+    draw_the_others(workflow, &mut drawn);
     drawn::give(workflow, &mut drawn.states);
     drawn
+}
+
+/// What of [`diagram`] a key can take from rest, or, with `commands`, a command
+/// from outside too, for the tests.
+#[cfg(test)]
+pub(super) fn that_happens(workflow: &Workflow, commands: bool) -> WorkflowDiagram {
+    let all = workflow.exits.iter().map(|exit| exit.id.clone()).collect();
+    drawn_from(&runs_of(workflow, commands.then_some(&all))).0
+}
+
+/// Draws the boxes of `workflow` no run took, in the first state of `drawn`
+/// that shows their circle. Whether one runs says [`super::runnable`].
+fn draw_the_others(workflow: &Workflow, drawn: &mut WorkflowDiagram) {
+    let ways = drawn.transitions.iter();
+    let there: HashSet<String> = ways.filter_map(|way| way.exit.clone()).collect();
+    let by_key = |exit: &&Exit| matches!(exit.on, On::Press | On::Release | On::Time);
+    for exit in workflow.exits.iter().filter(by_key) {
+        let label = label_of(workflow, Some(&exit.id), None);
+        let Some(label) = label.filter(|_| !there.contains(&exit.id)) else {
+            continue;
+        };
+        let mut place = |circle: u32| {
+            let found = drawn.states.iter().position(|state| state.circle == circle);
+            found.unwrap_or_else(|| {
+                drawn.states.push(WorkflowState {
+                    circle,
+                    number: None,
+                    held: Vec::new(),
+                    main_keys: Vec::new(),
+                });
+                drawn.states.len() - 1
+            }) as u32
+        };
+        let from = place(exit.from);
+        let to = (exit.to != REST).then(|| place(exit.to));
+        drawn.transitions.push(label.leading(from, to));
+    }
+    drawn.transitions.sort_by_key(|way| way.from);
 }
 
 /// The drawing the runs of a workflow make, and each run's state in it.
@@ -642,19 +703,7 @@ fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
                     next
                 })
             });
-            transitions.push(WorkflowTransition {
-                from,
-                on: label.on,
-                keys: label.keys.clone(),
-                main_key: main_key(&label.keys),
-                modifiers: match label.on {
-                    WorkflowMoves::Press => modifier_names(&label.keys),
-                    _ => Vec::new(),
-                },
-                to,
-                exit: label.exit.clone(),
-                steps: label.steps.clone(),
-            });
+            transitions.push(label.leading(from, to));
         }
     }
     let of_run = one
