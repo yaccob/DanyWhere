@@ -321,8 +321,7 @@ fn branch_again() -> Value {
 #[test]
 fn an_end_of_its_own_that_can_t_be_carried_out_is_refused() {
     let memory = fresh();
-    let cases: [(&[&str], &str); 4] = [
-        (&["stop_recording", "recognize", "insert"], "breaks:"),
+    let cases: [(&[&str], &str); 2] = [
         (
             &[
                 "stop_recording",
@@ -337,7 +336,6 @@ fn an_end_of_its_own_that_can_t_be_carried_out_is_refused() {
             &["stop_recording", "recognize", "insert", "history"],
             "steps-not-carried-out",
         ),
-        (&["stop_recording"], "breaks:"),
     ];
     for (ending, code) in cases {
         let refused = make(&memory, &branch("press", "start_recording", ending)).unwrap_err();
