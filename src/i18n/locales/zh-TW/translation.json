@@ -3108,7 +3108,6 @@
         "other": "工作流程存在一個此版本無法命名的問題（{{code}}）。",
         "key-twice": "同一個狀態的兩個轉換有相同的觸發條件：{{keys}}。",
         "step-needs": "{{keys}} 的某個動作缺少所需內容。",
-        "phase-conflict": "經兩條路徑進入同一個狀態後，正在進行的錄音並不相同。",
         "exit-twice": "有兩個轉換同名。",
         "missing-key": "有個轉換沒有指定按鍵。",
         "unreadable-key": "有個按鍵無法讀取。",
@@ -3599,7 +3598,9 @@
         "stillMissing": "還需選擇:{{what}}。",
         "notSaved": "尚未儲存",
         "savedAtOnce": "已儲存。變更立即生效。",
-        "sameEntry": "同一個轉換在圖表中出現在 {{n}} 處。"
+        "sameEntry": "同一個轉換在圖表中出現在 {{n}} 處。",
+        "sameState": "與 {{numbers}} 是同一個狀態，但這裡是：{{here}}。新的轉換會新增到所有這些位置。",
+        "noKeyHeld": "未按住任何按鍵"
       },
       "undo": {
         "none": "沒有可復原的變更。",

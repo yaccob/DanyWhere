@@ -3108,7 +3108,6 @@
         "other": "El flux de treball té un problema que aquesta versió no sap anomenar ({{code}}).",
         "key-twice": "Dues transicions d'un mateix estat tenen el mateix activador: {{keys}}.",
         "step-needs": "A una acció de {{keys}} li falta el que necessita.",
-        "phase-conflict": "Dos camins cap a un mateix estat no deixen en marxa el mateix enregistrament.",
         "exit-twice": "Dues transicions tenen el mateix nom.",
         "missing-key": "A una transició li falta la tecla.",
         "unreadable-key": "Una tecla no es pot llegir.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Encara cal triar: {{what}}.",
         "notSaved": "Encara no s'ha desat",
         "savedAtOnce": "Desat. Els canvis s'apliquen de seguida.",
-        "sameEntry": "La mateixa transició apareix en {{n}} llocs del diagrama."
+        "sameEntry": "La mateixa transició apareix en {{n}} llocs del diagrama.",
+        "sameState": "El mateix estat que a {{numbers}}, però aquí: {{here}}. Una transició nova s'afegeix a tots aquests llocs.",
+        "noKeyHeld": "cap tecla premuda"
       },
       "undo": {
         "none": "No hi ha res a desfer.",

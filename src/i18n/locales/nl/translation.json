@@ -3108,7 +3108,6 @@
         "other": "De workflow heeft een probleem dat deze versie niet kan benoemen ({{code}}).",
         "key-twice": "Twee overgangen van één toestand hebben dezelfde trigger: {{keys}}.",
         "step-needs": "Een actie van {{keys}} mist wat hij nodig heeft.",
-        "phase-conflict": "Via twee wegen naar één toestand loopt daarna niet dezelfde opname.",
         "exit-twice": "Twee overgangen hebben dezelfde naam.",
         "missing-key": "Een overgang heeft geen toets.",
         "unreadable-key": "Een toets is onleesbaar.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Nog te kiezen: {{what}}.",
         "notSaved": "Nog niet opgeslagen",
         "savedAtOnce": "Opgeslagen. Wijzigingen gelden meteen.",
-        "sameEntry": "Dezelfde overgang staat op {{n}} plaatsen in het diagram."
+        "sameEntry": "Dezelfde overgang staat op {{n}} plaatsen in het diagram.",
+        "sameState": "Dezelfde toestand als {{numbers}}, maar hier: {{here}}. Een nieuwe overgang komt op al deze plaatsen.",
+        "noKeyHeld": "geen toets ingedrukt"
       },
       "undo": {
         "none": "Er is niets om ongedaan te maken.",

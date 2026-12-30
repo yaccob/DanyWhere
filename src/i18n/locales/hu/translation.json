@@ -3108,7 +3108,6 @@
         "other": "A munkafolyamatnak olyan problémája van, amelyet ez a verzió nem tud megnevezni ({{code}}).",
         "key-twice": "Egy állapot két átmenetének ugyanaz a kiváltója: {{keys}}.",
         "step-needs": "A(z) {{keys}} egyik műveletéből hiányzik, amire szüksége van.",
-        "phase-conflict": "Egy állapotba vezető két út után nem ugyanaz a felvétel fut.",
         "exit-twice": "Két átmenetnek ugyanaz a neve.",
         "missing-key": "Egy átmenetnek nincs billentyűje.",
         "unreadable-key": "Egy billentyű nem olvasható.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Még ki kell választani: {{what}}.",
         "notSaved": "Még nincs mentve",
         "savedAtOnce": "Mentve. A módosítások azonnal érvényesek.",
-        "sameEntry": "Ugyanez az átmenet {{n}} helyen szerepel az ábrán."
+        "sameEntry": "Ugyanez az átmenet {{n}} helyen szerepel az ábrán.",
+        "sameState": "Ugyanaz az állapot, mint itt: {{numbers}}, de ezen a helyen: {{here}}. Az új átmenet mindezeken a helyeken megjelenik.",
+        "noKeyHeld": "nincs lenyomott billentyű"
       },
       "undo": {
         "none": "Nincs mit visszavonni.",

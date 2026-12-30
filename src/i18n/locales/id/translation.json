@@ -3108,7 +3108,6 @@
         "other": "Alur kerja punya masalah yang tidak dapat disebutkan versi ini ({{code}}).",
         "key-twice": "Dua transisi pada satu keadaan punya pemicu yang sama: {{keys}}.",
         "step-needs": "Sebuah tindakan {{keys}} kekurangan apa yang dibutuhkannya.",
-        "phase-conflict": "Setelah dua jalur ke satu keadaan, rekaman yang berjalan tidak sama.",
         "exit-twice": "Dua transisi memiliki nama yang sama.",
         "missing-key": "Sebuah transisi tidak punya tombol.",
         "unreadable-key": "Sebuah tombol tidak dapat dibaca.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Masih harus dipilih: {{what}}.",
         "notSaved": "Belum disimpan",
         "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
-        "sameEntry": "Transisi yang sama ada di {{n}} tempat dalam diagram."
+        "sameEntry": "Transisi yang sama ada di {{n}} tempat dalam diagram.",
+        "sameState": "Keadaan yang sama dengan {{numbers}}, tetapi di sini: {{here}}. Transisi baru ditambahkan di semua tempat ini.",
+        "noKeyHeld": "tidak ada tombol yang ditahan"
       },
       "undo": {
         "none": "Tidak ada yang dapat diurungkan.",

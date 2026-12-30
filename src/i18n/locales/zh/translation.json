@@ -3108,7 +3108,6 @@
         "other": "工作流存在一个此版本无法命名的问题（{{code}}）。",
         "key-twice": "同一个状态的两个转换有相同的触发条件：{{keys}}。",
         "step-needs": "{{keys}} 的某个操作缺少所需内容。",
-        "phase-conflict": "经两条路径进入同一个状态后，正在进行的录音并不相同。",
         "exit-twice": "有两个转换同名。",
         "missing-key": "有个转换没有按键。",
         "unreadable-key": "有个按键无法读取。",
@@ -3599,7 +3598,9 @@
         "stillMissing": "还需选择:{{what}}。",
         "notSaved": "尚未保存",
         "savedAtOnce": "已保存。更改立即生效。",
-        "sameEntry": "同一个转换在图表中出现在 {{n}} 处。"
+        "sameEntry": "同一个转换在图表中出现在 {{n}} 处。",
+        "sameState": "与 {{numbers}} 是同一个状态，但这里是：{{here}}。新的转换会添加到所有这些位置。",
+        "noKeyHeld": "未按住任何按键"
       },
       "undo": {
         "none": "没有可撤销的更改。",

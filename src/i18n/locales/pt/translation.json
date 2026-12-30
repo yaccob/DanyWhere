@@ -3108,7 +3108,6 @@
         "other": "O fluxo de trabalho tem um problema que esta versão não sabe nomear ({{code}}).",
         "key-twice": "Duas transições do mesmo estado têm o mesmo gatilho: {{keys}}.",
         "step-needs": "A uma ação de {{keys}} falta o que ele precisa.",
-        "phase-conflict": "Dois caminhos para o mesmo estado não deixam a mesma gravação em curso.",
         "exit-twice": "Duas transições têm o mesmo nome.",
         "missing-key": "Uma transição não tem tecla.",
         "unreadable-key": "Uma tecla não pode ser lida.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Ainda falta escolher: {{what}}.",
         "notSaved": "Ainda não salvo",
         "savedAtOnce": "Salvo. As alterações valem na hora.",
-        "sameEntry": "A mesma transição está em {{n}} lugares do diagrama."
+        "sameEntry": "A mesma transição está em {{n}} lugares do diagrama.",
+        "sameState": "O mesmo estado que em {{numbers}}, mas aqui: {{here}}. Uma nova transição é adicionada em todos estes lugares.",
+        "noKeyHeld": "nenhuma tecla pressionada"
       },
       "undo": {
         "none": "Não há nada para desfazer.",

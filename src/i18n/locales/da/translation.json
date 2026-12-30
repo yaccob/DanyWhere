@@ -3108,7 +3108,6 @@
         "other": "Arbejdsgangen har et problem, som denne version ikke kan navngive ({{code}}).",
         "key-twice": "To overgange i én tilstand har samme udløser: {{keys}}.",
         "step-needs": "En handling for {{keys}} mangler det, den har brug for.",
-        "phase-conflict": "Ad to veje ind i én tilstand kører der bagefter ikke den samme optagelse.",
         "exit-twice": "To overgange har samme navn.",
         "missing-key": "En overgang mangler en tast.",
         "unreadable-key": "En tast kan ikke læses.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Mangler at blive valgt: {{what}}.",
         "notSaved": "Ikke gemt endnu",
         "savedAtOnce": "Gemt. Ændringer gælder med det samme.",
-        "sameEntry": "Den samme overgang står {{n}} steder i diagrammet."
+        "sameEntry": "Den samme overgang står {{n}} steder i diagrammet.",
+        "sameState": "Den samme tilstand som {{numbers}}, men her: {{here}}. En ny overgang tilføjes alle disse steder.",
+        "noKeyHeld": "ingen tast holdt nede"
       },
       "undo": {
         "none": "Der er intet at fortryde.",

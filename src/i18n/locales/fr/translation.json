@@ -3108,7 +3108,6 @@
         "other": "Le flux de travail a un problème que cette version ne sait pas nommer ({{code}}).",
         "key-twice": "Deux transitions d'un même état ont le même déclencheur : {{keys}}.",
         "step-needs": "Une action de {{keys}} manque de ce dont elle a besoin.",
-        "phase-conflict": "Deux chemins vers un même état ne laissent pas le même enregistrement en cours.",
         "exit-twice": "Deux transitions portent le même nom.",
         "missing-key": "Une transition n'a pas de touche.",
         "unreadable-key": "Une touche est illisible.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Reste à choisir : {{what}}.",
         "notSaved": "Pas encore enregistré",
         "savedAtOnce": "Enregistré. Les modifications s'appliquent aussitôt.",
-        "sameEntry": "La même transition se trouve à {{n}} endroits du schéma."
+        "sameEntry": "La même transition se trouve à {{n}} endroits du schéma.",
+        "sameState": "Le même état qu'en {{numbers}}, mais ici : {{here}}. Une nouvelle transition est ajoutée à tous ces endroits.",
+        "noKeyHeld": "aucune touche maintenue"
       },
       "undo": {
         "none": "Il n'y a rien à annuler.",

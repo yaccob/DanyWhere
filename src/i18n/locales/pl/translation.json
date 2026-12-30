@@ -3108,7 +3108,6 @@
         "other": "Przepływ pracy ma problem, którego ta wersja nie potrafi nazwać ({{code}}).",
         "key-twice": "Dwa przejścia jednego stanu mają ten sam wyzwalacz: {{keys}}.",
         "step-needs": "W akcjau dla {{keys}} brakuje tego, czego potrzebuje.",
-        "phase-conflict": "Po dwóch drogach do jednego stanu nie trwa potem to samo nagrywanie.",
         "exit-twice": "Dwa przejścia mają tę samą nazwę.",
         "missing-key": "Przejście nie ma klawisza.",
         "unreadable-key": "Klawisza nie można odczytać.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Do wybrania pozostaje: {{what}}.",
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
-        "sameEntry": "To samo przejście występuje na diagramie w {{n}} miejscach."
+        "sameEntry": "To samo przejście występuje na diagramie w {{n}} miejscach.",
+        "sameState": "Ten sam stan co w {{numbers}}, ale tutaj: {{here}}. Nowe przejście zostaje dodane we wszystkich tych miejscach.",
+        "noKeyHeld": "żaden klawisz nie jest przytrzymany"
       },
       "undo": {
         "none": "Nie ma nic do cofnięcia.",

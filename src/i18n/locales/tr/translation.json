@@ -3108,7 +3108,6 @@
         "other": "İş akışında bu sürümün adlandıramadığı bir sorun var ({{code}}).",
         "key-twice": "Bir durumun iki geçişinin tetikleyicisi aynı: {{keys}}.",
         "step-needs": "{{keys}} için bir eylemin ihtiyaç duyduğu şey eksik.",
-        "phase-conflict": "Aynı duruma giden iki yoldan sonra aynı kayıt sürmüyor.",
         "exit-twice": "İki geçişin adı aynı.",
         "missing-key": "Bir geçişin tuşu yok.",
         "unreadable-key": "Bir tuş okunamıyor.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Henüz seçilecekler: {{what}}.",
         "notSaved": "Henüz kaydedilmedi",
         "savedAtOnce": "Kaydedildi. Değişiklikler hemen geçerli olur.",
-        "sameEntry": "Aynı geçiş şemada {{n}} yerde duruyor."
+        "sameEntry": "Aynı geçiş şemada {{n}} yerde duruyor.",
+        "sameState": "{{numbers}} ile aynı durum, ancak burada: {{here}}. Yeni bir geçiş bu yerlerin hepsine eklenir.",
+        "noKeyHeld": "basılı tuş yok"
       },
       "undo": {
         "none": "Geri alınacak bir şey yok.",

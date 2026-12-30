@@ -3108,7 +3108,6 @@
         "other": "Pracovní postup má problém, který tato verze neumí pojmenovat ({{code}}).",
         "key-twice": "Dva přechody jednoho stavu mají stejný spouštěč: {{keys}}.",
         "step-needs": "Akci pro {{keys}} chybí, co potřebuje.",
-        "phase-conflict": "Po dvou cestách do jednoho stavu pak neběží stejné nahrávání.",
         "exit-twice": "Dva přechody mají stejný název.",
         "missing-key": "Přechodu chybí klávesa.",
         "unreadable-key": "Klávesu nelze přečíst.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Ještě je třeba vybrat: {{what}}.",
         "notSaved": "Zatím neuloženo",
         "savedAtOnce": "Uloženo. Změny platí okamžitě.",
-        "sameEntry": "Stejný přechod je v diagramu na {{n}} místech."
+        "sameEntry": "Stejný přechod je v diagramu na {{n}} místech.",
+        "sameState": "Stejný stav jako v {{numbers}}, ale tady: {{here}}. Nový přechod se přidá na všech těchto místech.",
+        "noKeyHeld": "žádná klávesa není podržena"
       },
       "undo": {
         "none": "Není co vracet zpět.",

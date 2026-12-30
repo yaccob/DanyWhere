@@ -3108,7 +3108,6 @@
         "other": "Quy trình có một vấn đề mà phiên bản này không gọi tên được ({{code}}).",
         "key-twice": "Hai chuyển tiếp của cùng một trạng thái có cùng trình kích hoạt: {{keys}}.",
         "step-needs": "Một hành động của {{keys}} thiếu thứ nó cần.",
-        "phase-conflict": "Sau hai đường vào cùng một trạng thái, bản ghi âm đang chạy không giống nhau.",
         "exit-twice": "Hai chuyển tiếp có cùng tên.",
         "missing-key": "Một chuyển tiếp không có phím.",
         "unreadable-key": "Không đọc được một phím.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Còn phải chọn: {{what}}.",
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
-        "sameEntry": "Cùng một chuyển tiếp nằm ở {{n}} chỗ trong sơ đồ."
+        "sameEntry": "Cùng một chuyển tiếp nằm ở {{n}} chỗ trong sơ đồ.",
+        "sameState": "Cùng trạng thái với {{numbers}}, nhưng ở đây: {{here}}. Chuyển tiếp mới được thêm vào tất cả những chỗ này.",
+        "noKeyHeld": "không giữ phím nào"
       },
       "undo": {
         "none": "Không có gì để hoàn tác.",

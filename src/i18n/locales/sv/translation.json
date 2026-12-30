@@ -3108,7 +3108,6 @@
         "other": "Arbetsflödet har ett problem som den här versionen inte kan namnge ({{code}}).",
         "key-twice": "Två övergångar i ett tillstånd har samma utlösare: {{keys}}.",
         "step-needs": "En åtgärd för {{keys}} saknar det det behöver.",
-        "phase-conflict": "Efter två vägar in i ett tillstånd pågår inte samma inspelning.",
         "exit-twice": "Två övergångar har samma namn.",
         "missing-key": "En övergång saknar tangent.",
         "unreadable-key": "En tangent kan inte läsas.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Kvar att välja: {{what}}.",
         "notSaved": "Inte sparat än",
         "savedAtOnce": "Sparat. Ändringar gäller direkt.",
-        "sameEntry": "Samma övergång finns på {{n}} ställen i diagrammet."
+        "sameEntry": "Samma övergång finns på {{n}} ställen i diagrammet.",
+        "sameState": "Samma tillstånd som {{numbers}}, men här: {{here}}. En ny övergång läggs till på alla dessa ställen.",
+        "noKeyHeld": "ingen tangent nedhållen"
       },
       "undo": {
         "none": "Det finns inget att ångra.",

@@ -3108,7 +3108,6 @@
         "other": "Potek dela ima težavo, ki je ta različica ne zna poimenovati ({{code}}).",
         "key-twice": "Dva prehoda istega stanja imata isti sprožilec: {{keys}}.",
         "step-needs": "Dejanju za {{keys}} manjka, kar potrebuje.",
-        "phase-conflict": "Po dveh poteh v isto stanje potem ne teče isto snemanje.",
         "exit-twice": "Dva prehoda imata isto ime.",
         "missing-key": "Prehodu manjka tipka.",
         "unreadable-key": "Tipke ni mogoče prebrati.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Izbrati je treba še: {{what}}.",
         "notSaved": "Še ni shranjeno",
         "savedAtOnce": "Shranjeno. Spremembe veljajo takoj.",
-        "sameEntry": "Isti prehod je v diagramu na več mestih: {{n}}."
+        "sameEntry": "Isti prehod je v diagramu na več mestih: {{n}}.",
+        "sameState": "Isto stanje kot pri {{numbers}}, a tukaj: {{here}}. Nov prehod se doda na vseh teh mestih.",
+        "noKeyHeld": "nobena tipka ni pridržana"
       },
       "undo": {
         "none": "Ničesar ni za razveljaviti.",

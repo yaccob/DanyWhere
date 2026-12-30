@@ -3108,7 +3108,6 @@
         "other": "Il flusso di lavoro ha un problema che questa versione non sa nominare ({{code}}).",
         "key-twice": "Due transizioni di uno stesso stato hanno lo stesso attivatore: {{keys}}.",
         "step-needs": "A un'azione di {{keys}} manca ciò che gli serve.",
-        "phase-conflict": "Due percorsi verso uno stesso stato non lasciano in corso la stessa registrazione.",
         "exit-twice": "Due transizioni hanno lo stesso nome.",
         "missing-key": "A una transizione manca il tasto.",
         "unreadable-key": "Un tasto non è leggibile.",
@@ -3599,7 +3598,9 @@
         "stillMissing": "Ancora da scegliere: {{what}}.",
         "notSaved": "Non ancora salvato",
         "savedAtOnce": "Salvato. Le modifiche valgono subito.",
-        "sameEntry": "La stessa transizione si trova in {{n}} punti del diagramma."
+        "sameEntry": "La stessa transizione si trova in {{n}} punti del diagramma.",
+        "sameState": "Lo stesso stato di {{numbers}}, ma qui: {{here}}. Una nuova transizione viene aggiunta in tutti questi punti.",
+        "noKeyHeld": "nessun tasto tenuto premuto"
       },
       "undo": {
         "none": "Non c'è nulla da annullare.",
