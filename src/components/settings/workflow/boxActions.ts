@@ -18,6 +18,7 @@ import { wayOfKey } from "./landing";
 import { endsOf, phaseOfCircle, type CirclePhase } from "./circleFacts";
 import {
   added,
+  placed,
   POST_PROCESS,
   standsInNoBox,
   stepsOf,
