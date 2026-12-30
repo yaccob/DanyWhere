@@ -158,6 +158,7 @@ export const useDrawnWorkflow = (
   os: OSType,
   dark: boolean,
   valueWords: ValueWords,
+  compact: boolean,
 ) => {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
@@ -303,7 +304,8 @@ export const useDrawnWorkflow = (
       const { scopeKey, editing } = read;
       const was = last.current?.scopeKey === scopeKey ? last.current : null;
       const stepsIn = (editing: WorkflowEditing | null, box?: DrawnBox) => {
-        const exit = editing?.exits.find(({ id }) => box?.exits.includes(id));
+        // A tap's own entry comes first, then its press, which has none.
+        const exit = editing?.exits.find(({ id }) => id === box?.exits[0]);
         return exit && stepsOf(exit);
       };
       if (drawn && was && begunFieldsNow.current.length > 0) {
@@ -336,7 +338,7 @@ export const useDrawnWorkflow = (
           drawn,
           known: editing ? { drawn, editing } : known,
         };
-        if (known && editing)
+        if (known && editing && known.editing !== editing)
           renumberDrafts(
             placeOfScope(JSON.parse(scopeKey)),
             renumbered(
@@ -370,7 +372,7 @@ export const useDrawnWorkflow = (
       const added = change?.added;
       let addedAt: Chosen | null = null;
       if (added) {
-        addedAt = opensNext(drawn, added);
+        addedAt = opensNext(drawn, editing?.exits ?? [], added);
         next = addedAt ?? next;
       }
       const stepsBefore = stepsIn(before.editing, boxOf(before.drawn, chosen));
@@ -458,12 +460,14 @@ export const useDrawnWorkflow = (
           true,
           valueWords,
           names,
+          compact,
         );
       })
       .then((drawn) => {
         if (isOld()) return;
         // The overlay and the tray say a circle's number as it stands here.
-        noteDrawn(view, names, os, language, drawn);
+        // The compact picture leaves some out.
+        if (!compact) noteDrawn(view, names, os, language, drawn);
         put(read, drawn);
         setFailed(false);
       })
@@ -475,7 +479,7 @@ export const useDrawnWorkflow = (
     return () => {
       current = false;
     };
-  }, [read, os, t, language, dark, valueWords, put]);
+  }, [read, os, t, language, dark, valueWords, compact, put]);
 
   // A large picture may take seconds: until it is there, the field shows what
   // stood before the change and takes no other.

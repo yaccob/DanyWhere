@@ -3517,7 +3517,8 @@
         "template": "Predloga …",
         "defaults": "Privzete vrednosti …",
         "postProcess": "Naknadna obdelava: {{mode}} …",
-        "find": "Najdi"
+        "find": "Najdi",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Tipka, dejanje, poziv ali stanje",

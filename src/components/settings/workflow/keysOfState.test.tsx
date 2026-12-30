@@ -112,7 +112,7 @@ test("a state shows its keys: what the press does, what the release does, and wh
         "then state N, text recording runs",
       ],
       [
-        "tap F12",
+        "press F12",
         "on press | start text recording",
         "then state N, text recording runs",
       ],

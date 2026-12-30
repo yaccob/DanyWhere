@@ -72,45 +72,15 @@ test("on Linux", async () => {
   );
 });
 
-/** Every tap of the picture, found from the press: the state, the key, what
- * the press and the release do, and where one is then. */
-const taps = async (os: OSType) => {
-  const drawn = await drawnOf(os);
-  return drawn.boxes
-    .filter(({ on }) => on === "press")
-    .flatMap((box) => tapsOf(drawn, box))
-    .map(
-      ({ first, does, to }) =>
-        `${first.from} ${first.names}: ${does.map(({ on, actions }) => `${on} ${actions.length}`).join(", ")}, then ${to ?? 0}`,
-    )
-    .sort();
-};
-
-test("a tap is a press and the release after it, with nothing else in between", async () => {
-  // Rest's start key isn't one: held, it does something else.
-  const factory = (steps: number) => [
-    `11 ctrl+space: press ${steps}, release 0, then 0`,
-    `3 ctrl+space: press ${steps}, release 0, then 0`,
-  ];
-  expect(await taps("macos")).toEqual(factory(4));
-  // Its text gets no space of its own.
-  expect(await taps("windows")).toEqual(factory(3));
-  expect(await taps("linux")).toEqual([
-    "5 ctrl+alt+space: press 3, release 0, then 0",
-    "8 ctrl+alt+space: press 3, release 0, then 0",
-  ]);
+test("no key of the factory's is a tap: each does something as it goes down", async () => {
+  for (const os of ["macos", "windows", "linux"] as const) {
+    const drawn = await drawnOf(os);
+    expect(drawn.boxes.flatMap((box) => tapsOf(drawn, box))).toEqual([]);
+  }
 });
 
-test("both halves name the same tap, a release each press that leads to it", async () => {
+test("held past its hold time a key is let go of too, but isn't tapped", async () => {
   const drawn = await drawnOf("macos");
-  const [press] = drawn.boxes.filter(
-    ({ from, on, key }) => from === 3 && on === "press" && key === "ctrl+space",
-  );
-  const [tap] = tapsOf(drawn, press);
-  expect(tapsOf(drawn, tap.release!).map(({ first }) => first.from)).toEqual([
-    3, 11,
-  ]);
-  // The key held past its hold time is let go of too, but isn't tapped.
   const [held] = drawn.boxes.filter(
     ({ from, on }) => from === 6 && on === "time",
   );
@@ -125,7 +95,7 @@ test("both halves name the same tap, a release each press that leads to it", asy
 });
 
 /** A picture of these boxes: the state each leaves, its event, its key and
- * where it leads, and what it does. */
+ * where it leads, and what it does. The core calls each release one of a tap. */
 const picture = (
   ...boxes: [number, "press" | "release" | "time", string, number, string?][]
 ) =>
@@ -136,6 +106,7 @@ const picture = (
       on,
       key,
       to: to || null,
+      tap: on === "release",
       actions: does ? [{ does, with: [] }] : [],
     })),
   }) as unknown as Drawn;
@@ -166,6 +137,26 @@ test("a key let go of without the modifiers it was pressed with is the same key"
     [1, "release", "space", 2],
   );
   expect(landingOf(drawn, drawn.boxes[0])).toEqual({ to: 2, whileDown: 1 });
+});
+
+test("both halves name the same tap, a release each press that leads to it", () => {
+  const drawn = picture(
+    [3, "press", "space", 13],
+    [11, "press", "space", 13],
+    [13, "release", "space", 0, "end"],
+  );
+  const [press, , release] = drawn.boxes;
+  expect(tapsOf(drawn, press)[0].release?.k).toBe(release.k);
+  expect(tapsOf(drawn, release).map(({ first }) => first.from)).toEqual([
+    3, 11,
+  ]);
+  // Only the core says so.
+  const own = {
+    ...drawn,
+    boxes: drawn.boxes.map((b) => ({ ...b, tap: false })),
+  };
+  expect(own.boxes.flatMap((box) => tapsOf(own, box))).toEqual([]);
+  expect(landingOf(own, own.boxes[0])).toEqual({ to: null, whileDown: 13 });
 });
 
 test("no tap: another key, a second way out, no release yet, a press that stays", () => {

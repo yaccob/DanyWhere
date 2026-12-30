@@ -58,10 +58,11 @@ export async function drawView(
   ids = false,
   valueWords?: ValueWords,
   names: readonly CircleName[] = [],
+  compact = false,
 ): Promise<Drawn> {
   return draw(
     {
-      graph: graphOf(view, os, t, valueWords, names),
+      graph: graphOf(view, os, t, valueWords, names, compact),
       names: keyNames(os, t),
       words: drawWords(view, os, t),
       widths,

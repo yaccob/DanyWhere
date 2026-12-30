@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../ui/Button";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
@@ -61,6 +62,7 @@ import { OneOf } from "./OneOf";
 import { wayInWords } from "./circleNames";
 import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
+import { readCompact, writeCompact } from "./compactView";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { usePictureKeys } from "./usePictureKeys";
 import { leaveField } from "@/lib/fieldSaves";
@@ -117,6 +119,7 @@ export const WorkflowSettings: React.FC = () => {
    * list, and how often
    * one was opened: each opening is a field of its own. */
   const [byList, setByList] = useState(false);
+  const [compact, setCompact] = useState(readCompact);
   const [openings, setOpenings] = useState(0);
   /** As `openings`, but the same where the field is opened again at the part
    * it is open at or where something is begun: that stays
@@ -231,7 +234,7 @@ export const WorkflowSettings: React.FC = () => {
     added,
     unmark,
     readAgain,
-  } = useDrawnWorkflow(scope, settings, os, dark, valueWords);
+  } = useDrawnWorkflow(scope, settings, os, dark, valueWords, compact);
   const view = read?.scopeKey === scopeKey ? read.view : undefined;
   const editing = read?.scopeKey === scopeKey ? read.editing : null;
   const drawn = shown?.drawn ?? null;
@@ -859,7 +862,22 @@ export const WorkflowSettings: React.FC = () => {
               setLookedFor(undefined);
               showPanel(next);
             }}
-          />
+          >
+            {drawn && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="aria-pressed:bg-logo-primary/15 aria-pressed:text-logo-primary"
+                aria-pressed={compact}
+                onClick={() => {
+                  writeCompact(!compact);
+                  setCompact(!compact);
+                }}
+              >
+                {t("settings.workflow.bar.compact")}
+              </Button>
+            )}
+          </WorkflowBar>
           <KeepsHeight still={!!field} className="space-y-3 empty:hidden">
             {view && (
               <WorkflowMessages

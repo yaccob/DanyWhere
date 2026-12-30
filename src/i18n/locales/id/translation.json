@@ -3517,7 +3517,8 @@
         "template": "Templat…",
         "defaults": "Nilai Bawaan…",
         "postProcess": "Pascaproses: {{mode}}…",
-        "find": "Cari"
+        "find": "Cari",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Tombol, tindakan, prompt, atau keadaan",

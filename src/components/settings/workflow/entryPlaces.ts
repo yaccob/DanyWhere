@@ -11,6 +11,9 @@ import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 export const placesOf = (drawn: Drawn, k: number): DrawnBox[] => {
   const own = drawn.boxes.find((box) => box.k === k);
   return drawn.boxes.filter(
-    (box) => box === own || box.exits.some((id) => own?.exits.includes(id)),
+    (box) =>
+      box === own ||
+      // A hold beside a tap begins with the same press, and does its own.
+      (box.on === own?.on && box.exits.some((id) => own.exits.includes(id))),
   );
 };

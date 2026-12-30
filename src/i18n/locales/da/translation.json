@@ -3517,7 +3517,8 @@
         "template": "Skabelon …",
         "defaults": "Standardværdier …",
         "postProcess": "Efterbehandling: {{mode}} …",
-        "find": "Find"
+        "find": "Find",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Tast, handling, prompt eller tilstand",

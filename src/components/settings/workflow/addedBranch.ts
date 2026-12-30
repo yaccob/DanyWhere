@@ -1,4 +1,5 @@
 import type { Drawn, DrawnAt, DrawnBox } from "@/lib/workflowDiagram/draw";
+import type { EditableExit } from "@/bindings";
 import type { AddedExit } from "./NewCommandField";
 import { boxOf, type Chosen } from "./followPicture";
 
@@ -9,26 +10,28 @@ export interface AddedBranch {
   parts: { at: DrawnAt; round: boolean }[];
 }
 
-/** The box of the exit `added`. */
+/** The box of the exit `added`, in the compact picture the tap it is a part
+ * of. */
 export const boxAdded = (
   drawn: Drawn,
+  exits: readonly EditableExit[],
   added: Pick<AddedExit, "from" | "on" | "key">,
-): DrawnBox | undefined =>
-  drawn.boxes.find(
-    (box) =>
-      box.on === added.on &&
-      box.key === added.key &&
-      drawn.states.some(
-        (state) =>
-          state.number === box.from &&
-          state.circles.some((circle) => added.from.includes(circle)),
-      ),
+): DrawnBox | undefined => {
+  const exit = exits.find(
+    ({ from, on, keys }) =>
+      added.from.includes(from) && on === added.on && keys === added.key,
   );
+  return exit && drawn.boxes.find((box) => box.exits.includes(exit.id));
+};
 
 /** What opens once the exit `added` went in: its box, or the state that one
  * leads to. */
-export const opensNext = (drawn: Drawn, added: AddedExit): Chosen | null => {
-  const box = boxAdded(drawn, added);
+export const opensNext = (
+  drawn: Drawn,
+  exits: readonly EditableExit[],
+  added: AddedExit,
+): Chosen | null => {
+  const box = boxAdded(drawn, exits, added);
   if (!box) return null;
   const state =
     added.thenState && drawn.states.find((one) => one.number === box.to);

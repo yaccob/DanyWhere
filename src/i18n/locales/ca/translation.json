@@ -3517,7 +3517,8 @@
         "template": "Plantilla…",
         "defaults": "Valors per defecte…",
         "postProcess": "Postprocessament: {{mode}}…",
-        "find": "Cerca"
+        "find": "Cerca",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Tecla, acció, indicació o estat",

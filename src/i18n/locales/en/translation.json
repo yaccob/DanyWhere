@@ -3518,7 +3518,8 @@
         "template": "Template …",
         "defaults": "Defaults …",
         "postProcess": "Post-Process: {{mode}} …",
-        "find": "Find"
+        "find": "Find",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Key, action, prompt or state",

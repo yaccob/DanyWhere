@@ -22,28 +22,26 @@ const EVENTS: Record<string, string> = {
   press: "press",
   release: "release",
   time: "hold",
+  tap: "tap",
 };
 
 /** What moves at `box` as one event, a tap where its press and its release
- * are one, a key held where it is held to talk; `spoken`: the key in words, for a sentence. */
+ * are one; `spoken`: the key in words, for a sentence. */
 export const wayEvent = (
-  { first, tap, talks }: Pick<KeyWay, "first" | "tap" | "talks">,
+  { first, tap }: Pick<KeyWay, "first" | "tap">,
   os: OSType,
   t: T,
   spoken = false,
 ): string =>
   first.other
     ? first.event
-    : t(
-        `settings.workflow.drawing.${talks ? "hold" : tap ? "tap" : EVENTS[first.on]}`,
-        {
-          key: (spoken ? spokenKeyCombination : formatKeyCombination)(
-            first.names,
-            os,
-            t,
-          ),
-        },
-      );
+    : t(`settings.workflow.drawing.${tap ? "tap" : EVENTS[first.on]}`, {
+        key: (spoken ? spokenKeyCombination : formatKeyCombination)(
+          first.names,
+          os,
+          t,
+        ),
+      });
 
 /** What moves at `box` as its field names it: the tap it is a half of, where
  * that is one tap alone. */

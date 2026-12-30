@@ -3517,7 +3517,8 @@
         "template": "Šablona…",
         "defaults": "Výchozí hodnoty…",
         "postProcess": "Následné zpracování: {{mode}}…",
-        "find": "Najít"
+        "find": "Najít",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Klávesa, akce, prompt nebo stav",

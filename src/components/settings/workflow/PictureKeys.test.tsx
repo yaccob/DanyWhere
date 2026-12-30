@@ -758,10 +758,11 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   expect(await tabs(1, { shiftKey: true })).toEqual(["Delete Transition"]);
   await key("Escape");
   expect(inPicture()).toBe(true);
-  expect(await tabs(4, { shiftKey: true })).toEqual([
+  expect(await tabs(5, { shiftKey: true })).toEqual([
     "Fit Width",
     "Larger",
     "Smaller",
+    "Compact View",
     "Find",
   ]);
   // A window over the page keeps the step in itself.

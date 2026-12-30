@@ -19,9 +19,16 @@ import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
 import { HoldTime } from "./HoldTime";
 import { KeyForm } from "./KeyForm";
+import { entriesOf } from "./landing";
 import { LeadsTo } from "./LeadsTo";
 import { circleNumbered } from "./pictureWalk";
-import { eventsForBox, keysDownAt, type FormEvent } from "./possibleHere";
+import {
+  eventsForBox,
+  eventsOfWhole,
+  isBothHalves,
+  keysDownAt,
+  type FormEvent,
+} from "./possibleHere";
 import { missingOf } from "./notRunning";
 import { RemoveBox } from "./RemoveBox";
 import { RunsHere } from "./RunsHere";
@@ -62,7 +69,8 @@ export interface Opened {
  * event, its actions and where it leads, in the form every key has (`KeyForm`).
  * Each change is stored at once and goes for this box alone (user, 2026-12-29:
  * a box is one entry of the file); one that leads to a new state makes that
- * state empty. Where the state it leads to waits for its key to be let go of
+ * state empty. A tap or a hold of the compact picture is the entry that does
+ * something with the press before it, which has its key (`entriesOf`). Where the state it leads to waits for its key to be let go of
  * and no box says what happens then, a button adds that one (`AddRelease`).
  * Last come its removal and Undo, and below "More" the name of the shortcut it
  * ends as, the steps that stand in no box and what becomes of the pieces at it.
@@ -113,9 +121,14 @@ export const BoxField: React.FC<
 }) => {
   const { t, i18n } = useTranslation();
   const values = useLayerValues(scope);
-  const exits = editing.exits.filter((one) => box.exits.includes(one.id));
+  const {
+    own: exits,
+    press,
+    onKey,
+    going,
+  } = entriesOf(drawn, box, editing.exits);
   const exit: EditableExit | undefined = exits[0];
-  const ids = exits.map(({ id }) => id);
+  const idsOf = (some: EditableExit[]) => some.map(({ id }) => id);
 
   const lead = async (to: string) => {
     const edit = leadingTo({ to, name: "" }, { exits });
@@ -131,19 +144,22 @@ export const BoxField: React.FC<
   // Of a picture that is a change behind.
   if (!exit) return null;
 
+  /** The one whose key moves first. */
+  const first = press ?? exit;
   // At rest a letter alone could never be typed again; a hold time and a
   // release change the press they belong to, which may be one there.
   const atRest =
-    exit.on === "press"
-      ? exit.from === 0
+    first.on === "press"
+      ? first.from === 0
       : editing.exits.some((one) => one.from === 0 && one.keys === exit.keys);
-  const on = exit.on as FormEvent;
+  const on = press && exit.on === "release" ? "tap" : (exit.on as FormEvent);
+  const events = eventsForBox(keysDownAt(editing, [exit.from]), exit);
   const eventEdit = (to: FormEvent): WorkflowEdit =>
     several(
       exits.map(({ id, keys }) => ({
         op: "set_event",
         exit: id,
-        on: to,
+        on: isBothHalves(to) ? "release" : to,
         keys,
       })),
     );
@@ -152,7 +168,7 @@ export const BoxField: React.FC<
       if (done) onOpened({ ...opened, steps: [] });
     });
   const remove = async () => {
-    if (await onEdit(removal(ids))) onRemoved();
+    if (await onEdit(removal(idsOf(going)))) onRemoved();
   };
   const stepsProps = {
     editing,
@@ -201,18 +217,20 @@ export const BoxField: React.FC<
       />
       <KeyForm
         testId="workflow-box"
-        keys={exit.keys ?? ""}
+        keys={first.keys ?? ""}
         captureId={
-          exit.keys
+          first.keys
             ? (now) =>
-                `${atRest ? "workflow" : "workflow_state"}:${exit.id}:${now}`
+                `${atRest ? "workflow" : "workflow_state"}:${first.id}:${now}`
             : undefined
         }
-        onKey={(keys) => void onEdit({ op: "change_key", exits: ids, keys })}
-        events={eventsForBox(keysDownAt(editing, [exit.from]), exit)}
+        onKey={(keys) =>
+          void onEdit({ op: "change_key", exits: idsOf(onKey), keys })
+        }
+        events={press ? eventsOfWhole(events) : events}
         on={on}
         onEvent={(to) => changeEvent(eventEdit(to))}
-        taken={exit.on === "press" && exit.from !== 0 && !!exit.keys}
+        taken={first.on === "press" && first.from !== 0 && !!first.keys}
         os={os}
         onCapturing={onCapturing}
         notes={

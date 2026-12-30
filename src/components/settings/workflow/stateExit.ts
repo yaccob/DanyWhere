@@ -20,7 +20,6 @@ import {
   type Effect,
 } from "./boxActions";
 import { circlesIn, phaseOfCircle, type CirclePhase } from "./circleFacts";
-import { releaseOf } from "./landing";
 import type { AddedExit } from "./NewCommandField";
 import {
   downAfter,

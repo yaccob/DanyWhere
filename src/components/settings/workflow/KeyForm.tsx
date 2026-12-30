@@ -82,8 +82,9 @@ export const KeyForm: React.FC<{
         })
       : [
           t(`${P}.eventIs.${value}`),
-          // Both of them are added at once, and are two boxes from then on.
-          ...(isBothHalves(value)
+          // Both of them are added at once, and are two boxes from then on
+          // where a press can stand by itself.
+          ...(isBothHalves(value) && events.some((one) => one.on === "press")
             ? [t("settings.workflow.form.cannot.twoBoxes")]
             : []),
         ].join(" "),

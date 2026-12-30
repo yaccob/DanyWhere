@@ -3517,7 +3517,8 @@
         "template": "قالب…",
         "defaults": "القيم الافتراضية…",
         "postProcess": "معالجة لاحقة: {{mode}}…",
-        "find": "بحث"
+        "find": "بحث",
+        "compact": "Compact View"
       },
       "find": {
         "search": "مفتاح أو إجراء أو مطالبة أو حالة",

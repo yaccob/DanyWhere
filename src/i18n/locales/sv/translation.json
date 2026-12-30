@@ -3517,7 +3517,8 @@
         "template": "Mall …",
         "defaults": "Standardvärden …",
         "postProcess": "Efterbearbetning: {{mode}} …",
-        "find": "Sök"
+        "find": "Sök",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Tangent, åtgärd, prompt eller tillstånd",

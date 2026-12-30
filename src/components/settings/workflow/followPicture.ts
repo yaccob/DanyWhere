@@ -8,6 +8,7 @@
  * new key of a box put on another alone.
  */
 import type { WorkflowEditing } from "@/bindings";
+import { mainKeyOf } from "@/lib/keyPress";
 import type {
   Drawn,
   DrawnAt,
@@ -81,6 +82,10 @@ const waysOf = (
   return ways;
 };
 
+/** What moves the key where it does something: a tap of the compact picture is
+ * the release it ends with. */
+const movesOf = ({ on }: DrawnBox) => (on === "tap" ? "release" : on);
+
 const share = <V>(a: V[], b: V[]) => a.some((value) => b.includes(value));
 const sameKeys = (a: string[], b: string[]) =>
   a.length === b.length && a.every((key) => b.includes(key));
@@ -137,7 +142,7 @@ export const followPicture = (
       after.boxes.some(
         (other) =>
           share(one.exits, other.exits) &&
-          one.on === other.on &&
+          movesOf(one) === movesOf(other) &&
           now(one) === other.key &&
           ((one.from === a.number && other.from === b.number) ||
             (one.to === a.number && other.to === b.number)),
@@ -172,8 +177,16 @@ export const followPicture = (
       circleNow(a)?.number === b.from && a.on === b.on && now(a) === b.key,
   );
   // An exit whose event changed leaves another circle, or the same one on
-  // another event: it is still the exit with that key.
-  pairBoxes((a, b) => share(a.exits, b.exits) && now(a) === b.key);
+  // another event: it is still the exit with that key, with whichever
+  // modifiers. A tap is found by its own exit, its first, before its press.
+  const sameExit = (a: DrawnBox, b: DrawnBox) =>
+    share(a.exits, b.exits) && mainKeyOf(now(a)) === mainKeyOf(b.key);
+  pairBoxes((a, b) => sameExit(a, b) && a.exits[0] === b.exits[0]);
+  pairBoxes(sameExit);
+  for (const a of before.boxes) {
+    const whole = after.boxes.find((b) => b.on === "tap" && sameExit(a, b));
+    if (whole && !boxes.has(a.k)) boxes.set(a.k, whole);
+  }
 
   const merged = new Map<number, DrawnCircle>();
   const pairs: [was: number, is: number][] = [[0, 0]];
@@ -227,6 +240,9 @@ export const renumbered = (
     const was = before.drawn.states.filter((one) =>
       one.circles.includes(circle),
     );
+    // The compact picture leaves out the state in which a tapped key is down.
+    if (was.length === 0)
+      return after.editing?.circles.includes(circle) ? circle : null;
     const is = was.flatMap(({ id }) => followed.circles.get(id) ?? []);
     if (is.some((one) => one.circles.includes(circle))) return circle;
     return is[0]?.circles[0] ?? null;

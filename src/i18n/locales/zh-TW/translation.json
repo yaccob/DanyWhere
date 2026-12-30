@@ -3517,7 +3517,8 @@
         "template": "範本…",
         "defaults": "預設值…",
         "postProcess": "後處理：{{mode}}…",
-        "find": "尋找"
+        "find": "尋找",
+        "compact": "Compact View"
       },
       "find": {
         "search": "按鍵、動作、提示詞或狀態",

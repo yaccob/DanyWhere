@@ -104,6 +104,7 @@ describe("the buttons above the diagram", () => {
       "Defaults …",
       "Post-Process: On Request …",
       "Find",
+      "Compact View",
     ]);
     // Their order in the document is the one Tab takes.
     expect(buttons.some((button) => button.tabIndex !== 0)).toBe(false);

@@ -14,7 +14,6 @@
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { STEP as CHECK_NAMES } from "@/lib/checkNames";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
-import { wayOfKey } from "./landing";
 import { endsOf, phaseOfCircle, type CirclePhase } from "./circleFacts";
 import {
   added,

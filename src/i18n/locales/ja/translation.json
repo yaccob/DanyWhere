@@ -3517,7 +3517,8 @@
         "template": "テンプレート…",
         "defaults": "既定値…",
         "postProcess": "後処理: {{mode}}…",
-        "find": "検索"
+        "find": "検索",
+        "compact": "Compact View"
       },
       "find": {
         "search": "キー、アクション、プロンプト、状態",

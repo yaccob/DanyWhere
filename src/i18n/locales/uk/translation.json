@@ -3517,7 +3517,8 @@
         "template": "Шаблон…",
         "defaults": "Типові значення…",
         "postProcess": "Постобробка: {{mode}}…",
-        "find": "Знайти"
+        "find": "Знайти",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Клавіша, дія, промпт або стан",

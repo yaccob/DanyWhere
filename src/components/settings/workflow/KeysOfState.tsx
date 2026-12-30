@@ -293,6 +293,7 @@ const KeyRow: React.FC<
         acts={lines.length > 0}
         isDown={
           first.on !== "release" &&
+          first.on !== "tap" &&
           !release &&
           !!target &&
           (target.held.length > 0 ||

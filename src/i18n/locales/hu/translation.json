@@ -3517,7 +3517,8 @@
         "template": "Sablon…",
         "defaults": "Alapértelmezések…",
         "postProcess": "Utófeldolgozás: {{mode}}…",
-        "find": "Keresés"
+        "find": "Keresés",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Billentyű, művelet, prompt vagy állapot",

@@ -3517,7 +3517,8 @@
         "template": "模板…",
         "defaults": "默认值…",
         "postProcess": "后处理：{{mode}}…",
-        "find": "查找"
+        "find": "查找",
+        "compact": "Compact View"
       },
       "find": {
         "search": "按键、操作、提示词或状态",

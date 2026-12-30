@@ -3517,7 +3517,8 @@
         "template": "टेम्पलेट…",
         "defaults": "डिफ़ॉल्ट मान…",
         "postProcess": "पोस्ट-प्रोसेस: {{mode}}…",
-        "find": "खोजें"
+        "find": "खोजें",
+        "compact": "Compact View"
       },
       "find": {
         "search": "कुंजी, कार्रवाई, प्रॉम्प्ट या स्थिति",

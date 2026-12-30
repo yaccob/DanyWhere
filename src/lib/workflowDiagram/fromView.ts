@@ -470,6 +470,7 @@ function compacted(
     return {
       ...graph.trans[after],
       from: press.from,
+      pressed: press.exit,
       on,
       key: press.key,
       muted: press.muted,
@@ -544,6 +545,8 @@ export function graphOf(
       missing: true,
     }),
   );
+  const taps = view.taps ?? [];
+  const tapped = new Set(taps.map(({ release }) => release));
   const ways = view.diagram.transitions.map((transition, index) => {
     const actions = withPieces(
       stepActions(
@@ -590,6 +593,7 @@ export function graphOf(
       dead: deadTransitions.has(index),
       ...(lack?.length && { lacks: lack }),
       exit: transition.exit,
+      ...(tapped.has(index) && { tap: true }),
       ...((before === "rest") !== (after === "rest") && {
         recording: before === "rest" ? ("begins" as const) : ("ends" as const),
       }),
@@ -605,7 +609,7 @@ export function graphOf(
     })),
     trans: [...ways, ...missing],
   };
-  return compact ? compacted(graph, view.taps ?? []) : graph;
+  return compact ? compacted(graph, taps) : graph;
 }
 
 /** The keys rest's boxes list first, in the workflow's order. */

@@ -3517,7 +3517,8 @@
         "template": "Şablon…",
         "defaults": "Varsayılan Değerler…",
         "postProcess": "Son İşleme: {{mode}}…",
-        "find": "Bul"
+        "find": "Bul",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Tuş, eylem, prompt veya durum",

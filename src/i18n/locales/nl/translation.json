@@ -3517,7 +3517,8 @@
         "template": "Sjabloon…",
         "defaults": "Standaardwaarden…",
         "postProcess": "Naverwerken: {{mode}}…",
-        "find": "Zoeken"
+        "find": "Zoeken",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Toets, actie, prompt of toestand",

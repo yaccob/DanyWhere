@@ -3517,7 +3517,8 @@
         "template": "Modelo…",
         "defaults": "Valores padrão…",
         "postProcess": "Pós-processamento: {{mode}}…",
-        "find": "Buscar"
+        "find": "Buscar",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Tecla, ação, prompt ou estado",

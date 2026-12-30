@@ -3517,7 +3517,8 @@
         "template": "תבנית…",
         "defaults": "ברירות מחדל…",
         "postProcess": "עיבוד משלים: {{mode}}…",
-        "find": "חיפוש"
+        "find": "חיפוש",
+        "compact": "Compact View"
       },
       "find": {
         "search": "מקש, פעולה, פרומפט או מצב",

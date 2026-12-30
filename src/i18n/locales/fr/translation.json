@@ -3517,7 +3517,8 @@
         "template": "Modèle…",
         "defaults": "Valeurs par défaut…",
         "postProcess": "Post-traitement : {{mode}}…",
-        "find": "Rechercher"
+        "find": "Rechercher",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Touche, action, prompt ou état",

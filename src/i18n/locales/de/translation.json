@@ -3518,7 +3518,8 @@
         "template": "Vorlage …",
         "defaults": "Vorgaben …",
         "postProcess": "Nachbearbeiten: {{mode}} …",
-        "find": "Finden"
+        "find": "Finden",
+        "compact": "Kompakte Darstellung"
       },
       "find": {
         "search": "Taste, Aktion, Prompt oder Zustand",

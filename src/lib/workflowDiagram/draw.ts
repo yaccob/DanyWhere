@@ -112,6 +112,11 @@ export interface DrawTransition {
   lacks?: Lacks[];
   /** The workflow's exit it takes, for a page that changes it. */
   exit?: string | null;
+  /** The exit of the press a tap or a hold of the compact picture begins
+   * with. */
+  pressed?: string | null;
+  /** It lets go of a key that is tapped, as the core says. */
+  tap?: boolean;
   /** It begins a recording where none runs, or ends the one that runs. */
   recording?: "begins" | "ends";
   /** No way out but the place of a release a box lacks and nothing is stored
@@ -602,7 +607,9 @@ export function mergedGraph(
         k.muted === b.muted &&
         blockOf(k.to) === blockOf(b.to),
     );
-    if (into && !(into.exits ??= []).includes(b.exit)) into.exits.push(b.exit);
+    for (const exit of [b.exit, b.pressed])
+      if (into && exit && !(into.exits ??= []).includes(exit))
+        into.exits.push(exit);
   }
   const held = new Map(keep.map((s) => [s.id, s.held]));
   nameEvents(names, words, boxes, held);
@@ -1075,8 +1082,11 @@ export interface DrawnBox {
   lacks?: Lacks[];
   /** Its index, as `data-box` names it in a picture drawn with `ids`. */
   k: number;
-  /** The workflow's exits it stands for. */
+  /** The workflow's exits it stands for, a tap or a hold of the compact
+   * picture for its press too. */
   exits: string[];
+  /** It lets go of a key that is tapped, as the core says. */
+  tap?: boolean;
   /** The key that moves and how, as the workflow names them. */
   on: Moves;
   key: string;
@@ -1613,6 +1623,7 @@ async function drawLaidOut(
         ...(stops(b) && { lacks: b.lacks }),
         k: b.k!,
         exits: b.exits ?? [],
+        ...(b.tap && { tap: true }),
         on: b.on,
         key: b.key,
         names: b.names!,

@@ -3517,7 +3517,8 @@
         "template": "Mẫu…",
         "defaults": "Giá trị mặc định…",
         "postProcess": "Xử lý sau: {{mode}}…",
-        "find": "Tìm"
+        "find": "Tìm",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Phím, hành động, câu lệnh hoặc trạng thái",

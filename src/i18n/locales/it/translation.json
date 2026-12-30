@@ -3517,7 +3517,8 @@
         "template": "Modello…",
         "defaults": "Valori predefiniti…",
         "postProcess": "Post-elaborazione: {{mode}}…",
-        "find": "Trova"
+        "find": "Trova",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Tasto, azione, prompt o stato",

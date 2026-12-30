@@ -185,3 +185,14 @@ export const eventsForBox = (
     release: of.on === "release" || key ? null : "isUp",
   });
 };
+
+/** `events` at a tap or a hold of the compact picture, whose press does nothing:
+ * a tap is there what is stored at the release. */
+export const eventsOfWhole = (events: readonly EventHere[]): EventHere[] =>
+  events.flatMap(({ on, cannot }): EventHere[] =>
+    on === "release"
+      ? [{ on: "tap", cannot }]
+      : on === "time"
+        ? [{ on, cannot }]
+        : [],
+  );

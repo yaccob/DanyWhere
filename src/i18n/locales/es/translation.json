@@ -3517,7 +3517,8 @@
         "template": "Plantilla…",
         "defaults": "Valores predeterminados…",
         "postProcess": "Posprocesar: {{mode}}…",
-        "find": "Buscar"
+        "find": "Buscar",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Tecla, acción, prompt o estado",

@@ -271,6 +271,40 @@ const asOne = (
   return first;
 };
 
+/** The taps the core names in a picture (`workflow/diagram/taps.rs`); `lacking`:
+ * the states and the exits where something doesn't run. */
+const tapsIn = (
+  { states, transitions }: WorkflowView["diagram"],
+  lacking: ReadonlySet<number | string | null>,
+): WorkflowView["taps"] =>
+  states.flatMap(({ circle }, state) => {
+    const all = transitions.map((way, index) => ({ ...way, index }));
+    const into = all.filter(({ to }) => to === state);
+    const out = all.filter(({ from }) => from === state);
+    const [release, ...more] = out.filter(({ on }) => on === "release");
+    const holds = out.filter(({ on }) => on === "time");
+    const isTap =
+      into.length > 0 &&
+      release !== undefined &&
+      more.length === 0 &&
+      holds.length < 2 &&
+      out.length === 1 + holds.length &&
+      into.every(({ on, steps }) => on === "press" && steps.length === 0) &&
+      new Set([...into, ...out].map((way) => way.main_key)).size === 1 &&
+      !lacking.has(circle) &&
+      !into.some(({ exit }) => lacking.has(exit));
+    return isTap
+      ? [
+          {
+            state,
+            presses: into.map(({ index }) => index),
+            release: release.index,
+            hold: holds[0]?.index ?? null,
+          },
+        ]
+      : [];
+  });
+
 /** What the page reads of `workflow` to draw it. */
 export const viewOf = ({ exits }: Pretended): WorkflowView => {
   // The hold time alone tells no two states of a circle apart.
@@ -377,18 +411,28 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
           },
         ];
   });
+  const diagram = {
+    states: states.map(({ circle, down }) => ({
+      circle,
+      held: down.map(({ keys }) => keys),
+      main_keys: down.map(({ keys }) => mainName(keys)),
+    })),
+    transitions,
+  };
+  const stopped = lacking.flatMap(({ id, state, lacks }) => [
+    id,
+    state,
+    ...lacks.map((lack) => lack.state),
+  ]);
   return {
     follows_defaults: false,
     hold_ms: 300,
     pieces: PIECES,
-    diagram: {
-      states: states.map(({ circle, down }) => ({
-        circle,
-        held: down.map(({ keys }) => keys),
-        main_keys: down.map(({ keys }) => mainName(keys)),
-      })),
-      transitions,
-    },
+    diagram,
+    taps: tapsIn(
+      diagram,
+      new Set([...stopped, ...never.flatMap(({ id, from }) => [id, from])]),
+    ),
     exit_pieces: [],
     hints: [],
     prompts: [],

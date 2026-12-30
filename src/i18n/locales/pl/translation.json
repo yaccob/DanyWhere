@@ -3517,7 +3517,8 @@
         "template": "Szablon…",
         "defaults": "Wartości domyślne…",
         "postProcess": "Przetwarzanie końcowe: {{mode}}…",
-        "find": "Znajdź"
+        "find": "Znajdź",
+        "compact": "Compact View"
       },
       "find": {
         "search": "Klawisz, akcja, prompt lub stan",
