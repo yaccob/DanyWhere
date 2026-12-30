@@ -54,6 +54,11 @@ fn the_lists_step_in_only_for_what_cant_be_read() {
             Box::new(press(Some("f9"), REST, Vec::new()))
         }),
         ("step-needs", Source::Stored, Box::new(at_rest(ending()))),
+        (
+            "step-needs",
+            Source::Stored,
+            Box::new(at_rest(step(Action::Recognize))),
+        ),
         ("phase-conflict", Source::Stored, {
             Box::new(|free| vec![exit("x", REST, On::Press, Some("f9"), free, Vec::new())])
         }),
@@ -90,11 +95,6 @@ fn the_lists_step_in_only_for_what_cant_be_read() {
         ("unknown-step", Source::Lists, {
             Box::new(at_rest(step(Action::Unknown("dance".to_string()))))
         }),
-        (
-            "step-needs",
-            Source::Lists,
-            Box::new(at_rest(step(Action::Recognize))),
-        ),
     ];
     let mut wrong = Vec::new();
     for (code, source, more) in cases {
