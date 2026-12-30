@@ -245,8 +245,8 @@ fn a_state_whose_last_end_is_deleted_stays_and_only_its_way_stops() {
 }
 
 /// One release many dictations end by, deleted by one click: it stops them
-/// all, none of them touched, and each is told to lack this one release; for
-/// one way alone it stops that one.
+/// all, none of them touched, and each is told to lack this one release. One of
+/// them led to a new state, where nothing is drawn yet, stops alone.
 #[test]
 fn a_shared_release_deleted_stops_what_leads_to_it_and_nothing_else_changes() {
     each(|mut page, platform, name| {
@@ -259,7 +259,7 @@ fn a_shared_release_deleted_stops_what_leads_to_it_and_nothing_else_changes() {
         let ways: Vec<&str> = into(shared.from).map(|exit| exit.id.as_str()).collect();
         let gone = json!({ "op": "remove_exit", "exit": shared.id });
 
-        let done = page.made(gone.clone());
+        let done = page.made(gone);
         let mut less = was.clone();
         less.retain(|exit| exit.id != shared.id);
         assert_eq!(boxes(&page), less, "{name}: only it is gone");
@@ -273,7 +273,7 @@ fn a_shared_release_deleted_stops_what_leads_to_it_and_nothing_else_changes() {
         assert_eq!(boxes(&page), was, "{name}");
         assert_eq!(not_running(&page, platform), [], "{name}");
 
-        page.made(json!({ "op": "own_state", "ways": [ways[0]], "edit": gone }));
+        page.made(json!({ "op": "set_target", "exit": ways[0], "to": new(0) }));
         let stopped = boxes_not_running(&page, platform);
         assert!(
             stopped.iter().any(|id| id == ways[0]),

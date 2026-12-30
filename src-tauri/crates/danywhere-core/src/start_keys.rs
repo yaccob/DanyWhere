@@ -844,38 +844,6 @@ pub fn reset_invalid_keys(settings: &mut AppSettings, valid: impl Fn(&str) -> bo
         .collect()
 }
 
-/// The active profile's start shortcuts replaced by `start_keys` (the whole
-/// list, as the editor holds it), if they are valid and a recording can
-/// still start on `platform` ([`still_starts`]).
-pub fn set_start_keys(
-    settings: &mut AppSettings,
-    start_keys: Vec<StartKey>,
-    platform: KeyPlatform,
-) -> Result<(), String> {
-    let before = crate::app_keys::values_to_check(settings);
-    let mut after = before.clone();
-    after.start_keys = start_keys;
-    check_start_keys(&after, settings.keyboard_implementation)?;
-    still_starts(&before, &after, platform == KeyPlatform::Linux)?;
-    settings.start_keys = after.start_keys;
-    Ok(())
-}
-
-/// [`set_start_keys`] for the hold shortcuts.
-pub fn set_hold_keys(
-    settings: &mut AppSettings,
-    hold_keys: Vec<EndKey>,
-    platform: KeyPlatform,
-) -> Result<(), String> {
-    let before = crate::app_keys::values_to_check(settings);
-    let mut after = before.clone();
-    after.hold_keys = hold_keys;
-    check_hold_keys(&mut after, settings.keyboard_implementation)?;
-    still_starts(&before, &after, platform == KeyPlatform::Linux)?;
-    settings.hold_keys = after.hold_keys;
-    Ok(())
-}
-
 // ---- The step from a store before 2026-11-26 ------------------------------
 
 /// How a layer's start shortcuts drove a recording up to 2026-11-26

@@ -19,41 +19,6 @@ fn start(id: &str, shortcut: &str) -> StartKey {
     }
 }
 
-// ---- Storing a list (the commands' core) ---------------------------------
-
-#[test]
-fn storing_start_keys_refuses_to_leave_none_and_keeps_the_old_list() {
-    let mut settings = get_default_settings();
-    settings.hold_keys.clear();
-    let before = settings.start_keys.clone();
-    assert_eq!(
-        set_start_keys(&mut settings, Vec::new(), MAC),
-        Err("start-key-last".to_string())
-    );
-    assert_eq!(settings.start_keys, before);
-}
-
-#[test]
-fn storing_start_keys_holds_them_to_an_end_only_on_linux() {
-    let mut settings = get_default_settings();
-    let mine = vec![start("mine", "f15")];
-    assert_eq!(
-        set_start_keys(&mut settings.clone(), mine.clone(), KeyPlatform::Linux),
-        Err("start-key-cannot-end:mine".to_string())
-    );
-    assert_eq!(set_start_keys(&mut settings, mine.clone(), MAC), Ok(()));
-    assert_eq!(settings.start_keys, mine);
-}
-
-#[test]
-fn storing_hold_keys_refuses_an_invalid_combination() {
-    let mut settings = get_default_settings();
-    let before = settings.hold_keys.clone();
-    let result = set_hold_keys(&mut settings, vec![key("mine", "ctrl+nokey")], MAC);
-    assert!(result.is_err(), "{result:?}");
-    assert_eq!(settings.hold_keys, before);
-}
-
 fn key(id: &str, shortcut: &str) -> EndKey {
     EndKey {
         id: id.to_string(),

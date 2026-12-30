@@ -173,13 +173,6 @@ pub enum Problem {
     ReleaseWithoutPress { exit: String },
     /// "Time passed" at rest, or for a key that is never down in its circle.
     TimeWhereNoneRuns { exit: String },
-    /// "Time passed" for a key that may be up already in its circle, as
-    /// where the box of its release was taken away: it passes wherever the
-    /// key is down. A hint.
-    TimeNotAlways { exit: String },
-    /// With keys that can be down in `circle`, no way leads back to rest. A
-    /// hint.
-    NoWayToRest { circle: u32 },
     /// No way leads from rest to `circle`.
     Unreachable { circle: u32 },
     /// Step `step` of the exit lacks what it needs.
@@ -254,8 +247,7 @@ impl Problem {
         match self {
             Self::KeyTwice { .. } => "key-twice",
             Self::ReleaseWithoutPress { .. } => "release-without-press",
-            Self::TimeWhereNoneRuns { .. } | Self::TimeNotAlways { .. } => "time-where-none-runs",
-            Self::NoWayToRest { .. } => "no-way-to-rest",
+            Self::TimeWhereNoneRuns { .. } => "time-where-none-runs",
             Self::Unreachable { .. } => "unreachable",
             Self::StepNeeds { .. } => "step-needs",
             Self::PhaseConflict { .. } => "phase-conflict",
@@ -292,8 +284,6 @@ impl Problem {
                 need: Need::PassingKeys,
                 ..
             }
-            | Self::NoWayToRest { .. }
-            | Self::TimeNotAlways { .. }
             | Self::UnknownPrompt { .. }
             | Self::NotOnThisSystem { .. }
             | Self::InsertBeforePostProcess { .. }
@@ -508,8 +498,7 @@ fn keys_twice(workflow: &Workflow) -> Vec<Problem> {
 }
 
 /// Follows every way from rest with the keys it presses and releases
-/// ([`Walk`]): which releases and times can come, which circles are
-/// reached, and from which of them, with the keys down there, rest is
+/// ([`Walk`]): which releases and times can come, and which circles are
 /// reached.
 fn followed(workflow: &Workflow) -> Vec<Problem> {
     followed_by(workflow, &Walk::of(workflow))
@@ -518,16 +507,10 @@ fn followed(workflow: &Workflow) -> Vec<Problem> {
 /// [`followed`], read from `walk`, the walk through `workflow`.
 pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
     let reached: HashSet<u32> = walk.states.iter().map(|state| state.circle).collect();
-    let stuck: BTreeSet<u32> = (0..walk.states.len())
-        .filter(|at| !walk.reaching.contains(at))
-        .map(|at| walk.states[at].circle)
-        .collect();
     let mut problems = Vec::new();
     for nr in workflow.circle_numbers() {
         if !reached.contains(&nr) {
             problems.push(Problem::Unreachable { circle: nr });
-        } else if stuck.contains(&nr) {
-            problems.push(Problem::NoWayToRest { circle: nr });
         }
     }
     // The walk knows no key any other key's exit took: where it finds none, the
@@ -549,11 +532,9 @@ pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
         if walk.time_without_key.contains(&exit.id) {
             let id = exit.id.clone();
             let passes = passes_somewhere(exit, walk) || exit.from != REST && happens(exit);
-            problems.push(if passes {
-                Problem::TimeNotAlways { exit: id }
-            } else {
-                Problem::TimeWhereNoneRuns { exit: id }
-            });
+            if !passes {
+                problems.push(Problem::TimeWhereNoneRuns { exit: id });
+            }
         }
     }
     problems
