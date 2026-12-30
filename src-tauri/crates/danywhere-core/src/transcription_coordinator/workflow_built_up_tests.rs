@@ -401,46 +401,21 @@ fn parts(platform: KeyPlatform) -> Vec<Part> {
     let post_end = if linux { "ctrl+f10" } else { "ctrl+f7" };
     let instruction = if linux { "ctrl+f8" } else { "ctrl+f6" };
     let mut parts = vec![
-        part(
-            "end_keys",
-            "one_end",
-            "ctrl+f9",
-            false,
-        ),
+        part("end_keys", "one_end", "ctrl+f9", false),
         part("start_keys", "one", "ctrl+f9", false),
-        part(
-            "end_keys",
-            "post",
-            post_end,
-            true,
-        ),
+        part("end_keys", "post", post_end, true),
         part("start_keys", "two", "ctrl+f10", false),
         part("hold_keys", "held", "ctrl+f8", false),
         part("end_keys", "own", "ctrl+f4", false),
-        part(
-            "instruction_keys",
-            "say",
-            instruction,
-            true,
-        ),
+        part("instruction_keys", "say", instruction, true),
     ];
     // A hold key that takes over from another: on macOS a typed key, whose
     // recording is secret until its hold time.
     if platform == KeyPlatform::Macos {
         parts.push(part("hold_keys", "typed", "j", false));
-        parts.push(part(
-            "hold_keys",
-            "typed2",
-            "k",
-            false,
-        ));
+        parts.push(part("hold_keys", "typed2", "k", false));
     } else {
-        parts.push(part(
-            "hold_keys",
-            "held2",
-            "ctrl+f5",
-            false,
-        ));
+        parts.push(part("hold_keys", "held2", "ctrl+f5", false));
     }
     parts
 }
@@ -624,10 +599,7 @@ fn instruction(drawn: &Drawn) -> Edit {
 fn boxes(whole: bool) -> Vec<Added> {
     let added = |name, edit| Added { name, edit };
     let mut boxes = vec![
-        added(
-            "a second start key",
-            second_start as fn(&Drawn) -> Edit,
-        ),
+        added("a second start key", second_start as fn(&Drawn) -> Edit),
         added("a hold key", hold_only),
         added("a key to tap or hold", tap_or_hold),
         added("a second end key", second_end),
