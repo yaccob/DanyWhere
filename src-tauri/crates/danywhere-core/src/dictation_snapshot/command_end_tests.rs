@@ -12,7 +12,9 @@ use crate::end_keys::EndKey;
 use crate::settings::PostProcessMode;
 use crate::workflow::edit::Edit;
 use crate::workflow::stored::check_names::{at_end, End, MadeBy};
-use crate::workflow::{Action, Exit, On, PiecesOverride, RuleOverride, Step};
+use crate::workflow::{
+    Action, Exit, Followed, KeptWorkflows, On, Origin, PiecesOverride, RuleOverride, Step,
+};
 
 const START: &str = "start_key:start";
 
@@ -25,9 +27,10 @@ fn command(settings: &AppSettings, with: bool) -> EndChoice {
         .1
 }
 
+/// What `end` does; told the exit a command took to it, it does the same.
 fn ended(settings: &AppSettings, end: &EndChoice, spoken: bool) -> DictationSnapshot {
-    let snapshot = build_followed_spoken(
-        SnapshotInputs {
+    let build = |followed: Option<&Followed>, exit: Option<&str>| {
+        let inputs = SnapshotInputs {
             stored: settings,
             own_profile: None,
             end,
@@ -38,16 +41,30 @@ fn ended(settings: &AppSettings, end: &EndChoice, spoken: bool) -> DictationSnap
             cancel_generation: 0,
             collected: &OnePiece,
             recording_began_ms: 0,
-        },
-        None,
-        spoken,
-        None,
-    );
-    if spoken {
-        snapshot.with_spoken_instruction(false)
-    } else {
-        snapshot
+        };
+        let snapshot = build_followed_spoken(inputs, followed, spoken, exit);
+        if spoken {
+            snapshot.with_spoken_instruction(false)
+        } else {
+            snapshot
+        }
+    };
+    let alone = build(None, None);
+    let (platform, library) = (KeyPlatform::current(), settings.keyboard_implementation);
+    let followed = Followed {
+        layer: settings.active_profile_id.clone(),
+        kept: KeptWorkflows::default().of(settings, platform, library),
+    };
+    let made = &followed.kept.made;
+    let commands = made.workflow.exits.iter().filter(|exit| {
+        exit.on == On::Command && made.origins.get(&exit.id) == Some(&Origin::Ends(end.clone()))
+    });
+    for exit in commands {
+        let told = build(Some(&followed), Some(&exit.id));
+        assert_eq!(told.carried, alone.carried, "{exit:?}");
+        assert_eq!(told.post_process, alone.post_process, "{exit:?}");
     }
+    alone
 }
 
 struct OnePiece;
