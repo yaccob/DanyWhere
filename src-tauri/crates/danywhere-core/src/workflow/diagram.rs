@@ -731,8 +731,16 @@ pub fn unreached(
     }
     let mut come_to: HashSet<u32> = HashSet::new();
     let mut happens: HashSet<(u32, WorkflowMoves, &str, Option<&str>)> = HashSet::new();
+    // One only a command leads to is in the state drawn for its circle
+    // ([`draw_the_others`]).
+    let on_its_own = |run: &Place| {
+        let mut states = (0u32..).zip(&diagram.states);
+        states.find(|(_, state)| state.circle == run.state)
+    };
     for (run, ways) in runs.iter().zip(&ways) {
-        for &here in shown_by.get(&seen(run)).into_iter().flatten() {
+        let shown = shown_by.get(&seen(run)).cloned();
+        let shown = shown.unwrap_or_else(|| on_its_own(run).map(|(at, _)| at).into_iter().collect());
+        for here in shown {
             let ways = ways.iter().map(|(label, _)| label);
             happens.extend(ways.map(|way| (here, way.on, &*way.keys, way.exit.as_deref())));
             come_to.insert(here);
