@@ -417,9 +417,9 @@ const inGerman = await drawView(
   const all = (of: Chosen[]) =>
     of.map((at) => says("factory-macos", inGerman, at));
   assert.deepEqual(all([circle(0), circle(1), circle(3)]), [
-    "Ruhe (0), 1 Kasten.",
-    "Zustand 1: Textaufnahme läuft, gehalten: Control+Leertaste, 3 Kästen.",
-    "Zustand 3: Textaufnahme läuft, 2 Kästen.",
+    "Ruhe (0), 1 Übergang.",
+    "Zustand 1: Textaufnahme läuft, gehalten: Control+Leertaste, 3 Übergänge.",
+    "Zustand 3: Textaufnahme läuft, 2 Übergänge.",
   ]);
   const box = (from: number, event: string): Chosen => ({
     kind: "box",
@@ -432,9 +432,9 @@ const inGerman = await drawView(
       box(1, "⇥ drücken"),
     ]).map((text) => text.replace(/\d (von \d)/, "n $1")),
     [
-      "Control+Leertaste festhalten: nichts. Führt zu Zustand 2. Kasten n von 3 in Zustand 1.",
-      `Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe (solange die Taste unten ist: Zustand ${boxNamed(inGerman, 3, "⌃ Leertaste drücken").to}). Kasten n von 2 in Zustand 3.`,
-      "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 4. Kasten n von 3 in Zustand 1.",
+      "Control+Leertaste festhalten: nichts. Führt zu Zustand 2. Übergang n von 3 aus Zustand 1.",
+      `Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe (solange die Taste unten ist: Zustand ${boxNamed(inGerman, 3, "⌃ Leertaste drücken").to}). Übergang n von 2 aus Zustand 3.`,
+      "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 4. Übergang n von 3 aus Zustand 1.",
     ],
   );
 }
@@ -456,7 +456,7 @@ for (const [view, os] of [
     const circle = box.from === 0 ? "rest (0)" : `state ${box.from}`;
     assert.ok(
       text.endsWith(
-        `Box ${list.indexOf(box) + 1} of ${list.length} in ${circle}.`,
+        `Transition ${list.indexOf(box) + 1} of ${list.length} from ${circle}.`,
       ),
       text,
     );
@@ -471,7 +471,7 @@ for (const [view, os] of [
     const end = passes ? next[0].to : box.to;
     const leads = end === null ? "Leads back to rest" : `Leads to state ${end}`;
     const between = passes ? ` (while the key is down: state ${box.to})` : "";
-    assert.ok(text.includes(` ${leads}${between}. Box `), text);
+    assert.ok(text.includes(` ${leads}${between}. Transition `), text);
     assert.equal(text.includes("(doesn't work here)"), box.muted);
     if (os === "macos") continue;
     assert.ok(text.toLowerCase().startsWith(box.event.toLowerCase()), text);

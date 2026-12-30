@@ -430,7 +430,7 @@ for (const test of CASES.filter(({ name }) => name.includes(casesWith))) {
     at,
   );
   await page.locator(`circle[data-state="${its}"]`).click();
-  await form.getByRole("button", { name: "Add a Box" }).click();
+  await form.getByRole("button", { name: "Add a Transition" }).click();
   await form.getByRole("button", { name: "Choose Key" }).first().click();
   for (const key of keys) await page.keyboard.down(key);
   for (const key of [...keys].reverse()) await page.keyboard.up(key);
@@ -471,7 +471,7 @@ for (const test of CASES.filter(({ name }) => name.includes(casesWith))) {
   const deleted = await during(
     page,
     at,
-    () => form.getByRole("button", { name: "Delete Box" }).click(),
+    () => form.getByRole("button", { name: "Delete Transition" }).click(),
     () =>
       page.waitForFunction((was) => {
         const now = document.querySelector('[data-testid="workflow-field"]');
@@ -480,7 +480,7 @@ for (const test of CASES.filter(({ name }) => name.includes(casesWith))) {
   );
   // The form is at the box's state then, which comes in where it wasn't seen.
   const moves = deleted[0].inSight ? 0 : 1;
-  judge(`${test.name}: “Delete Box”`, deleted, moves);
+  judge(`${test.name}: “Delete Transition”`, deleted, moves);
 
   const without = await page.locator("rect[data-box]").count();
   const undone = await during(

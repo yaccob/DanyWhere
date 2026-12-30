@@ -158,7 +158,7 @@ const clickCircle = (circle: Element) =>
 /** The form of a new box at `circle`. */
 const openNew = async (circle: Element) => {
   await clickCircle(circle);
-  await press(button("Add a Box"));
+  await press(button("Add a Transition"));
 };
 const rest = () => svg().querySelector('[data-state="0"]')!;
 /** A circle in which a recording runs. */
@@ -171,7 +171,7 @@ const removeWayIn = async () => {
       .startsWith("press Ctrl+F9"),
   )!;
   await clickOn(box.querySelector("rect")!);
-  await press(field().getByRole("button", { name: "Delete Box" }));
+  await press(field().getByRole("button", { name: "Delete Transition" }));
 };
 
 const field = () => within(screen.getByTestId("workflow-field"));

@@ -170,7 +170,7 @@ const title = () =>
 /** The form of a new box at the circle: the circle, then its button. */
 const openNew = async (name: string | number) => {
   await openAt(name);
-  await click(field().getByRole("button", { name: "Add a Box" }));
+  await click(field().getByRole("button", { name: "Add a Transition" }));
 };
 const list = (name: string | RegExp) => form().getByRole("combobox", { name });
 const optionsOf = async (name: string | RegExp) => {
@@ -525,9 +525,9 @@ describe("what can happen to a key", () => {
     expect(addButton().disabled).toBe(false);
     await choose(EVENT, "let go");
     expect(says()).toEqual([
-      "Alt+Space already has a box for that in this state. Take another key or change that box.",
+      "Alt+Space already has a transition for that in this state. Take another key or change that one.",
     ]);
-    await click(form().getByRole("button", { name: "Open That Box" }));
+    await click(form().getByRole("button", { name: "Open That Transition" }));
     expect(screen.queryByTestId("workflow-add") === null).toBe(true);
     expect(title()).toBe("“release Alt+Space” in state 1 · Down");
     expect(edits()).toEqual([]);
@@ -540,17 +540,17 @@ describe("what can happen to a key", () => {
     await choose(EVENT, "tap");
     await choose(TARGET, NEW_STATE);
     expect(says()).toEqual([
-      "Alt+Space already has a box for that in this state. Take another key or change that box.",
+      "Alt+Space already has a transition for that in this state. Take another key or change that one.",
     ]);
     expect(addButton().disabled).toBe(true);
-    await click(form().getByRole("button", { name: "Open That Box" }));
+    await click(form().getByRole("button", { name: "Open That Transition" }));
     expect(title()).toBe("“press Alt+Space” in state 2 · Dictate");
   });
 
   test("rest has one name in every field: its name and its number", async () => {
     await show(made(TAPPED, DICTATE));
     await openNew(0);
-    expect(title()).toBe("New box in rest (0)");
+    expect(title()).toBe("New transition from rest (0)");
     await openAt(0);
     expect(title()).toBe("Rest (0)");
     const first = [...picture().querySelectorAll("svg [data-box]")].find(
@@ -587,7 +587,7 @@ describe("pressed down", () => {
     const saved = screen.getByTestId("workflow-message");
     expect(saved.getAttribute("role")).toBe("status");
     await click(field().getByRole("button", { name: "Add the Release" }));
-    expect(title()).toBe("New box in state 1");
+    expect(title()).toBe("New transition from state 1");
     expect(chosen(EVENT)).toBe("let go");
     expect(form().getByText("Key: F9")).toBeTruthy();
     // That the press is saved is no word on this form (`messagePlace.test.tsx`).
@@ -853,7 +853,7 @@ describe("where no key leads back to rest", () => {
   const openDead = async (workflow: Pretended, state: string | number) => {
     await show(workflow);
     await openAt(state);
-    await click(field().getByRole("button", { name: "Add a Box" }));
+    await click(field().getByRole("button", { name: "Add a Transition" }));
   };
   const TWO: Way[] = [
     [0, "press", "f9", 1],
@@ -958,11 +958,11 @@ test("a click on a circle opens the state with its name; its “+” opens the f
   expect(title()).toBe("State 2 · Dictate");
   expect(screen.queryByTestId("workflow-add") === null).toBe(true);
   const alone = () => {
-    expect(title()).toBe("New box in state 2 · Dictate");
+    expect(title()).toBe("New transition from state 2 · Dictate");
     expect(screen.queryAllByTestId("workflow-add").length).toBe(1);
     expect(field().queryAllByLabelText("Name of this state").length).toBe(0);
   };
-  await click(field().getByRole("button", { name: "Add a Box" }));
+  await click(field().getByRole("button", { name: "Add a Transition" }));
   alone();
   // The “+” is at the circle one is at.
   await openAt(0);
@@ -970,7 +970,7 @@ test("a click on a circle opens the state with its name; its “+” opens the f
   expect(screen.queryByTestId("workflow-add") === null).toBe(true);
   await click(
     picture().parentElement!.querySelector<HTMLElement>(
-      '[aria-label="New box in state 2 · Dictate"]',
+      '[aria-label="New transition from state 2 · Dictate"]',
     )!,
   );
   alone();
@@ -1121,10 +1121,10 @@ test("in German, with the user's keys", async () => {
   await switchTestLanguage("de");
   await show(made(TAPPED, [[2, "Diktieren"]]));
   await openAt("Diktieren");
-  await click(field().getByRole("button", { name: "Kasten hinzufügen" }));
+  await click(field().getByRole("button", { name: "Übergang hinzufügen" }));
   await press(list("Ereignis"));
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
-    "antippenDrücken und gleich wieder loslassen. Das sind zwei Kästen: drücken und loslassen.",
+    "antippenDrücken und gleich wieder loslassen. Das sind zwei Übergänge: drücken und loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
     "festhaltenDie Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „antippen“, starte die Aufnahme unter „Beim Drücken“ und schließ sie unter „Beim Loslassen“ ab.",
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",

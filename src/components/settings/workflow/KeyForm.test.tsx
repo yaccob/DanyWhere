@@ -285,8 +285,8 @@ describe("a box is one entry", () => {
     const others = () => before.every((way) => ways().includes(way));
 
     await openState("ON");
-    await press(button("Add a Box"));
-    expect(title()).toBe("New box in state 2 · ON");
+    await press(button("Add a Transition"));
+    expect(title()).toBe("New transition from state 2 · ON");
     expect([kept(), isDashed()]).toEqual(["Not saved yet", true]);
     expect([event(), leadsTo()]).toEqual(["Choose…", "Choose…"]);
     await press(button("Choose Key"));
@@ -307,7 +307,7 @@ describe("a box is one entry", () => {
     ]);
 
     await press(button("Add the Release"));
-    expect(title()).toBe("New box in state 4");
+    expect(title()).toBe("New transition from state 4");
     expect([kept(), event(), leadsTo()]).toEqual([
       "Not saved yet",
       "let go",
@@ -327,7 +327,7 @@ describe("a box is one entry", () => {
     expect([mine(), others()]).toEqual([[START, end], true]);
     expect(title()).toBe("“release Space” in state 4");
 
-    await press(button("Delete Box"));
+    await press(button("Delete Transition"));
     await settle();
     expect([mine(), others()]).toEqual([[START], true]);
     // The state it was in says what is missing now, with the way to it.
@@ -380,7 +380,7 @@ describe("a box is one entry", () => {
       true,
     ]);
 
-    await press(button("Delete Box"));
+    await press(button("Delete Transition"));
     await settle();
     expect([edits(), mine(), others()]).toEqual([4, [], true]);
     // The field that opens then leaves standing what the page says of it.
@@ -438,7 +438,7 @@ describe("a box is one entry", () => {
       expect(screen.getAllByTestId("box-steps").length).toBe(1);
       const tap = await optionNamed(list("Event"), "tap");
       expect(tap.grey).toBe(true);
-      expect(tap.text).toContain("These are two boxes");
+      expect(tap.text).toContain("These are two transitions");
     }
     expect(edits()).toBe(0);
     expect(rawTextIn()).toEqual([]);
@@ -534,7 +534,7 @@ describe("a box is one entry", () => {
     await show(PLAN);
     const before = ways();
     await openBox("release ⌥ Space", 1);
-    await press(button("Delete Box"));
+    await press(button("Delete Transition"));
     await settle();
     expect(field().getByTestId("workflow-circle")).toBeTruthy();
     expect(ways().length).toBe(before.length - 1);
@@ -546,7 +546,7 @@ describe("a box is one entry", () => {
   test("the page's head says when what is stored, and a key says what other apps no longer get", async () => {
     await show(PLAN);
     expect(document.body.textContent).toContain(
-      "Changes are saved at once, a new box only with “Add”.",
+      "Changes are saved at once, a new transition only with “Add”.",
     );
     await openBox("press Space");
     expect(field().getByTestId("workflow-takes-letter").textContent).toBe(
@@ -590,15 +590,15 @@ test("an entry that stands at several places in the picture says so in its field
   );
 });
 
-test("“Add a Box” in the list opens the new box itself, as at the state", async () => {
+test("“Add a Transition” in the list opens the new box itself, as at the state", async () => {
   await show(PLAN);
   await press(screen.getByText("As a List"));
   await press(
     within(screen.getByTestId("workflow-list")).getByRole("button", {
-      name: "New box in state 2 · Off",
+      name: "New transition from state 2 · Off",
     }),
   );
-  expect(title()).toBe("New box in state 2 · Off");
+  expect(title()).toBe("New transition from state 2 · Off");
   expect([kept(), event(), leadsTo()]).toEqual([
     "Not saved yet",
     "Choose…",
@@ -637,7 +637,7 @@ describe("a new box", () => {
   const openNew = async () => {
     await show(PLAN);
     await openState("Off");
-    await press(button("Add a Box"));
+    await press(button("Add a Transition"));
   };
 
   test("a tap adds the press and the release, two boxes, and says so at the event", async () => {
@@ -646,7 +646,9 @@ describe("a new box", () => {
     await pressKeys("F9");
     const tap = await optionNamed(list("Event"), "tap");
     expect(tap.grey).toBe(false);
-    expect(tap.text).toContain("These are two boxes: press down and let go.");
+    expect(tap.text).toContain(
+      "These are two transitions: press down and let go.",
+    );
     await pick(list("Event"), "tap");
     await pick(list("Leads to"), /^rest/);
     await press(button("Add"));
@@ -664,7 +666,7 @@ describe("a new box", () => {
   test("its actions move with the arrows before it is there, and it is added in that order", async () => {
     await show(PLAN);
     await openState("5");
-    await press(button("Add a Box"));
+    await press(button("Add a Transition"));
     await press(button("Choose Key"));
     await pressKeys("F9");
     await pick(list("Event"), "press down");
@@ -705,7 +707,7 @@ describe("a new box", () => {
   test("where a recording runs already, holding a key isn't said to start one", async () => {
     await show(PLAN);
     await openState("5");
-    await press(button("Add a Box"));
+    await press(button("Add a Transition"));
     await press(button("Choose Key"));
     await pressKeys("F9");
     const hold = await optionNamed(list("Event"), "hold");

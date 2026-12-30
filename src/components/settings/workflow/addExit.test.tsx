@@ -126,9 +126,9 @@ test("a circle under the pointer has a “+” that names its state, rest too, a
   await showUsers();
   expect(pluses()).toEqual([]);
   await pointAt(circle(1));
-  expect(pluses()).toEqual(["New box in state 1 · Off"]);
+  expect(pluses()).toEqual(["New transition from state 1 · Off"]);
   await pointAt(circle(0));
-  expect(pluses()).toEqual(["New box in rest (0)"]);
+  expect(pluses()).toEqual(["New transition from rest (0)"]);
   const rect = box("press").querySelector("rect")!;
   await point(
     Number(rect.getAttribute("x")) + 4,
@@ -146,7 +146,9 @@ test("every circle of the factory's workflow has one", async () => {
   expect(circles().length).toBe(numbers.length);
   for (const n of numbers) {
     await pointAt(circle(n));
-    expect(pluses()).toEqual([`New box in ${n ? `state ${n}` : "rest (0)"}`]);
+    expect(pluses()).toEqual([
+      `New transition from ${n ? `state ${n}` : "rest (0)"}`,
+    ]);
   }
 });
 
@@ -170,7 +172,7 @@ test("the “+” stays while the pointer goes over to it, and at the chosen cir
   expect(pluses()).toEqual([]);
   await click(circle(1));
   await point(1, 1);
-  expect(pluses()).toEqual(["New box in state 1 · Off"]);
+  expect(pluses()).toEqual(["New transition from state 1 · Off"]);
   // A press beside every part closes the field.
   await click(svg());
   expect(field() === null).toBe(true);
@@ -186,7 +188,7 @@ for (const [what, open] of [
     await open();
     await pointAt(circle(1));
     await press(plus());
-    expect(title()).toBe("New box in state 1 · Off");
+    expect(title()).toBe("New transition from state 1 · Off");
     onForm();
     // It says where one stands, and nothing was changed.
     expect(screen.getByTestId("workflow-stand").textContent).toContain(
@@ -200,7 +202,9 @@ test("so it does where a recording runs, and at rest", async () => {
   for (const n of [1, 0, 8]) {
     await pointAt(circle(n));
     await press(plus());
-    expect(title()).toBe(`New box in ${n ? `state ${n}` : "rest (0)"}`);
+    expect(title()).toBe(
+      `New transition from ${n ? `state ${n}` : "rest (0)"}`,
+    );
     onForm();
   }
 });
@@ -215,26 +219,26 @@ test("a click on a circle opens its field as before, the keys not in the form", 
 test("the keyboard has it: the “+” is at the circle one stands on, N does what it does, and it is no stop of the Tab key", async () => {
   await showUsers();
   await act(async () => frame().focus());
-  expect(pluses()).toEqual(["New box in rest (0)"]);
+  expect(pluses()).toEqual(["New transition from rest (0)"]);
   await key("ArrowRight");
   expect(pluses()).toEqual([]);
   await key("ArrowRight");
-  expect(pluses()).toEqual(["New box in state 1 · Off"]);
+  expect(pluses()).toEqual(["New transition from state 1 · Off"]);
   expect((plus() as HTMLElement).tabIndex).toBe(-1);
   expect(plus().getAttribute("aria-keyshortcuts")).toBe("N");
   // Nothing it hangs in keeps it from a screen reader.
   expect(plus().closest("[aria-hidden]") === null).toBe(true);
   expect(screen.getByTestId("workflow-keys").textContent).toContain(
-    "N: new box",
+    "N: new transition",
   );
   await key("n");
-  expect(title()).toBe("New box in state 1 · Off");
+  expect(title()).toBe("New transition from state 1 · Off");
   onForm();
   // And back to the picture, where one stood.
   await key("Escape");
   expect(field() === null).toBe(true);
   expectSame(document.activeElement, frame());
-  expect(pluses()).toEqual(["New box in state 1 · Off"]);
+  expect(pluses()).toEqual(["New transition from state 1 · Off"]);
 });
 
 /** The buttons for a new box in the field that is open. */
@@ -242,7 +246,7 @@ const addButtons = () =>
   within(field()!)
     .getAllByRole("button")
     .map((one) => one.textContent!)
-    .filter((text) => /^(Add a (Box|key)|New box)/.test(text));
+    .filter((text) => /^(Add a (Transition|key)|New transition)/.test(text));
 
 test("the field at a box has no button for another one: that stands at the state, and opens the form there, ready to fill in", async () => {
   await showUsers();
@@ -252,9 +256,13 @@ test("the field at a box has no button for another one: that stands at the state
   }
   for (const n of [1, 0]) {
     await click(circle(n));
-    expect(addButtons()).toEqual(["Add a Box"]);
-    await press(within(field()!).getByRole("button", { name: "Add a Box" }));
-    expect(title()).toBe(`New box in ${n ? "state 1 · Off" : "rest (0)"}`);
+    expect(addButtons()).toEqual(["Add a Transition"]);
+    await press(
+      within(field()!).getByRole("button", { name: "Add a Transition" }),
+    );
+    expect(title()).toBe(
+      `New transition from ${n ? "state 1 · Off" : "rest (0)"}`,
+    );
     onForm();
     await key("Escape");
     expect(field() === null).toBe(true);
@@ -265,7 +273,7 @@ test("the field at a box has no button for another one: that stands at the state
 test("the sentence above the diagram says both: what a click changes and what the “+” adds", async () => {
   await showUsers();
   expect(screen.getByTestId("workflow-click-hint").textContent).toBe(
-    "Click a box or a state to change it. Point at a state and a “+” appears: it adds a box there.",
+    "Click a transition or a state to change it. Point at a state and a “+” appears: it adds a transition there.",
   );
 });
 

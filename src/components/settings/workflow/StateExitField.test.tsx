@@ -164,7 +164,7 @@ const NEW_NAME = "Name (optional)";
 const newState = () => field().queryByTestId("workflow-new-state");
 const EVENT = "Event";
 /** The form for a new box at the state whose field is open. */
-const newBox = () => press(button("Add a Box"));
+const newBox = () => press(button("Add a Transition"));
 const missing = () =>
   field().queryByTestId("workflow-still-missing")?.textContent ?? "";
 const canAdd = () => !(button("Add") as HTMLButtonElement).disabled;
@@ -293,7 +293,7 @@ describe("a state on the page", () => {
         /^Zustand \d+ · Letters$/,
         "einem neuen Zustand",
       ],
-      heading: /^Neuer Kasten in Zustand \d+ · Letters$/,
+      heading: /^Neuer Übergang aus Zustand \d+ · Letters$/,
     },
     pl: {
       to: [
@@ -440,7 +440,7 @@ describe("a state on the page", () => {
     const n = at("the way in taken away");
     await show(n);
     await clickBox("press Ctrl+F8");
-    await press(button("Delete Box"));
+    await press(button("Delete Transition"));
     expect(edits()).toEqual([change(n)]);
     await drawn(() => circleNamed("Letters") === undefined);
     await press(screen.getAllByRole("button", { name: "Undo" })[0]);
@@ -477,7 +477,7 @@ describe("a state on the page", () => {
       const name = field().queryByLabelText<HTMLInputElement>(NEW_NAME);
       expect(name?.value).toBe(kept ? "English" : undefined);
       expect(
-        field().queryAllByRole("button", { name: "Add a Box" }).length,
+        field().queryAllByRole("button", { name: "Add a Transition" }).length,
       ).toBe(kept ? 0 : 1);
     }
   });

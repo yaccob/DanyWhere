@@ -207,8 +207,9 @@ const TAPPED =
   ways.states[
     ways.transitions.find((one) => one.from === 1 && one.on === "release")!.to!
   ].circle;
-const REST = "Rest (0), 1 box.";
-const CIRCLE = "State 1: text recording runs, held: Control+Space, 3 boxes.";
+const REST = "Rest (0), 1 transition.";
+const CIRCLE =
+  "State 1: text recording runs, held: Control+Space, 3 transitions.";
 /** From rest to the box a tap goes over, whichever of the three it is; what
  * the sentence says there. */
 const toTap = async () => {
@@ -217,7 +218,7 @@ const toTap = async () => {
   let n = 1;
   for (; n < 3 && !sentence()!.startsWith("Release "); n++)
     await key("ArrowDown");
-  const tap = `Release Control+Space: nothing. Leads to state ${TAPPED}. Box ${n} of 3 in state 1.`;
+  const tap = `Release Control+Space: nothing. Leads to state ${TAPPED}. Transition ${n} of 3 from state 1.`;
   expect(sentence()).toBe(tap);
   return tap;
 };
@@ -269,9 +270,9 @@ test("the arrows follow the lines and go to the neighbours, Home to rest; Space,
   expect(sentence()).toBe(CIRCLE);
   await key("ArrowRight");
   const first = sentence();
-  expect(first).toContain("Box 1 of 3 in state 1.");
+  expect(first).toContain("Transition 1 of 3 from state 1.");
   await key("ArrowDown");
-  expect(sentence()).toContain("Box 2 of 3 in state 1.");
+  expect(sentence()).toContain("Transition 2 of 3 from state 1.");
   await key("ArrowUp");
   expect(sentence()).toBe(first);
   await key("ArrowLeft");
@@ -332,7 +333,7 @@ test("Enter opens the field with the keyboard in it, Escape leads back to the bo
     await key(name, init);
     expect(inField()).toBe(true);
     expect(field()!.getAttribute("aria-label")).toBe(
-      isNew ? "New box in state 1" : "State 1",
+      isNew ? "New transition from state 1" : "State 1",
     );
     expect(screen.queryByTestId("workflow-add") !== null).toBe(isNew);
     await key("Escape");
@@ -460,10 +461,10 @@ test("drawn anew for another reason, one stays on the same box", async () => {
   await enter();
   await keys("ArrowRight", "ArrowRight", "ArrowRight");
   const first = sentence()!;
-  expect(first).toContain(" Box 1 of 3 in state 1.");
+  expect(first).toContain(" Transition 1 of 3 from state 1.");
   await keys("ArrowDown", "ArrowDown");
   const last = sentence()!;
-  expect(last).toContain(" Box 3 of 3 in state 1.");
+  expect(last).toContain(" Transition 3 of 3 from state 1.");
   const before = picture();
   // The box at the top goes, by another window.
   const events = { Press: "press", Release: "release", Hold: "time" } as const;
@@ -477,7 +478,9 @@ test("drawn anew for another reason, one stays on the same box", async () => {
     useSettingsStore.setState({ settings: structuredClone(settings) });
   });
   await drawnAgain(before);
-  expect(sentence()).toBe(last.replace("Box 3 of 3", "Box 2 of 2"));
+  expect(sentence()).toBe(
+    last.replace("Transition 3 of 3", "Transition 2 of 2"),
+  );
   expect(inPicture()).toBe(true);
 });
 
@@ -520,7 +523,7 @@ test("a box's target is chosen from circle to circle: Enter takes one, Escape le
     { op: "set_target", exit: expect.any(String), to: { circle: 0 } },
   ]);
   expect(inField()).toBe(true);
-  expect(sentence()).toContain("Leads back to rest. Box ");
+  expect(sentence()).toContain("Leads back to rest. Transition ");
 });
 
 test("the part one stands on stands out as under the pointer, one of the two at a time, and the picture stays the drawer's", async () => {
@@ -665,7 +668,7 @@ test("after a click the keyboard goes on from the box clicked; an arrow closes i
   await settle();
   expect(field() !== null).toBe(true);
   const clicked = sentence();
-  expect(clicked).toContain(" Box 1 of ");
+  expect(clicked).toContain(" Transition 1 of ");
   await key("ArrowRight");
   expect(field() === null).toBe(true);
   expect(sentence()).toStartWith("State ");
@@ -747,12 +750,12 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
     "Add an action",
     "Leads to",
     "Choose in the Picture",
-    "Delete Box",
+    "Delete Transition",
     // The closed list below the picture is one stop; after it the page ends.
     "As a List",
     "the browser's",
   ]);
-  expect(await tabs(1, { shiftKey: true })).toEqual(["Delete Box"]);
+  expect(await tabs(1, { shiftKey: true })).toEqual(["Delete Transition"]);
   await key("Escape");
   expect(inPicture()).toBe(true);
   expect(await tabs(4, { shiftKey: true })).toEqual([
@@ -864,9 +867,9 @@ test("a box taken away by keyboard in the field a click opened leaves one in the
   await show();
   await click(boxes()[1]);
   await key("Tab");
-  await act(async () => inFieldNamed("Delete Box").focus());
+  await act(async () => inFieldNamed("Delete Transition").focus());
   const before = picture();
-  await press(inFieldNamed("Delete Box"));
+  await press(inFieldNamed("Delete Transition"));
   await drawnAgain(before);
   expect(edits().length).toBe(1);
   expect(inField()).toBe(true);
@@ -1140,7 +1143,7 @@ for (const [os, seed] of ORDERS)
         waits = null;
       } else if (typed !== null) waits = typed;
       const removes = did === "Backspace" || did === "Delete";
-      const stood = / in (?:state (\d+)|Rest \(0\))\.$/.exec(at!);
+      const stood = / from (?:state (\d+)|Rest \(0\))\.$/.exec(at!);
       if (removes && on && stood) {
         // A box that is no exit, a key going up unheard, opens its field.
         if (now() === before) {

@@ -329,7 +329,7 @@ test("a second action at the same box: beside an end the text goes on, beside a 
   const { can, cannot } = await offered();
   expect(can).toEqual([]);
   expect(cannot.insert).toBe(
-    "This box only starts the recording. What becomes of it is up to the boxes after it.",
+    "The recording only starts here. What becomes of it is up to the transitions after it.",
   );
   await point(boxes("press F9")[1].querySelector("rect")!);
   const end = await offered();
@@ -340,7 +340,7 @@ test("a second action at the same box: beside an end the text goes on, beside a 
     "press a key",
   ]);
   expect(end.cannot).toMatchObject({
-    insert: "Already in this box.",
+    insert: "Already here.",
     "to the clipboard": "Doesn't go with “insert”. Remove that first.",
     "start text recording":
       "The recording ends here. What comes after it you set up in the state this key leads to.",

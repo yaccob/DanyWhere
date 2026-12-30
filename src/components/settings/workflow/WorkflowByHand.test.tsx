@@ -502,11 +502,11 @@ const byMouse: Way = {
   async begin() {},
   async open(at) {
     await click(mark(at));
-    if (at.kind === "circle") await this.button("Add a Box");
+    if (at.kind === "circle") await this.button("Add a Transition");
   },
   async remove(k) {
     await click(mark({ kind: "box", k }));
-    await press(named("button", "Delete Box"));
+    await press(named("button", "Delete Transition"));
   },
   async undo() {
     await press(screen.getAllByRole("button", { name: "Undo" })[0]);

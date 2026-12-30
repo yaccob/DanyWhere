@@ -25,11 +25,11 @@ Windows doesn't let an app send keys to an app that runs as administrator. DanyW
 
 ### Workflow changes of an imported profile
 
-If you changed a profile's workflow in the diagram, such as a hold time, the steps of a key or a circle of your own, that change is missing after you export the profile and import it. Its start, hold, end and instruction shortcuts, its prompts and its other settings do come along. Make the change again on the page **Workflow** after the import. The profile you exported stays as it is.
+If you changed a profile's workflow in the diagram, such as a hold time, the steps of a key or a state of your own, that change is missing after you export the profile and import it. Its start, hold, end and instruction shortcuts, its prompts and its other settings do come along. Make the change again on the page **Workflow** after the import. The profile you exported stays as it is.
 
-### A hold shortcut without its release box
+### A hold shortcut without its release
 
-If you remove the box **release** of a hold shortcut on the page **Workflow**, a recording you make by holding that key can run on after you let go, and pressing the key again doesn't end it. The command [`danywhere --toggle-transcription`](../../README.md#command-line) ends it and inserts the text; **Cancel** in the tray menu discards it. A key that starts a recording only by being held starts nothing any more. Add the box again, or bring the workflow back with **Previous State**.
+If you delete the **release** of a hold shortcut on the page **Workflow**, a recording you make by holding that key can run on after you let go, and pressing the key again doesn't end it. The command [`danywhere --toggle-transcription`](../../README.md#command-line) ends it and inserts the text; **Cancel** in the tray menu discards it. A key that starts a recording only by being held starts nothing any more. Add the release again, or bring the workflow back with **Previous State**.
 
 ## The previous clipboard content is pasted instead of the transcript
 

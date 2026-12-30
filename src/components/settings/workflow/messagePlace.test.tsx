@@ -203,7 +203,7 @@ const rename = async (name: string) => {
 };
 /** Begins a box in the field that is open, by its key. */
 const begin = async () => {
-  await press(button("Add a Box"));
+  await press(button("Add a Transition"));
   await press(button("Choose Key"));
   await pressKeys("F8");
 };

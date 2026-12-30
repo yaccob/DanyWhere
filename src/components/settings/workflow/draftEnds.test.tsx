@@ -249,7 +249,7 @@ const choose = async (name: string | RegExp, option: string) => {
 const form = () => screen.queryByTestId("workflow-add");
 /** The form of a new box, which is open already where one is begun. */
 const newBox = async () => {
-  if (form() === null) await press(button("Add a Box"));
+  if (form() === null) await press(button("Add a Transition"));
 };
 const chooseF12 = async () => {
   await newBox();
@@ -282,7 +282,7 @@ const escape = () =>
   });
 const removeState = async () => {
   await clickBox("press Ctrl+F9");
-  await press(button("Delete Box"));
+  await press(button("Delete Transition"));
 };
 const addState = async (key: string) => {
   await clickRest();
@@ -783,7 +783,7 @@ describe("whatever one does in whatever order", () => {
       let at: string | null = null;
       const begun = new Set<string>();
       let leads = false;
-      /** "Add a Box" was pressed in the field as it is open now. */
+      /** "Add a Transition" was pressed in the field as it is open now. */
       let asked = false;
       let undoes = 0;
       const did: string[] = [];
@@ -826,7 +826,7 @@ describe("whatever one does in whatever order", () => {
             ),
           );
         else if (way === "a box") {
-          await press(button("Add a Box"));
+          await press(button("Add a Transition"));
           asked = true;
         } else if (way === "cross") {
           await press(button("Close"));

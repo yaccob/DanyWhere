@@ -242,7 +242,8 @@ const chooseEndInList = async () => {
 const CHANGE_KEY = /^Change Key: /;
 
 /** In the field at a state, the form of a new box, which is empty. */
-const addBox = () => press(screen.getByRole("button", { name: "Add a Box" }));
+const addBox = () =>
+  press(screen.getByRole("button", { name: "Add a Transition" }));
 
 /** Chooses key, event and target of the new box whose form is open, and what
  * finishes the recording where one runs and the box leads to rest. */
@@ -271,7 +272,7 @@ describe("changing the workflow", () => {
       await press(screen.getByText("As a List"));
     await press(
       within(screen.getByTestId("workflow-list")).getByRole("button", {
-        name: `New box in ${circle}`,
+        name: `New transition from ${circle}`,
       }),
     );
   };
@@ -398,7 +399,7 @@ describe("changing the workflow", () => {
   test("a box is deleted, and the state it was in is open in its place", async () => {
     await show();
     await chooseEndInList();
-    await press(screen.getByRole("button", { name: "Delete Box" }));
+    await press(screen.getByRole("button", { name: "Delete Transition" }));
     expect(JSON.stringify(lastEdit()[1])).toContain('"op":"remove_exit"');
     expect(screen.queryByTestId("workflow-box") === null).toBe(true);
     expect(screen.getByTestId("workflow-circle")).toBeTruthy();
@@ -541,7 +542,7 @@ describe("changing the workflow", () => {
     expect(within(field).getAllByRole("tab").length).toBe(6);
   });
 
-  test("a click on a circle opens the state; “Add a Box” there begins one that is empty, added with its key, event, target and what it does", async () => {
+  test("a click on a circle opens the state; “Add a Transition” there begins one that is empty, added with its key, event, target and what it does", async () => {
     await show();
     const circle = [...svg().querySelectorAll("[data-state]")].find(
       (g) => g.getAttribute("data-state") !== "0",
@@ -647,7 +648,7 @@ describe("changing the workflow", () => {
     const undo = screen.getAllByRole("button", { name: "Undo" })[0];
     expect(undo.hasAttribute("disabled")).toBe(true);
     await chooseEndInList();
-    await press(screen.getByRole("button", { name: "Delete Box" }));
+    await press(screen.getByRole("button", { name: "Delete Transition" }));
     expect(
       screen
         .getAllByRole("button", { name: "Undo" })[0]
@@ -726,7 +727,7 @@ describe("changing the workflow", () => {
       screen.getByText(/written by a newer DanyWhere or can't be read/),
     ).toBeTruthy();
     expect(
-      screen.queryAllByRole("button", { name: /^New box in/ }).length,
+      screen.queryAllByRole("button", { name: /^New transition from/ }).length,
     ).toBe(0);
     await clickOn(svg().querySelector("[data-box] rect")!);
     expect(screen.queryByTestId("workflow-box") === null).toBe(true);
@@ -915,11 +916,11 @@ describe("a changed workflow that is replaced", () => {
     await showGuarded();
     replaces(WORK);
     await chooseEndInList();
-    await press(screen.getByRole("button", { name: "Delete Box" }));
+    await press(screen.getByRole("button", { name: "Delete Transition" }));
     await answer("Cancel");
     expect(callsOf("editWorkflow")).toEqual([]);
 
-    await press(screen.getByRole("button", { name: "Delete Box" }));
+    await press(screen.getByRole("button", { name: "Delete Transition" }));
     await answer("Replace");
     expect(callsOf("editWorkflow").length).toBe(1);
     await press(screen.getAllByRole("button", { name: "Undo" })[0]);
@@ -931,7 +932,7 @@ describe("a changed workflow that is replaced", () => {
     await showGuarded({ kind: "profile", id: WORK });
     replaces(HOME);
     await chooseEndInList();
-    await press(screen.getByRole("button", { name: "Delete Box" }));
+    await press(screen.getByRole("button", { name: "Delete Transition" }));
     expect(callsOf("getWorkflowsReplacedBy")).toEqual([]);
     expect(callsOf("editWorkflow").length).toBe(1);
   });

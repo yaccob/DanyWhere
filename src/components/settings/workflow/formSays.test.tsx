@@ -104,7 +104,7 @@ test("what always goes with an end stands below it, and one button opens what is
 test("the buttons of a box that is there stay in sight at the form's end", async () => {
   await show();
   await click("box", "release Space");
-  for (const name of ["Delete Box", "Undo"])
+  for (const name of ["Delete Transition", "Undo"])
     expect(
       field().getByRole("button", { name }).closest("[data-form-foot]") !==
         null,
@@ -114,7 +114,7 @@ test("the buttons of a box that is there stay in sight at the form's end", async
 test("an empty new box doesn't say what a key does that isn't chosen yet", async () => {
   await show();
   await click("state", "0");
-  await press(field().getByRole("button", { name: /Add a Box/ }));
+  await press(field().getByRole("button", { name: /Add a Transition/ }));
   await settle();
   expect(field().getByTestId("workflow-add")).toBeTruthy();
   expect(screen.getByTestId("workflow-field").textContent).not.toContain(

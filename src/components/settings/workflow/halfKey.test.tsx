@@ -158,7 +158,7 @@ const escape = () =>
 /** The form of a new box at rest, which is empty. */
 const newBox = async () => {
   await openRest();
-  await press(field().getByRole("button", { name: "Add a Box" }));
+  await press(field().getByRole("button", { name: "Add a Transition" }));
 };
 const KEY_UP = "rest (0)";
 /** `key` tapped at rest, back to rest and nothing else: a press and a release
@@ -188,7 +188,7 @@ const releaseBegun = async () => {
   await settled();
   expect(screen.queryByTestId("workflow-add") === null).toBe(true);
   await press(field().getByRole("button", { name: "Add the Release" }));
-  await until(() => title()?.startsWith("New box in state") ?? false);
+  await until(() => title()?.startsWith("New transition from state") ?? false);
   await settled();
 };
 /** What the release does and where it leads, chosen and not added yet. */
@@ -339,7 +339,7 @@ describe("the form of the release left without adding", () => {
     instead = () => err("key-not-taken");
     await press(button("Add"));
     await settled();
-    expect(title()).toContain("New box in state");
+    expect(title()).toContain("New transition from state");
     expect(doesNow()).toBe("finish text recording, insert");
     expect(stored.exits.length).toBe(3);
     await press(button("Cancel"));
@@ -428,7 +428,9 @@ describe("why “Add” can't be pressed", () => {
     await choose(EVENT, "press down");
     await choose(TARGET, "a new state");
     expect(isGrey()).toBe(true);
-    expect(foot()).toContain("F7 already has a box for that in this state.");
+    expect(foot()).toContain(
+      "F7 already has a transition for that in this state.",
+    );
     mockCommand("checkWorkflowEdit", async () => "key-not-taken");
     await press(form().getByRole("button", { name: /^Change Key: / }));
     await pressKeys("F8");
@@ -449,7 +451,7 @@ describe("why “Add” can't be pressed", () => {
     await pressKeys("F7");
     await choose(EVENT, "press down");
     await choose(TARGET, "a new state");
-    const says = form().getAllByText(/already has a box for that/);
+    const says = form().getAllByText(/already has a transition for that/);
     expect(says.length).toBe(1);
   });
 });

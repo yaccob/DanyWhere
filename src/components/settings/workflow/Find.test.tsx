@@ -369,7 +369,7 @@ test("arrows and Enter lead to a box: the keys are in the picture, it is marked 
   await key("Enter");
   expect([panelOpen(), inPicture(), stands()]).toEqual([false, true, 1]);
   expectSame(screen.queryByTestId("workflow-field"), null);
-  expect(sentence()).toContain("Box ");
+  expect(sentence()).toContain("Transition ");
   expect([frame().scrollLeft, frame().scrollTop]).not.toEqual([left, top]);
   // The marked one is the one chosen, and lies in the frame.
   const [mark] = frame().querySelectorAll("[data-stands]");
@@ -447,7 +447,7 @@ test("a click leads there with the field open too, itself opened by a click", as
   await settle();
   expect(screen.queryAllByTestId("workflow-field").length).toBe(1);
   // One is in the form of a new box.
-  await press(screen.getByRole("button", { name: "Add a Box" }));
+  await press(screen.getByRole("button", { name: "Add a Transition" }));
   await press(
     within(screen.getByTestId("workflow-add")).getAllByRole("combobox")[0],
   );
@@ -511,7 +511,7 @@ for (const keyboard of ["tauri", "handy_keys"] as const) {
     expect([off, listens(), keyCaptureRuns()]).toEqual([1, true, true]);
     await type("ctrl+space", ["ControlLeft", "Space"]);
     expect([off, listens(), keyCaptureRuns()]).toEqual([0, false, false]);
-    expect(said()).toContain("Boxes with ⌃ Space");
+    expect(said()).toContain("Transitions with ⌃ Space");
     expect(field().value).toBe("");
     expect(entries().length).toBe(
       BOXES.filter((one) => one.keys === "ctrl+space").length,
@@ -551,7 +551,7 @@ for (const keyboard of ["tauri", "handy_keys"] as const) {
     await find();
     await pressKey();
     await type("ctrl+j", ["ControlLeft", "KeyJ"]);
-    expect(said()).toContain("No box has ⌃J.");
+    expect(said()).toContain("⌃J isn't in the workflow.");
     expect(entries()).toEqual([]);
     expect(off).toBe(0);
     await pressKey();
@@ -634,7 +634,7 @@ test("keys that bring another window to the front are looked up all the same", a
   });
   await blur();
   expect([off, listens()]).toEqual([0, false]);
-  expect(said()).toContain("Boxes with ⇥");
+  expect(said()).toContain("Transitions with ⇥");
 });
 
 test("a shortcut of the whole app is named, with the way to App Settings › General", async () => {
@@ -645,7 +645,7 @@ test("a shortcut of the whole app is named, with the way to App Settings › Gen
   expect(said()).toContain(
     "⌃⇧V is “Paste Last Transcript”, a shortcut for the whole app.",
   );
-  expect(said()).not.toContain("No box");
+  expect(said()).not.toContain("isn't in the workflow");
   await press(screen.getByRole("button", { name: "App Settings › General" }));
   expect(useNavigationRequest.getState().requested).toEqual({
     kind: "application",
@@ -662,7 +662,7 @@ test("the key that cancels a recording is named", async () => {
   await pressKey();
   await typeKeys("ControlLeft", "ShiftLeft", "KeyK");
   expect(said()).toContain("⌃⇧K cancels the recording, in every state.");
-  expect(said()).not.toContain("No box");
+  expect(said()).not.toContain("isn't in the workflow");
 });
 
 test("a workflow that can't be changed here is searched as well", async () => {

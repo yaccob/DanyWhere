@@ -197,9 +197,11 @@ describe("a change of a workflow the person changed themselves", () => {
     const dialog = screen.getByRole("dialog");
     const button = (name: string) =>
       within(dialog).getByRole("button", { name });
-    expect(visibleText(dialog)).toContain("Change boxes in your workflow too?");
+    expect(visibleText(dialog)).toContain(
+      "Change transitions in your workflow too?",
+    );
     expect(visibleText(dialog)).toMatch(
-      /Defaults\s+changed: 8 boxes, removed: 1 box(?!es)/,
+      /Defaults\s+changed: 8 transitions, removed: 1 transition(?!s)/,
     );
     expect(visibleText(dialog)).not.toContain("new:");
     expect(rawTextIn(dialog)).toEqual([]);
@@ -224,7 +226,7 @@ describe("a change of a workflow the person changed themselves", () => {
     expect(noQuestion()).toBe(true);
     expect(callsOf("setProfileValue")).toEqual([]);
     expect(raisedNotices()).toEqual([
-      "Change This in the Workflow | This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: Defaults.",
+      "Change This in the Workflow | This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, at the transition it is about. Affected: Defaults.",
     ]);
   });
 
@@ -236,7 +238,7 @@ describe("a change of a workflow the person changed themselves", () => {
     }));
     await click("Always");
     expect(raisedNotices()).toEqual([
-      "Change This in the Workflow | This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: Defaults and Work.",
+      "Change This in the Workflow | This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, at the transition it is about. Affected: Defaults and Work.",
     ]);
   });
 

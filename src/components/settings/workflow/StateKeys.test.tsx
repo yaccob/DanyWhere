@@ -171,9 +171,9 @@ test("a state is added by keyboard alone: N, the key, its event, a new state, it
     heard.push(sentence());
   }
   expect(heard).toEqual([
-    `Press Control+F9 (doesn’t run yet): nothing. Leads to state ${english} · English. Box 3 of 3 in rest (0).`,
-    `State ${english} · English: no recording runs, 1 box. Press Control+F9 (doesn’t run yet): leads back to rest.`,
-    `Press Control+F9 (doesn’t run yet): nothing. Leads back to rest. Box 1 of 1 in state ${english} · English.`,
+    `Press Control+F9 (doesn’t run yet): nothing. Leads to state ${english} · English. Transition 3 of 3 from rest (0).`,
+    `State ${english} · English: no recording runs, 1 transition. Press Control+F9 (doesn’t run yet): leads back to rest.`,
+    `Press Control+F9 (doesn’t run yet): nothing. Leads back to rest. Transition 1 of 1 from state ${english} · English.`,
   ]);
   expect(rawTextIn()).toEqual([]);
 });
@@ -212,7 +212,7 @@ test("a state's boxes are heard at its circle, what they do or where they lead",
   await settle();
   await key("Enter");
   expect(sentence()).toMatch(
-    /^State \d+ · Letters: no recording runs, 3 boxes\. /,
+    /^State \d+ · Letters: no recording runs, 3 transitions\. /,
   );
   for (const said of [
     "Press Control+F8 (doesn’t run yet): leads back to rest.",
@@ -227,7 +227,7 @@ test("a state's boxes are heard at its circle, what they do or where they lead",
   expect(alone).toContain("Press T:");
   // Neither rest nor a recording's circle says them.
   await key("Home");
-  expect(sentence()).toMatch(/^Rest \(0\), \d+ boxes\.$/);
+  expect(sentence()).toMatch(/^Rest \(0\), \d+ transitions\.$/);
 });
 
 test("a state is the target of another box by keyboard, by its name in the list and in the picture", async () => {

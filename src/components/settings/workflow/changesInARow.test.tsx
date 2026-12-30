@@ -150,7 +150,7 @@ const pick = async (from: HTMLElement, option: RegExp) => {
 /** The form of a new box in the state `number`, which is empty. */
 const newBox = async (number: number) => {
   await openState(number);
-  await press(button("Add a Box"));
+  await press(button("Add a Transition"));
 };
 /** Has the box that is open do `action` too. */
 const act1 = (action: RegExp, half?: "press" | "release") =>

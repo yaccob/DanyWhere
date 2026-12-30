@@ -122,7 +122,7 @@ describe("the buttons above the diagram", () => {
     await screen.findByText("The diagram couldn't be drawn.");
     expect(screen.queryByTestId("workflow-picture") === null).toBe(true);
     // Nothing is there to click on.
-    expect(screen.queryByText(/^Click a box or/) === null).toBe(true);
+    expect(screen.queryByText(/^Click a transition or/) === null).toBe(true);
     await openPanel("defaults");
     const row = await openRow("Time", "hold_ms");
     await type(row.getByRole("spinbutton"), "700");
@@ -404,7 +404,7 @@ describe("what is about one box alone", () => {
     setOsType("windows");
     view = viewOf("windows-unregistered-f8");
     await show();
-    const grey = "No key leads here at the moment: this box does nothing.";
+    const grey = "No key leads here at the moment, so nothing happens here.";
     expect(document.body.textContent).not.toContain("Grey and dashed");
     expect(await openBox(/^Change “press F8/)).toContain(grey);
     await press(screen.getByRole("button", { name: "Close" }));

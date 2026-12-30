@@ -176,7 +176,7 @@ const newKey = async (
   to: RegExp | null = /^a new state$/,
 ) => {
   await openState(state);
-  await press(button("Add a Box"));
+  await press(button("Add a Transition"));
   await press(button("Choose Key"));
   await pressKeys(key);
   await settle();
@@ -186,7 +186,7 @@ const newKey = async (
 const has = (one: string) => ways().filter((way) => way.includes(one));
 
 const removeKey = async () => {
-  await press(button("Delete Box"));
+  await press(button("Delete Transition"));
   await settle();
 };
 const add = async () => {
@@ -332,7 +332,7 @@ describe("a key taken away", () => {
     /** Whether how the state goes stands before the button for a new box. */
     const goesFirst = () => {
       const goes = field().getByTestId("workflow-boxes-to-state");
-      const after = goes.compareDocumentPosition(button("Add a Box"));
+      const after = goes.compareDocumentPosition(button("Add a Transition"));
       return (after & goes.DOCUMENT_POSITION_FOLLOWING) !== 0;
     };
     expect(goesFirst()).toBe(true);
@@ -341,7 +341,7 @@ describe("a key taken away", () => {
     await openState(2);
     expect(goesFirst()).toBe(false);
     await openState(5);
-    await press(button("Add a Box"));
+    await press(button("Add a Transition"));
     expect(field().getByTestId("workflow-still-missing").textContent).toContain(
       "“Key”",
     );

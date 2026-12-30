@@ -156,7 +156,9 @@ const rest = () => picture().querySelector('[data-state="0"] circle')!;
 /** ⌃F9 tapped at rest into a new state, added in the field. */
 const addState = async () => {
   await click(rest());
-  await press(within(field()!).getByRole("button", { name: "Add a Box" }));
+  await press(
+    within(field()!).getByRole("button", { name: "Add a Transition" }),
+  );
   // Opened, the circle may make the picture smaller already.
   const size = scale();
   await press(

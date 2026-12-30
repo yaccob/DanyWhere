@@ -341,11 +341,13 @@ test("the next boxes on the old key are named first, and one press gives the new
   await withOther({ next: OTHERS.slice(0, 2), all });
   await openStopped();
   expect(runs().getByRole("status").textContent).toMatch(
-    /The next boxes are still on F8: “.+” in .+, “.+” in .+Doesn’t run yet: .+/,
+    /After this, still on F8: “.+” in .+, “.+” in .+Doesn’t run yet: .+/,
   );
   const [first, second, give, add, ...more] = buttons();
   expect([first, second].every((name) => /^“.+” in /.test(name))).toBe(true);
-  expect(give).toBe(`Use ${KEY} Also at the ${all.length} Boxes Still on F8`);
+  expect(give).toBe(
+    `Use ${KEY} Also at the ${all.length} Transitions Still on F8`,
+  );
   expect(add).toBe("Add the Release");
   expect(more).toEqual([]);
   expect(rawTextIn()).toEqual([]);
@@ -362,7 +364,7 @@ test("it says so where the old key also starts a dictation", async () => {
   await withOther({ next: [OTHERS[0]], all });
   await openStopped();
   expect(buttons()[1]).toBe(
-    `Use ${KEY} Also at the 2 Boxes Still on F8, Including Where F8 Starts a Dictation`,
+    `Use ${KEY} Also at the 2 Transitions Still on F8, Including Where F8 Starts a Dictation`,
   );
 });
 
@@ -370,7 +372,7 @@ test("a name opens its box, and one box is named once", async () => {
   await withOther({ next: [OTHERS[0], OTHERS[0]], all: [OTHERS[0]] });
   await openStopped();
   const [name, give, add] = buttons();
-  expect(give).toBe(`Use ${KEY} Also at the Box Still on F8`);
+  expect(give).toBe(`Use ${KEY} Also at the Transition Still on F8`);
   expect(add).toBe("Add the Release");
   await press(runs().getByRole("button", { name }));
   await settle();
@@ -382,7 +384,7 @@ test("where no one key is meant, or the new one is used already, there is only t
   await withOther({ next: OTHERS.slice(0, 2), keys: ["f8", "f9"] });
   await openStopped();
   expect(runs().getByRole("status").textContent).toContain(
-    "The next boxes are still on F8, F9: “",
+    "After this, still on F8, F9: “",
   );
   expect(buttons()).toHaveLength(3);
   expect(buttons()[2]).toBe("Add the Release");
@@ -391,9 +393,9 @@ test("where no one key is meant, or the new one is used already, there is only t
 test("a box that runs has the hint and both buttons too", async () => {
   await withOther({ next: [OTHERS[0]], all: [OTHERS[0]] }, []);
   await open('[data-box="0"]');
-  expect(said()).toMatch(/^The next boxes are still on F8: “.+” in .+Runs\.$/);
+  expect(said()).toMatch(/^After this, still on F8: “.+” in .+Runs\.$/);
   expect(buttons().slice(1)).toEqual([
-    `Use ${KEY} Also at the Box Still on F8`,
+    `Use ${KEY} Also at the Transition Still on F8`,
     "Add the Release",
   ]);
 });
@@ -403,8 +405,6 @@ test("a box that waits itself names what stands before it, and needs no release"
   const other = { next: [OTHERS[0]], all: [OTHERS[0]], before: true };
   await withOther(other, [never]);
   await openStopped();
-  expect(said()).toMatch(
-    /^The boxes before it are still on F8: “.+Doesn’t run yet: /,
-  );
+  expect(said()).toMatch(/^Before this, still on F8: “.+Doesn’t run yet: /);
   expect(buttons()).toHaveLength(2);
 });

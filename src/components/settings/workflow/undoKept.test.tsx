@@ -203,7 +203,7 @@ const removePress = async (key: string) => {
   await settle();
   await press(
     within(screen.getByTestId("workflow-field")).getByRole("button", {
-      name: "Delete Box",
+      name: "Delete Transition",
     }),
   );
   await settle();
@@ -282,7 +282,7 @@ test("a change answered once the page was left is a step of its workflow", async
     fireEvent.pointerUp(box.querySelector("rect")!, where);
   });
   await settle();
-  await press(screen.getByRole("button", { name: "Delete Box" }));
+  await press(screen.getByRole("button", { name: "Delete Transition" }));
   await go(null);
   await act(async () => answer());
   await tell();

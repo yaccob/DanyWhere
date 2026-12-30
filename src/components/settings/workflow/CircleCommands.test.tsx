@@ -204,7 +204,8 @@ const circleOne = (view: WorkflowView) => view.diagram.states[1].circle;
 const row = () => within(screen.getByTestId("workflow-commands"));
 const opener = (name: RegExp) => screen.getByRole("button", { name });
 /** The form of a new box in the open field at a circle. */
-const addBox = () => press(screen.getByRole("button", { name: "Add a Box" }));
+const addBox = () =>
+  press(screen.getByRole("button", { name: "Add a Transition" }));
 const openRow = () => press(opener(/^Commands from outside \(/));
 const newCommand = () => within(screen.getByTestId("workflow-add-command"));
 /** Chooses in the form for a new command, the first of a list for no name. */
@@ -614,7 +615,7 @@ describe("where no key is heard", () => {
     expect(screen.getByTestId("workflow-box")).toBeTruthy();
     expect(note()).toContain("On Wayland the desktop hands out the shortcuts");
     const before = saved.exits.length;
-    await press(screen.getByRole("button", { name: "Delete Box" }));
+    await press(screen.getByRole("button", { name: "Delete Transition" }));
     expect(saved.exits.length).toBeLessThan(before);
 
     await clickCircle("0");

@@ -135,7 +135,7 @@ const newBox = async (number: number) => {
       .getByTestId("workflow-picture")
       .querySelector(`svg [data-state="${number}"] circle`)!,
   );
-  await press(field().getByRole("button", { name: "Add a Box" }));
+  await press(field().getByRole("button", { name: "Add a Transition" }));
   screen.getByTestId("workflow-add");
 };
 const ENDS = "finish text recording, insert";

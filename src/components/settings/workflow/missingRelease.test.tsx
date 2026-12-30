@@ -132,7 +132,7 @@ test("a click on it begins the box for the release, with nothing but its key", a
   });
   await settle();
   const field = within(screen.getByTestId("workflow-field"));
-  expect(field.getByText("New box in state 1")).toBeTruthy();
+  expect(field.getByText("New transition from state 1")).toBeTruthy();
   expect(field.getByText("Not saved yet")).toBeTruthy();
   expect(field.getByRole("combobox", { name: "Event" }).textContent).toBe(
     "let go",

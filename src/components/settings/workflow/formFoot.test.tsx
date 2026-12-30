@@ -137,7 +137,7 @@ const pick = async (from: HTMLElement, option: string) => {
 const NEW_STATE = "a new state";
 const newBoxAt = async (state: string) => {
   await openState(state);
-  await press(button("Add a Box"));
+  await press(button("Add a Transition"));
 };
 const addCommand = async () => {
   await press(button(/^Commands from outside/));
@@ -267,7 +267,7 @@ test("what is asked of a new state comes into sight above that foot once one cho
 test("at a box that is there, where it leads comes before its removal", async () => {
   await show();
   await openEnd();
-  expect(isBefore(leads(), button("Delete Box"))).toBe(true);
+  expect(isBefore(leads(), button("Delete Transition"))).toBe(true);
 });
 
 test("a field one types into comes to a stop above it, however high it is", async () => {

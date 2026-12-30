@@ -16,31 +16,31 @@ Mit DanyWhere musst du nicht schon vor dem Sprechen entscheiden, was mit deinen 
 Auf der Seite **Workflow**, unter **Grundeinstellungen** und in jedem Profil, zeigt das Diagramm, was jede Taste tut ([Workflow](../workflow/)). Die Tasten eines Diktats sind von vier Arten:
 
 - **Starttasten** starten eine Aufnahme, wenn du sie antippst. Sie läuft, bis eine Endtaste sie beendet.
-- **Haltetasten** nehmen auf, solange du sie hältst. Das Loslassen beendet die Aufnahme mit den Schritten seines Kastens.
+- **Haltetasten** nehmen auf, solange du sie hältst. Das Loslassen beendet die Aufnahme mit seinen Schritten.
 - **Anweisungstasten** schalten eine laufende Aufnahme vom Text zur Anweisung: Was du danach sagst, sagt der Nachbearbeitung, was sie mit dem Text tun soll, etwa „übersetze das ins Polnische“. [Die gesprochene Anweisung](../spoken-instruction/) erklärt sie.
-- **Endtasten** beenden eine laufende Aufnahme mit den Schritten ihres Kastens.
+- **Endtasten** beenden eine laufende Aufnahme mit ihren Schritten.
 
-Jede von ihnen ist ein Kasten im Diagramm, und was sie tut, sind die Schritte des Kastens, etwa **beenden**, **Sprache erkennen**, **nachbearbeiten**, **einfügen**, **Text anhängen** und **Taste drücken**.
+Jede von ihnen ist ein Übergang im Diagramm, und was sie tut, sind dessen Schritte, etwa **beenden**, **Sprache erkennen**, **nachbearbeiten**, **einfügen**, **Text anhängen** und **Taste drücken**.
 
 Start- und Haltetasten belegt DanyWhere die ganze Zeit. Anweisungs- und Endtasten belegt es nur, solange eine Aufnahme läuft, so wie <kbd>Esc</kbd>, und die Anweisungstasten nur, solange **Nachbearbeitung** nicht auf **Nie** steht. Deshalb kann <kbd>↩</kbd> ein Diktat beenden und <kbd>⇥</kbd> zur Anweisung schalten, ohne dir sonst in die Quere zu kommen: Den Rest der Zeit tun die Tasten, was sie immer tun.
 
 ## Was eine Tastenkombination tut
 
-Was eine Tastenkombination tut, folgt aus den Kästen, die sie im Diagramm hat. Dieselbe Tastenkombination darf in der Ruhe eine Aufnahme starten und während einer Aufnahme sie beenden; in einem Zustand dürfen keine zwei Kästen dieselbe Taste mit demselben Ereignis haben.
+Was eine Tastenkombination tut, folgt aus den Übergängen, die sie im Diagramm hat. Dieselbe Tastenkombination darf in der Ruhe eine Aufnahme starten und während einer Aufnahme sie beenden; in einem Zustand dürfen keine zwei Übergänge dieselbe Taste mit demselben Ereignis haben.
 
 | Die Tastenkombination ist … | Ohne Aufnahme | Während einer Aufnahme |
 |---|---|---|
 | eine Starttaste | Antippen startet eine Aufnahme, die weiterläuft. | Sie beendet die Aufnahme wie die Endtaste mit derselben Tastenkombination und tut nichts, wenn es keine solche gibt. |
-| eine Haltetaste | Halten nimmt auf; das Loslassen beendet die Aufnahme mit den Schritten seines Kastens. Kurzes Antippen wirkt auf einem Mac mit Bedienungshilfen wie ohne DanyWhere und tut anderswo nichts. | Wie bei einer Starttaste. |
+| eine Haltetaste | Halten nimmt auf; das Loslassen beendet die Aufnahme mit seinen Schritten. Kurzes Antippen wirkt auf einem Mac mit Bedienungshilfen wie ohne DanyWhere und tut anderswo nichts. | Wie bei einer Starttaste. |
 | eine Start- und eine Haltetaste | Kurzes Antippen startet eine Aufnahme, die weiterläuft; Halten nimmt auf, bis du loslässt. | Wie bei einer Starttaste. |
 | eine Anweisungstaste | Nichts: Die Taste geht an die App. | Sie schaltet zur Anweisung, außer **Nachbearbeitung** steht auf **Nie**. |
-| eine Endtaste | Nichts: Die Taste geht an die App. | Sie beendet die Aufnahme mit den Schritten ihres Kastens. |
+| eine Endtaste | Nichts: Die Taste geht an die App. | Sie beendet die Aufnahme mit ihren Schritten. |
 
 Eine Anweisungstaste darf die Tastenkombination einer Start- oder Haltetaste haben: Ohne Aufnahme startet die Taste eine, während einer Aufnahme schaltet sie zur Anweisung. Die Tastenkombination einer Endtaste darf sie nicht haben, denn beide sind nur während einer Aufnahme belegt.
 
 DanyWhere unterscheidet Antippen und Halten daran, wie lange du die Tasten drückst: kürzer als die **Haltezeit (ms)** auf der Seite **Workflow** ist Antippen. Auf einem Mac mit Bedienungshilfen wirkt eine Haltetaste, die nicht auch Starttaste ist, bis zum Ende dieser Zeit so, als gäbe es DanyWhere nicht. Tippst du sie an, bekommt die App im Vordergrund die Taste, so oft, wie sie sich wiederholt hätte; drückst du währenddessen eine andere Taste, kommen beide in der Reihenfolge an, in der du sie getippt hast. So kann sogar die <kbd>Leertaste</kbd> allein eine Haltetaste sein, ohne dass beim Schreiben ein Leerzeichen fehlt. DanyWhere hört schon ab dem Drücken zu, ohne Ton und ohne Anzeige, damit nichts von dem verloren geht, was du sagst; lässt du vor der Haltezeit los, wird diese Aufnahme spurlos verworfen, nicht gespeichert und nicht verschickt. Erst danach folgen Startton, Overlay und der Rest eines Starts. Ein Bluetooth-Headset als Mikrofon öffnet DanyWhere erst dann, außer **Mikrofon immer aktiv** ist eingeschaltet, damit das Headset nicht bei jedem Antippen in den Telefonmodus wechselt. Während einer Aufnahme beendet die Taste sie wie bisher und erreicht keine App.
 
-Anderswo verwirft kurzes Antippen einer solchen Haltetaste die Aufnahme; eine versehentlich gedrückte Taste bleibt so folgenlos: Nichts wird eingefügt, und nichts davon verlässt den Computer. Eine Start- oder Haltetaste ohne ⌃, ⌥ oder ⌘ (Strg, Alt oder Win) belegt DanyWhere nicht, wo die Taste dem Schreiben verloren ginge: unter Linux mit **Tastenkombinationen des Systems**, auf einem Mac ohne Bedienungshilfen oder solange Secure Input anhält, und unter Windows und unter Linux mit **Tastatur direkt lesen**, wo das Weiterreichen eines Antippens noch nicht geprüft ist. Ihr Kasten bleibt, denn Profile wandern zwischen Rechnern; das Diagramm zeichnet ihn grau und gestrichelt, und die Seite sagt, warum und was hilft.
+Anderswo verwirft kurzes Antippen einer solchen Haltetaste die Aufnahme; eine versehentlich gedrückte Taste bleibt so folgenlos: Nichts wird eingefügt, und nichts davon verlässt den Computer. Eine Start- oder Haltetaste ohne ⌃, ⌥ oder ⌘ (Strg, Alt oder Win) belegt DanyWhere nicht, wo die Taste dem Schreiben verloren ginge: unter Linux mit **Tastenkombinationen des Systems**, auf einem Mac ohne Bedienungshilfen oder solange Secure Input anhält, und unter Windows und unter Linux mit **Tastatur direkt lesen**, wo das Weiterreichen eines Antippens noch nicht geprüft ist. Ihr Übergang bleibt, denn Profile wandern zwischen Rechnern; das Diagramm zeigt ihn grau und gestrichelt, und die Seite sagt, warum und was hilft.
 
 Auch Anweisungstasten kennen beide Arten. Tippst du eine an, schickt eine Endtaste das Diktat ab; hältst du sie, während du die Anweisung sprichst, schickt das Loslassen es ab.
 
@@ -49,12 +49,12 @@ Eine gehaltene Kombination gilt als losgelassen, sobald du ihre Haupttaste losl�
 <Diagram
   name="how-a-recording-ends"
   caption="Wie eine Aufnahme endet"
-  alt="Die Wege, auf denen eine Aufnahme endet. Während sie läuft, sprichst du. Du tippst eine Endtaste an: Die Aufnahme endet mit den Schritten ihres Kastens. Du tippst eine Start- oder Haltetaste an: Sie endet wie mit der Endtaste derselben Tastenkombination, falls es eine gibt. Du lässt eine Haltetaste los: Sie endet mit den Schritten ihres Kastens. Du drückst eine Anweisungstaste, außer Nachbearbeitung steht auf Nie, und sprichst die Anweisung: Hast du sie angetippt, tippst du danach eine Endtaste an, die die Aufnahme beendet; hältst du sie, lässt du sie los, und die Aufnahme endet mit den Schritten des Kastens der Anweisungstaste. Du drückst das Abbrechen-Tastenkürzel (Esc) oder klickst das ✕ im Overlay oder Abbrechen im Tray: Die Aufnahme wird abgebrochen. Danach wird der Text nachbearbeitet, wenn eine Anweisungstaste gedrückt wurde oder die Schritte des Endes nachbearbeiten, oder wenn Nachbearbeitung auf Immer steht, mit früheren Diktaten als Kontext, wenn die Schritte des Endes sie mitnehmen, und es folgt, was die Schritte anhängen. Unter Linux gilt die eigene Tastenkombination einer Endtaste nicht, eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste, und Esc bricht nicht ab."
+  alt="Die Wege, auf denen eine Aufnahme endet. Während sie läuft, sprichst du. Du tippst eine Endtaste an: Die Aufnahme endet mit deren Schritten. Du tippst eine Start- oder Haltetaste an: Sie endet wie mit der Endtaste derselben Tastenkombination, falls es eine gibt. Du lässt eine Haltetaste los: Sie endet mit deren Schritten. Du drückst eine Anweisungstaste, außer Nachbearbeitung steht auf Nie, und sprichst die Anweisung: Hast du sie angetippt, tippst du danach eine Endtaste an, die die Aufnahme beendet; hältst du sie, lässt du sie los, und die Aufnahme endet mit den Schritten der Anweisungstaste. Du drückst das Abbrechen-Tastenkürzel (Esc) oder klickst das ✕ im Overlay oder Abbrechen im Tray: Die Aufnahme wird abgebrochen. Danach wird der Text nachbearbeitet, wenn eine Anweisungstaste gedrückt wurde oder die Schritte des Endes nachbearbeiten, oder wenn Nachbearbeitung auf Immer steht, mit früheren Diktaten als Kontext, wenn die Schritte des Endes sie mitnehmen, und es folgt, was die Schritte anhängen. Unter Linux gilt die eigene Tastenkombination einer Endtaste nicht, eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste, und Esc bricht nicht ab."
 />
 
 ## Was ein Ende tut
 
-Was auf das Ende einer Aufnahme folgt, sind die Schritte des Kastens, der sie beendet hat, in ihrer Reihenfolge, etwa **beenden, Sprache erkennen, nachbearbeiten, mit früheren Diktaten, im Verlauf ablegen, einfügen, Leerzeichen**. Klick auf der Seite **Workflow** auf einen Kasten, und du siehst sie im Feld daneben; die Schritte, die jedes Ende hat, etwa **Sprache erkennen**, stehen dort unter **Weitere Einstellungen für diese Taste …**:
+Was auf das Ende einer Aufnahme folgt, sind die Schritte des Übergangs, der sie beendet hat, in ihrer Reihenfolge, etwa **beenden, Sprache erkennen, nachbearbeiten, mit früheren Diktaten, im Verlauf ablegen, einfügen, Leerzeichen**. Klick auf der Seite **Workflow** auf einen Übergang, und du siehst sie im Feld daneben; die Schritte, die jedes Ende hat, etwa **Sprache erkennen**, stehen dort unter **Weitere Einstellungen für diese Taste …**:
 
 - **beenden**, **Sprache erkennen** und **im Verlauf ablegen** gehören zu jedem Ende; sie bleiben grau.
 - **nachbearbeiten:** Der Text geht an ein KI-Modell, bevor er eingefügt wird, wie nach einer Anweisungstaste, ohne dass du eine Anweisung sprichst. Nach einer Anweisungstaste heißt der Schritt **mit der Anweisung nachbearbeiten**. Durch diesen Schritt wird ein Diktat nur nachbearbeitet, solange **Nachbearbeitung** über dem Diagramm auf **Auf Wunsch** steht; bei **Nie** wird keins nachbearbeitet, bei **Immer** jedes. Ab Werk hat ihn nur das Ende auf der Tastenkombination der Starttaste.
@@ -67,7 +67,7 @@ Was auf das Ende einer Aufnahme folgt, sind die Schritte des Kastens, der sie be
 Womit ein Schritt arbeitet, wo er nichts anderes sagt, steht in den **Vorgaben des Workflows**, die **Vorgaben …** über dem Diagramm öffnet:
 
 - **Kontext senden**, im Reiter **Bearbeiten**: Frühere Diktate aus demselben Fenster oder derselben App gehen mit, damit das Modell weiß, worum es gerade geht. Welches von beiden gilt, sagt **Frühere Diktate aus** unter **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten**; ab Werk ist es **demselben Fenster**. Ein Schritt **mit früheren Diktaten** oder **ohne frühere Diktate** entscheidet für sein Ende. Das wirkt nur, wenn das Diktat nachbearbeitet wird. Was du markiert hast, geht damit nie mit; ein Text aus einer anderen App geht als Baustein mit.
-- **Kontextbausteine mitnehmen**, im Reiter **Bausteine**: Deine Bausteine im Kontext, aufgelistet unter **Grundeinstellungen › Nachbearbeitung › Bausteine**, gehen mit, wenn das Diktat nachbearbeitet wird. **Textbausteine mitnehmen** sagt dasselbe für deine Bausteine im Text. Unter **Bausteine bei dieser Taste** kann ein Kasten es anders halten.
+- **Kontextbausteine mitnehmen**, im Reiter **Bausteine**: Deine Bausteine im Kontext, aufgelistet unter **Grundeinstellungen › Nachbearbeitung › Bausteine**, gehen mit, wenn das Diktat nachbearbeitet wird. **Textbausteine mitnehmen** sagt dasselbe für deine Bausteine im Text. Unter **Bausteine bei dieser Taste** kann ein Übergang es anders halten.
 
 Ob ein Diktat nachbearbeitet wird, entscheidet **Nachbearbeitung**, über dem Diagramm auf der Seite **Workflow**, ab Werk auf **Auf Wunsch**: Dann wird ein Diktat nachbearbeitet, wenn du während der Aufnahme eine Anweisungstaste drückst oder die Schritte seines Endes nachbearbeiten. **Nie** entscheidet allein, **Immer** auch, außer bei einem Ende im Workflow ohne diesen Schritt. [Die gesprochene Anweisung](../spoken-instruction/) zeigt alle drei Möglichkeiten.
 
@@ -126,7 +126,7 @@ Das sind die Werkseinstellungen einer neuen Installation. Hast du DanyWhere scho
 
 Die Tasten änderst du auf der Seite **Workflow**, unter **Grundeinstellungen › Workflow** oder am eigenen Platz eines Profils. [Workflow](../workflow/) zeigt das Diagramm und sein Feld ganz; hier der kurze Weg.
 
-Um eine Taste zu ändern, klick auf ihren Kasten, dann im Feld auf **Taste ändern (Drücken und Loslassen)**, und drück die neue Tastenkombination. Um eine Taste hinzuzufügen, klick auf den Zustand, den sie verlassen soll, etwa den einer laufenden Aufnahme, und dann auf **Kasten hinzufügen**: Wähl die Taste und was mit ihr geschieht, mit **Aktion hinzufügen**, was sie bewirkt, und wohin sie führt; **Hinzufügen** speichert sie. Danach öffnet sich das Feld am neuen Kasten, mit demselben Formular. Was du an einem Kasten änderst, gilt nur für diesen Kasten. **Kasten löschen** nimmt einen Kasten weg. Ein Zustand, dessen Aufnahme keine Taste mehr beendet, bekommt ein Warndreieck.
+Um eine Taste zu ändern, klick auf ihren Übergang, dann im Feld auf **Taste ändern (Drücken und Loslassen)**, und drück die neue Tastenkombination. Um eine Taste hinzuzufügen, klick auf den Zustand, den sie verlassen soll, etwa den einer laufenden Aufnahme, und dann auf **Übergang hinzufügen**: Wähl die Taste und was mit ihr geschieht, mit **Aktion hinzufügen**, was sie bewirkt, und wohin sie führt; **Hinzufügen** speichert sie. Danach öffnet sich das Feld am neuen Übergang, mit demselben Formular. Was du an einem Übergang änderst, gilt nur für diesen. **Übergang löschen** nimmt einen weg. Ein Zustand, dessen Aufnahme keine Taste mehr beendet, bekommt ein Warndreieck.
 
 Das **Abbrechen-Tastenkürzel**, ab Werk <kbd>Esc</kbd>, steht in der Ecke des Diagramms: Es bricht eine laufende Aufnahme ab, und nichts wird eingefügt oder behalten. Du änderst es unter **Grundeinstellungen › Allgemein**. Linux hat keines.
 
@@ -138,11 +138,11 @@ In einem Chat willst du deine Nachricht meist sagen und abschicken, ohne zur Mau
 
 <Steps>
 
-1. Öffne **Grundeinstellungen › Workflow** und klick auf den Zustand einer angetippten Aufnahme, den, zu dem der Kasten **loslassen** deiner Starttaste führt.
+1. Öffne **Grundeinstellungen › Workflow** und klick auf den Zustand einer angetippten Aufnahme, den, zu dem das **loslassen** deiner Starttaste führt.
 
 2. Klick im Feld, das sich öffnet, auf **Taste wählen** und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Im Formular stehen schon die Aktionen eines gewöhnlichen Endes: die Aufnahme abschließen und den Text einfügen. Wähl mit **Aktion hinzufügen** **Taste drücken**; das drückt <kbd>↩</kbd> (Enter). Soll der Text vorher nachbearbeitet werden, füg auch **nachbearbeiten** hinzu. Dann **Hinzufügen**.
 
-3. Das Feld öffnet sich am neuen Kasten, mit demselben Formular: Ändere dort, was du willst; es wird sofort gespeichert.
+3. Das Feld öffnet sich am neuen Übergang, mit demselben Formular: Ändere dort, was du willst; es wird sofort gespeichert.
 
 4. Probier es aus: Diktier in einem Chat deine Nachricht und beende mit der neuen Tastenkombination. Der Text erscheint und wird abgeschickt.
 
@@ -175,7 +175,7 @@ Eine neue Installation bringt das auf ihrer einen Tastenkombination schon mit: T
 ## Grenzen
 
 :::caution[Linux]
-Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Es belegt deshalb keine eigene Tastenkombination einer Endtaste, und eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste. Auf der Seite **Workflow** sagt es das Feld eines Kastens, der eine Aufnahme beendet. Eine Aufnahme endet dort, wenn du eine Haltetaste loslässt oder eine Starttaste erneut antippst. Für das Rezept oben gibst du den Schritt **Taste drücken** deshalb dem Ende auf der Tastenkombination einer Starttaste oder dem Loslassen einer Haltetaste. Für ein Diktat, das mit einem Griff nachbearbeitet wird, gibst du dem Loslassen einer Haltetaste den Schritt **nachbearbeiten**: Halte sie, während du sprichst, und lass los.
+Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Es belegt deshalb keine eigene Tastenkombination einer Endtaste, und eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste. Auf der Seite **Workflow** sagt es das Feld eines Übergangs, der eine Aufnahme beendet. Eine Aufnahme endet dort, wenn du eine Haltetaste loslässt oder eine Starttaste erneut antippst. Für das Rezept oben gibst du den Schritt **Taste drücken** deshalb dem Ende auf der Tastenkombination einer Starttaste oder dem Loslassen einer Haltetaste. Für ein Diktat, das mit einem Griff nachbearbeitet wird, gibst du dem Loslassen einer Haltetaste den Schritt **nachbearbeiten**: Halte sie, während du sprichst, und lass los.
 :::
 
 **Auf einem Mac ohne Bedienungshilfen** kann DanyWhere keine Tasten drücken, also sendet ein Schritt **Taste drücken** nichts. Die Tasten einer neuen Installation drücken keine Taste, für sie ändert sich also nichts.

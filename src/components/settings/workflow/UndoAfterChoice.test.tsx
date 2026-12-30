@@ -245,7 +245,7 @@ const beginKey = async () => {
   });
   await settle();
   const circle = () => within(screen.getByTestId("workflow-circle"));
-  await press(circle().getByRole("button", { name: "Add a Box" }));
+  await press(circle().getByRole("button", { name: "Add a Transition" }));
   await press(circle().getByRole("button", { name: /^Choose Key/ }));
   await pressKeys("F9");
   await settle();

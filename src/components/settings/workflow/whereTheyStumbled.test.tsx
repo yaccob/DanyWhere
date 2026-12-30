@@ -159,7 +159,7 @@ const button = (name: string | RegExp) => field().getByRole("button", { name });
 /** The form of a new box in the state `number`, which is empty. */
 const newBox = async (number: number) => {
   await openState(number);
-  await press(button("Add a Box"));
+  await press(button("Add a Transition"));
 };
 const chooseKey = async (...keys: string[]) => {
   await press(button("Choose Key"));
@@ -225,7 +225,7 @@ describe("the field at a box", () => {
       field().queryAllByRole("button", { name: /while the key is down|Add/ }),
     ).toHaveLength(0);
     await newBox(1);
-    expect(title()).toBe("New box in state 1");
+    expect(title()).toBe("New transition from state 1");
   });
 });
 
@@ -485,7 +485,7 @@ describe("the page", () => {
   test("its first sentence is true of a new state too", async () => {
     await show(PLAN);
     expect(document.body.textContent).toContain(
-      "Changes are saved at once, a new box only with “Add”.",
+      "Changes are saved at once, a new transition only with “Add”.",
     );
   });
 });

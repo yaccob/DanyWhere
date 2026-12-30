@@ -134,7 +134,7 @@ test("rest never goes, and the form of a new box holds no removal", async () => 
   expect(section() === null).toBe(true);
   await openState(2);
   expect(section() === null).toBe(false);
-  await press(field().getByRole("button", { name: "Add a Box" }));
+  await press(field().getByRole("button", { name: "Add a Transition" }));
   await settle();
   expect(field().getByTestId("workflow-add")).toBeTruthy();
   expect(section() === null).toBe(true);

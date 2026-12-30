@@ -384,13 +384,15 @@ describe("what one can click", () => {
 
   test("a short sentence above the diagram says so, and nothing below says it again", async () => {
     await show();
-    const hint = screen.getByText("Click a box or a state to change it.");
+    const hint = screen.getByText(
+      "Click a transition or a state to change it.",
+    );
     expect(
       (hint.compareDocumentPosition(frame()) &
         Node.DOCUMENT_POSITION_FOLLOWING) !==
         0,
     ).toBe(true);
-    expect((visibleText().match(/click a box/gi) ?? []).length).toBe(1);
+    expect((visibleText().match(/click a transition/gi) ?? []).length).toBe(1);
   });
 
   test("neither where the workflow can't be changed", async () => {
@@ -399,7 +401,7 @@ describe("what one can click", () => {
       frame().querySelectorAll("[data-testid=workflow-marks] [data-box]")
         .length,
     ).toBe(0);
-    expect(visibleText()).not.toMatch(/click a box/i);
+    expect(visibleText()).not.toMatch(/click a transition/i);
     await click(boxes()[0]);
     expect(isClosed()).toBe(true);
   });
@@ -946,7 +948,7 @@ describe("what stands in the field", () => {
     expect(at("Remove “post-process”") > at("Change Key: ⌃ Space")).toBe(true);
     expect(at("Remove “space”") > at("Remove “post-process”")).toBe(true);
     expect(at("Choose in the Picture") > at("Remove “space”")).toBe(true);
-    expect(at("Delete Box") > at("Choose in the Picture")).toBe(true);
+    expect(at("Delete Transition") > at("Choose in the Picture")).toBe(true);
     // One line per step, in the box's words and order.
     const lines = within(actionsPart())
       .getAllByRole("listitem")
@@ -996,7 +998,7 @@ describe("what stands in the field", () => {
     expect(
       await taken(async () => {
         await on(tapped());
-        await button("Delete Box");
+        await button("Delete Transition");
       }),
     ).toEqual([2, "remove_exit"]);
     expect(
@@ -1076,7 +1078,7 @@ describe("what stands in the field", () => {
     await click(tapped());
     const [before, stayed] = [drawing(), staying().map(textOf)];
     refuses = "breaks:key-twice";
-    await press(inField().getByRole("button", { name: "Delete Box" }));
+    await press(inField().getByRole("button", { name: "Delete Transition" }));
     expect(within(field()!).getByTestId("workflow-message").textContent).toBe(
       "Not saved: that key would then do two things in one state.",
     );
@@ -1089,14 +1091,14 @@ describe("what stands in the field", () => {
     ).toBe(true);
   });
 
-  test("at a circle “Add a Box” adds one there, and then it opens at the new box", async () => {
+  test("at a circle “Add a Transition” adds one there, and then it opens at the new box", async () => {
     await show();
     const circle = inner()
       .querySelector("svg")!
       .querySelectorAll("[data-state]")[1];
     await click(circle);
     expect(inner().querySelector("circle[data-chosen]") === null).toBe(false);
-    await press(inField().getByRole("button", { name: "Add a Box" }));
+    await press(inField().getByRole("button", { name: "Add a Transition" }));
     await press(inField().getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyG");
     await press(inField().getByRole("combobox", { name: "Event" }));
@@ -1152,7 +1154,7 @@ describe("choosing the target in the picture", () => {
     await click(tapped());
     // What was refused before is no word on the target.
     refuses = "breaks:key-twice";
-    await press(inField().getByRole("button", { name: "Delete Box" }));
+    await press(inField().getByRole("button", { name: "Delete Transition" }));
     await press(
       inField().getByRole("button", { name: "Choose in the Picture" }),
     );
@@ -1653,11 +1655,11 @@ describe("the picture stays where it is", () => {
         undo: { op: "replace", workflow: before, entries: [] } as never,
       });
     });
-    const hint = "Click a box or a state to change it.";
+    const hint = "Click a transition or a state to change it.";
     expect(visibleText()).toContain(hint);
     await click(boxOf("release ⌃ Space"));
     const before = drawing();
-    await press(inField().getByRole("button", { name: "Delete Box" }));
+    await press(inField().getByRole("button", { name: "Delete Transition" }));
     await drawnAgain(before);
     // The field is at the state the box was in now, and doesn't say it.
     expect(screen.getByTestId("workflow-circle")).toBeTruthy();
@@ -1782,7 +1784,7 @@ describe("the picture stays where it is", () => {
     await click(
       inner().querySelector("svg")!.querySelectorAll("[data-state]")[1],
     );
-    await press(inField().getByRole("button", { name: "Add a Box" }));
+    await press(inField().getByRole("button", { name: "Add a Transition" }));
     await press(inField().getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyG");
     await press(inField().getByRole("combobox", { name: "Event" }));
@@ -1878,7 +1880,7 @@ describe("the picture stays where it is", () => {
     const size = scale();
     const at = circle("1");
     const lay = fieldLies();
-    await press(inField().getByRole("button", { name: "Delete Box" }));
+    await press(inField().getByRole("button", { name: "Delete Transition" }));
     await drawnAgain(before);
     expect(field()!.getAttribute("aria-label")).toBe("State 1");
     expect(screen.queryByTestId("workflow-box") === null).toBe(true);
@@ -2059,7 +2061,9 @@ describe("below the diagram, and without a mouse", () => {
   test("the form of a new box opens from the list too", async () => {
     await show();
     await press(screen.getByText("As a List"));
-    await press(list().getByRole("button", { name: "New box in state 1" }));
+    await press(
+      list().getByRole("button", { name: "New transition from state 1" }),
+    );
     expect(screen.getByTestId("workflow-add")).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);
   });
