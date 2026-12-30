@@ -47,6 +47,8 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 
 #[path = "side_by_side/always.rs"]
 mod always;
+#[path = "side_by_side/dictations.rs"]
+mod dictations;
 #[path = "side_by_side/exact.rs"]
 mod exact;
 #[path = "side_by_side/exact_tests.rs"]

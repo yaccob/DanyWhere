@@ -611,15 +611,9 @@ fn each_dangerous(platform: KeyPlatform, library: KeyboardImplementation) -> Vec
     let error = with_an_error(platform, library);
     let release = starts_at_release(platform, library);
     let once_held = instructs_once_held(platform, library);
-    let undrawn = tap_undrawn(platform, library);
     let open = drawn_open(platform, library);
     let openly = starts_openly(platform, library);
-    let runs_on = hold_runs_on(platform, library);
-    let no_end = no_key_ends(platform, library);
-    let never = never_shows(platform, library);
-    let if_tapped = ends_if_tapped(platform, library);
     let instructs = hold_instructs(platform, library);
-    let unheard = no_key_ends(platform, KeyboardImplementation::None);
     let group = |name, each: Vec<(&Arc<Setup>, &str, String)>| Group {
         name,
         sequences: each
@@ -730,7 +724,6 @@ fn each_dangerous(platform: KeyPlatform, library: KeyboardImplementation) -> Vec
                 (&secret, "short, while the last one is worked on", plain("0 press ctrl+x, 500 release ctrl+x, 1000 press ctrl+x, 1100 release ctrl+x, 2000 finished")),
                 (&secret, "long, while the last one is worked on", plain("0 press ctrl+x, 500 release ctrl+x, 1000 press ctrl+x, 2000 finished, 2500 release ctrl+x, 3000 finished")),
                 (&secret, "worked through before its hold time", plain("0 press ctrl+x, 500 release ctrl+x, 1000 press ctrl+x, 1100 finished, 2000 release ctrl+x, 3000 finished")),
-                (&undrawn, "short, and no box for it", plain("0 press ctrl+x, 100 release ctrl+x, 1000 press ctrl+space, 1060 release ctrl+space")),
                 (&open, "short, drawn to show", plain("0 press ctrl+x, 100 release ctrl+x, 1000 cancel")),
                 (&open, "long, drawn to show", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 finished")),
                 (&openly, "a box of the page's that shows, tapped", plain("0 press alt+space, 100 release alt+space, 1000 press $key, 1060 release $key, 1500 finished")),
@@ -795,29 +788,10 @@ fn each_dangerous(platform: KeyPlatform, library: KeyboardImplementation) -> Vec
             ],
         ),
         group(
-            "a recording no key ends, and Insert",
+            "an instruction on the hold key",
             vec![
-                (&runs_on, "held, let go of, an end key", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 press ctrl+space, 1560 release ctrl+space, 2000 finished")),
-                (&runs_on, "tapped", plain("0 press ctrl+x, 100 release ctrl+x")),
-                (&runs_on, "held while one is worked on, up before its end", plain("0 press ctrl+space, 60 release ctrl+space, 500 press ctrl+space, 560 release ctrl+space, 1000 press ctrl+x, 1500 release ctrl+x, 2000 finished, 2500 press ctrl+space, 2560 release ctrl+space, 3000 finished")),
-                (&runs_on, "held while one is worked on, up after its end", plain("0 press ctrl+space, 60 release ctrl+space, 500 press ctrl+space, 560 release ctrl+space, 1000 press ctrl+x, 2000 finished, 2500 release ctrl+x, 3000 press ctrl+space, 3060 release ctrl+space, 3500 finished")),
-                (&runs_on, "tapped while one is worked on", plain("0 press ctrl+space, 60 release ctrl+space, 500 press ctrl+space, 560 release ctrl+space, 1000 press ctrl+x, 1100 release ctrl+x, 2000 finished")),
-                (&no_end, "held, let go of, insert", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 insert, 2000 finished")),
-                (&no_end, "insert, twice at once", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 insert, 1520 insert too late, 2000 finished")),
-                (&no_end, "insert while the key is down", plain("0 press ctrl+x, 1000 insert, 1500 release ctrl+x, 2000 finished")),
-                (&no_end, "the cross, and a late click in the next recording", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 cancel, 2000 press ctrl+x, 3000 release ctrl+x, 3500 insert too late, 4000 insert, 4500 finished")),
-                (&no_end, "tapped", plain("0 press ctrl+x, 100 release ctrl+x")),
-                (&no_end, "a command starts, and ends", plain("0 command toggle, 1000 command toggle, 1500 finished")),
-                (&no_end, "another app whose keys end it, and back", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 profile other keys, 2000 profile defaults, 2500 insert, 3000 finished")),
-                (&no_end, "another app whose keys end it", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 profile other keys, 2000 press $other, 2060 release $other, 2500 finished")),
-                (&never, "held", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 finished")),
-                (&never, "held, and insert", plain("0 press ctrl+x, 1000 insert, 1500 release ctrl+x, 2000 finished")),
-                (&never, "tapped", plain("0 press ctrl+x, 100 release ctrl+x")),
-                (&if_tapped, "tapped, and tapped", plain("0 press ctrl+x, 100 release ctrl+x, 1000 press ctrl+x, 1100 release ctrl+x, 1500 finished")),
-                (&if_tapped, "held", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 insert, 2000 finished")),
                 (&instructs, "an instruction on the hold key, held", plain("0 press ctrl+space, 60 release ctrl+space, 500 press ctrl+x, 1500 release ctrl+x, 2000 finished")),
                 (&instructs, "an instruction on the hold key, down again at once", plain("0 press ctrl+space, 60 release ctrl+space, 500 press ctrl+x, 1500 release ctrl+x, 1600 press ctrl+x, 1700 release ctrl+x, 2000 finished")),
-                (&unheard, "no key is heard: the command starts, and ends", plain("0 command toggle, 1000 command toggle, 1500 finished")),
             ],
         ),
         group(
@@ -854,7 +828,6 @@ pub(super) fn meant(
     let f8 = f8_in_the_instruction(platform, library);
     let of_linux = users(KeyPlatform::Linux, library);
     let users = users(platform, library);
-    let undrawn = tap_undrawn(platform, library);
     let once_held = instructs_once_held(platform, library);
     let f9 = f9_and_t(platform, library);
     let two = two_ways_in(platform, library);
@@ -868,13 +841,12 @@ pub(super) fn meant(
         one("5", &f8, "a key of the instruction's in a text", "0 press $key, 60 release $key, 500 press f8, 560 release f8, 1000 press $key, 1060 release $key, 1500 finished"),
         one("7", &f9, "the prefix and its letter within 30 ms", "0 press ctrl+f9, 20 press t, 80 release ctrl+f9, 200 release t, 1000 press t, 1060 release t"),
         one("8", &two, "a key without a box goes up in a state", "0 press $key, 60 release $key, 500 press ctrl+f9, 1000 press $key, 1060 release $key, 1500 finished, 2000 press ctrl+f7, 2060 release ctrl+f7, 2500 release ctrl+f9"),
-        one("27", &ends_if_tapped(platform, library), "held, and let go of", "0 press ctrl+x, 1000 release ctrl+x, 2000 press ctrl+space, 2060 release ctrl+space, 2500 finished"),
+        one("27", &once_held, "held past its hold time", "0 press ctrl+f8, 1000 release ctrl+f8, 1500 press $key, 1560 release $key, 2000 finished"),
         one("9", &drawn_open(platform, library), "a start drawn to show, tapped", "0 press ctrl+x, 100 release ctrl+x, 1000 press ctrl+space, 1060 release ctrl+space, 1500 finished"),
         one("11", &users, "shift+space held, shift+return", "0 press shift+space, 1000 press shift+return, 1060 release shift+return, 1500 release shift+space, 2000 finished"),
         one("15", &new, "the cross while the key is down, and another app", "0 press $key, 500 cancel, 700 profile other keys, 1000 release $key"),
         one("19", &release, "a key that starts once it goes up, and the cross", "0 press ctrl+f8, 60 release ctrl+f8, 1000 cancel, 1500 press $key, 1560 release $key, 2000 press ctrl+f8, 2060 release ctrl+f8, 2500 to rest, 3000 press $key, 3060 release $key"),
         one("20", &new, "it breaks while one is worked on, and the next is begun before that one's end", &format!("{AT_WORK}, 1200 breaks, 1500 press $key, 1560 release $key, 2000 finished, 3000 press $key, 3060 release $key, 4000 press $key, 4060 release $key")),
-        one("16", &undrawn, "held on, and let go of", "0 press ctrl+x, 1000 release ctrl+x, 5000 press v, 5060 release v, 6000 press ctrl+space, 6060 release ctrl+space, 7000 finished"),
         one("18", &new, "a tap, and another 20 ms after it", "0 press $key, 30 release $key, 50 press $key, 80 release $key, 1000 cancel"),
         one("24", &option_and_space(platform, library), "the key that switches is reported again 5 ms after its release", "0 press alt+space, 100 release alt+space, 105 press alt+space, 110 release alt+space"),
         one("21", &option_and_space(platform, library), "Option goes up first, and Space is reported", "0 press alt+space, 100 press space, 700 release space, 1500 press space, 1530 release space, 2000 finished"),

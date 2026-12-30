@@ -158,7 +158,7 @@ fn users_example(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<
 type Make = fn(KeyPlatform, KeyboardImplementation) -> Arc<Setup>;
 
 /// The workflows built for the comparison, beside the three played at length.
-const BUILT: [Make; 14] = [
+const BUILT: [Make; 9] = [
     setups::option_space,
     setups::f9_and_t,
     setups::while_down,
@@ -166,12 +166,7 @@ const BUILT: [Make; 14] = [
     setups::starts_at_release,
     setups::f8_in_the_instruction,
     setups::secret,
-    setups::hold_runs_on,
-    setups::no_key_ends,
-    setups::never_shows,
-    setups::tap_undrawn,
     setups::starts_openly,
-    setups::ends_if_tapped,
     setups::hold_instructs,
 ];
 

@@ -674,12 +674,17 @@ fn a_word_left_out_or_late_is_found_whichever_it_is() {
         installs: true,
         ..KEYS_ALONE
     };
+    let by_command = With {
+        command: true,
+        ..KEYS_ALONE
+    };
     // The page of Linux edits no other system's workflow.
     let setups: Vec<(Machine, Made, With)> = vec![
         (MACOS, Box::new(|settings, _| settings), KEYS_ALONE),
         (LINUX, Box::new(|settings, _| settings), installs),
         (LINUX, Box::new(on_the_defaults(the_example)), KEYS_ALONE),
-        (LINUX, Box::new(without_an_end), KEYS_ALONE),
+        // Only what a command began has no key to end it.
+        (LINUX, Box::new(without_an_end), by_command),
     ];
     let of = |kind| [Mistake::LeavesOut, Mistake::IsLate].map(|mistake| (kind, mistake));
     let mut missed: BTreeSet<_> = KINDS.into_iter().flat_map(of).collect();
