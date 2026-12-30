@@ -749,17 +749,23 @@ fn maybe_up(keyboard: &Keyboard, diagram: &WorkflowDiagram, state: u32) -> Vec<(
 }
 
 /// Where the run is that a box led to `state`: one drawn with a key down that
-/// is up already only waits for it, and the run goes on from there by itself.
+/// is up already only waits for it, and the run goes on from there by itself,
+/// as it does where the keys pressed on the way took a key past its hold time.
 fn gone_on(diagram: &WorkflowDiagram, mut state: u32, keyboard: &Keyboard) -> u32 {
-    let is_up = |keys: &String| keyboard.down.iter().all(|down| down.combo != *keys);
+    let down = |keys: &String| keyboard.down.iter().find(|down| down.combo == *keys);
     for _ in &diagram.states {
         let held = &diagram.states[state as usize].held;
         let mut ways = diagram.transitions.iter();
         let over = ways.find(|way| {
             way.from == state
-                && way.on == WorkflowMoves::Release
                 && held.contains(&way.keys)
-                && is_up(&way.keys)
+                && match way.on {
+                    WorkflowMoves::Release => down(&way.keys).is_none(),
+                    WorkflowMoves::Time => {
+                        down(&way.keys).is_some_and(|down| down.since + HOLD_MS <= keyboard.now)
+                    }
+                    WorkflowMoves::Press => false,
+                }
         });
         let Some(way) = over else {
             break;
