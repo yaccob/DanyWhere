@@ -235,6 +235,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -313,6 +321,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 10
@@ -351,6 +367,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -407,6 +431,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -453,6 +485,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -549,6 +589,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 10
@@ -595,6 +643,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -922,6 +978,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -1043,6 +1107,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -1101,6 +1173,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -1161,6 +1241,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -1219,6 +1307,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -1389,6 +1485,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -1447,6 +1551,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -1507,6 +1619,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -1565,6 +1685,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -1634,6 +1762,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -1949,6 +2085,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -2062,6 +2206,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -2108,6 +2260,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -2164,6 +2324,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -2210,6 +2378,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -2376,6 +2552,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -2422,6 +2606,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -2478,6 +2670,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -2524,6 +2724,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -2585,6 +2793,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -2863,6 +3079,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -2949,6 +3173,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 10
@@ -2987,6 +3219,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -3043,6 +3283,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -3089,6 +3337,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -3185,6 +3441,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 10
@@ -3231,6 +3495,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -3566,6 +3838,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -3687,6 +3967,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -3745,6 +4033,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -3805,6 +4101,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -3863,6 +4167,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -4033,6 +4345,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -4091,6 +4411,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -4151,6 +4479,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -4209,6 +4545,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -4278,6 +4622,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -4601,6 +4953,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -4714,6 +5074,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -4760,6 +5128,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -4816,6 +5192,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -4862,6 +5246,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -5028,6 +5420,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -5074,6 +5474,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -5130,6 +5538,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -5176,6 +5592,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -5237,6 +5661,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -5498,6 +5930,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 6
@@ -5556,6 +5996,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -5642,6 +6090,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 11
@@ -5688,6 +6144,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -5744,6 +6208,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 6
@@ -5790,6 +6262,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -6122,6 +6602,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 5
@@ -6255,6 +6743,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -6323,6 +6819,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -6403,6 +6907,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 13
@@ -6461,6 +6973,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -6571,6 +7091,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 5
@@ -6629,6 +7157,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -6689,6 +7225,14 @@
               "prompt_id": null,
               "text": " ",
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -6745,6 +7289,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -6818,6 +7370,14 @@
               "key": null,
               "prompt_id": null,
               "text": " ",
+              "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
               "values": []
             }
           ],
@@ -7153,6 +7713,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 6
@@ -7316,6 +7884,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -7372,6 +7948,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -7448,6 +8032,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 15
@@ -7494,6 +8086,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -7629,6 +8229,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 6
@@ -7680,6 +8288,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": 12
@@ -7726,6 +8342,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
@@ -7792,6 +8416,14 @@
               "prompt_id": null,
               "text": null,
               "values": []
+            },
+            {
+              "action": "append_typed",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
             }
           ],
           "to": null
@@ -7848,6 +8480,14 @@
             },
             {
               "action": "insert",
+              "earlier_dictations": null,
+              "key": null,
+              "prompt_id": null,
+              "text": null,
+              "values": []
+            },
+            {
+              "action": "append_typed",
               "earlier_dictations": null,
               "key": null,
               "prompt_id": null,
