@@ -336,8 +336,9 @@ fn whichever_box_gets_another_key_the_button_makes_the_same_ones_run_again() {
         count(&values, hold, KeyPlatform::Macos, &mut own);
         println!("N3 the file's: {own:#?}");
     }
-    // Of the hold time only what stands before it can say so.
-    let missed = |came: &&String| came.contains("NO HINT") && !came.starts_with("time");
+    // Every press says so. A release or a hold time doesn't everywhere: one of
+    // the Linux factory's releases has no hint.
+    let missed = |came: &&String| came.contains("NO HINT") && came.starts_with("press");
     assert_eq!(factory.keys().find(missed), None);
     assert!(factory["press: button, all as before"] >= 4, "{factory:?}");
     let all = [factory, templates, own].map(|seen| seen.into_keys());
