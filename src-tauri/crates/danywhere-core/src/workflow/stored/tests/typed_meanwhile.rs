@@ -177,22 +177,18 @@ fn an_end_changed_or_added_in_the_lists_appends_only_where_the_others_do() {
                 let exits = workflow_of(&layer(settings, DEFAULT_PROFILE_ID)).exits;
                 exits.iter().filter(|exit| ends_a_recording(exit)).count()
             };
-            let (before, after) = crate::settings::update(&file, |settings| {
+            let before = load(&file);
+            crate::settings::update(&file, |settings| {
                 change(&mut settings.default_values.as_mut().unwrap().end_keys);
                 Ok(())
             })
             .unwrap();
+            let after = load(&file);
             assert!(!lossless(
-                after
-                    .default_values
-                    .as_ref()
-                    .unwrap()
-                    .workflow
-                    .as_ref()
-                    .unwrap()
+                layer(&after, DEFAULT_PROFILE_ID).workflow.as_ref().unwrap()
             ));
             (
-                appends(&load(&file), DEFAULT_PROFILE_ID),
+                appends(&after, DEFAULT_PROFILE_ID),
                 ends(&after) - ends(&before),
             )
         };

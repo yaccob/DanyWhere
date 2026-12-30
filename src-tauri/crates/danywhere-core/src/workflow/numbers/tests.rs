@@ -466,7 +466,9 @@ fn keys_of_ones_own_keep_the_numbers_their_file_has() {
     // The files of these versions hold a workflow, written on Linux.
     let mut layers = 0;
     for version in versions() {
-        let file = file_of(&version, "settings_store.json");
+        let mut file = file_of(&version, "settings_store.json");
+        // Off, the old switch would make the workflow a person's own.
+        file["forward_typed_keys"] = true.into();
         let of = |values: &Value| values["workflow"].clone();
         if of(&file["default_values"]).is_null() {
             continue;
