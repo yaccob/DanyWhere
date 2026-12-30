@@ -284,7 +284,11 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
   await show(HIS);
   await openBox("release Space");
   const { can, cannot } = await offered();
-  expect(can).toEqual(["start text recording", "start instruction recording"]);
+  expect(can).toEqual([
+    "start text recording",
+    "start instruction recording",
+    "press a key",
+  ]);
   const none = "Nothing is being recorded here, so there is no text either.";
   expect(cannot).toEqual({
     "start text recording ahead":
@@ -299,7 +303,6 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
     insert: none,
     "to the clipboard": none,
     "append a text": none,
-    "press a key": "Only works after the end of a recording.",
   });
 });
 
@@ -313,21 +316,22 @@ test("in a recording that runs, a box that only led on can end it; the ordinary 
     "finish text recording, to the clipboard",
     "finish text recording, only into History",
     "discard text recording",
+    "press a key",
   ]);
   expect(cannot).toMatchObject({
     "start text recording": "A recording is already running here.",
     "start instruction recording":
       "Needs an instruction shortcut, and none applies here.",
     "show text recording": "The recording already shows here.",
-    "press a key": "Needs “finish text recording” first.",
+    "append a text": "Needs “finish text recording” first.",
   });
 });
 
-test("a second action at the same box: beside an end the text goes on, beside a start nothing does yet", async () => {
+test("a second action at the same box: beside an end the text goes on, beside a start only a key goes out", async () => {
   await show(RECORDS);
   await openBox("press F9");
   const { can, cannot } = await offered();
-  expect(can).toEqual([]);
+  expect(can).toEqual(["press a key"]);
   expect(cannot.insert).toBe(
     "The recording only starts here. What becomes of it is up to the transitions after it.",
   );
@@ -360,6 +364,15 @@ test("a second action at the same box: beside an end the text goes on, beside a 
   expect(does(3, "press", "f9")).toEqual([5, `${INSERTS} send_key`]);
 });
 
+test("a box that presses a key can start a recording as well", async () => {
+  await show(HIS);
+  await openBox("release Space");
+  await addSentKey();
+  const { can } = await offered();
+  await act1(can.find((one) => one.endsWith("start text recording"))!);
+  expect(does(4, "release", "space")).toEqual([5, "send_key start_recording"]);
+});
+
 test("at “hold” too, and in a recording started ahead", async () => {
   await show(
     made([
@@ -381,13 +394,14 @@ test("at “hold” too, and in a recording started ahead", async () => {
     ]),
   );
   await openBox("release F9");
-  expect((await offered()).can).toEqual(["let the key through"]);
+  expect((await offered()).can).toEqual(["let the key through", "press a key"]);
   await openBox("hold F9");
   expect((await offered()).can).toEqual([
     "discard text recording",
     "show text recording",
     "show text recording, finish text recording, insert",
     "show text recording, finish text recording, post-process, insert",
+    "press a key",
   ]);
   await act1("show text recording");
   expect(does(1, "time", "f9")).toEqual([2, "reveal_recording"]);
@@ -438,6 +452,22 @@ test("a box there is can do all a new one could at its place, and nothing is lef
   }
 });
 
+test("a key it presses takes a box nothing it could do without it", () => {
+  for (const workflow of [HIS, RECORDS]) {
+    const editing = editingOf(workflow);
+    for (const { from } of editing.exits) {
+      const can = (own: Parameters<typeof offersAt>[2]) =>
+        offersAt(editing, [from], own)
+          .filter(({ cannot }) => cannot === null)
+          .map(({ action }) => action);
+      expect([from, can([{ do: "send_key", key: "tab" }])]).toEqual([
+        from,
+        can([]),
+      ]);
+    }
+  }
+});
+
 test("what a box can do follows the rules file", () => {
   const can = (does: string, phase: Parameters<typeof stands>[1]) =>
     stands(steps(does), phase);
@@ -449,7 +479,9 @@ test("what a box can do follows the rules file", () => {
   expect(can(`${INSERTS} clipboard`, "text")).toBe(false);
   expect(can(`${INSERTS} send_key`, "text")).toBe(true);
   expect(can("stop_recording recognize insert", "text")).toBe(false);
-  expect(can("stop_recording recognize history send_key", "text")).toBe(false);
+  expect(can("stop_recording recognize history send_key", "text")).toBe(true);
+  expect(can("stop_recording recognize history type_text", "text")).toBe(false);
+  expect(can("send_key", "idle")).toBe(true);
   expect(can("discard_recording pass_key", "secret")).toBe(true);
   expect(can("pass_key", "secret")).toBe(false);
 });

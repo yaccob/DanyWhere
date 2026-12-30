@@ -171,9 +171,10 @@ const ORDINARY: Partial<Record<CirclePhase, Step[][]>> = {
   instruction: [only(...FINISH, SPOKEN, "history", "insert")],
 };
 
-/** What else a box can do with the recording that runs, whatever the other
- * boxes of the workflow do. */
+/** What else a box can do with the recording that runs, or where none does,
+ * whatever the other boxes of the workflow do. */
 const ALSO: Partial<Record<CirclePhase, Step[][]>> = {
+  idle: [only("start_recording"), only("start_instruction")],
   text: [
     only(...FINISH, "history", "clipboard"),
     only(...FINISH, "history"),
@@ -264,12 +265,7 @@ export const effectsOf = (
   const also = ownEffects(editing, ALSO[phase]);
   if (phase !== "idle")
     return once([...endingsOf(editing, phase), leads, ...others, ...also]);
-  return once([
-    leads,
-    effect(only("start_recording"), false),
-    effect(only("start_instruction"), false),
-    ...others,
-  ]);
+  return once([leads, ...also, ...others]);
 };
 
 /** What a command from outside can do there: as `effectsOf`, but it ends a
@@ -418,8 +414,9 @@ export const offersAt = (
         effect([...steps, { do: "pass_key", key: keys }], false),
       );
   } else if (!starts && !cuts) {
-    // It only shows the recording: what a box can do where that one runs. Or
-    // its actions lack the one they need: that one, before them.
+    // It only shows the recording or presses a key: what a box can do there
+    // without that. Or its actions lack the one they need: that one, before
+    // them.
     const isWhole = stands(steps, phase);
     for (const more of [...(ORDINARY[now] ?? []), ...(ALSO[now] ?? [])]) {
       if (!isWhole && more.some((step) => has(step.do))) continue;

@@ -24,7 +24,6 @@ import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { expectSame } from "@/test/same";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
-import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import {
   editedBy,
   editingOf,
@@ -326,7 +325,7 @@ describe("“press a key”", () => {
     });
     await press(button("Change Key: Space"));
     await pressKeys("F9");
-    await press(button(/^Use F9 Also at the 3 Boxes Still on Space/));
+    await press(button(/^Use F9 Also at the 3 Transitions Still on Space/));
     await settle();
     expect(stored.exits.find((exit) => exit.id === id)!.keys).toBe("f9");
     expect(ways()).toContain(`5 press f9 6 ${OWN}`);
@@ -403,28 +402,19 @@ describe("“press a key”", () => {
     expect(own[1]).toMatch(/^\d+ release f9 \d+$/);
   });
 
-  test("a box without a text presses one as well, where the rules file allows it", async () => {
-    const rule: { beside?: string[] } = rules.effects.find(
-      ({ id }) => id === "send_key",
-    )!;
-    const { beside } = rule;
-    delete rule.beside;
-    try {
-      await show(PLAN);
-      for (const [box, way] of [
-        ["release Space", "4 release space 5"],
-        ["press Space", "2 press space 4 start_recording"],
-      ]) {
-        await openBox(box);
-        await pick(
-          inActions().getByRole("combobox", { name: ADD_ACTION }),
-          /^press a key$/,
-        );
-        await pick(which(), /^the pressed key \(here Space\)$/);
-        expect(ways()).toContain(`${way} send_key=pressed`);
-      }
-    } finally {
-      if (beside) rule.beside = beside;
+  test("a box without a text presses one as well", async () => {
+    await show(PLAN);
+    for (const [box, way] of [
+      ["release Space", "4 release space 5"],
+      ["press Space", "2 press space 4 start_recording"],
+    ]) {
+      await openBox(box);
+      await pick(
+        inActions().getByRole("combobox", { name: ADD_ACTION }),
+        /^press a key$/,
+      );
+      await pick(which(), /^the pressed key \(here Space\)$/);
+      expect(ways()).toContain(`${way} send_key=pressed`);
     }
   });
 

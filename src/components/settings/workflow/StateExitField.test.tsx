@@ -447,18 +447,19 @@ describe("a state on the page", () => {
     expect(edits()[1]).toEqual(UNDO);
   });
 
-  test("a box that starts offers no step that delivers a text: each is grey, with why", async () => {
+  test("a box that starts offers a key to press and no step that delivers a text: each is grey, with why", async () => {
     await show(at("an instruction, back in the state"));
     const offered = async () => {
       await press(inActions().getByRole("combobox", { name: ADD_ACTION }));
       return screen
         .getAllByRole("option")
-        .filter((one) => one.getAttribute("aria-disabled") !== "true").length;
+        .filter((one) => one.getAttribute("aria-disabled") !== "true")
+        .map((one) => one.textContent);
     };
     await clickBox("press T");
-    expect(await offered()).toBe(0);
+    expect(await offered()).toEqual(["press a key"]);
     await clickBox("press Ctrl+Alt+Space", "an end");
-    expect((await offered()) > 0).toBe(true);
+    expect((await offered()).length > 1).toBe(true);
   });
 
   test("a restart waits for the name and key typed, which Cancel ends and a field closed keeps", async () => {

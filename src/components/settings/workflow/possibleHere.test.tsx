@@ -630,6 +630,7 @@ test("every action what is recorded allows can stand at every event", async () =
   const idle = [
     "start text recording",
     "start instruction recording",
+    "press a key",
     "only switch to another state",
   ];
   const events = ["tap", "press down", "hold", "let go"];
@@ -665,6 +666,7 @@ test("every action what is recorded allows can stand at every event", async () =
       "finish text recording, to the clipboard",
       "finish text recording, only into History",
       "discard text recording",
+      "press a key",
       "only switch to another state",
     ]);
   }
