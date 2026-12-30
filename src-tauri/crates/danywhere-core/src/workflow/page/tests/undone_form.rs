@@ -38,6 +38,8 @@ fn read(workflow: &Workflow) -> Workflow {
     for note in [COMPLETE, stored::FROM_LISTS, STANDS_FOR] {
         workflow.extra.remove(note);
     }
+    // What was added as it was read stands at the end.
+    workflow.exits.sort_by(|a, b| a.id.cmp(&b.id));
     workflow
 }
 
@@ -54,7 +56,8 @@ fn a_tapped_recording() -> Value {
     json!({ "op": "several", "edits": [
         leads(rest.clone(), "press", json!({ "new": 0 }), &["start_recording"]),
         leads(json!({ "new": 0 }), "release", json!({ "new": 1 }), &[]),
-        leads(json!({ "new": 1 }), "press", rest, &ends),
+        leads(json!({ "new": 1 }), "press", json!({ "new": 2 }), &ends),
+        leads(json!({ "new": 2 }), "release", rest, &[]),
     ]})
 }
 
@@ -72,7 +75,8 @@ fn both_forms_of_a_workflow_in_the_file_are_read_alike_whichever_run_decides() {
                 let mut complete = crate::settings::loaded_for(&facts, file);
                 complete.keyboard_implementation = LIBRARIES[0];
                 stored::settle(&mut complete, platform, None);
-                // An end by a press leaves its key down before rest.
+                // With the release of its end's key drawn, which the older form lacks
+                // and gets as it is read.
                 edit(
                     &mut complete,
                     &Scope::Defaults,
