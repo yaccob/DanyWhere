@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Alur kerja punya masalah yang tidak dapat disebutkan versi ini ({{code}}).",
         "key-twice": "Dua kotak pada satu keadaan bereaksi terhadap {{keys}}.",
-        "unreachable": "Satu keadaan tidak dapat dicapai dari diam.",
         "step-needs": "Sebuah tindakan {{keys}} kekurangan apa yang dibutuhkannya.",
         "phase-conflict": "Setelah dua jalur ke satu keadaan, rekaman yang berjalan tidak sama.",
         "exit-twice": "Dua kotak memiliki nama yang sama.",

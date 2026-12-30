@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Arbetsflödet har ett problem som den här versionen inte kan namnge ({{code}}).",
         "key-twice": "Två rutor i ett tillstånd reagerar på {{keys}}.",
-        "unreachable": "Ett tillstånd kan inte nås från vila.",
         "step-needs": "En åtgärd för {{keys}} saknar det det behöver.",
         "phase-conflict": "Efter två vägar in i ett tillstånd pågår inte samma inspelning.",
         "exit-twice": "Två rutor har samma namn.",

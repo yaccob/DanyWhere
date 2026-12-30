@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "El flux de treball té un problema que aquesta versió no sap anomenar ({{code}}).",
         "key-twice": "Dos requadres d'un mateix estat reaccionen a {{keys}}.",
-        "unreachable": "Un estat no es pot assolir des del repòs.",
         "step-needs": "A una acció de {{keys}} li falta el que necessita.",
         "phase-conflict": "Dos camins cap a un mateix estat no deixen en marxa el mateix enregistrament.",
         "exit-twice": "Dos requadres tenen el mateix nom.",

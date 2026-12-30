@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "O fluxo de trabalho tem um problema que esta versão não sabe nomear ({{code}}).",
         "key-twice": "Duas caixas do mesmo estado reagem a {{keys}}.",
-        "unreachable": "Um estado não pode ser alcançado a partir do repouso.",
         "step-needs": "A uma ação de {{keys}} falta o que ele precisa.",
         "phase-conflict": "Dois caminhos para o mesmo estado não deixam a mesma gravação em curso.",
         "exit-twice": "Duas caixas têm o mesmo nome.",
