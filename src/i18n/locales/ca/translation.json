@@ -3649,8 +3649,7 @@
         "needsKeyboardLibrary": "Només amb «{{option}}».",
         "notYetOnThisSystem": "Encara no disponible en aquest sistema.",
         "needsInputDevices": "Només on DanyWhere pot llegir el teclat: afegeix-te al grup «input», permet-li escriure a /dev/uinput i torna a iniciar DanyWhere.",
-        "needsFocusReading": "Només on funciona el servei d'accessibilitat de l'escriptori (AT-SPI): sense ell, DanyWhere no reconeix un camp de contrasenya i no reté res.",
-        "windowsLimits": "A Windows, les tecles que escriviu en un camp de contrasenya, en un programa executat com a administrador, a la pantalla de bloqueig o en una finestra del Control de comptes d'usuari arriben a l'aplicació de seguida. El mateix passa amb les tecles d'un terminal, un escriptori remot o una màquina virtual, i amb la tecla Windows i el que hi escriguis."
+        "needsFocusReading": "Només on funciona el servei d'accessibilitat de l'escriptori (AT-SPI): sense ell, DanyWhere no reconeix un camp de contrasenya i no reté res."
       }
     }
   },

@@ -6,7 +6,6 @@
  */
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type } from "@tauri-apps/plugin-os";
 import { commands, type Availability } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 
@@ -39,19 +38,13 @@ export const TypedKeysHint: React.FC = () => {
     };
   }, [keyboard, skipped]);
 
-  if (!availability) return null;
+  if (!availability || availability === "available") return null;
   const option = t(
     "settings.debug.keyboardImplementation.options.readKeyboard",
   );
-  const says =
-    availability !== "available"
-      ? `${t(`${K}.notHere`)} ${t(`${K}.${REASON[availability]}`, { option })}`
-      : // Windows has no secure input of its own: the hook holds nothing where
-        // a replay can't reach or a password may be typed (`typed_keys::gate`).
-        type() === "windows" && t(`${K}.windowsLimits`);
-  return says ? (
+  return (
     <p className="ps-4 pb-1 text-ink-2" data-testid="typed-keys-hint">
-      {says}
+      {t(`${K}.notHere`)} {t(`${K}.${REASON[availability]}`, { option })}
     </p>
-  ) : null;
+  );
 };

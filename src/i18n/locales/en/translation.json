@@ -3649,8 +3649,7 @@
         "needsKeyboardLibrary": "Only with “{{option}}”.",
         "notYetOnThisSystem": "Not available on this system yet.",
         "needsInputDevices": "Only where DanyWhere may read the keyboard: add yourself to the group “input”, allow it to write to /dev/uinput, and start DanyWhere again.",
-        "needsFocusReading": "Only where the desktop's accessibility service (AT-SPI) runs: without it, DanyWhere can't tell a password field and holds nothing.",
-        "windowsLimits": "On Windows, keys you type into a password field, into a program run as administrator, on the lock screen or in a User Account Control prompt go to the app at once. Neither are keys you type in a terminal, a remote desktop or a virtual machine, nor the Windows key and what you type with it."
+        "needsFocusReading": "Only where the desktop's accessibility service (AT-SPI) runs: without it, DanyWhere can't tell a password field and holds nothing."
       }
     }
   },

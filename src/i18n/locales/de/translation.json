@@ -3649,8 +3649,7 @@
         "needsKeyboardLibrary": "Nur mit „{{option}}“.",
         "notYetOnThisSystem": "Auf diesem System noch nicht verfügbar.",
         "needsInputDevices": "Nur, wo DanyWhere die Tastatur lesen darf: Nimm dich in die Gruppe „input“ auf, erlaube ihr das Schreiben auf /dev/uinput und starte DanyWhere neu.",
-        "needsFocusReading": "Nur, wo der Barrierefreiheitsdienst des Desktops (AT-SPI) läuft: Ohne ihn erkennt DanyWhere kein Passwortfeld und hält nichts an.",
-        "windowsLimits": "Unter Windows gehen Tasten, die du in ein Passwortfeld, in ein als Administrator ausgeführtes Programm, auf dem Sperrbildschirm oder in einer Abfrage der Benutzerkontensteuerung tippst, sofort an die App. Ebenso Tasten in einem Terminal, einem Remotedesktop oder einer virtuellen Maschine, und die Windows-Taste mit allem, was du mit ihr tippst."
+        "needsFocusReading": "Nur, wo der Barrierefreiheitsdienst des Desktops (AT-SPI) läuft: Ohne ihn erkennt DanyWhere kein Passwortfeld und hält nichts an."
       }
     }
   },
