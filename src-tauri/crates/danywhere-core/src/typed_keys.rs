@@ -647,6 +647,8 @@ impl Keeper {
 }
 
 #[cfg(test)]
+mod ends_tests;
+#[cfg(test)]
 mod linux_tests;
 
 #[cfg(test)]

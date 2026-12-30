@@ -1,0 +1,48 @@
+//! What a workflow holds back of what is typed: `Kept::holds_typed`.
+
+use crate::profiles::ProfileValues;
+use crate::workflow::{Kept, Made, Workflow};
+use serde_json::{json, Value};
+
+/// F9 starts; Return ends with `with` as its last steps, Tab with `without`.
+/// The exit `lost` leaves a state no way leads to, with `lost` as its steps.
+fn kept(with: &[&str], without: &[&str], lost: &[&str]) -> Kept {
+    let ends = ["stop_recording", "recognize", "history", "insert"];
+    let end = |last: &[&str]| [&ends, last].concat();
+    let steps = |all: &[&str]| {
+        all.iter()
+            .map(|one| json!({ "do": one }))
+            .collect::<Value>()
+    };
+    let exit = |id: &str, from: u32, on: &str, keys: &str, to: u32, does: &[&str]| json!({ "id": id, "from": from, "on": on, "keys": keys, "to": to, "steps": steps(does) });
+    let mut workflow = Workflow::new(300).to_json();
+    workflow["exits"] = json!([
+        exit("start", 0, "press", "f9", 1, &["start_recording"]),
+        exit("up", 1, "release", "f9", 2, &[]),
+        exit("with", 2, "press", "return", 3, &end(with)),
+        exit("with_up", 3, "release", "return", 0, &[]),
+        exit("without", 2, "press", "tab", 4, &end(without)),
+        exit("without_up", 4, "release", "tab", 0, &[]),
+        exit("lost", 9, "press", "f8", 9, lost),
+    ]);
+    let made = Made {
+        workflow: Workflow::from_json(&workflow).expect("a workflow"),
+        left_out: Vec::new(),
+        origins: Default::default(),
+        not_carried_out: Default::default(),
+    };
+    Kept::of(made, true, ProfileValues::default(), None)
+}
+
+const APPEND: &[&str] = &["append_typed"];
+
+/// Held back without an end that lets it out, what is typed would hang.
+#[test]
+fn a_workflow_holds_back_what_is_typed_once_an_exit_that_runs_appends_it() {
+    assert!(kept(APPEND, &[], &[]).holds_typed());
+    assert!(!kept(&[], &[], &[]).holds_typed(), "nowhere");
+    assert!(
+        !kept(&[], &[], APPEND).holds_typed(),
+        "only where no way leads"
+    );
+}

@@ -250,6 +250,14 @@ pub struct Exit {
     pub extra: Extra,
 }
 
+impl Exit {
+    /// Whether it appends what was typed so far ([`Action::AppendTyped`]).
+    pub fn appends_typed(&self) -> bool {
+        let mut steps = self.steps.iter();
+        steps.any(|step| step.action == Action::AppendTyped)
+    }
+}
+
 /// What an action does; table 1a of the plan of the workflows.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash, specta::Type)]
 #[serde(from = "String", into = "String")]

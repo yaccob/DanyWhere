@@ -28,6 +28,7 @@ use std::time::{Duration, Instant};
 use super::checks::{check, CheckContext, Problem};
 use super::from_lists::Made;
 use super::keys::same_key;
+use super::model::Exit;
 use super::runnable::Runnable;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
@@ -321,6 +322,12 @@ impl Kept {
                 && exit.to != circle
                 && exit.keys.as_deref().is_some_and(is_down)
         })
+    }
+
+    /// Whether a dictation in it holds back what is typed (`typed_keys`): an
+    /// exit that runs appends it. Else nothing would ever let it out.
+    pub fn holds_typed(&self) -> bool {
+        self.made.workflow.exits.iter().any(Exit::appends_typed)
     }
 
     /// Whether it has another circle without a recording than rest: a key
