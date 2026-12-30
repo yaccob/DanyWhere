@@ -145,13 +145,13 @@ fn a_box_that_does_nothing_is_no_way_out() {
     assert_eq!(not_running(&boxes), [lacks("0 press f5", &[], end)]);
 }
 
-// The one way out there is can't come: nobody ever pressed that key.
+// The one way out there is can't come: nobody ever pressed that key. What is
+// missing is the release of the one that is down.
 #[test]
 fn the_release_of_a_key_never_pressed_is_no_way_out() {
     let boxes = [DICTATION[0].clone(), (1, On::Release, "f9", 0, END)];
-    let end = Lacks::EndOfRecording { state: 1 };
     let expected = [
-        lacks("0 press f5", &[], end),
+        lacks("0 press f5", &[], release("f5", 1)),
         lacks("1 release f9", &[], Lacks::NeverHappens),
     ];
     assert_eq!(not_running(&boxes), expected);

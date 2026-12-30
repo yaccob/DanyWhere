@@ -662,9 +662,11 @@ impl Arrivals {
             } = self.all[at];
             let down = down.into_iter().flat_map(|held| held.values());
             let keys: Vec<String> = down.map(|pressed| pressed.name.clone()).collect();
+            // A recording's boxes there may wait for the release of other keys.
+            let waits = recording == Recording::None || !boxes.out[&state].is_empty();
             match recording {
-                Recording::None if keys.is_empty() => Lacks::WayToRest { state },
-                Recording::None => Lacks::Release { keys, state },
+                _ if waits && !keys.is_empty() => Lacks::Release { keys, state },
+                Recording::None => Lacks::WayToRest { state },
                 _ => Lacks::EndOfRecording { state },
             }
         };

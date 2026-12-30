@@ -394,7 +394,8 @@ fn a_state_that_only_leads_to_itself_doesnt_run() {
 }
 
 /// Two ways into one state, one with a recording and one without: the way
-/// without is told which action has none there, the other runs.
+/// without is told which action has none there, the other runs, and so does
+/// the end, which stands in the picture once.
 #[test]
 fn a_way_without_a_recording_is_told_which_action_needs_one() {
     each(|mut page, platform, name| {
@@ -404,19 +405,14 @@ fn a_way_without_a_recording_is_told_which_action_needs_one() {
             adds(new(1), "release", KEY, circle(0), &[]),
         ]}));
         let with = found(&page, 0, "press", KEY);
-        let end = found(&page, with.to, "press", KEY);
         page.made(adds(circle(0), "press", OTHER, circle(with.to), &[]));
         let without = found(&page, 0, "press", OTHER);
         assert_eq!(without.to, with.to, "{name}");
-        let mut stopped = vec![without.id, end.id.clone()];
-        stopped.sort();
-        assert_eq!(boxes_not_running(&page, platform), stopped, "{name}");
-        let told = not_running(&page, platform).into_iter();
-        let of_end: Vec<Value> = told
-            .filter(|(id, _)| *id == end.id)
-            .map(|(_, lacks)| lacks)
-            .collect();
         let lacks = json!([{ "kind": "recording", "action": "stop_recording" }]);
-        assert_eq!(of_end, [lacks], "{name}: once, where none runs");
+        assert_eq!(
+            not_running(&page, platform),
+            [(without.id, lacks)],
+            "{name}"
+        );
     });
 }
