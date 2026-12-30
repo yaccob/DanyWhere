@@ -9,6 +9,7 @@ use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, SystemFacts};
 use crate::workflow::change::apply;
+use crate::workflow::checks::{check, Problem};
 use crate::workflow::{
     errors, from_lists, Action, After, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS,
 };
