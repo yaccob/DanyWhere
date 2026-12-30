@@ -4,7 +4,8 @@
  * even the workflow's own exits and circles anew (a workflow the lists can
  * say is made from them, `store_edited`), so nothing is found by a number
  * alone: a circle is the keys that lead to it from rest, a box its circle
- * and the key that moves there. A key renamed is the same key.
+ * and the key that moves there. A key renamed is the same key, and so is the
+ * new key of a box put on another alone.
  */
 import type { WorkflowEditing } from "@/bindings";
 import type {
@@ -24,6 +25,9 @@ export type Chosen =
 export interface Renamed {
   from: string;
   to: string;
+  /** At these exits alone, by their ids before it; everywhere where there
+   * are none. */
+  only?: string[];
 }
 
 export const boxOf = (
@@ -52,12 +56,12 @@ export const atOf = (
  * two as short, the first by its letters. By the circle's number. */
 const waysOf = (
   drawn: Drawn,
-  key: (key: string) => string,
+  key: (box: DrawnBox) => string,
 ): Map<number, string> => {
   const steps = drawn.boxes.map((box) => ({
     from: box.from,
     to: box.to,
-    step: `${box.on} ${key(box.key)}`,
+    step: `${box.on} ${key(box)}`,
   }));
   const rest = drawn.states.find((state) => state.circles.includes(0));
   const ways = new Map<number, string>([[rest?.number ?? 0, ""]]);
@@ -96,10 +100,14 @@ export const followPicture = (
   after: Drawn,
   renamed?: Renamed | null,
 ): Followed => {
-  const now = (key: string) =>
-    renamed && key === renamed.from ? renamed.to : key;
+  const now = ({ key, exits }: DrawnBox) =>
+    renamed &&
+    key === renamed.from &&
+    (!renamed.only || share(renamed.only, exits))
+      ? renamed.to
+      : key;
   const waysBefore = waysOf(before, now);
-  const waysAfter = waysOf(after, (key) => key);
+  const waysAfter = waysOf(after, ({ key }) => key);
 
   const circles = new Map<number, DrawnCircle>();
   const taken = new Set<number>();
@@ -112,7 +120,15 @@ export const followPicture = (
       taken.add(b.id);
     }
   };
-  const held = (a: DrawnCircle) => a.held.map(now);
+  /** Whether the keys down at both are the same. Where only some boxes got
+   * the new key, a circle may have either down. */
+  const heldAlike = (a: DrawnCircle, b: DrawnCircle) => {
+    const { from, to, only } = renamed ?? {};
+    const held = a.held.map((key) => (key === from && to ? to : key));
+    return (
+      sameKeys(held, b.held) || (only !== undefined && sameKeys(a.held, b.held))
+    );
+  };
   /** Whether a key does the same at both, or leads to both: a deleted
    * circle's number and its exits' ids go to the next new one, so these alone
    * say nothing. */
@@ -122,7 +138,7 @@ export const followPicture = (
         (other) =>
           share(one.exits, other.exits) &&
           one.on === other.on &&
-          now(one.key) === other.key &&
+          now(one) === other.key &&
           ((one.from === a.number && other.from === b.number) ||
             (one.to === a.number && other.to === b.number)),
       ),
@@ -133,10 +149,7 @@ export const followPicture = (
     const way = waysBefore.get(a.number);
     return way !== undefined && way === waysAfter.get(b.number);
   });
-  pair(
-    (a, b) =>
-      share(a.circles, b.circles) && sameKeys(held(a), b.held) && alike(a, b),
-  );
+  pair((a, b) => share(a.circles, b.circles) && heldAlike(a, b) && alike(a, b));
 
   const boxes = new Map<number, DrawnBox>();
   const byNumber = new Map(before.states.map((state) => [state.number, state]));
@@ -156,11 +169,11 @@ export const followPicture = (
   };
   pairBoxes(
     (a, b) =>
-      circleNow(a)?.number === b.from && a.on === b.on && now(a.key) === b.key,
+      circleNow(a)?.number === b.from && a.on === b.on && now(a) === b.key,
   );
   // An exit whose event changed leaves another circle, or the same one on
   // another event: it is still the exit with that key.
-  pairBoxes((a, b) => share(a.exits, b.exits) && now(a.key) === b.key);
+  pairBoxes((a, b) => share(a.exits, b.exits) && now(a) === b.key);
 
   const merged = new Map<number, DrawnCircle>();
   const pairs: [was: number, is: number][] = [[0, 0]];
@@ -171,8 +184,7 @@ export const followPicture = (
     for (const box of before.boxes) {
       if (box.from !== was) continue;
       const same = after.boxes.find(
-        (one) =>
-          one.from === is && one.on === box.on && one.key === now(box.key),
+        (one) => one.from === is && one.on === box.on && one.key === now(box),
       );
       if (!same) continue;
       const to = [box.to ?? 0, same.to ?? 0] as const;
@@ -225,7 +237,10 @@ export const renumbered = (
   const exitNow = (id: string): string | null => {
     const was = before.editing?.exits.find((exit) => exit.id === id);
     if (!was) return null;
-    const keys = was.keys === renamed?.from ? renamed?.to : was.keys;
+    const isRenamed =
+      was.keys === renamed?.from &&
+      (!renamed?.only || renamed.only.includes(id));
+    const keys = isRenamed ? renamed?.to : was.keys;
     const from = circles.get(was.from);
     return (
       after.editing?.exits.find(

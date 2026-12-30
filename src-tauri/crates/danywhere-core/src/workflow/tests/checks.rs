@@ -103,15 +103,6 @@ fn time_at_rest() {
 }
 
 #[test]
-fn a_circle_without_a_way_to_rest() {
-    let problems = problems_with(|w| {
-        w.exits
-            .push(exit("x6", 2, On::Press, Some("f6"), 4, vec![]));
-    });
-    assert_eq!(problems, vec![Problem::NoWayToRest { circle: 4 }]);
-}
-
-#[test]
 fn a_circle_no_way_reaches() {
     let problems = problems_with(|w| {
         w.exits
@@ -323,7 +314,7 @@ fn each_action_needs_what_table_1a_says() {
             4,
             vec![Step::of(DiscardRecording), Step::of(PassKey)],
             0,
-            vec![Need::Parameter("key")],
+            vec![Need::Key],
         ),
         (
             4,
@@ -375,7 +366,7 @@ fn each_action_needs_what_table_1a_says() {
             2,
             steps(&[StopRecording, Recognize, History, TypeText]),
             0,
-            vec![Need::Delivered, Need::Parameter("text")],
+            vec![Need::Delivered, Need::Text],
         ),
         (2, steps(&[PostProcess]), 2, vec![Need::Recognized]),
     ];
@@ -528,23 +519,6 @@ fn an_exit_s_id_twice() {
             exit: "x4".to_string()
         }]
     );
-}
-
-#[test]
-fn a_circle_whose_way_to_rest_needs_a_key_that_isn_t_down() {
-    // The command leads into circle 3, whose only way out is ⌃Space's
-    // release, while no key is down.
-    let problems = problems_with(|w| {
-        w.exits.push(exit(
-            "x6",
-            0,
-            On::Command,
-            Some(TOGGLE),
-            3,
-            vec![Step::of(Action::StartRecording)],
-        ))
-    });
-    assert_eq!(problems, vec![Problem::NoWayToRest { circle: 3 }]);
 }
 
 #[test]
@@ -730,11 +704,6 @@ fn a_hint_lets_the_workflow_run_and_an_error_doesn_t() {
             step: 4,
         },
         Problem::PiecesInPart,
-        // A person may take every box away; "Back to Rest" leads out.
-        Problem::NoWayToRest { circle: 1 },
-        Problem::TimeNotAlways {
-            exit: "x4".to_string(),
-        },
     ];
     for hint in &hints {
         assert_eq!(hint.severity(), Severity::Hint, "{hint:?}");

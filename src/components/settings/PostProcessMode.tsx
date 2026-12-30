@@ -59,8 +59,8 @@ const useNotFitting = (): PostProcessMode[] => {
  * Phase 2"), where Handy's switch "Post Processing" was. Never: nothing
  * goes to a provider and instruction shortcuts aren't taken. With
  * Instruction Shortcut (out of the box): only a dictation in which one was
- * pressed. Always: every dictation; an instruction shortcut adds an
- * instruction. A mode not known shows as Never, which is what the backend
+ * pressed. Always: every dictation but one whose end in the workflow has no
+ * such step; an instruction shortcut adds an instruction. A mode not known shows as Never, which is what the backend
  * treats it as.
  *
  * Since sidecar qa 2026-12-02_2350 (V4) it is the section "When" at the

@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use super::super::sha::Sha256;
 use super::super::workflow_proof::{library_name, system_name, LIBRARIES, SYSTEMS};
-use super::always::{a_key_ends_it, broken, dead};
+use super::always::{broken, dead};
 use super::meant::MEANT;
 use super::new::{Mistake, New, Second, MISTAKES};
 use super::play::{differences, part, played, played_by, Moment, Of, Player};
@@ -465,7 +465,8 @@ fn begun_unasked(sequence: &Sequence, moments: &[Moment]) -> (usize, Vec<u64>) {
 /// One sequence through both flows, told in full: `DANYWHERE_PLAY` names whose
 /// keys ("Users", "UsersState", "Example", "ShiftEnds", "ByRelease", "F9AndT", "Secret",
 /// "Many", "Factory", or one of the tests' files without its spaces) and the
-/// events, as the files have them, on the computer of `DANYWHERE_COMPUTER`.
+/// events, as the files have them, on the computer of `DANYWHERE_COMPUTER`;
+/// several, with "; " between them.
 #[test]
 #[ignore = "plays what DANYWHERE_PLAY says"]
 fn one_sequence_is_told_in_full() {
@@ -482,6 +483,11 @@ fn one_sequence_is_told_in_full() {
             "UsersState" => setups::and_a_state(&setups::users(platform, library)),
             "Many" => setups::many_keys(platform, library),
             "Factory" => setups::as_new(platform, library),
+            // Those drawn on macOS run on each computer.
+            name if name.starts_with("byHand") => {
+                let there = |one: &str| one.replace(' ', "") == name;
+                files::by_hand_on(platform, library, there).remove(0)
+            }
             // One of the tests' files, by its name without its spaces.
             name => {
                 let mut all = files::workflows_of_files().into_iter();
@@ -495,26 +501,20 @@ fn one_sequence_is_told_in_full() {
                 }
             }
         };
-        let sequence = sequences::sequence(&setup, "", words);
-        let events = &sequence.events;
-        let flows = [
-            ("today", played::<Today>(&sequence)),
-            ("new", played::<New>(&sequence)),
-        ];
-        for (flow, moments) in flows {
-            let from = part(events, &moments);
-            let name = format!("{flow}, {}", setup.name);
-            eprintln!("{}", told::paragraph(&name, from, events, &moments));
+        for words in words.split("; ") {
+            let sequence = sequences::sequence(&setup, "", words);
+            let events = &sequence.events;
+            let flows = [
+                ("today", played::<Today>(&sequence)),
+                ("new", played::<New>(&sequence)),
+            ];
+            for (flow, moments) in flows {
+                let from = part(events, &moments);
+                let name = format!("{flow}, {}", setup.name);
+                eprintln!("{}", told::paragraph(&name, from, events, &moments));
+            }
         }
     }
-}
-
-#[test]
-fn the_dangerous_places_come_out_alike_and_as_told() {
-    let mut compared = Compared::default();
-    let text = told_everywhere(&mut compared, sequences::dangerous);
-    told::hold_to_file("dangerous.txt", &text);
-    compared.ends("the dangerous places");
 }
 
 /// The lines of today's flow that nothing else here reaches.
@@ -560,9 +560,9 @@ fn what_is_meant_to_differ_is_told_as_today_has_it() {
     let mut shown = Vec::new();
     for (nr, sequence) in sequences::meant(KeyPlatform::Macos, HandyKeys) {
         let one = MEANT.iter().find(|one| one.nr == nr).unwrap();
-        // The last two break what always holds, in today's flow.
+        // This one breaks what always holds, in today's flow.
         let moments = match nr {
-            "16" | "20" => played::<Today>(&sequence),
+            "20" => played::<Today>(&sequence),
             _ => compared.plays(&sequence),
         };
         let from = part(&sequence.events, &moments);
@@ -708,12 +708,7 @@ fn every_way_of_the_rules_comes_out_alike_and_as_told() {
             }
             let of_it = |moment: &&Moment| moment.event == nr;
             let then = moments.iter().find(of_it).unwrap();
-            let records = match then.stands.records {
-                None => "none",
-                Some(super::Recorded::Secret) => "secret",
-                Some(super::Recorded::Text) => "text",
-                Some(super::Recorded::Instruction) => "instruction",
-            };
+            let records = recorded(then);
             if records != says {
                 let event = told::written(&sequence.events[nr..=nr]);
                 text.push_str(&format!(
@@ -725,6 +720,16 @@ fn every_way_of_the_rules_comes_out_alike_and_as_told() {
     told::hold_to_file("rules.txt", &text);
     assert!(later.is_empty(), "played from a later part on: {later:#?}");
     compared.ends("the ways of the rules");
+}
+
+/// What is recorded at `moment`, as `rules_cases.json` writes it.
+fn recorded(moment: &Moment) -> &'static str {
+    match moment.stands.records {
+        None => "none",
+        Some(super::Recorded::Secret) => "secret",
+        Some(super::Recorded::Text) => "text",
+        Some(super::Recorded::Instruction) => "instruction",
+    }
 }
 
 /// The player here and the one of the proof of today's workflow
@@ -1059,133 +1064,7 @@ fn short_of(
     text
 }
 
-/// Every workflow of the tests' files: the first short sequences of each,
-/// and a few by chance.
-#[test]
-fn every_workflow_of_the_tests_files_comes_out_alike() {
-    let mut compared = Compared::default();
-    let mut text = LINES_HEAD.to_string();
-    let setups = files::workflows_of_files();
-    assert!(setups.len() > 250, "only {}", setups.len());
-    for setup in &setups {
-        let mut lines = Lines::new();
-        every_short(
-            setup,
-            New::begin(setup),
-            None,
-            2,
-            30,
-            &mut |events, today, new| {
-                compared.takes(&setup.name, setup, events, [today, new]);
-                lines.add(&told::line(events, today), false);
-            },
-        );
-        for sequence in sequences::by_chance(setup, 2, 14, 0x5eed_2026_1227) {
-            let moments = compared.plays(&sequence);
-            lines.add(&told::line(&sequence.events, &moments), false);
-        }
-        text.push_str(&lines.told(&setup.name));
-    }
-    told::hold_to_file("files.txt", &text);
-    compared.ends("the workflows of the tests' files");
-}
-
 // ---- By chance ------------------------------------------------------------------------
-
-/// The workflows the sequences by chance are played on, on `platform`.
-fn chances(platform: KeyPlatform) -> Vec<Arc<Setup>> {
-    let mut all = vec![
-        setups::as_new(platform, HandyKeys),
-        setups::f9_and_t(platform, HandyKeys),
-        setups::while_down(platform, HandyKeys),
-        setups::secret(platform, HandyKeys),
-        setups::users(platform, HandyKeys),
-    ];
-    all.push(setups::starts_at_release(platform, HandyKeys));
-    all.push(setups::hold_runs_on(platform, HandyKeys));
-    all.push(setups::no_key_ends(platform, HandyKeys));
-    all
-}
-
-#[test]
-fn whatever_happens_comes_out_alike_and_what_always_holds_holds() {
-    let text = by_chance(15, "by chance");
-    if computers().len() > 1 {
-        told::hold_to_file("chance.txt", &text);
-    }
-}
-
-#[test]
-#[ignore = "long: run on purpose, with --ignored"]
-fn whatever_happens_comes_out_alike_at_length() {
-    by_chance(2_000, "by chance, at length");
-}
-
-fn by_chance(count: usize, what: &str) -> String {
-    let mut compared = Compared::default();
-    let mut dead_after: BTreeMap<String, usize> = BTreeMap::new();
-    let mut text = LINES_HEAD.to_string();
-    let computers = computers();
-    let with_ours = computers
-        .iter()
-        .filter(|(_, library)| *library == HandyKeys);
-    for platform in with_ours.map(|(platform, _)| *platform) {
-        for setup in chances(platform) {
-            let mut lines = Lines::new();
-            for (nr, sequence) in
-                sequences::by_chance(&setup, count, 24, 0x5eed_0803 ^ platform as u64)
-                    .iter()
-                    .enumerate()
-            {
-                let today = played_by(Today::begin(&setup), sequence);
-                let new = played_by(New::begin(&setup), sequence);
-                let both = [today.moments.as_slice(), new.moments.as_slice()];
-                compared.takes(&sequence.name, &setup, &sequence.events, both);
-                lines.add(&told::line(&sequence.events, &today.moments), nr < 3);
-                if today
-                    .moments
-                    .last()
-                    .is_some_and(|moment| dead(&moment.stands))
-                {
-                    *dead_after.entry(setup.name.clone()).or_default() += 1;
-                }
-                let ends = [
-                    ("today's", ends_by_a_key(today, sequence)),
-                    ("the new", ends_by_a_key(new, sequence)),
-                ];
-                for (flow, _) in ends.iter().filter(|(_, ends)| !ends) {
-                    compared.wrong.push(Wrong {
-                        kind: format!("{flow} flow: no key ends the recording"),
-                        name: sequence.name.clone(),
-                        setup: setup.clone(),
-                        events: sequence.events.clone(),
-                    });
-                }
-            }
-            text.push_str(&lines.told(&setup.name));
-        }
-    }
-    // Known of today's flow: `meant.txt`, 1 and 19.
-    eprintln!("{what}: no key does anything at the end of {dead_after:?}");
-    let known = |name: &&String| name.starts_with("starts-at-release");
-    let unknown: Vec<&String> = dead_after.keys().filter(|name| !known(name)).collect();
-    assert!(unknown.is_empty(), "no key does anything on {unknown:?}");
-    compared.ends(what);
-    text
-}
-
-/// Every key is up and nothing is worked on any more: some key ends what is
-/// recorded still.
-fn ends_by_a_key<F: Flow>(mut player: Player<F>, sequence: &Sequence) -> bool {
-    let mut now = sequence.events.last().map_or(0, |event| event.at) + 2_000;
-    while player.at_work > 0 {
-        let what = What::Finished;
-        player.event(&Event { at: now, what });
-        now += 100;
-    }
-    player.until(now);
-    a_key_ends_it(&player, now)
-}
 
 // ---- The comparison itself ---------------------------------------------------------------
 

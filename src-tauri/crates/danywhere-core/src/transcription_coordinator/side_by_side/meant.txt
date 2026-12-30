@@ -105,14 +105,13 @@ a key without a box goes up in a state, two-ways-in on macos with handy-keys
 # today: it is said to hold the recording
 # then:  the recording is said to run on by itself, as it does
 
-held, and let go of, ends-if-tapped on macos with handy-keys
-  from part 2
-     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x escape
-       later                     => [records, held, offers Insert]
-  1000 release ctrl+x            => [records, offers Insert]
-  2000 press ctrl+space          => the app gets ctrl+space
-  2060 release ctrl+space        => nothing
-  2500 finished                  => nothing
+held past its hold time, instructs-once-held on macos with handy-keys
+  from part 3
+     0 press ctrl+f8             => records the text; [records, held]; keys: ctrl+f8 ctrl+space ctrl+tab escape tab
+  1000 release ctrl+f8           => [records]
+  1500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+f8 ctrl+space
+  1560 release ctrl+space        => nothing
+  2000 finished                  => [nothing]
 
 
 # 9. a hold key held back on macOS whose box begins a recording that shows
@@ -121,11 +120,11 @@ held, and let go of, ends-if-tapped on macos with handy-keys
 
 a start drawn to show, tapped, drawn-open on macos with handy-keys
   from part 4
-     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
-   100 release ctrl+x            => the recording shows; the app gets ctrl+x; [records]; keys: ctrl+space ctrl+x escape
-  1000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: alt+space ctrl+space ctrl+x
+   100 release ctrl+x            => the recording is dropped; the app gets ctrl+x; [nothing]
+  1000 press ctrl+space          => records the text; [records]; keys: alt+space ctrl+space ctrl+x escape
   1060 release ctrl+space        => nothing
-  1500 finished                  => [nothing]
+  1500 finished                  => nothing
 
 
 # 11. an end key with the modifier of the key that holds the recording
@@ -200,21 +199,6 @@ it breaks while one is worked on, and the next is begun before that one's end, f
   wrong at 2000: records None, and the microphone is open
   wrong at 2000: what began is still running, and records None
   wrong at 3000: a recording begins in another
-
-
-# 16. a secret recording held on, with no box that shows it or drops it
-# today: it records on unseen once the key is up
-# then:  it is dropped when its key goes up, and the app in front gets the key
-
-held on, and let go of, tap-undrawn on macos with handy-keys
-  from part 4
-     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
-  1000 release ctrl+x            => the recording shows; [records]; keys: ctrl+space ctrl+x escape
-  5000 press v                   => the app gets v
-  5060 release v                 => nothing
-  6000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
-  6060 release ctrl+space        => nothing
-  7000 finished                  => [nothing]
 
 
 # 18. the same key again within 50 ms of its release

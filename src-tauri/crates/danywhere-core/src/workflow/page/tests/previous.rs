@@ -1380,6 +1380,7 @@ fn a_change_taken_back_keeps_a_name_given_to_an_end_since() {
 }
 
 mod following;
+mod one_box;
 
 /// The numbers the picture calls the states of `scope`'s workflow by, each
 /// with its circle and the keys down in it.
@@ -1395,9 +1396,10 @@ fn numbers_shown(memory: &MemoryFile, scope: &Scope) -> Vec<(u32, Vec<String>, u
         .collect()
 }
 
-/// The release out of state 1 taken away draws that state twice, and the
-/// workflow notes which has the number: the state before a further change has
-/// it, once it is brought back after a restart, by its undo as well.
+/// Another key into state 1, with a release of its own there, draws that state
+/// twice, and the workflow notes which has the number: the state before a
+/// further change has it, once it is brought back after a restart, by its undo
+/// as well.
 #[test]
 fn a_state_brought_back_has_the_numbers_it_was_shown_with() {
     let check = || {
@@ -1406,12 +1408,17 @@ fn a_state_brought_back_has_the_numbers_it_was_shown_with() {
             let settings = crate::settings::load(&memory);
             let workflow = values_of(&settings, &scope).unwrap().workflow.unwrap();
             let exits = workflow["exits"].as_array().unwrap();
-            let release = exits
-                .iter()
-                .find(|exit| exit["on"] == "release" && exit["from"] == 1)
-                .unwrap();
+            let too = |on: &str, end: &str| {
+                let mut exits = exits.iter();
+                let like = exits.find(|exit| exit["on"] == on && exit[end] == 1);
+                let like = like.unwrap();
+                json!({ "op": "add_exit", "from": { "circle": like["from"] }, "on": on,
+                    "keys": "ctrl+f9", "to": { "circle": like["to"] },
+                    "steps": like["steps"], "like": like["id"] })
+            };
             let first = numbers_shown(&memory, &scope);
-            let change = json!({ "op": "remove_exit", "exit": release["id"] });
+            let change = json!({ "op": "several",
+                "edits": [too("press", "to"), too("release", "from")] });
             let undo = edited(&memory, &scope, change).undo.unwrap();
             let shown = numbers_shown(&memory, &scope);
             assert!(shown.len() > 1 && shown[1] == first[1], "{shown:?}");

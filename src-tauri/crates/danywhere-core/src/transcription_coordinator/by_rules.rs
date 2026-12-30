@@ -28,12 +28,13 @@ use super::*;
 use crate::key_reports::{
     Again, Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS,
 };
-use crate::workflow::complete::complete;
+use crate::workflow::complete::as_it_runs;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
 use crate::workflow::evaluator::{Act, Answer, Evaluator, Happening, NextHold, Place};
 use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
+use crate::workflow::stored::what_runs;
 use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, On};
 
 pub(super) mod beside;
@@ -162,7 +163,7 @@ impl Heard {
 struct Ready {
     kept: Arc<Kept>,
     /// It, complete: every key that goes down comes up before rest. Where it
-    /// has an error, the one the four lists of keys make.
+    /// can't be read, the one the four lists of keys make.
     whole: Made,
     /// What happens in it.
     evaluator: Evaluator,
@@ -175,20 +176,22 @@ struct Ready {
 impl Ready {
     /// None for one with an error of which nobody says what it was made with.
     fn of(kept: &Arc<Kept>) -> Option<Self> {
-        let made = if kept.runs {
-            kept.made.clone()
+        let (made, runnable) = if kept.runs {
+            (kept.made.clone(), kept.runnable.clone())
         } else {
             let (hold_ms, platform, library) = kept.made_with?;
-            from_lists(&kept.values, hold_ms, platform, library)
+            let lists = from_lists(&kept.values, hold_ms, platform, library);
+            let (made, runnable) = what_runs(lists);
+            (made, Arc::new(runnable))
         };
         let whole = Made {
-            workflow: complete(&made.workflow),
+            workflow: as_it_runs(&made.workflow),
             ..made
         };
         Some(Self {
             kept: kept.clone(),
             idle: without_recording(&whole.workflow),
-            evaluator: Evaluator::of(&whole.workflow),
+            evaluator: Evaluator::of(&whole.workflow).where_they_run(runnable),
             whole,
             places: OnceLock::new(),
         })
@@ -436,6 +439,12 @@ impl ByRules {
             }
         }
         false
+    }
+
+    /// The state it is in, one that only waits for a release too.
+    #[cfg(test)]
+    pub(super) fn state(&self) -> u32 {
+        self.place.state
     }
 
     /// Where it is, in words without a key's name.

@@ -408,36 +408,11 @@ pub fn check_layers(before: &AppSettings, after: &AppSettings) -> Result<(), Str
     Ok(())
 }
 
-/// The active profile's instruction shortcuts replaced by `instruction_keys`
-/// (the whole list, as the editor holds it), if they are valid.
-pub fn set_instruction_keys(
-    settings: &mut AppSettings,
-    instruction_keys: Vec<EndKey>,
-) -> Result<(), String> {
-    let mut after = crate::app_keys::values_to_check(settings);
-    after.instruction_keys = instruction_keys;
-    check_instruction_keys(&mut after, settings.keyboard_implementation)?;
-    settings.instruction_keys = after.instruction_keys;
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::settings::{get_default_settings, PostProcessMode};
     use crate::start_keys::{check_combination, KeyList, StartKey};
-
-    #[test]
-    fn storing_instruction_keys_refuses_an_invalid_combination() {
-        let mut settings = get_default_settings();
-        let before = settings.instruction_keys.clone();
-        let result =
-            set_instruction_keys(&mut settings, vec![key("mine", "ctrl+nokey", "", false)]);
-        assert!(result.is_err(), "{result:?}");
-        assert_eq!(settings.instruction_keys, before);
-        assert_eq!(set_instruction_keys(&mut settings, Vec::new()), Ok(()));
-        assert!(settings.instruction_keys.is_empty());
-    }
 
     fn key(id: &str, shortcut: &str, append: &str, ctx: bool) -> EndKey {
         EndKey {

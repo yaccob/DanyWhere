@@ -12,7 +12,8 @@ use super::*;
 use crate::append_text::KeyPlatform::{self, Linux, Macos, Windows};
 use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
-use crate::workflow::edit::{apply, EditContext};
+use crate::workflow::change::apply;
+use crate::workflow::edit::EditContext;
 use crate::workflow::model::{Action, OTHER_KEY};
 use crate::workflow::numbers::in_reading_order;
 use crate::workflow::templates::Template;
@@ -545,7 +546,7 @@ fn random_workflows_are_complete_afterwards_or_as_they_were() {
         let old = random(&mut numbers);
         let new = complete(&old);
         let name = format!("case {case}: {:?}", told(&old));
-        if completed(&old).is_err() {
+        if completed(&old, |_| true).is_err() {
             stayed += 1;
             assert_eq!(new, old, "{name}");
             continue;

@@ -724,6 +724,7 @@ impl TranscriptionManager {
                         language: text.language,
                     },
                     server: Some(StepServer::ran(held.name.clone())),
+                    last: text.last,
                 }));
             }
             Err(RunError::Cancelled) => return ServerRun::done(Err(EngineError::Cancelled)),

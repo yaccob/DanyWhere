@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Postprocessament",
-        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
-        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
+        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció.",
+        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "A petició",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "No s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen.",
           "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
-          "always": "Cada dictat va al proveïdor; una drecera d'instrucció hi afegeix una instrucció."
+          "always": "Cada dictat va al proveïdor, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció."
         },
         "serverHints": {
           "never": "El servidor no postprocessa cap dictat i les dreceres d'instrucció no s'ocupen.",
           "withInstructionKey": "El servidor postprocessa un dictat quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
-          "always": "El servidor postprocessa cada dictat; una drecera d'instrucció hi afegeix una instrucció."
+          "always": "El servidor postprocessa cada dictat, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Flux de treball",
-      "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Cada canvi es desa a l'instant.",
+      "description": "El que fan les teves tecles, en un sol diagrama d'estats i requadres: cada requadre és una tecla que avança, i el que segueix. Els canvis es desen a l'instant; un requadre nou, només amb «Afegeix».",
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
       "ownWorkflow": "Aquest perfil té un flux de treball propi; el diagrama el mostra.",
+      "layer": {
+        "defaults": "Els canvis d'aquí valen per a la configuració bàsica i per a tots els perfils que la segueixen.",
+        "own": "Els canvis d'aquí valen només per a aquest perfil.",
+        "follows": "Amb el primer canvi d'aquí, aquest perfil passa a tenir un flux de treball propi."
+      },
+      "begun": "Començat i no afegit: {{what}}",
       "failed": "No s'ha pogut dibuixar el diagrama.",
       "viewFailed": "No s'ha pogut calcular el flux de treball.",
       "grey": "En gris i amb línia discontínua: ara mateix cap tecla hi porta. Aquests requadres no fan res.",
@@ -2986,6 +2992,7 @@
         "press": "prem {{key}}",
         "release": "deixa anar {{key}}",
         "hold": "mantén premut {{key}}",
+        "tap": "toca {{key}}",
         "otherKey": "prem una altra tecla",
         "busy": "Dibuixant el diagrama …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "paràgraf",
         "newLine": "línia nova",
         "typeText": "«{{text}}»",
-        "unknown": "pas desconegut {{name}}",
+        "unknown": "acció desconeguda {{name}}",
         "textAlong": "amb peces de text",
         "textNotAlong": "sense peces de text",
         "contextAlong": "amb context",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "El flux de treball té un problema que aquesta versió no sap anomenar ({{code}}).",
         "key-twice": "Dos requadres d'un mateix estat reaccionen a {{keys}}.",
-        "release-without-press": "Un requadre deixa anar {{keys}}, que allà no està premuda.",
-        "time-where-none-runs": "Un requadre espera el temps de {{keys}}, que allà no corre.",
-        "no-way-to-rest": "Des d'un estat cap camí no torna al repòs.",
-        "unreachable": "Un estat no es pot assolir des del repòs.",
-        "step-needs": "A un pas de {{keys}} li falta el que necessita.",
+        "step-needs": "A una acció de {{keys}} li falta el que necessita.",
         "phase-conflict": "Dos camins cap a un mateix estat no deixen en marxa el mateix enregistrament.",
-        "recording-left-running": "Un requadre de {{keys}} torna al repòs mentre l'enregistrament encara va.",
         "exit-twice": "Dos requadres tenen el mateix nom.",
         "missing-key": "Un requadre no indica cap tecla.",
         "unreadable-key": "Una tecla no es pot llegir.",
         "unknown-command": "Una ordre que aquesta versió no coneix.",
         "unknown-event": "Un esdeveniment que aquesta versió no coneix.",
-        "unknown-step": "Un pas de {{keys}} que aquesta versió no coneix.",
+        "unknown-step": "Una acció de {{keys}} que aquesta versió no coneix.",
         "unknown-piece-rule": "Una regla de les peces que aquesta versió no coneix.",
         "unknown-prompt": "{{keys}} indica un prompt que ja no hi és; el dictat es postprocessa sense.",
         "not-on-this-system": "{{keys}} no està registrada en aquest ordinador.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} comprova els noms al costat del postprocessament, que ja rep les llistes de paraules."
       },
       "edit": {
-        "clickHint": "Fes clic en un requadre o en un cercle per canviar-lo.",
+        "clickHint": "Fes clic en un requadre o en un estat per canviar-lo.",
         "more": "Més",
         "undo": "Desfés",
         "startOver": "Imatge inicial",
@@ -3139,18 +3141,11 @@
         "changeBox": "Canvia «{{event}}» a {{circle}}",
         "boxIn": "«{{event}}» a {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Aquest requadre és una tecla que es deixa anar on ningú no l'espera; no és una sortida pròpia. Afegeix una sortida des del seu estat.",
         "key": "Tecla: {{keys}}",
         "changeKey": "Canvia la tecla",
         "chooseKey": "Tria la tecla",
-        "chooseOtherKey": "Tria una altra tecla",
         "pressKeys": "Prem les tecles …",
-        "noKeyYet": "Encara no hi ha cap tecla triada",
-        "noBackKeyYet": "De l'estat nou de tornada al repòs: encara cap tecla triada",
-        "backKey": "De l'estat nou de tornada al repòs: amb {{keys}}",
-        "backDoes": "En tornar, fa",
         "event": "Esdeveniment",
-        "newEvent": "Esdeveniment de la nova sortida",
         "events": {
           "press": "premut",
           "release": "deixar anar",
@@ -3167,16 +3162,16 @@
         "restIn": "repòs",
         "circleNotDrawn": "{{circle}} del flux de treball (no és al diagrama)",
         "newCircle": "a un estat nou",
-        "newStatePart": "L'estat nou",
-        "newStateWhy": "Cada estat necessita un camí de tornada al repòs. Les altres sortides les afegeixes després al diagrama, al cercle de l'estat nou.",
-        "newStateName": "Nom de l'estat nou",
+        "newStateName": "Nom (opcional)",
+        "whileDownAt": "mentre la tecla està premuda: {{circle}}",
         "pickTarget": "Tria al diagrama",
-        "picking": "Fes clic en el cercle on ha de portar; el cercle 0 és el repòs.",
-        "remove": "Elimina la sortida",
-        "add": "Afegeix una sortida",
-        "addFrom": "Afegeix una sortida des de {{circle}}",
+        "picking": "Fes clic en l'estat on ha de portar; l'estat 0 és el repòs.",
+        "add": "Afegeix un requadre",
+        "addFrom": "Requadre nou a {{circle}}",
+        "removeState": "Elimina l'estat",
+        "removeStateHow": "Un estat desapareix quan ja no s'hi pot arribar des del repòs. Porten aquí:",
+        "showBox": "Mostra: {{box}}",
         "addConfirm": "Afegeix",
-        "from": "Des de",
         "does": "Fa",
         "command": "Ordre",
         "commandOf": "Ordre a {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Desat.",
           "unchanged": "No ha canviat res.",
-          "removedWith": "Desat. El que només s'hi podia arribar per aquí se n'ha anat amb ell; Desfés ho recupera.",
-          "wentWith": "Desat. També ha desaparegut: {{what}}. «Desfés» ho recupera.",
-          "onlyByCommand": "Ja no és al diagrama: {{what}}; només hi porta una ordre externa.",
           "undone": "Desfet.",
           "startedOver": "La imatge inicial és de nou aquí.",
           "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada.",
-          "broughtBack": "L'estat anterior ha tornat; «Desfés» ho reverteix."
+          "broughtBack": "L'estat anterior ha tornat; «Desfés» ho reverteix.",
+          "begunGone": "La tecla que havies començat no s'ha afegit: ara hi ha un altre flux de treball.",
+          "begunWent": "Començat, no afegit i ara perdut: {{what}}."
         },
-        "newCircleWaits": "L'estat nou només es desa amb el seu camí de tornada al repòs: tria'n primer la tecla.",
         "commandsCount": "Ordres externes ({{n}})",
         "holdForAll": "per a tots",
         "holdForAllMs": "per a tots ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Ordres en estats que el diagrama no mostra ({{n}})",
         "addCommand": "Afegeix una ordre",
         "onlySwitches": "només canvia a un altre estat",
-        "circleName": "Nom",
-        "circleNameShown": "Surt al costat del cercle al diagrama i, mentre val aquest estat, a la finestra superposada i a la icona de DanyWhere. Sense nom, és el número.",
-        "circleNameInPicture": "Surt al costat del cercle al diagrama.",
-        "takesFromTyping": "Mentre val aquest estat, no pots escriure «{{keys}}».",
+        "circleNameShown": "Surt al costat de l'estat al diagrama i, mentre val aquest estat, a la finestra superposada i a la icona de DanyWhere. Sense nom, és el número.",
+        "circleNameInPicture": "Surt al costat de l'estat al diagrama.",
+        "takesFromTyping": "Mentre val aquest estat, «{{keys}}» no arriba a les altres aplicacions.",
         "needsHeld": "A {{circle}} l'enregistrament suposa que {{keys}} es manté premuda.",
-        "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",
-        "leadToFree": "Porta {{circle}}"
+        "runsOnFree": "A {{circle}} continua sense cap tecla premuda."
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",
         "breaks": {
           "keyTwice": "No desat: aquesta tecla faria dues coses en un estat.",
-          "releaseWithoutPress": "No desat: es deixaria anar una tecla on no pot estar premuda.",
-          "timeWhereNoneRuns": "No desat: allà no es manté cap tecla, així que no hi pot córrer cap temps de manteniment.",
-          "noWayToRest": "No desat: des d'un estat cap camí no tornaria al repòs.",
-          "recordingLeftRunning": "No desat: un enregistrament quedaria en marxa sense cap manera d'acabar-lo.",
-          "stepNeeds": "No desat: un pas s'executaria on falta el que necessita.",
-          "phaseConflict": "No desat: dos camins cap a un mateix estat no deixarien en marxa el mateix enregistrament, per exemple un sí i l'altre cap.",
           "missingKey": "No desat: la sortida necessita una tecla.",
           "unreadableKey": "No desat: DanyWhere no pot llegir aquesta tecla.",
           "checkNamesPlace": "No desat: els noms es comproven un cop, just després de reconèixer el text.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "No desat: a Linux, {{keys}} no acabaria mai l'enregistrament, perquè durant un enregistrament DanyWhere només hi sent les tecles que també n'inicien un. Fes servir la mateixa tecla per iniciar i acabar.",
         "keyOfShortcut": "No s'ha desat: aquesta tecla pertany a la drecera «{{name}}»; una sola pulsació activaria totes dues.",
         "keyOfProfileShortcut": "No s'ha desat: al perfil «{{profile}}», que segueix aquest flux de treball, aquesta tecla pertany a la drecera «{{name}}»; una pulsació activaria totes dues.",
-        "stepsNotCarriedOut": "Aquest final no pot executar aquests passos. Aturar, reconèixer i l'historial es queden com estan, i inserir, escriure i les tecles venen després.",
+        "stepsNotCarriedOut": "Aquest final no pot executar aquestes accions. Aturar, reconèixer i l'historial es queden com estan, i inserir, escriure i les tecles venen després.",
         "msOnlyForTime": "Només una sortida pel temps de manteniment en té un de propi.",
         "gone": "Aquesta part del flux de treball ja no hi és; la pàgina el mostra com és ara.",
         "notEditable": "Aquest flux de treball l'ha escrit un DanyWhere més nou o no es pot llegir, així que aquí no es pot canviar.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "El postprocessament es fa una vegada, just després de reconèixer el text.",
         "postProcessNever": "Aquest perfil no fa mai postprocessament. Activa primer el postprocessament per a ell.",
         "postProcessNeverInDefaults": "El postprocessament està desactivat a la configuració bàsica. Activeu-lo primer.",
-        "deliveryNotCarriedOut": "Amb aquests passos el text no pot arribar: una tecla necessita el text inserit, i el text va a un sol lloc.",
-        "endStepsDiffer": "Aquest final també surt d'altres estats, i el final de la gravació fa els mateixos passos per a tots. Canvia'ls igual."
+        "keyNotPressed": "No s'ha desat: DanyWhere no pot prémer una de les tecles que venen després del text. Tria'n una altra.",
+        "keyWithoutInsert": "No s'ha desat: una tecla només es prem quan el text ja és inserit. Afegeix «{{insert}}» abans.",
+        "twoDeliveries": "No s'ha desat: el text només va a un lloc, inserit o al porta-retalls. Treu-ne un.",
+        "commandActions": "Les accions d'aquesta ordre no es poden canviar aquí: una ordre externa acaba una gravació amb les accions del final a què pertany a la configuració."
       },
       "keyOfWorkflow": "Una tecla del flux de treball ja fa servir aquesta drecera",
       "keyOfWorkflowIn": "Una tecla del flux de treball de «{{profile}}» ja fa servir aquesta drecera",
       "defaults": {
         "title": "Valors per defecte del flux de treball",
-        "intro": "Amb què treballa cada pas allà on el seu requadre no diu una altra cosa. Són els mateixos valors que a les altres pàgines: un canvi aquí també es veu allà.",
+        "intro": "Amb què treballa cada acció allà on el seu requadre no diu una altra cosa. Són els mateixos valors que a les altres pàgines: un canvi aquí també es veu allà.",
         "mode": "Mostra",
         "onlyDiffering": "només el que difereix",
         "everything": "tot alhora",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Passos, per ordre",
-        "stepLabel": "Pas {{n}}: {{step}}",
-        "noSteps": "Aquesta sortida només porta més enllà; no té passos.",
+        "stepsTitle": "Accions, per ordre",
+        "stepLabel": "Acció {{n}}: {{step}}",
+        "noSteps": "Aquesta tecla encara no té cap acció aquí; només porta més enllà. Doneu-n'hi una amb «+ {{add}}».",
         "always": "sempre en forma part",
-        "asDefaults": "Com els valors per defecte.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Per defecte",
         "backToDefaultOf": "{{name}}: torna al valor per defecte",
@@ -3369,21 +3355,28 @@
         "removeStep": "Elimina «{{step}}»",
         "up": "Mou «{{step}}» amunt",
         "down": "Mou «{{step}}» avall",
-        "addStep": "Afegeix un pas",
+        "addStep": "Afegeix una acció",
+        "replaces": "Substitueix: {{what}}.",
+        "cannot": {
+          "startsHere": "Aquest requadre només comença la gravació. Què se'n fa ho decideixen els requadres següents.",
+          "goesOnSpoken": "Aquí la gravació continua amb la instrucció parlada. Què se'n fa del text ho decideix el requadre que l'acaba.",
+          "overHere": "L'enregistrament acaba aquí. El que ve després es configura a l'estat on porta la tecla.",
+          "dropped": "Aquest requadre descarta la gravació, de manera que no hi ha text.",
+          "recordsAlready": "Aquí ja hi ha una gravació en marxa.",
+          "showsAlready": "La gravació ja es veu aquí.",
+          "noRecording": "Aquí no es grava res, de manera que tampoc no hi ha text.",
+          "onlyToHold": "Això només és possible en repòs, amb una tecla que manteniu premuda.",
+          "noInstructionKey": "Cal una tecla d'instrucció, i aquí no n'hi ha cap.",
+          "passOnlyHeldBack": "Això només és possible on es descarta una gravació començada per endavant, i només al Mac.",
+          "standsAlready": "Ja és en aquest requadre.",
+          "takeAwayFirst": "No va amb «{{action}}». Primer traieu això.",
+          "addFirst": "Primer cal «{{action}}».",
+          "afterEnd": "Només funciona després del final d'una gravació."
+        },
         "text": "Text",
-        "keyOf": "Tecla: {{key}}",
-        "changeStepKey": "Canvia la tecla",
         "prompt": "Indicació",
         "promptMissing": "Falta la indicació",
-        "sharedEnd": "Aquest també és el final per a {{ways}}: els mateixos passos, la mateixa indicació. El que s'hi canviï també val allà.",
-        "sharedPostProcess": "Aleshores el text també va a un model de llenguatge amb {{ways}}.",
-        "sharedSendKey": "Aleshores la tecla també es prem amb {{ways}}.",
-        "sharedCommand": "l'ordre {{command}}",
-        "sharedMore": "{{n}} més",
-        "savedShared": "Desat, també val per a {{ways}}.",
-        "nowPostProcess": "Allà també, el text va ara a un model de llenguatge.",
-        "nowSendKey": "Allà també es prem ara {{keys}}.",
-        "piecesTitle": "Peces en aquesta sortida",
+        "piecesTitle": "Peces en aquesta tecla",
         "piecesAsDefaults": "Com els valors per defecte del flux de treball.",
         "asWorkflow": "com els valors per defecte del flux de treball",
         "on": "activat",
@@ -3395,11 +3388,11 @@
           "discard_recording": "micròfon desactivat",
           "pass_key": "deixa passar la tecla",
           "stop_recording": "acaba",
-          "recognize": "reconeix",
+          "recognize": "reconeix la veu",
           "start_instruction": "a la instrucció",
           "post_process": "postprocessa",
           "post_process_with_instruction": "postprocessa amb la instrucció",
-          "history": "a l'historial",
+          "history": "desa a l'historial",
           "insert": "insereix",
           "clipboard": "al porta-retalls",
           "type_text": "afegeix un text",
@@ -3420,10 +3413,20 @@
           "history": "Una entrada a l'historial.",
           "insert": "Tot el text a l'aplicació de davant.",
           "clipboard": "Tot el text al porta-retalls.",
-          "type_text": "Un text afegit.",
+          "type_text": "Afegeix un text fix després del dictat.",
           "send_key": "Una pulsació de tecla a l'aplicació de davant.",
           "check_names": "Quan una paraula s'assembla a una entrada de les llistes de paraules, tot el text va a un model de llenguatge que decideix si es volia dir aquella entrada."
-        }
+        },
+        "moments": {
+          "press": "en prémer la tecla",
+          "time": "després de mantenir la tecla",
+          "release": "en deixar anar la tecla"
+        },
+        "keyOnlyThese": "Aquí només es poden prémer aquestes tecles. «{{typeText}}» escriu una lletra.",
+        "textMissing": "Encara no s'ha desat: falta el text.",
+        "keyMissing": "Encara no s'ha desat: falta la tecla.",
+        "alwaysAlong": "Sempre en forma part: {{what}}",
+        "moreSettings": "Més ajustos per a aquesta tecla…"
       },
       "templates": {
         "heading": "Començar amb una plantilla",
@@ -3442,11 +3445,19 @@
         "ask": "Aquest canvi substitueix un flux de treball que heu modificat vós mateix, i se'n perden les modificacions. Afecta:",
         "yes": "Substitueix"
       },
+      "changesBoxes": {
+        "title": "Voleu canviar també requadres del vostre flux de treball?",
+        "ask": "Això també canvia requadres d'un flux de treball que heu canviat vosaltres mateixos:",
+        "changed": "canviats: {{boxes}}",
+        "added": "nous: {{boxes}}",
+        "gone": "eliminats: {{boxes}}",
+        "yes": "Canvia"
+      },
       "stays": {
         "title": "Canvieu-ho al flux de treball",
         "detail": "Aquest canvi no encaixa en un flux de treball que heu modificat vós mateix, per això no s'ha canviat res. Canvieu-ho allà, al requadre que correspongui. Afecta: {{layers}}.",
         "never": "«Mai» no està disponible: el flux de treball que heu modificat continua cap a una instrucció parlada, i amb «Mai» no n'hi ha. Primer traieu aquests requadres del flux de treball.",
-        "modes": "No disponible amb el flux de treball que heu modificat: {{modes}}. Trieu-ho al flux de treball, amb el pas «postprocessa» als requadres de les vostres tecles.",
+        "modes": "No disponible amb el flux de treball que heu modificat: {{modes}}. Trieu-ho al flux de treball, amb l'acció «postprocessa» als requadres de les vostres tecles.",
         "holds": "Sense canvis, perquè el canvi no encaixa en un flux de treball propi: {{profiles}}. Les dreceres i l'elecció de quan fer el postprocessament hi continuen com estaven."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "Tornen aquests noms de dreceres: {{names}}.",
           "otherwise": "Una altra cosa del flux de treball torna a ser com aleshores."
         },
-        "missing": "Ja no hi són, però els seus passos els anomenen: {{parts}}. Després, dona una altra cosa a aquests passos.",
+        "missing": "Ja no hi són, però les seves accions els anomenen: {{parts}}. Després, dona una altra cosa a aquestes accions.",
         "parts": {
           "prompt": "una indicació",
           "speech_model": "el model de veu «{{name}}»",
@@ -3509,7 +3520,7 @@
         "find": "Cerca"
       },
       "find": {
-        "search": "Tecla, pas, indicació o estat",
+        "search": "Tecla, acció, indicació o estat",
         "press": "Prem una tecla",
         "boxesOf": "Requadres amb {{keys}}",
         "noBox": "Cap requadre té {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} avisos"
       },
       "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res.",
-      "deadEnd": {
-        "here": "Des d'aquí cap tecla no porta de tornada al repòs.",
-        "fix": "Afegeix una sortida que hi porti.",
-        "missing": "Falta una sortida des de {{state}}.",
-        "from": "Des de {{state}} cap tecla no porta de tornada al repòs.",
-        "fromSeveral_zero": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
-        "fromSeveral_one": "Des de {{count}} estat cap tecla no porta de tornada al repòs.",
-        "fromSeveral_two": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
-        "fromSeveral_few": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
-        "fromSeveral_many": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
-        "fromSeveral_other": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
-        "inside": "Ara DanyWhere és aquí: {{state}}. «{{toRest}}», al menú de la safata, te'n treu."
-      },
-      "withoutEnd": {
-        "here": "Des d'aquí cap tecla no porta al text de l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
-        "commands": "Des de fora també l'acaba: {{commands}}.",
-        "note": "Als estats marcats amb un triangle d'avís cap tecla no acaba l'enregistrament amb el seu text. «{{insert}}», a la finestra superposada i al menú de la safata, sí."
-      },
       "possible": {
         "events": {
           "tap": "tocar",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Prémer la tecla i deixar-la anar de seguida.",
           "press": "Només el moment de prémer, quan mantenir la tecla premuda i deixar-la anar han de fer coses diferents.",
-          "time": "La tecla queda premuda fins que s'acaba el temps de manteniment.",
+          "time": "La tecla es queda premuda fins que s'acaba el temps de manteniment; llavors passa el que trieu aquí.",
           "release": "La tecla torna a pujar."
         },
         "whichKey": "Tecla",
-        "stillDown": "{{keys}} ja està premuda en aquest estat i no es pot tornar a prémer. Primer cal deixar-la anar.",
-        "stillDownInstead": "Tria «deixar anar»",
-        "stillDownTaken": "{{keys}} ja està premuda en aquest estat i no es pot tornar a prémer. Aquí «deixar anar» també té ja un requadre.",
         "openBox": "Obre el requadre",
         "taken": "{{keys}} ja té un requadre per a això en aquest estat. Tria una altra tecla o canvia aquell requadre.",
-        "restPress": "El repòs no comença fins que es deixa anar {{keys}}. Amb «tocar», deixar-la anar ja hi va inclòs.",
-        "restPressInstead": "Tria «tocar»",
-        "restKeys": "El repòs no comença fins que també es deixa anar {{keys}}. Porta primer la sortida a un estat nou i afegeix-hi l'acció de deixar anar.",
-        "restKeysInstead": "Porta a un estat nou",
-        "tapped": "Prémer {{keys}} i deixar-la anar s'afegeixen alhora.",
-        "newAfterTap": "Val quan s'ha premut {{keys}} i s'ha deixat anar. Totes dues coses s'afegeixen amb ell, i també el camí de tornada.",
-        "newState": "El camí de tornada s'afegeix amb ell. Les altres sortides les afegeixes després al cercle de l'estat nou.",
-        "needsRelease": "Val mentre {{keys}} està premuda. Què passa en deixar-la anar ho decideixes tot seguit.",
-        "leftBy": "Surt amb: tocar {{keys}}",
-        "endedBy": "Acaba amb: tocar {{keys}}",
-        "thenText": "Després",
-        "backTo": "De tornada",
         "textOnlyHistory": "només a l'historial",
         "earlier": "amb dictats anteriors",
         "asThere": "Com a «{{exit}}» a {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Encara no desat: surt del camp o prem Retorn.",
         "nameStored": "Nom desat.",
         "rest": "Repòs",
-        "quoted": "«{{text}}»",
-        "removedWith": "Desat. Amb això ha desaparegut el que ja no pot passar: {{exits}}. «Desfés» ho recupera.",
-        "refused": {
-          "keyStillDown": "No desat: {{keys}} ja està premuda en aquell estat i no s'hi pot tornar a prémer. Primer cal deixar-la anar.",
-          "keyAlreadyHeld": "No desat: el temps de manteniment de {{keys}} ja s'ha acabat en aquell estat. Allà només es pot deixar anar.",
-          "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar."
-        }
+        "quoted": "«{{text}}»"
       },
       "addHere": {
-        "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una sortida, és a dir, una tecla i el que fa."
+        "hint": "Assenyala un estat i apareix un «+»: hi afegeix un requadre."
+      },
+      "keys": {
+        "title": "Tecles en aquest estat",
+        "none": "Encara no hi ha cap tecla.",
+        "on": {
+          "press": "en prémer",
+          "time": "després del temps de manteniment",
+          "release": "en deixar anar"
+        },
+        "after": "després: {{circle}}",
+        "afterRest": "després: repòs",
+        "afterHere": "després: aquí de nou",
+        "whileDown": "què funciona mentre està premuda",
+        "onlyTo": "només canvia {{circle}}",
+        "onlyToRest": "només torna al repòs",
+        "notDrawn": "Desat, però no es veu al diagrama."
+      },
+      "form": {
+        "removeBox": "Suprimeix el requadre",
+        "noAction": "Cap acció.",
+        "cannot": {
+          "alreadyDown": "{{keys}} aquí ja està premuda.",
+          "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",
+          "holdFromUp": "La tecla encara no està premuda aquí. Per gravar mentre la manteniu premuda, trieu «{{tap}}», comenceu la gravació a «{{press}}» i acabeu-la a «{{release}}».",
+          "holdOver": "Aquí el temps de manteniment ja ha passat.",
+          "holdRecording": "Aquí ja hi ha una gravació en marxa; mantenir premut no n'inicia cap.",
+          "twoBoxes": "Són dos requadres: prémer i deixar anar."
+        },
+        "addRelease": "Afegeix el moment de deixar anar",
+        "stillMissing": "Encara cal triar: {{what}}.",
+        "notSaved": "Encara no s'ha desat",
+        "savedAtOnce": "Desat. Els canvis s'apliquen de seguida.",
+        "sameEntry": "Llocs del diagrama amb aquesta mateixa entrada: {{n}}."
+      },
+      "undo": {
+        "none": "No hi ha res a desfer.",
+        "changed": "Aquest flux de treball s'ha canviat per última vegada en un altre lloc, per exemple a les dreceres, a la configuració bàsica o a «{{mode}}». Desfer no ho reverteix.",
+        "startedOver": "Desfer no pot recuperar el flux de treball d'abans de la imatge inicial. «{{previous}}», a «{{template}}», sí que pot."
+      },
+      "onlyThisKey": {
+        "thereToo": "Canvia-ho també allà",
+        "there": "No desat: en aquest estat, {{box}} ja té aquesta tecla.",
+        "inProfiles": {
+          "title": "Vols canviar-ho també en aquests perfils?",
+          "ask": "Aquests perfils tenen un flux de treball propi, però també rebran la tecla nova:"
+        },
+        "shared": "Altres camins també porten {{circle}}, en total {{what}}. Allà la tecla nova rep el seu propi «deixar anar».",
+        "pressedAt": "Aquesta tecla es prem en {{n}} llocs. Canvia-la allà on es prem."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Copia",
     "clear": "Neteja",
     "noOptionsFound": "No s'ha trobat cap opció",
-    "moreInformation": "Més informació"
+    "moreInformation": "Més informació",
+    "choose": "Tria…"
   },
   "errors": {
     "loadDirectory": "Error en carregar el directori: {{error}}",

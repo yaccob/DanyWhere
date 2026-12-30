@@ -1,0 +1,4275 @@
+[
+  {
+    "phase": "idle",
+    "steps": "start_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "idle",
+    "steps": "start_instruction",
+    "stands": true,
+    "runs": "instruction"
+  },
+  {
+    "phase": "idle",
+    "steps": "start_secret",
+    "stands": true,
+    "runs": "secret"
+  },
+  { "phase": "idle", "steps": "reveal_recording", "stands": false },
+  { "phase": "idle", "steps": "discard_recording", "stands": false },
+  { "phase": "idle", "steps": "pass_key", "stands": false },
+  { "phase": "idle", "steps": "post_process", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "check_names", "stands": false },
+  { "phase": "idle", "steps": "insert", "stands": false },
+  { "phase": "idle", "steps": "clipboard", "stands": false },
+  { "phase": "idle", "steps": "type_text", "stands": false },
+  { "phase": "idle", "steps": "send_key", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "start_recording start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "start_recording start_instruction",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "start_recording start_secret", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "start_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "start_recording discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
+  { "phase": "idle", "steps": "start_recording pass_key", "stands": false },
+  { "phase": "idle", "steps": "start_recording post_process", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "start_recording post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "start_recording check_names", "stands": false },
+  { "phase": "idle", "steps": "start_recording insert", "stands": false },
+  { "phase": "idle", "steps": "start_recording clipboard", "stands": false },
+  { "phase": "idle", "steps": "start_recording type_text", "stands": false },
+  { "phase": "idle", "steps": "start_recording send_key", "stands": false },
+  { "phase": "idle", "steps": "start_secret start_recording", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "start_secret start_instruction",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "start_secret start_secret", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "start_secret reveal_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "idle",
+    "steps": "start_secret discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
+  { "phase": "idle", "steps": "start_secret pass_key", "stands": false },
+  { "phase": "idle", "steps": "start_secret post_process", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "start_secret post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "start_secret check_names", "stands": false },
+  { "phase": "idle", "steps": "start_secret insert", "stands": false },
+  { "phase": "idle", "steps": "start_secret clipboard", "stands": false },
+  { "phase": "idle", "steps": "start_secret type_text", "stands": false },
+  { "phase": "idle", "steps": "start_secret send_key", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "start_instruction start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "start_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "start_instruction start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "start_instruction reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "start_instruction discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
+  { "phase": "idle", "steps": "start_instruction pass_key", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "start_instruction post_process",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "start_instruction post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "start_instruction check_names",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "start_instruction insert", "stands": false },
+  { "phase": "idle", "steps": "start_instruction clipboard", "stands": false },
+  { "phase": "idle", "steps": "start_instruction type_text", "stands": false },
+  { "phase": "idle", "steps": "start_instruction send_key", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording discard_recording",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "reveal_recording pass_key", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "reveal_recording check_names", "stands": false },
+  { "phase": "idle", "steps": "reveal_recording insert", "stands": false },
+  { "phase": "idle", "steps": "reveal_recording clipboard", "stands": false },
+  { "phase": "idle", "steps": "reveal_recording type_text", "stands": false },
+  { "phase": "idle", "steps": "reveal_recording send_key", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "discard_recording start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording discard_recording",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "discard_recording pass_key", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "discard_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording check_names",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "discard_recording insert", "stands": false },
+  { "phase": "idle", "steps": "discard_recording clipboard", "stands": false },
+  { "phase": "idle", "steps": "discard_recording type_text", "stands": false },
+  { "phase": "idle", "steps": "discard_recording send_key", "stands": false },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key post_process",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key check_names",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording pass_key send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert send_key send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize post_process_with_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize check_names start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "reveal_recording stop_recording recognize history insert send_key",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "start_recording", "stands": false },
+  { "phase": "secret", "steps": "start_instruction", "stands": false },
+  { "phase": "secret", "steps": "start_secret", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
+  { "phase": "secret", "steps": "pass_key", "stands": false },
+  { "phase": "secret", "steps": "post_process", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "check_names", "stands": false },
+  { "phase": "secret", "steps": "insert", "stands": false },
+  { "phase": "secret", "steps": "clipboard", "stands": false },
+  { "phase": "secret", "steps": "type_text", "stands": false },
+  { "phase": "secret", "steps": "send_key", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "start_recording start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_recording start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_recording discard_recording",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "start_recording pass_key", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "start_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_recording post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_recording check_names",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "start_recording insert", "stands": false },
+  { "phase": "secret", "steps": "start_recording clipboard", "stands": false },
+  { "phase": "secret", "steps": "start_recording type_text", "stands": false },
+  { "phase": "secret", "steps": "start_recording send_key", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "start_secret start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_secret start_instruction",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "start_secret start_secret", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "start_secret reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_secret discard_recording",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "start_secret pass_key", "stands": false },
+  { "phase": "secret", "steps": "start_secret post_process", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "start_secret post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "start_secret check_names", "stands": false },
+  { "phase": "secret", "steps": "start_secret insert", "stands": false },
+  { "phase": "secret", "steps": "start_secret clipboard", "stands": false },
+  { "phase": "secret", "steps": "start_secret type_text", "stands": false },
+  { "phase": "secret", "steps": "start_secret send_key", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "start_instruction start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_instruction start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_instruction reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_instruction discard_recording",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "start_instruction pass_key", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "start_instruction post_process",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_instruction post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_instruction check_names",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "start_instruction insert", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "start_instruction clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "start_instruction type_text",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "start_instruction send_key", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
+  { "phase": "secret", "steps": "reveal_recording pass_key", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording check_names",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "reveal_recording insert", "stands": false },
+  { "phase": "secret", "steps": "reveal_recording clipboard", "stands": false },
+  { "phase": "secret", "steps": "reveal_recording type_text", "stands": false },
+  { "phase": "secret", "steps": "reveal_recording send_key", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "discard_recording start_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording start_secret",
+    "stands": true,
+    "runs": "secret"
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording check_names",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "discard_recording insert", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "discard_recording clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording type_text",
+    "stands": false
+  },
+  { "phase": "secret", "steps": "discard_recording send_key", "stands": false },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key start_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key start_secret",
+    "stands": true,
+    "runs": "secret"
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key pass_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key post_process",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key check_names",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key type_text",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history pass_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history type_text",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard pass_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard type_text",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key pass_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key type_text",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert send_key send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction pass_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize post_process_with_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize check_names start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction type_text",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize post_process history insert",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize check_names history insert",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  { "phase": "text", "steps": "start_recording", "stands": false },
+  { "phase": "text", "steps": "start_instruction", "stands": false },
+  { "phase": "text", "steps": "start_secret", "stands": false },
+  { "phase": "text", "steps": "reveal_recording", "stands": false },
+  {
+    "phase": "text",
+    "steps": "discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
+  { "phase": "text", "steps": "pass_key", "stands": false },
+  { "phase": "text", "steps": "post_process", "stands": false },
+  {
+    "phase": "text",
+    "steps": "post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "text", "steps": "check_names", "stands": false },
+  { "phase": "text", "steps": "insert", "stands": false },
+  { "phase": "text", "steps": "clipboard", "stands": false },
+  { "phase": "text", "steps": "type_text", "stands": false },
+  { "phase": "text", "steps": "send_key", "stands": false },
+  {
+    "phase": "text",
+    "steps": "start_recording start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "start_recording start_instruction",
+    "stands": false
+  },
+  { "phase": "text", "steps": "start_recording start_secret", "stands": false },
+  {
+    "phase": "text",
+    "steps": "start_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "start_recording discard_recording",
+    "stands": false
+  },
+  { "phase": "text", "steps": "start_recording pass_key", "stands": false },
+  { "phase": "text", "steps": "start_recording post_process", "stands": false },
+  {
+    "phase": "text",
+    "steps": "start_recording post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "text", "steps": "start_recording check_names", "stands": false },
+  { "phase": "text", "steps": "start_recording insert", "stands": false },
+  { "phase": "text", "steps": "start_recording clipboard", "stands": false },
+  { "phase": "text", "steps": "start_recording type_text", "stands": false },
+  { "phase": "text", "steps": "start_recording send_key", "stands": false },
+  { "phase": "text", "steps": "start_secret start_recording", "stands": false },
+  {
+    "phase": "text",
+    "steps": "start_secret start_instruction",
+    "stands": false
+  },
+  { "phase": "text", "steps": "start_secret start_secret", "stands": false },
+  {
+    "phase": "text",
+    "steps": "start_secret reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "start_secret discard_recording",
+    "stands": false
+  },
+  { "phase": "text", "steps": "start_secret pass_key", "stands": false },
+  { "phase": "text", "steps": "start_secret post_process", "stands": false },
+  {
+    "phase": "text",
+    "steps": "start_secret post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "text", "steps": "start_secret check_names", "stands": false },
+  { "phase": "text", "steps": "start_secret insert", "stands": false },
+  { "phase": "text", "steps": "start_secret clipboard", "stands": false },
+  { "phase": "text", "steps": "start_secret type_text", "stands": false },
+  { "phase": "text", "steps": "start_secret send_key", "stands": false },
+  {
+    "phase": "text",
+    "steps": "start_instruction start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "start_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "start_instruction start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "start_instruction reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "start_instruction discard_recording",
+    "stands": false
+  },
+  { "phase": "text", "steps": "start_instruction pass_key", "stands": false },
+  {
+    "phase": "text",
+    "steps": "start_instruction post_process",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "start_instruction post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "start_instruction check_names",
+    "stands": false
+  },
+  { "phase": "text", "steps": "start_instruction insert", "stands": false },
+  { "phase": "text", "steps": "start_instruction clipboard", "stands": false },
+  { "phase": "text", "steps": "start_instruction type_text", "stands": false },
+  { "phase": "text", "steps": "start_instruction send_key", "stands": false },
+  {
+    "phase": "text",
+    "steps": "reveal_recording start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording discard_recording",
+    "stands": false
+  },
+  { "phase": "text", "steps": "reveal_recording pass_key", "stands": false },
+  {
+    "phase": "text",
+    "steps": "reveal_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "text", "steps": "reveal_recording check_names", "stands": false },
+  { "phase": "text", "steps": "reveal_recording insert", "stands": false },
+  { "phase": "text", "steps": "reveal_recording clipboard", "stands": false },
+  { "phase": "text", "steps": "reveal_recording type_text", "stands": false },
+  { "phase": "text", "steps": "reveal_recording send_key", "stands": false },
+  {
+    "phase": "text",
+    "steps": "discard_recording start_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording start_secret",
+    "stands": true,
+    "runs": "secret"
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording check_names",
+    "stands": false
+  },
+  { "phase": "text", "steps": "discard_recording insert", "stands": false },
+  { "phase": "text", "steps": "discard_recording clipboard", "stands": false },
+  { "phase": "text", "steps": "discard_recording type_text", "stands": false },
+  { "phase": "text", "steps": "discard_recording send_key", "stands": false },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key start_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key start_secret",
+    "stands": true,
+    "runs": "secret"
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key pass_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key post_process",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key check_names",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key type_text",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key send_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history pass_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history type_text",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history send_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard pass_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history clipboard",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history clipboard",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard send_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process history insert send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names history insert send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key pass_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction",
+    "stands": true,
+    "runs": "instruction"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction pass_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process start_instruction",
+    "stands": true,
+    "runs": "instruction"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize post_process_with_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize check_names start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction type_text",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction send_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "reveal_recording stop_recording recognize history insert send_key",
+    "stands": false
+  },
+  { "phase": "instruction", "steps": "start_recording", "stands": false },
+  { "phase": "instruction", "steps": "start_instruction", "stands": false },
+  { "phase": "instruction", "steps": "start_secret", "stands": false },
+  { "phase": "instruction", "steps": "reveal_recording", "stands": false },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
+  { "phase": "instruction", "steps": "pass_key", "stands": false },
+  { "phase": "instruction", "steps": "post_process", "stands": false },
+  {
+    "phase": "instruction",
+    "steps": "post_process_with_instruction",
+    "stands": false
+  },
+  { "phase": "instruction", "steps": "check_names", "stands": false },
+  { "phase": "instruction", "steps": "insert", "stands": false },
+  { "phase": "instruction", "steps": "clipboard", "stands": false },
+  { "phase": "instruction", "steps": "type_text", "stands": false },
+  { "phase": "instruction", "steps": "send_key", "stands": false },
+  {
+    "phase": "instruction",
+    "steps": "start_recording start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording check_names",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording type_text",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_recording send_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_secret start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_secret start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_secret start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_secret reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_secret discard_recording",
+    "stands": false
+  },
+  { "phase": "instruction", "steps": "start_secret pass_key", "stands": false },
+  {
+    "phase": "instruction",
+    "steps": "start_secret post_process",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_secret post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_secret check_names",
+    "stands": false
+  },
+  { "phase": "instruction", "steps": "start_secret insert", "stands": false },
+  {
+    "phase": "instruction",
+    "steps": "start_secret clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_secret type_text",
+    "stands": false
+  },
+  { "phase": "instruction", "steps": "start_secret send_key", "stands": false },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction post_process",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction check_names",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction type_text",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "start_instruction send_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording check_names",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording type_text",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording send_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording start_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording start_secret",
+    "stands": true,
+    "runs": "secret"
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording post_process",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording check_names",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording type_text",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording send_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key start_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key start_secret",
+    "stands": true,
+    "runs": "secret"
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key pass_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key post_process",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key post_process_with_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key check_names",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key type_text",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording pass_key send_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history type_text",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history send_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history clipboard",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history clipboard",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard send_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process history insert send_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names history insert send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key type_text",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert send_key send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize check_names start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction type_text",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction send_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert start_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert start_instruction",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert start_secret",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert reveal_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert discard_recording",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert pass_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize post_process history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize post_process_with_instruction history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize check_names history insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert insert",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert clipboard",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert type_text",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "reveal_recording stop_recording recognize history insert send_key",
+    "stands": false
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 1:", "1 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 2: start_recording",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2: start_recording",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 1:", "1 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2: start_recording",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "press",
+    "stands": true,
+    "then": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2:",
+      "2 press f8 3:",
+      "3 release f8 4: start_recording",
+      "4 press f9 5: stop_recording recognize history insert",
+      "5 release f9 2:"
+    ],
+    "of": "3 release f8",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 2:",
+      "2 press f8 3:",
+      "3 release f8 2:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2:",
+      "2 press f8 3:",
+      "3 release f8 4: start_recording",
+      "4 press f9 5: stop_recording recognize history insert",
+      "5 release f9 2:"
+    ],
+    "of": "3 release f8",
+    "to": "press",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 2:",
+      "2 press f8 3: start_recording",
+      "3 release f8 4:",
+      "4 press f9 5: stop_recording recognize history insert",
+      "5 release f9 2:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 2:", "2 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": false,
+    "because": "busyThere"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 0: stop_recording recognize history insert",
+      "3 press f9 4: stop_recording recognize history insert",
+      "4 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 5:", "5 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 0: stop_recording recognize history insert",
+      "3 press f9 4: stop_recording recognize history insert",
+      "4 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "time",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1:",
+      "1 time f9 2: start_recording",
+      "1 release f9 3:",
+      "2 release f9 0: stop_recording recognize history insert",
+      "3 press f9 4: stop_recording recognize history insert",
+      "4 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 0: stop_recording recognize history insert",
+      "3 press f9 4: stop_recording recognize history insert",
+      "4 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": false,
+    "because": "busyThere"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 5:", "5 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "0 press f9",
+    "to": "time",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1:",
+      "1 time f9 2: start_recording",
+      "1 release f9 3:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 time f9 2:",
+      "1 release f9 3: start_recording",
+      "2 release f9 3: start_recording",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "1 time f9",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2:",
+      "2 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "1 time f9",
+    "to": "press",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1: start_recording",
+      "1 release f9 0:",
+      "1 time f9 2:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "1 time f9",
+    "to": "release",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2:",
+      "2 release f9 3: start_recording",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "1 time f9",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 3:",
+      "3 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "1 time f9",
+    "to": "press",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1: start_recording",
+      "1 release f9 0:",
+      "1 time f9 2:",
+      "2 release f9 0: stop_recording recognize history insert"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "1 time f9",
+    "to": "release",
+    "stands": false,
+    "because": "busyThere"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press f8 4: stop_recording recognize history insert",
+      "1 release f9 2:",
+      "2 press f8 3: stop_recording recognize history insert",
+      "3 release f8 0:",
+      "4 release f9 3:"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 5:", "5 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press f8 4: stop_recording recognize history insert",
+      "1 release f9 2:",
+      "2 press f8 3: stop_recording recognize history insert",
+      "3 release f8 0:",
+      "4 release f9 3:"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1:",
+      "1 press f8 4: stop_recording recognize history insert",
+      "1 release f9 2: start_recording",
+      "2 press f8 3: stop_recording recognize history insert",
+      "3 release f8 0:",
+      "4 release f9 3:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "0 press f7 1:",
+      "1 release f9 2: start_recording",
+      "1 release f7 0:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "0 press f7 1:",
+      "1 release f9 0:",
+      "1 release f7 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "0 press f7 1:",
+      "1 release f9 2: start_recording",
+      "1 release f7 0:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "press",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1: start_recording",
+      "0 press f7 1:",
+      "1 release f9 2:",
+      "1 release f7 0:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_secret",
+      "1 time f9 2: reveal_recording",
+      "1 release f9 0: discard_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 3:", "3 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_secret",
+      "1 time f9 2: reveal_recording",
+      "1 release f9 0: discard_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "time",
+    "stands": false,
+    "because": "onlyToHold"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_secret",
+      "1 time f9 2: reveal_recording",
+      "1 release f9 0: discard_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": false,
+    "because": "onlyToHold"
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2: start_instruction",
+      "2 press f9 3: stop_recording recognize post_process_with_instruction history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 1:", "1 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2: start_instruction",
+      "2 press f9 3: stop_recording recognize post_process_with_instruction history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "press",
+    "stands": true,
+    "then": [
+      "0 press f9 1: start_instruction",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize post_process_with_instruction history insert",
+      "3 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press tab 3: stop_recording recognize start_instruction",
+      "1 release f9 2:",
+      "2 press tab 5: stop_recording recognize start_instruction",
+      "2 press f9 7: stop_recording recognize history insert",
+      "3 release tab 4:",
+      "4 release f9 6:",
+      "5 release tab 6:",
+      "6 press f9 7: stop_recording recognize post_process_with_instruction history insert",
+      "7 release f9 0:"
+    ],
+    "of": "1 press tab",
+    "to": "away",
+    "stands": false,
+    "because": "wholeBox"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press tab 3: stop_recording recognize start_instruction",
+      "1 release f9 2:",
+      "2 press tab 5: stop_recording recognize start_instruction",
+      "2 press f9 7: stop_recording recognize history insert",
+      "3 release tab 4:",
+      "4 release f9 6:",
+      "5 release tab 6:",
+      "6 press f9 7: stop_recording recognize post_process_with_instruction history insert",
+      "7 release f9 0:"
+    ],
+    "of": "2 press tab",
+    "to": "away",
+    "stands": false,
+    "because": "wholeBox"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press tab 3: stop_recording recognize start_instruction",
+      "1 release f9 2:",
+      "2 press tab 5: stop_recording recognize start_instruction",
+      "2 press f9 7: stop_recording recognize history insert",
+      "3 release tab 4:",
+      "4 release f9 6:",
+      "5 release tab 6:",
+      "6 press f9 7: stop_recording recognize post_process_with_instruction history insert",
+      "7 release f9 0:"
+    ],
+    "of": "2 press tab",
+    "to": "release",
+    "stands": false,
+    "because": "noInstructionKey"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "2 press f8 4: discard_recording start_recording",
+      "3 release f9 0:",
+      "4 release f8 2:"
+    ],
+    "of": "2 press f8",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "2 press f8 4: discard_recording",
+      "3 release f9 0:",
+      "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f8 1: start_secret",
+      "1 release f8 0: discard_recording pass_key",
+      "1 press f9 2: discard_recording pass_key start_secret",
+      "2 release f9 0: discard_recording"
+    ],
+    "of": "1 press f9",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f8 1: start_secret",
+      "1 release f8 0: discard_recording pass_key",
+      "1 press f9 3: discard_recording pass_key",
+      "3 release f9 0:"
+    ]
+  }
+]

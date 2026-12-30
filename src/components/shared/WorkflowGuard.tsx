@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { FollowsNow } from "@/bindings";
+import type { FollowsNow, OtherBoxes } from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { storeLayerName } from "@/components/settings/end-keys/keyRefLabel";
@@ -10,6 +10,9 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 
 const FOLLOWS = "settings.workflow.followsNow";
+const REPLACES = "settings.workflow.replaces";
+const KEYS = "settings.workflow.onlyThisKey.inProfiles";
+const BOXES = "settings.workflow.changesBoxes";
 
 /** What comes from the defaults' workflow with `follows`, one sentence
  * each. */
@@ -40,19 +43,50 @@ const comesFromThere = (
   return lines;
 };
 
+/** How many boxes of a workflow a change changes, adds and takes away. */
+const boxesInWords = (boxes: OtherBoxes, t: T): string =>
+  (["changed", "added", "gone"] as const)
+    .filter((what) => boxes[what] > 0)
+    .map((what) =>
+      t(`${BOXES}.${what}`, {
+        boxes: t("settings.workflow.stand.boxes", { count: boxes[what] }),
+      }),
+    )
+    .join(t("settings.workflow.steps.separator"));
+
 /** DanyWhere: the question before a change that replaces a workflow the
  * person changed in the diagram (`stores/workflowGuardStore.ts`): it names
  * the default settings or the profiles whose workflow goes. A profile that
  * follows the defaults' workflow with the change is named with what comes
- * from there. Cancelling leaves everything as it was. */
+ * from there, one whose own workflow gets a box's new key by its name, and a
+ * workflow in which the change changes boxes with how many.
+ * Cancelling leaves everything as it was. */
 export const WorkflowGuard: React.FC = () => {
   const { t, i18n } = useTranslation();
   const os = useOsType();
   const asked = useWorkflowGuard((state) => state.asked);
   const layerName = storeLayerName((key, options) => t(key, options));
   if (!asked) return null;
-  const { layers, follows } = asked;
-  const question = layers.length > 0 ? "settings.workflow.replaces" : FOLLOWS;
+  const { layers, follows, keys, boxes } = asked;
+  const question =
+    layers.length > 0
+      ? REPLACES
+      : follows.length > 0
+        ? FOLLOWS
+        : keys.length > 0
+          ? KEYS
+          : BOXES;
+  const named = (ask: string, ids: string[]) =>
+    ids.length > 0 && (
+      <>
+        <p>{t(ask)}</p>
+        <ul className="list-disc ps-5">
+          {ids.map((id) => (
+            <li key={id}>{layerName(id) ?? id}</li>
+          ))}
+        </ul>
+      </>
+    );
   return (
     <Dialog
       open
@@ -76,22 +110,17 @@ export const WorkflowGuard: React.FC = () => {
             size="md"
             onClick={() => asked.answer(true)}
           >
-            {t(`${question}.yes`)}
+            {t(
+              question === KEYS
+                ? "settings.workflow.onlyThisKey.thereToo"
+                : `${question}.yes`,
+            )}
           </Button>
         </>
       }
     >
       <div className="space-y-2 text-sm">
-        {layers.length > 0 && (
-          <>
-            <p>{t("settings.workflow.replaces.ask")}</p>
-            <ul className="list-disc ps-5">
-              {layers.map((layer) => (
-                <li key={layer}>{layerName(layer) ?? layer}</li>
-              ))}
-            </ul>
-          </>
-        )}
+        {named(`${REPLACES}.ask`, layers)}
         {follows.map((one) => (
           <React.Fragment key={one.profile}>
             <p>
@@ -106,6 +135,20 @@ export const WorkflowGuard: React.FC = () => {
             </ul>
           </React.Fragment>
         ))}
+        {named(`${KEYS}.ask`, keys)}
+        {boxes.length > 0 && (
+          <>
+            <p>{t(`${BOXES}.ask`)}</p>
+            <ul className="list-disc ps-5">
+              {boxes.map((one) => (
+                <li key={one.layer}>
+                  {layerName(one.layer) ?? one.layer}
+                  <p className="text-ink-2">{boxesInWords(one, t)}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </Dialog>
   );

@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Post procesamiento",
-        "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene el paso «postprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
-        "serverDescription": "Cuándo el servidor hace el post proceso de un dictado. Nunca: ningún dictado; los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene el paso «postprocesar». Siempre: cada dictado; un atajo de instrucción añade una instrucción.",
+        "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene el paso «postprocesar». Siempre: cada dictado, salvo si su final en el flujo de trabajo no tiene el paso «postprocesar»; un atajo de instrucción añade una instrucción.",
+        "serverDescription": "Cuándo el servidor hace el post proceso de un dictado. Nunca: ningún dictado; los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene el paso «postprocesar». Siempre: cada dictado, salvo si su final en el flujo de trabajo no tiene el paso «postprocesar»; un atajo de instrucción añade una instrucción.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "A petición",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "No se envía nada a ningún proveedor y los atajos de instrucción no se ocupan.",
           "withInstructionKey": "Un dictado va al proveedor cuando pulsas en él un atajo de instrucción o cuando su final en el flujo de trabajo tiene el paso «postprocesar».",
-          "always": "Cada dictado va al proveedor; un atajo de instrucción añade una instrucción."
+          "always": "Cada dictado va al proveedor, salvo si su final en el flujo de trabajo no tiene el paso «postprocesar»; un atajo de instrucción añade una instrucción."
         },
         "serverHints": {
           "never": "El servidor no hace el post proceso de ningún dictado y los atajos de instrucción no se ocupan.",
           "withInstructionKey": "El servidor hace el post proceso de un dictado cuando pulsas en él un atajo de instrucción o cuando su final en el flujo de trabajo tiene el paso «postprocesar».",
-          "always": "El servidor hace el post proceso de cada dictado; un atajo de instrucción añade una instrucción."
+          "always": "El servidor hace el post proceso de cada dictado, salvo si su final en el flujo de trabajo no tiene el paso «postprocesar»; un atajo de instrucción añade una instrucción."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Flujo de trabajo",
-      "description": "Lo que hacen tus teclas, en un solo diagrama: cada círculo es un estado, cada recuadro una tecla que avanza, y lo que sigue. Cada cambio se guarda al instante.",
+      "description": "Lo que hacen tus teclas, en un solo diagrama de estados y recuadros: cada recuadro es una tecla que avanza, y lo que sigue. Los cambios se guardan al instante; un recuadro nuevo, solo con «Añadir».",
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
       "ownWorkflow": "Este perfil tiene un flujo de trabajo propio; el diagrama lo muestra.",
+      "layer": {
+        "defaults": "Los cambios de aquí valen para la configuración básica y para todos los perfiles que la siguen.",
+        "own": "Los cambios de aquí valen solo para este perfil.",
+        "follows": "Con el primer cambio de aquí, este perfil pasa a tener un flujo de trabajo propio."
+      },
+      "begun": "Empezado y sin añadir: {{what}}",
       "failed": "No se pudo dibujar el diagrama.",
       "viewFailed": "No se pudo calcular el flujo de trabajo.",
       "grey": "En gris y con línea discontinua: ahora mismo ninguna tecla lleva ahí. Estos recuadros no hacen nada.",
@@ -2986,6 +2992,7 @@
         "press": "pulsar {{key}}",
         "release": "soltar {{key}}",
         "hold": "mantener pulsado {{key}}",
+        "tap": "tocar {{key}}",
         "otherKey": "pulsar otra tecla",
         "busy": "Dibujando el diagrama …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "párrafo",
         "newLine": "nueva línea",
         "typeText": "«{{text}}»",
-        "unknown": "paso desconocido {{name}}",
+        "unknown": "acción desconocida {{name}}",
         "textAlong": "con piezas de texto",
         "textNotAlong": "sin piezas de texto",
         "contextAlong": "con contexto",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "El flujo de trabajo tiene un problema que esta versión no sabe nombrar ({{code}}).",
         "key-twice": "Dos recuadros de un mismo estado reaccionan a {{keys}}.",
-        "release-without-press": "Un recuadro suelta {{keys}}, que ahí no está pulsada.",
-        "time-where-none-runs": "Un recuadro espera el tiempo de {{keys}}, que ahí no corre.",
-        "no-way-to-rest": "Desde un estado ningún camino vuelve al reposo.",
-        "unreachable": "Un estado no se puede alcanzar desde el reposo.",
-        "step-needs": "A un paso de {{keys}} le falta lo que necesita.",
+        "step-needs": "A una acción de {{keys}} le falta lo que necesita.",
         "phase-conflict": "Dos caminos hacia un mismo estado no dejan en marcha la misma grabación.",
-        "recording-left-running": "Un recuadro de {{keys}} vuelve al reposo mientras la grabación sigue en marcha.",
         "exit-twice": "Dos recuadros tienen el mismo nombre.",
         "missing-key": "Un recuadro no nombra ninguna tecla.",
         "unreadable-key": "No se puede leer una tecla.",
         "unknown-command": "Un comando que esta versión no conoce.",
         "unknown-event": "Un evento que esta versión no conoce.",
-        "unknown-step": "Un paso de {{keys}} que esta versión no conoce.",
+        "unknown-step": "Una acción de {{keys}} que esta versión no conoce.",
         "unknown-piece-rule": "Una regla de las piezas que esta versión no conoce.",
         "unknown-prompt": "{{keys}} nombra un prompt que ya no existe; el dictado se postprocesa sin él.",
         "not-on-this-system": "{{keys}} no está registrada en este equipo.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} comprueba los nombres junto al posprocesado, que ya recibe las listas de palabras."
       },
       "edit": {
-        "clickHint": "Haz clic en un recuadro o un círculo para cambiarlo.",
+        "clickHint": "Haz clic en un recuadro o un estado para cambiarlo.",
         "more": "Más",
         "undo": "Deshacer",
         "startOver": "Imagen inicial",
@@ -3139,18 +3141,11 @@
         "changeBox": "Cambiar «{{event}}» en {{circle}}",
         "boxIn": "«{{event}}» en {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Este recuadro es una tecla que se suelta donde nada la espera; no es una salida propia. Añade en su lugar una salida desde su estado.",
         "key": "Tecla: {{keys}}",
         "changeKey": "Cambiar tecla",
         "chooseKey": "Elegir tecla",
-        "chooseOtherKey": "Elegir otra tecla",
         "pressKeys": "Pulsa las teclas …",
-        "noKeyYet": "Aún no hay tecla elegida",
-        "noBackKeyYet": "Del estado nuevo de vuelta al reposo: aún no hay tecla elegida",
-        "backKey": "Del estado nuevo de vuelta al reposo: con {{keys}}",
-        "backDoes": "Al volver hace",
         "event": "Evento",
-        "newEvent": "Evento de la nueva salida",
         "events": {
           "press": "pulsar",
           "release": "soltar",
@@ -3167,16 +3162,16 @@
         "restIn": "el reposo",
         "circleNotDrawn": "{{circle}} del flujo de trabajo (no está en el diagrama)",
         "newCircle": "a un estado nuevo",
-        "newStatePart": "El estado nuevo",
-        "newStateWhy": "Cada estado necesita un camino de vuelta al reposo. Las demás salidas las añades después en el diagrama, en el círculo del estado nuevo.",
-        "newStateName": "Nombre del estado nuevo",
+        "newStateName": "Nombre (opcional)",
+        "whileDownAt": "mientras la tecla está pulsada: {{circle}}",
         "pickTarget": "Elegir en el diagrama",
-        "picking": "Haz clic en el círculo al que debe llevar; el círculo 0 es el reposo.",
-        "remove": "Quitar salida",
-        "add": "Añadir una salida",
-        "addFrom": "Añadir una salida desde {{circle}}",
+        "picking": "Haz clic en el estado al que debe llevar; el estado 0 es el reposo.",
+        "add": "Añadir un recuadro",
+        "addFrom": "Recuadro nuevo en {{circle}}",
+        "removeState": "Quitar estado",
+        "removeStateHow": "Un estado desaparece cuando ya no se puede llegar a él desde el reposo. Llevan aquí:",
+        "showBox": "Mostrar: {{box}}",
         "addConfirm": "Añadir",
-        "from": "Desde",
         "does": "Hace",
         "command": "Comando",
         "commandOf": "Comando en {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Guardado.",
           "unchanged": "Nada cambió.",
-          "removedWith": "Guardado. Lo que solo se alcanzaba por ahí se fue con ello; Deshacer lo recupera.",
-          "wentWith": "Guardado. Con ello desapareció: {{what}}. «Deshacer» lo recupera.",
-          "onlyByCommand": "Ya no está en el diagrama: {{what}}; solo lleva allí un comando desde fuera.",
           "undone": "Deshecho.",
           "startedOver": "La imagen inicial ha vuelto.",
           "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",
-          "broughtBack": "El estado anterior ha vuelto; «Deshacer» lo revierte."
+          "broughtBack": "El estado anterior ha vuelto; «Deshacer» lo revierte.",
+          "begunGone": "La tecla que habías empezado no se añadió: ahora hay aquí otro flujo de trabajo.",
+          "begunWent": "Empezado, sin añadir y ya perdido: {{what}}."
         },
-        "newCircleWaits": "El estado nuevo solo se guarda junto con su camino de vuelta al reposo: elige primero la tecla para ello.",
         "commandsCount": "Comandos desde fuera ({{n}})",
         "holdForAll": "para todos",
         "holdForAllMs": "para todos ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Comandos en estados que el diagrama no muestra ({{n}})",
         "addCommand": "Añadir un comando",
         "onlySwitches": "solo cambiar a otro estado",
-        "circleName": "Nombre",
-        "circleNameShown": "Aparece junto al círculo en el diagrama, y en la superposición y en el icono de DanyWhere mientras rige este estado. Sin nombre, es el número.",
-        "circleNameInPicture": "Aparece junto al círculo en el diagrama.",
-        "takesFromTyping": "Mientras rige este estado, no puedes escribir «{{keys}}».",
+        "circleNameShown": "Aparece junto al estado en el diagrama, y en la superposición y en el icono de DanyWhere mientras rige este estado. Sin nombre, es el número.",
+        "circleNameInPicture": "Aparece junto al estado en el diagrama.",
+        "takesFromTyping": "Mientras rige este estado, «{{keys}}» no llega a las demás aplicaciones.",
         "needsHeld": "En {{circle}} la grabación supone que {{keys}} se mantiene pulsada.",
-        "runsOnFree": "En {{circle}} sigue sin ninguna tecla mantenida.",
-        "leadToFree": "Llevar {{circle}}"
+        "runsOnFree": "En {{circle}} sigue sin ninguna tecla mantenida."
       },
       "refused": {
         "holdTime": "El tiempo de pulsación va de {{min}} a {{max}} ms.",
         "breaks": {
           "keyTwice": "No guardado: esa tecla haría entonces dos cosas en un estado.",
-          "releaseWithoutPress": "No guardado: se soltaría una tecla donde no puede estar pulsada.",
-          "timeWhereNoneRuns": "No guardado: ahí no se mantiene ninguna tecla, así que no puede correr ningún tiempo de pulsación.",
-          "noWayToRest": "No guardado: desde un estado ningún camino volvería al reposo.",
-          "recordingLeftRunning": "No guardado: una grabación se quedaría en marcha sin forma de terminarla.",
-          "stepNeeds": "No guardado: un paso se ejecutaría donde falta lo que necesita.",
-          "phaseConflict": "No guardado: dos caminos hacia un mismo estado no dejarían en marcha la misma grabación, por ejemplo uno sí y el otro ninguna.",
           "missingKey": "No guardado: la salida necesita una tecla.",
           "unreadableKey": "No guardado: DanyWhere no puede leer esa tecla.",
           "checkNamesPlace": "No guardado: los nombres se comprueban una vez, justo después de reconocer el texto.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "No guardado: en Linux, {{keys}} nunca terminaría la grabación, porque DanyWhere solo oye allí durante una grabación las teclas que también inician una. Usa la misma tecla para iniciar y terminar.",
         "keyOfShortcut": "No se ha guardado: esa tecla pertenece al atajo «{{name}}»; una sola pulsación activaría los dos.",
         "keyOfProfileShortcut": "No se ha guardado: en el perfil «{{profile}}», que sigue este flujo de trabajo, esa tecla pertenece al atajo «{{name}}»; una pulsación activaría ambos.",
-        "stepsNotCarriedOut": "Este final no puede ejecutar estos pasos. Detener, reconocer y el historial se quedan como están, y insertar, escribir y las teclas van después.",
+        "stepsNotCarriedOut": "Este final no puede ejecutar estas acciones. Detener, reconocer y el historial se quedan como están, y insertar, escribir y las teclas van después.",
         "msOnlyForTime": "Solo una salida con el tiempo de pulsación tiene uno propio.",
         "gone": "Esa parte del flujo de trabajo ya no existe; la página la muestra como está ahora.",
         "notEditable": "Este flujo de trabajo lo escribió un DanyWhere más nuevo o no se puede leer, así que no se puede cambiar aquí.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "El posprocesamiento ocurre una vez, justo después de reconocer el texto.",
         "postProcessNever": "Este perfil nunca posprocesa. Activa primero el posprocesamiento para él.",
         "postProcessNeverInDefaults": "El posprocesamiento está desactivado en la configuración básica. Actívalo primero.",
-        "deliveryNotCarriedOut": "Con estos pasos el texto no puede llegar: una tecla necesita el texto insertado, y el texto va a un solo lugar.",
-        "endStepsDiffer": "Este final también sale de otros estados, y el final de la grabación hace los mismos pasos para todos. Cámbialos igual."
+        "keyNotPressed": "No guardado: DanyWhere no puede pulsar una de las teclas que vienen después del texto. Elige otra.",
+        "keyWithoutInsert": "No guardado: una tecla solo se pulsa cuando el texto ya está insertado. Añade «{{insert}}» antes.",
+        "twoDeliveries": "No guardado: el texto va a un solo lugar, insertado o al portapapeles. Quita uno de los dos.",
+        "commandActions": "Las acciones de este comando no se pueden cambiar aquí: un comando externo termina una grabación con las acciones del final al que pertenece en los ajustes."
       },
       "keyOfWorkflow": "Una tecla del flujo de trabajo ya usa este atajo",
       "keyOfWorkflowIn": "Una tecla del flujo de trabajo de «{{profile}}» ya usa este atajo",
       "defaults": {
         "title": "Valores predeterminados del flujo de trabajo",
-        "intro": "Con qué trabaja cada paso donde su recuadro no dice otra cosa. Son los mismos valores que en las otras páginas: un cambio aquí también se ve allí.",
+        "intro": "Con qué trabaja cada acción donde su recuadro no dice otra cosa. Son los mismos valores que en las otras páginas: un cambio aquí también se ve allí.",
         "mode": "Mostrar",
         "onlyDiffering": "solo lo que difiere",
         "everything": "todo a la vez",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Pasos, en su orden",
-        "stepLabel": "Paso {{n}}: {{step}}",
-        "noSteps": "Esta salida solo lleva más allá; no tiene pasos.",
+        "stepsTitle": "Acciones, en su orden",
+        "stepLabel": "Acción {{n}}: {{step}}",
+        "noSteps": "Esta tecla aún no tiene ninguna acción aquí; solo lleva más allá. Dale una con «+ {{add}}».",
         "always": "siempre forma parte",
-        "asDefaults": "Como los valores predeterminados.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Predeterminado",
         "backToDefaultOf": "{{name}}: volver al valor predeterminado",
@@ -3369,21 +3355,28 @@
         "removeStep": "Quitar «{{step}}»",
         "up": "Subir «{{step}}»",
         "down": "Bajar «{{step}}»",
-        "addStep": "Añadir un paso",
+        "addStep": "Añadir una acción",
+        "replaces": "Sustituye: {{what}}.",
+        "cannot": {
+          "startsHere": "Este recuadro solo inicia la grabación. Qué pasa con ella lo deciden los recuadros siguientes.",
+          "goesOnSpoken": "Aquí la grabación sigue con tu instrucción hablada. Qué pasa con el texto lo decide el recuadro que la termina.",
+          "overHere": "La grabación termina aquí. Lo que venga después lo configuras en el estado al que lleva la tecla.",
+          "dropped": "Este recuadro descarta la grabación, así que no hay texto.",
+          "recordsAlready": "Aquí ya hay una grabación en marcha.",
+          "showsAlready": "La grabación ya se ve aquí.",
+          "noRecording": "Aquí no se graba nada, así que tampoco hay texto.",
+          "onlyToHold": "Eso solo es posible en reposo, con una tecla que mantienes pulsada.",
+          "noInstructionKey": "Necesita una tecla de instrucción, y aquí no vale ninguna.",
+          "passOnlyHeldBack": "Eso solo es posible donde se descarta una grabación iniciada de antemano, y solo en el Mac.",
+          "standsAlready": "Ya está en este recuadro.",
+          "takeAwayFirst": "No va junto con «{{action}}». Quita eso primero.",
+          "addFirst": "Primero necesita «{{action}}».",
+          "afterEnd": "Solo funciona después del final de una grabación."
+        },
         "text": "Texto",
-        "keyOf": "Tecla: {{key}}",
-        "changeStepKey": "Cambiar la tecla",
         "prompt": "Prompt",
         "promptMissing": "Falta el prompt",
-        "sharedEnd": "Este también es el final para {{ways}}: los mismos pasos, el mismo prompt. Lo que cambies en ellos vale también allí.",
-        "sharedPostProcess": "Entonces el texto también va a un modelo de lenguaje con {{ways}}.",
-        "sharedSendKey": "Entonces la tecla también se pulsa con {{ways}}.",
-        "sharedCommand": "el comando {{command}}",
-        "sharedMore": "{{n}} más",
-        "savedShared": "Guardado, vale también para {{ways}}.",
-        "nowPostProcess": "Allí también, el texto va ahora a un modelo de lenguaje.",
-        "nowSendKey": "Allí también se pulsa ahora {{keys}}.",
-        "piecesTitle": "Piezas en esta salida",
+        "piecesTitle": "Piezas en esta tecla",
         "piecesAsDefaults": "Como los valores predeterminados del flujo de trabajo.",
         "asWorkflow": "como los valores predeterminados del flujo de trabajo",
         "on": "activado",
@@ -3395,11 +3388,11 @@
           "discard_recording": "micrófono apagado",
           "pass_key": "dejar pasar la tecla",
           "stop_recording": "terminar",
-          "recognize": "reconocer",
+          "recognize": "reconocer la voz",
           "start_instruction": "a la instrucción",
           "post_process": "postprocesar",
           "post_process_with_instruction": "postprocesar con la instrucción",
-          "history": "al historial",
+          "history": "guardar en el historial",
           "insert": "insertar",
           "clipboard": "al portapapeles",
           "type_text": "añadir un texto",
@@ -3420,10 +3413,20 @@
           "history": "Una entrada en el historial.",
           "insert": "Todo el texto en la aplicación de delante.",
           "clipboard": "Todo el texto al portapapeles.",
-          "type_text": "Un texto añadido.",
+          "type_text": "Añade un texto fijo después del dictado.",
           "send_key": "Una pulsación de tecla a la aplicación de delante.",
           "check_names": "Cuando una palabra se parece a una entrada de las listas de palabras, todo el texto va a un modelo de lenguaje que decide si se quería decir esa entrada."
-        }
+        },
+        "moments": {
+          "press": "al pulsar la tecla",
+          "time": "tras mantener pulsada la tecla",
+          "release": "al soltar la tecla"
+        },
+        "keyOnlyThese": "Aquí solo se pueden pulsar estas teclas. «{{typeText}}» escribe una letra.",
+        "textMissing": "Aún no se ha guardado: falta el texto.",
+        "keyMissing": "Aún no se ha guardado: falta la tecla.",
+        "alwaysAlong": "Siempre forma parte: {{what}}",
+        "moreSettings": "Más ajustes para esta tecla…"
       },
       "templates": {
         "heading": "Empezar con una plantilla",
@@ -3442,11 +3445,19 @@
         "ask": "Este cambio reemplaza un flujo de trabajo que has modificado tú, y tus modificaciones se pierden. Afecta a:",
         "yes": "Reemplazar"
       },
+      "changesBoxes": {
+        "title": "¿Cambiar también recuadros de tu flujo de trabajo?",
+        "ask": "Esto también cambia recuadros de un flujo de trabajo que cambiaste tú:",
+        "changed": "cambiados: {{boxes}}",
+        "added": "nuevos: {{boxes}}",
+        "gone": "eliminados: {{boxes}}",
+        "yes": "Cambiar"
+      },
       "stays": {
         "title": "Cámbialo en el flujo de trabajo",
         "detail": "Este cambio no encaja en un flujo de trabajo que has modificado tú, así que no se ha cambiado nada. Cámbialo allí, en el recuadro correspondiente. Afecta a: {{layers}}.",
         "never": "«Nunca» no está disponible: el flujo de trabajo que has modificado continúa hacia una instrucción hablada, y con «Nunca» no la hay. Quita primero esos recuadros del flujo de trabajo.",
-        "modes": "No disponible con el flujo de trabajo que has modificado: {{modes}}. Elígelo en el flujo de trabajo, con el paso «postprocesar» en los recuadros de tus teclas.",
+        "modes": "No disponible con el flujo de trabajo que has modificado: {{modes}}. Elígelo en el flujo de trabajo, con la acción «postprocesar» en los recuadros de tus teclas.",
         "holds": "Sin cambios, porque el cambio no encaja en un flujo de trabajo propio: {{profiles}}. Los atajos y la elección de cuándo hacer el posprocesamiento siguen allí como estaban."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "Vuelven estos nombres de atajos: {{names}}.",
           "otherwise": "Otra cosa del flujo de trabajo vuelve a ser como entonces."
         },
-        "missing": "Ya no existe, pero sus pasos lo nombran: {{parts}}. Después, asigna otra cosa a esos pasos.",
+        "missing": "Ya no existe, pero sus acciones lo nombran: {{parts}}. Después, asigna otra cosa a esas acciones.",
         "parts": {
           "prompt": "un prompt",
           "speech_model": "el modelo de voz «{{name}}»",
@@ -3509,7 +3520,7 @@
         "find": "Buscar"
       },
       "find": {
-        "search": "Tecla, paso, prompt o estado",
+        "search": "Tecla, acción, prompt o estado",
         "press": "Pulsar una tecla",
         "boxesOf": "Recuadros con {{keys}}",
         "noBox": "Ningún recuadro tiene {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} avisos"
       },
       "greyBox": "Ahora mismo ninguna tecla lleva aquí: este recuadro no hace nada.",
-      "deadEnd": {
-        "here": "Desde aquí ninguna tecla lleva de vuelta al reposo.",
-        "fix": "Añade una salida que lleve allí.",
-        "missing": "Falta una salida desde {{state}}.",
-        "from": "Desde {{state}} ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_zero": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_one": "Desde {{count}} estado ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_two": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_few": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_many": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_other": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
-        "inside": "DanyWhere está ahora aquí: {{state}}. «{{toRest}}», en el menú de la bandeja, te saca de ahí."
-      },
-      "withoutEnd": {
-        "here": "Desde aquí ninguna tecla lleva al texto de la grabación. «{{insert}}», en la superposición y en el menú de la bandeja, termina la grabación e inserta el texto sin un modelo de lenguaje.",
-        "commands": "Desde fuera también la termina: {{commands}}.",
-        "note": "En los estados marcados con un triángulo de advertencia ninguna tecla termina la grabación con su texto. «{{insert}}», en la superposición y en el menú de la bandeja, sí."
-      },
       "possible": {
         "events": {
           "tap": "tocar",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Pulsar la tecla y soltarla enseguida.",
           "press": "Solo el momento de pulsar, cuando mantener la tecla pulsada y soltarla deben hacer cosas distintas.",
-          "time": "La tecla sigue pulsada hasta que se cumple el tiempo de pulsación.",
+          "time": "La tecla sigue pulsada hasta que acaba el tiempo de pulsación; entonces ocurre lo que elijas aquí.",
           "release": "La tecla vuelve a subir."
         },
         "whichKey": "Tecla",
-        "stillDown": "{{keys}} ya está pulsada en este estado y no se puede volver a pulsar. Primero hay que soltarla.",
-        "stillDownInstead": "Elegir «soltar»",
-        "stillDownTaken": "{{keys}} ya está pulsada en este estado y no se puede volver a pulsar. Aquí «soltar» también tiene ya un recuadro.",
         "openBox": "Abrir ese recuadro",
         "taken": "{{keys}} ya tiene un recuadro para eso en este estado. Elige otra tecla o cambia ese recuadro.",
-        "restPress": "El reposo no empieza hasta que se suelta {{keys}}. Con «tocar», soltarla ya va incluido.",
-        "restPressInstead": "Elegir «tocar»",
-        "restKeys": "El reposo no empieza hasta que se suelta también {{keys}}. Lleva primero la salida a un estado nuevo y añade allí la acción de soltar.",
-        "restKeysInstead": "Llevar a un estado nuevo",
-        "tapped": "Pulsar {{keys}} y soltarla se añaden a la vez.",
-        "newAfterTap": "Rige en cuanto se pulsa y se suelta {{keys}}. Ambas cosas se añaden con él, y también el camino de vuelta.",
-        "newState": "El camino de vuelta se añade con él. Las demás salidas las añades después en el círculo del estado nuevo.",
-        "needsRelease": "Rige mientras {{keys}} está pulsada. Lo que pasa al soltarla lo decides justo después.",
-        "leftBy": "Salir con: tocar {{keys}}",
-        "endedBy": "Terminar con: tocar {{keys}}",
-        "thenText": "Después",
-        "backTo": "De vuelta",
         "textOnlyHistory": "solo al historial",
         "earlier": "con dictados anteriores",
         "asThere": "Como en «{{exit}}» en {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Aún no guardado: sal del campo o pulsa Intro.",
         "nameStored": "Nombre guardado.",
         "rest": "Reposo",
-        "quoted": "«{{text}}»",
-        "removedWith": "Guardado. Con ello desapareció lo que ya no puede ocurrir: {{exits}}. «Deshacer» lo recupera.",
-        "refused": {
-          "keyStillDown": "No guardado: {{keys}} ya está pulsada en ese estado y ahí no se puede volver a pulsar. Primero hay que soltarla.",
-          "keyAlreadyHeld": "No guardado: el tiempo de pulsación de {{keys}} ya se ha cumplido en ese estado. Ahí solo se puede soltar.",
-          "restWithKeyDown": "No guardado: el reposo no empieza hasta que se suelta {{keys}}. Lleva primero la salida a un estado en el que se suelte."
-        }
+        "quoted": "«{{text}}»"
       },
       "addHere": {
-        "hint": "Apunta a un círculo y aparece un «+»: añade ahí una salida, es decir, una tecla y lo que hace."
+        "hint": "Apunta a un estado y aparece un «+»: añade ahí un recuadro."
+      },
+      "keys": {
+        "title": "Teclas en este estado",
+        "none": "Todavía no hay ninguna tecla.",
+        "on": {
+          "press": "al pulsar",
+          "time": "tras el tiempo de pulsación",
+          "release": "al soltar"
+        },
+        "after": "después: {{circle}}",
+        "afterRest": "después: reposo",
+        "afterHere": "después: aquí de nuevo",
+        "whileDown": "qué funciona mientras está pulsada",
+        "onlyTo": "solo cambia {{circle}}",
+        "onlyToRest": "solo vuelve al reposo",
+        "notDrawn": "Guardado, pero no se ve en el diagrama."
+      },
+      "form": {
+        "removeBox": "Eliminar recuadro",
+        "noAction": "Ninguna acción.",
+        "cannot": {
+          "alreadyDown": "{{keys}} ya está pulsada aquí.",
+          "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",
+          "holdFromUp": "La tecla todavía no está pulsada aquí. Para grabar mientras la mantienes pulsada, elige «{{tap}}», inicia la grabación en «{{press}}» y termínala en «{{release}}».",
+          "holdOver": "Aquí ya ha pasado el tiempo de mantener pulsado.",
+          "holdRecording": "Aquí ya hay una grabación en marcha; mantener pulsado no inicia ninguna.",
+          "twoBoxes": "Son dos recuadros: pulsar y soltar."
+        },
+        "addRelease": "Añadir el momento de soltar",
+        "stillMissing": "Falta por elegir: {{what}}.",
+        "notSaved": "Aún sin guardar",
+        "savedAtOnce": "Guardado. Los cambios se aplican al momento.",
+        "sameEntry": "La misma entrada está en {{n}} lugares del diagrama."
+      },
+      "undo": {
+        "none": "No hay nada que deshacer.",
+        "changed": "Este flujo de trabajo se cambió por última vez en otro lugar, por ejemplo en los atajos, en la configuración básica o en «{{mode}}». Deshacer no revierte eso.",
+        "startedOver": "Deshacer no puede recuperar el flujo de trabajo anterior a la imagen inicial. «{{previous}}», en «{{template}}», sí puede."
+      },
+      "onlyThisKey": {
+        "thereToo": "Cambiar también allí",
+        "there": "No guardado: en este estado, {{box}} ya tiene esa tecla.",
+        "inProfiles": {
+          "title": "¿Cambiar también en estos perfiles?",
+          "ask": "Estos perfiles tienen un flujo de trabajo propio, pero también reciben la nueva tecla:"
+        },
+        "shared": "Otros caminos también llevan {{circle}}, en total {{what}}. Allí la tecla nueva recibe su propio «soltar».",
+        "pressedAt": "Esta tecla se pulsa en {{n}} lugares. Cámbiala donde se pulsa."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Copiar",
     "clear": "Limpiar",
     "noOptionsFound": "No se encontraron opciones",
-    "moreInformation": "Más información"
+    "moreInformation": "Más información",
+    "choose": "Elegir…"
   },
   "errors": {
     "loadDirectory": "Error al cargar el directorio: {{error}}",

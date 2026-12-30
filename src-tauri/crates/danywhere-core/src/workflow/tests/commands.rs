@@ -2,6 +2,8 @@
 //! (`workflow::commands`).
 
 use super::super::commands::{remote, toggle, Toggle};
+use super::super::complete::complete;
+use super::super::diagram::{diagram, that_happens, WorkflowDiagram};
 use super::super::from_lists::Origin;
 use super::super::kept::make;
 use super::super::{from_lists, On, REST, TOGGLE, TOGGLE_POST_PROCESS};
@@ -16,6 +18,34 @@ fn factory(platform: KeyPlatform) -> ProfileValues {
         ..SystemFacts::default()
     };
     ProfileValues::from_settings(&crate::settings::get_default_settings_for(&facts))
+}
+
+/// Where only a command from outside leads to a state of the factory's picture,
+/// it stands there without a line into it, since no command is drawn: on Linux
+/// the wait for a hold key that is down as the command ends its dictation.
+#[test]
+fn a_state_without_a_line_into_it_is_one_a_command_leads_to() {
+    let without = |drawn: &WorkflowDiagram| -> Vec<u32> {
+        let led_to = |at: u32| drawn.transitions.iter().any(|way| way.to == Some(at));
+        let states = (0u32..).zip(&drawn.states).skip(1);
+        let loose = states.filter(|(at, _)| !led_to(*at));
+        loose.map(|(_, state)| state.circle).collect()
+    };
+    for (platform, many) in [
+        (KeyPlatform::Macos, 0),
+        (KeyPlatform::Windows, 0),
+        (KeyPlatform::Linux, 1),
+    ] {
+        let library = KeyboardImplementation::HandyKeys;
+        let lists = from_lists(&factory(platform), 500, platform, library).workflow;
+        let workflow = complete(&lists);
+        let loose = without(&diagram(&workflow));
+        assert_eq!(loose.len(), many, "{platform:?}");
+        let with_commands = that_happens(&workflow, true);
+        assert_eq!(without(&with_commands), Vec::<u32>::new(), "{platform:?}");
+        let mut circles = with_commands.states.iter().map(|state| state.circle);
+        assert!(loose.iter().all(|one| circles.any(|circle| circle == *one)));
+    }
 }
 
 /// The factory's commands, on each system with each library, are the

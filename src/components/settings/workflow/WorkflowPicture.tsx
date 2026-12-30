@@ -7,19 +7,21 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useOsType } from "@/hooks/useOsType";
+import { keepPlace, useWorkflowPage } from "@/stores/workflowPageStore";
 import { formatWindowKeys } from "@/lib/utils/keyboard";
 import { sidebarIn } from "@/lib/windowSize";
-import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
-import { circleWithName } from "./addPlace";
+import type { Drawn, DrawnAt, DrawnMissing } from "@/lib/workflowDiagram/draw";
+import { circleWithName, plusPlace } from "./addPlace";
 import { atOf, circleOf, type Chosen } from "./followPicture";
 import { AddExitMark } from "./AddExitMark";
 import { OneOf } from "./OneOf";
 import { AsideHeads } from "./AsideHeads";
-import { roomsOf, type AddedBranch } from "./addedBranch";
+import type { AddedBranch } from "./addedBranch";
 import { PictureMarks } from "./PictureMarks";
-import { partsOf } from "./leadsOn";
+import { leadsOutOf, partsOf } from "./leadsOn";
 import {
   asideAt,
   meantNow,
@@ -33,20 +35,31 @@ import { setRestAside } from "./restAside";
 import { usePointedPart } from "./usePointedPart";
 import {
   EDGE,
+  hides,
+  keepInSight,
   LEAST,
   placeField,
   placePinned,
+  isClear,
   roomFor,
+  restingAt,
+  stayPut,
+  type Asked,
+  type Pin,
   type Placed,
   type Rect,
   type Spot,
   type Stays,
 } from "./placeField";
+import { signsOf } from "./notRunning";
 
 /** How far the picture can be made smaller and larger, and one step. */
 const SMALLEST = 0.1;
 const LARGEST = 4;
 const STEP = 1.25;
+/** How small the picture gets by itself, so that what leads out of the part
+ * one opens has room beside its field: its texts can still be read. */
+const LEAST_READ = 0.5;
 /** How far an arrow key moves the picture, in pixels. */
 const MOVE = 48;
 /** The least height of the frame, in pixels: where the window has less left
@@ -115,11 +128,17 @@ const heightToBottom = (frame: HTMLElement): number | null => {
   );
 };
 
+/** How much room, in the frame's pixels, a state has around its middle as it
+ * is brought in sight. */
+const BESIDE_STATE = 80;
+
 /** Where a box or a circle lay in the picture before and lies in the new
  * one. */
 export interface Moved {
   from: DrawnAt;
   to: DrawnAt;
+  /** What was worked at is gone, and this is the state before it. */
+  gone?: true;
 }
 
 interface Props {
@@ -139,13 +158,15 @@ interface Props {
   /** A click (not a drag) on a box or a circle, by their numbers in the
    * picture, or on neither. */
   onPick?: (picked: Chosen | null) => void;
+  /** The place of a missing end was clicked. */
+  onMissing?: (place: DrawnMissing) => void;
   /** The "+" at a circle was pressed; without it there is none. */
   onAdd?: (circle: Chosen) => void;
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
-  /** The circles the page warns of. */
-  warned?: ReadonlySet<number>;
+  /** What the boxes that don't run lack, by their index (`PictureMarks`). */
+  stopped?: ReadonlyMap<number, string>;
   /** The part of the picture the keyboard is at in the list below: its ways
    * stay while the rest recedes, unless the pointer is on another. */
   focused?: Meant | null;
@@ -186,6 +207,11 @@ interface Props {
   bring?: boolean;
   /** What was just added, which comes in sight. */
   added?: AddedBranch | null;
+  /** How often the field went on to another part by what was pressed in it:
+   * then it stays where it is on the screen. */
+  goesOn?: number;
+  /** What was added in the field isn't drawn yet: nothing moves till then. */
+  waits?: boolean;
 }
 
 interface Point {
@@ -217,11 +243,12 @@ interface View {
 const AT_REST = { left: 0, top: 0, right: 0, bottom: 0 };
 
 /** The window and the frame as the picture was last laid into them: the
- * window's size (`stage`), the page's width and its pixels' on the screen,
- * which that size changes too, the frame. */
+ * window's size (`stage`), the page's width and height and its pixels' on the
+ * screen, which that size changes too, the frame. */
 interface Settled {
   stage: number;
   page: number;
+  tall: number;
   pixels: number;
   frame: { width: number; height: number };
 }
@@ -241,7 +268,8 @@ interface Left {
  * the person zooms or changes the workflow; it is made larger and smaller
  * with its buttons, with Ctrl (⌘ on macOS) and the wheel, a pinch on the
  * trackpad or + and −, and moved by dragging, the wheel, the trackpad or
- * Shift and the arrow keys; 0 fits it again. Where the whole window is made larger (⌘+),
+ * Shift and the arrow keys; 0 fits it again. Whatever its size, the chosen
+ * box or circle stays in sight (`keep`, `hold`). Where the whole window is made larger (⌘+),
  * the picture grows with the page, past its frame, from the size at which it
  * was fitted, and shows in its middle what it showed there before; made
  * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
@@ -268,10 +296,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   label,
   takes,
   onPick,
+  onMissing,
   onAdd,
   chosen = null,
   changed = NONE,
-  warned = NONE,
+  stopped,
   focused = null,
   stand = null,
   found = 0,
@@ -286,6 +315,8 @@ export const WorkflowPicture: React.FC<Props> = ({
   narrow = false,
   bring = false,
   added = null,
+  goesOn = 0,
+  waits = false,
 }) => {
   const { t } = useTranslation();
   const os = useOsType();
@@ -321,7 +352,17 @@ export const WorkflowPicture: React.FC<Props> = ({
   const spots = useRef<{ field?: Spot; line?: Spot }>({});
   /** The field's height as it found its place. */
   const high = useRef(0);
-  const pinned = useRef<{ x: number; y: number } | null>(null);
+  const pinned = useRef<Pin | null>(null);
+  /** Where the field lies now, whether its part is in sight beside it, and
+   * where that begins. */
+  const lies = useRef<
+    | (Pick<Placed, "left" | "top"> & {
+        height: number;
+        clear: boolean;
+        boxTop: number;
+      })
+    | null
+  >(null);
   const move = useRef<{ x: number; y: number } | null>(null);
   /** Whether the picture still fits the width as at first, so that it
    * follows the frame's width; zooming ends that, fitting again starts it. */
@@ -330,6 +371,9 @@ export const WorkflowPicture: React.FC<Props> = ({
    * larger than its frame. Null once the person chose its size. */
   const fittedAt = useRef<number | null>(1);
   const stageNow = useRef(stage);
+  /** It began where the person was before another page, and nothing was
+   * changed since. */
+  const cameBack = useRef(false);
   const settled = useRef<Settled | null>(null);
   /** The views the larger sizes of the window left, by its size then, until
    * the person changes something. */
@@ -354,12 +398,23 @@ export const WorkflowPicture: React.FC<Props> = ({
   const open = field != null && chosen !== null;
   /** What puts the field in its place, as of the last drawing. */
   const placing = useRef<{
-    place: (stays: Stays, bring?: boolean) => void;
+    place: (
+      stays: Stays,
+      how?: {
+        bring?: boolean;
+        makeRoom?: boolean;
+        anew?: boolean;
+        smaller?: boolean;
+        rests?: boolean;
+      },
+    ) => void;
+    stay: (as: "again" | "other" | "added") => boolean;
     bringIn: () => void;
-  }>({ place: () => {}, bringIn: () => {} });
+  }>({ place: () => {}, stay: () => false, bringIn: () => {} });
   /** Keeps the box one works at in its place as what stands above the frame
    * changes, as of the last drawing. */
   const staying = useRef<() => void>(() => {});
+  const reaching = useRef<(el: HTMLElement) => boolean>(() => false);
 
   const show = useCallback((next: View) => {
     now.current = next;
@@ -501,12 +556,59 @@ export const WorkflowPicture: React.FC<Props> = ({
       true,
     );
   };
+  /** Shows the picture at `scale` with the chosen box or circle in the
+   * middle, as far as its edges and the open field allow, which needs room
+   * beside it and what leads out of it; false where nothing is chosen. */
+  const keep = (scale: number): boolean => {
+    const at = atOf(drawn, chosen);
+    if (!at) return false;
+    around({ x: at.x + at.width / 2, y: at.y + at.height / 2 }, scale);
+    placing.current.place("least", { makeRoom: true, anew: true });
+    return true;
+  };
+  /** The corner for the picture at `scale`, moved from `x`, `y` as little as
+   * keeps the chosen box or circle in sight, where it is now; with no field
+   * open the one a person was at last, but for rest, where all begin. */
+  const hold = ({ x, y }: Point, scale: number): Point => {
+    const el = frame.current;
+    const last = circleOf(drawn, stand)?.number === 0 ? null : stand;
+    const at = atOf(drawn, chosen ?? last);
+    if (!el || !at) return { x, y };
+    const { dx, dy } = keepInSight(
+      inFrame(at),
+      {
+        x: x + at.x * scale,
+        y: y + at.y * scale,
+        width: at.width * scale,
+        height: at.height * scale,
+      },
+      { width: el.clientWidth, height: el.clientHeight },
+    );
+    return { x: x + dx, y: y + dy };
+  };
+  /** Fits the picture again: what is chosen in it is in sight, else its top. */
+  const fitAgain = () => {
+    fit();
+    // Also where the field moved it: it follows the frame's width.
+    if (keep(now.current.scale)) fitted.current = true;
+  };
   /** A workflow's picture as it is first shown: fitted, in a larger window
-   * as large as one that was fitted before the window grew. */
+   * as large as one that was fitted before the window grew; where the person
+   * was at it before another page took its place, there again. */
   const start = () => {
     fit();
     fittedAt.current = 1;
     const larger = stageNow.current;
+    const seen = useWorkflowPage.getState().places[of];
+    cameBack.current = seen?.stage === larger;
+    if (seen && cameBack.current) {
+      if (!seen.fitted) {
+        fitted.current = false;
+        fittedAt.current = null;
+      }
+      around(seen.middle, seen.fitted ? now.current.scale : seen.scale);
+      return;
+    }
     if (larger <= 1) return;
     const scale = fitScale(larger);
     const high = (frame.current?.clientHeight ?? 0) * larger;
@@ -515,7 +617,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   /** The window has another width: a fitted picture follows. */
   const refit = () => {
     const larger = stageNow.current / (fittedAt.current ?? 1);
-    if (larger <= 1 || !settled.current) fit();
+    if (larger <= 1 || !settled.current) fitAgain();
     else around(middleOf(settled.current.frame), fitScale(larger));
   };
   /** The window has another size (⌘+, ⌘−, ⌘0). The browser enlarges the
@@ -561,8 +663,24 @@ export const WorkflowPicture: React.FC<Props> = ({
     }
     around(point, scale);
   };
-  const sizing = useRef({ start, refit, restage });
-  sizing.current = { start, refit, restage };
+  const leaving = useRef(() => {});
+  leaving.current = () => {
+    const lay = settled.current;
+    if (lay)
+      keepPlace(of, {
+        middle: middleOf(lay.frame),
+        scale: now.current.scale,
+        fitted: fitted.current,
+        stage: lay.stage,
+      });
+  };
+  // As of the drawing before the one that shows another layer's.
+  useLayoutEffect(() => {
+    const leave = leaving.current;
+    return () => leave();
+  }, [of]);
+  const sizing = useRef({ start, refit, restage, keep, hold });
+  sizing.current = { start, refit, restage, keep, hold };
 
   /** What lies there, of the picture as it is shown now. */
   const partThere = (on: { clientX: number; clientY: number }) => {
@@ -614,7 +732,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   );
   const headId = useId();
   const headIds = useMemo(
-    () => ({ line: `${headId}line`, dead: `${headId}dead` }),
+    () => ({
+      line: `${headId}line`,
+      dead: `${headId}dead`,
+      missing: `${headId}missing`,
+    }),
     [headId],
   );
   useLayoutEffect(() => {
@@ -668,10 +790,10 @@ export const WorkflowPicture: React.FC<Props> = ({
    * picture in the frame. Of one larger than the frame its beginning. */
   const standInSight = () => {
     const el = frame.current;
-    const at = atOf(drawn, stand);
-    if (!el || !at || el.clientHeight === 0) return;
+    const stands = atOf(drawn, stand);
+    if (!el || !stands || el.clientHeight === 0) return;
     const needs = () => {
-      const lies = inFrame(at);
+      const lies = inFrame(stands);
       const part = inSight(el);
       const by = (from: number, long: number, low: number, seen: number) => {
         const before = from - AROUND - low;
@@ -698,7 +820,50 @@ export const WorkflowPicture: React.FC<Props> = ({
     if (!x && !y) return;
     el.scrollLeft += x;
     el.scrollTop += y;
+    // The field open at that very part stays on the screen; else it goes along
+    // with its box.
+    const was = open && standsAt === at ? lies.current : null;
     onScroll();
+    if (!was) return;
+    lies.current = was;
+    placing.current.stay("again");
+  };
+
+  /** Moves the picture as little as has the state with the middle `at` in
+   * sight, with room for its circle and the boxes beside it to begin. */
+  const stateInSight = (at: DrawnAt) => {
+    const el = frame.current;
+    if (!el || el.clientWidth === 0 || el.clientHeight === 0) return;
+    const { x, y } = inFrame(at);
+    const part = inSight(el);
+    const by = (is: number, low: number, seen: number) => {
+      const room = Math.min(BESIDE_STATE, seen / 2);
+      return Math.max(low + room, Math.min(is, low + seen - room)) - is;
+    };
+    const [dx, dy] = [
+      by(x, 0, el.clientWidth),
+      by(y, part.top, Math.max(part.height, 0)),
+    ];
+    if (dx || dy)
+      lay(now.current.x + dx, now.current.y + dy, now.current.scale);
+  };
+
+  /** The "+" at the chosen circle, in the frame: the field doesn't cover it. */
+  const marksOfChosen = (): Rect[] => {
+    const circle = circleOf(drawn, chosen);
+    if (!circle || takes !== "all" || !onAdd) return [];
+    const { scale, x, y } = now.current;
+    const signs = signsOf(drawn).map(([, sign]) => sign);
+    const plus = plusPlace(drawn, circle, scale, signs);
+    const size = 2 * plus.r;
+    return [
+      {
+        x: x + plus.x - plus.r,
+        y: y + plus.y - plus.r,
+        width: size,
+        height: size,
+      },
+    ];
   };
 
   /** The field's box, and the field's and the frame's size: that of its part
@@ -733,9 +898,146 @@ export const WorkflowPicture: React.FC<Props> = ({
     };
   };
 
+  /** What is seen with the chosen part, in the frame, the nearest first: what
+   * leads straight out of it, or was just added with it (`must`), then what
+   * stands around it. */
+  const belonging = (): { must: Rect[]; all: Rect[] } => {
+    const { direct, after } = leadsOutOf(drawn, chosen);
+    const isNew = added?.drawn === drawn;
+    const must = [
+      ...marksOfChosen(),
+      ...(isNew ? added.parts.slice(1).map(({ at }) => at) : direct).map(
+        inFrame,
+      ),
+    ];
+    return {
+      must,
+      all: [...must, ...(isNew ? [...direct, ...after] : after).map(inFrame)],
+    };
+  };
+
+  /** Makes the picture as much smaller as shows all that leads straight out
+   * of the chosen part, or was added with it, beside its field, around that
+   * part. */
+  const makeSmaller = () => {
+    const at = atOf(drawn, chosen);
+    const was = now.current;
+    if (!at || !frame.current?.clientWidth || was.scale <= LEAST_READ) return;
+    const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+    /** The picture at `scale`, the middle of the part where it is. */
+    const viewAt = (scale: number): View => ({
+      ...was,
+      scale,
+      x: was.x + x * (was.scale - scale),
+      y: was.y + y * (was.scale - scale),
+    });
+    const showsAll = (scale: number): boolean => {
+      now.current = viewAt(scale);
+      const asked = sizes();
+      const belongs = belonging().must.map((r) => ({
+        ...r,
+        y: r.y - (asked?.top ?? 0),
+      }));
+      now.current = was;
+      return (
+        !asked ||
+        placeField({ ...asked, stays: "whole", belongs }).shows >=
+          belongs.length
+      );
+    };
+    let { scale } = was;
+    while (scale > LEAST_READ && !showsAll(scale))
+      scale = Math.max(LEAST_READ, scale / 1.05);
+    if (scale === was.scale) return;
+    fitted.current = false;
+    fittedAt.current = null;
+    const next = viewAt(scale);
+    lay(next.x, next.y, scale);
+  };
+
+  /** The field lies there now, in the part of the frame in sight that begins
+   * at `from`, once the picture moved by `dx`, `dy`. */
+  const putField = (
+    next: Pick<Placed, "left" | "top" | "maxHeight">,
+    { box, field, frame }: Pick<Asked, "box" | "field" | "frame">,
+    from: number,
+    { dx, dy }: { dx: number; dy: number },
+  ) => {
+    const { left, maxHeight } = next;
+    const top = next.top + from;
+    if (!narrow) {
+      const height = Math.min(field.height, maxHeight);
+      const rect = { x: left, y: next.top, width: field.width, height };
+      const there = { ...box, x: box.x + dx, y: box.y + dy };
+      const clear = isClear(rect, there, frame);
+      lies.current = { left, top, height, clear, boxTop: there.y + from };
+    }
+    setPlaced((was) =>
+      was && was.left === left && was.top === top && was.maxHeight === maxHeight
+        ? was
+        : { left, top, maxHeight },
+    );
+  };
+
+  /** Leaves the field where it lies on the screen, once its part was drawn
+   * `again`, is an`other` one by what was pressed in the field, or was just
+   * `added` in it; the picture moves no more than has that part in sight
+   * beside it. False where the frame has no room for that. */
+  const stay = (as: "again" | "other" | "added"): boolean => {
+    const asked = sizes();
+    const was = lies.current;
+    if (!asked || !was || narrow) return false;
+    const { top: from, ...sized } = asked;
+    const along = as === "added" ? (added?.parts.slice(1) ?? []) : [];
+    const next = stayPut({
+      ...sized,
+      lies: { x: was.left, y: was.top - from, height: was.height },
+      belongs:
+        as === "again"
+          ? []
+          : [...marksOfChosen(), ...along.map(({ at }) => inFrame(at))].map(
+              (one) => ({ ...one, y: one.y - from }),
+            ),
+      clears: as !== "again" || was.clear,
+    });
+    if (!next) return false;
+    const { box, field } = sized;
+    high.current = field.height;
+    spots.current.field = next.spot;
+    if (pinned.current)
+      pinned.current = {
+        x: next.left - box.x - next.dx,
+        y: next.top - box.y - next.dy,
+        ...(next.maxHeight < field.height && { high: next.maxHeight }),
+      };
+    putField(next, sized, from, next);
+    if (next.dx || next.dy) {
+      fitted.current = false;
+      const { x, y, scale } = now.current;
+      lay(x + next.dx, y + next.dy, scale);
+    }
+    return true;
+  };
+
   /** Puts the field at its box, where it has room; `bring`: a box out of
-   * sight comes in, else nothing moves for it. */
-  const place = (stays: Stays, bring = false) => {
+   * sight comes in, `makeRoom`: one without room for the field gets some;
+   * `anew`: what leads out of the box, or was added with it, is in sight with
+   * it, as far as there is room beside the field; `smaller`: the picture gets
+   * smaller for that, down to `LEAST_READ`; `rests`: its corner stays where it
+   * comes to lie, also once the field gets lower. Else nothing moves for it. */
+  const place = (
+    stays: Stays,
+    {
+      bring = false,
+      makeRoom = false,
+      anew = false,
+      smaller = false,
+      rests = false,
+    } = {},
+  ) => {
+    // Its own box isn't drawn yet, which it stays where it is for.
+    if (waits && !narrow && stays !== "some") return;
+    if (smaller && !narrow) makeSmaller();
     const asked = sizes();
     if (!asked) return;
     const { top: from, ...sized } = asked;
@@ -743,8 +1045,11 @@ export const WorkflowPicture: React.FC<Props> = ({
     // above all, takes its room from the rest of it: grown, it would move up
     // under the pointer that is just pressing something in it.
     const by = sized.field.height - high.current;
-    const grown = !narrow && stays !== "whole" && by > 0 && by <= ANSWER;
-    if (grown) sized.field = { ...sized.field, height: high.current };
+    const higher = !narrow && stays !== "whole" && by > 0 && by <= ANSWER;
+    // By a single pixel only the browser's rounding: held to its height for
+    // that, it would get higher and lower at every drawing.
+    const grown = higher && by > 1;
+    if (higher) sized.field = { ...sized.field, height: high.current };
     else if (!narrow && (stays === "whole" || by > 0))
       high.current = sized.field.height;
     const within = <P extends Pick<Placed, "top" | "maxHeight">>(
@@ -762,35 +1067,30 @@ export const WorkflowPicture: React.FC<Props> = ({
             ),
           }
         : next;
-    const put = (next: Pick<Placed, "left" | "top" | "maxHeight">) => {
-      const top = next.top + from;
-      setPlaced((was) =>
-        was &&
-        was.left === next.left &&
-        was.top === top &&
-        was.maxHeight === next.maxHeight
-          ? was
-          : { left: next.left, top, maxHeight: next.maxHeight },
-      );
-    };
+    const put = (
+      next: Pick<Placed, "left" | "top" | "maxHeight">,
+      { dx, dy } = { dx: 0, dy: 0 },
+    ) => putField(next, sized, from, { dx, dy });
     if (pinned.current && !narrow) {
-      put(
-        within(
-          placePinned(sized.box, pinned.current, sized.field, sized.frame),
-        ),
-      );
-      return;
+      const { box, field, frame } = sized;
+      const next = placePinned(box, pinned.current, field, frame);
+      const height = Math.min(field.height, next.maxHeight);
+      const rect = { x: next.left, y: next.top, width: field.width, height };
+      if (!makeRoom || !hides(rect, box, frame)) {
+        put(within(next));
+        return;
+      }
+      pinned.current = null;
     }
     const next = placeField({
       ...sized,
       stays,
       bring,
-      branch:
-        bring && added?.drawn === drawn
-          ? roomsOf(added)
-              .map(inFrame)
-              .map((r) => ({ ...r, y: r.y - from }))
-          : [],
+      makeRoom,
+      belongs:
+        anew && !narrow
+          ? belonging().all.map((r) => ({ ...r, y: r.y - from }))
+          : undefined,
       spot: narrow ? spots.current.line : spots.current.field,
       parts: () =>
         partsOf(drawn, chosen, narrow).map((part) => {
@@ -799,8 +1099,14 @@ export const WorkflowPicture: React.FC<Props> = ({
         }),
     });
     if (narrow) spots.current.line = next.spot;
-    else spots.current.field = next.spot;
-    put(within(next, next.spot.side));
+    else
+      // Not while the browser has the picture elsewhere for a moment, as in a
+      // frame that just got another height.
+      spots.current.field =
+        rests && Math.abs((lies.current?.boxTop ?? 0) - sized.box.y - from) < 1
+          ? restingAt(next.spot, sized.box, next.top)
+          : next.spot;
+    put(within(next, next.spot.side), next);
     if (next.dx || next.dy) {
       fitted.current = false;
       const { x, y, scale } = now.current;
@@ -825,7 +1131,80 @@ export const WorkflowPicture: React.FC<Props> = ({
     const { x, y, scale } = now.current;
     lay(x, y + by, scale);
   };
-  placing.current = { place, bringIn };
+  placing.current = { place, stay, bringIn };
+
+  // What stands above the frame changes its height or comes and goes (the
+  // app's own notices do; the page's sentences keep theirs, `OneOf`): the
+  // page scrolls by that, and what it can't scroll the picture and the field
+  // move in their frame, so both stay where they are on the screen. Without
+  // a field open such a notice pushes the diagram down, so that it is seen.
+  // In a window of another width every text is another one's height.
+  const above = useRef<{
+    top: number;
+    scrolled: number;
+    wide: number;
+    high: number;
+  } | null>(null);
+  staying.current = () => {
+    const el = frame.current;
+    const area = el && scrollingArea(el);
+    if (!el || !area) return;
+    const { scrollTop: scrolled, clientWidth: wide } = area;
+    const was = above.current;
+    const top = el.getBoundingClientRect().top + scrolled;
+    // Not its inner height, which a scroll bar that comes or goes changes.
+    const high = el.offsetHeight;
+    above.current = { top, scrolled, wide, high };
+    if (!open || !was || was.wide !== wide) return;
+    // A page that got lower the browser may have scrolled back already.
+    const isAtEnd = scrolled + area.clientHeight >= area.scrollHeight - 1;
+    const back = isAtEnd ? Math.max(0, was.scrolled - scrolled) : 0;
+    const by = top - was.top + back;
+    if (!by && was.high === high) return;
+    area.scrollTop += by;
+    above.current.scrolled = area.scrollTop;
+    const left = by - (area.scrollTop - scrolled);
+    const { x, y, scale } = now.current;
+    if (Math.abs(left) < 1) {
+      // In a frame of another height it needs other room around it: with the
+      // old one the browser scrolls it less far.
+      if (was.high !== high) lay(x, y, scale);
+      return;
+    }
+    fitted.current = false;
+    lay(x, y - left, scale);
+    if (lies.current)
+      lies.current = {
+        ...lies.current,
+        top: lies.current.top - left,
+        boxTop: lies.current.boxTop - left,
+      };
+    setPlaced((was) => was && { ...was, top: was.top - left });
+  };
+  /** Has the frame reach down to the window's bottom, now, not with the next
+   * drawing: what follows measures it. Whether it got another height. */
+  const reach = (el: HTMLElement): boolean => {
+    const height = heightToBottom(el);
+    if (height === null || el.style.maxHeight === `${height}px`) return false;
+    setMaxHeight(height);
+    el.style.maxHeight = el.style.minHeight = `${height}px`;
+    return true;
+  };
+  reaching.current = reach;
+  // First of all: what follows measures where the frame is, and how high.
+  useLayoutEffect(() => {
+    staying.current();
+    const el = frame.current;
+    const lay = settled.current;
+    // A change of the window's size `adapt` sees to, with all it brings.
+    const isSameWindow =
+      lay?.stage === stage &&
+      lay.page === window.innerWidth &&
+      lay.tall === window.innerHeight;
+    if (!el || !open || !isSameWindow) return;
+    // With a lower frame the page may scroll less far.
+    if (reach(el)) staying.current();
+  });
 
   // A new picture: another workflow's is fitted, the same one's stays where
   // it is, the box one changed at its place on the screen.
@@ -840,6 +1219,7 @@ export const WorkflowPicture: React.FC<Props> = ({
       return;
     }
     fitted.current = false;
+    cameBack.current = false;
     const el = frame.current;
     const middle = {
       x: (el?.clientWidth ?? 0) / 2,
@@ -864,6 +1244,7 @@ export const WorkflowPicture: React.FC<Props> = ({
       y + (pair ? (pair.from.y - pair.to.y) * scale : 0),
       scale,
     );
+    if (pair?.gone && !open) stateInSight(pair.to);
     // Only a new picture moves it.
   }, [drawn, of]);
 
@@ -892,34 +1273,44 @@ export const WorkflowPicture: React.FC<Props> = ({
       if (waiting.current !== null) clearTimeout(waiting.current);
       waiting.current = null;
       staying.current();
-      const height = heightToBottom(el);
-      if (height !== null) {
-        setMaxHeight(height);
-        // Now, not with the next drawing: what follows measures the frame.
-        el.style.maxHeight = el.style.minHeight = `${height}px`;
-      }
+      if (reaching.current(el) && !told) staying.current();
       const outer = el.getBoundingClientRect().width;
       if (told) sizing.current.restage(was);
       else if (outer !== outerWidth) {
         way.current.clear();
-        if (outerWidth === null && fitted.current) sizing.current.start();
+        if (outerWidth === null && (fitted.current || cameBack.current))
+          sizing.current.start();
         else if (fitted.current) sizing.current.refit();
       }
       outerWidth = outer;
       settled.current = {
         stage: stageNow.current,
         page: window.innerWidth,
+        tall: window.innerHeight,
         pixels: window.devicePixelRatio,
         frame: { width: el.clientWidth, height: el.clientHeight },
       };
-      placing.current.place("least");
+      if (told) placing.current.place("least", { makeRoom: true, anew: true });
+      else if (
+        // What stands above the frame made it higher or lower.
+        was === null ||
+        was.page !== window.innerWidth ||
+        was.tall !== window.innerHeight ||
+        was.frame.height === el.clientHeight ||
+        !placing.current.stay("again")
+      )
+        placing.current.place("least");
     };
     const follow = () => adapt(false);
+    // Drawn before one sees the frame at its new place.
+    const followNow = () => flushSync(follow);
     following.current = follow;
     follow();
     window.addEventListener("resize", follow);
     const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(followNow);
     const area = scrollingArea(el);
     observer?.observe(el);
     if (area) observer?.observe(area);
@@ -944,38 +1335,57 @@ export const WorkflowPicture: React.FC<Props> = ({
   const at = chosen
     ? `${chosen.kind} ${chosen.kind === "box" ? chosen.k : chosen.id}`
     : "";
-  const lastAt = useRef<{ at: string; drawn: Drawn; narrow: boolean } | null>(
-    null,
-  );
+  const lastAt = useRef<{
+    at: string;
+    drawn: Drawn;
+    narrow: boolean;
+    goesOn: number;
+    added: AddedBranch | null;
+  } | null>(null);
   useLayoutEffect(() => {
     way.current.clear();
     if (!open) {
       lastAt.current = null;
       spots.current = {};
       pinned.current = null;
+      lies.current = null;
       setPlaced(null);
       return;
     }
     const was = lastAt.current;
-    lastAt.current = { at, drawn, narrow };
-    // The same field at its box in the picture drawn anew, or back where it
-    // was once a target is chosen.
-    // What was just added is another box, also where the form that added it
-    // wasn't closed before its picture came.
-    const isAdded = was?.drawn !== drawn && added?.drawn === drawn;
-    if (was && !isAdded && (was.drawn !== drawn || (was.narrow && !narrow))) {
+    lastAt.current = { at, drawn, narrow, goesOn, added };
+    if (waits && !narrow) return;
+    // One place decides it for every change and every button of the field: it
+    // stays on the screen, and so does the picture where its part is in sight.
+    const isDrawn = was !== null && was.drawn !== drawn;
+    const goes = was !== null && was.goesOn !== goesOn;
+    const isAdded = was !== null && added !== null && was.added !== added;
+    const isOther = goes || isAdded;
+    if (
+      (isDrawn || isOther) &&
+      !was.narrow &&
+      placing.current.stay(isAdded ? "added" : goes ? "other" : "again")
+    )
+      return;
+    // Back where it was once a target is chosen.
+    if (was && !isOther && (isDrawn || (was.narrow && !narrow))) {
       placing.current.place("least");
       return;
     }
-    const anew = isAdded || was?.at !== at;
+    const anew = isOther || was?.at !== at;
     if (anew) {
       spots.current = {};
       pinned.current = null;
     }
     if (narrow) spots.current.line = undefined;
     placing.current.bringIn();
-    placing.current.place("whole", bring && anew);
-  }, [open, at, drawn, opened, narrow, bring]);
+    placing.current.place("whole", {
+      bring: bring && anew,
+      anew,
+      // The size the person has it at stays with what they do in the field.
+      smaller: anew && !isOther,
+    });
+  }, [open, at, drawn, opened, narrow, bring, goesOn, waits, added]);
 
   // The part the keyboard stands on is in sight as it moves on, as the
   // picture is drawn anew, and in a frame or a picture of another size; the
@@ -987,41 +1397,18 @@ export const WorkflowPicture: React.FC<Props> = ({
     if (keyed) standInSight();
   }, [keyed, standsAt, drawn, view.scale, maxHeight, fits]);
 
-  // What stands above the frame changes its height or comes and goes (the
-  // app's own notices do; the page's sentences keep theirs, `OneOf`): the
-  // page scrolls by that, and what it can't scroll the picture moves in its
-  // frame, so the box one works at stays where it is on the screen. Without
-  // a field open such a notice pushes the diagram down, so that it is seen.
-  // In a window of another width every text is another one's height.
-  const above = useRef<{ top: number; wide: number } | null>(null);
-  staying.current = () => {
-    const el = frame.current;
-    const area = el && scrollingArea(el);
-    if (!el || !area) return;
-    const lies = () => ({
-      top: el.getBoundingClientRect().top + area.scrollTop,
-      wide: area.clientWidth,
-    });
-    const was = above.current;
-    const is = lies();
-    above.current = is;
-    if (!open || !was || was.wide !== is.wide || was.top === is.top) return;
-    const before = area.scrollTop;
-    area.scrollTop += is.top - was.top;
-    const left = is.top - was.top - (area.scrollTop - before);
-    if (Math.abs(left) < 1) return;
-    const { x, y, scale } = now.current;
-    fitted.current = false;
-    lay(x, y - left, scale);
-  };
-  useLayoutEffect(() => staying.current());
   // Browsers but Safari's older ones do the same by themselves, by any
   // element they choose: the two would add up.
   useLayoutEffect(() => {
     const area = open && frame.current && scrollingArea(frame.current);
     if (!area) return;
     area.style.setProperty("overflow-anchor", "none");
+    const noteScroll = () => {
+      if (above.current) above.current.scrolled = area.scrollTop;
+    };
+    area.addEventListener("scroll", noteScroll, { passive: true });
     return () => {
+      area.removeEventListener("scroll", noteScroll);
       area.style.removeProperty("overflow-anchor");
     };
   }, [open]);
@@ -1030,32 +1417,38 @@ export const WorkflowPicture: React.FC<Props> = ({
   useEffect(() => {
     const card = box.current;
     if (!open || !card || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => placing.current.place("least"));
+    const observer = new ResizeObserver(() =>
+      flushSync(() => placing.current.place("least", { rests: true })),
+    );
     observer.observe(card);
     for (const part of card.querySelectorAll("[data-field-content]"))
       observer.observe(part);
     return () => observer.disconnect();
   }, [open, at]);
 
-  /** Scales to `next`, keeping `point` of the picture at `at` in the frame:
-   * without one what lies there now, without a place the middle's. Made
+  /** Scales to `next`, keeping `point` of the picture at `at` in the frame,
+   * or as near to it as what is chosen stays in sight: without one what lies
+   * there now, without a place what is chosen, else the middle's. Made
    * smaller the picture stops at its own edges, but not while fingers are on
-   * it (`held`); made larger it never leaves more free beside them than
+   * it (`fingers`); made larger it never leaves more free beside them than
    * there was. */
   const zoomTo = useCallback(
-    (next: number, at?: Point, point?: Point, held = false) => {
+    (next: number, at?: Point, point?: Point, fingers = false) => {
       fitted.current = false;
       fittedAt.current = null;
       way.current.clear();
       const el = frame.current;
       const { scale: from, x: left, y: top } = now.current;
       const to = clamp(next);
+      if (!at && sizing.current.keep(to)) return;
       const { x, y } = at ?? {
         x: (el?.clientWidth ?? 0) / 2,
         y: (el?.clientHeight ?? 0) / 2,
       };
       const kept = point ?? { x: (x - left) / from, y: (y - top) / from };
-      lay(x - kept.x * to, y - kept.y * to, to, !open && !held && to < from);
+      const corner = { x: x - kept.x * to, y: y - kept.y * to };
+      const held = sizing.current.hold(corner, to);
+      lay(held.x, held.y, to, !open && !fingers && to < from);
       placing.current.place("some");
     },
     [lay, open],
@@ -1120,11 +1513,11 @@ export const WorkflowPicture: React.FC<Props> = ({
     };
   }, [zoomTo, settle]);
 
-  /** Scales by `factor` around the part the keyboard stands on, else around
-   * the middle. */
+  /** Scales by `factor` around the part the keyboard stands on where none is
+   * chosen. */
   const zoomBy = (factor: number) => {
     const el = frame.current;
-    const at = keyed && atOf(drawn, stand);
+    const at = keyed && !chosen && atOf(drawn, stand);
     if (!el || !at) return zoomTo(now.current.scale * factor);
     const lies = inFrame(at);
     const within = (x: number, long: number) => Math.max(0, Math.min(x, long));
@@ -1172,7 +1565,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     } else if (event.key === "-" || event.key === "_") {
       zoomBy(1 / STEP);
     } else if (event.key === "0") {
-      fit();
+      fitAgain();
       setFits((n) => n + 1);
       placing.current.place("least");
     } else {
@@ -1200,9 +1593,34 @@ export const WorkflowPicture: React.FC<Props> = ({
     point();
   };
 
+  /** What a press on the frame itself is on. A scroll bar macOS lays over the
+   * picture, for a while after it scrolled, has the browser give every press
+   * there to the frame: it is on the "+", the box or the circle one sees. */
+  const underBar = (el: HTMLElement, press: React.PointerEvent): Element => {
+    const { clientX: x, clientY: y } = press;
+    for (const plus of el.querySelectorAll("[data-add-exit]")) {
+      const lies = plus.getBoundingClientRect();
+      if (x >= lies.left && x < lies.right && y >= lies.top && y < lies.bottom)
+        return plus;
+    }
+    const part = partThere(press);
+    const mark =
+      part?.kind === "box"
+        ? `[data-box="${part.k}"]`
+        : part?.kind === "circle" && `[data-state="${part.id}"]`;
+    return (mark && el.querySelector(mark)) || el;
+  };
+
   /** What `target` is a place of: a box, a circle or neither. */
   const pickAt = (target: EventTarget | null) => {
+    if (target instanceof HTMLElement && target.dataset.addExit !== undefined)
+      return target.click();
     if (!onPick || !(target instanceof Element)) return;
+    const place = target
+      .closest("[data-missing]")
+      ?.getAttribute("data-missing");
+    const missing = drawn?.missing.find(({ k }) => String(k) === place);
+    if (missing) return onMissing?.(missing);
     const marked = target.closest("[data-box],[data-state]");
     const k = marked?.getAttribute("data-box");
     const id = marked?.getAttribute("data-state");
@@ -1246,7 +1664,7 @@ export const WorkflowPicture: React.FC<Props> = ({
           type="button"
           className={button}
           onClick={() => {
-            fit();
+            fitAgain();
             placing.current.place("least");
           }}
         >
@@ -1337,7 +1755,7 @@ export const WorkflowPicture: React.FC<Props> = ({
               y: event.clientY,
               left: el.scrollLeft,
               top: el.scrollTop,
-              target: event.target,
+              target: event.target === el ? underBar(el, event) : event.target,
               moved: false,
             };
             pointerPresses();
@@ -1403,7 +1821,7 @@ export const WorkflowPicture: React.FC<Props> = ({
                 scale={scale}
                 takes={takes}
                 chosen={chosen}
-                warned={warned}
+                stopped={stopped}
                 stand={framed}
               />
             </div>
@@ -1414,7 +1832,6 @@ export const WorkflowPicture: React.FC<Props> = ({
             from={{ left: room.left, up: height * scale + room.bottom }}
             takes={takes}
             at={[pointed, chosen, framed]}
-            warned={warned}
             onAdd={onAdd}
           />
         </div>

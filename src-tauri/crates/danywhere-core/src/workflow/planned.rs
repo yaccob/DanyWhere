@@ -1,13 +1,14 @@
 //! A change of the settings the window is about to make, handed over before
 //! it is made: which layers' workflows, changed by a person, it replaces,
 //! and which profiles follow the defaults' from then on ([`replaced_by`]), so
-//! that the window asks first. Each kind is made here as its own command
-//! makes it, on a copy.
+//! that the window asks first; and which profiles' own workflows get a box's
+//! new key too. Each kind is made here as its own command makes it, on a copy.
 
 use serde::Deserialize;
 use serde_json::Value;
 use specta::Type;
 
+use super::edit::Edit;
 use super::stored::{self, Kept, ReplacedWorkflows};
 use super::templates::Template;
 use crate::append_text::KeyPlatform;
@@ -159,13 +160,31 @@ impl PlannedChange {
                 | Self::RestorePrevious { .. }
         )
     }
+
+    /// Whether the change gives another key to boxes of the defaults: a
+    /// profile's own workflow gets it too where the lists take it, whose
+    /// entries that profile shares. An undo takes the key back unasked.
+    fn gives_a_key(&self) -> bool {
+        let Self::EditWorkflow {
+            scope: Scope::Defaults,
+            edit,
+        } = self
+        else {
+            return false;
+        };
+        matches!(
+            serde_json::from_value(edit.clone()),
+            Ok(Edit::ChangeKey { .. } | Edit::RenameKey { .. })
+        )
+    }
 }
 
 /// The layers whose workflow a person changed and the changes `planned`,
-/// made one after the other, replace, or which can't take them, and the profiles that follow the
-/// defaults' with them, but for the one a change of a
-/// workflow is about itself; `kept` are the workflows kept beside the
-/// settings, which hold a previous state.
+/// made one after the other, replace, or which can't take them, and the
+/// profiles that follow the defaults' with them, but for the one a change of
+/// a workflow is about itself; of a box's new key, the profiles whose own
+/// workflow gets it too; `kept` are the workflows kept beside the settings,
+/// which hold a previous state.
 pub fn replaced_by(
     settings: &AppSettings,
     kept: Option<&Kept>,
@@ -184,6 +203,9 @@ pub fn replaced_by(
     };
     replaced.layers.retain(|layer| !meant(layer));
     replaced.follows.retain(|follows| !meant(&follows.profile));
+    if !planned.iter().any(PlannedChange::gives_a_key) {
+        replaced.keys.clear();
+    }
     replaced
 }
 

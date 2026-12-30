@@ -298,25 +298,29 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     tested: "here",
   },
   "components/settings/profiles/ProfileApps.tsx": { count: 1, tested: "here" },
-  "components/settings/workflow/BoxField.tsx": {
-    count: 2,
-    tested: "components/settings/workflow/WorkflowField.test.tsx",
-  },
-  "components/settings/workflow/BoxSteps.tsx": {
+  "components/settings/workflow/AddAction.tsx": {
     count: 1,
-    tested: "components/settings/workflow/BoxField.test.tsx",
+    tested: "components/settings/workflow/addAction.test.tsx",
+  },
+  "components/settings/workflow/KeyForm.tsx": {
+    count: 2,
+    tested: "components/settings/workflow/possibleHere.test.tsx",
+  },
+  "components/settings/workflow/LeadsTo.tsx": {
+    count: 1,
+    tested: "components/settings/workflow/WorkflowField.test.tsx",
   },
   "components/settings/workflow/ExitPieces.tsx": {
     count: 1,
     tested: "components/settings/workflow/BoxField.test.tsx",
   },
   "components/settings/workflow/NewCommandField.tsx": {
-    count: 3,
+    count: 2,
     tested: "components/settings/workflow/CircleCommands.test.tsx",
   },
-  "components/settings/workflow/StateExitField.tsx": {
-    count: 5,
-    tested: "components/settings/workflow/possibleHere.test.tsx",
+  "components/settings/workflow/SentKey.tsx": {
+    count: 1,
+    tested: "components/settings/workflow/whereTheyStumbled.test.tsx",
   },
   "components/settings/workflow/StepDetails.tsx": {
     count: 2,

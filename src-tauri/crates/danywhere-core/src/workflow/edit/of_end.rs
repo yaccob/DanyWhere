@@ -1,17 +1,21 @@
-//! The exits a dictation's end reads alike (W11): one end out of circles
-//! of one phase takes one set of steps and pieces once one of them was
-//! changed (`end-steps-differ`, [`super::carried_out`]), since the run
-//! doesn't hand the end the exit it took. The page changes a box's steps
-//! for all of them at once ([`Edit::SetStepsOfEnd`],
-//! [`Edit::SetPiecesOfEnd`]), and tells which exits belong together
-//! ([`end_groups`]).
+//! A change of what a box does is of that box alone (user, 2026-12-29). The
+//! boxes that end a recording by one entry of the lists are read alike by a
+//! dictation's end ([`end_groups`]), since the run doesn't hand it the box it
+//! took ([`unlike_the_others`]). So a box that says
+//! something else than the others of its end after a change gets an end of its
+//! own ([`untie`], [`own_end`]), and every other box stays as it is, by sign.
+//! Which end it was it keeps to itself ([`ENDED_AS`]).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
-use super::{as_carried_out, origins_of, read_as, Edit};
+use serde_json::Value;
+
+use super::{as_carried_out, origins_of, own_end, read_as, LIKE, STANDS_FOR};
+use crate::end_keys::EndChoice;
 use crate::workflow::checks::phases_of;
 use crate::workflow::from_lists::{Made, Origin};
-use crate::workflow::model::{Action, Exit, Step, Workflow};
+use crate::workflow::model::{Exit, On, PiecesOverride, Step, Workflow};
+use crate::workflow::without_recording;
 
 /// The group of each exit of `workflow` that ends a recording: exits of
 /// one group are read alike by a dictation's end (the same end, read in
@@ -33,77 +37,111 @@ pub fn end_groups(workflow: &Workflow, lists: &Made) -> HashMap<String, String> 
         .collect()
 }
 
-/// The ids of the exits read alike with `exit`, itself first; `exit`
-/// alone where it ends nothing.
-pub fn exits_of_end(workflow: &Workflow, lists: &Made, exit: &str) -> Vec<String> {
-    let groups = end_groups(workflow, lists);
-    let mut ids = vec![exit.to_string()];
-    if let Some(group) = groups.get(exit) {
-        for other in &workflow.exits {
-            if other.id != exit && groups.get(&other.id) == Some(group) {
-                ids.push(other.id.clone());
-            }
-        }
-    }
-    ids
+/// The field of an exit that got an end of its own by a change that names the
+/// end it was till then. The box says itself all it does; this is for a
+/// dictation no box ends, which does as the box of that end would
+/// (`stored::no_exit`). A build that doesn't know it leaves it as it is.
+pub(in crate::workflow) const ENDED_AS: &str = "ended_as";
+
+/// The end `exit` was before it got one of its own ([`ENDED_AS`]).
+pub(in crate::workflow) fn ended_as(exit: &Exit) -> Option<EndChoice> {
+    serde_json::from_value(exit.extra.get(ENDED_AS)?.clone()).ok()
 }
 
-/// `steps`, given for one exit of an end, as `other` of the same end takes
-/// them: an exit out of a secret recording shows the recording first, and
-/// the others don't ([`as_carried_out`]).
-fn steps_for(other: &Exit, steps: &[Step]) -> Vec<Step> {
-    let rest = as_carried_out(steps);
-    match other.steps.first() {
-        Some(step) if step.action == Action::RevealRecording => {
-            let mut with = vec![step.clone()];
-            with.extend(rest.iter().cloned());
-            with
-        }
-        _ => rest.to_vec(),
-    }
+/// What a box does, as an end carries it out.
+fn says(exit: &Exit) -> (&[Step], &Option<PiecesOverride>) {
+    (as_carried_out(&exit.steps), &exit.pieces)
 }
 
-/// `edit` with each change of an end's steps or pieces spelled out for
-/// every exit of that end, as [`Edit::SetSteps`] and [`Edit::SetPieces`].
-pub(super) fn expand(workflow: &Workflow, edit: &Edit, lists: &Made) -> Edit {
-    let exit_of = |id: &str| workflow.exits.iter().find(|exit| exit.id == id);
-    match edit {
-        Edit::SetStepsOfEnd { exit, steps } => {
-            let Some(own) = exit_of(exit) else {
-                return Edit::SetSteps {
-                    exit: exit.clone(),
-                    steps: steps.clone(),
-                };
-            };
-            let edits = exits_of_end(workflow, lists, exit)
-                .into_iter()
-                .filter_map(|id| exit_of(&id))
-                .map(|other| Edit::SetSteps {
-                    exit: other.id.clone(),
-                    steps: if other.id == own.id {
-                        steps.clone()
-                    } else {
-                        steps_for(other, steps)
-                    },
-                })
-                .collect();
-            Edit::Several { edits }
+/// The exits of `made` that do what an exit of the lists for the same entry
+/// does out of a circle of the same phase: a dictation's end reads its entry
+/// for them (the lists' numbers may be others').
+pub(in crate::workflow) fn as_listed(made: &Made, lists: &Made) -> HashSet<String> {
+    let (phases, listed_phases) = (phases_of(&made.workflow), phases_of(&lists.workflow));
+    let exits = made.workflow.exits.iter().filter(|exit| {
+        let origin = made.origins.get(&exit.id);
+        lists.workflow.exits.iter().any(|listed| {
+            lists.origins.get(&listed.id) == origin
+                && listed_phases.get(&listed.from) == phases.get(&exit.from)
+                && listed.steps == exit.steps
+                && listed.pieces == exit.pieces
+        })
+    });
+    exits.map(|exit| exit.id.clone()).collect()
+}
+
+/// The exits of `made` that say something else than others of their end
+/// ([`end_groups`]) and can't be carried out so: the run doesn't hand the
+/// dictation's end the exit it took, and the end reads the first one of them
+/// that isn't the lists' for all, whichever was taken, also for a command from
+/// outside. Those that are the lists' go on.
+pub(super) fn unlike_the_others(made: &Made, lists: &Made) -> Vec<String> {
+    let groups = end_groups(&made.workflow, lists);
+    let listed = as_listed(made, lists);
+    let mut ends: Vec<&Exit> = made.workflow.exits.iter().collect();
+    ends.retain(|exit| groups.contains_key(&exit.id));
+    ends.sort_by_key(|exit| exit.from);
+    let (kept, own): (Vec<&Exit>, Vec<&Exit>) =
+        ends.into_iter().partition(|exit| listed.contains(&exit.id));
+    let unlike = own.iter().filter(|exit| {
+        let of_its = |other: &&&Exit| groups[&other.id] == groups[&exit.id];
+        let mut listed = kept.iter().filter(of_its).peekable();
+        match listed.peek() {
+            Some(_) => listed.any(|other| says(other) != says(exit)),
+            None => own.iter().find(of_its).map(|first| says(first)) != Some(says(exit)),
         }
-        Edit::SetPiecesOfEnd { exit, pieces } => Edit::Several {
-            edits: exits_of_end(workflow, lists, exit)
-                .into_iter()
-                .map(|id| Edit::SetPieces {
-                    exit: id,
-                    pieces: pieces.clone(),
-                })
-                .collect(),
-        },
-        Edit::Several { edits } => Edit::Several {
-            edits: edits
-                .iter()
-                .map(|edit| expand(workflow, edit, lists))
-                .collect(),
-        },
-        other => other.clone(),
+    });
+    unlike.map(|exit| exit.id.clone()).collect()
+}
+
+/// The exits of `now` that do something else than in `before`, or are new.
+fn saying_otherwise<'a>(before: &'a Workflow, now: &'a Workflow) -> impl Iterator<Item = &'a Exit> {
+    now.exits.iter().filter(|exit| {
+        let mut had = before.exits.iter();
+        let had = had.find(|other| other.id == exit.id);
+        had.map(says) != Some(says(exit))
+    })
+}
+
+/// Gives each box of `now` whose steps or pieces differ from those it had in
+/// `before`, or that is new there, an end of its own where the others of its
+/// end say something else, or where it ends no recording any more: its note
+/// ([`super::STANDS_FOR`]) and the box it is like ([`super::LIKE`]) go, for it
+/// alone. A command from outside has no end of its own, so its box stays with
+/// the others.
+pub(in crate::workflow) fn untie(before: &Workflow, now: &mut Workflow, lists: &Made) {
+    let changed: Vec<String> = saying_otherwise(before, now)
+        .filter(|exit| exit.on != On::Command)
+        .map(|exit| exit.id.clone())
+        .collect();
+    for id in changed {
+        let origins = origins_of(now, lists);
+        let Some(Origin::Ends(end)) = origins.get(&id) else {
+            continue;
+        };
+        if matches!(end, EndChoice::OfBox(_)) {
+            continue;
+        }
+        let Some(at) = now.exits.iter().position(|exit| exit.id == id) else {
+            continue;
+        };
+        let mut alone = now.exits[at].clone();
+        alone.extra.remove(LIKE);
+        let ends = own_end::of(&alone, &without_recording(now)).is_some();
+        let groups = end_groups(now, lists);
+        let differs = now
+            .exits
+            .iter()
+            .any(|other| groups.get(&other.id) == groups.get(&id) && says(other) != says(&alone));
+        if ends && !differs {
+            continue;
+        }
+        if let Some(end) = serde_json::to_value(end).ok().filter(|_| ends) {
+            alone.extra.insert(ENDED_AS.to_string(), end);
+        }
+        now.exits[at] = alone;
+        if let Some(Value::Object(noted)) = now.extra.get_mut(STANDS_FOR) {
+            noted.remove(&id);
+        }
     }
 }

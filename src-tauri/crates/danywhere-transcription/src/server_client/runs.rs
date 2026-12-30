@@ -210,7 +210,12 @@ impl ServerRuns {
             tokio::select! {
                 answer = answer => match answer {
                     Ok(RunReply::Done { text, language }) => {
-                        return Ok(RunText { text, language });
+                        return Ok(RunText {
+                            text,
+                            language,
+                            // Its answers don't say where the pieces begin.
+                            last: None,
+                        });
                     }
                     Ok(RunReply::Failed(code)) => {
                         return Err(failed(format!("the server ran nothing ({code:?})")));
@@ -439,6 +444,7 @@ mod tests {
         Ok(RunText {
             text: text.to_string(),
             language: Some("de".to_string()),
+            last: None,
         })
     }
 

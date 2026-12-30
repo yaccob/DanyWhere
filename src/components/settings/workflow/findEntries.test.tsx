@@ -6,7 +6,7 @@ import { expect, setDefaultTimeout, test } from "bun:test";
 import i18n from "i18next";
 import type { WorkflowView } from "@/bindings";
 import type { OSType } from "@/lib/utils/keyboard";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
 import { SUPPORTED_LANGUAGES } from "@/test/i18n";
 import { findEntries, narrowed, withKeys, type FindEntry } from "./findEntries";
@@ -79,6 +79,17 @@ const doing = (drawn: Drawn, text: string) =>
         .includes(text.toLowerCase()),
     )
     .map(({ k }) => `box-${k}`);
+/** The circles `box` is said to lead to: its own, and where letting go of
+ * its key leads on from there, if that is all there is to do in it. */
+const leadsTo = ({ boxes }: Drawn, box: DrawnBox): number[] => {
+  const next = box.to ? boxes.filter(({ from }) => from === box.to) : [];
+  const up =
+    box.on !== "release" &&
+    next.length === 1 &&
+    next[0].on === "release" &&
+    next[0].key === box.key;
+  return [box.to ?? 0, ...(up ? [next[0].to ?? 0] : [])];
+};
 const either = (...lists: string[][]) => [...new Set(lists.flat())].sort();
 
 test("a modifier is found by every name it has, on every system, and nothing that only holds its letters", async () => {
@@ -173,7 +184,7 @@ test("a number is its circle first, then its boxes, then what leads there, and n
     for (const { id, number } of drawn.states) {
       const own = drawn.boxes.filter((box) => box.from === number);
       const to = drawn.boxes.filter(
-        (box) => box.from !== number && (box.to ?? 0) === number,
+        (box) => box.from !== number && leadsTo(drawn, box).includes(number),
       );
       for (const typed of [
         `${number}`,
@@ -208,7 +219,7 @@ test("in every language a circle is found as it is called, with or without the s
         { n: number },
       );
       const count = drawn.boxes.filter(
-        (box) => box.from === number || box.to === number,
+        (box) => box.from === number || leadsTo(drawn, box).includes(number),
       ).length;
       for (const typed of [
         called,

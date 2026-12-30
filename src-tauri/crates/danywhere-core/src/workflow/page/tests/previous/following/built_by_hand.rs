@@ -29,19 +29,17 @@ fn template(memory: &MemoryFile, scope: &Scope, template: Template) -> Value {
 }
 
 /// Builds in `scope` what no list can say: its hold time and a key typed at
-/// the end; at each where the factory has several, as on macOS, since a new
-/// one of the lists goes only where the others do the same.
+/// the end; at every box of it where the factory has several, as on macOS,
+/// since a change is of its box alone.
 fn built(memory: &MemoryFile, scope: &Scope, ms: u32) -> Value {
     hold_ms(memory, scope, ms);
-    let mut drawn = Vec::new();
     for end in page_of(memory, scope).exits {
-        if end.on != "press" || end.end.is_none() || drawn.contains(&end.end) {
+        if end.on != "press" || end.end.is_none() {
             continue;
         }
         let steps = steps_with_key(&end.steps, true);
         let edit = json!({ "op": "set_steps_of_end", "exit": end.id, "steps": steps });
         edited(memory, scope, edit);
-        drawn.push(end.end);
     }
     workflow_in(memory, scope)
 }

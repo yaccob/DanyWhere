@@ -13,6 +13,7 @@
 use std::borrow::Cow;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +25,7 @@ use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
 use super::rules::{
     event_id, rules, CutWith, KeyIs, Leads, Lost, Recording, Then, Unanswered, Unless, Whose,
 };
+use super::runnable::Runnable;
 use super::states::{drives, without_recording, Drives};
 
 /// Where a workflow is: a state and the keys down.
@@ -56,6 +58,10 @@ pub struct Origin {
     /// Those keys, in the order they went up.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gone: Vec<Down>,
+    /// Whether a command began the recording, no key: then a command counts
+    /// as its end ([`Runnable`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_command: bool,
 }
 
 fn is_rest_state(state: &u32) -> bool {
@@ -269,6 +275,8 @@ pub struct Evaluator {
     holding: Vec<u8>,
     /// The starts whose key holds nothing ([`only_starts`]).
     only_starts: Vec<(u32, String)>,
+    /// Where its exits run; every one everywhere without it.
+    runnable: Option<Arc<Runnable>>,
 }
 
 /// What `event` at `at_ms` does in `workflow` at `place`.
@@ -306,7 +314,21 @@ impl Evaluator {
                 .map(super::keys::kinds)
                 .collect(),
             only_starts: only_starts(workflow),
+            runnable: None,
         }
+    }
+
+    /// The same where an exit that doesn't run at a place, as `runnable` says,
+    /// isn't there.
+    pub fn where_they_run(mut self, runnable: Arc<Runnable>) -> Self {
+        self.runnable = Some(runnable);
+        self
+    }
+
+    /// Whether `exit`, one out of the state of `place`, runs there.
+    fn runs(&self, place: &Place, exit: &Exit) -> bool {
+        let runnable = self.runnable.as_ref();
+        runnable.is_none_or(|runnable| runnable.runs(place, exit))
     }
 
     /// The same by another value of `which_exit`.
@@ -400,7 +422,7 @@ impl Evaluator {
             state: place.state,
             down: down.collect(),
             stood: place.state,
-            gone: Vec::new(),
+            ..Origin::default()
         };
         if place.down.is_empty() {
             place.quiet = place.state;
@@ -430,9 +452,15 @@ impl Evaluator {
     /// Where the releases of `gone` lead from `state`, by exits that only lead
     /// from one state without a recording to another.
     fn led_on(&self, state: u32, gone: &[Down]) -> u32 {
-        gone.iter().fold(state, |state, down| {
+        gone.iter().enumerate().fold(state, |state, (at, down)| {
+            let place = Place {
+                state,
+                down: gone[at..].to_vec(),
+                ..Place::rest()
+            };
             let mut ways = self.ways_from(state).iter();
-            let way = ways.find(|way| self.waits(way, &On::Release, down));
+            let way = ways
+                .find(|way| self.waits(way, &On::Release, down) && self.runs(&place, &way.exit));
             let only_leads = |way: &&Way| {
                 way.exit.steps.is_empty() && self.recording(way.exit.to) == Recording::None
             };
@@ -508,7 +536,7 @@ impl Evaluator {
                     .find(|down| self.waits(way, &way.exit.on, down))
                     .map_or(KeyIs::Up, Down::is),
             };
-            rules().after(&way.exit.on, is).is_some()
+            rules().after(&way.exit.on, is).is_some() && self.runs(place, &way.exit)
         })
         .map(|way| &way.exit)
         .collect()
@@ -571,7 +599,7 @@ impl Evaluator {
         rules().after(&On::Time, down.is())?;
         let ways = self.ways_from(place.state).iter();
         let mut drawn = ways.filter(|way| !left_out(&way.exit));
-        drawn.find(|way| self.waits(way, &On::Time, down))
+        drawn.find(|way| self.waits(way, &On::Time, down) && self.runs(place, &way.exit))
     }
 
     /// The exit for the hold time at `place` that passes first, the key it
@@ -630,7 +658,8 @@ impl Evaluator {
 
     /// The exit a press of `keys` would take at `place`, one for that very
     /// key and none for any other: what [`Self::step_without`] makes of it,
-    /// for whoever registers the keys. None where it goes to the app in
+    /// for whoever registers the keys. Where it leaves the state as any other
+    /// key, the one it takes where that leads ([`Self::behind`]). None where it goes to the app in
     /// front, also by an exit that says so, and for a key that is down.
     pub fn pressed_exit(
         &self,
@@ -796,7 +825,8 @@ impl Evaluator {
         answer.place.modifiers &= reported;
         loop {
             if let Some(exit) = self.find_or_defer(answer, &On::Press, find) {
-                return Some(exit);
+                let behind = is_other(exit).then(|| self.behind(answer, exit, find));
+                return behind.flatten().or(Some(exit));
             }
             let recording = self.recorded_at(&answer.place);
             let row = rules().unanswered(event_id(&On::Press), recording, false)?;
@@ -806,6 +836,29 @@ impl Evaluator {
                 return None;
             }
         }
+    }
+
+    /// The exit a press takes that leaves the state by `exit`, the one for any
+    /// other key, and has one of its own where that leads: it leaves the state,
+    /// is handed on to nobody and does there what it does there.
+    fn behind<'e>(
+        &self,
+        answer: &mut Answer,
+        exit: &Exit,
+        find: impl Fn(&Place) -> Option<&'e Exit>,
+    ) -> Option<&'e Exit> {
+        let mut left = answer.clone();
+        self.take(&mut left, exit);
+        let own = find(&left.place).filter(|own| !is_other(own))?;
+        if left.refused.is_some() || left.place.state == answer.place.state {
+            return None;
+        }
+        let hands_it_on = |act: &Act| {
+            act.step.action == Action::PassKey && act.step.key.as_deref() == Some(OTHER_KEY)
+        };
+        left.acts.retain(|act| !hands_it_on(act));
+        *answer = left;
+        Some(own)
     }
 
     fn press(&self, answer: &mut Answer, keys: &str, at_ms: u64, left_out: &dyn Fn(&Exit) -> bool) {
@@ -865,8 +918,8 @@ impl Evaluator {
         self.take_by(answer, exit, &keys);
     }
 
-    /// The exit `find` finds at the place of `answer`; else, where the state
-    /// only waits for releases, the one where those lead: the keys down are
+    /// The exit `find` finds at the place of `answer`; else, where nothing is
+    /// recorded, the one where the releases of the keys down lead: they are
     /// let go of for it, the last one pressed first, each by the exit of its
     /// release.
     fn find_or_defer<'e>(
@@ -881,8 +934,7 @@ impl Evaluator {
         let mut ahead = answer.clone();
         loop {
             let place = &ahead.place;
-            let exits = self.ways_from(place.state).iter().map(|way| &way.exit);
-            if !rules().defers(on, self.recording(place.state), exits) {
+            if !rules().defers(on, self.recording(place.state)) {
                 return None;
             }
             let last = place.down.last()?.reported.clone();
@@ -915,6 +967,7 @@ impl Evaluator {
             exit.on == On::Command
                 && exit.keys.as_deref().map(str::trim) == Some(name.trim())
                 && !left_out(exit)
+                && self.runs(place, exit)
         })
     }
 
@@ -937,24 +990,27 @@ impl Evaluator {
             let ways = self.ways_from(place.state).iter();
             ways.filter(|way| way.exit.on == On::Press && !left_out(&way.exit))
         };
+        let runs = |way: &&Way| self.runs(place, &way.exit);
         let named = |way: &&Way| {
             let named = way.exit.keys.as_deref().filter(|_| !is_other(&way.exit));
             named.is_some_and(|named| crate::key_sides::same_press(named, keys))
         };
         let as_named = |way: &&Way| way.exit.keys.as_deref() == Some(keys);
-        if let Some(way) = presses().find(as_named).or_else(|| presses().find(named)) {
+        let as_named = presses().filter(as_named).find(runs);
+        if let Some(way) = as_named.or_else(|| presses().filter(named).find(runs)) {
             return Some(&way.exit);
         }
         let pressed = self.read(keys)?;
         let without = presses().filter_map(|way| {
             let own = way.keys.as_ref()?;
             let mut more = self.modifiers_more(place, &way.exit).into_iter();
-            more.any(|more| own.is_with_all(&pressed, more))
+            (more.any(|more| own.is_with_all(&pressed, more)) && runs(&way))
                 .then(|| (own.modifiers().count_ones(), way))
         });
         // The first of the closest ones, in the order of the exits.
         let closest = without.reduce(|a, b| if b.0 > a.0 { b } else { a });
-        let other = || presses().find(|way| is_other(&way.exit) && pressed.has_main());
+        let others = || presses().filter(|way| is_other(&way.exit) && pressed.has_main());
+        let other = || others().find(runs);
         closest
             .map(|(_, way)| way)
             .or_else(other)
@@ -968,10 +1024,13 @@ impl Evaluator {
             return;
         };
         let recording = self.recorded_at(place);
+        let mut ways = self.ways_from(place.state).iter();
+        let way = ways.find(|way| {
+            self.waits(way, &On::Release, &place.down[at]) && self.runs(place, &way.exit)
+        });
         let down = place.down.remove(at);
         self.leads_the_origin_on(place, &down);
-        let mut ways = self.ways_from(place.state).iter();
-        if let Some(way) = ways.find(|way| self.waits(way, &On::Release, &down)) {
+        if let Some(way) = way {
             if self.take(answer, &way.exit) {
                 // The state it left has the key down, which it isn't any more.
                 answer.place.origin = Origin {
@@ -1105,6 +1164,9 @@ impl Evaluator {
             place.state = self.led_on(place.state, &gone);
         }
         let begins = before == Recording::None && after != Recording::None;
+        if begins {
+            answer.place.origin.by_command = exit.on == On::Command;
+        }
         if begins {
             answer
                 .place

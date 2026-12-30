@@ -187,6 +187,7 @@ fn instruction_from_rest(origins: &[(&str, super::super::Origin)]) -> Made {
     Made {
         workflow,
         left_out: Vec::new(),
+        not_carried_out: Default::default(),
         origins: origins
             .iter()
             .map(|(id, origin)| (id.to_string(), origin.clone()))

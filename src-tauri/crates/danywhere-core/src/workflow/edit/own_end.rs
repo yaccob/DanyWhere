@@ -11,11 +11,11 @@
 
 use std::collections::HashSet;
 
-use super::{as_carried_out, frame_of, LIKE};
+use super::{as_carried_out, post_processes, LIKE};
 use crate::end_keys::EndChoice;
 use crate::profiles::ProfileValues;
 use crate::workflow::from_lists::Origin;
-use crate::workflow::model::{Action, Exit, On, Workflow};
+use crate::workflow::model::{Action, Exit, On, Step, Workflow, OTHER_KEY};
 
 /// The end of its own `exit` is, where it ends a recording by a key and is
 /// like no other; `idle` are the circles without a recording.
@@ -29,26 +29,46 @@ pub(super) fn of(exit: &Exit, idle: &HashSet<u32>) -> Option<Origin> {
         .then(|| Origin::Ends(EndChoice::OfBox(exit.id.clone())))
 }
 
-/// Whether the steps of `exit` that the dictation's end runs in its own
-/// order are those it runs: stop, recognize, History, out of a secret
-/// recording after showing it.
-pub(super) fn is_framed(exit: &Exit) -> bool {
-    let frame = frame_of(exit);
-    let actions: Vec<&Action> = frame.iter().map(|(action, ..)| action).collect();
-    let shown = match actions.split_first() {
-        Some((Action::RevealRecording, rest)) => rest,
-        _ => &actions[..],
-    };
-    shown == [&Action::StopRecording, &Action::Recognize, &Action::History]
+/// Whether the dictation's end runs the steps of `exit` as they stand: first
+/// those it runs in its own order (stop, recognize, History; out of a secret
+/// recording after showing it), with the check of the names or one
+/// post-processing right after the recognition, then what delivers the text, as
+/// far as `end_run::plan` runs it.
+pub(super) fn is_carried_out(exit: &Exit) -> bool {
+    let steps = as_carried_out(&exit.steps);
+    let delivers = |step: &Step| super::delivers(&step.action);
+    let (own, delivery) = steps.split_at(steps.iter().position(delivers).unwrap_or(steps.len()));
+    let after = |at: usize| at > 0 && own[at - 1].action == Action::Recognize;
+    let post_processed = own.iter().enumerate();
+    let mut post_processed = post_processed.filter(|(_, step)| post_processes(&step.action));
+    let placed = post_processed.next().is_none_or(|(at, _)| after(at));
+    // Where the check of the names stands say the checks (`check-names-place`).
+    let frame = own.iter().map(|step| &step.action);
+    let frame = frame.filter(|action| !post_processes(action) && **action != Action::CheckNames);
+    frame.eq(&[Action::StopRecording, Action::Recognize, Action::History])
+        && placed
+        && post_processed.next().is_none()
+        && delivery.iter().all(delivers)
+        && crate::end_run::plan(delivery).is_ok()
+}
+
+/// The exit `id` of the workflow of `values`, where it is an end of its own.
+fn find(values: &ProfileValues, id: &str) -> Option<Exit> {
+    let workflow = Workflow::from_json(values.workflow.as_ref()?).ok()?;
+    let idle = crate::workflow::without_recording(&workflow);
+    let mut exits = workflow.exits.into_iter();
+    exits.find(|exit| exit.id == id && of(exit, &idle).is_some())
 }
 
 /// Whether the workflow of `values` has the exit `id` as an end of its own.
 pub(crate) fn is_in(values: &ProfileValues, id: &str) -> bool {
-    let stored = values.workflow.as_ref();
-    let workflow = stored.and_then(|stored| Workflow::from_json(stored).ok());
-    workflow.is_some_and(|workflow| {
-        let idle = crate::workflow::without_recording(&workflow);
-        let mut exits = workflow.exits.iter();
-        exits.any(|exit| exit.id == id && of(exit, &idle).is_some())
-    })
+    find(values, id).is_some()
+}
+
+/// The key the exit `id` of the workflow of `values` ends a recording by,
+/// where it is an end of its own. None is known where any other key does.
+pub(crate) fn key_of(values: &ProfileValues, id: &str) -> Option<String> {
+    let keys = find(values, id)?.keys?;
+    let keys = keys.trim();
+    (keys != OTHER_KEY).then(|| keys.to_string())
 }

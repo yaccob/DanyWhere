@@ -89,18 +89,6 @@ fn begins(one: &mut Moment) {
 }
 
 #[test]
-fn held_no_more_covers_no_other_state_and_no_other_recording() {
-    let both = Both::showing("27");
-    both.shows("27");
-    both.finds(0, |one| one.stands.state = Some("elsewhere".to_string()));
-    both.finds(0, |one| {
-        one.stands.records = Some(Recorded::Instruction);
-    });
-    both.finds(0, ends_by_itself);
-    both.finds(1, ends_by_itself);
-}
-
-#[test]
 fn keys_that_work_before_a_release_cover_no_other_key() {
     let setup = waits_for_a_release(Macos, HandyKeys);
     let words = "0 press ctrl+f9, 500 press v, 560 release v, 1000 release ctrl+f9, 1500 to rest";

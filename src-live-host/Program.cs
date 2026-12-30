@@ -67,9 +67,11 @@
 //   {"event":"update","stream":n,"kind":"partial"|"final","text":…,"end_s":…,"received_s":…}
 //       final: confirmed text, to append; partial: the whole text after the last final one, which may still change
 //   {"event":"end","stream":n,…} | {"event":"cancelled","stream":n,…}
-//   {"event":"transcript","run":n,"text":…[,"language":…],"ms":…,"footprint_mb":…[,"prompt_tokens":…,"prompt_cut":…]}
+//   {"event":"transcript","run":n,"text":…[,"language":…][,"last":{"text":…,"start_ms":…}],"ms":…,"footprint_mb":…
+//    [,"prompt_tokens":…,"prompt_cut":…]}
 //       the text of a whole recording ('R'); "language" only when the request named none and the result names one (the one the
-//       model found, or the only one it has); "ms" is what the recognition took; for a run with a "vocabulary", how many tokens
+//       model found, or the only one it has); "last" is the last piece of a text of several from Whisper, with where it begins in
+//       the recording (LastPiece); "ms" is what the recognition took; for a run with a "vocabulary", how many tokens
 //       its prompt had and whether terms were dropped to make it fit
 //   {"event":"language","run":n,"languages":[{"code":…,"p":…},…],"ms":…,"seconds":…}
 //       every language of the identifier for an 'I', most probable first, each with its probability over all of them; "ms" is
@@ -652,6 +654,7 @@ internal static class Program
             }
 
             string text = string.Empty;
+            LastPiece? last = null;
             string? heard = null;
             double ms = 0;
             string? prompt = null;
@@ -689,6 +692,7 @@ internal static class Program
                 // is heard once, in the first.
                 var started = Clock.Elapsed;
                 var texts = new List<string>();
+                var pieces = new List<(TimeSpan Part, TimeSpan Start, string Text)>();
                 foreach (var part in loaded.Decoding.Timestamps ? PromptedStart.Parts(samples, SampleRate, prompt) : [(.., prompt)])
                 {
                     // A buffer over an array of ours owns nothing, so disposing it returns nothing; the recognizer keeps none of it.
@@ -704,11 +708,14 @@ internal static class Program
                     }
 
                     texts.Add(result.Text);
+                    var begins = TimeSpan.FromSeconds((double)part.Samples.GetOffsetAndLength(samples.Length).Offset / SampleRate);
+                    pieces.AddRange(result.Segments.Select(piece => (begins, piece.Start, piece.Text)));
                     heard ??= result.Language;
                 }
 
                 ms = Math.Round((Clock.Elapsed - started).TotalMilliseconds, 1);
                 text = PromptedStart.Join(texts);
+                last = loaded.Decoding.Timestamps ? LastPiece.Of(pieces) : null;
             }
 
             // A language the request named is not told back: only one the result names by itself is news to the caller.
@@ -720,6 +727,14 @@ internal static class Program
                 if (detected is not null)
                 {
                     w.WriteString("language", detected);
+                }
+
+                if (last is { } piece)
+                {
+                    w.WriteStartObject("last");
+                    w.WriteString("text", piece.Text);
+                    w.WriteNumber("start_ms", piece.StartMs);
+                    w.WriteEndObject();
                 }
 
                 w.WriteNumber("ms", ms);

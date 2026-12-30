@@ -1,5 +1,8 @@
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnAt, DrawnCircle } from "@/lib/workflowDiagram/draw";
+import { circleWithName } from "./addPlace";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
+import { keyWayOf } from "./landing";
+import { circleNumbered } from "./pictureWalk";
 import type { Part } from "./placeField";
 
 /** How far the ball of a way back to rest reaches out of its box. */
@@ -58,4 +61,66 @@ export const partsOf = (
       });
     }),
   ];
+};
+
+/**
+ * DanyWhere: what leads straight out of the chosen box or circle and so is
+ * seen with it, the nearest first (`direct`): of a circle its boxes and the
+ * circles they lead to, of a box its circle. And what is worth seeing too where
+ * there is room (`after`): the release of a key that surely follows there and
+ * where one is then, and what stands around it, which one goes on to from here:
+ * the circle a box leaves with its other boxes, the boxes that lead to a circle.
+ */
+export const leadsOutOf = (
+  drawn: Drawn,
+  chosen: Chosen | null,
+): { direct: DrawnAt[]; after: DrawnAt[] } => {
+  const box = boxOf(drawn, chosen);
+  const circle = circleOf(drawn, chosen);
+  const seen = (to: number | null) => {
+    const one = to === null ? undefined : circleNumbered(drawn, to);
+    return one ? [circleWithName(one)] : [];
+  };
+  const own = (box ?? circle)?.at;
+  if (!own) return { direct: [], after: [] };
+  const middle = ({ x, y, width, height }: DrawnAt) => [
+    x + width / 2,
+    y + height / 2,
+  ];
+  const [x, y] = middle(own);
+  const far = (at: DrawnAt) => Math.hypot(middle(at)[0] - x, middle(at)[1] - y);
+  const nearest = (all: DrawnAt[]) => all.sort((a, b) => far(a) - far(b));
+  const ways = (
+    box ? [box] : drawn.boxes.filter((one) => one.from === circle?.number)
+  ).map((one) => keyWayOf(drawn, one));
+  return {
+    direct: [
+      ...(box ? [] : nearest(ways.map(({ first }) => first.at))),
+      // One led back to is the one it began at, wherever that lies.
+      ...nearest(
+        ways.flatMap(({ first }) =>
+          first.to === first.from ? [] : seen(first.to),
+        ),
+      ),
+    ],
+    after: [
+      ...nearest(
+        ways.flatMap(({ release, to }) =>
+          release ? [release.at, ...seen(to)] : [],
+        ),
+      ),
+      ...nearest(
+        box
+          ? [
+              ...seen(box.from),
+              ...drawn.boxes
+                .filter((one) => one.from === box.from && one !== box)
+                .map((one) => one.at),
+            ]
+          : drawn.boxes
+              .filter((one) => (one.to ?? 0) === circle?.number)
+              .flatMap((one) => [one.at, ...seen(one.from)]),
+      ),
+    ],
+  };
 };

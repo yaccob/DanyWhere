@@ -63,7 +63,7 @@
 //! where it is what they make, one they can't say where no check finds an
 //! error in it and each exit that starts, cuts or ends a recording stands
 //! for an entry of the lists (by its id, or the exit it was added like) or
-//! starts at rest under a binding of its own ([`super::edit::nameable`]);
+//! starts at rest under a binding of its own ([`super::edit::named`]);
 //! else the lists' workflow runs, and the log says why. An exit with a
 //! step this version doesn't know is an error of the checks
 //! (`Problem::UnknownStep`): such a workflow never runs.
@@ -84,10 +84,11 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::checks::CheckContext;
-use super::complete::whole;
+use super::complete::changing::puts_back;
+use super::complete::{anew, whole};
 use super::edit::{
-    apply, bare, noted_origins, origins_of, with_origins, Edit, EditContext, ListEntry, Refused,
-    Told,
+    bare, keep_origins_of_its_exits, noted_origins, origins_of, with_origins, Edit, EditContext,
+    Edited, ListEntry, Refused, Told,
 };
 use super::from_lists::{from_lists, Made, Origin};
 use super::model::{Extra, Stored, Workflow};
@@ -201,8 +202,8 @@ fn renoted(stored: &Value, values: &ProfileValues, hold_ms: u64, sha256: &str) -
 /// `rename`: the same keys under other names. `lists`: the values of its
 /// layer before and after the same renaming, where that changed them; one
 /// changed beside those lists is noted beside them now, so that [`settle`]
-/// keeps it. `None` where nothing changes, and for one the lists say all
-/// of, which they make anew.
+/// keeps it. One the lists say all of they make anew, and find each circle by
+/// the keys that lead there, by their new names. `None` where nothing changes.
 pub(crate) fn with_renamed_keys(
     stored: &Value,
     lists: Option<(&ProfileValues, &ProfileValues)>,
@@ -212,8 +213,9 @@ pub(crate) fn with_renamed_keys(
     let renamed = |exit: &Value| rename(exit.get("keys")?.as_str()?);
     let exits = stored.get("exits").and_then(Value::as_array);
     let renames = exits.is_some_and(|exits| exits.iter().any(|exit| renamed(exit).is_some()));
-    let noted = lists.filter(|(before, _)| beside_lists_of(stored, before, hold_ms));
-    if (!renames && noted.is_none()) || lossless(stored) {
+    let beside = |before| !lossless(stored) && beside_lists_of(stored, before, hold_ms);
+    let noted = lists.filter(|(before, _)| beside(before));
+    if !renames && noted.is_none() {
         return None;
     }
     let mut now = stored.clone();
@@ -1140,15 +1142,51 @@ pub struct Done {
     pub undo: Option<Edit>,
 }
 
-/// Changes layer `id`'s workflow by `edit` (W10), checked
-/// ([`super::edit::apply`]), and stores it ([`store_edited`]); nothing
-/// changes where it is refused. Called under `update_settings`' lock, so
-/// every valid change is stored at once; `settings::update` then settles
-/// every layer ([`settle`]) with the workflows kept beside the settings.
+/// How a workflow is changed.
+type Apply = fn(&Workflow, &Edit, &EditContext) -> Result<Edited, Refused>;
+
+/// [`edit_layer`] for a person's change on the page "Workflow": the box they
+/// changed and nothing beside it ([`super::change::apply`]).
+pub fn change_layer(
+    settings: &mut AppSettings,
+    id: &str,
+    edit: &Edit,
+    platform: KeyPlatform,
+) -> Result<Done, Refused> {
+    layer_changed_by(super::change::apply, settings, id, edit, platform)
+}
+
+/// Changes layer `id`'s workflow by `edit` as a template does, which builds
+/// what it adds ([`built`]), and stores it ([`store_edited`]); nothing changes
+/// where it is refused. Called under `update_settings`' lock, so every valid
+/// change is stored at once; `settings::update` then settles every layer
+/// ([`settle`]) with the workflows kept beside the settings.
 ///
 /// A change in a profile makes the workflow its own; only its undo couples
 /// again what the change took from the defaults ([`theirs_again`]).
 pub fn edit_layer(
+    settings: &mut AppSettings,
+    id: &str,
+    edit: &Edit,
+    platform: KeyPlatform,
+) -> Result<Done, Refused> {
+    layer_changed_by(built, settings, id, edit, platform)
+}
+
+/// [`super::change::apply`], with the release of each key that a new end leaves
+/// down at rest ([`anew`]). An undo brings a whole workflow back.
+fn built(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
+    let mut edited = super::change::apply(workflow, edit, context)?;
+    if edited.told != Told::Unchanged && !puts_back(edit) {
+        edited.workflow = anew(&edited.workflow);
+        keep_origins_of_its_exits(&mut edited.workflow);
+    }
+    Ok(edited)
+}
+
+/// [`edit_layer`], with the change made by `apply`.
+fn layer_changed_by(
+    apply: Apply,
     settings: &mut AppSettings,
     id: &str,
     edit: &Edit,
@@ -1817,8 +1855,8 @@ pub use previous::{
     StateBefore, STATES_KEPT,
 };
 pub use runs::{
-    changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of,
-    lists_beside, lists_read_by, runs, Source,
+    changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_by_key,
+    lists_beside, lists_read_by, runnable, runs, what_runs, Source,
 };
 use runs::{readers, Reader};
 pub use start_over::start_over;

@@ -1,44 +1,17 @@
-//! Changing a workflow (W10): operations on the model, each checked by
-//! the workflow's checks ([`super::check`]) before anything is stored,
-//! each giving back what to tell the person ([`Told`]) or why it was
-//! refused ([`Refused`]).
+//! The changes of a workflow (W10): operations on the model ([`Edit`]), what to
+//! tell the person of one ([`Told`]) and why it was refused ([`Refused`]).
+//! [`super::change`] makes them to the box a person changed; here is what each
+//! writes ([`change`]) and what a workflow has to say to be carried out.
 //!
 //! The operations know nothing of a picture: the page "Workflow" calls
 //! them with exit ids, circle numbers and keys as the model has them, and
 //! a later form of the picture (BPMN, a cut-out, circles for the phase
 //! only) calls the same ones.
 //!
-//! - an exit's event and key ([`Edit::SetEvent`]), or one combination in
-//!   every exit that names it ([`Edit::RenameKey`]: a key and its
-//!   modifiers, left and right apart as `key_sides` reads them; the
-//!   commands from outside are exits with [`On::Command`] like any other);
-//! - an exit's steps with their values of their own ([`Edit::SetSteps`])
-//!   and its rule for the pieces ([`Edit::SetPieces`]);
-//! - its target ([`Edit::SetTarget`]);
-//! - an exit added ([`Edit::AddExit`]), also into a new circle
-//!   ([`Target::New`]), which is stored only together with a way back to
-//!   rest ([`Edit::Several`]; alone it is a dead end, refused but
-//!   where a key is down in it, which is let go of next), and one
-//!   removed ([`Edit::RemoveExit`]), never refused, in any order, the last
-//!   way out of a circle too ([`taken_away`]): a circle that loses its last
-//!   way in goes with every exit that only it reached, and so does what can
-//!   never happen any more ([`Told::RemovedWith`]), and undo
-//!   ([`Edit::Replace`] with the workflow before) brings it back;
-//! - the hold time ([`Edit::SetHoldMs`], [`HOLD_MS_MIN`] to
-//!   [`HOLD_MS_MAX`]) and an exit's own ([`Edit::SetExitMs`]);
-//! - the workflow's two defaults of its own (W11): whether earlier
-//!   dictations go along ([`Edit::SetEarlierDictations`]) and the rule for
-//!   the pieces ([`Edit::SetDefaultPieces`]); the other 44 defaults are the
-//!   layer's values, which the page changes as every page does;
-//! - the name of a circle ([`Edit::SetCircleName`]);
-//! - the steps and pieces of an end as one ([`Edit::SetStepsOfEnd`],
-//!   [`Edit::SetPiecesOfEnd`]), for every exit a dictation's end reads
-//!   alike ([`of_end`]), since the end reads one set of them.
-//!
 //! A change is refused where it brings an error the workflow didn't have
 //! (an error it had before stays the person's to mend, and a change that
-//! mends it goes), and where an exit that starts, cuts or ends a recording
-//! would stand for nothing the app can carry out ([`nameable`]): such an
+//! mends it goes). An exit that starts, cuts or ends a recording and stands for
+//! nothing the app can carry out is stored and doesn't run ([`named`]): such an
 //! exit stands for the entry of the lists it was made from, or for the one
 //! of the exit it was added like ([`LIKE`]), whose rule for the pieces it
 //! takes too; an exit at rest that starts a recording without either, or
@@ -55,20 +28,18 @@
 //! keys follow, in that order; only the values its steps run with may
 //! differ.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::checks::{check, CheckContext, Problem};
-use super::complete::changing::{puts_back, Older};
-use super::decide::{self, Unnamed};
+use super::checks::CheckContext;
+use super::decide;
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
 use super::numbers::drawn;
 use super::stored::NotedInProfiles;
-use crate::end_keys::EndChoice;
 use crate::key_sides::identical_press;
 
 /// The shortest hold time the page takes.
@@ -106,6 +77,9 @@ pub enum Edit {
     },
     /// Every exit whose key is `from` gets `to`.
     RenameKey { from: String, to: String },
+    /// The boxes `exits`, drawn as one, get the key `keys`; every other box on
+    /// their key stays on it, the release of the old one too.
+    ChangeKey { exits: Vec<String>, keys: String },
     /// The exit's steps, each with the values in which it differs from the
     /// workflow's defaults.
     SetSteps { exit: String, steps: Vec<Step> },
@@ -136,13 +110,12 @@ pub enum Edit {
     SetHoldMs { ms: u64 },
     /// A time exit's own hold time; `None`: the workflow's.
     SetExitMs { exit: String, ms: Option<u64> },
-    /// The steps of the exit and of every exit a dictation's end reads
-    /// alike with it ([`of_end::exits_of_end`]): the same end out of
-    /// circles of the same phase. An exit that ends nothing gets them
-    /// alone, as [`Edit::SetSteps`].
+    /// The steps of the exit, as [`Edit::SetSteps`]: of that one alone, which
+    /// gets an end of its own where the others of its end do something else
+    /// ([`of_end::untie`]).
     SetStepsOfEnd { exit: String, steps: Vec<Step> },
-    /// Where the exit, and every exit of its end, differs from the
-    /// workflow's rule for the pieces.
+    /// Where the exit differs from the workflow's rule for the pieces, as
+    /// [`Edit::SetPieces`], of that one alone as well.
     SetPiecesOfEnd {
         exit: String,
         pieces: Option<PiecesOverride>,
@@ -212,24 +185,6 @@ pub enum Told {
     Changed,
     /// Nothing changed.
     Unchanged,
-    /// The change is in, and with it went these circles, with the exits only
-    /// they reached, if any, and the exits that can never happen any more (undo
-    /// brings them back).
-    RemovedWith {
-        circles: Vec<u32>,
-        exits: Vec<String>,
-        /// Still in the workflow, but no key leads there any more, only a
-        /// command from outside: the picture shows them no longer
-        /// (`page::left_picture`).
-        by_command: ByCommand,
-    },
-}
-
-/// Circles and exits only a command from outside still leads to.
-#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, specta::Type)]
-pub struct ByCommand {
-    pub circles: Vec<u32>,
-    pub exits: Vec<String>,
 }
 
 /// Why a change was refused; nothing was stored. Its code names the
@@ -266,101 +221,13 @@ pub struct EditContext<'a> {
     pub lists: &'a Made,
 }
 
-/// What `edit` makes of `workflow`, checked; refused with its reason.
-///
-/// The workflow given and the one it gives back name the entry each exit
-/// stands for ([`STANDS_FOR`], [`with_origins`]), so that it stays the
-/// same entry whatever the lists' numbering of their exits is later.
-///
-/// A complete workflow is changed in its older form and completed anew
-/// ([`Older`]): the one place that keeps the circles which wait for a
-/// release to the exits that lead there.
-pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
-    let workflow = &with_origins(workflow, context.lists);
-    let shown = drawn::beside_circles(workflow);
-    let mut edited = match Older::of(workflow, edit) {
-        None => applied(workflow, edit, context, &shown)?,
-        Some(older) => {
-            let taken = [older.numbers(), shown].concat();
-            let edited = applied(&older.workflow, &older.edit, context, &taken)?;
-            older.completed(edited)
-        }
-    };
-    // An undo brings back the numbers of its workflow with it.
-    if edited.told != Told::Unchanged && !puts_back(edit) {
-        drawn::keep_seen(workflow, &mut edited.workflow);
+/// Whether `edit` only takes boxes away.
+pub(super) fn only_removes(edit: &Edit) -> bool {
+    match edit {
+        Edit::RemoveExit { .. } => true,
+        Edit::Several { edits } => edits.iter().all(only_removes),
+        _ => false,
     }
-    Ok(edited)
-}
-
-/// [`apply`] to `workflow` as it is; a new circle gets none of the numbers
-/// `taken`.
-fn applied(
-    workflow: &Workflow,
-    edit: &Edit,
-    context: &EditContext,
-    taken: &[u32],
-) -> Result<Edited, Refused> {
-    let edit = &of_end::expand(workflow, edit, context.lists);
-    let mut changed = workflow.clone();
-    let mut news = News {
-        made: HashMap::new(),
-        taken,
-    };
-    change(&mut changed, edit, &mut news)?;
-    times_in_range(&[workflow, &context.lists.workflow], &changed)?;
-    // Also a circle without an exit, which only the removed box led to; an undo
-    // takes away what the change brought.
-    let mut before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
-    if !matches!(edit, Edit::Replace { .. }) {
-        before_prune.extend(workflow.circle_numbers());
-    }
-    let mut pruned_exits = prune(&mut changed);
-    let over = taken_away::never_again(workflow, &mut changed, edit, &context.checks);
-    let along = !over.is_empty();
-    pruned_exits.extend(over);
-    changed = with_origins(&changed, context.lists);
-    keep_origins_of_its_exits(&mut changed);
-    let back = matches!(edit, Edit::Replace { .. });
-    super::stored::forget_changed(workflow, &mut changed, back);
-    let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
-    let pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
-
-    if let Some(impossible) = super::impossible::brought(workflow, &changed, edit) {
-        return Err(Refused::new(impossible));
-    }
-    taken_away::refused_by_the_checks(workflow, &changed, edit, along, &context.checks)?;
-    if let Err(unnamed) = nameable(&changed, context.lists) {
-        if nameable(workflow, context.lists).is_ok() {
-            return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
-        }
-    }
-    if let Err(exit) = keys_taken(&changed, context.lists, context.checks.library) {
-        if keys_taken(workflow, context.lists, context.checks.library).is_ok() {
-            return Err(Refused::new(format!("key-not-taken:{exit}")));
-        }
-    }
-    let never = context.checks.never_post_processes;
-    if let Err(code) = carried_out(&changed, context.lists, never) {
-        if carried_out(workflow, context.lists, never).is_ok() {
-            return Err(Refused::new(code));
-        }
-    }
-    let told = if changed == *workflow {
-        Told::Unchanged
-    } else if pruned_exits.is_empty() && pruned_circles.is_empty() {
-        Told::Changed
-    } else {
-        Told::RemovedWith {
-            circles: pruned_circles,
-            exits: pruned_exits,
-            by_command: ByCommand::default(),
-        }
-    };
-    Ok(Edited {
-        workflow: changed,
-        told,
-    })
 }
 
 /// The entries `workflow` notes its exits stand for ([`STANDS_FOR`]), by
@@ -521,19 +388,50 @@ fn starts_openly(steps: &[Step]) -> bool {
     )
 }
 
-/// `workflow` with the origins of its exits in `lists`, where the app can
-/// carry out every exit; else the first exit it can't.
-pub fn nameable(workflow: &Workflow, lists: &Made) -> Result<Made, Unnamed> {
-    let made = Made {
+/// `workflow` with the entries its exits stand for in the lists `read_by` gives
+/// for what of it runs, and with those the app can't carry out
+/// ([`Made::not_carried_out`]): they are stored and drawn and don't run. What a
+/// box says that doesn't run anyway nobody has to carry out.
+pub fn named(workflow: &Workflow, read_by: impl Fn(&Workflow) -> Made) -> Made {
+    let mut made = Made {
         workflow: workflow.clone(),
-        left_out: lists.left_out.clone(),
-        origins: origins_of(workflow, lists),
+        left_out: Vec::new(),
+        origins: HashMap::new(),
+        not_carried_out: HashSet::new(),
     };
-    let idle = super::without_recording(workflow);
-    for exit in &made.workflow.exits {
-        decide::of_exit_in(&made, exit, &|circle| idle.contains(&circle))?;
+    let (mut running, _) = super::stored::what_runs(made.clone());
+    let lists = read_by(&running.workflow);
+    made.left_out.clone_from(&lists.left_out);
+    made.origins = origins_of(workflow, &lists);
+    loop {
+        let of_running = origins_of(&running.workflow, &lists);
+        made.origins.extend(of_running.clone());
+        running.origins = of_running;
+        let more = not_carried_out(&running, &lists);
+        if more.is_empty() {
+            return made;
+        }
+        made.not_carried_out.extend(more);
+        (running, _) = super::stored::what_runs(made.clone());
     }
-    Ok(made)
+}
+
+/// The exits of `made`, all of which run, that the app can't carry out: an end
+/// a dictation doesn't end by as it stands ([`own_end::is_carried_out`]), one
+/// that says something else than the others of its end
+/// ([`of_end::unlike_the_others`]), and one whose steps need an entry of the
+/// lists and that stands for none ([`decide::of_exit_in`]).
+pub fn not_carried_out(made: &Made, lists: &Made) -> HashSet<String> {
+    let idle = super::without_recording(&made.workflow);
+    let exits = made.workflow.exits.iter();
+    let alone = exits.filter(|exit| {
+        let ends = matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
+        let unnamed = decide::of_exit_in(made, exit, &|circle| idle.contains(&circle)).is_err();
+        unnamed || ends && !own_end::is_carried_out(exit)
+    });
+    let mut found: HashSet<String> = alone.map(|exit| exit.id.clone()).collect();
+    found.extend(of_end::unlike_the_others(made, lists));
+    found
 }
 
 /// Whether keyboard library `library` takes every key of `workflow` that
@@ -595,123 +493,11 @@ pub(super) fn post_processes(action: &Action) -> bool {
     )
 }
 
-/// The steps of `exit` the flow runs in its own order, whatever the exit
-/// says (stop, recognize, History, …): each action, with the text and key
-/// it names; neither post-processing nor what delivers.
-fn frame_of(exit: &Exit) -> Vec<(Action, Option<&str>, Option<&str>)> {
-    exit.steps
-        .iter()
-        // The check of the names may be added and taken away as
-        // post-processing may: its place is the checks' (`check-names-place`).
-        .filter(|step| {
-            !delivers(&step.action)
-                && !post_processes(&step.action)
-                && step.action != Action::CheckNames
-        })
-        .map(|step| {
-            (
-                step.action.clone(),
-                step.text.as_deref(),
-                step.key.as_deref(),
-            )
-        })
-        .collect()
-}
-
-/// Whether the app carries out what each exit of `workflow` that ends a
-/// recording says, as a dictation's end runs it (`dictation_snapshot`,
-/// `end_run`): the steps it runs in its own order (stop, recognize,
-/// History) have to be those an exit the lists make for the same entry out
-/// of a circle of the same phase has (one end does otherwise in a text
-/// recording than after a spoken instruction); post-processing may be
-/// added or taken away, as the post-processing of that phase
-/// (`PostProcess` in a text recording, `PostProcessWithInstruction` after
-/// a spoken instruction), once, right after the recognition, where the
-/// lists put it, and never in a profile that never post-processes
-/// (`never_post_processes`); what delivers the text (insert, onto the
-/// clipboard, a text typed, a key) may be added, taken away and ordered
-/// freely after the rest, as far as `end_run::plan` runs it. A step's
-/// values may differ: they are read from the exit. Else the first refusal,
-/// as a code with the exit's id:
-///
-/// - `steps-not-carried-out:<exit>`: the steps the flow runs in its own
-///   order differ, or something delivers before them;
-/// - `post-process-place:<exit>`: post-processing twice, of the other
-///   phase, or elsewhere than right after the recognition;
-/// - `post-process-never:<exit>`: post-processing in a profile that never
-///   post-processes;
-/// - `delivery-not-carried-out:<exit>`: what delivers doesn't plan (a key
-///   without the text inserted, two deliveries, a key or step this version
-///   doesn't know);
-/// - `end-steps-differ:<exit>`: the exits that stand for one end out of
-///   circles of one phase don't take the same steps and pieces where one
-///   of them was changed ([`alike_within_ends`]).
-pub fn carried_out(
-    workflow: &Workflow,
-    lists: &Made,
-    never_post_processes: bool,
-) -> Result<(), String> {
-    let origins = origins_of(workflow, lists);
-    let phases = super::checks::phases_of(workflow);
-    let listed_phases = super::checks::phases_of(&lists.workflow);
-    for exit in &workflow.exits {
-        let Some(origin @ Origin::Ends(_)) = origins.get(&exit.id) else {
-            continue;
-        };
-        let refused = |kind: &str| Err(format!("{kind}:{}", exit.id));
-        let own = matches!(origin, Origin::Ends(EndChoice::OfBox(_)));
-        let frame = frame_of(exit);
-        let phase = phases.get(&exit.from);
-        let listed = lists.workflow.exits.iter().any(|listed| {
-            lists.origins.get(&listed.id) == Some(origin)
-                && listed_phases.get(&listed.from) == phase
-                && frame_of(listed) == frame
-        });
-        if !listed && !(own && own_end::is_framed(exit)) {
-            return refused("steps-not-carried-out");
-        }
-        // What delivers comes after everything else.
-        let first_delivery = exit.steps.iter().position(|step| delivers(&step.action));
-        if let Some(first) = first_delivery {
-            if exit.steps[first..]
-                .iter()
-                .any(|step| !delivers(&step.action))
-            {
-                return refused("steps-not-carried-out");
-            }
-        }
-        let at: Vec<usize> = exit
-            .steps
-            .iter()
-            .enumerate()
-            .filter(|(_, step)| post_processes(&step.action))
-            .map(|(index, _)| index)
-            .collect();
-        if let Some(&index) = at.first() {
-            let kind = if phase == Some(&super::checks::Phase::Instruction) {
-                Action::PostProcessWithInstruction
-            } else {
-                Action::PostProcess
-            };
-            let after_recognition = index > 0 && exit.steps[index - 1].action == Action::Recognize;
-            if at.len() > 1 || exit.steps[index].action != kind || !after_recognition {
-                return refused("post-process-place");
-            }
-            if never_post_processes {
-                return refused("post-process-never");
-            }
-        }
-        let delivery: Vec<_> = exit
-            .steps
-            .iter()
-            .filter(|step| delivers(&step.action))
-            .cloned()
-            .collect();
-        if crate::end_run::plan(&delivery).is_err() {
-            return refused("delivery-not-carried-out");
-        }
-    }
-    alike_within_ends(workflow, lists, &origins, &phases, &listed_phases)
+/// The first exit of `workflow` that post-processes, which a profile that never
+/// does so can't carry out.
+pub fn first_post_processing(workflow: &Workflow) -> Option<&Exit> {
+    let mut exits = workflow.exits.iter();
+    exits.find(|exit| exit.steps.iter().any(|step| post_processes(&step.action)))
 }
 
 /// The end a dictation reads an exit's steps by, which stands for `end`
@@ -741,64 +527,28 @@ pub(super) fn as_carried_out(steps: &[Step]) -> &[Step] {
     }
 }
 
-/// Whether the exits a dictation's end reads by one end and phase
-/// ([`read_as`]) take one set of steps and pieces wherever one of them
-/// differs from the lists' ([`carried_out`]): the run doesn't hand the
-/// dictation's end the exit it took, and an end reads the first changed
-/// one of them (`stored::end_steps`), whichever was taken, also for a
-/// command from outside, which ends a secret and a text recording through
-/// one entry, and after an instruction key through the entry it ends a
-/// spoken instruction's recording with. A secret recording's exit shows
-/// the recording first and is otherwise alike ([`as_carried_out`]). A
-/// workflow nobody changed there keeps the lists' exits, which may differ
-/// among themselves, since the end reads its entry then. Else
-/// `end-steps-differ:<exit>`, the first exit in the order of the circles
-/// that differs from the first changed one.
-fn alike_within_ends(
-    workflow: &Workflow,
-    lists: &Made,
-    origins: &HashMap<String, Origin>,
-    phases: &HashMap<u32, super::checks::Phase>,
-    listed_phases: &HashMap<u32, super::checks::Phase>,
-) -> Result<(), String> {
-    let mut ends: Vec<(&Exit, (crate::end_keys::EndChoice, bool))> = workflow
-        .exits
-        .iter()
-        .filter_map(|exit| match origins.get(&exit.id) {
-            Some(Origin::Ends(end)) => Some((exit, read_as(end, phases.get(&exit.from)))),
-            _ => None,
-        })
-        .collect();
-    ends.sort_by_key(|(exit, _)| exit.from);
-    let changed = |exit: &Exit| {
-        !lists.workflow.exits.iter().any(|listed| {
-            lists.origins.get(&listed.id) == origins.get(&exit.id)
-                && listed_phases.get(&listed.from) == phases.get(&exit.from)
-                && listed.steps == exit.steps
-                && listed.pieces == exit.pieces
-        })
-    };
-    for (first, read) in ends.iter().filter(|(exit, _)| changed(exit)) {
-        if let Some((other, _)) = ends.iter().find(|(other, other_read)| {
-            other_read == read
-                && (as_carried_out(&other.steps) != as_carried_out(&first.steps)
-                    || other.pieces != first.pieces)
-        }) {
-            return Err(format!("end-steps-differ:{}", other.id));
-        }
-    }
-    Ok(())
-}
-
 /// The circles a change makes, by the names it gives them, and the numbers
 /// they may not get.
-struct News<'a> {
-    made: HashMap<u32, u32>,
-    taken: &'a [u32],
+pub(super) struct News<'a> {
+    pub(super) made: HashMap<u32, u32>,
+    pub(super) taken: &'a [u32],
+}
+
+impl News<'_> {
+    /// The next free number.
+    fn free(&self, workflow: &Workflow) -> u32 {
+        workflow
+            .free_circles()
+            .find(|nr| {
+                let made = self.made.values().any(|new| new == nr);
+                !made && !self.taken.contains(nr)
+            })
+            .unwrap_or(REST)
+    }
 }
 
 /// Carries out `edit` on `workflow`, unchecked.
-fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), Refused> {
+pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), Refused> {
     match edit {
         Edit::SetEvent { exit, on, keys } => {
             let exit = exit_mut(workflow, exit)?;
@@ -836,6 +586,11 @@ fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), R
                 }
             }
         }
+        Edit::ChangeKey { exits, keys } => {
+            for exit in exits {
+                exit_mut(workflow, exit)?.keys = Some(keys.trim().to_string());
+            }
+        }
         Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
         Edit::SetPieces { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
         Edit::SetTarget { exit, to } => {
@@ -858,18 +613,19 @@ fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), R
             }
             let mut extra = Extra::new();
             if let Some(like) = like {
-                if !workflow.exits.iter().any(|exit| &exit.id == like) {
+                let Some(liked) = workflow.exits.iter().find(|exit| &exit.id == like) else {
                     return Err(Refused::new(format!("exit-not-found:{like}")));
-                }
+                };
                 // An exit added like one added like another stands for
-                // that other's entry.
-                let of = workflow
-                    .exits
-                    .iter()
-                    .find(|exit| &exit.id == like)
-                    .and_then(|exit| exit.extra.get(LIKE).cloned())
-                    .unwrap_or_else(|| Value::String(like.clone()));
-                extra.insert(LIKE.to_string(), of);
+                // that other's entry; like one with an end of its own, it
+                // gets one too.
+                let its_own = !noted_at_all(workflow, like, None)
+                    && own_end::of(liked, &super::without_recording(workflow)).is_some();
+                let of = liked.extra.get(LIKE).cloned();
+                if !its_own {
+                    let of = of.unwrap_or_else(|| Value::String(like.clone()));
+                    extra.insert(LIKE.to_string(), of);
+                }
             }
             let id = fresh_id(workflow);
             // What becomes of the pieces is part of what it does.
@@ -996,7 +752,7 @@ fn second_start(
 /// `before` has in the same place: the workflow before the change, and
 /// the one the lists make, whose hold time the settings may hold outside
 /// the page's range (undo, [`Edit::Replace`], brings such a one back).
-fn times_in_range(before: &[&Workflow], changed: &Workflow) -> Result<(), Refused> {
+pub(super) fn times_in_range(before: &[&Workflow], changed: &Workflow) -> Result<(), Refused> {
     if !before
         .iter()
         .any(|before| before.hold_ms == changed.hold_ms)
@@ -1051,10 +807,7 @@ fn circle(workflow: &Workflow, target: Target, news: &mut News) -> Result<u32, R
             if let Some(nr) = news.made.get(&k) {
                 return Ok(*nr);
             }
-            let nr = workflow
-                .free_circles()
-                .find(|nr| !news.taken.contains(nr) && !news.made.values().any(|new| new == nr))
-                .unwrap_or(REST);
+            let nr = news.free(workflow);
             news.made.insert(k, nr);
             Ok(nr)
         }
@@ -1069,41 +822,8 @@ pub(super) fn fresh_id(workflow: &Workflow) -> String {
         .unwrap_or_default()
 }
 
-/// Takes every exit out of a circle no way from rest reaches, and the
-/// name of every circle that is gone; returns the exits' ids.
-pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
-    let mut reached: BTreeSet<u32> = BTreeSet::from([REST]);
-    loop {
-        let more: Vec<u32> = workflow
-            .exits
-            .iter()
-            .filter(|exit| reached.contains(&exit.from) && !reached.contains(&exit.to))
-            .map(|exit| exit.to)
-            .collect();
-        if more.is_empty() {
-            break;
-        }
-        reached.extend(more);
-    }
-    let mut gone = Vec::new();
-    workflow.exits.retain(|exit| {
-        let stays = reached.contains(&exit.from);
-        if !stays {
-            gone.push(exit.id.clone());
-        }
-        stays
-    });
-    // A name left behind would go to the next circle that gets the number.
-    let circles = workflow.circle_numbers();
-    workflow
-        .circle_names
-        .retain(|circle, _| circles.contains(circle));
-    gone
-}
-
 pub mod of_end;
 pub(crate) mod own_end;
-pub(super) mod taken_away;
 
 #[cfg(test)]
 mod tests;

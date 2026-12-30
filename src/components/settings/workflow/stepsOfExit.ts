@@ -3,24 +3,20 @@
  * the rules the core holds them to (`edit::carried_out`): the steps that
  * deliver the text may be removed, added and moved among themselves,
  * post-processing and "Check names" removed and added right after the
- * recognition; the others are always part of the exit. A dictation's end
- * reads every exit of the same end alike, so each change goes for the whole
- * end (`set_steps_of_end`).
+ * recognition; the others are always part of an end. What may be added
+ * where, and what may go, says `boxActions.ts`. A dictation's end reads every
+ * exit of the same end alike, so each change goes for the whole end
+ * (`set_steps_of_end`). On the page a step is called an action (user,
+ * 2026-12-28).
  */
 import type { EditableExit, WorkflowStep } from "@/bindings";
-import {
-  STEP as CHECK_NAMES,
-  mayCheckNames,
-  postProcesses,
-  withCheckNames,
-} from "@/lib/checkNames";
+import { STEP as CHECK_NAMES, withCheckNames } from "@/lib/checkNames";
 import type { Phase } from "@/lib/workflowDiagram/fromView";
 
 /** A step as the file writes it. */
 export type Step = Record<string, unknown> & { do: string };
 
-/** The steps that deliver the text: removed, added and moved freely among
- * themselves. */
+/** The steps that deliver the text: moved freely among themselves. */
 const DELIVERING = ["insert", "clipboard", "type_text", "send_key"];
 const delivers = (step: Step | undefined) =>
   step !== undefined && DELIVERING.includes(step.do);
@@ -31,14 +27,15 @@ export { CHECK_NAMES };
 export const stepsOf = (exit: EditableExit): Step[] =>
   Array.isArray(exit.steps) ? (exit.steps as unknown as Step[]) : [];
 
+/** Whether `step` stands in no box: it always goes with another one. */
+export const standsInNoBox = (step: Step): boolean =>
+  step.do === "recognize" || step.do === "history";
+
 /** The values in which a step differs from the workflow's defaults. */
 export const ownOf = (step: Step): Record<string, unknown> =>
   step.values && typeof step.values === "object"
     ? (step.values as Record<string, unknown>)
     : {};
-
-export const removable = (step: Step) =>
-  delivers(step) || step.do === POST_PROCESS || step.do === CHECK_NAMES;
 
 /** Whether the step at `at` may change places with the one `by` on. */
 export const moves = (steps: Step[], at: number, by: number) =>
@@ -50,43 +47,36 @@ export const moved = (steps: Step[], at: number, by: number): Step[] => {
   return next;
 };
 
-/** A step new on the page, as the file writes it. */
+/** A step new on the page, as the file writes it: which text or which key the
+ * person says, and none is proposed (`lacks`). */
 const newStep = (action: string): Step =>
   action === "type_text"
-    ? { do: action, text: " " }
+    ? { do: action, text: "" }
     : action === "send_key"
-      ? { do: action, key: "Enter" }
+      ? { do: action, key: "" }
       : { do: action };
 
-/** `steps` with one more: a delivering one last, the others right after the
+/** What `step` still lacks: the text it appends or the key it presses. It is
+ * kept in the form until the person says it, and never stored so. */
+export const lacks = (step: Step): "text" | "key" | null =>
+  step.do === "type_text" && !step.text
+    ? "text"
+    : step.do === "send_key" && !step.key
+      ? "key"
+      : null;
+
+/** `steps` with `step`: a delivering one last, the others right after the
  * recognition. */
-export const added = (steps: Step[], action: string): Step[] => {
-  if (action === CHECK_NAMES)
-    return withCheckNames(steps, () => newStep(action));
-  if (action !== POST_PROCESS) return [...steps, newStep(action)];
+export const placed = (steps: Step[], step: Step): Step[] => {
+  if (step.do === CHECK_NAMES) return withCheckNames(steps, () => step);
+  if (!step.do.startsWith(POST_PROCESS)) return [...steps, step];
   const at = steps.findIndex((step) => step.do === "recognize");
-  return [...steps.slice(0, at + 1), newStep(action), ...steps.slice(at + 1)];
+  return [...steps.slice(0, at + 1), step, ...steps.slice(at + 1)];
 };
 
-/** The steps one may add, each with whether it is offered grey: "Check
- * names" where the end post-processes, which gets the word lists itself. */
-export const addable = (steps: Step[]): { action: string; grey: boolean }[] => {
-  const has = (action: string) => steps.some((step) => step.do === action);
-  const offered: { action: string; grey: boolean }[] = [];
-  if (mayCheckNames(steps)) offered.push({ action: CHECK_NAMES, grey: false });
-  else if (postProcesses(steps) && !has(CHECK_NAMES))
-    offered.push({ action: CHECK_NAMES, grey: true });
-  if (
-    has("recognize") &&
-    !steps.some((step) => step.do.startsWith(POST_PROCESS)) &&
-    !has(CHECK_NAMES)
-  )
-    offered.push({ action: POST_PROCESS, grey: false });
-  // Only a text that was recognized can be delivered: a box that switches or
-  // starts has none.
-  if (!has("recognize")) return offered;
-  return [...offered, ...DELIVERING.map((action) => ({ action, grey: false }))];
-};
+/** `steps` with a new one for `action`. */
+export const added = (steps: Step[], action: string): Step[] =>
+  placed(steps, newStep(action));
 
 /** Where each step of `before` stands in `after`, the same end's steps once
  * they are others; `null` for one that is gone. A step that only holds

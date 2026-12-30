@@ -1116,41 +1116,6 @@ async listApplications() : Promise<ApplicationInfo[]> {
     return await TAURI_INVOKE("list_applications");
 },
 /**
- * Stores the active profile's end shortcuts (the whole list, as the editor
- * holds it). A running recording takes the new ones at once.
- */
-async changeEndKeysSetting(endKeys: EndKey[]) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_end_keys_setting", { endKeys }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Stores the active profile's start shortcuts (the whole list, as the
- * editor holds it).
- */
-async changeStartKeysSetting(startKeys: StartKey[]) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_start_keys_setting", { startKeys }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Stores the active profile's hold shortcuts (the whole list).
- */
-async changeHoldKeysSetting(holdKeys: EndKey[]) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_hold_keys_setting", { holdKeys }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * Changes the keys the onboarding practises with ("Demo", "Try It") to
  * `shortcut`: the first start shortcut, the hold and the end shortcut on
  * its keys, in one change, and the workflow a person changed with them
@@ -1362,18 +1327,6 @@ async getWorkflowsReplacedBy(planned: PlannedChange[]) : Promise<ReplacedWorkflo
 async getPostProcessModesNotFitting(scope: Scope) : Promise<Result<PostProcessMode[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_post_process_modes_not_fitting", { scope }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Stores the active profile's instruction shortcuts (the whole list, as
- * the editor holds it). A running recording takes the new ones at once.
- */
-async changeInstructionKeysSetting(instructionKeys: EndKey[]) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_instruction_keys_setting", { instructionKeys }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3618,6 +3571,83 @@ workflowCircleChanged: "workflow-circle-changed"
 /** user-defined types **/
 
 /**
+ * What an action does; table 1a of the plan of the workflows.
+ */
+export type Action = 
+/**
+ * A1: microphone, overlay, start sound.
+ */
+"StartRecording" | 
+/**
+ * A2: only the microphone, nothing shows yet (a hold shortcut whose
+ * short press reaches the app in front).
+ */
+"StartSecret" | 
+/**
+ * A3: the secret recording shows.
+ */
+"RevealRecording" | 
+/**
+ * A4: the recording goes, nothing recognized, nothing in History.
+ */
+"DiscardRecording" | 
+/**
+ * A5: a key goes to the app in front as if DanyWhere weren't there
+ * (`key`: the combination, or [`OTHER_KEY`] for the one that moved).
+ */
+"PassKey" | 
+/**
+ * A6: the microphone closes.
+ */
+"StopRecording" | 
+/**
+ * A7: speech becomes text.
+ */
+"Recognize" | 
+/**
+ * A8: the text so far is recognized, the recording goes on as the
+ * spoken instruction.
+ */
+"StartInstruction" | 
+/**
+ * A9: the text goes to the language model (`prompt_id`,
+ * `earlier_dictations`).
+ */
+"PostProcess" | 
+/**
+ * A10: the same with the spoken instruction.
+ */
+"PostProcessWithInstruction" | 
+/**
+ * A11: an entry in History.
+ */
+"History" | 
+/**
+ * A12: the text goes into the app in front.
+ */
+"Insert" | 
+/**
+ * A13: the text goes onto the clipboard instead.
+ */
+"Clipboard" | 
+/**
+ * A14: `text` is appended.
+ */
+"TypeText" | 
+/**
+ * A15: `key` is pressed in the app in front (`Enter`, `Shift+Enter`,
+ * as "Append" writes it).
+ */
+"SendKey" | 
+/**
+ * A16: the names of the word lists are checked by a language model in
+ * a dictation that isn't post-processed (`word_list_check`): right
+ * after the recognition, never beside a post-processing step, which
+ * gets the word lists' terms itself. Whether it runs is one rule,
+ * `word_list_check::names_checked`.
+ */
+"CheckNames" | { Unknown: string }
+/**
  * What goes along with a prompt in a profile.
  */
 export type Along = { 
@@ -4408,10 +4438,6 @@ export type Availability = "available" |
 export type AvailableAccelerators = { transcribe: string[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**
- * Circles and exits only a command from outside still leads to.
- */
-export type ByCommand = { circles: number[]; exits: string[] }
-/**
  * The short texts the browser shows after the callback, and on a tab of a
  * try that is over (`loopback::KeptPorts`), in the app's language.
  */
@@ -4574,20 +4600,6 @@ export type CircleSign = { kind: "rest" } | { kind: "named"; name: string } |
  * Without a name, and no picture was drawn yet.
  */
 { kind: "unnumbered" }
-/**
- * A circle of the drawing in which a recording runs that no key ends with
- * its text.
- */
-export type CircleWithoutEnd = { 
-/**
- * The index of the state in the drawing.
- */
-state: number; 
-/**
- * The commands from outside that end it there with its text, by their
- * names in the workflow; none where none does.
- */
-commands: string[] }
 /**
  * The circles of a layer's workflow whose number is asked for.
  */
@@ -6410,12 +6422,7 @@ circle: number; phase: StatePhase;
  * The keys that are down there on some way at least, in the order the
  * exits name them; empty where none can be.
  */
-down: KeyDownAt[]; 
-/**
- * Whether some row of steps leads from there to rest, however the state
- * was come to.
- */
-leads_to_rest: boolean }
+down: KeyDownAt[] }
 /**
  * An app History's entries were dictated in.
  */
@@ -6453,6 +6460,41 @@ app_name: string | null;
  */
 count: number }
 export type LLMPrompt = { id: string; name: string; prompt: string }
+/**
+ * What a box lacks, with the circle it is missing in.
+ */
+export type Lacks = 
+/**
+ * The release of `keys` in `state`: one of them may go up there and
+ * nothing leads on, or, where that is rest, they would still be down.
+ */
+{ kind: "release"; keys: string[]; state: number } | 
+/**
+ * A recording runs in `state` that no way from there ends.
+ */
+{ kind: "end-of-recording"; state: number } | 
+/**
+ * No way leads to rest from `state`.
+ */
+{ kind: "way-to-rest"; state: number } | 
+/**
+ * `action` needs a recording, and none runs that it could take.
+ */
+{ kind: "recording"; action: Action } | 
+/**
+ * `action` needs something the box's own steps don't bring, whatever is
+ * recorded, or a recording of the other kind.
+ */
+{ kind: "step"; action: Action; need: Need } | 
+/**
+ * The app can't do what the box says, whatever is recorded
+ * (`Made::not_carried_out`).
+ */
+{ kind: "not-carried-out" } | 
+/**
+ * Its event can't happen there.
+ */
+{ kind: "never-happens" }
 /**
  * When Handy's spoken-language detector picks the language for Auto.
  */
@@ -6917,6 +6959,95 @@ export type ModelVerificationStarted = string
  */
 export type ModelsUpdated = null
 /**
+ * What a step needs and doesn't have. The page is told the action that is
+ * missing by its name in the file, where one is.
+ */
+export type Need = 
+/**
+ * No recording may run (start, start secretly).
+ */
+"no_recording" | 
+/**
+ * A secret recording (reveal).
+ */
+"secret_recording" | 
+/**
+ * A recording, secret or not (discard).
+ */
+"any_recording" | 
+/**
+ * A recording that shows (stop).
+ */
+"shown_recording" | 
+/**
+ * The recording discarded earlier in the exit (pass a key).
+ */
+"discard_recording" | 
+/**
+ * A system that hands a key on (pass a key).
+ */
+"passing_keys" | 
+/**
+ * The recording stopped earlier in the exit (recognize).
+ */
+"stop_recording" | 
+/**
+ * The speech recognized earlier in the exit.
+ */
+"recognize" | 
+/**
+ * The recording was of the text, not of an instruction (go on to the
+ * instruction, post-process without one).
+ */
+"text_recording" | 
+/**
+ * The recording was of a spoken instruction (post-process with it).
+ */
+"instruction_recording" | 
+/**
+ * The text's way not yet left for the instruction (history, insert,
+ * clipboard, post-process).
+ */
+"not_on_to_instruction" | 
+/**
+ * The text inserted in the exit, before or after the step, or on the
+ * clipboard (type a text).
+ */
+"insert" | 
+/**
+ * The text inserted in the exit, before or after the key, and never
+ * on the clipboard (send a key): a key goes only where a text goes in.
+ */
+"insert" | 
+/**
+ * The step once in an exit only.
+ */
+"once" | 
+/**
+ * Insert and clipboard exclude each other.
+ */
+"insert_or_clipboard" | 
+/**
+ * The key it sends or hands on.
+ */
+"key" | 
+/**
+ * The text it types.
+ */
+"text" | 
+/**
+ * An exit that recognizes ends in History (recognize, then history).
+ */
+"history" | 
+/**
+ * A stopped recording is recognized (stop, then recognize).
+ */
+"recognize" | 
+/**
+ * A secret recording shows or goes before it ends.
+ */
+"revealed_or_discarded"
+/**
  * Question 3, without a subscription: what to do next.
  */
 export type NextStep = 
@@ -6953,6 +7084,23 @@ export type NotPostProcessed =
  * (`ServerSide::shut_out`).
  */
 { kind: "shut_out"; server: Recipient }
+/**
+ * A box that doesn't run in one place of the picture.
+ */
+export type NotRunning = { 
+/**
+ * The box, by its exit's id.
+ */
+id: string; 
+/**
+ * The circle it leaves, and the keys down there, as the picture names
+ * them (`WorkflowState::held`).
+ */
+state: number; down: string[]; 
+/**
+ * What is missing for it to run, the nearest to it.
+ */
+lacks: Lacks[] }
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
@@ -7432,6 +7580,40 @@ paid_only?: boolean;
  * before the setup asked; with both false the model follows the tier.
  */
 free_only?: boolean }
+/**
+ * What a change of the lists makes of the boxes of a workflow a person
+ * changed: how many do something else then, are new and are gone. A command
+ * from outside is no box.
+ */
+export type OtherBoxes = { 
+/**
+ * `default` for the defaults, else the profile's id.
+ */
+layer: string; changed: number; added: number; gone: number }
+/**
+ * A box that leaves its key down where another key is waited for, or one that
+ * waits there.
+ */
+export type OtherKey = { 
+/**
+ * The box, by its exit's id.
+ */
+id: string; 
+/**
+ * The boxes next to it on the other key: those that wait behind it, or,
+ * where it waits itself, those before it.
+ */
+next: string[]; before: boolean; 
+/**
+ * The keys they are on, each once.
+ */
+keys: string[]; 
+/**
+ * Every box on that key, where it is one: with this box's key they all go
+ * together again (`Edit::RenameKey`). None where that one is on a box
+ * already that belongs to neither, or a state would have it twice.
+ */
+all: string[] }
 /**
  * Whether the dictation in progress sends context (the speech bubble).
  */
@@ -8486,10 +8668,20 @@ blocked?: string[];
  */
 carried?: string[]; 
 /**
+ * How many boxes that changes in each of them; one whose boxes all stay as
+ * they are isn't among these.
+ */
+boxes?: OtherBoxes[]; 
+/**
  * The profiles that keep their lists and their choice as their own,
  * since their changed workflow doesn't take the change of the defaults.
  */
 holds?: string[]; 
+/**
+ * The profiles whose own workflow gets another key too, where the change
+ * gives one to a box of the defaults ([`crate::workflow::planned::replaced_by`]).
+ */
+keys?: string[]; 
 /**
  * What brings them back with the lists and the mode they stood beside,
  * and those of the layers changed, as `undo_workflow_template` takes
@@ -9707,20 +9899,6 @@ export type StatePhase =
  */
 "instruction"
 /**
- * A state of the drawing no key leads back to rest from.
- */
-export type StateWithoutRest = { 
-/**
- * Its index in the drawing.
- */
-state: number; 
-/**
- * The index of the state where an exit to rest can be added that leads
- * it back: itself, else the nearest it leads to; none where the page
- * can add none.
- */
-mend: number | null }
-/**
  * Something a step does that an import takes only with the person's
  * consent, as the value the dialog showed.
  */
@@ -10020,13 +10198,7 @@ export type Told =
 /**
  * Nothing changed.
  */
-{ kind: "unchanged" } | 
-/**
- * The change is in, and with it went these circles, with the exits only
- * they reached, if any, and the exits that can never happen any more (undo
- * brings them back).
- */
-{ kind: "removed_with"; circles: number[]; exits: string[]; by_command: ByCommand }
+{ kind: "unchanged" }
 /**
  * "Hardware Acceleration" on the Debug page: the speech models compute
  * where the engine chooses, or on the CPU. Since the user's 358 b a
@@ -10957,7 +11129,8 @@ export type WorkflowState = { circle: number;
  */
 number?: number | null; 
 /**
- * The keys down, as the workflow names them, in their order.
+ * The keys down, as the workflow names them, in their order; not those
+ * that may be up already, since their release isn't there.
  */
 held: string[]; 
 /**
@@ -11011,8 +11184,7 @@ modifiers: string[];
  */
 to: number | null; 
 /**
- * The exit it takes; none for a key that goes up where its circle
- * waits for no release.
+ * The exit it takes.
  */
 exit: string | null; steps: WorkflowStep[] }
 /**
@@ -11057,17 +11229,15 @@ unreached_states: number[];
  */
 unreached_transitions: number[]; 
 /**
- * The states of [`Self::diagram`] in which a recording runs that no key
- * ends with its text here: "Insert" on the overlay and in the tray's
- * menu does ([`super::without_end`]).
+ * The boxes that don't run, each where it doesn't, with what it lacks
+ * ([`super::runnable`]).
  */
-without_end: CircleWithoutEnd[]; 
+not_running: NotRunning[]; 
 /**
- * The states of [`Self::diagram`] no key that comes to DanyWhere here
- * leads back to rest from, also over others ([`super::dead_ends`]), each
- * with where an exit can be added that does ([`super::mend`]).
+ * The boxes beside which one is on another key, whether they run or not;
+ * left out where there are none.
  */
-no_way_to_rest: StateWithoutRest[]; 
+other_keys: OtherKey[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */

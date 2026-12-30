@@ -5,9 +5,13 @@
 // (`get_workflows_replaced_by`), and which profiles follow the defaults'
 // workflow from then on, since the change takes the last thing that made
 // theirs their own, with what else changes there: and nothing is changed before the answer.
-// A change that goes into a changed workflow replaces nothing and isn't asked
-// about; one that can't be said there isn't made, and a notice says where it
-// is made instead.
+// Another key for a box of the defaults that a profile's own workflow gets too
+// is asked about in the same place, with those profiles named.
+// A change that goes into a changed workflow replaces nothing. Where it changes
+// boxes there, that is asked about too, with how many (user, 2026-12-29: what
+// changes more than what one clicked stands on a button first); where every box
+// stays as it is, nothing is asked. One that can't be said there isn't made, and
+// a notice says where it is made instead.
 // One place for every such change; the dialog is
 // `components/shared/WorkflowGuard.tsx`.
 import { create } from "zustand";
@@ -16,12 +20,14 @@ import {
   commands,
   type FollowsNow,
   type JsonValue,
+  type OtherBoxes,
   type PlannedChange,
   type ReplacedWorkflows,
 } from "@/bindings";
 import { saving } from "@/lib/fieldSaves";
 import { draftsChanged, holdDrafts } from "@/lib/heldDrafts";
 import { OWN_WORKFLOW } from "@/lib/profileFields";
+import { placeOfScope, type Scope } from "@/lib/profileScope";
 import { holdsText, staysText } from "@/lib/workflowStays";
 import { notify } from "./noticeStore";
 
@@ -41,12 +47,26 @@ const WORKFLOW_FIELDS: readonly string[] = [
 /** Whether a change of `field` can replace a workflow. */
 export const makesWorkflow = (field: string) => WORKFLOW_FIELDS.includes(field);
 
+/** Whether `change` is made in the layer named by `scopeKey`, its `Scope` as
+ * text. */
+export const isMadeIn = (change: PlannedChange, scopeKey: string): boolean => {
+  const scope: Scope = JSON.parse(scopeKey);
+  if ("scope" in change)
+    return placeOfScope(change.scope) === placeOfScope(scope);
+  if ("id" in change) return scope.kind === "profile" && scope.id === change.id;
+  return scope.kind === "defaults";
+};
+
 interface Asked {
   /** The layers whose changed workflow goes: `default` or profile ids. */
   layers: string[];
   /** The profiles that follow the defaults' workflow then, and what comes
    * from there with it. */
   follows: FollowsNow[];
+  /** The profiles whose own workflow gets the new key too. */
+  keys: string[];
+  /** The changed workflows it goes into, with how many boxes it changes. */
+  boxes: OtherBoxes[];
   answer: (goOn: boolean) => void;
 }
 
@@ -55,12 +75,22 @@ interface WorkflowGuardState {
   asked: Asked | null;
   /** The last change made after the question, or that went into a changed
    * workflow, with what takes it back. */
-  replaced: { planned: PlannedChange[]; undo: JsonValue } | null;
+  replaced: {
+    planned: PlannedChange[];
+    undo: JsonValue;
+    /** The layers whose changed workflow it took the place of; in any other it
+     * went into the workflow that is there. */
+    layers: string[];
+  } | null;
+  /** The changes being made now that will leave such an undo: the settings
+   * they store are read before `replaced` says so. */
+  making: PlannedChange[][];
 }
 
 export const useWorkflowGuard = create<WorkflowGuardState>()(() => ({
   asked: null,
   replaced: null,
+  making: [],
 }));
 
 // The change that waits for the answer is made nowhere yet: a restart would
@@ -68,7 +98,12 @@ export const useWorkflowGuard = create<WorkflowGuardState>()(() => ({
 holdDrafts({ holdsDraft: () => useWorkflowGuard.getState().asked !== null });
 useWorkflowGuard.subscribe(draftsChanged);
 
-const ask = ({ layers, follows }: ReplacedWorkflows): Promise<boolean> =>
+const ask = ({
+  layers,
+  follows,
+  keys = [],
+  boxes = [],
+}: ReplacedWorkflows): Promise<boolean> =>
   new Promise((resolve) => {
     // A second question takes the place of an unanswered one, which is a no.
     useWorkflowGuard.getState().asked?.answer(false);
@@ -76,6 +111,8 @@ const ask = ({ layers, follows }: ReplacedWorkflows): Promise<boolean> =>
       asked: {
         layers,
         follows,
+        keys,
+        boxes,
         answer: (goOn) => {
           useWorkflowGuard.setState({ asked: null });
           resolve(goOn);
@@ -85,8 +122,13 @@ const ask = ({ layers, follows }: ReplacedWorkflows): Promise<boolean> =>
   });
 
 /** Whether a change that replaces `replaced` has to be asked about. */
-export const asksAbout = ({ layers, follows }: ReplacedWorkflows) =>
-  layers.length > 0 || follows.length > 0;
+export const asksAbout = ({
+  layers,
+  follows,
+  keys = [],
+  boxes = [],
+}: ReplacedWorkflows) =>
+  layers.length + follows.length + keys.length + boxes.length > 0;
 
 /** Whether the undo of a change has to bring back what `replaced` names:
  * what was asked about, and the changed workflows the change went into, with
@@ -134,7 +176,12 @@ export const askBeforeReplacing = async (
     }
     // A yes is to what was named: another window may have changed the
     // settings while the question stood.
-    const named = JSON.stringify([replaced.layers, replaced.follows]);
+    const named = JSON.stringify([
+      replaced.layers,
+      replaced.follows,
+      replaced.keys,
+      replaced.boxes,
+    ]);
     if (!asksAbout(replaced) || named === agreed) return replaced;
     if (!(await ask(replaced))) return null;
     agreed = named;
@@ -149,9 +196,23 @@ export const guardWorkflows = async (
 ): Promise<boolean> => {
   const replaced = await askBeforeReplacing(planned);
   if (replaced === null) return false;
-  const made = await make();
-  if (made && bringsBack(replaced))
-    useWorkflowGuard.setState({ replaced: { planned, undo: replaced.undo } });
+  const leavesUndo = bringsBack(replaced);
+  if (leavesUndo)
+    useWorkflowGuard.setState(({ making }) => ({
+      making: [...making, planned],
+    }));
+  let made = false;
+  try {
+    made = await make();
+  } finally {
+    if (leavesUndo)
+      useWorkflowGuard.setState(({ making }) => ({
+        making: making.filter((one) => one !== planned),
+        ...(made && {
+          replaced: { planned, undo: replaced.undo, layers: replaced.layers },
+        }),
+      }));
+  }
   if (made) sayWhoHolds(replaced);
   return made;
 };

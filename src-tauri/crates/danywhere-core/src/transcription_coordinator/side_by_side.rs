@@ -22,9 +22,14 @@
 //!   and where it may; a difference anywhere else is a failure.
 //! - [`exact`]: those of them that change nothing about a dictation, told by
 //!   their cause and by exactly what differs.
+//! - [`faults`]: known faults of the new flow, each a test that fails until it
+//!   is put right.
+//! - [`open_end`]: a recording begun as its key goes up, and one with another
+//!   profile's keys in the middle, end by a key.
 //! - [`places`]: every line of the rules that is about a dictation, and every
 //!   rule of today's flow that has none, with what was played there
 //!   (`side_by_side/places.tsv`).
+//! - [`renamed`]: a key renamed everywhere changes no dictation.
 //! - [`way_back`]: today's flow with a workflow stored while the new one
 //!   decided does what it does with the same one stored by itself.
 //! - [`Part`]: from which of the four parts of the work on the new flow a
@@ -43,10 +48,14 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 
 #[path = "side_by_side/always.rs"]
 mod always;
+#[path = "side_by_side/dictations.rs"]
+mod dictations;
 #[path = "side_by_side/exact.rs"]
 mod exact;
 #[path = "side_by_side/exact_tests.rs"]
 mod exact_tests;
+#[path = "side_by_side/faults.rs"]
+mod faults;
 #[path = "side_by_side/files.rs"]
 mod files;
 #[path = "side_by_side/lost.rs"]
@@ -55,6 +64,8 @@ mod lost;
 mod meant;
 #[path = "side_by_side/new.rs"]
 mod new;
+#[path = "side_by_side/open_end.rs"]
+mod open_end;
 #[path = "side_by_side/places.rs"]
 mod places;
 #[path = "side_by_side/play.rs"]
@@ -63,6 +74,8 @@ mod play;
 mod proof;
 #[path = "side_by_side/reached.rs"]
 mod reached;
+#[path = "side_by_side/renamed.rs"]
+mod renamed;
 #[path = "side_by_side/sequences.rs"]
 mod sequences;
 #[path = "side_by_side/setups.rs"]

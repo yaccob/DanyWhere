@@ -1,7 +1,7 @@
 //! What holds whichever flow plays and whatever is played.
 
-use super::play::{Moment, Player};
-use super::{Event, Flow, Recorded, Seen, Shown, Stands, What};
+use super::play::Moment;
+use super::{Event, Recorded, Seen, Shown, Stands, What};
 
 /// What of `moments` never may be, in words; empty: nothing.
 ///
@@ -85,40 +85,4 @@ pub(super) fn broken(events: &[Event], moments: &[Moment]) -> Vec<String> {
 /// the workflow is in a state in which no key does anything any more.
 pub(super) fn dead(stands: &Stands) -> bool {
     stands.records.is_none() && stands.state.is_some() && stands.keys.is_empty()
-}
-
-/// Whether some key ends the recording that runs, pressed and let go of, or
-/// a second one after it, or "Insert" is offered since none does; every key
-/// is up. True where nothing is recorded.
-pub(super) fn a_key_ends_it<F: Flow>(player: &Player<F>, now: u64) -> bool {
-    let mut open = vec![(player.clone(), now)];
-    for _ in 0..2 {
-        let mut next = Vec::new();
-        for (mut player, now) in open {
-            let stands = player.flow.stands();
-            if stands.records.is_none() || stands.offers {
-                return true;
-            }
-            for keys in stands.keys.iter().filter(|keys| *keys != "escape") {
-                let mut player = player.clone();
-                let press = Event {
-                    at: now + 500,
-                    what: What::Press(keys.clone()),
-                };
-                let release = Event {
-                    at: now + 600,
-                    what: What::Release(keys.clone()),
-                };
-                player.event(&press);
-                player.event(&release);
-                player.until(now + 700);
-                if player.flow.stands().records.is_none() {
-                    return true;
-                }
-                next.push((player, now + 700));
-            }
-        }
-        open = next;
-    }
-    false
 }

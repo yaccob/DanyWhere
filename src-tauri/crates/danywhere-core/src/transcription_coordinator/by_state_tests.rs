@@ -147,7 +147,7 @@ fn desks(
     library: KeyboardImplementation,
 ) -> [(&'static str, Desk); 3] {
     let [before, now] = by_rules(settings, platform, library);
-    let today = Desk::new(settings, platform, library);
+    let today = Desk::new(settings, platform, library).by_the_older_way();
     [
         ("the coordinator", today),
         ("the rules, keys by the lists", before),
@@ -348,7 +348,7 @@ fn two_fast_keys(gaps: &[u64]) {
         let settings = two_main_keys(factory(platform, library), platform);
         let keys = start_and_cut(&settings, platform).expect("two keys");
         let [_, new] = by_rules(&settings, platform, library);
-        let mut old = Desk::new(&settings, platform, library);
+        let mut old = Desk::new(&settings, platform, library).by_the_older_way();
         old.may_be_taken_off = true;
         let is_linux = platform == KeyPlatform::Linux;
         desks
@@ -1193,7 +1193,8 @@ fn another_profile_in_front_registers_its_keys_at_once() {
             // ⌃Space means nothing in the other profile there, so the one it
             // was pressed in keeps its keys while it is down
             // (`app_profiles::HeldKey`).
-            let mut today = Desk::new(&made(platform, library), platform, library);
+            let today = Desk::new(&made(platform, library), platform, library);
+            let mut today = today.by_the_older_way();
             today.press("ctrl+space");
             today.profile(Some(WORK));
             heard(&mut today);

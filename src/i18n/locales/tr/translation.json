@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Son İşlem",
-        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
-        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler.",
+        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler.",
         "options": {
           "never": "Asla",
           "withInstructionKey": "İstek üzerine",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz.",
           "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sağlayıcıya gider.",
-          "always": "Her dikte sağlayıcıya gider; bir talimat kısayolu bir talimat ekler."
+          "always": "Her dikte sağlayıcıya gider, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler."
         },
         "serverHints": {
           "never": "Sunucu hiçbir dikteye son işlem yapmaz ve talimat kısayolları kullanılmaz.",
           "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sunucuda son işlemden geçer.",
-          "always": "Sunucu her dikteye son işlem yapar; bir talimat kısayolu bir talimat ekler."
+          "always": "Sunucu her dikteye son işlem yapar, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "İş Akışı",
-      "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Her değişiklik hemen kaydedilir.",
+      "description": "Tuşlarının ne yaptığı, durumlardan ve kutulardan oluşan tek bir şemada: her kutu ilerleten bir tuş ve ardından gelen. Değişiklikler hemen kaydedilir, yeni bir kutu ise ancak “Ekle” ile.",
       "none": "Bu profil artık yok.",
       "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
       "ownWorkflow": "Bu profilin kendi iş akışı var; şema onu gösteriyor.",
+      "layer": {
+        "defaults": "Buradaki değişiklikler temel ayarlar ve onları izleyen tüm profiller için geçerlidir.",
+        "own": "Buradaki değişiklikler yalnızca bu profil için geçerlidir.",
+        "follows": "Buradaki ilk değişiklikle bu profil kendi iş akışına sahip olur."
+      },
+      "begun": "Başlandı, eklenmedi: {{what}}",
       "failed": "Şema çizilemedi.",
       "viewFailed": "İş akışı hesaplanamadı.",
       "grey": "Gri ve kesikli: şu anda oraya hiçbir tuş götürmüyor. Bu kutular hiçbir şey yapmaz.",
@@ -2986,6 +2992,7 @@
         "press": "{{key}} tuşuna bas",
         "release": "{{key}} tuşunu bırak",
         "hold": "{{key}} tuşunu basılı tut",
+        "tap": "{{key}} tuşuna dokun",
         "otherKey": "başka bir tuşa bas",
         "busy": "Şema çiziliyor …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "paragraf",
         "newLine": "yeni satır",
         "typeText": "“{{text}}”",
-        "unknown": "bilinmeyen adım {{name}}",
+        "unknown": "bilinmeyen eylem {{name}}",
         "textAlong": "metin parçalarıyla",
         "textNotAlong": "metin parçaları olmadan",
         "contextAlong": "bağlamla",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "İş akışında bu sürümün adlandıramadığı bir sorun var ({{code}}).",
         "key-twice": "Aynı durumun iki kutusu {{keys}} tuşuna tepki veriyor.",
-        "release-without-press": "Bir kutu, orada basılı olmayan {{keys}} tuşunu bırakıyor.",
-        "time-where-none-runs": "Bir kutu, orada işlemeyen {{keys}} süresini bekliyor.",
-        "no-way-to-rest": "Bir durumdan beklemeye dönen hiçbir yol yok.",
-        "unreachable": "Bir duruma beklemeden ulaşılamıyor.",
-        "step-needs": "{{keys}} için bir adımın ihtiyaç duyduğu şey eksik.",
+        "step-needs": "{{keys}} için bir eylemin ihtiyaç duyduğu şey eksik.",
         "phase-conflict": "Aynı duruma giden iki yoldan sonra aynı kayıt sürmüyor.",
-        "recording-left-running": "{{keys}} için bir kutu, kayıt hâlâ sürerken beklemeye dönüyor.",
         "exit-twice": "İki kutunun adı aynı.",
         "missing-key": "Bir kutu hiçbir tuşu belirtmiyor.",
         "unreadable-key": "Bir tuş okunamıyor.",
         "unknown-command": "Bu sürümün tanımadığı bir komut.",
         "unknown-event": "Bu sürümün tanımadığı bir olay.",
-        "unknown-step": "{{keys}} için bu sürümün tanımadığı bir adım.",
+        "unknown-step": "{{keys}} için bu sürümün tanımadığı bir eylem.",
         "unknown-piece-rule": "Parçalar için bu sürümün tanımadığı bir kural.",
         "unknown-prompt": "{{keys}}, artık var olmayan bir prompt belirtiyor; dikte onsuz son işlenir.",
         "not-on-this-system": "{{keys}} bu bilgisayarda kayıtlı değil.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} adları, sözcük listelerini zaten alan son işlemenin yanında denetliyor."
       },
       "edit": {
-        "clickHint": "Değiştirmek için bir kutuya veya daireye tıkla.",
+        "clickHint": "Değiştirmek için bir kutuya veya duruma tıkla.",
         "more": "Daha fazla",
         "undo": "Geri Al",
         "startOver": "Başlangıç Şeması",
@@ -3139,18 +3141,11 @@
         "changeBox": "{{circle}} “{{event}}” öğesini değiştir",
         "boxIn": "{{circle}} “{{event}}”",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Bu kutu, hiçbir şeyin beklemediği yerde bırakılan bir tuştur; kendi başına bir çıkış değildir. Bunun yerine durumundan bir çıkış ekle.",
         "key": "Tuş: {{keys}}",
         "changeKey": "Tuşu Değiştir",
         "chooseKey": "Tuş Seç",
-        "chooseOtherKey": "Başka Tuş Seç",
         "pressKeys": "Tuşlara bas …",
-        "noKeyYet": "Henüz tuş seçilmedi",
-        "noBackKeyYet": "Yeni durumdan beklemeye dönüş: henüz tuş seçilmedi",
-        "backKey": "Yeni durumdan beklemeye dönüş: {{keys}} ile",
-        "backDoes": "Dönüş yolunda şunu yapar",
         "event": "Olay",
-        "newEvent": "Yeni çıkışın olayı",
         "events": {
           "press": "basma",
           "release": "bırakma",
@@ -3167,16 +3162,16 @@
         "restIn": "beklemede",
         "circleNotDrawn": "iş akışındaki {{circle}} (şemada yok)",
         "newCircle": "yeni bir duruma",
-        "newStatePart": "Yeni durum",
-        "newStateWhy": "Her durumun beklemeye dönen bir yola ihtiyacı vardır. Diğer çıkışları sonra şemada, yeni durumun dairesinde eklersiniz.",
-        "newStateName": "Yeni durumun adı",
+        "newStateName": "Ad (isteğe bağlı)",
+        "whileDownAt": "tuş basılı olduğu sürece: {{circle}}",
         "pickTarget": "Şemada Seç",
-        "picking": "Çıkacağı daireye tıkla; daire 0 beklemedir.",
-        "remove": "Çıkışı Kaldır",
-        "add": "Çıkış Ekle",
-        "addFrom": "Çıkış Ekle: {{circle}}",
+        "picking": "Çıkacağı duruma tıkla; durum 0 beklemedir.",
+        "add": "Kutu Ekle",
+        "addFrom": "Yeni kutu: {{circle}}",
+        "removeState": "Durumu Kaldır",
+        "removeStateHow": "Bir durum, beklemeden artık ona ulaşılamadığında kaybolur. Buraya götürenler:",
+        "showBox": "Göster: {{box}}",
         "addConfirm": "Ekle",
-        "from": "Nereden",
         "does": "Yapar",
         "command": "Komut",
         "commandOf": "{{circle}} komut",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Kaydedildi.",
           "unchanged": "Hiçbir şey değişmedi.",
-          "removedWith": "Kaydedildi. Yalnızca bu yoldan ulaşılabilen kısım da gitti; Geri Al onu geri getirir.",
-          "wentWith": "Kaydedildi. Bununla birlikte gitti: {{what}}. “Geri Al” onları geri getirir.",
-          "onlyByCommand": "Artık şemada yok: {{what}}; oraya yalnızca dışarıdan bir komut götürüyor.",
           "undone": "Geri alındı.",
           "startedOver": "Başlangıç şeması geri geldi.",
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
-          "broughtBack": "Önceki durum geri geldi; “Geri Al” bunu geri alır."
+          "broughtBack": "Önceki durum geri geldi; “Geri Al” bunu geri alır.",
+          "begunGone": "Başladığın tuş eklenmedi: Artık burada başka bir iş akışı var.",
+          "begunWent": "Başlandı, eklenmedi ve artık yok: {{what}}."
         },
-        "newCircleWaits": "Yeni durum, beklemeye dönüş yoluyla birlikte kaydedilir: önce bunun için tuşu seçin.",
         "commandsCount": "Dışarıdan komutlar ({{n}})",
         "holdForAll": "tümü için",
         "holdForAllMs": "tümü için ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Şemada görünmeyen durumlardaki komutlar ({{n}})",
         "addCommand": "Komut Ekle",
         "onlySwitches": "yalnızca başka bir duruma geç",
-        "circleName": "Ad",
-        "circleNameShown": "Diyagramda dairenin yanında, bu durum geçerli olduğu sürece de ekran katmanında ve DanyWhere simgesinde görünür. Ad yoksa numara görünür.",
-        "circleNameInPicture": "Diyagramda dairenin yanında görünür.",
-        "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” yazamazsın.",
+        "circleNameShown": "Diyagramda durumun yanında, bu durum geçerli olduğu sürece de ekran katmanında ve DanyWhere simgesinde görünür. Ad yoksa numara görünür.",
+        "circleNameInPicture": "Diyagramda durumun yanında görünür.",
+        "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” diğer uygulamalara ulaşmaz.",
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
-        "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
-        "leadToFree": "{{circle}} götür"
+        "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer."
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
         "breaks": {
           "keyTwice": "Kaydedilmedi: o tuş bir durumda iki şey yapardı.",
-          "releaseWithoutPress": "Kaydedilmedi: bir tuş, basılı olamayacağı yerde bırakılırdı.",
-          "timeWhereNoneRuns": "Kaydedilmedi: orada hiçbir tuş basılı tutulmuyor, bu yüzden basılı tutma süresi işleyemez.",
-          "noWayToRest": "Kaydedilmedi: bir durumdan beklemeye dönen hiçbir yol kalmazdı.",
-          "recordingLeftRunning": "Kaydedilmedi: bir kayıt, bitirmenin yolu olmadan açık kalırdı.",
-          "stepNeeds": "Kaydedilmedi: bir adım, ihtiyaç duyduğu şeyin olmadığı yerde çalışırdı.",
-          "phaseConflict": "Kaydedilmedi: aynı duruma giden iki yoldan sonra aynı kayıt sürmezdi, örneğin birinden sonra kayıt sürerken diğerinden sonra sürmezdi.",
           "missingKey": "Kaydedilmedi: çıkış bir tuş ister.",
           "unreadableKey": "Kaydedilmedi: DanyWhere o tuşu okuyamıyor.",
           "checkNamesPlace": "Kaydedilmedi: adlar bir kez, metin tanındıktan hemen sonra denetlenir.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "Kaydedilmedi: Linux'ta {{keys}} kaydı hiçbir zaman bitirmezdi, çünkü kayıt sırasında DanyWhere orada yalnızca kayıt da başlatan tuşları duyar. Başlatmak ve bitirmek için aynı tuşu kullan.",
         "keyOfShortcut": "Kaydedilmedi: bu tuş “{{name}}” kısayoluna ait; tek basış ikisini birden tetikler.",
         "keyOfProfileShortcut": "Kaydedilmedi: bu iş akışını izleyen “{{profile}}” profilinde bu tuş “{{name}}” kısayoluna ait; tek basış ikisini de tetikler.",
-        "stepsNotCarriedOut": "Bu bitiş bu adımları uygulayamaz. Durdurma, tanıma ve geçmiş olduğu gibi kalır; ekleme, yazma ve tuşlar bunlardan sonra gelir.",
+        "stepsNotCarriedOut": "Bu bitiş bu eylemleri uygulayamaz. Durdurma, tanıma ve geçmiş olduğu gibi kalır; ekleme, yazma ve tuşlar bunlardan sonra gelir.",
         "msOnlyForTime": "Yalnızca basılı tutma süresindeki bir çıkışın kendi basılı tutma süresi olur.",
         "gone": "İş akışının o kısmı artık yok; sayfa onu şimdiki haliyle gösteriyor.",
         "notEditable": "Bu iş akışı daha yeni bir DanyWhere tarafından yazılmış ya da okunamıyor; bu yüzden burada değiştirilemez.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "Son işleme bir kez, metin tanındıktan hemen sonra yapılır.",
         "postProcessNever": "Bu profil hiçbir zaman son işleme yapmaz. Önce onun için son işlemeyi açın.",
         "postProcessNeverInDefaults": "Son işleme temel ayarlarda kapalı. Önce onu açın.",
-        "deliveryNotCarriedOut": "Bu adımlarla metin ulaşamaz: bir tuş eklenmiş metin gerektirir ve metin yalnızca tek bir yere gider.",
-        "endStepsDiffer": "Bu bitiş başka durumlardan da çıkar ve kaydın sonu hepsi için aynı adımları uygular. Hepsini aynı şekilde değiştirin."
+        "keyNotPressed": "Kaydedilmedi: DanyWhere metinden sonraki tuşlardan birine basamıyor. Başka bir tuş seç.",
+        "keyWithoutInsert": "Kaydedilmedi: Bir tuşa ancak metin eklendikten sonra basılır. Ondan önce “{{insert}}” ekle.",
+        "twoDeliveries": "Kaydedilmedi: Metin yalnızca tek bir yere gider, eklenir ya da panoya konur. İkisinden birini kaldır.",
+        "commandActions": "Bu komutun eylemleri burada değiştirilemez: Dışarıdan gelen bir komut, kaydı ayarlarda ait olduğu bitişin eylemleriyle sonlandırır."
       },
       "keyOfWorkflow": "İş akışının bir tuşu bu kısayolu zaten kullanıyor",
       "keyOfWorkflowIn": "“{{profile}}” iş akışının bir tuşu bu kısayolu zaten kullanıyor",
       "defaults": {
         "title": "İş Akışının Varsayılan Değerleri",
-        "intro": "Kutusu başka bir şey söylemediği yerde her adımın hangi değerlerle çalıştığı. Bunlar diğer sayfalardakiyle aynı değerlerdir: burada yapılan değişiklik orada da görünür.",
+        "intro": "Kutusu başka bir şey söylemediği yerde her eylemin hangi değerlerle çalıştığı. Bunlar diğer sayfalardakiyle aynı değerlerdir: burada yapılan değişiklik orada da görünür.",
         "mode": "Göster",
         "onlyDiffering": "yalnızca farklı olanlar",
         "everything": "hepsi bir arada",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Adımlar, sıralarıyla",
-        "stepLabel": "Adım {{n}}: {{step}}",
-        "noSteps": "Bu çıkış yalnızca ileri götürür; adımı yoktur.",
+        "stepsTitle": "Eylemler, sıralarıyla",
+        "stepLabel": "Eylem {{n}}: {{step}}",
+        "noSteps": "Bu tuşun burada henüz bir eylemi yok; yalnızca ileri götürür. “+ {{add}}” ile bir tane verin.",
         "always": "her zaman parçası",
-        "asDefaults": "Varsayılanlar gibi.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Varsayılan",
         "backToDefaultOf": "{{name}}: varsayılana dön",
@@ -3369,21 +3355,28 @@
         "removeStep": "“{{step}}” adımını kaldır",
         "up": "“{{step}}” adımını yukarı taşı",
         "down": "“{{step}}” adımını aşağı taşı",
-        "addStep": "Adım ekle",
+        "addStep": "Eylem ekle",
+        "replaces": "Şunun yerine geçer: {{what}}.",
+        "cannot": {
+          "startsHere": "Bu kutu kaydı yalnızca başlatır. Kayda ne olacağını sonraki kutular belirler.",
+          "goesOnSpoken": "Burada kayıt sözlü talimatınızla sürer. Metne ne olacağını kaydı bitiren kutu belirler.",
+          "overHere": "Kayıt burada biter. Sonrasında ne olacağını tuşun götürdüğü durumda ayarlarsın.",
+          "dropped": "Bu kutu kaydı atar, bu yüzden metin yoktur.",
+          "recordsAlready": "Burada zaten bir kayıt sürüyor.",
+          "showsAlready": "Kayıt burada zaten görünüyor.",
+          "noRecording": "Burada hiçbir şey kaydedilmiyor, bu yüzden metin de yok.",
+          "onlyToHold": "Bu yalnızca beklemede, basılı tuttuğun bir tuşla olur.",
+          "noInstructionKey": "Bir talimat tuşu gerekir, burada ise hiçbiri geçerli değil.",
+          "passOnlyHeldBack": "Bu yalnızca önceden başlatılmış bir kaydın atıldığı yerde ve yalnızca Mac'te olur.",
+          "standsAlready": "Zaten bu kutuda.",
+          "takeAwayFirst": "“{{action}}” ile birlikte olmaz. Önce onu kaldırın.",
+          "addFirst": "Önce “{{action}}” gerekir.",
+          "afterEnd": "Yalnızca bir kaydın bitiminden sonra olur."
+        },
         "text": "Metin",
-        "keyOf": "Tuş: {{key}}",
-        "changeStepKey": "Tuşu değiştir",
         "prompt": "Prompt",
         "promptMissing": "Prompt eksik",
-        "sharedEnd": "Bu, şunların da sonu: {{ways}}. Aynı adımlar, aynı prompt; bunlarda değiştirdiğiniz her şey orada da geçerli olur.",
-        "sharedPostProcess": "O zaman metin şunlarda da bir dil modeline gider: {{ways}}.",
-        "sharedSendKey": "O zaman tuşa şunlarda da basılır: {{ways}}.",
-        "sharedCommand": "{{command}} komutu",
-        "sharedMore": "{{n}} tane daha",
-        "savedShared": "Kaydedildi, şunlar için de geçerli: {{ways}}.",
-        "nowPostProcess": "Artık orada da metin bir dil modeline gidiyor.",
-        "nowSendKey": "Artık orada da şu tuşa basılıyor: {{keys}}.",
-        "piecesTitle": "Bu çıkıştaki parçalar",
+        "piecesTitle": "Bu tuştaki parçalar",
         "piecesAsDefaults": "İş akışının varsayılanları gibi.",
         "asWorkflow": "iş akışının varsayılanları gibi",
         "on": "açık",
@@ -3395,11 +3388,11 @@
           "discard_recording": "mikrofon kapalı",
           "pass_key": "tuşu geçir",
           "stop_recording": "bitir",
-          "recognize": "tanı",
+          "recognize": "konuşmayı tanı",
           "start_instruction": "talimata",
           "post_process": "son işle",
           "post_process_with_instruction": "talimatla son işle",
-          "history": "geçmişe",
+          "history": "geçmişe kaydet",
           "insert": "ekle",
           "clipboard": "panoya",
           "type_text": "bir metin ekle",
@@ -3420,10 +3413,20 @@
           "history": "Geçmişte bir kayıt.",
           "insert": "Metnin tamamı öndeki uygulamaya.",
           "clipboard": "Metnin tamamı panoya.",
-          "type_text": "Eklenen bir metin.",
+          "type_text": "Dikteden sonra sabit bir metin ekler.",
           "send_key": "Öndeki uygulamaya bir tuş basışı.",
           "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider."
-        }
+        },
+        "moments": {
+          "press": "tuşa basınca",
+          "time": "tuş basılı tutulduktan sonra",
+          "release": "tuş bırakılınca"
+        },
+        "keyOnlyThese": "Burada yalnızca bu tuşlara basılabilir. Bir harfi “{{typeText}}” yazar.",
+        "textMissing": "Henüz kaydedilmedi: metin eksik.",
+        "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
+        "alwaysAlong": "Buna her zaman dahildir: {{what}}",
+        "moreSettings": "Bu Tuş için Diğer Ayarlar…"
       },
       "templates": {
         "heading": "Bir şablonla başla",
@@ -3442,11 +3445,19 @@
         "ask": "Bu değişiklik, kendiniz değiştirdiğiniz bir iş akışının yerine yenisini koyar ve ondaki değişiklikleriniz kaybolur. Etkilenen:",
         "yes": "Yenisini koy"
       },
+      "changesBoxes": {
+        "title": "İş akışınızdaki kutular da değiştirilsin mi?",
+        "ask": "Bu, kendiniz değiştirdiğiniz bir iş akışındaki kutuları da değiştirir:",
+        "changed": "değişen: {{boxes}}",
+        "added": "yeni: {{boxes}}",
+        "gone": "kaldırılan: {{boxes}}",
+        "yes": "Değiştir"
+      },
       "stays": {
         "title": "Bunu iş akışında değiştir",
         "detail": "Bu değişiklik, kendiniz değiştirdiğiniz bir iş akışına uymadığı için hiçbir şey değiştirilmedi. Orada, ilgili kutuda değiştir. Etkilenen: {{layers}}.",
         "never": "“Asla” seçilemiyor: Değiştirdiğiniz iş akışı sözlü bir talimata devam ediyor, “Asla” ile ise sözlü talimat yoktur. Önce o kutuları iş akışından kaldır.",
-        "modes": "Değiştirdiğiniz iş akışıyla kullanılamıyor: {{modes}}. Bunun yerine iş akışında, tuşlarının kutularındaki “son işle” adımıyla seç.",
+        "modes": "Değiştirdiğiniz iş akışıyla kullanılamıyor: {{modes}}. Bunun yerine iş akışında, tuşlarının kutularındaki “son işle” eylemiyle seç.",
         "holds": "Değişiklik kendine ait bir iş akışına uymadığı için değiştirilmedi: {{profiles}}. Kısayollar ve ne zaman son işleme yapılacağı seçimi orada olduğu gibi kalır."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "Şu kısayol adları geri gelir: {{names}}.",
           "otherwise": "İş akışındaki başka bir şey yeniden o zamanki gibi olur."
         },
-        "missing": "Artık yok ama adımlarında adı geçiyor: {{parts}}. Sonrasında bu adımlara başka bir şey ver.",
+        "missing": "Artık yok ama eylemlerinde adı geçiyor: {{parts}}. Sonrasında bu eylemlere başka bir şey ver.",
         "parts": {
           "prompt": "bir prompt",
           "speech_model": "“{{name}}” konuşma modeli",
@@ -3509,7 +3520,7 @@
         "find": "Bul"
       },
       "find": {
-        "search": "Tuş, adım, prompt veya durum",
+        "search": "Tuş, eylem, prompt veya durum",
         "press": "Bir Tuşa Bas",
         "boxesOf": "{{keys}} olan kutular",
         "noBox": "Hiçbir kutuda {{keys}} yok.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} not"
       },
       "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
-      "deadEnd": {
-        "here": "Buradan hiçbir tuş beklemeye döndürmüyor.",
-        "fix": "Oraya götüren bir çıkış ekle.",
-        "missing": "Buradan bir çıkış eksik: {{state}}.",
-        "from": "Hiçbir tuş buradan beklemeye döndürmüyor: {{state}}.",
-        "fromSeveral_zero": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_one": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_two": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_few": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_many": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "fromSeveral_other": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
-        "inside": "DanyWhere şu anda burada: {{state}}. Tepsi menüsündeki “{{toRest}}” seni oradan çıkarır."
-      },
-      "withoutEnd": {
-        "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
-        "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
-        "note": "Uyarı üçgeniyle işaretli durumlarda hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
-      },
       "possible": {
         "events": {
           "tap": "dokunma",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Tuşa basıp hemen bırakmak.",
           "press": "Yalnızca basma anı; tuşu basılı tutmak ile bırakmak farklı şeyler yapacaksa.",
-          "time": "Tuş, basılı tutma süresi dolana kadar basılı kalır.",
+          "time": "Tuş, basılı tutma süresi bitene kadar basılı kalır; sonra burada seçtiğin olur.",
           "release": "Tuş yeniden yukarı kalkar."
         },
         "whichKey": "Tuş",
-        "stillDown": "{{keys}} bu durumda zaten basılı; bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
-        "stillDownInstead": "“bırakma” seç",
-        "stillDownTaken": "{{keys}} bu durumda zaten basılı; bu tuşa yeniden basılamaz. Burada “bırakma” için de zaten bir kutu var.",
         "openBox": "O Kutuyu Aç",
         "taken": "{{keys}} için bu durumda zaten böyle bir kutu var. Başka bir tuş seç ya da o kutuyu değiştir.",
-        "restPress": "Bekleme ancak {{keys}} bırakılınca başlar. “dokunma” bırakmayı da içerir.",
-        "restPressInstead": "“dokunma” seç",
-        "restKeys": "Bekleme ancak {{keys}} de bırakılınca başlar. Çıkışı önce yeni bir duruma götür ve bırakmayı orada ekle.",
-        "restKeysInstead": "Yeni Bir Duruma Götür",
-        "tapped": "{{keys}} için basma ve bırakma birlikte eklenir.",
-        "newAfterTap": "{{keys}} tuşuna basılıp tuş bırakılınca geçerli olur. İkisi de onunla birlikte eklenir, dönüş yolu da.",
-        "newState": "Dönüş yolu onunla birlikte eklenir. Diğer çıkışları sonra yeni durumun dairesinde eklersin.",
-        "needsRelease": "{{keys}} basılı olduğu sürece geçerlidir. Bırakılınca ne olacağını hemen ardından belirlersin.",
-        "leftBy": "Çıkış: {{keys}} tuşuna dokun",
-        "endedBy": "Bitiriş: {{keys}} tuşuna dokun",
-        "thenText": "Sonra",
-        "backTo": "Dönüş:",
         "textOnlyHistory": "yalnızca geçmişe",
         "earlier": "önceki diktelerle",
         "asThere": "{{circle}} “{{exit}}” için olduğu gibi",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Henüz kaydedilmedi: alandan çık ya da Enter tuşuna bas.",
         "nameStored": "Ad kaydedildi.",
         "rest": "Bekleme",
-        "quoted": "“{{text}}”",
-        "removedWith": "Kaydedildi. Artık gerçekleşemeyecek olanlar da gitti: {{exits}}. “Geri Al” onları geri getirir.",
-        "refused": {
-          "keyStillDown": "Kaydedilmedi: {{keys}} o durumda zaten basılı; orada bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
-          "keyAlreadyHeld": "Kaydedilmedi: {{keys}} için basılı tutma süresi o durumda çoktan doldu. Orada yalnızca bırakılabilir.",
-          "restWithKeyDown": "Kaydedilmedi: bekleme ancak {{keys}} bırakılınca başlar. Çıkışı önce tuşun bırakıldığı bir duruma götür."
-        }
+        "quoted": "“{{text}}”"
       },
       "addHere": {
-        "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir çıkış, yani bir tuş ve yaptığı işi ekler."
+        "hint": "Bir durumun üzerine gel, bir “+” belirir: oraya bir kutu ekler."
+      },
+      "keys": {
+        "title": "Bu durumdaki tuşlar",
+        "none": "Henüz tuş yok.",
+        "on": {
+          "press": "basınca",
+          "time": "basılı tutma süresinden sonra",
+          "release": "bırakınca"
+        },
+        "after": "sonra: {{circle}}",
+        "afterRest": "sonra: bekleme",
+        "afterHere": "sonra: yine burada",
+        "whileDown": "tuş basılıyken çalışanlar",
+        "onlyTo": "yalnızca {{circle}} geçer",
+        "onlyToRest": "yalnızca beklemeye geçer",
+        "notDrawn": "Kaydedildi, ama diyagramda görünmüyor."
+      },
+      "form": {
+        "removeBox": "Kutuyu Sil",
+        "noAction": "Eylem yok.",
+        "cannot": {
+          "alreadyDown": "{{keys}} burada zaten basılı.",
+          "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",
+          "holdFromUp": "Tuş burada henüz basılı değil. Basılı tutarken kaydetmek için “{{tap}}” seç, kaydı “{{press}}” altında başlat ve “{{release}}” altında bitir.",
+          "holdOver": "Basılı tutma süresi burada zaten doldu.",
+          "holdRecording": "Burada zaten bir kayıt sürüyor, bu yüzden basılı tutmak kayıt başlatmaz.",
+          "twoBoxes": "Bunlar iki kutu: basma ve bırakma."
+        },
+        "addRelease": "Bırakmayı Ekle",
+        "stillMissing": "Henüz seçilecekler: {{what}}.",
+        "notSaved": "Henüz kaydedilmedi",
+        "savedAtOnce": "Kaydedildi. Değişiklikler hemen geçerli olur.",
+        "sameEntry": "Aynı kayıt şemada {{n}} yerde duruyor."
+      },
+      "undo": {
+        "none": "Geri alınacak bir şey yok.",
+        "changed": "Bu iş akışı en son başka bir yerde değiştirildi; örneğin kısayollarda, temel ayarlarda veya “{{mode}}” altında. Geri al bunu geri döndürmez.",
+        "startedOver": "Geri al, başlangıç şemasından önceki iş akışını geri getiremez. “{{template}}” altındaki “{{previous}}” getirebilir."
+      },
+      "onlyThisKey": {
+        "thereToo": "Orada da değiştir",
+        "there": "Kaydedilmedi: bu durumda o tuş zaten {{box}} kutusunda.",
+        "inProfiles": {
+          "title": "Bu profillerde de değiştirilsin mi?",
+          "ask": "Bu profillerin kendi iş akışı var, ama yeni tuşu onlar da alır:"
+        },
+        "shared": "Başka yollar da {{circle}} götürür, toplam {{what}}. Orada yeni tuş için ayrı bir bırakma eklenir.",
+        "pressedAt": "Bu tuşa {{n}} yerde basılıyor. Basıldığı yerde değiştirin."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Kopyala",
     "clear": "Temizle",
     "noOptionsFound": "Seçenek bulunamadı",
-    "moreInformation": "Daha fazla bilgi"
+    "moreInformation": "Daha fazla bilgi",
+    "choose": "Seç…"
   },
   "errors": {
     "loadDirectory": "Dizin yüklenirken hata oluştu: {{error}}",

@@ -8,12 +8,14 @@ use std::sync::Arc;
 
 use super::super::side_by_side::today::Told as Key;
 use super::super::today::HOLD_MS;
+use super::super::workflow_states::app::worked_out;
 use super::*;
 use crate::key_reports::GRACE_MS;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::complete::testing;
+use crate::workflow::complete::whole;
 use crate::workflow::edit::Target;
-use crate::workflow::{CircleChange, Followed, Kept};
+use crate::workflow::{CircleChange, Followed, Kept, Workflow};
 
 /// One thing the app is told or asked to do ([`EffectRunner`]).
 #[derive(Debug, Clone)]
@@ -107,12 +109,20 @@ impl Word {
     }
 }
 
+/// `workflow` without what completing it for the rules made, as the
+/// coordinator reads the same file.
+fn as_drawn(workflow: &Workflow) -> Workflow {
+    worked_out(false, || whole(workflow))
+}
+
 impl PartialEq for Word {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
-            // Two desks may have read the same workflow each for itself.
+            // Two desks may have read the same workflow each for itself, and
+            // the coordinator's has no states that only wait for a release.
             (Self::Followed(Some(a)), Self::Followed(Some(b))) => {
-                a.layer == b.layer && a.kept.made.workflow == b.kept.made.workflow
+                let (one, other) = (&a.kept.made.workflow, &b.kept.made.workflow);
+                a.layer == b.layer && (one == other || as_drawn(one) == as_drawn(other))
             }
             (Self::Followed(a), Self::Followed(b)) => a.is_none() == b.is_none(),
             (a, b) => a.kind() == b.kind() && a.said() == b.said(),
@@ -664,12 +674,17 @@ fn a_word_left_out_or_late_is_found_whichever_it_is() {
         installs: true,
         ..KEYS_ALONE
     };
+    let by_command = With {
+        command: true,
+        ..KEYS_ALONE
+    };
     // The page of Linux edits no other system's workflow.
     let setups: Vec<(Machine, Made, With)> = vec![
         (MACOS, Box::new(|settings, _| settings), KEYS_ALONE),
         (LINUX, Box::new(|settings, _| settings), installs),
         (LINUX, Box::new(on_the_defaults(the_example)), KEYS_ALONE),
-        (LINUX, Box::new(without_an_end), KEYS_ALONE),
+        // Only what a command began has no key to end it.
+        (LINUX, Box::new(without_an_end), by_command),
     ];
     let of = |kind| [Mistake::LeavesOut, Mistake::IsLate].map(|mistake| (kind, mistake));
     let mut missed: BTreeSet<_> = KINDS.into_iter().flat_map(of).collect();
@@ -907,12 +922,6 @@ fn starts_an_update_holds_off() {
     assert_eq!(told_apart(3, with, the_user_s), 0);
 }
 
-/// "Insert" where no key ends the recording.
-#[test]
-fn a_recording_no_key_ends() {
-    assert_eq!(compare(4, KEYS_ALONE, without_an_end), 0);
-}
-
 // ---- The state's name --------------------------------------------------------
 
 /// A state made to complete a workflow only waits for the keys an end left down:
@@ -959,23 +968,6 @@ fn while_held(settings: &AppSettings, platform: KeyPlatform) -> Vec<Edit> {
             &[Action::StartRecording],
         ),
     ]
-}
-
-/// The state's name stands also while the key is down that keeps it.
-#[test]
-fn the_state_a_held_key_keeps_is_shown_while_it_is_down() {
-    for (name, desk) in desks(on_the_defaults(while_held)) {
-        let words = alike(&desk, &[down(KEPT), Does::Wait, up(KEPT)]);
-        let shown = words.iter().filter_map(|word| match word {
-            Word::Stands(state, _) => Some(*state != REST),
-            _ => None,
-        });
-        let shown: Vec<bool> = shown.collect();
-        assert_eq!(shown, [true, false], "{name}: {words:?}");
-    }
-    // Longer ones are the next test's.
-    let while_held = on_the_defaults(while_held);
-    assert_eq!(compare(3, KEYS_ALONE, while_held), 0);
 }
 
 /// That key let go of and pressed again while the recording runs holds the

@@ -501,7 +501,7 @@ const beginExit = async () => {
   await press(
     within(list).getByRole("button", {
       name: i18n.t("settings.workflow.edit.addFrom", {
-        circle: `${i18n.t("settings.workflow.edit.restFrom")} (0)`,
+        circle: `${i18n.t("settings.workflow.edit.restIn")} (0)`,
       }),
     }),
   );
@@ -518,6 +518,22 @@ describe("on the page Workflow", () => {
     await start();
     mockWorkflow();
     const form = () => screen.queryByTestId("workflow-add");
+    /** Leads the box to a new state, which only then can be named. */
+    const nameOfNewState = async () => {
+      await press(
+        within(form()!).getByRole("combobox", {
+          name: i18n.t("settings.workflow.edit.target"),
+        }),
+      );
+      await press(
+        screen.getByRole("option", {
+          name: i18n.t("settings.workflow.edit.newCircle"),
+        }),
+      );
+      return within(form()!).getByLabelText(
+        i18n.t("settings.workflow.edit.newStateName"),
+      ) as HTMLInputElement;
+    };
     for (const away of [page(HOME, "workflow"), page(WORK, "models")]) {
       await show(page(WORK, "workflow"));
       await workflowShown();
@@ -525,9 +541,7 @@ describe("on the page Workflow", () => {
       const fresh = form()!.textContent;
       await chooseKey();
       await pressKeys("ControlLeft", "KeyE");
-      const name = within(form()!).getByLabelText(
-        i18n.t("settings.workflow.edit.newStateName"),
-      ) as HTMLInputElement;
+      const name = await nameOfNewState();
       await type(name, "English");
       expect(form()!.textContent === fresh).toBe(false);
 
@@ -542,7 +556,7 @@ describe("on the page Workflow", () => {
       await workflowShown();
       await beginExit();
       expect(form()!.textContent).toBe(fresh);
-      expect(form()!.querySelector("input")?.value).toBe("");
+      expect((await nameOfNewState()).value).toBe("");
       expect(callsOf("editWorkflow")).toEqual([]);
       await press(
         within(form()!).getByRole("button", {
@@ -566,8 +580,8 @@ describe("on the page Workflow", () => {
     await show(page(WORK, "workflow"));
     await workflowShown();
     await beginExit();
-    expect(screen.getByTestId("workflow-add").textContent).toContain(
-      i18n.t("settings.workflow.edit.noKeyYet"),
+    expect(screen.getByTestId("workflow-still-missing").textContent).toContain(
+      `“${i18n.t("settings.workflow.possible.whichKey")}”`,
     );
   }, 30_000);
 

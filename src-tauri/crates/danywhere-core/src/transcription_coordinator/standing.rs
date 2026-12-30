@@ -96,6 +96,15 @@ impl Standing {
         self.with_keys(None)
     }
 
+    /// The same for the Secure Input fallback ([`KeysNow::in_fallback`]).
+    pub fn in_fallback(mut self) -> Self {
+        if let Some(keys) = self.keys.take() {
+            let now = keys.now.in_fallback();
+            self.keys = Some(KeysOf { now, ..keys });
+        }
+        self
+    }
+
     /// What the state of the run by the rules needs registered.
     pub fn keys(&self) -> Option<&KeysNow> {
         self.keys.as_ref().map(|keys| &keys.now)

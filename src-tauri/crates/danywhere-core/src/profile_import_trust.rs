@@ -713,7 +713,9 @@ mod tests {
             .exits
             .into_iter()
             .find(|exit| {
-                does(&exit.steps, Action::PostProcess) && does(&exit.steps, Action::Insert)
+                exit.on != crate::workflow::On::Command
+                    && does(&exit.steps, Action::PostProcess)
+                    && does(&exit.steps, Action::Insert)
             })
             .expect("an end that post-processes");
         let mut steps = end.steps.clone();
@@ -925,7 +927,9 @@ mod tests {
         }
     }
 
-    /// The numbers a change noted for the picture go along in the file.
+    /// The numbers a change noted for the picture go along in the file: with
+    /// another key into state 1, and a release of its own there, that state is
+    /// drawn for each of the two, and which has the number is noted.
     #[test]
     fn a_profile_takes_the_numbers_of_its_picture_along() {
         let system = crate::settings::system_platform();
@@ -943,8 +947,21 @@ mod tests {
         };
         let made = here.default_values.as_ref().unwrap().workflow.clone();
         let exits = made.unwrap()["exits"].take();
+        // By the rule alone the number would go to the first by its keys: this one.
+        let too = |on: &str, end: &str| {
+            let mut exits = exits.as_array().unwrap().iter();
+            let like = exits.find(|exit| exit["on"] == on && exit[end] == 1);
+            let like = like.unwrap();
+            serde_json::json!({ "op": "add_exit", "from": { "circle": like["from"] }, "on": on,
+                "keys": "ctrl+alt+f9", "to": { "circle": like["to"] },
+                "steps": like["steps"], "like": like["id"] })
+        };
+        let another = serde_json::json!({ "op": "several",
+            "edits": [too("press", "to"), too("release", "from")] });
+        crate::workflow::page::edit(&mut here, &scope, &another, system).expect("another key");
+        assert!(stored(&here).get("drawn_numbers").is_some());
         let mut noted = 0;
-        for exit in exits.as_array().unwrap() {
+        for exit in stored(&here)["exits"].as_array().unwrap() {
             let mut here = here.clone();
             let change = serde_json::json!({ "op": "remove_exit", "exit": exit["id"] });
             if crate::workflow::page::edit(&mut here, &scope, &change, system).is_err() {
@@ -962,6 +979,8 @@ mod tests {
             let workflow = imported.values.workflow.unwrap();
             assert_eq!(workflow["drawn_numbers"], stored(&here)["drawn_numbers"]);
             assert_eq!(workflow["exits"], stored(&here)["exits"]);
+            let shown = crate::workflow::numbers_of_the_picture;
+            assert_eq!(shown(&workflow), shown(&stored(&here)));
             // Of what somebody else wrote there nothing comes in.
             let mut others = stored(&here);
             let number = serde_json::json!({ "circle": 1, "keys": ["f13"], "number": 99 });
@@ -973,6 +992,69 @@ mod tests {
             assert_eq!(workflow["drawn_numbers"], stored(&here)["drawn_numbers"]);
         }
         assert!(noted > 0);
+    }
+
+    /// A file may name a key as an older version did, and still does once it
+    /// is imported: the next read of the settings gives it the name of today.
+    /// Each state of the profile's workflow is called what it was, whether
+    /// its lists make that or a person changed it.
+    #[test]
+    fn an_imported_key_by_an_older_name_moves_no_number() {
+        use crate::settings::KeyboardImplementation;
+        use crate::workflow::numbers_of_the_picture;
+        let system = crate::settings::system_platform();
+        let mut here = AppSettings::default();
+        ensure_profiles(&mut here);
+        here.keyboard_implementation = KeyboardImplementation::Tauri;
+        let work = profiles::profile_for_test(&here, "work", "Work", |values| {
+            for (nr, keys) in ["ctrl+k", "ctrl+delete", "ctrl+f9", "ctrl+mediastop"]
+                .into_iter()
+                .enumerate()
+            {
+                let mut key = values.hold_keys[0].clone();
+                key.id = format!("more_{nr}");
+                key.shortcut = keys.to_string();
+                values.hold_keys.push(key.clone());
+                values.end_keys.push(key);
+            }
+        });
+        here.profiles.push(work);
+        let _ = stored::settle(&mut here, system, None);
+        let scope = crate::profile_layers::Scope::Profile {
+            id: "work".to_string(),
+        };
+        let mut changed = here.clone();
+        let hold = serde_json::json!({ "op": "set_hold_ms", "ms": 450 });
+        crate::workflow::page::edit(&mut changed, &scope, &hold, system).expect("changed");
+        for here in [here, changed] {
+            let yaml = profile_transfer::build_export(&here, "work", "Standard", None).unwrap();
+            assert!(yaml.contains("mediastop"));
+            let asked = profile_transfer::preview(&yaml, &here)
+                .unwrap()
+                .needs_consent;
+            let app = FakeApp::with(&here);
+            let choice = KeyConflictChoice::Keep;
+            let result = profile_transfer::import_stored(
+                &app,
+                &yaml,
+                None,
+                choice,
+                &asked,
+                1_795_300_000_001,
+            );
+            let id = result.expect("imported").profile.expect("a profile").id;
+            let workflow = |settings: &AppSettings, id: &str| {
+                let profile = settings.profiles.iter().find(|p| p.id == id).unwrap();
+                profile.values.workflow.clone().unwrap()
+            };
+            let file = workflow(&here, "work");
+            let read = crate::settings::load(&app.file);
+            let now = workflow(&read, &id);
+            assert!(!now.to_string().contains("mediastop"), "renamed");
+            let (was, is) = (numbers_of_the_picture(&file), numbers_of_the_picture(&now));
+            assert!(was.len() > 5, "{was:?}");
+            assert!(was.is_subset(&is), "{was:?} is {is:?}");
+        }
     }
 
     fn imports_as_it_was(mut here: AppSettings, system: KeyPlatform) {

@@ -14,7 +14,7 @@
 //! which layers' changed workflows a planned change replaces, which can't
 //! take it, and what brings each back.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -24,18 +24,19 @@ use super::let_go::{follows_now, FollowsNow};
 use super::template::TemplateUndo;
 use super::told_by_lists::carried;
 use super::{
-    body, canonical, check_names, from_lists, from_lists_of, holds_own, keep_own, lists_checksum,
-    lists_own, lists_read_by, lossless, of_layer, same_shape, settle_after_change, Making, FIELD,
-    FROM_LISTS, LISTS,
+    body, canonical, check_names, from_lists, from_lists_of, holds_own, keep_own, key_form,
+    lists_checksum, lists_own, lists_read_by, lossless, of_layer, same_shape, settle_after_change,
+    Making, FIELD, FROM_LISTS, LISTS,
 };
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
+use crate::profile_layers::had_off;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
+use crate::workflow::change::refused;
 use crate::workflow::checks::CheckContext;
-use crate::workflow::complete::changing::Older;
 use crate::workflow::complete::whole;
-use crate::workflow::edit::{apply, bare, Edit, EditContext, Edited, Told};
+use crate::workflow::edit::{bare, with_origins, EditContext};
 use crate::workflow::from_lists::Made;
 use crate::workflow::model::{On, Stored, Workflow, OTHER_KEY};
 
@@ -181,9 +182,13 @@ fn only_followed(then: &Profile, is: &Profile) -> bool {
     then.own.contains(mode) == is.own.contains(mode)
         && (!is.own.contains(mode) || was[mode] == now[mode])
         && LISTS.iter().all(|list| {
-            // What it had switched off may be gone from the defaults.
+            // What it had switched off may be gone from the defaults, or be
+            // there again.
+            let had = off(then, list);
             own(then, list) == own(is, list)
-                && off(is, list).is_subset(&off(then, list))
+                && off(is, list)
+                    .iter()
+                    .all(|id| had.contains(id) || had_off(then, list, id))
                 && own(is, list)
                     .iter()
                     .all(|id| entry(&was, list, id) == entry(&now, list, id))
@@ -292,18 +297,7 @@ impl Change {
         let Stored::Known(workflow) = Stored::read(stored) else {
             return Stays::Another;
         };
-        // Changed as on the page (`edit::apply`): without the circles that
-        // wait for a release, which are made for what leads to rest then.
-        let workflow = whole(&workflow);
-        let older = Older::beside_lists(&workflow);
-        let complete = |next: Workflow| match &older {
-            Some(older) => {
-                let (workflow, told) = (next, Told::Changed);
-                older.completed(Edited { workflow, told }).workflow
-            }
-            None => next,
-        };
-        let workflow = older.as_ref().map_or(&workflow, |older| &older.workflow);
+        let workflow = &whole(&workflow);
         let (renamed, renames) = with_renames(then, now);
         // With no keyboard library the lists make the commands' exits only,
         // whatever keys they have: compared as the system's shortcuts would
@@ -327,7 +321,7 @@ impl Change {
         );
         let with_keys = self.renamed_in(workflow, &renames, beside, &lists);
         if same {
-            let kept = with_keys.map_or_else(|| stored.clone(), |next| complete(next).to_json());
+            let kept = with_keys.map_or_else(|| stored.clone(), |next| next.to_json());
             return self
                 .noted_beside(kept, stored, now)
                 .map_or(Stays::Another, Stays::AsItWas);
@@ -342,7 +336,7 @@ impl Change {
             now,
             &self.is,
         )
-        .and_then(|next| self.noted_beside(complete(next).to_json(), stored, now))
+        .and_then(|next| self.noted_beside(next.to_json(), stored, now))
         .map_or(Stays::Not, Stays::Carried)
     }
 
@@ -411,7 +405,8 @@ impl Change {
         now: &ProfileValues,
         lists: &Made,
     ) -> Option<Workflow> {
-        let mut next = body(workflow);
+        let before = with_origins(&body(workflow), lists);
+        let mut next = before.clone();
         let mut any = false;
         for exit in &mut next.exits {
             if exit.on == On::Command {
@@ -430,15 +425,9 @@ impl Change {
         }
         let mut checks = CheckContext::new(self.platform, self.is.library);
         checks.never_post_processes = never_post_processes(now);
-        let edit = Edit::Replace {
-            workflow: next.to_json(),
-            entries: Vec::new(),
-            follows: false,
-            noted: Default::default(),
-        };
-        apply(&body(workflow), &edit, &EditContext { checks, lists })
-            .ok()
-            .map(|edited| edited.workflow)
+        let context = EditContext { checks, lists };
+        let refused = refused((&before, &context), (&next, &context));
+        refused.is_ok().then_some(next)
     }
 }
 
@@ -522,6 +511,57 @@ fn with_renames(
     (next, pairs)
 }
 
+/// What a change of the lists makes of the boxes of a workflow a person
+/// changed: how many do something else then, are new and are gone. A command
+/// from outside is no box.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct OtherBoxes {
+    /// `default` for the defaults, else the profile's id.
+    pub layer: String,
+    pub changed: u32,
+    pub added: u32,
+    pub gone: u32,
+}
+
+/// [`OtherBoxes`] of layer `id` between `before` and `after`; `None` where
+/// every box is as it was.
+fn other_boxes(before: &AppSettings, after: &AppSettings, id: &str) -> Option<OtherBoxes> {
+    let read = |settings: &AppSettings| Workflow::from_json(of_layer(settings, id)?).ok();
+    let (was, is) = (bare(&read(before)?), bare(&read(after)?));
+    if same_shape(&was, &is) {
+        return None;
+    }
+    let boxes = |workflow: &Workflow| -> BTreeMap<String, Value> {
+        let drawn = workflow.exits.iter().filter(|exit| exit.on != On::Command);
+        let does = drawn.map(|exit| {
+            let keys = key_form(&exit.keys);
+            let does = serde_json::json!([
+                exit.from,
+                exit.on.name(),
+                keys,
+                exit.ms,
+                exit.to,
+                exit.steps,
+                exit.pieces
+            ]);
+            (exit.id.clone(), does)
+        });
+        does.collect()
+    };
+    let (was, is) = (boxes(&was), boxes(&is));
+    let missing = |of: &BTreeMap<String, Value>, there: &BTreeMap<String, Value>| {
+        of.keys().filter(|id| !there.contains_key(*id)).count() as u32
+    };
+    let differs = |(id, does): &(&String, &Value)| is.get(*id).is_some_and(|now| now != *does);
+    let boxes = OtherBoxes {
+        layer: id.to_string(),
+        changed: was.iter().filter(differs).count() as u32,
+        added: missing(&is, &was),
+        gone: missing(&was, &is),
+    };
+    (boxes.changed + boxes.added + boxes.gone > 0).then_some(boxes)
+}
+
 /// The changed workflows a change replaces, and the profiles it leaves
 /// without a workflow of their own.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
@@ -540,10 +580,18 @@ pub struct ReplacedWorkflows {
     /// The layers whose changed workflow the change goes into.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub carried: Vec<String>,
+    /// How many boxes that changes in each of them; one whose boxes all stay as
+    /// they are isn't among these.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub boxes: Vec<OtherBoxes>,
     /// The profiles that keep their lists and their choice as their own,
     /// since their changed workflow doesn't take the change of the defaults.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub holds: Vec<String>,
+    /// The profiles whose own workflow gets another key too, where the change
+    /// gives one to a box of the defaults ([`crate::workflow::planned::replaced_by`]).
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub keys: Vec<String>,
     /// What brings them back with the lists and the mode they stood beside,
     /// and those of the layers changed, as `undo_workflow_template` takes
     /// it.
@@ -655,14 +703,17 @@ where
     }
     let layers = replaced(settings, &after);
     let follows = follows_now(settings, &after, platform);
+    // Brought back whole, too: renamed back, a box the person had on the new
+    // key there before would go along.
+    let keys = other_keys(settings, &after);
     let goes = |id: &str| {
-        let kept = told.carried.iter().chain(&told.holds);
+        let kept = told.carried.iter().chain(&told.holds).chain(&keys);
         layers.iter().chain(kept).any(|layer| layer == id)
             || reordered(settings, &after, id)
             || follows.iter().any(|one| one.profile == id)
     };
-    let nothing =
-        layers.is_empty() && follows.is_empty() && told.carried.is_empty() && told.holds.is_empty();
+    let kept = [&told.carried, &told.holds, &keys];
+    let nothing = layers.is_empty() && follows.is_empty() && kept.iter().all(|ids| ids.is_empty());
     // The defaults first: a profile's lists may follow them.
     let undo = std::iter::once(DEFAULT_PROFILE_ID)
         .chain(settings.profiles.iter().map(|profile| profile.id.as_str()))
@@ -674,14 +725,47 @@ where
             Some(super::since::noted(undo, &after, id))
         })
         .collect();
+    let mut into: Vec<&String> = told.carried.iter().collect();
+    into.sort();
+    into.dedup();
+    let boxes = into
+        .into_iter()
+        .filter(|id| !layers.contains(id))
+        .filter_map(|id| other_boxes(settings, &after, id))
+        .collect();
     ReplacedWorkflows {
+        boxes,
         layers,
         follows,
         blocked: told.blocked,
         carried: told.carried,
         holds: told.holds,
+        keys,
         undo,
     }
+}
+
+/// The profiles that have a workflow of their own before and after a change
+/// and other keys in it then.
+fn other_keys(before: &AppSettings, after: &AppSettings) -> Vec<String> {
+    let keys = |stored: &Value| -> Option<Vec<String>> {
+        let Stored::Known(workflow) = Stored::read(stored) else {
+            return None;
+        };
+        let exits = workflow.exits.iter().filter(|exit| exit.on != On::Command);
+        let mut keys: Vec<String> = exits.map(|exit| key_form(&exit.keys)).collect();
+        keys.sort();
+        Some(keys)
+    };
+    let has_others = |id: &str| {
+        if !holds_own(before, id) || !holds_own(after, id) {
+            return false;
+        }
+        let (was, is) = (of_layer(before, id), of_layer(after, id));
+        was != is && was.and_then(keys) != is.and_then(keys)
+    };
+    let profiles = before.profiles.iter().map(|profile| &profile.id);
+    profiles.filter(|id| has_others(id)).cloned().collect()
 }
 
 /// Whether every workflow a person changed in `before` is as it was, but for

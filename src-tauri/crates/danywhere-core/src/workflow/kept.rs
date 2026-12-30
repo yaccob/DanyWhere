@@ -14,8 +14,10 @@
 //! one asked for, and makes it then only where nobody did before (the log
 //! says so, and what was new).
 //!
-//! A workflow with an error never runs ([`Kept::runs`]): whoever asks gets
-//! it all the same, with that word, and goes the way it has for that case.
+//! A workflow that can't be read for sure never runs ([`Kept::runs`]): whoever
+//! asks gets it all the same, with that word, and goes the way it has for that
+//! case. Of any other the boxes that don't run are left out
+//! (`stored::what_runs`), so that they are there for nobody who runs it.
 
 use std::collections::hash_map::DefaultHasher;
 use std::collections::BTreeMap;
@@ -23,8 +25,9 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use super::checks::{check, errors, CheckContext};
+use super::checks::{check, CheckContext, Problem};
 use super::from_lists::Made;
+use super::runnable::Runnable;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
@@ -39,8 +42,11 @@ const MOST_OTHERS: usize = 16;
 /// A workflow worked out, and whether it may run.
 #[derive(Debug)]
 pub struct Kept {
+    /// Without the boxes that run nowhere.
     pub made: Made,
-    /// No check finds an error in it.
+    /// Where the boxes of [`Self::made`] run.
+    pub runnable: Arc<Runnable>,
+    /// It can be read ([`Problem::stops_all`]).
     pub runs: bool,
     /// What a press of each start or hold binding it starts under is
     /// ([`super::roles::all`]), worked out with it, so that a press only
@@ -222,7 +228,10 @@ pub fn make(
     context.never_post_processes =
         values.post_process_mode == crate::settings::PostProcessMode::Never;
     let problems = check(&made.workflow, &context);
-    let found = errors(&problems);
+    let found: Vec<&Problem> = problems
+        .iter()
+        .filter(|problem| problem.stops_all())
+        .collect();
     if !found.is_empty() {
         log::error!(
             "The workflow of the keys has errors and doesn't run: {:?}",
@@ -249,6 +258,7 @@ impl Kept {
         values: ProfileValues,
         made_with: Option<(u64, KeyPlatform, KeyboardImplementation)>,
     ) -> Self {
+        let (made, runnable) = super::stored::what_runs(made);
         let roles = super::roles::all(&made);
         let idle = super::without_recording(&made.workflow);
         let starts = super::states::starts(&made, &idle, &roles);
@@ -266,6 +276,7 @@ impl Kept {
             states: super::states::has_states(&made.workflow),
             waits: super::complete::changing::waits(&made.workflow),
             made,
+            runnable: Arc::new(runnable),
             runs,
             roles,
             idle,

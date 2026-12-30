@@ -21,14 +21,18 @@ use crate::workflow::edit::{Edit, Target};
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS};
 
+#[path = "plain_cases_tests.rs"]
+mod plain_cases;
 #[path = "told_tests.rs"]
 pub(super) mod told;
 
 impl Desk {
-    /// The same desk, still at rest, where the run by the rules decides.
+    /// The same desk, still at rest, where the run by the rules decides, with
+    /// the workflows the app keeps then.
     pub(super) fn by_rules(mut self) -> Self {
         let app = self.shared.app().clone().by_rules();
-        let runner = Shared::of(app);
+        self.shared = Shared::of(app);
+        let runner = self.shared.handle();
         self.board = PhaseBoard::default();
         self.control = Some(Box::new(Control::new(runner, self.board.clone())));
         // As the app tells it at its start (`profile_sync::tell_the_rules`).
@@ -46,14 +50,14 @@ impl Desk {
     pub(super) fn phase(&self) -> DictationPhase {
         match &self.control {
             Some(control) => control.phase(),
-            None => self.state.phase(),
+            None => self.older.phase(),
         }
     }
 
     pub(super) fn next_deadline(&self) -> Option<(Instant, Step)> {
         match &self.control {
             Some(control) => control.rules.next_due().map(|at| (at, Step::TimePassed)),
-            None => self.state.next_deadline(),
+            None => self.older.next_deadline(),
         }
     }
 }
@@ -163,7 +167,7 @@ struct Both {
 
 impl Both {
     fn at(desk: &Desk, with: With) -> Self {
-        let mut old = desk.on_its_own_board();
+        let mut old = desk.clone().by_the_older_way();
         old.busy = with.busy;
         old.may_be_taken_off = true;
         old.reported.beside = Beside::new(true);
@@ -185,7 +189,7 @@ impl Both {
 
     fn does(&mut self, does: &Does) {
         if matches!(does, Does::Worked | Does::HandsOver) {
-            self.waited |= self.old.state.pending_press.is_some();
+            self.waited |= self.old.coordinator().pending_press.is_some();
         }
         self.happens(does);
         self.each(told::asks);
@@ -1072,9 +1076,8 @@ fn no_start_that_waited_begins_once_the_way_back_to_rest_was_asked_for() {
 }
 
 /// While a key holds a recording, the system reports another combination on it
-/// down and up, as with ⇧ tapped meanwhile: only the key's own release ends it.
-/// Where the other one is a key of the workflow too (the factory's on Linux),
-/// today's flow forgets which key holds, and the recording runs on.
+/// down and up, as with ⇧ tapped meanwhile: only the key's own release ends it,
+/// and what is done is what is done without the other one.
 #[test]
 fn another_combination_on_the_key_that_holds_ends_nothing() {
     const PAIRS: [(&str, &str); 3] = [
@@ -1082,35 +1085,40 @@ fn another_combination_on_the_key_that_holds_ends_nothing() {
         ("ctrl+space", "ctrl+shift+space"),
         ("ctrl+alt+space", "ctrl+alt+shift+space"),
     ];
-    const LINES: [&str; 3] = [
+    const LINES: [&str; 2] = [
         "+held wait +other -other -held",
         "+held wait +other -other wait -held",
-        "+held +other -other wait -held",
     ];
+    let held_on = std::sync::atomic::AtomicUsize::new(0);
     for made in [|settings: AppSettings, _| settings, the_user_s] {
-        let differ = on_each("another combination", made, |desk, found| {
+        on_each("another combination", made, |desk, found| {
             for (held, other) in PAIRS {
-                for line in LINES {
-                    let mut both = Both::at(desk, KEYS_ALONE);
-                    let line = line.replace("held", held).replace("other", other);
-                    let done = read(&line);
+                let plays = |line: &str| {
+                    let mut desk = Both::at(desk, KEYS_ALONE).new;
+                    let done = read(&line.replace("held", held).replace("other", other));
                     let (last, before) = done.split_last().unwrap();
-                    before.iter().for_each(|does| both.does(does));
-                    let [today, new] = [&both.old, &both.new].map(|desk| desk.records());
-                    assert_eq!(new, today, "until then: {line}");
-                    both.does(last);
-                    assert!(!both.new.records(), "it ends: {line}");
+                    let does = |desk: &mut Desk, does: &Does| match does {
+                        Does::Press(keys) => desk.press(keys),
+                        Does::Release(keys) => desk.release(keys),
+                        _ => desk.until(desk.now + 400),
+                    };
+                    before.iter().for_each(|one| does(&mut desk, one));
+                    let records = desk.records();
+                    does(&mut desk, last);
+                    desk.until(desk.now + 5_000);
+                    assert!(!desk.records(), "it ends: {held}, {line}");
+                    (records, desk.did())
+                };
+                let alone = plays("+held wait -held");
+                held_on.fetch_add(alone.0.into(), std::sync::atomic::Ordering::Relaxed);
+                for line in LINES {
+                    assert_eq!(plays(line), alone, "{held}, {other}: {line}");
                     found.sequences += 1;
-                    let runs_on = new && both.old.records();
-                    assert!(!runs_on || other == "ctrl+alt+shift+space", "{line}");
-                    if let Some(what) = both.differ().filter(|_| !runs_on) {
-                        found.differs(what, &done);
-                    }
                 }
             }
         });
-        assert_eq!(differ, 0);
     }
+    assert!(held_on.into_inner() > 0, "a key holds a recording");
 }
 
 /// ⌥F9 leads to a state that waits for its release, which leads on to a named
@@ -1271,55 +1279,57 @@ fn of_two_start_keys_the_first_one_waits() {
     assert_eq!(differ, 0);
 }
 
-/// ⌃X starts a dictation while the last one is worked on, and goes up with
-/// another app in front, in whose profile it starts one too, whose recording
-/// its release doesn't end: what its release means there counts.
+/// A start waits for the dictation at work, and an app of another profile comes
+/// to the front: its keys are registered, as today, not those of the workflow
+/// the start was asked for in, where it begins all the same.
 #[test]
-fn a_start_that_waits_goes_by_the_profile_in_front_if_that_knows_its_key() {
-    const LINES: [&str; 7] = [
-        "+ctrl+x wait switch -ctrl+x worked",
-        "+ctrl+x switch wait -ctrl+x worked",
-        "+ctrl+x wait switch worked -ctrl+x",
-        "+ctrl+x wait switch switch -ctrl+x worked",
-        "switch +ctrl+x wait switch -ctrl+x worked",
-        "switch +ctrl+x wait -ctrl+x worked",
-        "switch +ctrl+x wait switch worked -ctrl+x",
+fn while_a_start_waits_the_keys_of_the_profile_in_front_are_registered() {
+    const MINE: &str = "ctrl+space";
+    const LINES: [&str; 9] = [
+        "mine switch",
+        "mine switch switch",
+        "toggle switch",
+        "+mine switch",
+        "+mine wait switch",
+        "+mine wait switch -mine",
+        "switch other switch",
+        "switch toggle switch",
+        "mine switch mine",
     ];
-    let made = |settings: AppSettings, platform: KeyPlatform| {
-        let mut values = ProfileValues::from_settings(&settings);
-        let key = |id: &str, shortcut: &str| crate::end_keys::EndKey {
-            id: id.to_string(),
-            shortcut: shortcut.to_string(),
-            ..Default::default()
-        };
-        values.hold_keys = vec![key("x", "ctrl+x")];
-        values.end_keys = vec![key("press", "ctrl+space"), key("enter", "return")];
-        let settings = with_values(values, settings, platform);
-        let mut all = exits(&settings, platform).into_iter();
-        let ends = all.find(|exit| {
-            let mut steps = exit.steps.iter();
-            exit.on == On::Release
-                && exit.keys.as_deref() == Some("ctrl+x")
-                && steps.any(|step| step.action == Action::StopRecording)
-        });
-        let exit = ends.expect("its release ends it").id;
-        let mut with_work = settings.clone();
-        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", |_| {});
-        with_work.profiles.push(work);
-        edited(&with_work, WORK, vec![Edit::RemoveExit { exit }], platform)
-    };
-    let differ = on_each("the profile in front", made, |desk, found| {
+    let made = the_user_s_and_the_factory_s;
+    let differ = on_each("the keys in front", made, |desk, found| {
         let with = With {
             busy: true,
             ..KEYS_ALONE
         };
+        let platform = desk.shared.app().platform;
+        // The start key of the profile in front after a switch.
+        let other = match platform {
+            KeyPlatform::Linux => "ctrl+alt+space",
+            _ => MINE,
+        };
         for line in LINES {
             let mut both = Both::at(desk, with);
-            let done = read(&format!("+ctrl+x wait -ctrl+x {line}"));
+            let line = line.replace("mine", MINE).replace("other", other);
+            let done = read(&format!("+{MINE} wait -{MINE} {line}"));
             done.iter().for_each(|does| both.does(does));
+            both.each(|desk| {
+                desk.until(desk.now + 90);
+                assert!(matches!(desk.phase(), DictationPhase::Processing { .. }));
+            });
             found.sequences += 1;
+            let [today, new] = [&both.old, &both.new].map(|desk| desk.keys());
+            if today != new {
+                let only = |a: &[String], b: &[String]| {
+                    let only = a.iter().filter(|key| !b.contains(key));
+                    only.cloned().collect::<Vec<_>>()
+                };
+                let (gone, more) = (only(&today, &new), only(&new, &today));
+                found.differs(format!("{line}: without {gone:?}, with {more:?}"), &done);
+            }
+            both.does(&Does::Worked);
             if let Some(what) = both.differ() {
-                found.differs(what, &done);
+                found.differs(format!("{line}, worked: {what}"), &done);
             }
         }
     });

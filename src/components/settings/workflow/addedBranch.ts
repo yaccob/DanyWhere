@@ -1,4 +1,5 @@
-import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnAt, DrawnBox } from "@/lib/workflowDiagram/draw";
+import type { AddedExit } from "./NewCommandField";
 import { boxOf, type Chosen } from "./followPicture";
 
 /** A box just added with what came along with it: the circles only it leads
@@ -7,6 +8,32 @@ export interface AddedBranch {
   drawn: Drawn;
   parts: { at: DrawnAt; round: boolean }[];
 }
+
+/** The box of the exit `added`. */
+export const boxAdded = (
+  drawn: Drawn,
+  added: Pick<AddedExit, "from" | "on" | "key">,
+): DrawnBox | undefined =>
+  drawn.boxes.find(
+    (box) =>
+      box.on === added.on &&
+      box.key === added.key &&
+      drawn.states.some(
+        (state) =>
+          state.number === box.from &&
+          state.circles.some((circle) => added.from.includes(circle)),
+      ),
+  );
+
+/** What opens once the exit `added` went in: its box, or the state that one
+ * leads to. */
+export const opensNext = (drawn: Drawn, added: AddedExit): Chosen | null => {
+  const box = boxAdded(drawn, added);
+  if (!box) return null;
+  const state =
+    added.thenState && drawn.states.find((one) => one.number === box.to);
+  return state ? { kind: "circle", id: state.id } : { kind: "box", k: box.k };
+};
 
 /** The branch the box `at` begins, `changed` being the boxes that weren't
  * there before; a circle that was there belongs to none. */
@@ -34,20 +61,4 @@ export const addedBranch = (
       }
   }
   return { drawn, parts };
-};
-
-/** The room the branch takes as a whole, then what is left of it part by
- * part from its far end, down to the box alone. */
-export const roomsOf = ({ parts }: AddedBranch): DrawnAt[] =>
-  parts.map((_, i) => roomOf(parts.slice(0, parts.length - i)));
-
-const roomOf = (parts: AddedBranch["parts"]): DrawnAt => {
-  const left = Math.min(...parts.map(({ at }) => at.x));
-  const top = Math.min(...parts.map(({ at }) => at.y));
-  return {
-    x: left,
-    y: top,
-    width: Math.max(...parts.map(({ at }) => at.x + at.width)) - left,
-    height: Math.max(...parts.map(({ at }) => at.y + at.height)) - top,
-  };
 };

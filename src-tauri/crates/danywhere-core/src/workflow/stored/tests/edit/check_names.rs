@@ -240,7 +240,7 @@ fn with_check_at(exit: &Exit, after: Action) -> Vec<Step> {
 }
 
 #[test]
-fn the_check_added_to_an_end_runs_and_elsewhere_is_refused() {
+fn the_check_added_to_an_end_runs_and_elsewhere_stops_it() {
     let mut settings = three_profiles();
     let exit = end_without_post_processing(&settings);
     // Right after the recognition: stored, and the dictation that ends
@@ -263,23 +263,25 @@ fn the_check_added_to_an_end_runs_and_elsewhere_is_refused() {
     assert!(!layer(&settings, DEFAULT_PROFILE_ID).word_list_llm_check);
 
     let mut settings = three_profiles();
-    // After History: refused.
+    // After History: kept as drawn, and that end doesn't run.
     let late = with_check_at(&exit, Action::History);
-    let refused = edit_layer(
+    edit_layer(
         &mut settings,
         DEFAULT_PROFILE_ID,
         &Edit::SetSteps {
             exit: exit.id.clone(),
-            steps: late,
+            steps: late.clone(),
         },
         platform(),
     )
-    .unwrap_err();
-    assert!(
-        refused.code.contains("check-names-place"),
-        "{}",
-        refused.code
-    );
+    .unwrap();
+    let (made, source) = what_runs(&settings, DEFAULT_PROFILE_ID);
+    let mut exits = made.workflow.exits.iter();
+    let kept = exits.find(|one| one.id == exit.id).unwrap();
+    assert_eq!((&kept.steps, source), (&late, Source::Stored));
+    assert!(!runnable(&made).runs_somewhere(kept));
+
+    let mut settings = three_profiles();
     // Beside a post-processing step: refused.
     let mut beside = with_check_at(&exit, Action::Recognize);
     beside.insert(3, Step::of(Action::PostProcess));

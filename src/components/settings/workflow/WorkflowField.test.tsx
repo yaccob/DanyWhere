@@ -6,6 +6,7 @@
 // here (`withSizes`), and where things lie is read from the styles the page
 // gives them. The program's side is a stand-in that stores what an edit
 // names and shows it in the next view.
+import { addSentKey, ADD_ACTION, actionsPart, inActions } from "@/test/keyForm";
 import { openPanel } from "@/test/workflowPanels";
 import {
   beforeEach,
@@ -34,7 +35,7 @@ import { settingsWith } from "@/test/fixtures";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { withSizes } from "@/test/layout";
 import { setOsType } from "@/test/tauri-mock";
-import { press, pressKeys, renderPage } from "@/test/render";
+import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { drawnAlone, standing } from "@/test/workflowWays";
 import { fieldSaved } from "@/lib/fieldSaves";
@@ -151,6 +152,11 @@ const change = (edit: Record<string, unknown>) => {
         JSON.stringify(view).split(`"${edit.from}"`).join(`"${edit.to}"`),
       );
       break;
+    case "change_key":
+      for (const transition of all)
+        if ((edit.exits as string[]).includes(transition.exit ?? ""))
+          transition.keys = edit.keys as string;
+      break;
     case "remove_exit":
       view.diagram.transitions = all.filter((t) => t.exit !== edit.exit);
       break;
@@ -206,9 +212,10 @@ const show = async (
     if (refuses) return err(refuses);
     const before = structuredClone(view);
     change(edit as Record<string, unknown>);
+    const undo = { op: "replace", workflow: before, entries: [] };
     return ok({
       told: { kind: "changed" as const },
-      undo: { op: "replace", workflow: before, entries: [] } as never,
+      undo: undo as never,
     });
   });
   const page = await renderPage(
@@ -377,7 +384,7 @@ describe("what one can click", () => {
 
   test("a short sentence above the diagram says so, and nothing below says it again", async () => {
     await show();
-    const hint = screen.getByText("Click a box or a circle to change it.");
+    const hint = screen.getByText("Click a box or a state to change it.");
     expect(
       (hint.compareDocumentPosition(frame()) &
         Node.DOCUMENT_POSITION_FOLLOWING) !==
@@ -492,7 +499,11 @@ describe("the field at the box", () => {
         expect(all()).toEqual(before);
         expect(meet(fieldLies(), onScreen(box.firstElementChild!))).toBe(false);
       }
-      await press(inField().getByRole("button", { name: "More" }));
+      await press(
+        inField().getByRole("button", {
+          name: "More Settings for This Key…",
+        }),
+      );
       expect(all()).toEqual(before);
       await press(inField().getByRole("button", { name: "Close" }));
       expect(all()).toEqual(before);
@@ -621,8 +632,9 @@ describe("the field at the box", () => {
     await click(tapped());
     const box = () => onScreen(tapped().firstElementChild!);
     const before = { box: box(), field: fieldLies() };
+    // Towards the side the field has room on: past the edge it doesn't go.
     await act(async () => {
-      frame().scrollLeft += 20;
+      frame().scrollLeft -= 20;
       fireEvent.scroll(frame());
     });
     const after = { box: box(), field: fieldLies() };
@@ -805,11 +817,11 @@ describe("what the last change changed", () => {
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     await drawnAgain(before);
-    // Every box of the key, wherever it stands, and only those.
+    // The box that got the key, and no other.
     const named = parts("[data-box]").filter((box) =>
       box.textContent!.includes("⌃E"),
     );
-    expect(named.length > 3).toBe(true);
+    expect(named.length).toBe(1);
     expect(staying().map(textOf)).toEqual(named.map(textOf));
     // One frame, the chosen box's, and no other over the picture.
     const frames = [
@@ -828,7 +840,7 @@ describe("what the last change changed", () => {
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     await drawnAgain(before);
-    expect(staying().length > 3).toBe(true);
+    expect(staying().length).toBe(1);
     mockCommand("applyWorkflowTemplate", async () => {
       view = structuredClone(VIEWS["factory-macos"]);
       return ok({});
@@ -902,7 +914,7 @@ describe("what the last change changed", () => {
     expect(asItStands() === drawing()).toBe(true);
     for (let left = 2; left > 0; left -= 1) {
       const before = drawing();
-      await press(screen.getByRole("button", { name: "Undo" }));
+      await press(screen.getAllByRole("button", { name: "Undo" })[0]);
       await drawnAgain(before);
       expect(staying().length > 0).toBe(true);
     }
@@ -913,7 +925,7 @@ describe("what the last change changed", () => {
     const before = drawing();
     await press(inField().getByRole("button", { name: "Remove “space”" }));
     await drawnAgain(before);
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     await waitFor(() => expect(drawing() === first).toBe(true));
     expect(asItStands() === first).toBe(false);
     await cross();
@@ -934,15 +946,15 @@ describe("what stands in the field", () => {
     expect(at("Remove “post-process”") > at("Change Key: ⌃ Space")).toBe(true);
     expect(at("Remove “space”") > at("Remove “post-process”")).toBe(true);
     expect(at("Choose in the Picture") > at("Remove “space”")).toBe(true);
-    expect(at("Remove Exit") > at("Choose in the Picture")).toBe(true);
+    expect(at("Delete Box") > at("Choose in the Picture")).toBe(true);
     // One line per step, in the box's words and order.
-    const lines = within(screen.getByTestId("box-steps"))
+    const lines = within(actionsPart())
       .getAllByRole("listitem")
       .flatMap((item) => visibleText(item).split("•"))
       .map((line) => line.replace(/[↑↓×]/g, "").trim())
       .filter(Boolean);
     expect(lines).toEqual([
-      "finish text recording",
+      "finish text recording  Always part of it: recognize speech, save to History",
       "post-process with earlier dictations",
       "insert",
       "space",
@@ -974,17 +986,17 @@ describe("what stands in the field", () => {
         await button(/^Change Key/);
         await pressKeys("ControlLeft", "KeyE");
       }),
-    ).toEqual([2, "rename_key"]);
+    ).toEqual([2, "change_key"]);
     expect(
       await taken(async () => {
         await on(tapped());
-        await button("Remove “insert”");
+        await button("Remove “space”");
       }),
     ).toEqual([2, "set_steps_of_end"]);
     expect(
       await taken(async () => {
         await on(tapped());
-        await button("Remove Exit");
+        await button("Delete Box");
       }),
     ).toEqual([2, "remove_exit"]);
     expect(
@@ -995,13 +1007,14 @@ describe("what stands in the field", () => {
           inner().querySelector("svg")!.querySelectorAll("[data-state]")[1],
         );
       }),
+      // Where that box leads, and nothing else.
     ).toEqual([3, "set_target"]);
   });
 
-  test("a change of an end another key reaches too says so once saved, with what it does there now", async () => {
+  test("a change of an end is this box's alone, also where another key's does the same", async () => {
     const said = () => inField().getByTestId("workflow-message").textContent;
     const add = async (step: string) => {
-      await press(inField().getByRole("combobox", { name: "Add a step" }));
+      await press(inActions().getByRole("combobox", { name: ADD_ACTION }));
       await press(screen.getByRole("option", { name: step }));
     };
     alsoEnds = "f5";
@@ -1010,16 +1023,14 @@ describe("what stands in the field", () => {
     await press(
       inField().getByRole("button", { name: "Remove “post-process”" }),
     );
-    expect(said()).toBe("Saved, for F5 too.");
+    expect(said()).toBe("Saved.");
+    expect(document.body.textContent).not.toContain("F5");
     await add("post-process");
-    expect(said()).toBe(
-      "Saved, for F5 too. There too, the text now goes to a language model.",
-    );
-    await add("press a key");
-    expect(said()).toBe("Saved, for F5 too. There too, ↩ is now pressed.");
-    await press(screen.getByRole("button", { name: "Undo" }));
+    expect(said()).toBe("Saved.");
+    await addSentKey();
+    expect(said()).toBe("Saved.");
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     expect(said()).toBe("Undone.");
-    // Its key and where it leads are this box's alone.
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     expect(said()).toBe("Saved.");
@@ -1028,21 +1039,22 @@ describe("what stands in the field", () => {
   test("a change of an end reached one way alone says it is saved, no more", async () => {
     await show();
     await click(tapped());
-    await press(inField().getByRole("combobox", { name: "Add a step" }));
-    await press(screen.getByRole("option", { name: "press a key" }));
+    await addSentKey();
     expect(inField().getByTestId("workflow-message").textContent).toBe(
       "Saved.",
     );
   });
 
-  test("“More” has what one needs less often: the event, the unseen steps, the pieces", async () => {
+  test("what one needs less often is folded away behind one button: the unseen steps, the pieces", async () => {
     await show();
     await click(tapped());
-    expect(inField().queryAllByRole("combobox", { name: "Event" }).length).toBe(
-      0,
-    );
-    await press(inField().getByRole("button", { name: "More" }));
+    // What happens to the key stands with it.
     expect(inField().getByRole("combobox", { name: "Event" })).toBeTruthy();
+    await press(
+      inField().getByRole("button", {
+        name: "More Settings for This Key…",
+      }),
+    );
     expect(
       within(screen.getByTestId("box-steps-unseen")).getAllByRole("listitem")
         .length,
@@ -1053,7 +1065,7 @@ describe("what stands in the field", () => {
   test("a list opened in it lies over the window, not cut off by the field", async () => {
     await show();
     await click(tapped());
-    await press(inField().getByRole("combobox", { name: "Add a step" }));
+    await press(inActions().getByRole("combobox", { name: ADD_ACTION }));
     const list = screen.getByRole("listbox");
     expect(list.style.position).toBe("fixed");
     expect(within(list).getAllByRole("option").length > 3).toBe(true);
@@ -1063,38 +1075,42 @@ describe("what stands in the field", () => {
     await show();
     await click(tapped());
     const [before, stayed] = [drawing(), staying().map(textOf)];
-    refuses = "breaks:no-way-to-rest";
-    await press(inField().getByRole("button", { name: "Remove Exit" }));
+    refuses = "breaks:key-twice";
+    await press(inField().getByRole("button", { name: "Delete Box" }));
     expect(within(field()!).getByTestId("workflow-message").textContent).toBe(
-      "Not saved: from one state no way would lead back to rest.",
+      "Not saved: that key would then do two things in one state.",
     );
     expect(drawing() === before).toBe(true);
     expect(staying().map(textOf)).toEqual(stayed);
     expect(
-      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 
-  test("at a circle it adds an exit from there, and then opens at the new box", async () => {
+  test("at a circle “Add a Box” adds one there, and then it opens at the new box", async () => {
     await show();
     const circle = inner()
       .querySelector("svg")!
       .querySelectorAll("[data-state]")[1];
     await click(circle);
     expect(inner().querySelector("circle[data-chosen]") === null).toBe(false);
+    await press(inField().getByRole("button", { name: "Add a Box" }));
     await press(inField().getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyG");
+    await press(inField().getByRole("combobox", { name: "Event" }));
+    await press(screen.getByRole("option", { name: /^tap/ }));
     // The form stays; the picture says where it leads once one asks it.
     await press(
       inField().getByRole("button", { name: "Choose in the Picture" }),
     );
     expect(visibleText(field()!)).toContain(
-      "Click the circle it should lead to",
+      "Click the state it should lead to",
     );
     await click(circle);
     expect(
-      inField().getByRole("combobox", { name: "Where the new exit leads" })
-        .textContent,
+      inField().getByRole("combobox", { name: "Leads to" }).textContent,
     ).toContain("state");
     mockCommand("editWorkflow", async (_scope, edit) => {
       const from = view.diagram.transitions.find((t) => t.from === 1)!;
@@ -1115,7 +1131,9 @@ describe("what stands in the field", () => {
       timeout: 20_000,
     });
     expect(
-      inField().getByRole("button", { name: "Change Key: ⌃G" }),
+      inField().getByRole("button", {
+        name: "Change Key: ⌃G",
+      }),
     ).toBeTruthy();
   });
 });
@@ -1133,13 +1151,13 @@ describe("choosing the target in the picture", () => {
     await show();
     await click(tapped());
     // What was refused before is no word on the target.
-    refuses = "breaks:no-way-to-rest";
-    await press(inField().getByRole("button", { name: "Remove Exit" }));
+    refuses = "breaks:key-twice";
+    await press(inField().getByRole("button", { name: "Delete Box" }));
     await press(
       inField().getByRole("button", { name: "Choose in the Picture" }),
     );
     expect(visibleText(field()!).replace(/\s+/g, " ").trim()).toBe(
-      "Click the circle it should lead to; circle 0 is rest. Cancel",
+      "Click the state it should lead to; state 0 is rest. Cancel",
     );
     const marks = screen.getByTestId("workflow-marks");
     expect(marks.querySelectorAll("rect[data-box]").length).toBe(0);
@@ -1176,22 +1194,6 @@ describe("choosing the target in the picture", () => {
     }
     expect(edits()).toEqual([]);
   });
-
-  test("a target refused says why there, and another circle may do", async () => {
-    await pick();
-    refuses = "breaks:phase-conflict";
-    const circle = (n: number) =>
-      inner().querySelector("svg")!.querySelectorAll("[data-state]")[n];
-    await click(circle(2));
-    expect(
-      within(field()!).getByTestId("workflow-message").textContent,
-    ).toMatch(/^Not saved: /);
-    expect(visibleText(field()!)).toContain("Click the circle");
-    refuses = null;
-    await click(circle(1));
-    expect(edits().length).toBe(2);
-    expect(visibleText(field()!)).not.toContain("Click the circle");
-  });
 });
 
 describe("a second change while the first is still being made", () => {
@@ -1224,7 +1226,12 @@ describe("a second change while the first is still being made", () => {
     const first = drawing();
     await click(tapped());
     await remove("space");
-    await remove("insert");
+    // Another action taken away waits its turn (`changesInARow.test.tsx`).
+    await act(async () => {
+      fireEvent.click(
+        inField().getByRole("button", { name: "Move “insert” down" }),
+      );
+    });
     expect(edits().length).toBe(1);
     expect(message()).toBe(tooSoon);
     expect(screen.getByTestId("workflow-message").className).toContain(
@@ -1235,10 +1242,11 @@ describe("a second change while the first is still being made", () => {
     await drawnAgain(first);
     const after = [...TAPPED.slice(0, 5)];
     expect(boxOf(...after) === undefined).toBe(false);
+    // One of them grey: the recording's end is always part of the box.
     expect(inField().getAllByRole("button", { name: /^Remove “/ }).length).toBe(
-      2,
+      3,
     );
-    // Made again it goes in, and nothing is said of it any more.
+    // The next one goes in, and nothing is said of it any more.
     await remove("insert");
     await act(async () => answers[1]());
     expect(message()).not.toContain(tooSoon);
@@ -1248,7 +1256,7 @@ describe("a second change while the first is still being made", () => {
     );
     // Undo takes one back at a time.
     for (const lines of [after, TAPPED]) {
-      await press(screen.getByRole("button", { name: "Undo" }));
+      await press(screen.getAllByRole("button", { name: "Undo" })[0]);
       await act(async () => answers[answers.length - 1]());
       await waitFor(() => expect(boxOf(...lines) === undefined).toBe(false));
     }
@@ -1272,7 +1280,7 @@ describe("a second change while the first is still being made", () => {
       fireEvent.change(input, { target: { value } });
     });
   const leave = (input: HTMLInputElement) => act(async () => input.blur());
-  const undo = () => screen.getByRole("button", { name: "Undo" });
+  const undo = () => screen.getAllByRole("button", { name: "Undo" })[0];
   /** Lets every change that waits, and those behind it, go through. */
   const answerAll = async (answers: (() => void)[]) => {
     for (let given = 0; given < answers.length; given += 1)
@@ -1330,7 +1338,7 @@ describe("a second change while the first is still being made", () => {
     await show();
     const answers = slowly();
     const text = await openText();
-    await remove("insert");
+    await remove("post-process");
     await type(text, " – sent");
     await leave(text);
     await click(boxOf("hold ⌃ Space"));
@@ -1487,7 +1495,7 @@ describe("the picture stays where it is", () => {
     expect(message()).toBe("Saved.");
 
     before = drawing();
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     await drawnAgain(before);
     const back = tapped();
     expect(rounded(onScreen(back.firstElementChild!))).toEqual(at);
@@ -1572,43 +1580,93 @@ describe("the picture stays where it is", () => {
     expect(textsOf(box)[0]).toBe("press ⌃E");
     expect(rounded(onScreen(box.firstElementChild!))).toEqual(at);
     expect(
-      inField().getByRole("button", { name: "Change Key: ⌃E" }),
+      inField().getByRole("button", {
+        name: "Change Key: ⌃E",
+      }),
     ).toBeTruthy();
   });
 
-  test("a long answer takes the place of the sentence above the diagram, whole and in its height, so it moves nothing", async () => {
+  /** Puts the box whose field is open on ⌃E. */
+  const onCtrlE = async () => {
+    const before = drawing();
+    await press(inField().getByRole("button", { name: /^Change Key/ }));
+    await pressKeys("ControlLeft", "KeyE");
+    return before;
+  };
+  /** How many boxes press `key`. */
+  const pressing = (key: string) =>
+    boxes().filter((box) => textsOf(box)[0] === `press ${key}`).length;
+
+  test("a key another box of the state is on is refused with that box's name", async () => {
+    await atWork();
+    const end = tapped();
+    const from = view.diagram.transitions.find(
+      (t) => t.on === "press" && t.keys === "tab" && t.from !== 0,
+    )!;
+    refuses = `key-in-state:${from.exit}`;
+    await click(end);
+    await onCtrlE();
+    expect(message()).toMatch(
+      /^Not saved: in this state, “press ⇥[^“”]*” in state \d+ already has that key\.$/,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a profile whose own workflow gets the key too is named before anything is stored, at the box", async () => {
+    await atWork();
+    const had = pressing("⌃ Space");
+    mockCommand("getWorkflowsReplacedBy", async () => ({
+      layers: [],
+      follows: [],
+      keys: [WORK],
+      undo: LAYERS,
+    }));
+    const LAYERS = [{ layer: "default" }, { layer: WORK }];
+    const question = () => useWorkflowGuard.getState().asked;
+    const answer = (yes: boolean) => act(async () => question()!.answer(yes));
+    await click(tapped());
+    await onCtrlE();
+    expect(question()?.keys).toEqual([WORK]);
+    await answer(false);
+    expect([edits().length, pressing("⌃ Space")]).toEqual([0, had]);
+
+    const before = await onCtrlE();
+    await answer(true);
+    await drawnAgain(before);
+    expect(pressing("⌃E")).toBe(1);
+
+    // It is taken back with the profile as it was before, whose own
+    // boxes on the new key an undo of the workflow alone would take along.
+    mockCommand("undoWorkflowTemplate", async () => ok(null));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
+    expect(callsOf("undoWorkflowTemplate")).toEqual([[LAYERS]]);
+    expect(edits().length).toBe(1);
+  });
+
+  test("the answer takes the place of the sentence above the diagram, in its height, so it moves nothing", async () => {
     await atWork();
     mockCommand("editWorkflow", async (_scope, edit) => {
       const before = structuredClone(view);
       change(edit as Record<string, unknown>);
       return ok({
-        told: {
-          kind: "removed_with" as const,
-          circles: [4],
-          exits: [],
-          by_command: { circles: [], exits: [] },
-        },
+        told: { kind: "changed" as const },
         undo: { op: "replace", workflow: before, entries: [] } as never,
       });
     });
-    const hint = "Click a box or a circle to change it.";
+    const hint = "Click a box or a state to change it.";
     expect(visibleText()).toContain(hint);
     await click(boxOf("release ⌃ Space"));
     const before = drawing();
-    await press(inField().getByRole("button", { name: "Remove Exit" }));
+    await press(inField().getByRole("button", { name: "Delete Box" }));
     await drawnAgain(before);
-    expect(isClosed()).toBe(true);
+    // The field is at the state the box was in now, and doesn't say it.
+    expect(screen.getByTestId("workflow-circle")).toBeTruthy();
     const said = screen.getByTestId("workflow-message");
-    expect(message()).toContain("Undo brings it back.");
-    // How it comes back is never cut off.
-    expect(message()).toContain("Gone with it: state 4 (");
-    expect(said.lastElementChild!.textContent).toBe("Undo brings it back.");
-    expect(said.lastElementChild!.className).not.toContain("truncate");
-    expect(said.className).not.toContain("truncate");
-    expect(said.title).toBe(message());
+    expect(field()!.contains(said)).toBe(false);
+    expect([said.textContent, said.title]).toEqual(["Saved.", "Saved."]);
     expect(visibleText()).not.toContain(hint);
     // It keeps the sentence's height, which may be two lines.
-    const place = said.parentElement!.parentElement!;
+    const place = said.closest(".grid")!;
     expect(place.textContent).toContain(hint);
     expect(place.className).toContain("grid");
   });
@@ -1691,7 +1749,7 @@ describe("the picture stays where it is", () => {
     expect(visibleText(place())).not.toContain(own);
     await click(tapped());
     const before = drawing();
-    await press(inField().getByRole("button", { name: "Remove “insert”" }));
+    await press(inField().getByRole("button", { name: "Remove “space”" }));
     await drawnAgain(before);
     expect(visibleText(place())).toContain(own);
     expect(visibleText(place())).not.toContain(follows);
@@ -1701,7 +1759,99 @@ describe("the picture stays where it is", () => {
     expect(both).toContain(follows);
   });
 
-  test("the box gone, the field closes and the circle it left stays in place", async () => {
+  /** The mouse lies still over the middle of `box`; the browser says again
+   * that it came there whenever the page moves under it. */
+  const restingOver = async (box: Element) => {
+    const { x, y, width, height } = onScreen(box.querySelector("rect")!);
+    const at = { clientX: x + width / 2, clientY: y + height / 2 };
+    const tell = (what: "pointerMove" | "pointerOver", by = 0) =>
+      act(async () => {
+        fireEvent[what](frame(), { ...at, clientX: at.clientX + by });
+      });
+    await tell("pointerMove");
+    return {
+      cameAgain: () => tell("pointerOver"),
+      moves: () => tell("pointerMove", 1),
+    };
+  };
+  const recedes = (box: Element) => box.hasAttribute("data-aside");
+
+  test("a box added: the field stays on the screen and shows it, the picture keeps its size, and only the new box stays as drawn until the mouse moves", async () => {
+    await atWork();
+    const size = scale();
+    await click(
+      inner().querySelector("svg")!.querySelectorAll("[data-state]")[1],
+    );
+    await press(inField().getByRole("button", { name: "Add a Box" }));
+    await press(inField().getByRole("button", { name: "Choose Key" }));
+    await pressKeys("ControlLeft", "KeyG");
+    await press(inField().getByRole("combobox", { name: "Event" }));
+    await press(screen.getByRole("option", { name: /^tap/ }));
+    await press(inField().getByRole("combobox", { name: "Leads to" }));
+    await press(screen.getAllByRole("option")[0]);
+    mockCommand("editWorkflow", async () => {
+      const from = view.diagram.transitions.find((t) => t.from === 1)!;
+      view.diagram.transitions.push({
+        ...structuredClone(from),
+        on: "press",
+        keys: "ctrl+g",
+        main_key: "g",
+        modifiers: ["ctrl"],
+        exit: "w1",
+        to: null,
+        steps: [],
+      });
+      return ok({ told: { kind: "changed" as const }, undo: null });
+    });
+    const mouse = await restingOver(tapped());
+    const lay = fieldLies();
+    const before = drawing();
+    await press(inField().getByRole("button", { name: "Add" }));
+    await drawnAgain(before);
+    await mouse.cameAgain();
+
+    const added = boxOf("press G");
+    expect(field()!.getAttribute("aria-label")).toContain("“press G”");
+    expect(visibleText(screen.getByTestId("workflow-kept"))).toContain("Saved");
+    expect(fieldLies()).toEqual(lay);
+    expect(scale().toFixed(5)).toBe(size.toFixed(5));
+    const lies = onScreen(added.querySelector("rect")!);
+    expect(inFrame(lies)).toBe(true);
+    expect(meet(lies, fieldLies())).toBe(false);
+    expect(recedes(added)).toBe(false);
+    expect(recedes(tapped())).toBe(true);
+    await mouse.moves();
+    expect(recedes(added)).toBe(true);
+  });
+
+  test("after any change the field stays on the screen, and the mouse that lies still over another box means none", async () => {
+    await atWork();
+    await click(tapped());
+    const lay = fieldLies();
+    const other = boxes().find((box) => box !== tapped())!;
+    const mouse = await restingOver(other);
+    const chosen = () =>
+      boxes().find(
+        (one) =>
+          one.getAttribute("data-box") ===
+          inner().querySelector("[data-chosen]")!.getAttribute("data-of"),
+      )!;
+    for (const change of ["Remove “post-process”", "Undo"]) {
+      const before = drawing();
+      await press(
+        change === "Undo"
+          ? screen.getAllByRole("button", { name: change })[0]
+          : inField().getByRole("button", { name: change }),
+      );
+      await drawnAgain(before);
+      await mouse.cameAgain();
+      expect(fieldLies()).toEqual(lay);
+      expect(recedes(chosen())).toBe(false);
+      expect(staying().length < boxes().length).toBe(true);
+    }
+  });
+
+  test("the box gone, the field is at the state it was in, whose circle stays in place", async () => {
     await atWork();
     /** The middle of the circle with this number, on the screen. */
     const circle = (number: string) => {
@@ -1727,11 +1877,13 @@ describe("the picture stays where it is", () => {
     const before = drawing();
     const size = scale();
     const at = circle("1");
-    await press(inField().getByRole("button", { name: "Remove Exit" }));
-    expect(isClosed()).toBe(true);
+    const lay = fieldLies();
+    await press(inField().getByRole("button", { name: "Delete Box" }));
     await drawnAgain(before);
-    expect(isClosed()).toBe(true);
+    expect(field()!.getAttribute("aria-label")).toBe("State 1");
+    expect(screen.queryByTestId("workflow-box") === null).toBe(true);
     expect(scale().toFixed(5)).toBe(size.toFixed(5));
+    expect(fieldLies()).toEqual(lay);
     // Whole pixels of the scrolling apart.
     circle("1").forEach((n, i) => expect(Math.abs(n - at[i]) <= 1).toBe(true));
   });
@@ -1783,13 +1935,15 @@ describe("undo at the diagram", () => {
 
   test("its button stands above the diagram", async () => {
     await show();
-    const undo = screen.getByRole("button", { name: "Undo" });
+    const undo = screen.getAllByRole("button", { name: "Undo" })[0];
     expect(
       (undo.compareDocumentPosition(frame()) &
         Node.DOCUMENT_POSITION_FOLLOWING) !==
         0,
     ).toBe(true);
-    expect(undo.getAttribute("title")).toBe("Undo (⌘Z)");
+    expect(undo.getAttribute("title")).toBe(
+      "Undo (⌘Z)\nThere is nothing to undo.",
+    );
   });
 
   test("⌘Z on macOS and Ctrl+Z on Windows and Linux do the same", async () => {
@@ -1832,7 +1986,7 @@ describe("undo at the diagram", () => {
       change(edit as Record<string, unknown>);
       return ok({ told: { kind: "changed" as const }, undo: null });
     });
-    const undo = screen.getByRole("button", { name: "Undo" });
+    const undo = screen.getAllByRole("button", { name: "Undo" })[0];
     await act(async () => {
       fireEvent.click(undo);
       fireEvent.click(undo);
@@ -1890,7 +2044,9 @@ describe("below the diagram, and without a mouse", () => {
     act(() => change.focus());
     await press(change);
     expect(
-      inField().getByRole("button", { name: "Change Key: ⌃ Space" }),
+      inField().getByRole("button", {
+        name: "Change Key: ⌃ Space",
+      }),
     ).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);
     await act(async () => {
@@ -1900,12 +2056,10 @@ describe("below the diagram, and without a mouse", () => {
     expect(document.activeElement === change).toBe(true);
   });
 
-  test("a circle's field opens from the list too", async () => {
+  test("the form of a new box opens from the list too", async () => {
     await show();
     await press(screen.getByText("As a List"));
-    await press(
-      list().getByRole("button", { name: "Add an exit from state 1" }),
-    );
+    await press(list().getByRole("button", { name: "New box in state 1" }));
     expect(screen.getByTestId("workflow-add")).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);
   });

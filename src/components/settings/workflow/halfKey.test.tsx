@@ -1,6 +1,9 @@
-// DanyWhere: a key added on the page "Workflow" in two windows, its press and
-// then what happens as it is let go of, is one change: the second window left
-// without adding takes the press back too, and "Undo" takes back both at once.
+// DanyWhere: a key added on the page "Workflow" as the two boxes it is, its
+// press and then, with "Add the Release", what happens as it is let go of: each
+// goes in with its own "Add" and is a step of "Undo" of its own (user,
+// 2026-12-29). The press stays saved, however the form of the release is left
+// without adding; the picture then warns of what is missing, and "Undo" takes
+// the press back in one click.
 // The program's side is `pretendCore.ts`, which here turns an undo down as the
 // program does once the workflow is otherwise than the change left it.
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -11,13 +14,14 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { chooseDoes, doesNow } from "@/test/keyForm";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import i18n, { SUPPORTED_LANGUAGES, switchTestLanguage } from "@/test/i18n";
-import { toldSentence, type WorkflowEdit } from "./workflowEdits";
+import { switchTestLanguage } from "@/test/i18n";
+import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
   editedBy,
@@ -142,27 +146,55 @@ const choose = async (list: string, option: string) => {
       )!,
   );
 };
-const EVENT = "Event of the new exit";
+const EVENT = "Event";
+const TARGET = "Leads to";
 const undoButton = () =>
-  screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
+  screen.getAllByRole("button", { name: "Undo" })[0] as HTMLButtonElement;
 const escape = () =>
   act(async () => {
     fireEvent.keyDown(document.body, { key: "Escape" });
   });
 
-/** F9 pressed down at rest, which starts a recording: the first window. */
-const pressAdded = async () => {
+/** The form of a new box at rest, which is empty. */
+const newBox = async () => {
   await openRest();
-  await choose(EVENT, "press down");
+  await press(field().getByRole("button", { name: "Add a Box" }));
+};
+const KEY_UP = "rest (0)";
+/** `key` tapped at rest, back to rest and nothing else: a press and a release
+ * in one change. */
+const tapAdded = async (key: string) => {
+  await newBox();
   await press(button("Choose Key"));
-  await pressKeys("F9");
-  await choose("Does", "start text recording");
+  await pressKeys(key);
+  await choose(EVENT, "tap");
+  await choose(TARGET, KEY_UP);
   await press(button("Add"));
 };
-/** And the second one is open, for its letting go. */
-const secondWindow = async () => {
-  await until(() => title()?.startsWith("Add an exit from state") ?? false);
+/** F9 pressed down at rest, which starts a recording: the first box. */
+const pressAdded = async () => {
+  await newBox();
+  await press(button("Choose Key"));
+  await pressKeys("F9");
+  await choose(EVENT, "press down");
+  await chooseDoes("start text recording");
+  await choose(TARGET, "a new state");
+  await press(button("Add"));
+  await until(() => title() === "“press F9” in rest (0)");
+};
+/** The form of the second one, for its letting go, opened with the button that
+ * says so. */
+const releaseBegun = async () => {
   await settled();
+  expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+  await press(field().getByRole("button", { name: "Add the Release" }));
+  await until(() => title()?.startsWith("New box in state") ?? false);
+  await settled();
+};
+/** What the release does and where it leads, chosen and not added yet. */
+const releaseFilledIn = async () => {
+  await chooseDoes("finish text recording, insert");
+  await choose(TARGET, KEY_UP);
 };
 
 const WAYS: [string, () => Promise<unknown>][] = [
@@ -172,136 +204,183 @@ const WAYS: [string, () => Promise<unknown>][] = [
   ["a click beside everything", () => click(picture())],
 ];
 
-describe("the second window left without adding", () => {
+/** The press alone is there, and one "Undo"
+ * brings back exactly what was before. */
+const pressStays = async (then = BEFORE) => {
+  await settled();
+  expect(stored.exits.length).toBe(then.exits.length + 1);
+  expect(undoButton().disabled).toBe(false);
+  await press(undoButton());
+  await until(() => stored.exits.length === then.exits.length);
+  await settled();
+  expect(stored).toEqual(then);
+};
+
+describe("the form of the release left without adding", () => {
   for (const [name, leave] of WAYS)
-    test(`by ${name}: all is as before the first click, and Undo has nothing`, async () => {
+    test(`by ${name}: what was saved stays, and one Undo gives exactly the beginning`, async () => {
       await show();
       const words = picture().textContent;
       expect(undoButton().disabled).toBe(true);
       await pressAdded();
-      await secondWindow();
-      expect(stored.exits.length).toBe(3);
+      await releaseBegun();
+      const added = stored;
+      expect(added.exits.length).toBe(3);
       await leave();
-      await until(() => stored.exits.length === 2);
       await settled();
-      expect(stored).toEqual(BEFORE);
-      expect(picture().textContent).toBe(words);
       expect(title()).toBe(null);
+      expect(stored).toEqual(added);
+      expect(asked()).toBe(1);
+      expect(boxOf("press F9") === undefined).toBe(false);
+      await pressStays();
+      expect(picture().textContent).toBe(words);
       expect(undoButton().disabled).toBe(true);
-      // By the undo there is: one change made, one taken back.
       expect(asked()).toBe(2);
     });
 
-  test("by opening another part: that one is open, and the press is gone", async () => {
+  test("by opening another part: that one is open, and the press stays", async () => {
     await show();
     await pressAdded();
-    await secondWindow();
+    await releaseBegun();
     await openBox("press F7");
-    await until(() => stored.exits.length === 2);
     await settled();
-    expect(stored).toEqual(BEFORE);
-    expect(title()).toContain("press F7");
+    expect(title()).toBe("“press F7” in rest (0)");
+    await pressStays();
     expect(undoButton().disabled).toBe(true);
   });
 
   test("by leaving the page", async () => {
     await show();
     await pressAdded();
-    await secondWindow();
+    await releaseBegun();
+    const added = stored;
     cleanup();
     await settled();
-    expect(stored).toEqual(BEFORE);
+    expect(stored).toEqual(added);
+    expect(asked()).toBe(1);
   });
 
-  test("a change before it stays, with its Undo", async () => {
+  test("what was begun in it waits at its state, and Cancel there takes it", async () => {
     await show();
-    await openRest();
-    await press(button("Choose Key"));
-    await pressKeys("F8");
-    await press(button("Add"));
+    await pressAdded();
+    await releaseBegun();
+    await chooseDoes("discard text recording");
+    const begun = form().getByTestId("box-steps").textContent;
+    expect(begun).toContain("discard");
+    await escape();
+    await press(screen.getByTestId("workflow-begun"));
+    expect(form().getByTestId("box-steps").textContent).toBe(begun);
+    await press(button("Cancel"));
+    expect(screen.queryByTestId("workflow-begun") === null).toBe(true);
+    await pressStays();
+  });
+
+  test("a change before it stays, and each has its own Undo", async () => {
+    await show();
+    await tapAdded("F8");
     await until(() => boxOf("press F8") !== undefined);
     await settled();
     await escape();
     const then = stored;
     await pressAdded();
-    await secondWindow();
+    await releaseBegun();
     await press(button("Cancel"));
-    await until(() => stored.exits.length === then.exits.length);
-    await settled();
-    expect(stored).toEqual(then);
+    await pressStays(then);
     await press(undoButton());
     await settled();
     expect(stored).toEqual(BEFORE);
     expect(undoButton().disabled).toBe(true);
   });
 
-  test("a third window takes back the two before it", async () => {
+  test("a change after it is a step of its own", async () => {
     await show();
     await pressAdded();
-    await secondWindow();
-    const second = title();
+    await releaseBegun();
+    await escape();
+    await settled();
+    const added = stored;
+    await tapAdded("F8");
+    await until(() => boxOf("press F8") !== undefined);
+    await settled();
+    await press(undoButton());
+    await settled();
+    expect(stored).toEqual(added);
+    await pressStays();
+  });
+
+  test("a third box begun and left keeps the two before it, each its own step of Undo", async () => {
+    await show();
+    await pressAdded();
+    const first = stored;
+    await releaseBegun();
+    // What happens once F9 was held, in the place of its letting go.
     await choose(EVENT, "hold");
+    await choose(TARGET, "a new state");
     await press(button("Add"));
-    await until(
-      () =>
-        title() !== second &&
-        (title()?.startsWith("Add an exit from state") ?? false),
-    );
-    await settled();
-    expect(stored.exits.length).toBe(4);
+    await until(() => title()?.startsWith("“hold") ?? false);
+    const second = stored;
+    expect(second.exits.length).toBe(4);
+    await releaseBegun();
     await press(button("Cancel"));
-    await until(() => stored.exits.length === 2);
     await settled();
-    expect(stored).toEqual(BEFORE);
+    expect(stored).toEqual(second);
+    await press(undoButton());
+    await settled();
+    expect(stored).toEqual(first);
+    await pressStays();
     expect(undoButton().disabled).toBe(true);
   });
 
-  test("what the program turned down in it stays to be put right, and Cancel still takes back the press", async () => {
+  test("what the program turned down in it stays to be put right, and Cancel keeps the press", async () => {
     await show();
     await pressAdded();
-    await secondWindow();
+    await releaseBegun();
+    await releaseFilledIn();
     instead = () => err("key-not-taken");
     await press(button("Add"));
     await settled();
-    expect(title()).toContain("Add an exit from state");
+    expect(title()).toContain("New box in state");
+    expect(doesNow()).toBe("finish text recording, insert");
     expect(stored.exits.length).toBe(3);
     await press(button("Cancel"));
-    await until(() => stored.exits.length === 2);
-    await settled();
+    await pressStays();
     expect(undoButton().disabled).toBe(true);
   });
 });
 
-describe("the second window filled in", () => {
-  test("both are one step of Undo, and closing the field afterwards takes nothing", async () => {
-    await show();
+describe("the release added too", () => {
+  const bothAdded = async () => {
     await pressAdded();
-    await secondWindow();
+    const first = stored;
+    await releaseBegun();
+    await releaseFilledIn();
     await press(button("Add"));
     await until(() => title()?.includes("release F9") ?? false);
     await settled();
+    expect(stored.exits.length).toBe(4);
+    return first;
+  };
+
+  test("each box is a step of Undo of its own, and closing the field afterwards takes nothing", async () => {
+    await show();
+    const first = await bothAdded();
+    const both = stored;
     await escape();
     await settled();
-    expect(stored.exits.length).toBe(4);
+    expect(stored).toEqual(both);
     await press(undoButton());
-    await until(() => stored.exits.length === 2);
+    await until(() => stored.exits.length === 3);
     await settled();
-    expect(stored).toEqual(BEFORE);
+    expect(stored).toEqual(first);
+    await pressStays();
     expect(undoButton().disabled).toBe(true);
   });
 
   test("a change made after them is a step of its own", async () => {
     await show();
-    await pressAdded();
-    await secondWindow();
-    await press(button("Add"));
-    await until(() => title()?.includes("release F9") ?? false);
-    await settled();
+    await bothAdded();
     const both = stored;
-    await openRest();
-    await press(button("Choose Key"));
-    await pressKeys("F8");
-    await press(button("Add"));
+    await tapAdded("F8");
     await until(() => boxOf("press F8") !== undefined);
     await settled();
     await press(undoButton());
@@ -310,10 +389,10 @@ describe("the second window filled in", () => {
     expect(undoButton().disabled).toBe(false);
   });
 
-  test("Undo pressed while it is open takes back the press, once", async () => {
+  test("Undo pressed while its form is open takes back the press, once", async () => {
     await show();
     await pressAdded();
-    await secondWindow();
+    await releaseBegun();
     await press(undoButton());
     await until(() => stored.exits.length === 2);
     await settled();
@@ -325,30 +404,39 @@ describe("the second window filled in", () => {
 });
 
 describe("why “Add” can't be pressed", () => {
-  /** What stands with the buttons, which stay in sight. */
-  const foot = () => button("Add").closest(".sticky")!.textContent ?? "";
+  /** What stands with the buttons, which stay in sight, below where the key
+   * leads. */
+  const foot = () =>
+    (button("Add").closest(".sticky")!.textContent ?? "")
+      .split("Choose in the Picture")
+      .pop();
   const isGrey = () => (button("Add") as HTMLButtonElement).disabled;
 
-  test("is said with the button: no key yet, one that is taken, what the program turns down", async () => {
+  test("is said with the button: what is still to be chosen, a key that is taken, what the program turns down", async () => {
     await show();
-    await openRest();
-    expect([isGrey(), foot()]).toEqual([true, "No key chosen yetAddCancel"]);
+    await newBox();
+    expect([isGrey(), foot()]).toEqual([
+      true,
+      "Still to choose: “Key”, “Event”, and “Leads to”.AddCancel",
+    ]);
     await press(button("Choose Key"));
     await pressKeys("F7");
+    expect([isGrey(), foot()]).toEqual([
+      true,
+      "Still to choose: “Event” and “Leads to”.AddCancel",
+    ]);
+    await choose(EVENT, "press down");
+    await choose(TARGET, "a new state");
     expect(isGrey()).toBe(true);
     expect(foot()).toContain("F7 already has a box for that in this state.");
     mockCommand("checkWorkflowEdit", async () => "key-not-taken");
-    await press(
-      form().getAllByRole("button", { name: "Choose Another Key" })[0],
-    );
+    await press(form().getByRole("button", { name: /^Change Key: / }));
     await pressKeys("F8");
     await settle();
     expect(isGrey()).toBe(true);
     expect(foot()).toContain("can't register that key on this computer");
     mockCommand("checkWorkflowEdit", async () => null);
-    await press(
-      form().getAllByRole("button", { name: "Choose Another Key" })[0],
-    );
+    await press(form().getByRole("button", { name: /^Change Key: / }));
     await pressKeys("F9");
     await settle();
     expect([isGrey(), foot()]).toEqual([false, "AddCancel"]);
@@ -356,96 +444,12 @@ describe("why “Add” can't be pressed", () => {
 
   test("and once in the form, not twice", async () => {
     await show();
-    await openRest();
+    await newBox();
     await press(button("Choose Key"));
     await pressKeys("F7");
+    await choose(EVENT, "press down");
+    await choose(TARGET, "a new state");
     const says = form().getAllByText(/already has a box for that/);
     expect(says.length).toBe(1);
   });
-});
-
-test("what went along with a change is named and may be cut off; how it comes back stands whole beside it", async () => {
-  await show();
-  instead = () => {
-    stored = made([[0, "press", "f7", 1]]);
-    return ok({
-      told: {
-        kind: "removed_with",
-        circles: [],
-        exits: ["w2"],
-        by_command: { circles: [], exits: [] },
-      },
-      undo: { op: "replace", to: BEFORE, left: "" },
-    });
-  };
-  await openRest();
-  await press(button("Choose Key"));
-  await pressKeys("F8");
-  await press(button("Add"));
-  await settled();
-  if (title() !== null) await escape();
-  const said = screen.getByTestId("workflow-message");
-  const all =
-    "Saved. Gone with it, since it can't happen any more: “release F7”. Undo brings it back.";
-  expect([said.textContent, said.title]).toEqual([all, all]);
-  expect(said.classList.contains("truncate")).toBe(false);
-  const [list, end] = [...said.children];
-  expect(list.classList.contains("truncate")).toBe(true);
-  expect(end.textContent).toBe("Undo brings it back.");
-  expect(end.classList.contains("shrink-0")).toBe(true);
-  expect(end.className).not.toMatch(/truncate|overflow|whitespace-nowrap/);
-});
-
-test("in every language that end is a sentence after the list, a whole branch is counted, and what a command still reaches stands apart", async () => {
-  const languages = SUPPORTED_LANGUAGES.map(({ code }) => code);
-  expect(languages.length > 20).toBe(true);
-  const wrong: string[] = [];
-  for (const language of languages) {
-    await switchTestLanguage(language);
-    const told = (exits: string[]) =>
-      toldSentence(
-        {
-          kind: "removed_with",
-          circles: [],
-          exits,
-          by_command: { circles: [], exits: [] },
-        },
-        i18n.t.bind(i18n),
-        language,
-        (_, exits) => ({ states: [], exits }),
-      );
-    const few = told(["F7", "F8"]);
-    if (!few.end || !few.text.endsWith(few.end) || /F[78]/.test(few.end))
-      wrong.push(`${language}: ${few.end} | ${few.text}`);
-    if (!/^[\p{L}«»„“”‘’「"]/u.test(few.end ?? "")) wrong.push(few.end ?? "");
-    // A whole branch by its number of boxes alone.
-    const many = told(["F1", "F2", "F3", "F4", "F5"]);
-    if (
-      many.end !== few.end ||
-      /F[1-5]/.test(many.text) ||
-      !/5/.test(many.text)
-    )
-      wrong.push(`${language}: ${many.text}`);
-    // The states a command still reaches stand apart from what is gone.
-    const both = toldSentence(
-      {
-        kind: "removed_with",
-        circles: [7],
-        exits: [],
-        by_command: { circles: [8], exits: [] },
-      },
-      i18n.t.bind(i18n),
-      language,
-      (circles) => ({
-        states: circles.map((n) => ({ name: `S${n}`, boxes: 0 })),
-        exits: [],
-      }),
-    );
-    if (
-      !/S7.*[.。।].*S8/u.test(both.text) ||
-      !both.text.endsWith(few.end ?? "-")
-    )
-      wrong.push(`${language}: ${both.text}`);
-  }
-  expect(wrong).toEqual([]);
 });

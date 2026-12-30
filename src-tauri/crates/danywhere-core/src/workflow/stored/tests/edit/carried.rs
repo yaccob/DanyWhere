@@ -1,8 +1,8 @@
 //! An end's steps decide nothing the app doesn't carry out: what may be
-//! taken away or added, and what stays refused with its code.
+//! taken away or added, and what is stored as it is drawn and doesn't run.
 
 use super::*;
-use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
+use crate::workflow::TOGGLE;
 
 /// An exit of layer `id` that ends a recording as an end shortcut does
 /// and whose steps hold `action`, or lack it where `holds` is false.
@@ -34,10 +34,20 @@ fn delivers(step: &Step) -> bool {
     )
 }
 
-/// Layer `id`'s exit `exit` with `steps` instead: refused with the code
-/// that the app doesn't carry them out, and nothing stored.
-fn refused_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step>) {
-    refused_steps_with(settings, id, exit, steps, "steps-not-carried-out");
+/// Layer `id`'s exit `exit` with `steps` instead, which the app doesn't carry
+/// out: stored so, and that box alone doesn't run.
+fn kept_and_not_run(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step>) {
+    let change = Edit::SetSteps {
+        exit: exit.to_string(),
+        steps: steps.clone(),
+    };
+    edit_layer(settings, id, &change, platform()).unwrap();
+    let (made, source) = what_runs(settings, id);
+    assert_eq!(source, Source::Stored);
+    let mut exits = made.workflow.exits.iter();
+    let now = exits.find(|other| other.id == exit).unwrap();
+    assert_eq!(now.steps, steps);
+    assert_eq!(made.not_carried_out, HashSet::from([exit.to_string()]));
 }
 
 /// Layer `id`'s exit `exit`, and the exits of the same end in its phase
@@ -57,7 +67,8 @@ fn taken_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step
     assert_eq!(now.steps, steps);
 }
 
-/// [`refused_steps`] with the code `kind`.
+/// Layer `id`'s exit `exit` with `steps` instead: refused with the code `kind`,
+/// and nothing stored.
 fn refused_steps_with(
     settings: &mut AppSettings,
     id: &str,
@@ -81,7 +92,7 @@ fn refused_steps_with(
 }
 
 #[test]
-fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_is_refused() {
+fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_doesnt() {
     let settings = three_profiles();
     // The profile that always post-processes: its ends have the step.
     let always =
@@ -123,7 +134,7 @@ fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_is_refus
         }
         taken_steps(&mut changed, id, &exit.id, steps);
         if !holds {
-            // Right before the text goes in, after History: refused.
+            // Right before the text goes in, after History.
             let mut late = exit.steps.clone();
             let at = late
                 .iter()
@@ -131,7 +142,7 @@ fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_is_refus
                 .unwrap();
             late.insert(at, Step::of(Action::PostProcess));
             let mut changed = settings.clone();
-            refused_steps_with(&mut changed, id, &exit.id, late, "post-process-place");
+            kept_and_not_run(&mut changed, id, &exit.id, late);
         }
     }
     assert!(found >= 2, "{found}");
@@ -158,7 +169,7 @@ fn an_end_s_delivery_changes_as_far_as_the_end_carries_it_out() {
         let mut changed = settings.clone();
         taken_steps(&mut changed, WORK, &exit.id, steps);
     }
-    // Inserted before the entry is kept: refused.
+    // Inserted before the entry is kept.
     let mut early = exit.steps.clone();
     let at = early
         .iter()
@@ -171,11 +182,11 @@ fn an_end_s_delivery_changes_as_far_as_the_end_carries_it_out() {
         .unwrap();
     early.insert(history, insert);
     let mut changed = settings.clone();
-    refused_steps(&mut changed, WORK, &exit.id, early);
+    kept_and_not_run(&mut changed, WORK, &exit.id, early);
 }
 
 #[test]
-fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
+fn a_stored_end_whose_steps_the_app_doesnt_carry_out_stops_alone() {
     let mut settings = three_profiles();
     let exit = end_exit_with(&settings, WORK, Action::Insert, true).unwrap();
     // As a file could hold it: the same workflow with that end inserting
@@ -203,10 +214,6 @@ fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
             .unwrap();
         other.steps.insert(history, insert);
     }
-    assert_eq!(
-        crate::workflow::edit::carried_out(&changed, &lists, false),
-        Err(format!("steps-not-carried-out:{}", exit.id))
-    );
     let sha256 = sha_of(&settings, &values, platform());
     let profile = settings
         .profiles
@@ -214,7 +221,46 @@ fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
         .find(|profile| profile.id == WORK)
         .unwrap();
     profile.values.workflow = Some(stored_form(&changed, &sha256, false));
-    assert_eq!(what_runs(&settings, WORK).1, Source::Lists);
+    let (made, source) = what_runs(&settings, WORK);
+    assert_eq!(source, Source::Stored);
+    assert_eq!(made.not_carried_out, HashSet::from([exit.id]));
+}
+
+/// A delivery the app doesn't run keeps its box from running, and no other.
+#[test]
+fn a_box_with_a_delivery_the_app_doesnt_run_stops_alone() {
+    let settings = three_profiles();
+    let exit = end_exit_with(&settings, WORK, Action::Insert, true).unwrap();
+    let lists = from_lists(
+        &layer(&settings, WORK),
+        settings.hold_threshold_ms,
+        platform(),
+        settings.keyboard_implementation,
+    );
+    let enter = || Step::with_key(Action::SendKey, "Enter");
+    let insert = || Step::of(Action::Insert);
+    let clipboard = || Step::of(Action::Clipboard);
+    let unknown = Step::with_key(Action::SendKey, "Hyper+Q");
+    let cases = [
+        vec![insert(), unknown],
+        vec![clipboard(), enter()],
+        vec![enter()],
+        vec![insert(), clipboard()],
+        vec![insert(), insert()],
+    ];
+    for delivery in cases {
+        let mut changed = crate::workflow::edit::with_origins(&lists.workflow, &lists);
+        let its = changed.exits.iter_mut().find(|other| other.id == exit.id);
+        let its = its.unwrap();
+        its.steps.retain(|step| !delivers(step));
+        its.steps.extend(delivery.iter().cloned());
+        let made = crate::workflow::edit::named(&changed, |_| lists.clone());
+        let (running, _) = super::super::super::what_runs(made);
+        let runs = |id: &str| running.workflow.exits.iter().any(|exit| exit.id == id);
+        assert!(!runs(&exit.id), "{delivery:?}");
+        let others = running.origins.keys().filter(|id| runs(id));
+        assert!(others.count() > 3, "{delivery:?}");
+    }
 }
 
 // ---- the commands from outside: an end reads the exits of its entry in
@@ -286,103 +332,6 @@ fn presses_enter(steps: &[Step]) -> bool {
     steps
         .iter()
         .any(|step| step.action == Action::SendKey && step.key.as_deref() == Some("Enter"))
-}
-
-/// Enter added to `exits` alone, in one change: refused as an end of the
-/// same entry would carry it out through an exit that doesn't say it.
-/// Where it is taken, the test names what an end through `reads` in a
-/// text recording (`spoken`: after a spoken instruction) then carries out.
-fn enter_only_at_refused(
-    settings: &mut AppSettings,
-    exits: &[crate::workflow::Exit],
-    reads: &crate::end_keys::EndChoice,
-    spoken: bool,
-) {
-    let before = serde_json::to_value(&*settings).unwrap();
-    let edit = Edit::Several {
-        edits: exits
-            .iter()
-            .map(|exit| Edit::SetSteps {
-                exit: exit.id.clone(),
-                steps: with_enter(&exit.steps),
-            })
-            .collect(),
-    };
-    match edit_layer(settings, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos) {
-        Ok(_) => {
-            let carried = end_steps(
-                &layer(settings, DEFAULT_PROFILE_ID),
-                reads,
-                spoken,
-                settings.hold_threshold_ms,
-                KeyPlatform::Macos,
-                settings.keyboard_implementation,
-            );
-            panic!(
-                "taken; an end through {reads:?} presses Enter: {}",
-                carried.is_some_and(|carried| presses_enter(&carried.steps))
-            );
-        }
-        Err(refused) => {
-            assert!(
-                refused.code.starts_with("end-steps-differ:"),
-                "{}",
-                refused.code
-            );
-            assert_eq!(serde_json::to_value(&*settings).unwrap(), before);
-        }
-    }
-}
-
-#[test]
-fn enter_at_a_command_s_end_of_a_secret_recording_alone_is_refused() {
-    use crate::workflow::checks::Phase;
-    let mut settings = macos_factory();
-    let secret = command_ends(&settings, TOGGLE, Phase::Secret);
-    let (_, in_text) = command_ends(&settings, TOGGLE, Phase::Text).remove(0);
-    let exits: Vec<_> = secret.into_iter().map(|(exit, _)| exit).collect();
-    enter_only_at_refused(&mut settings, &exits, &in_text, false);
-}
-
-#[test]
-fn enter_at_the_toggle_of_an_instruction_recording_alone_is_refused() {
-    // `--toggle-post-process` in a text recording and `--toggle-transcription`
-    // in a recording of the spoken instruction end through one entry after
-    // an instruction key.
-    use crate::workflow::checks::Phase;
-    let mut settings = macos_factory();
-    let instruction = command_ends(&settings, TOGGLE, Phase::Instruction);
-    let (_, post_in_text) = command_ends(&settings, TOGGLE_POST_PROCESS, Phase::Text).remove(0);
-    let exits: Vec<_> = instruction.into_iter().map(|(exit, _)| exit).collect();
-    enter_only_at_refused(&mut settings, &exits, &post_in_text, false);
-}
-
-#[test]
-fn enter_at_the_post_processing_toggle_of_one_phase_alone_is_refused() {
-    use crate::workflow::checks::Phase;
-    let (_, toggle_end) = command_ends(&macos_factory(), TOGGLE, Phase::Text).remove(0);
-    // Its exits out of a text recording alone: a toggle in an instruction
-    // recording would press Enter.
-    let mut settings = macos_factory();
-    let text: Vec<_> = command_ends(&settings, TOGGLE_POST_PROCESS, Phase::Text)
-        .into_iter()
-        .map(|(exit, _)| exit)
-        .collect();
-    enter_only_at_refused(
-        &mut settings,
-        &text,
-        &toggle_end.clone().with_instruction_key(),
-        true,
-    );
-    // Its exits out of an instruction recording alone: the same toggle in a
-    // text recording would.
-    let mut settings = macos_factory();
-    let instruction: Vec<_> = command_ends(&settings, TOGGLE_POST_PROCESS, Phase::Instruction)
-        .into_iter()
-        .map(|(exit, _)| exit)
-        .collect();
-    let (_, post_in_text) = command_ends(&settings, TOGGLE_POST_PROCESS, Phase::Text).remove(0);
-    enter_only_at_refused(&mut settings, &instruction, &post_in_text, false);
 }
 
 #[test]

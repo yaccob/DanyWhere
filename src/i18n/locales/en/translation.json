@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Post Processing",
-        "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation; an instruction shortcut adds an instruction.",
-        "serverDescription": "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation; an instruction shortcut adds an instruction.",
+        "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction.",
+        "serverDescription": "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction.",
         "options": {
           "never": "Never",
           "withInstructionKey": "On Request",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nothing goes to a provider, and instruction shortcuts aren't taken.",
           "withInstructionKey": "A dictation goes to the provider when you press an instruction shortcut in it, or when its end in the workflow has the step “post-process”.",
-          "always": "Every dictation goes to the provider; an instruction shortcut adds an instruction."
+          "always": "Every dictation goes to the provider, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction."
         },
         "serverHints": {
           "never": "The server post-processes no dictation, and instruction shortcuts aren't taken.",
           "withInstructionKey": "The server post-processes a dictation when you press an instruction shortcut in it, or when its end in the workflow has the step “post-process”.",
-          "always": "The server post-processes every dictation; an instruction shortcut adds an instruction."
+          "always": "The server post-processes every dictation, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "What your keys do, as one diagram: each circle a state, each box a key that moves and what follows. Every change is saved at once.",
+      "description": "What your keys do, as one diagram of states and boxes: each box a key that moves and what follows. Changes are saved at once, a new box only with “Add”.",
       "none": "This profile isn't there any more.",
       "follows": "This profile follows the workflow of the defaults; the diagram shows theirs.",
       "ownWorkflow": "This profile has a workflow of its own; the diagram shows it.",
+      "layer": {
+        "defaults": "Changes here apply to the defaults and to every profile that follows them.",
+        "own": "Changes here apply to this profile alone.",
+        "follows": "With the first change here this profile gets a workflow of its own."
+      },
+      "begun": "Begun, not added: {{what}}",
       "failed": "The diagram couldn't be drawn.",
       "viewFailed": "The workflow couldn't be worked out.",
       "grey": "Grey and dashed: no key leads there at the moment. These boxes do nothing.",
@@ -2986,6 +2992,7 @@
         "press": "press {{key}}",
         "release": "release {{key}}",
         "hold": "hold {{key}}",
+        "tap": "tap {{key}}",
         "otherKey": "press another key",
         "busy": "Drawing the diagram …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "paragraph",
         "newLine": "new line",
         "typeText": "“{{text}}”",
-        "unknown": "unknown step {{name}}",
+        "unknown": "unknown action {{name}}",
         "textAlong": "with text pieces",
         "textNotAlong": "without text pieces",
         "contextAlong": "with context",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "The workflow has a problem this version can't name ({{code}}).",
         "key-twice": "Two boxes of one state react to {{keys}}.",
-        "release-without-press": "A box releases {{keys}}, which isn't down there.",
-        "time-where-none-runs": "A box waits for the time of {{keys}}, which doesn't run there.",
-        "no-way-to-rest": "From one state no way leads back to rest.",
-        "unreachable": "One state can't be reached from rest.",
-        "step-needs": "A step of {{keys}} lacks what it needs.",
+        "step-needs": "An action of {{keys}} lacks what it needs.",
         "phase-conflict": "Two ways into one state don't leave the same recording running.",
-        "recording-left-running": "A box of {{keys}} goes back to rest while the recording still runs.",
         "exit-twice": "Two boxes have the same name.",
         "missing-key": "A box names no key.",
         "unreadable-key": "A key can't be read.",
         "unknown-command": "A command this version doesn't know.",
         "unknown-event": "An event this version doesn't know.",
-        "unknown-step": "A step of {{keys}} this version doesn't know.",
+        "unknown-step": "An action of {{keys}} this version doesn't know.",
         "unknown-piece-rule": "A rule for the pieces this version doesn't know.",
         "unknown-prompt": "{{keys}} names a prompt that's no longer there; the dictation post-processes without it.",
         "not-on-this-system": "{{keys}} isn't registered on this computer.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} checks the names beside post-processing, which gets the word lists already."
       },
       "edit": {
-        "clickHint": "Click a box or a circle to change it.",
+        "clickHint": "Click a box or a state to change it.",
         "more": "More",
         "undo": "Undo",
         "startOver": "Starting Picture",
@@ -3139,18 +3141,11 @@
         "changeBox": "Change “{{event}}” in {{circle}}",
         "boxIn": "“{{event}}” in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "This box is a key going up where nothing waits for it; it isn't an exit of its own. Add an exit from its state instead.",
         "key": "Key: {{keys}}",
         "changeKey": "Change Key",
         "chooseKey": "Choose Key",
-        "chooseOtherKey": "Choose Another Key",
         "pressKeys": "Press the keys …",
-        "noKeyYet": "No key chosen yet",
-        "noBackKeyYet": "From the new state back to rest: no key chosen yet",
-        "backKey": "From the new state back to rest: with {{keys}}",
-        "backDoes": "On the way back it does",
         "event": "Event",
-        "newEvent": "Event of the new exit",
         "events": {
           "press": "press",
           "release": "release",
@@ -3167,16 +3162,16 @@
         "restIn": "rest",
         "circleNotDrawn": "{{circle}} of the workflow (not in the picture)",
         "newCircle": "a new state",
-        "newStatePart": "The new state",
-        "newStateWhy": "Every state needs a way back to rest. You add further exits afterwards in the diagram, at the circle of the new state.",
-        "newStateName": "Name of the new state",
+        "newStateName": "Name (optional)",
+        "whileDownAt": "while the key is down: {{circle}}",
         "pickTarget": "Choose in the Picture",
-        "picking": "Click the circle it should lead to; circle 0 is rest.",
-        "remove": "Remove Exit",
-        "add": "Add an Exit",
-        "addFrom": "Add an exit from {{circle}}",
+        "picking": "Click the state it should lead to; state 0 is rest.",
+        "add": "Add a Box",
+        "addFrom": "New box in {{circle}}",
+        "removeState": "Remove State",
+        "removeStateHow": "A state goes once you can no longer get to it from rest. These lead here:",
+        "showBox": "Show: {{box}}",
         "addConfirm": "Add",
-        "from": "From",
         "does": "Does",
         "command": "Command",
         "commandOf": "Command in {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Saved.",
           "unchanged": "Nothing changed.",
-          "removedWith": "Saved. What could only be reached this way went with it; Undo brings it back.",
-          "wentWith": "Saved. Gone with it: {{what}}. Undo brings it back.",
-          "onlyByCommand": "No longer in the diagram: {{what}}; only a command from outside still leads there.",
           "undone": "Undone.",
           "startedOver": "The starting picture is back.",
           "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",
-          "broughtBack": "The previous state is back; Undo takes it back."
+          "broughtBack": "The previous state is back; Undo takes it back.",
+          "begunGone": "The key you had begun wasn't added: another workflow is here now.",
+          "begunWent": "Begun, not added and now gone: {{what}}."
         },
-        "newCircleWaits": "The new state is saved only together with its way back to rest: choose the key for it first.",
         "commandsCount": "Commands from outside ({{n}})",
         "holdForAll": "for all",
         "holdForAllMs": "for all ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Commands in states the picture doesn't show ({{n}})",
         "addCommand": "Add a Command",
         "onlySwitches": "only switch to another state",
-        "circleName": "Name",
-        "circleNameShown": "Stands at the circle in the diagram, and in the overlay and at DanyWhere's icon while this state applies. Without a name it is the number.",
-        "circleNameInPicture": "Stands at the circle in the diagram.",
-        "takesFromTyping": "While this state applies, you can't type “{{keys}}”.",
+        "circleNameShown": "Stands at the state in the diagram, and in the overlay and at DanyWhere's icon while this state applies. Without a name it is the number.",
+        "circleNameInPicture": "Stands at the state in the diagram.",
+        "takesFromTyping": "While this state applies, “{{keys}}” doesn't reach other apps.",
         "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
-        "runsOnFree": "In {{circle}} it runs on without a held key.",
-        "leadToFree": "Lead to {{circle}}"
+        "runsOnFree": "In {{circle}} it runs on without a held key."
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
         "breaks": {
           "keyTwice": "Not saved: that key would then do two things in one state.",
-          "releaseWithoutPress": "Not saved: a key would be released where it can't be down.",
-          "timeWhereNoneRuns": "Not saved: no key is held there, so no hold time can run.",
-          "noWayToRest": "Not saved: from one state no way would lead back to rest.",
-          "recordingLeftRunning": "Not saved: a recording would be left running with no way to end it.",
-          "stepNeeds": "Not saved: a step would run where what it needs isn't there.",
-          "phaseConflict": "Not saved: two ways into one state wouldn't leave the same recording running, such as one and none.",
           "missingKey": "Not saved: the exit needs a key.",
           "unreadableKey": "Not saved: DanyWhere can't read that key.",
           "checkNamesPlace": "Not saved: names are checked once, right after the text is recognized.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "Not saved: on Linux {{keys}} would never end the recording, since DanyWhere hears only keys there during a recording that also start one. Use the same key to start and to end.",
         "keyOfShortcut": "Not saved: that key belongs to the shortcut “{{name}}”; one press would set off both.",
         "keyOfProfileShortcut": "Not saved: in the profile “{{profile}}”, which follows this workflow, that key belongs to the shortcut “{{name}}”; one press would set off both.",
-        "stepsNotCarriedOut": "This end can't carry out these steps. Stopping, recognizing and History stay as they are, and inserting, typing and keys come after them.",
+        "stepsNotCarriedOut": "This end can't carry out these actions. Stopping, recognizing and History stay as they are, and inserting, typing and keys come after them.",
         "msOnlyForTime": "Only an exit on the hold time has a hold time of its own.",
         "gone": "That part of the workflow isn't there any more; the page shows it as it is now.",
         "notEditable": "This workflow was written by a newer DanyWhere or can't be read, so it can't be changed here.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "Post-processing comes once, right after the text is recognized.",
         "postProcessNever": "This profile never post-processes. Switch post-processing on for it first.",
         "postProcessNeverInDefaults": "Post-processing is off in the defaults. Switch it on first.",
-        "deliveryNotCarriedOut": "These steps can't deliver the text: a key needs the text inserted, and the text goes to one place only.",
-        "endStepsDiffer": "This end also leaves from other states, and the recording's end carries out one set of steps for all of them. Change them alike."
+        "keyNotPressed": "Not saved: DanyWhere can't press one of the keys that come after the text. Choose another one.",
+        "keyWithoutInsert": "Not saved: a key is only pressed once the text is in. Add “{{insert}}” before it.",
+        "twoDeliveries": "Not saved: the text goes to only one place, inserted or on the clipboard. Take one of them away.",
+        "commandActions": "The actions of this command can't be changed here: a command from outside ends a recording with the actions of the end it belongs to in the settings."
       },
       "keyOfWorkflow": "A key of the workflow already uses this shortcut",
       "keyOfWorkflowIn": "A key of the workflow of “{{profile}}” already uses this shortcut",
       "defaults": {
         "title": "Defaults of the Workflow",
-        "intro": "What every step works with wherever its box doesn't say otherwise. They are the same values as on the other pages: a change here shows there too.",
+        "intro": "What every action works with wherever its box doesn't say otherwise. They are the same values as on the other pages: a change here shows there too.",
         "mode": "Show",
         "onlyDiffering": "only what differs",
         "everything": "everything at once",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Steps, in their order",
-        "stepLabel": "Step {{n}}: {{step}}",
-        "noSteps": "This exit only leads on; it has no steps.",
+        "stepsTitle": "Actions, in their order",
+        "stepLabel": "Action {{n}}: {{step}}",
+        "noSteps": "This key does nothing here yet; it only leads on. Give it an action with “+ {{add}}”.",
         "always": "always part of it",
-        "asDefaults": "As the defaults.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Default",
         "backToDefaultOf": "{{name}}: back to the default",
@@ -3369,21 +3355,28 @@
         "removeStep": "Remove “{{step}}”",
         "up": "Move “{{step}}” up",
         "down": "Move “{{step}}” down",
-        "addStep": "Add a step",
+        "addStep": "Add an action",
+        "replaces": "Replaces: {{what}}.",
+        "cannot": {
+          "startsHere": "This box only starts the recording. What becomes of it is up to the boxes after it.",
+          "goesOnSpoken": "Here the recording goes on with your spoken instruction. What becomes of the text is up to the box that ends it.",
+          "overHere": "The recording ends here. What comes after it you set up in the state this key leads to.",
+          "dropped": "This box discards the recording, so there is no text.",
+          "recordsAlready": "A recording is already running here.",
+          "showsAlready": "The recording already shows here.",
+          "noRecording": "Nothing is being recorded here, so there is no text either.",
+          "onlyToHold": "That only works at rest, with a key you hold.",
+          "noInstructionKey": "Needs an instruction shortcut, and none applies here.",
+          "passOnlyHeldBack": "That only works where a recording started ahead is discarded, and only on the Mac.",
+          "standsAlready": "Already in this box.",
+          "takeAwayFirst": "Doesn't go with “{{action}}”. Remove that first.",
+          "addFirst": "Needs “{{action}}” first.",
+          "afterEnd": "Only works after the end of a recording."
+        },
         "text": "Text",
-        "keyOf": "Key: {{key}}",
-        "changeStepKey": "Change the key",
         "prompt": "Prompt",
         "promptMissing": "Prompt missing",
-        "sharedEnd": "This is also the end of {{ways}}: the same steps, the same prompt. What you change in them applies there too.",
-        "sharedPostProcess": "The text then goes to a language model for {{ways}} too.",
-        "sharedSendKey": "The key is then pressed for {{ways}} too.",
-        "sharedCommand": "the command {{command}}",
-        "sharedMore": "{{n}} more",
-        "savedShared": "Saved, for {{ways}} too.",
-        "nowPostProcess": "There too, the text now goes to a language model.",
-        "nowSendKey": "There too, {{keys}} is now pressed.",
-        "piecesTitle": "Pieces at this exit",
+        "piecesTitle": "Pieces at this key",
         "piecesAsDefaults": "As the defaults of the workflow.",
         "asWorkflow": "as the workflow's defaults",
         "on": "on",
@@ -3395,11 +3388,11 @@
           "discard_recording": "microphone off",
           "pass_key": "let the key through",
           "stop_recording": "finish",
-          "recognize": "recognize",
+          "recognize": "recognize speech",
           "start_instruction": "to the instruction",
           "post_process": "post-process",
           "post_process_with_instruction": "post-process with the instruction",
-          "history": "into History",
+          "history": "save to History",
           "insert": "insert",
           "clipboard": "to the clipboard",
           "type_text": "append a text",
@@ -3420,10 +3413,20 @@
           "history": "An entry in History.",
           "insert": "The whole text into the app in front.",
           "clipboard": "The whole text onto the clipboard.",
-          "type_text": "An appended text.",
+          "type_text": "Adds a fixed text after the dictation.",
           "send_key": "A key press to the app in front.",
           "check_names": "When a word resembles an entry in your word lists, the whole text goes to a language model that decides whether the entry was meant."
-        }
+        },
+        "moments": {
+          "press": "as the key is pressed",
+          "time": "once the key was held",
+          "release": "as the key is let go of"
+        },
+        "keyOnlyThese": "Only these keys can be pressed here. “{{typeText}}” writes a letter.",
+        "textMissing": "Not saved yet: the text is missing.",
+        "keyMissing": "Not saved yet: the key is missing.",
+        "alwaysAlong": "Always part of it: {{what}}",
+        "moreSettings": "More Settings for This Key…"
       },
       "templates": {
         "heading": "Start From a Template",
@@ -3442,11 +3445,19 @@
         "ask": "This change replaces a workflow you changed yourself, and your changes to it are lost. Affected:",
         "yes": "Replace"
       },
+      "changesBoxes": {
+        "title": "Change boxes in your workflow too?",
+        "ask": "This also changes boxes in a workflow you changed yourself:",
+        "changed": "changed: {{boxes}}",
+        "added": "new: {{boxes}}",
+        "gone": "removed: {{boxes}}",
+        "yes": "Change"
+      },
       "stays": {
         "title": "Change This in the Workflow",
         "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
         "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the action “post-process” in the boxes of your keys.",
         "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "These names of shortcuts come back: {{names}}.",
           "otherwise": "Something else in the workflow is as it was then."
         },
-        "missing": "No longer there, but named in its steps: {{parts}}. Give those steps something else afterwards.",
+        "missing": "No longer there, but named in its actions: {{parts}}. Give those actions something else afterwards.",
         "parts": {
           "prompt": "a prompt",
           "speech_model": "the speech model “{{name}}”",
@@ -3509,7 +3520,7 @@
         "find": "Find"
       },
       "find": {
-        "search": "Key, step, prompt or state",
+        "search": "Key, action, prompt or state",
         "press": "Press a Key",
         "boxesOf": "Boxes with {{keys}}",
         "noBox": "No box has {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} notices"
       },
       "greyBox": "No key leads here at the moment: this box does nothing.",
-      "deadEnd": {
-        "here": "No key leads back to rest from here.",
-        "fix": "Add an exit that leads there.",
-        "missing": "An exit is missing from {{state}}.",
-        "from": "No key leads back to rest from {{state}}.",
-        "fromSeveral_zero": "No key leads back to rest from {{count}} states.",
-        "fromSeveral_one": "No key leads back to rest from {{count}} state.",
-        "fromSeveral_two": "No key leads back to rest from {{count}} states.",
-        "fromSeveral_few": "No key leads back to rest from {{count}} states.",
-        "fromSeveral_many": "No key leads back to rest from {{count}} states.",
-        "fromSeveral_other": "No key leads back to rest from {{count}} states.",
-        "inside": "DanyWhere is here right now: {{state}}. “{{toRest}}” in the tray menu takes you out."
-      },
-      "withoutEnd": {
-        "here": "No key leads from here to the recording's text. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
-        "commands": "From outside, this ends it too: {{commands}}.",
-        "note": "In the states marked with a warning triangle, no key ends the recording with its text. “{{insert}}” in the overlay and in the tray menu does."
-      },
       "possible": {
         "events": {
           "tap": "tap",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Press it and let go again at once.",
           "press": "Only the press, where holding the key and letting it go are to do different things.",
-          "time": "The key stays down until the hold time is over.",
+          "time": "The key stays down until the hold time is over; then what you choose here happens.",
           "release": "The key goes up again."
         },
         "whichKey": "Key",
-        "stillDown": "{{keys}} is already down in this state and can't be pressed again. It has to be let go of first.",
-        "stillDownInstead": "Take “let go”",
-        "stillDownTaken": "{{keys}} is already down in this state and can't be pressed again. “let go” already has a box here too.",
         "openBox": "Open That Box",
         "taken": "{{keys}} already has a box for that in this state. Take another key or change that box.",
-        "restPress": "Rest begins only once {{keys}} is up again. With “tap”, letting go is part of it.",
-        "restPressInstead": "Take “tap”",
-        "restKeys": "Rest begins only once {{keys}} is let go of too. Lead to a new state first and add the letting go there.",
-        "restKeysInstead": "Lead to a New State",
-        "tapped": "Pressing {{keys}} and letting it go are added together.",
-        "newAfterTap": "It applies once {{keys}} has been pressed and let go of. Both are added along with it, and so is the way back.",
-        "newState": "The way back is added along with it. You add further exits afterwards at the circle of the new state.",
-        "needsRelease": "It applies while {{keys}} is down. You set what happens when it is let go of right after this.",
-        "leftBy": "Leave with: tap {{keys}}",
-        "endedBy": "End with: tap {{keys}}",
-        "thenText": "Then",
-        "backTo": "Back to",
         "textOnlyHistory": "only into History",
         "earlier": "with earlier dictations",
         "asThere": "As at “{{exit}}” in {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Not saved yet: leave the field or press Enter.",
         "nameStored": "Name saved.",
         "rest": "Rest",
-        "quoted": "“{{text}}”",
-        "removedWith": "Saved. Gone with it, since it can't happen any more: {{exits}}. Undo brings it back.",
-        "refused": {
-          "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
-          "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",
-          "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of."
-        }
+        "quoted": "“{{text}}”"
       },
       "addHere": {
-        "hint": "Point at a circle and a “+” appears: it adds an exit there, a key and what it does."
+        "hint": "Point at a state and a “+” appears: it adds a box there."
+      },
+      "keys": {
+        "title": "Keys in This State",
+        "none": "No key yet.",
+        "on": {
+          "press": "on press",
+          "time": "after the hold time",
+          "release": "on release"
+        },
+        "after": "then {{circle}}",
+        "afterRest": "then rest",
+        "afterHere": "then here again",
+        "whileDown": "what works while it is down",
+        "onlyTo": "only switches to {{circle}}",
+        "onlyToRest": "only switches to rest",
+        "notDrawn": "Saved, but not shown in the diagram."
+      },
+      "form": {
+        "removeBox": "Delete Box",
+        "noAction": "No action.",
+        "cannot": {
+          "alreadyDown": "{{keys}} is already down here.",
+          "isUp": "The key isn't pressed here. It has to be pressed first.",
+          "holdFromUp": "The key isn't pressed here yet. To record while you hold it, choose “{{tap}}”, start the recording under “{{press}}” and finish it under “{{release}}”.",
+          "holdOver": "The hold time is already over here.",
+          "holdRecording": "A recording is already running here, so holding the key starts none.",
+          "twoBoxes": "These are two boxes: press down and let go."
+        },
+        "addRelease": "Add the Release",
+        "stillMissing": "Still to choose: {{what}}.",
+        "notSaved": "Not saved yet",
+        "savedAtOnce": "Saved. Changes apply at once.",
+        "sameEntry": "The same entry stands in {{n}} places in the picture."
+      },
+      "undo": {
+        "none": "There is nothing to undo.",
+        "changed": "This workflow was last changed elsewhere, such as in the shortcuts, the defaults or “{{mode}}”. Undo doesn't take that back.",
+        "startedOver": "Undo can't bring back the workflow from before the starting picture. “{{previous}}” under “{{template}}” can."
+      },
+      "onlyThisKey": {
+        "thereToo": "Change There Too",
+        "there": "Not saved: in this state, {{box}} already has that key.",
+        "inProfiles": {
+          "title": "Change it in these profiles too?",
+          "ask": "These profiles have a workflow of their own, but they get the new key too:"
+        },
+        "shared": "Other ways lead to {{circle}} too, {{what}} in all. There the new key gets a release of its own.",
+        "pressedAt": "This key is pressed in {{n}} places. Change it where it is pressed."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Copy",
     "clear": "Clear",
     "noOptionsFound": "No options found",
-    "moreInformation": "More information"
+    "moreInformation": "More information",
+    "choose": "Choose…"
   },
   "errors": {
     "loadDirectory": "Error loading directory: {{error}}",

@@ -72,6 +72,7 @@ interface DropdownBaseProps {
   menuClassName?: string;
   selectedValue: string | null;
   onSelect: (value: string) => void;
+  /** What stands in it while nothing is chosen; else that one is to choose. */
   placeholder?: string;
   disabled?: boolean;
   onOpen?: () => void;
@@ -81,6 +82,10 @@ interface DropdownBaseProps {
   tone?: "brand" | "neutral";
   /** DanyWhere: no minimum width, for a narrow column such as the sidebar. */
   compact?: boolean;
+  /** DanyWhere: how many entries at the top of the list stay in sight while the
+   * others scroll under them, such as the two one mostly wants of a long list
+   * that opens at the chosen one further down. */
+  pinned?: number;
   /** DanyWhere: how many lines the chosen entry may take on the button, one
    * by default. What still doesn't fit ends in "…" and shows whole when one
    * points at it. */
@@ -102,13 +107,14 @@ export const Dropdown: React.FC<DropdownProps> = ({
   onSelect,
   className = "",
   menuClassName,
-  placeholder = "Select an option...",
+  placeholder,
   disabled = false,
   onOpen,
   placement = "below",
   tone = "brand",
   compact = false,
   lines = 1,
+  pinned = 0,
   ariaLabel,
   ariaLabelledBy,
 }) => {
@@ -127,6 +133,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -189,11 +196,13 @@ export const Dropdown: React.FC<DropdownProps> = ({
       return;
     }
     const menu = menuRef.current;
-    if (!lies || !option || !menu) return;
+    const above = pinnedRef.current;
+    if (!lies || !option || !menu || above?.contains(option)) return;
     const seen = menu.getBoundingClientRect();
     const at = option.getBoundingClientRect();
-    const top = seen.top + menu.clientTop;
-    const bottom = top + menu.clientHeight;
+    const edge = seen.top + menu.clientTop;
+    const bottom = edge + menu.clientHeight;
+    const top = edge + (above?.offsetHeight ?? 0);
     if (at.top < top) menu.scrollTop -= top - at.top;
     else if (at.bottom > bottom)
       menu.scrollTop += Math.min(at.bottom - bottom, at.top - top);
@@ -345,6 +354,85 @@ export const Dropdown: React.FC<DropdownProps> = ({
         ? optionId(active)
         : undefined;
 
+  const entry = (option: DropdownOption, index: number) => {
+    const isChosen = selectedValue === option.value;
+    const lines = detailLines(option);
+    const describedBy = [
+      ...(option.description ? [`${optionId(index)}-description`] : []),
+      ...lines.map((_, line) => `${optionId(index)}-detail-${line}`),
+    ].join(" ");
+    return (
+      <button
+        key={option.value}
+        type="button"
+        id={optionId(index)}
+        role="option"
+        tabIndex={-1}
+        aria-selected={isChosen}
+        aria-disabled={option.disabled || undefined}
+        aria-posinset={index + 1}
+        aria-setsize={options.length}
+        aria-labelledby={`${optionId(index)}-label`}
+        aria-describedby={describedBy || undefined}
+        className={`flex w-full items-center gap-2 rounded-md px-2 text-sm text-start transition-colors duration-150 ${
+          option.description || detailLines(option).length > 0
+            ? "py-2"
+            : "py-1.5"
+        } ${isChosen ? chosen : `hover:bg-wash${keyed && index === active ? " bg-wash" : ""}`} ${
+          option.disabled ? "opacity-50 cursor-not-allowed" : ""
+        }`}
+        onClick={() => handleSelect(option.value)}
+        disabled={option.disabled}
+      >
+        <span className="min-w-0 flex-1">
+          <span
+            id={`${optionId(index)}-label`}
+            className={`block whitespace-normal break-words ${
+              isChosen ? "font-semibold" : ""
+            }`}
+          >
+            {option.label}
+          </span>
+          {option.description && (
+            // w-0 min-w-full: wraps at the entries' width
+            // instead of widening the menu to its own.
+            <span
+              id={`${optionId(index)}-description`}
+              className="mt-0.5 block w-0 min-w-full whitespace-normal break-words text-xs font-normal leading-snug text-ink-3"
+            >
+              {option.description}
+            </span>
+          )}
+          {lines.map((line, at) => (
+            <span
+              key={line}
+              id={`${optionId(index)}-detail-${at}`}
+              className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3"
+            >
+              {line}
+            </span>
+          ))}
+        </span>
+        {isChosen && (
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="shrink-0 text-ink-2"
+          >
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        )}
+      </button>
+    );
+  };
+
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
       <button
@@ -379,7 +467,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
               : "line-clamp-2 hyphens-auto break-words leading-tight"
           }
         >
-          {selectedOption?.label || placeholder}
+          {selectedOption?.label || (placeholder ?? t("common.choose"))}
         </span>
         <svg
           aria-hidden="true"
@@ -423,86 +511,21 @@ export const Dropdown: React.FC<DropdownProps> = ({
               {t("common.noOptionsFound")}
             </div>
           ) : (
-            options.map((option, index) => {
-              const isChosen = selectedValue === option.value;
-              const lines = detailLines(option);
-              const describedBy = [
-                ...(option.description
-                  ? [`${optionId(index)}-description`]
-                  : []),
-                ...lines.map((_, line) => `${optionId(index)}-detail-${line}`),
-              ].join(" ");
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  id={optionId(index)}
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={isChosen}
-                  aria-disabled={option.disabled || undefined}
-                  aria-posinset={index + 1}
-                  aria-setsize={options.length}
-                  aria-labelledby={`${optionId(index)}-label`}
-                  aria-describedby={describedBy || undefined}
-                  className={`flex w-full items-center gap-2 rounded-md px-2 text-sm text-start transition-colors duration-150 ${
-                    option.description || detailLines(option).length > 0
-                      ? "py-2"
-                      : "py-1.5"
-                  } ${isChosen ? chosen : `hover:bg-wash${keyed && index === active ? " bg-wash" : ""}`} ${
-                    option.disabled ? "opacity-50 cursor-not-allowed" : ""
-                  }`}
-                  onClick={() => handleSelect(option.value)}
-                  disabled={option.disabled}
+            <>
+              {pinned > 0 && (
+                <div
+                  ref={pinnedRef}
+                  role="presentation"
+                  data-pinned=""
+                  className="sticky -top-1 z-10 -mx-1 -mt-1 mb-1 border-b border-line bg-background p-1"
                 >
-                  <span className="min-w-0 flex-1">
-                    <span
-                      id={`${optionId(index)}-label`}
-                      className={`block whitespace-normal break-words ${
-                        isChosen ? "font-semibold" : ""
-                      }`}
-                    >
-                      {option.label}
-                    </span>
-                    {option.description && (
-                      // w-0 min-w-full: wraps at the entries' width
-                      // instead of widening the menu to its own.
-                      <span
-                        id={`${optionId(index)}-description`}
-                        className="mt-0.5 block w-0 min-w-full whitespace-normal break-words text-xs font-normal leading-snug text-ink-3"
-                      >
-                        {option.description}
-                      </span>
-                    )}
-                    {lines.map((line, at) => (
-                      <span
-                        key={line}
-                        id={`${optionId(index)}-detail-${at}`}
-                        className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3"
-                      >
-                        {line}
-                      </span>
-                    ))}
-                  </span>
-                  {isChosen && (
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2.2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                      className="shrink-0 text-ink-2"
-                    >
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  )}
-                </button>
-              );
-            })
+                  {options.slice(0, pinned).map(entry)}
+                </div>
+              )}
+              {options
+                .slice(pinned)
+                .map((option, index) => entry(option, index + pinned))}
+            </>
           )}
         </div>
       )}

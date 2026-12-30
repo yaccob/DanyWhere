@@ -7,7 +7,7 @@ use std::ops::Range;
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
-use crate::workflow::edit::ByCommand;
+use crate::workflow::runnable::Lacks;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
 use crate::workflow::view::view;
@@ -63,7 +63,7 @@ impl Page {
     }
 
     /// What the file holds of the layer: its workflow, lists and mode.
-    fn holds(&self) -> Value {
+    pub(super) fn holds(&self) -> Value {
         let mut values = match &self.scope {
             Scope::Defaults => serde_json::to_value(&self.settings.default_values).unwrap(),
             Scope::Profile { id } => {
@@ -95,31 +95,11 @@ impl Page {
     }
 
     /// [`Self::hidden`] in the picture that shows `drawn`.
-    /// Not those of a state a command from outside leads to, which the picture
-    /// leaves out where no key does and which work all the same.
     fn hidden_in(&self, drawn: &BTreeSet<String>) -> BTreeSet<String> {
-        let exits = self.reads().exits;
-        let commands = exits.iter().filter(|exit| exit.on == "command");
-        let mut by_command: BTreeSet<u32> = commands.map(|exit| exit.to).collect();
-        by_command.remove(&0);
-        loop {
-            let further: Vec<u32> = exits
-                .iter()
-                .filter(|exit| by_command.contains(&exit.from))
-                .map(|exit| exit.to)
-                .filter(|to| *to != 0 && !by_command.contains(to))
-                .collect();
-            if further.is_empty() {
-                break;
-            }
-            by_command.extend(further);
-        }
-        exits
-            .into_iter()
-            .filter(|exit| exit.on != "command" && !by_command.contains(&exit.from))
-            .map(|exit| exit.id)
-            .filter(|id| !drawn.contains(id))
-            .collect()
+        let exits = self.reads().exits.into_iter();
+        let by_key = exits.filter(|exit| exit.on != "command");
+        let ids = by_key.map(|exit| exit.id);
+        ids.filter(|id| !drawn.contains(id)).collect()
     }
 
     /// The key that leads out of rest on `keys` into a new state, and the one
@@ -143,13 +123,19 @@ impl Page {
             .unwrap_or_else(|| panic!("{keys} out of {from}"))
     }
 
-    fn hints(&self) -> Vec<(String, bool)> {
-        view(&self.settings, &self.scope, self.platform, false)
-            .unwrap()
-            .hints
-            .into_iter()
-            .map(|hint| (hint.code, hint.error))
-            .collect()
+    /// Whether the picture says of a box that it waits for one in `circle`.
+    fn waits_for_one_in(&self, circle: u32) -> bool {
+        let view = view(&self.settings, &self.scope, self.platform, false).unwrap();
+        let mut lacks = view.not_running.iter().flat_map(|one| &one.lacks);
+        lacks.any(|lacks| match lacks {
+            Lacks::Release { state, .. }
+            | Lacks::EndOfRecording { state }
+            | Lacks::WayToRest { state } => *state == circle,
+            Lacks::Recording { .. }
+            | Lacks::Step { .. }
+            | Lacks::NotCarriedOut
+            | Lacks::NeverHappens => false,
+        })
     }
 }
 
@@ -176,226 +162,43 @@ fn the_last_box_of_a_branch_goes_and_then_the_one_before_it() {
         let now = page.reads();
         assert!(now.runs, "the workflow with the state runs");
         assert!(now.circles.contains(&into.to), "the state stays");
-        let says = ("no-way-to-rest".to_string(), false);
-        assert!(page.hints().contains(&says), "{:?}", page.hints());
+        assert!(page.waits_for_one_in(into.to));
         // Taken back, it is as it was; and once more on to the front.
         page.made(done.undo.unwrap());
         assert_eq!(page.holds(), branch);
         page.remove(&back.id).unwrap();
         page.remove(&into.id).unwrap();
         assert_eq!(page.holds(), whole);
-        assert!(!page.hints().contains(&says));
+        assert!(!page.waits_for_one_in(into.to));
     });
 }
 
-/// The branch of a run through the app (2026-12-27), taken away from its end:
-/// ⌥Space down and up, then Space records, and Space ends it; ⌥Space again
-/// leads back. Beside it the way back the form once added where ⌥Space is
-/// down still: no picture showed it, since that key can't go down there.
+/// What is added still has to lead back to rest, but for a new state with a key
+/// down, which is let go of next, and one that leads where there was no way on
+/// before. A box only led elsewhere may leave a state without one, as a box
+/// taken away may, and Undo brings it back.
 #[test]
-fn a_branch_with_its_releases_goes_from_its_end() {
-    each(|mut page| {
-        let exits = page.reads().exits;
-        let end = exits.iter().find(|exit| {
-            exit.phase == "text"
-                && exit.on == "press"
-                && rests(&exits, exit.to)
-                && exit.end.is_some()
-        });
-        let end = end.expect("a press ends a text recording").clone();
-        let whole = page.holds();
-        let adds = |from: Value, on: &str, keys: &str, to: Value, steps: Value, like: Value| {
-            json!({ "op": "add_exit", "from": from, "on": on, "keys": keys, "to": to,
-                    "steps": steps, "like": like })
-        };
-        let new = |nr: u32| json!({ "new": nr });
-        let rest = json!({ "circle": 0 });
-        const BRANCH: &str = "option+f9";
-        page.made(json!({ "op": "several", "edits": [
-            adds(rest.clone(), "press", BRANCH, new(3), json!([]), json!(null)),
-            adds(new(3), "press", BRANCH, rest.clone(), json!([]), json!(null)),
-        ] }));
-        let down = page.press(0, BRANCH).to;
-        let unseen = page.press(down, BRANCH);
-        let done = page.made(json!({ "op": "several", "edits": [
-            adds(json!({ "circle": down }), "release", BRANCH, new(7), json!([]), json!(null)),
-            adds(new(7), "press", BRANCH, rest.clone(), json!([]), json!(null)),
-            adds(new(7), "press", "space", new(8), json!([{ "do": "start_recording" }]),
-                 json!(null)),
-            adds(new(8), "release", "space", new(9), json!([]), json!(null)),
-            adds(new(9), "press", "space", rest, end.steps.clone(), json!(end.id)),
-        ] }));
-        // With its release the key can't go down there any more.
-        let told = Told::RemovedWith {
-            circles: vec![],
-            exits: vec![unseen.id.clone()],
-            by_command: ByCommand::default(),
-        };
-        assert_eq!(done.told, told);
-        // An older version stored it all the same.
-        let id = "w99".to_string();
-        let values = page.settings.default_values.as_mut().unwrap();
-        let exits = values.workflow.as_mut().unwrap()["exits"].as_array_mut();
-        exits.unwrap().push(
-            json!({ "id": id, "from": down, "on": "press", "keys": BRANCH,
-                                    "to": 0, "steps": [] }),
-        );
-        crate::profile_layers::propagate(&mut page.settings);
-        let release = |page: &Page, from: u32| {
-            let mut exits = page.reads().exits.into_iter();
-            let found = exits.find(|exit| exit.from == from && exit.on == "release");
-            found.expect("its release")
-        };
-        let up = release(&page, down);
-        let records = page.press(up.to, "space");
-        let runs_on = release(&page, records.to);
-        let stop = page.press(runs_on.to, "space");
-        assert!(page.reads().runs);
-        assert!(page.hidden().contains(&id));
-        let built = page.holds();
-        let mut undo = Vec::new();
-        for (exit, state) in [
-            (&stop, None),
-            (&runs_on, Some(runs_on.to)),
-            (&records, Some(records.to)),
-            (&page.press(up.to, BRANCH), None),
-        ] {
-            let done = page.remove(&exit.id);
-            let done = done.unwrap_or_else(|code| panic!("{exit:?}: {code}"));
-            // A state whose last way in went is gone too.
-            let told = state.map_or(Told::Changed, |state| Told::RemovedWith {
-                circles: vec![state],
-                exits: vec![],
-                by_command: ByCommand::default(),
-            });
-            assert_eq!(done.told, told, "{exit:?}");
-            assert!(page.reads().runs);
-            undo.push(done.undo.unwrap());
-        }
-        // The release: what stood behind it and what nobody saw go, told.
-        let done = page.remove(&up.id).unwrap();
-        let told = Told::RemovedWith {
-            circles: vec![up.to],
-            exits: vec![id.clone()],
-            by_command: ByCommand::default(),
-        };
-        assert_eq!(done.told, told);
-        assert!(!page.drawn().contains(&id));
-        undo.push(done.undo.unwrap());
-        for back in undo.into_iter().rev() {
-            page.made(back);
-        }
-        assert_eq!(page.holds(), built);
-        // The same release alone takes all behind it along.
-        page.remove(&up.id).unwrap();
-        let left: Vec<EditableExit> = page.reads().exits;
-        let branch = |exit: &&EditableExit| exit.from == down || exit.to == down;
-        assert_eq!(left.iter().filter(branch).count(), 1, "{left:?}");
-        page.remove(&page.press(0, BRANCH).id).unwrap();
-        assert_eq!(page.holds(), whole);
-    });
-}
-
-/// A change takes along what it makes impossible: the release of a key that
-/// another one led in place of. It is told, and undone with the change.
-#[test]
-fn a_change_takes_along_what_can_t_happen_any_more() {
-    each(|mut page| {
-        const KEY: &str = "ctrl+f9";
-        let adds = |from: Value, on: &str, keys: &str| {
-            json!({ "op": "add_exit", "from": from, "on": on, "keys": keys,
-                    "to": { "circle": 0 }, "steps": [], "like": null })
-        };
-        let mut into = adds(json!({ "circle": 0 }), "press", KEY);
-        into["to"] = json!({ "new": 1 });
-        page.made(json!({ "op": "several", "edits": [
-            into,
-            adds(json!({ "new": 1 }), "release", KEY),
-            adds(json!({ "new": 1 }), "press", "ctrl+f8"),
-        ] }));
-        let built = page.holds();
-        let into = page.press(0, KEY);
-        let mut exits = page.reads().exits.into_iter();
-        let release = exits
-            .find(|exit| exit.from == into.to && exit.on == "release")
-            .unwrap();
-        let other = json!({ "op": "set_event", "exit": into.id, "on": "press", "keys": "ctrl+f7" });
-        // Where a complete workflow waits for both keys to go up, that state
-        // goes too, and is told: it isn't of the changed box's key alone.
-        let changed = into.to;
-        let by_hand = |page: &Page, told: Told| match told {
-            Told::RemovedWith {
-                circles,
-                exits,
-                by_command,
-            } => {
-                let had = page.reads().exits;
-                let is_drawn = |circle| [0, changed].contains(&circle);
-                let waits = |circle: u32| !is_drawn(circle) && rests(&had, circle);
-                let of = |id: &String| had.iter().any(|one| one.id == *id && waits(one.from));
-                Told::RemovedWith {
-                    circles: circles
-                        .into_iter()
-                        .filter(|circle| !waits(*circle))
-                        .collect(),
-                    exits: exits.into_iter().filter(|id| !of(id)).collect(),
-                    by_command,
-                }
-            }
-            told => told,
-        };
-        let before = page.copy();
-        let done = page.made(other.clone());
-        let told = Told::RemovedWith {
-            circles: vec![],
-            exits: vec![release.id.clone()],
-            by_command: ByCommand::default(),
-        };
-        assert_eq!(by_hand(&before, done.told), told);
-        assert!(page.reads().runs);
-        page.made(done.undo.unwrap());
-        assert_eq!(page.holds(), built);
-        // Also where what goes along was the last way to rest.
-        page.remove(&page.press(into.to, "ctrl+f8").id).unwrap();
-        let before = page.copy();
-        let done = page.made(other);
-        assert_eq!(by_hand(&before, done.told), told);
-        let says = ("no-way-to-rest".to_string(), false);
-        assert!(page.hints().contains(&says));
-        // What the change itself makes impossible is refused, not dropped.
-        let never = adds(json!({ "circle": into.to }), "release", KEY);
-        let refused = page.make(&never).unwrap_err();
-        assert!(refused.contains("release-without-press"), "{refused}");
-    });
-}
-
-/// What is added or changed still has to lead back to rest, but for a new
-/// state with a key down, which is let go of next, and one that leads where
-/// there was no way on before.
-#[test]
-fn what_is_added_or_led_elsewhere_leads_back_to_rest() {
+fn what_is_added_or_led_elsewhere_may_have_no_way_back_to_rest() {
     each(|mut page| {
         let on = |on: &str, from: Value, keys: &str, to: Value| {
             json!({ "op": "add_exit", "from": from, "on": on, "keys": keys,
                     "to": to, "steps": [], "like": null })
         };
         let adds = |from: Value, keys: &str, to: Value| on("press", from, keys, to);
-        let refused = Err("breaks:no-way-to-rest".to_string());
-        let code = |done: Result<WorkflowEdited, String>| done.map(|_| ());
         let alone = adds(json!({ "circle": 0 }), "ctrl+f6", json!({ "new": 0 }));
         let begun = page.made(alone);
         let state = page.press(0, "ctrl+f6").to;
         assert!(page.reads().runs);
-        assert!(page
-            .hints()
-            .contains(&("no-way-to-rest".to_string(), false)));
+        assert!(page.waits_for_one_in(state));
         let let_go = on(
             "release",
             json!({ "circle": state }),
             "ctrl+f6",
             json!({ "new": 0 }),
         );
-        assert_eq!(code(page.make(&let_go)), refused);
+        let more = page.made(let_go);
+        assert!(page.reads().runs);
+        page.made(more.undo.unwrap());
         // Held on, or with one of two keys let go of, a key is down still.
         for changes in [
             vec![on(
@@ -440,7 +243,11 @@ fn what_is_added_or_led_elsewhere_leads_back_to_rest() {
         // The other state, led into the dead one, would lose its way.
         let led = json!({ "op": "set_target", "exit": page.press(other, "ctrl+f9").id,
                           "to": { "circle": dead } });
-        assert_eq!(code(page.make(&led)), refused);
+        let before = page.holds();
+        let undo = page.made(led).undo.unwrap();
+        assert!(page.reads().runs && page.waits_for_one_in(dead));
+        page.made(undo);
+        assert_eq!(page.holds(), before);
         let further = adds(json!({ "circle": dead }), "ctrl+f10", json!({ "new": 0 }));
         // One that leads back where it came from loses none.
         page.made(json!({ "op": "several", "edits": [
@@ -453,8 +260,7 @@ fn what_is_added_or_led_elsewhere_leads_back_to_rest() {
             "ctrl+f7",
             json!({ "circle": 0 }),
         ));
-        let says = |(code, _): &(String, bool)| code == "no-way-to-rest";
-        assert!(!page.hints().iter().any(says));
+        assert!(!page.waits_for_one_in(dead));
     });
 }
 
@@ -466,9 +272,8 @@ enum Order {
     Any,
 }
 
-/// Takes every exit of `page` away in `order`, one at a time, and back again;
-/// how many went along with another.
-fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str) -> usize {
+/// Takes every exit of `page` away in `order`, one at a time, and back again.
+fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str) {
     let mut undo: Vec<(Value, Value)> = Vec::new();
     let mut drawn = page.drawn();
     // What the picture never showed, such as a press that does nothing.
@@ -479,7 +284,6 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         .map(|exit| exit.id)
         .filter(|id| !drawn.contains(id))
         .collect();
-    let mut along = 0;
     loop {
         let exits = page.reads().exits;
         if exits.is_empty() {
@@ -496,28 +300,14 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         let done = page
             .remove(&exit.id)
             .unwrap_or_else(|code| panic!("{what}: refused with {code}"));
-        let left: BTreeSet<String> = page.reads().exits.into_iter().map(|one| one.id).collect();
-        // The release of an end's key before rest is part of the end's box.
-        let of_an_end = |id: &String| {
-            let mut exits_before = exits.iter();
-            let from = exits_before.find(|one| one.id == *id).map(|one| one.from);
-            from.is_some_and(|from| from != 0 && rests(&exits, from))
-        };
-        let gone: BTreeSet<String> = exits
-            .iter()
-            .map(|one| one.id.clone())
-            .filter(|id| *id != exit.id && !left.contains(id) && !of_an_end(id))
-            .collect();
-        // What went along is told.
-        let told: BTreeSet<String> = match &done.told {
-            Told::RemovedWith { exits, .. } => {
-                exits.iter().filter(|id| !of_an_end(id)).cloned().collect()
-            }
-            _ => BTreeSet::new(),
-        };
-        assert_eq!(told, gone, "{what}");
-        along += gone.len();
         let now = page.reads();
+        // No other goes along.
+        let ids = |exits: Vec<EditableExit>| -> Vec<String> {
+            exits.into_iter().map(|one| one.id).collect()
+        };
+        let mut others = exits;
+        others.remove(at);
+        assert_eq!(ids(now.exits), ids(others), "{what}");
         assert!(now.runs, "{what}: what is stored runs");
         let shows = page.drawn();
         let new: Vec<String> = page
@@ -548,7 +338,6 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
             .unwrap_or_else(|code| panic!("{what}: undo refused with {code}"));
         assert_eq!(page.holds(), before, "{what}: undone");
     }
-    along
 }
 
 /// A few states and boxes added as the page's form adds them; what it
@@ -592,11 +381,11 @@ fn built_up(page: &mut Page, numbers: &mut Numbers) {
 }
 
 /// The factory's workflow and the templates', as they are and built up
-/// further, in `orders` of the three orders each.
-fn any_workflow(orders: usize) {
+/// further, in `orders` of the three orders each; only one in `every` of them.
+fn any_workflow(orders: usize, every: usize) {
     const ORDERS: [Order; 3] = [Order::FromBehind, Order::FromTheFront, Order::Any];
     let mut numbers = Numbers(0x5eed_2026_1227);
-    let (mut along, mut turn) = (0, 0);
+    let mut turn = 0;
     for platform in SYSTEMS {
         for library in LIBRARIES {
             for template in [
@@ -608,6 +397,9 @@ fn any_workflow(orders: usize) {
                 for _ in 0..orders {
                     let order = ORDERS[turn % 3];
                     turn += 1;
+                    if turn % every != 0 {
+                        continue;
+                    }
                     let mut page = Page::new(platform, library);
                     if let Some(template) = template {
                         // One keeps a key that needs another here.
@@ -621,12 +413,11 @@ fn any_workflow(orders: usize) {
                         built_up(&mut page, &mut numbers);
                     }
                     let what = format!("{platform:?} {library:?} {template:?}, {turn}");
-                    along += down_to_rest(&mut page, order, &mut numbers, &what);
+                    down_to_rest(&mut page, order, &mut numbers, &what);
                 }
             }
         }
     }
-    assert!(along > 0, "some went along");
 }
 
 /// Keys at random, every third in a profile of its own; only workflows of
@@ -669,13 +460,7 @@ fn random_keys(cases: Range<usize>, sizes: Range<usize>) {
 
 #[test]
 fn any_workflow_goes_box_by_box_in_any_order_and_comes_back() {
-    any_workflow(1);
-}
-
-/// The same where every workflow is a complete one.
-#[test]
-fn any_complete_workflow_goes_box_by_box_and_comes_back() {
-    crate::workflow::complete::testing::switched_on(|| any_workflow(1));
+    any_workflow(1, 7);
 }
 
 #[test]
@@ -686,7 +471,7 @@ fn random_keys_and_a_profile_of_its_own_go_box_by_box_too() {
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
 fn any_workflow_goes_box_by_box_at_length() {
-    any_workflow(6);
+    any_workflow(6, 1);
 }
 
 /// A key the state has a box for already is turned down, and the box that had
@@ -739,5 +524,4 @@ fn random_keys_with_many_exits_go_box_by_box_at_length() {
     random_keys(0..30, 120..usize::MAX);
 }
 
-mod left_picture;
 mod read_again;

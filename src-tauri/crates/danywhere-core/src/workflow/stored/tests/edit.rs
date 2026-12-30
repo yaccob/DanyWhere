@@ -3,9 +3,12 @@
 //! stored workflow that differs from them running, the starting picture,
 //! and the reviews' hints of W9.
 
+use std::collections::HashSet;
+
 use super::*;
 use crate::profile_layers::Scope;
 use crate::workflow::edit::{Edit, Refused, Target, Told};
+use crate::workflow::runnable::Lacks;
 use crate::workflow::{On, Origin, REST};
 
 const WORK: &str = "profile_1795300000001";
@@ -71,6 +74,10 @@ fn edited_defaults() -> (AppSettings, crate::workflow::Exit) {
                     on: On::Press,
                     keys: Some("f5".to_string()),
                 },
+                Edit::SetTarget {
+                    exit: end.id.clone(),
+                    to: crate::workflow::edit::Target::Circle(crate::workflow::REST),
+                },
                 Edit::SetHoldMs { ms: 700 },
             ],
         },
@@ -122,8 +129,26 @@ fn a_stored_workflow_the_lists_cant_say_runs_with_the_entries_its_exits_stand_fo
     assert_eq!(kept.made.workflow, made.workflow);
 }
 
+/// The boxes of the defaults' workflow the app can't carry out, each shown so in
+/// the picture; the workflow itself, as it is drawn, runs all the same. Where
+/// such a box is a recording's only end, as after a tap in Linux's factory, its
+/// start doesn't run either and isn't named here.
+fn not_carried_out(settings: &AppSettings) -> Vec<String> {
+    let (made, source) = what_runs(settings, DEFAULT_PROFILE_ID);
+    assert_eq!(source, Source::Stored);
+    let runnable = crate::workflow::stored::runnable(&made);
+    let shown = |id: &String| {
+        let mut boxes = runnable.not_running().iter();
+        boxes.any(|one| one.id == *id && one.lacks.contains(&Lacks::NotCarriedOut))
+    };
+    assert!(made.not_carried_out.iter().all(shown));
+    let mut ids: Vec<String> = made.not_carried_out.into_iter().collect();
+    ids.sort();
+    ids
+}
+
 #[test]
-fn a_stored_workflow_with_an_error_or_an_exit_that_stands_for_nothing_doesnt_run() {
+fn an_exit_that_ends_like_one_that_isnt_there_alone_doesnt_run() {
     let (mut settings, end) = edited_defaults();
     let defaults = settings.default_values.as_mut().unwrap();
     let mut workflow = Workflow::from_json(defaults.workflow.as_ref().unwrap()).unwrap();
@@ -137,21 +162,22 @@ fn a_stored_workflow_with_an_error_or_an_exit_that_stands_for_nothing_doesnt_run
         .find(|exit| exit.id == end.id)
         .unwrap()
         .clone();
+    // Its key's release is drawn as that of the end is.
+    let let_go = |exit: &&crate::workflow::Exit| exit.from == added.to && exit.on == On::Release;
+    let mut release = workflow.exits.iter().find(let_go).unwrap().clone();
+    release.id = "w10".to_string();
+    release.keys = Some("f9".to_string());
+    release.from = 90;
     added.id = "w9".to_string();
     added.keys = Some("f9".to_string());
+    added.to = 90;
     let nowhere = json!("nowhere");
     added
         .extra
         .insert(crate::workflow::edit::LIKE.to_string(), nowhere);
-    workflow.exits.push(added);
+    workflow.exits.extend([added, release]);
     defaults.workflow = Some(stored_form(&workflow, &sha, false));
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
-    // One with an error.
-    let defaults = settings.default_values.as_mut().unwrap();
-    workflow.exits.pop();
-    workflow.exits[0].steps.push(Step::type_text("!"));
-    defaults.workflow = Some(stored_form(&workflow, &sha, false));
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+    assert_eq!(not_carried_out(&settings), ["w9"]);
 }
 
 #[test]
@@ -794,7 +820,7 @@ fn second_end_by_phase(settings: &AppSettings) -> (crate::workflow::Exit, crate:
 }
 
 #[test]
-fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_recording_s() {
+fn an_end_after_an_instruction_may_drop_its_post_processing_and_stops_with_a_text_recording_s() {
     let mut settings = macos_with_second_end();
     let (text, instruction) = second_end_by_phase(&settings);
     let actions = |exit: &crate::workflow::Exit| -> Vec<Action> {
@@ -804,31 +830,24 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_
     // instruction it does.
     assert_ne!(actions(&text), actions(&instruction));
     // The post-processing of a text recording after an instruction, which
-    // would leave the instruction out: refused.
-    let before = serde_json::to_value(&settings).unwrap();
+    // would leave the instruction out: kept as drawn, and that end doesn't run.
     let mut of_text = instruction.steps.clone();
     for step in &mut of_text {
         if step.action == Action::PostProcessWithInstruction {
             step.action = Action::PostProcess;
         }
     }
-    let refused = edit_layer(
-        &mut settings,
-        DEFAULT_PROFILE_ID,
-        &Edit::SetSteps {
-            exit: instruction.id.clone(),
-            steps: of_text,
-        },
-        KeyPlatform::Macos,
-    )
-    .unwrap_err();
-    // The checks find it first: that post-processing needs no instruction.
-    assert!(
-        refused.code == format!("post-process-place:{}", instruction.id)
-            || refused.code.starts_with("breaks:"),
-        "{refused:?}"
-    );
-    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    let mut with_it = settings.clone();
+    let edit = Edit::SetSteps {
+        exit: instruction.id.clone(),
+        steps: of_text,
+    };
+    edit_layer(&mut with_it, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos).unwrap();
+    let (made, source) = what_runs(&with_it, DEFAULT_PROFILE_ID);
+    assert_eq!(source, Source::Stored);
+    let mut exits = made.workflow.exits.iter();
+    let kept = exits.find(|exit| exit.id == instruction.id).unwrap();
+    assert!(!runnable(&made).runs_somewhere(kept));
     // The text recording's steps, without post-processing: the end sends
     // no instruction to a language model, and the app carries that out.
     let edit = alike(
@@ -845,7 +864,7 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_
 /// a dictation's end reads by the same end and phase (`edit::read_as`), a
 /// secret recording's with the reveal it begins with, in one change: the
 /// dictation's end carries out one set of steps for them all
-/// (`edit::carried_out`, `end-steps-differ`).
+/// (`edit::of_end::unlike_the_others`).
 fn alike(
     settings: &AppSettings,
     id: &str,
@@ -942,34 +961,37 @@ fn post_processed_with_enter(steps: &[Step]) -> Vec<Step> {
 }
 
 #[test]
-fn one_of_an_end_s_exits_in_a_phase_may_not_take_steps_its_siblings_dont() {
-    // The run doesn't hand the dictation's end the exit it took: every
-    // end through F6 in a text recording reads one set of steps. One of
-    // its exits changed alone would promise steps the others don't, and
-    // whichever was taken, the end would carry out the changed one's.
+fn one_of_an_end_s_exits_takes_steps_of_its_own_and_all_together_stay_one_end() {
+    // The run doesn't hand the dictation's end the exit it took, so the one
+    // that does something else ends as itself, and F6's others as before.
     let mut settings = macos_with_second_end();
     let exits = second_end_in_text(&settings);
     assert!(exits.len() >= 2, "{}", exits.len());
     let last = exits.last().unwrap();
-    let before = serde_json::to_value(&settings).unwrap();
-    let refused = edit_layer(
-        &mut settings,
-        DEFAULT_PROFILE_ID,
-        &Edit::SetSteps {
-            exit: last.id.clone(),
-            steps: post_processed_with_enter(&last.steps),
-        },
-        KeyPlatform::Macos,
-    )
-    .unwrap_err();
-    // It names one of the others.
-    let mut others = exits[..exits.len() - 1].iter();
-    let named = others.any(|exit| refused.code == format!("end-steps-differ:{}", exit.id));
-    assert!(named, "{}", refused.code);
-    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    let steps = post_processed_with_enter(&last.steps);
+    let mut one = settings.clone();
+    let edit = Edit::SetSteps {
+        exit: last.id.clone(),
+        steps: steps.clone(),
+    };
+    edit_layer(&mut one, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos).unwrap();
+    let carried = |settings: &AppSettings, end: crate::end_keys::EndChoice| {
+        end_steps(
+            &layer(settings, DEFAULT_PROFILE_ID),
+            &end,
+            false,
+            settings.hold_threshold_ms,
+            KeyPlatform::Macos,
+            settings.keyboard_implementation,
+        )
+        .map(|carried| carried.steps)
+    };
+    let of_box = crate::end_keys::EndChoice::OfBox(last.id.clone());
+    assert_eq!(carried(&one, of_box), Some(steps.clone()));
+    let key = || crate::end_keys::EndChoice::Key(SECOND_END.to_string());
+    assert_eq!(carried(&one, key()), None);
     // All of them alike, in one change: stored, and every end through F6
     // carries those steps out.
-    let steps = post_processed_with_enter(&last.steps);
     edit_layer(
         &mut settings,
         DEFAULT_PROFILE_ID,
@@ -998,7 +1020,7 @@ fn one_of_an_end_s_exits_in_a_phase_may_not_take_steps_its_siblings_dont() {
 }
 
 #[test]
-fn a_stored_workflow_whose_end_s_exits_in_a_phase_differ_doesnt_run() {
+fn of_an_end_s_stored_exits_in_a_phase_the_one_that_differs_doesnt_run() {
     // As a file could hold it: one of F6's exits in a text recording
     // post-processes and presses Enter, the others don't.
     let mut settings = macos_with_second_end();
@@ -1016,20 +1038,17 @@ fn a_stored_workflow_whose_end_s_exits_in_a_phase_differ_doesnt_run() {
     for exit in changed.exits.iter_mut().filter(|exit| exit.id == last.id) {
         exit.steps = post_processed_with_enter(&exit.steps);
     }
-    assert_eq!(
-        crate::workflow::edit::carried_out(&changed, &lists, false),
-        Err(format!("end-steps-differ:{}", exits[0].id))
-    );
     let sha256 = sha_of(&settings, &values, KeyPlatform::Macos);
     settings.default_values.as_mut().unwrap().workflow =
         Some(stored_form(&changed, &sha256, false));
-    let (_, source) = runs(
+    let (made, source) = runs(
         &layer(&settings, DEFAULT_PROFILE_ID),
         settings.hold_threshold_ms,
         KeyPlatform::Macos,
         settings.keyboard_implementation,
     );
-    assert_eq!(source, Source::Lists);
+    assert_eq!(source, Source::Stored);
+    assert_eq!(made.not_carried_out, HashSet::from([last.id.clone()]));
 }
 
 #[test]
@@ -1510,7 +1529,8 @@ fn an_earlier_workflow_without_its_entries_isnt_restored_once_the_lists_changed(
 }
 
 #[test]
-fn a_changed_workflow_noting_an_entry_of_a_kind_this_build_doesnt_know_stays_and_doesnt_run() {
+fn a_changed_workflow_noting_an_entry_of_a_kind_this_build_doesnt_know_stays_and_that_box_alone_doesnt_run(
+) {
     let (mut settings, end) = edited_defaults();
     let mut newer = layer(&settings, DEFAULT_PROFILE_ID).workflow.unwrap();
     newer[crate::workflow::edit::STANDS_FOR][&end.id] = json!({ "rings_a_bell": { "id": "x" } });
@@ -1522,8 +1542,8 @@ fn a_changed_workflow_noting_an_entry_of_a_kind_this_build_doesnt_know_stays_and
         Some(&newer)
     );
     assert!(kept.layers[DEFAULT_PROFILE_ID].earlier.is_none());
-    // Its exit stands for nothing this build can carry out: the lists run.
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+    // Its exit stands for nothing this build can carry out.
+    assert_eq!(not_carried_out(&settings), [end.id]);
 }
 
 #[test]
@@ -1547,8 +1567,8 @@ fn a_start_at_rest_noting_an_entry_of_a_kind_this_build_doesnt_know_doesnt_run_e
         Some(&newer)
     );
     // It would start under a binding of its own; it stands for what a
-    // newer build noted, which this one can't carry out: the lists run.
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+    // newer build noted, which this one can't carry out.
+    assert_eq!(not_carried_out(&settings), [start.id]);
 }
 
 #[test]
@@ -1583,7 +1603,7 @@ fn an_exit_whose_own_note_this_build_cant_read_never_takes_the_note_of_the_exit_
     assert_eq!(origins.get(&end.id), None);
     assert!(origins.contains_key(&start.id));
     settle(&mut settings, platform(), None);
-    assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
+    assert_eq!(not_carried_out(&settings), [end.id]);
 }
 
 #[test]
@@ -1901,9 +1921,11 @@ mod beside_lists;
 mod carried;
 mod check_names;
 mod check_names_kept;
+mod choice_alone;
 mod circle_names;
 mod coupled;
 mod drawn_stays;
 mod kept;
+mod one_box;
 mod own_end;
 mod renamed_in_defaults;

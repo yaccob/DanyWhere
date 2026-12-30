@@ -326,52 +326,28 @@ fn without_keys_the_commands_that_end_a_recording_go_too() {
     });
 }
 
-/// A command drawn to go on to the spoken instruction, as an instruction
-/// key's box: what the page takes happens, and the command drawn there ends
-/// it.
+/// A command drawn as the instruction key's press leads to where that key is
+/// down, and each end there waits for it to go up: with no key down no way
+/// leads to rest, so the box doesn't run. The recording goes on as if nothing
+/// had come, and the key ends it.
 #[test]
-fn a_command_drawn_as_an_instruction_key_never_leaves_a_recording_without_an_end() {
-    with_keys(|platform, settings, system| {
-        let boxes = exits(settings, platform);
-        let known = known(settings, platform);
-        let cuts = |exit: &&Exit| {
-            let starts = |step: &WorkflowStep| step.action == Action::StartInstruction;
-            exit.from == known.free && exit.on == On::Press && exit.steps.iter().any(starts)
-        };
-        let Some(cut) = boxes.iter().find(cuts) else {
-            return;
-        };
-        let is = |exit: &&Exit| {
-            exit.from == known.free
-                && exit.on == On::Command
-                && exit.keys.as_deref() == Some(TOGGLE)
-        };
-        let end = boxes.iter().find(is).expect("an end");
-        let edits = vec![
-            Edit::SetSteps {
-                exit: end.id.clone(),
-                steps: cut.steps.clone(),
-            },
-            Edit::SetTarget {
-                exit: end.id.clone(),
-                to: Target::Circle(cut.to),
-            },
-        ];
-        let mut changed = settings.clone();
-        let edit = Edit::Several { edits };
-        let said = stored::edit_layer(&mut changed, DEFAULT_PROFILE_ID, &edit, platform);
-        let Ok(_) = said else {
-            println!("{system}: refused {said:?}");
-            return;
-        };
-        stored::settle(&mut changed, platform, None);
-        let mut desk = Desk::new(&changed, platform, changed.keyboard_implementation);
-        for _ in 0..3 {
-            desk.commanded(TOGGLE);
-        }
-        println!("{system}: {:?}", desk.did());
-        assert!(!desk.records(), "{system}");
-    });
+fn a_command_that_would_wait_for_a_key_nobody_holds_does_nothing_and_the_key_still_ends() {
+    let platform = KeyPlatform::Macos;
+    let settings = factory(platform, KeyboardImplementation::HandyKeys);
+    let known = known(&settings, platform);
+    let boxes = exits(&settings, platform);
+    let begins = |step: &WorkflowStep| step.action == Action::StartInstruction;
+    let mut presses = boxes.iter().filter(|exit| exit.on == On::Press);
+    let key = presses.find(|exit| exit.from == known.free && exit.steps.iter().any(begins));
+    let key = key.expect("an instruction key");
+    let changed = command_changed(&settings, &known, platform, Some(key), key.to);
+    let mut desk = Desk::new(&changed, platform, changed.keyboard_implementation);
+    for _ in 0..3 {
+        desk.commanded(TOGGLE);
+    }
+    assert_eq!(desk.did(), ["start_recording"]);
+    desk.tap(&known.key);
+    assert!(!desk.records(), "the key ends it");
 }
 
 /// What the app hands over of a command names what it starts and ends with
@@ -422,152 +398,83 @@ fn a_command_taken_away_and_added_again_starts_and_ends_as_before() {
     });
 }
 
-/// What the page is told of a command's box is what happens: whatever the
-/// box does and wherever it leads, `EditableExit::end` names an end exactly
-/// where the command ends the recording of that circle. The page says by it
-/// that no command from outside ends the recording there (`noCommandEnds`
-/// in `src/components/settings/workflow/circleFacts.ts`).
-#[test]
-fn the_page_is_told_which_commands_end_the_recording_of_their_circle() {
-    let (taken, refused) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
-    let told = std::cell::RefCell::new(std::collections::BTreeSet::new());
-    with_keys(|platform, settings, system| {
-        let bare = without(settings, platform, TOGGLE, |from| from != REST);
-        let bare = without(&bare, platform, TOGGLE_POST_PROCESS, |from| from != REST);
-        let boxes = exits(&bare, platform);
-        let targets: std::collections::BTreeSet<u32> = boxes.iter().map(|exit| exit.to).collect();
-        let mut wrong = Vec::new();
-        for (circle, _) in in_each_circle(&bare, platform) {
-            // What the form offers: nothing, or what an exit of the circle does.
-            let likes = boxes.iter().filter(|exit| exit.from == circle).map(Some);
-            for like in likes.chain([None]) {
-                for to in &targets {
-                    let edit = Edit::AddExit {
-                        from: Target::Circle(circle),
-                        on: On::Command,
-                        keys: Some(TOGGLE.to_string()),
-                        ms: None,
-                        to: Target::Circle(*to),
-                        steps: like.map(|like| like.steps.clone()).unwrap_or_default(),
-                        like: like.map(|like| like.id.clone()),
-                    };
-                    let mut changed = bare.clone();
-                    let said =
-                        stored::edit_layer(&mut changed, DEFAULT_PROFILE_ID, &edit, platform);
-                    if said.is_err() {
-                        refused.set(refused.get() + 1);
-                        continue;
-                    }
-                    taken.set(taken.get() + 1);
-                    stored::settle(&mut changed, platform, None);
-                    let scope = crate::profile_layers::Scope::Defaults;
-                    let page = crate::workflow::page::editing(&changed, &scope, platform)
-                        .expect("the defaults");
-                    assert!(page.runs, "{system}: the workflow runs");
-                    let says = page.exits.iter().any(|exit| {
-                        exit.from == circle && exit.on == "command" && exit.end.is_some()
-                    });
-                    let mut desks = in_each_circle(&changed, platform);
-                    let desk = desks.get_mut(&circle).expect("still reached");
-                    desk.commanded(TOGGLE);
-                    let ends = !desk.records();
-                    told.borrow_mut().insert(says);
-                    if says != ends {
-                        wrong.push(format!(
-                            "in {circle} to {to} like {:?}: says {says}, ends {ends}, {:?}",
-                            like.map(|like| &like.steps),
-                            desk.did()
-                        ));
-                    }
-                }
-            }
-        }
-        assert!(wrong.is_empty(), "{system}: {wrong:#?}");
-    });
-    println!("{} boxes taken, {} refused", taken.get(), refused.get());
-    assert!(taken.get() > 20 && told.borrow().len() == 2);
+/// `settings` with the command that ends the recording in the free circle
+/// drawn anew: it does what `like` does, nothing without one, and
+/// leads to `to`.
+fn command_changed(
+    settings: &AppSettings,
+    known: &Factory,
+    platform: KeyPlatform,
+    like: Option<&Exit>,
+    to: u32,
+) -> AppSettings {
+    let gone = toggle_in(&exits(settings, platform), known.free).id.clone();
+    let edits = vec![
+        Edit::RemoveExit { exit: gone },
+        Edit::AddExit {
+            from: Target::Circle(known.free),
+            on: On::Command,
+            keys: Some(TOGGLE.to_string()),
+            ms: None,
+            to: Target::Circle(to),
+            steps: like.map(|like| like.steps.clone()).unwrap_or_default(),
+            like: like.map(|like| like.id.clone()),
+        },
+    ];
+    drawn_on_the_page(settings, DEFAULT_PROFILE_ID, edits, platform)
 }
 
-/// However the boxes were changed one after the other, also into circles
-/// that go on in the recording or that had other steps before: of each
-/// circle a recording comes to the page is told of both commands what they
-/// do there, so its sentence that none ends the recording is true.
+fn toggle_in(boxes: &[Exit], circle: u32) -> &Exit {
+    let is = |exit: &&Exit| exit.from == circle && crate::workflow::commands::is_for(exit, TOGGLE);
+    boxes.iter().find(is).expect("the command is drawn")
+}
+
+/// What the page is told of a command's box in a recording is what happens:
+/// `EditableExit::end` where it is drawn to end it, and among those that don't
+/// run where nothing leads on from there. The page says by the first that no
+/// command from outside ends the recording (`noCommandEnds` in
+/// `src/components/settings/workflow/circleFacts.ts`).
 #[test]
-fn after_any_changes_the_page_is_told_which_commands_end_a_recording() {
-    let numbers = std::cell::RefCell::new(Numbers(71_201));
-    let (changed_by, none_ends) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
-    with_keys(|platform, settings, system| {
-        let mut numbers = numbers.borrow_mut();
-        let bare = without(settings, platform, TOGGLE, |from| from != REST);
-        let bare = without(&bare, platform, TOGGLE_POST_PROCESS, |from| from != REST);
-        let mut wrong = Vec::new();
-        for case in 0..40 {
-            // Every other time no recording has a command at first.
-            let mut changed = [settings, &bare][case % 2].clone();
-            let mut said = Vec::new();
-            for _ in 0..12 {
-                let boxes = exits(&changed, platform);
-                let mut any = || &boxes[numbers.below(boxes.len())];
-                let (one, other, third) = (any(), any(), any());
-                let id = one.id.clone();
-                let command = On::Command;
-                let edit = match numbers.below(6) {
-                    0 | 1 => Edit::AddExit {
-                        from: Target::Circle(one.from),
-                        on: command,
-                        keys: Some(NAMES[numbers.below(2)].to_string()),
-                        ms: None,
-                        to: Target::Circle(third.from),
-                        steps: other.steps.clone(),
-                        like: Some(other.id.clone()),
-                    },
-                    2 if one.on == command => Edit::RemoveExit { exit: id },
-                    3 if one.from != REST => Edit::RemoveExit { exit: id },
-                    4 => Edit::SetSteps {
-                        exit: id,
-                        steps: other.steps.clone(),
-                    },
-                    _ => Edit::SetTarget {
-                        exit: id,
-                        to: Target::Circle(other.from),
-                    },
-                };
-                let mut next = changed.clone();
-                if stored::edit_layer(&mut next, DEFAULT_PROFILE_ID, &edit, platform).is_ok() {
-                    stored::settle(&mut next, platform, None);
-                    said.push(edit);
-                    changed = next;
-                }
-            }
-            changed_by.set(changed_by.get() + said.len());
-            let scope = crate::profile_layers::Scope::Defaults;
-            let page = crate::workflow::page::editing(&changed, &scope, platform).unwrap();
-            assert!(page.runs, "{system} {case}: {said:?}");
-            for (circle, desk) in in_each_circle(&changed, platform) {
-                let of = |name: &str| {
-                    page.exits.iter().any(|exit| {
-                        (exit.from, exit.on.as_str()) == (circle, "command")
-                            && exit.keys.as_deref() == Some(name)
-                            && exit.end.is_some()
-                    })
-                };
-                let ends = NAMES.map(|name| {
-                    let mut desk = desk.clone();
-                    desk.commanded(name);
-                    !desk.records()
-                });
-                none_ends.set(none_ends.get() + usize::from(ends == [false, false]));
-                if NAMES.map(of) != ends {
-                    wrong.push(format!(
-                        "case {case}, circle {circle}: said {:?}, ends {ends:?}, after {said:?}",
-                        NAMES.map(of)
-                    ));
-                }
-            }
+fn a_command_ends_a_recording_where_the_page_says_so_and_its_box_runs() {
+    let platform = KeyPlatform::Macos;
+    let settings = factory(platform, KeyboardImplementation::HandyKeys);
+    let known = known(&settings, platform);
+    let boxes = exits(&settings, platform);
+    let mut starts = boxes.iter().filter(|exit| exit.on == On::Press);
+    let held = starts.find(|exit| exit.from == REST).expect("a start").to;
+    let to = |like, to| command_changed(&settings, &known, platform, like, to);
+    for (what, changed, is_end, runs) in [
+        ("as made", settings.clone(), true, true),
+        (
+            "leads on in the recording",
+            to(None, known.free),
+            false,
+            true,
+        ),
+        (
+            "ends where a recording has to run",
+            to(Some(&known.end), held),
+            true,
+            false,
+        ),
+    ] {
+        let scope = crate::profile_layers::Scope::Defaults;
+        let page = crate::workflow::page::editing(&changed, &scope, platform).expect("a page");
+        let mut said = page.exits.iter().filter(|exit| exit.from == known.free);
+        let said = said.find(|exit| exit.on == "command" && exit.keys.as_deref() == Some(TOGGLE));
+        let said = said.expect("it stands there");
+        assert_eq!(said.end.is_some(), is_end, "{what}");
+        let mut desk = Desk::new(&changed, platform, changed.keyboard_implementation);
+        let kept = desk.shared.app().kept();
+        let mut left_out = kept.runnable.not_running().iter();
+        assert_eq!(left_out.all(|one| one.id != said.id), runs, "{what}");
+        desk.commanded(TOGGLE);
+        assert!(desk.records(), "{what}: it starts");
+        desk.commanded(TOGGLE);
+        assert_eq!(!desk.records(), is_end && runs, "{what}");
+        if desk.records() {
+            desk.tap(&known.key);
+            assert!(!desk.records(), "{what}: the key ends it");
         }
-        let some = wrong.first();
-        assert!(some.is_none(), "{system}: {} wrong, {some:?}", wrong.len());
-    });
-    println!("{} changes, {} circles", changed_by.get(), none_ends.get());
-    assert!(changed_by.get() > 200 && none_ends.get() > 20);
+    }
 }

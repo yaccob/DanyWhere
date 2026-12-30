@@ -14,6 +14,7 @@ import {
   placeField,
   placePinned,
   roomFor,
+  stayPut,
   type Part,
   type Placed,
   type Rect,
@@ -325,8 +326,7 @@ check(
             field: FIELD,
             frame: FRAME,
             stays: "whole",
-            bring: true,
-            branch: rooms,
+            belongs: rooms.slice(0, 2).reverse(),
           });
           const { field } = lies(placed, box);
           const where = `${long} long at ${x} ${y}`;
@@ -344,12 +344,108 @@ check(
       field: FIELD,
       frame: FRAME,
       stays: "whole",
-      bring: true,
-      branch: branch(300, 20, 20),
+      belongs: branch(300, 20, 20).slice(0, 2).reverse(),
     });
     assert.deepEqual([dx, dy], [0, 0]);
   },
 );
+
+check("what leads out of a box one clicked is in sight and not covered", () => {
+  const frame = { width: 890, height: 660 };
+  const field = { width: 384, height: 520 };
+  // A state at the right edge, its three boxes out of the frame.
+  const box = at(780, 400);
+  const out = [
+    at(930, 410, 160, 40),
+    at(930, 330, 160, 60),
+    at(930, 500, 160, 40),
+  ];
+  const placed = placeField({
+    box,
+    field,
+    frame,
+    stays: "whole",
+    belongs: out,
+  });
+  const { field: there } = lies(placed, box, field);
+  assert.ok(within(there, frame));
+  assert.equal(there.height, 520);
+  for (const one of [box, ...out]) {
+    const now = { ...one, x: one.x + placed.dx, y: one.y + placed.dy };
+    assert.ok(within(now, frame), JSON.stringify(now));
+    assert.ok(!meet(there, now), JSON.stringify([there, now]));
+  }
+  // All of it in sight with room for the field: nothing moves.
+  const still = placeField({
+    box: at(20, 100),
+    field,
+    frame,
+    stays: "whole",
+    belongs: [at(170, 110, 160, 40), at(170, 30, 160, 60)],
+  });
+  assert.deepEqual([still.dx, still.dy], [0, 0]);
+});
+
+check("without room for all the box goes first, then the nearest", () => {
+  const field = { width: 384, height: 520 };
+  // A field one can work with beside as many of them, by the frame's size.
+  for (const [width, height, seen] of [
+    [890, 660, 3],
+    [660, 440, 2],
+    [446, 340, 1],
+  ]) {
+    const frame = { width, height };
+    const box = at(400, 200, 60, 60);
+    const out = [
+      at(520, 210, 150, 40),
+      at(520, 300, 150, 40),
+      at(520, 420, 150, 40),
+    ];
+    const placed = placeField({
+      box,
+      field,
+      frame,
+      stays: "whole",
+      belongs: out,
+    });
+    const { field: there } = lies(placed, box, field);
+    assert.ok(within(there, frame));
+    assert.ok(
+      there.height >= Math.min(LEAST, frame.height - 60 - GAP - 2 * EDGE),
+    );
+    const shown = [box, ...out].map((one) => {
+      const now = { ...one, x: one.x + placed.dx, y: one.y + placed.dy };
+      return within(now, frame) && !meet(there, now);
+    });
+    assert.deepEqual(shown, [true, seen > 0, seen > 1, seen > 2], `${width}`);
+  }
+});
+
+check("a field made lower for what belongs to its box stays so low", () => {
+  const frame = { width: 660, height: 440 };
+  const field = { width: 384, height: 520 };
+  const box = at(400, 20, 60, 60);
+  const out = [at(520, 30, 130, 40)];
+  const placed = placeField({
+    box,
+    field,
+    frame,
+    stays: "whole",
+    belongs: out,
+  });
+  const now = { ...box, x: box.x + placed.dx, y: box.y + placed.dy };
+  const again = placeField({
+    box: now,
+    field,
+    frame,
+    stays: "least",
+    spot: placed.spot,
+  });
+  assert.deepEqual(
+    [again.left, again.top, again.maxHeight],
+    [placed.left, placed.top, placed.maxHeight],
+  );
+});
 
 check("free room goes before a place over what leads on", () => {
   const box = at(200, 60);
@@ -520,6 +616,30 @@ check("a picture lies anywhere in its frame", () => {
     [plain.left, plain.top, plain.right, plain.bottom],
     [0, 0, 0, 0],
   );
+});
+
+check("one that stayed above its box keeps its corner", () => {
+  const frame = { width: 1600, height: 900 };
+  const box = { x: 400, y: 700, width: 120, height: 30 };
+  const field = { width: 360, height: 400 };
+  const lies = { x: 500, y: 200, height: 460 };
+  const stood = stayPut({ box, field, frame, lies, clears: true })!;
+  assert.deepEqual([stood.left, stood.top, stood.dy], [500, 200, 0]);
+  const topWith = (height: number, y = box.y) =>
+    placeField({
+      box: { ...box, y },
+      field: { ...field, height },
+      frame,
+      stays: "least",
+      spot: stood.spot,
+    }).top;
+  // Lower, and higher down to its box; higher still it goes up.
+  assert.deepEqual(
+    [330, 400, 490, 540].map((high) => topWith(high)),
+    [200, 200, 200, 150],
+  );
+  // It goes along with its box.
+  assert.equal(topWith(400, 650), 150);
 });
 
 console.log(`placing the field: ${total} checks`);

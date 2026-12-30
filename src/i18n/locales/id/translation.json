@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Pascaproses",
-        "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
-        "serverDescription": "Kapan server melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
+        "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte, kecuali jika akhirnya di alur kerja tidak memiliki langkah \"pascaproses\"; pintasan instruksi menambahkan instruksi.",
+        "serverDescription": "Kapan server melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte, kecuali jika akhirnya di alur kerja tidak memiliki langkah \"pascaproses\"; pintasan instruksi menambahkan instruksi.",
         "options": {
           "never": "Tidak pernah",
           "withInstructionKey": "Sesuai permintaan",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai.",
           "withInstructionKey": "Dikte dikirim ke penyedia jika Anda menekan pintasan instruksi di dalamnya, atau jika akhirnya di alur kerja memiliki langkah \"pascaproses\".",
-          "always": "Setiap dikte dikirim ke penyedia; pintasan instruksi menambahkan instruksi."
+          "always": "Setiap dikte dikirim ke penyedia, kecuali jika akhirnya di alur kerja tidak memiliki langkah \"pascaproses\"; pintasan instruksi menambahkan instruksi."
         },
         "serverHints": {
           "never": "Server tidak melakukan pascaproses pada dikte mana pun, dan pintasan instruksi tidak dipakai.",
           "withInstructionKey": "Server melakukan pascaproses pada dikte jika Anda menekan pintasan instruksi di dalamnya, atau jika akhirnya di alur kerja memiliki langkah \"pascaproses\".",
-          "always": "Server melakukan pascaproses pada setiap dikte; pintasan instruksi menambahkan instruksi."
+          "always": "Server melakukan pascaproses pada setiap dikte, kecuali jika akhirnya di alur kerja tidak memiliki langkah \"pascaproses\"; pintasan instruksi menambahkan instruksi."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Alur Kerja",
-      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Setiap perubahan disimpan seketika.",
+      "description": "Apa yang dilakukan tombolmu, dalam satu diagram berisi keadaan dan kotak: setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Perubahan disimpan seketika, kotak baru hanya dengan “Tambah”.",
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
       "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",
+      "layer": {
+        "defaults": "Perubahan di sini berlaku untuk pengaturan dasar dan semua profil yang mengikutinya.",
+        "own": "Perubahan di sini hanya berlaku untuk profil ini.",
+        "follows": "Dengan perubahan pertama di sini, profil ini mendapat alur kerja sendiri."
+      },
+      "begun": "Sudah dimulai, belum ditambahkan: {{what}}",
       "failed": "Diagram tidak dapat digambar.",
       "viewFailed": "Alur kerja tidak dapat dihitung.",
       "grey": "Abu-abu dan putus-putus: saat ini tidak ada tombol yang menuju ke sana. Kotak-kotak ini tidak melakukan apa pun.",
@@ -2986,6 +2992,7 @@
         "press": "tekan {{key}}",
         "release": "lepas {{key}}",
         "hold": "tahan {{key}}",
+        "tap": "ketuk {{key}}",
         "otherKey": "tekan tombol lain",
         "busy": "Menggambar diagram …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "paragraf",
         "newLine": "baris baru",
         "typeText": "“{{text}}”",
-        "unknown": "langkah tidak dikenal {{name}}",
+        "unknown": "tindakan tidak dikenal {{name}}",
         "textAlong": "dengan potongan teks",
         "textNotAlong": "tanpa potongan teks",
         "contextAlong": "dengan konteks",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "Alur kerja punya masalah yang tidak dapat disebutkan versi ini ({{code}}).",
         "key-twice": "Dua kotak pada satu keadaan bereaksi terhadap {{keys}}.",
-        "release-without-press": "Sebuah kotak melepas {{keys}}, yang tidak sedang ditekan di sana.",
-        "time-where-none-runs": "Sebuah kotak menunggu waktu {{keys}}, yang tidak berjalan di sana.",
-        "no-way-to-rest": "Dari satu keadaan tidak ada jalan kembali ke diam.",
-        "unreachable": "Satu keadaan tidak dapat dicapai dari diam.",
-        "step-needs": "Sebuah langkah {{keys}} kekurangan apa yang dibutuhkannya.",
+        "step-needs": "Sebuah tindakan {{keys}} kekurangan apa yang dibutuhkannya.",
         "phase-conflict": "Setelah dua jalur ke satu keadaan, rekaman yang berjalan tidak sama.",
-        "recording-left-running": "Sebuah kotak {{keys}} kembali ke diam saat rekaman masih berjalan.",
         "exit-twice": "Dua kotak memiliki nama yang sama.",
         "missing-key": "Sebuah kotak tidak menyebut tombol.",
         "unreadable-key": "Sebuah tombol tidak dapat dibaca.",
         "unknown-command": "Perintah yang tidak dikenal versi ini.",
         "unknown-event": "Peristiwa yang tidak dikenal versi ini.",
-        "unknown-step": "Langkah {{keys}} yang tidak dikenal versi ini.",
+        "unknown-step": "Tindakan {{keys}} yang tidak dikenal versi ini.",
         "unknown-piece-rule": "Aturan potongan yang tidak dikenal versi ini.",
         "unknown-prompt": "{{keys}} menyebut prompt yang sudah tidak ada; dikte dipascaproses tanpanya.",
         "not-on-this-system": "{{keys}} tidak terdaftar di komputer ini.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} memeriksa nama di samping pascaproses, yang sudah menerima daftar kata."
       },
       "edit": {
-        "clickHint": "Klik sebuah kotak atau lingkaran untuk mengubahnya.",
+        "clickHint": "Klik sebuah kotak atau keadaan untuk mengubahnya.",
         "more": "Lainnya",
         "undo": "Urungkan",
         "startOver": "Gambar Awal",
@@ -3139,18 +3141,11 @@
         "changeBox": "Ubah “{{event}}” di {{circle}}",
         "boxIn": "“{{event}}” di {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Kotak ini adalah tombol yang dilepas di tempat yang tidak menunggunya; ini bukan jalur keluar tersendiri. Tambahkan saja jalur keluar dari keadaannya.",
         "key": "Tombol: {{keys}}",
         "changeKey": "Ubah Tombol",
         "chooseKey": "Pilih Tombol",
-        "chooseOtherKey": "Pilih Tombol Lain",
         "pressKeys": "Tekan tombolnya …",
-        "noKeyYet": "Belum ada tombol dipilih",
-        "noBackKeyYet": "Dari keadaan baru kembali ke diam: belum ada tombol yang dipilih",
-        "backKey": "Dari keadaan baru kembali ke diam: dengan {{keys}}",
-        "backDoes": "Dalam perjalanan kembali ia melakukan",
         "event": "Peristiwa",
-        "newEvent": "Peristiwa jalur keluar baru",
         "events": {
           "press": "tekan",
           "release": "lepas",
@@ -3167,16 +3162,16 @@
         "restIn": "diam",
         "circleNotDrawn": "{{circle}} dari alur kerja (tidak ada di gambar)",
         "newCircle": "keadaan baru",
-        "newStatePart": "Keadaan baru",
-        "newStateWhy": "Setiap keadaan memerlukan jalan kembali ke diam. Jalur keluar lain kamu tambahkan setelah itu di diagram, pada lingkaran keadaan baru.",
-        "newStateName": "Nama keadaan baru",
+        "newStateName": "Nama (opsional)",
+        "whileDownAt": "selama tombol ditekan: {{circle}}",
         "pickTarget": "Pilih di Gambar",
-        "picking": "Klik lingkaran tujuannya; lingkaran 0 adalah diam.",
-        "remove": "Hapus Jalur Keluar",
-        "add": "Tambah Jalur Keluar",
-        "addFrom": "Tambah Jalur Keluar dari {{circle}}",
+        "picking": "Klik keadaan tujuannya; keadaan 0 adalah diam.",
+        "add": "Tambah Kotak",
+        "addFrom": "Kotak baru di {{circle}}",
+        "removeState": "Hapus Keadaan",
+        "removeStateHow": "Sebuah keadaan hilang begitu tidak bisa lagi dicapai dari keadaan diam. Yang menuju ke sini:",
+        "showBox": "Tampilkan: {{box}}",
         "addConfirm": "Tambah",
-        "from": "Dari",
         "does": "Melakukan",
         "command": "Perintah",
         "commandOf": "Perintah di {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Tersimpan.",
           "unchanged": "Tidak ada yang berubah.",
-          "removedWith": "Tersimpan. Yang hanya bisa dicapai lewat jalur ini ikut hilang; Urungkan mengembalikannya.",
-          "wentWith": "Tersimpan. Ikut hilang: {{what}}. “Urungkan” mengembalikannya.",
-          "onlyByCommand": "Tidak lagi ada di diagram: {{what}}; hanya perintah dari luar yang masih menuju ke sana.",
           "undone": "Dibatalkan.",
           "startedOver": "Gambar awal kembali.",
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",
-          "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya."
+          "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya.",
+          "begunGone": "Tombol yang sudah dimulai tidak ditambahkan: sekarang ada alur kerja lain di sini.",
+          "begunWent": "Sudah dimulai, belum ditambahkan, dan kini hilang: {{what}}."
         },
-        "newCircleWaits": "Keadaan baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol untuk itu.",
         "commandsCount": "Perintah dari luar ({{n}})",
         "holdForAll": "untuk semua",
         "holdForAllMs": "untuk semua ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Perintah di keadaan yang tidak ada di gambar ({{n}})",
         "addCommand": "Tambah Perintah",
         "onlySwitches": "hanya beralih ke keadaan lain",
-        "circleName": "Nama",
-        "circleNameShown": "Tampil di samping lingkaran pada diagram, serta di overlay dan pada ikon DanyWhere selama keadaan ini berlaku. Tanpa nama, yang tampil adalah nomornya.",
-        "circleNameInPicture": "Tampil di samping lingkaran pada diagram.",
-        "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak bisa diketik.",
+        "circleNameShown": "Tampil di samping keadaan pada diagram, serta di overlay dan pada ikon DanyWhere selama keadaan ini berlaku. Tanpa nama, yang tampil adalah nomornya.",
+        "circleNameInPicture": "Tampil di samping keadaan pada diagram.",
+        "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak sampai ke aplikasi lain.",
         "needsHeld": "Di {{circle}} rekaman mengandaikan {{keys}} ditahan.",
-        "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
-        "leadToFree": "Arahkan ke {{circle}}"
+        "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan."
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
         "breaks": {
           "keyTwice": "Tidak disimpan: tombol itu lalu akan melakukan dua hal dalam satu keadaan.",
-          "releaseWithoutPress": "Tidak disimpan: sebuah tombol akan dilepas di tempat ia tidak mungkin ditekan.",
-          "timeWhereNoneRuns": "Tidak disimpan: tidak ada tombol yang ditahan di sana, jadi waktu tahan tidak bisa berjalan.",
-          "noWayToRest": "Tidak disimpan: dari satu keadaan tidak akan ada jalan kembali ke diam.",
-          "recordingLeftRunning": "Tidak disimpan: sebuah rekaman akan terus berjalan tanpa cara mengakhirinya.",
-          "stepNeeds": "Tidak disimpan: sebuah langkah akan berjalan di tempat yang kekurangan apa yang dibutuhkannya.",
-          "phaseConflict": "Tidak disimpan: setelah dua jalur ke satu keadaan, rekaman yang berjalan tidak akan sama, misalnya yang satu ada dan yang lain tidak ada.",
           "missingKey": "Tidak disimpan: jalur keluar membutuhkan tombol.",
           "unreadableKey": "Tidak disimpan: DanyWhere tidak bisa membaca tombol itu.",
           "checkNamesPlace": "Tidak disimpan: nama diperiksa sekali, tepat setelah teks dikenali.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "Tidak disimpan: di Linux, {{keys}} tidak akan pernah mengakhiri rekaman, karena selama rekaman DanyWhere di sana hanya mendengar tombol yang juga memulai rekaman. Pakai tombol yang sama untuk memulai dan mengakhiri.",
         "keyOfShortcut": "Tidak disimpan: tombol itu milik pintasan “{{name}}”; satu tekanan akan memicu keduanya.",
         "keyOfProfileShortcut": "Tidak disimpan: di profil “{{profile}}”, yang mengikuti alur kerja ini, tombol itu milik pintasan “{{name}}”; satu tekanan akan memicu keduanya.",
-        "stepsNotCarriedOut": "Akhir ini tidak dapat menjalankan langkah-langkah ini. Berhenti, mengenali, dan riwayat tetap seperti adanya, dan menyisipkan, mengetik, serta tombol datang setelahnya.",
+        "stepsNotCarriedOut": "Akhir ini tidak dapat menjalankan tindakan-tindakan ini. Berhenti, mengenali, dan riwayat tetap seperti adanya, dan menyisipkan, mengetik, serta tombol datang setelahnya.",
         "msOnlyForTime": "Hanya jalur keluar pada waktu tahan yang punya waktu tahan sendiri.",
         "gone": "Bagian alur kerja itu sudah tidak ada; halaman menampilkannya seperti sekarang.",
         "notEditable": "Alur kerja ini ditulis oleh DanyWhere yang lebih baru atau tidak bisa dibaca, jadi tidak bisa diubah di sini.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "Pascaproses terjadi sekali, tepat setelah teks dikenali.",
         "postProcessNever": "Profil ini tidak pernah melakukan pascaproses. Aktifkan dulu pascaproses untuknya.",
         "postProcessNeverInDefaults": "Pascaproses dimatikan di pengaturan dasar. Aktifkan dulu.",
-        "deliveryNotCarriedOut": "Dengan langkah-langkah ini teks tidak bisa sampai: sebuah tombol memerlukan teks yang disisipkan, dan teks hanya pergi ke satu tempat.",
-        "endStepsDiffer": "Akhir ini juga keluar dari keadaan lain, dan akhir rekaman menjalankan langkah yang sama untuk semuanya. Ubah semuanya dengan cara yang sama."
+        "keyNotPressed": "Tidak tersimpan: DanyWhere tidak bisa menekan salah satu tombol setelah teks. Pilih yang lain.",
+        "keyWithoutInsert": "Tidak tersimpan: tombol hanya ditekan setelah teks disisipkan. Tambahkan “{{insert}}” sebelumnya.",
+        "twoDeliveries": "Tidak tersimpan: teks hanya menuju satu tempat, disisipkan atau ke papan klip. Hapus salah satunya.",
+        "commandActions": "Tindakan perintah ini tidak dapat diubah di sini: perintah dari luar mengakhiri rekaman dengan tindakan dari akhir yang menjadi induknya di pengaturan."
       },
       "keyOfWorkflow": "Sebuah tombol alur kerja sudah memakai pintasan ini",
       "keyOfWorkflowIn": "Sebuah tombol alur kerja “{{profile}}” sudah memakai pintasan ini",
       "defaults": {
         "title": "Nilai Bawaan Alur Kerja",
-        "intro": "Dengan apa setiap langkah bekerja di tempat kotaknya tidak menyebut lain. Nilainya sama dengan di halaman lain: perubahan di sini terlihat juga di sana.",
+        "intro": "Dengan apa setiap tindakan bekerja di tempat kotaknya tidak menyebut lain. Nilainya sama dengan di halaman lain: perubahan di sini terlihat juga di sana.",
         "mode": "Tampilkan",
         "onlyDiffering": "hanya yang berbeda",
         "everything": "semuanya sekaligus",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Langkah, menurut urutannya",
-        "stepLabel": "Langkah {{n}}: {{step}}",
-        "noSteps": "Jalur keluar ini hanya meneruskan; tidak punya langkah.",
+        "stepsTitle": "Tindakan, menurut urutannya",
+        "stepLabel": "Tindakan {{n}}: {{step}}",
+        "noSteps": "Tombol ini belum punya tindakan di sini; hanya meneruskan. Beri satu dengan “+ {{add}}”.",
         "always": "selalu menjadi bagiannya",
-        "asDefaults": "Seperti nilai bawaan.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Bawaan",
         "backToDefaultOf": "{{name}}: kembali ke nilai bawaan",
@@ -3369,21 +3355,28 @@
         "removeStep": "Hapus “{{step}}”",
         "up": "Pindahkan “{{step}}” ke atas",
         "down": "Pindahkan “{{step}}” ke bawah",
-        "addStep": "Tambah langkah",
+        "addStep": "Tambah tindakan",
+        "replaces": "Menggantikan: {{what}}.",
+        "cannot": {
+          "startsHere": "Kotak ini baru memulai rekaman. Apa jadinya rekaman itu ditentukan kotak-kotak sesudahnya.",
+          "goesOnSpoken": "Di sini rekaman berlanjut dengan instruksi lisan Anda. Apa jadinya teks itu ditentukan kotak yang mengakhirinya.",
+          "overHere": "Rekaman berakhir di sini. Yang terjadi setelahnya kamu atur pada keadaan yang dituju tombol ini.",
+          "dropped": "Kotak ini membuang rekaman, jadi tidak ada teks.",
+          "recordsAlready": "Sudah ada rekaman yang berjalan di sini.",
+          "showsAlready": "Rekaman sudah terlihat di sini.",
+          "noRecording": "Tidak ada yang direkam di sini, jadi tidak ada teks juga.",
+          "onlyToHold": "Itu hanya bisa saat istirahat, dengan tombol yang kamu tahan.",
+          "noInstructionKey": "Perlu tombol instruksi, dan tidak ada yang berlaku di sini.",
+          "passOnlyHeldBack": "Itu hanya bisa saat rekaman yang dimulai lebih dulu dibuang, dan hanya di Mac.",
+          "standsAlready": "Sudah ada di kotak ini.",
+          "takeAwayFirst": "Tidak bisa bersama “{{action}}”. Hapus itu dulu.",
+          "addFirst": "Perlu “{{action}}” dulu.",
+          "afterEnd": "Hanya bisa setelah akhir sebuah rekaman."
+        },
         "text": "Teks",
-        "keyOf": "Tombol: {{key}}",
-        "changeStepKey": "Ubah tombol",
         "prompt": "Prompt",
         "promptMissing": "Prompt hilang",
-        "sharedEnd": "Ini juga akhir untuk {{ways}}: langkah yang sama, prompt yang sama. Yang Anda ubah di sini berlaku juga di sana.",
-        "sharedPostProcess": "Teks lalu juga dikirim ke model bahasa untuk {{ways}}.",
-        "sharedSendKey": "Tombol lalu juga ditekan untuk {{ways}}.",
-        "sharedCommand": "perintah {{command}}",
-        "sharedMore": "{{n}} lainnya",
-        "savedShared": "Tersimpan, berlaku juga untuk {{ways}}.",
-        "nowPostProcess": "Di sana pun teks sekarang dikirim ke model bahasa.",
-        "nowSendKey": "Di sana pun {{keys}} sekarang ditekan.",
-        "piecesTitle": "Potongan di jalur keluar ini",
+        "piecesTitle": "Potongan di tombol ini",
         "piecesAsDefaults": "Seperti nilai bawaan alur kerja.",
         "asWorkflow": "seperti nilai bawaan alur kerja",
         "on": "aktif",
@@ -3395,11 +3388,11 @@
           "discard_recording": "mikrofon mati",
           "pass_key": "loloskan tombol",
           "stop_recording": "selesaikan",
-          "recognize": "kenali",
+          "recognize": "kenali ucapan",
           "start_instruction": "ke instruksi",
           "post_process": "pascaproses",
           "post_process_with_instruction": "pascaproses dengan instruksi",
-          "history": "ke Riwayat",
+          "history": "simpan ke Riwayat",
           "insert": "sisipkan",
           "clipboard": "ke papan klip",
           "type_text": "tambahkan teks",
@@ -3420,10 +3413,20 @@
           "history": "Satu entri di Riwayat.",
           "insert": "Seluruh teks ke aplikasi di depan.",
           "clipboard": "Seluruh teks ke papan klip.",
-          "type_text": "Teks yang ditambahkan.",
+          "type_text": "Menambahkan teks tetap setelah dikte.",
           "send_key": "Satu penekanan tombol ke aplikasi di depan.",
           "check_names": "Bila sebuah kata mirip entri daftar kata, seluruh teks dikirim ke model bahasa yang memutuskan apakah entri itu yang dimaksud."
-        }
+        },
+        "moments": {
+          "press": "saat tombol ditekan",
+          "time": "setelah tombol ditahan",
+          "release": "saat tombol dilepas"
+        },
+        "keyOnlyThese": "Hanya tombol ini yang bisa ditekan di sini. “{{typeText}}” menulis huruf.",
+        "textMissing": "Belum tersimpan: teksnya belum ada.",
+        "keyMissing": "Belum tersimpan: tombolnya belum ada.",
+        "alwaysAlong": "Selalu termasuk: {{what}}",
+        "moreSettings": "Pengaturan Lain untuk Tombol Ini…"
       },
       "templates": {
         "heading": "Mulai dari Templat",
@@ -3442,11 +3445,19 @@
         "ask": "Perubahan ini menggantikan alur kerja yang Anda ubah sendiri, dan perubahan Anda di dalamnya hilang. Yang terdampak:",
         "yes": "Ganti"
       },
+      "changesBoxes": {
+        "title": "Ubah juga kotak di alur kerja Anda?",
+        "ask": "Ini juga mengubah kotak di alur kerja yang Anda ubah sendiri:",
+        "changed": "diubah: {{boxes}}",
+        "added": "baru: {{boxes}}",
+        "gone": "dihapus: {{boxes}}",
+        "yes": "Ubah"
+      },
       "stays": {
         "title": "Ubah ini di alur kerja",
         "detail": "Perubahan ini tidak cocok dengan alur kerja yang Anda ubah sendiri, jadi tidak ada yang diubah. Ubah di sana, di kotak yang bersangkutan. Yang terdampak: {{layers}}.",
         "never": "“Tidak pernah” tidak tersedia: alur kerja yang Anda ubah berlanjut ke instruksi lisan, yang tidak ada pada “Tidak pernah”. Hapus dulu kotak-kotak itu dari alur kerja.",
-        "modes": "Tidak tersedia dengan alur kerja yang Anda ubah: {{modes}}. Pilih saja di alur kerja, dengan langkah “pascaproses” di kotak-kotak tombol Anda.",
+        "modes": "Tidak tersedia dengan alur kerja yang Anda ubah: {{modes}}. Pilih saja di alur kerja, dengan tindakan “pascaproses” di kotak-kotak tombol Anda.",
         "holds": "Tidak diubah, karena perubahan ini tidak cocok dengan alur kerja sendiri: {{profiles}}. Pintasan dan pilihan kapan pascaproses dilakukan di sana tetap seperti sebelumnya."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "Nama pintasan ini kembali: {{names}}.",
           "otherwise": "Hal lain dalam alur kerja kembali seperti dulu."
         },
-        "missing": "Sudah tidak ada, tetapi disebut dalam langkahnya: {{parts}}. Setelah itu, beri langkah-langkah itu pilihan lain.",
+        "missing": "Sudah tidak ada, tetapi disebut dalam tindakannya: {{parts}}. Setelah itu, beri tindakan-tindakan itu pilihan lain.",
         "parts": {
           "prompt": "sebuah prompt",
           "speech_model": "model suara “{{name}}”",
@@ -3509,7 +3520,7 @@
         "find": "Cari"
       },
       "find": {
-        "search": "Tombol, langkah, prompt, atau keadaan",
+        "search": "Tombol, tindakan, prompt, atau keadaan",
         "press": "Tekan Tombol",
         "boxesOf": "Kotak dengan {{keys}}",
         "noBox": "Tidak ada kotak dengan {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} catatan"
       },
       "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun.",
-      "deadEnd": {
-        "here": "Dari sini tidak ada tombol yang membawa kembali ke diam.",
-        "fix": "Tambahkan jalur keluar yang menuju ke sana.",
-        "missing": "Kurang satu jalur keluar dari {{state}}.",
-        "from": "Dari {{state}} tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_zero": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_one": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_two": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_few": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_many": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_other": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "inside": "DanyWhere sedang di sini: {{state}}. “{{toRest}}” di menu baki membawamu keluar."
-      },
-      "withoutEnd": {
-        "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
-        "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
-        "note": "Di keadaan bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
-      },
       "possible": {
         "events": {
           "tap": "ketuk",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Tekan tombol, lalu langsung lepas.",
           "press": "Hanya saat ditekan, jika menahan dan melepas tombol harus melakukan hal yang berbeda.",
-          "time": "Tombol tetap ditekan sampai waktu tahan habis.",
+          "time": "Tombol tetap ditekan sampai waktu tahan habis; lalu terjadi apa yang kamu pilih di sini.",
           "release": "Tombol naik kembali."
         },
         "whichKey": "Tombol",
-        "stillDown": "{{keys}} sudah ditekan dalam keadaan ini dan tidak bisa ditekan lagi. Tombol itu harus dilepas dulu.",
-        "stillDownInstead": "Pilih “lepas”",
-        "stillDownTaken": "{{keys}} sudah ditekan dalam keadaan ini dan tidak bisa ditekan lagi. Di sini “lepas” juga sudah punya kotak.",
         "openBox": "Buka Kotak Itu",
         "taken": "{{keys}} sudah punya kotak untuk itu dalam keadaan ini. Pilih tombol lain atau ubah kotak itu.",
-        "restPress": "Diam baru dimulai setelah {{keys}} dilepas. Pada “ketuk”, melepas sudah termasuk.",
-        "restPressInstead": "Pilih “ketuk”",
-        "restKeys": "Diam baru dimulai setelah {{keys}} juga dilepas. Arahkan dulu jalur keluar ke keadaan baru dan tambahkan pelepasannya di sana.",
-        "restKeysInstead": "Arahkan ke Keadaan Baru",
-        "tapped": "Menekan dan melepas {{keys}} ditambahkan sekaligus.",
-        "newAfterTap": "Berlaku setelah {{keys}} ditekan lalu dilepas. Keduanya ikut ditambahkan, begitu juga jalan kembalinya.",
-        "newState": "Jalan kembalinya ikut ditambahkan. Jalur keluar lain kamu tambahkan setelah itu pada lingkaran keadaan baru.",
-        "needsRelease": "Berlaku selama {{keys}} ditekan. Apa yang terjadi saat tombol dilepas kamu tentukan tepat setelah ini.",
-        "leftBy": "Keluar dengan: ketuk {{keys}}",
-        "endedBy": "Akhiri dengan: ketuk {{keys}}",
-        "thenText": "Setelah itu",
-        "backTo": "Kembali ke",
         "textOnlyHistory": "hanya ke Riwayat",
         "earlier": "dengan dikte sebelumnya",
         "asThere": "Seperti pada “{{exit}}” di {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Belum tersimpan: tinggalkan kolom ini atau tekan Enter.",
         "nameStored": "Nama tersimpan.",
         "rest": "Diam",
-        "quoted": "“{{text}}”",
-        "removedWith": "Tersimpan. Yang tidak mungkin terjadi lagi ikut hilang: {{exits}}. “Urungkan” mengembalikannya.",
-        "refused": {
-          "keyStillDown": "Tidak disimpan: {{keys}} sudah ditekan dalam keadaan itu dan tidak bisa ditekan lagi di sana. Tombol itu harus dilepas dulu.",
-          "keyAlreadyHeld": "Tidak disimpan: waktu tahan {{keys}} sudah habis dalam keadaan itu. Di sana tombol itu hanya bisa dilepas.",
-          "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas."
-        }
+        "quoted": "“{{text}}”"
       },
       "addHere": {
-        "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan jalur keluar di sana, yaitu sebuah tombol dan apa yang dilakukannya."
+        "hint": "Arahkan ke sebuah keadaan dan “+” akan muncul untuk menambahkan sebuah kotak di sana."
+      },
+      "keys": {
+        "title": "Tombol dalam Keadaan Ini",
+        "none": "Belum ada tombol.",
+        "on": {
+          "press": "saat ditekan",
+          "time": "setelah waktu tahan",
+          "release": "saat dilepas"
+        },
+        "after": "setelah itu: {{circle}}",
+        "afterRest": "setelah itu: diam",
+        "afterHere": "setelah itu: di sini lagi",
+        "whileDown": "yang berfungsi selama tombol ditekan",
+        "onlyTo": "hanya beralih ke {{circle}}",
+        "onlyToRest": "hanya beralih ke diam",
+        "notDrawn": "Tersimpan, tetapi tidak terlihat di diagram."
+      },
+      "form": {
+        "removeBox": "Hapus Kotak",
+        "noAction": "Tidak ada tindakan.",
+        "cannot": {
+          "alreadyDown": "{{keys}} sudah ditekan di sini.",
+          "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
+          "holdFromUp": "Tombol ini belum ditekan di sini. Untuk merekam selama kamu menahannya, pilih “{{tap}}”, mulai rekaman di bawah “{{press}}” dan akhiri di bawah “{{release}}”.",
+          "holdOver": "Waktu tahan sudah lewat di sini.",
+          "holdRecording": "Sudah ada rekaman yang berjalan di sini, jadi menahan tombol tidak memulai rekaman.",
+          "twoBoxes": "Ini dua kotak: tekan dan lepas."
+        },
+        "addRelease": "Tambah Pelepasan",
+        "stillMissing": "Masih harus dipilih: {{what}}.",
+        "notSaved": "Belum disimpan",
+        "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
+        "sameEntry": "Entri yang sama ada di {{n}} tempat dalam gambar."
+      },
+      "undo": {
+        "none": "Tidak ada yang dapat diurungkan.",
+        "changed": "Alur kerja ini terakhir diubah di tempat lain, misalnya di pintasan, pengaturan dasar, atau “{{mode}}”. Urungkan tidak membatalkan itu.",
+        "startedOver": "Urungkan tidak dapat mengembalikan alur kerja sebelum gambar awal. “{{previous}}” di “{{template}}” bisa."
+      },
+      "onlyThisKey": {
+        "thereToo": "Ubah Juga di Sana",
+        "there": "Tidak disimpan: dalam keadaan ini, {{box}} sudah memakai tombol itu.",
+        "inProfiles": {
+          "title": "Ubah juga di profil ini?",
+          "ask": "Profil ini punya alur kerja sendiri, tetapi juga mendapat tombol baru:"
+        },
+        "shared": "Jalan lain juga menuju {{circle}}, seluruhnya {{what}}. Di sana tombol baru mendapat lepasnya sendiri.",
+        "pressedAt": "Tombol ini ditekan di {{n}} tempat. Ubah di tempat tombol itu ditekan."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Salin",
     "clear": "Bersihkan",
     "noOptionsFound": "Tidak ada opsi yang ditemukan",
-    "moreInformation": "Informasi lebih lanjut"
+    "moreInformation": "Informasi lebih lanjut",
+    "choose": "Pilih…"
   },
   "errors": {
     "loadDirectory": "Kesalahan saat memuat direktori: {{error}}",

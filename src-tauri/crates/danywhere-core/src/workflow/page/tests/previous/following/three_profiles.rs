@@ -93,7 +93,9 @@ fn does(settings: &AppSettings, id: &str, what: &str) -> Does {
             )
         })
         .collect();
-    assert_eq!(of_page, of_run, "the page and the run of {id} after {what}");
+    // The page shows the boxes that don't run, too.
+    let unseen: Vec<_> = of_run.difference(&of_page).collect();
+    assert!(unseen.is_empty(), "{id} runs {unseen:?} after {what}");
     assert_eq!(u64::from(page.hold_ms), kept.made.workflow.hold_ms);
     let starting = crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
     let registered = crate::workflow::registration::registered_now(

@@ -481,9 +481,18 @@ fn build_from(
     };
     // A recording that kept its profile's workflow takes the end's entry
     // (its post-processing, its "Append" text and keys) from the values
-    // that workflow was made from, as it takes its steps from it.
+    // that workflow was made from, as it takes its steps from it; any other
+    // from its profile's, with the workflow that profile follows, which says
+    // the key of a box's own end.
     let kept_here = followed.filter(|followed| followed.layer == profile_id);
-    let entry_from = kept_here.map_or(&layer, |followed| &followed.kept.values);
+    let with_its_workflow;
+    let entry_from = match kept_here {
+        Some(followed) => &followed.kept.values,
+        None => {
+            with_its_workflow = crate::workflow::stored::followed(inputs.stored, layer.clone());
+            &with_its_workflow
+        }
+    };
     let end = crate::end_keys::resolve(entry_from, inputs.end, inputs.binding_id);
     // The exit a person changed that stands for `choice`, in the workflow
     // the recording kept, else in its profile's.
@@ -1181,6 +1190,21 @@ mod tests {
         assert!(held.post_process);
         assert!(held.with_context);
         assert!(!ended(&settings, EndChoice::Held(plain)).post_process);
+    }
+
+    /// A hold shortcut held while the last dictation was worked on, and another
+    /// profile in front as its recording began: the run names the end by the id of
+    /// the profile it was pressed in, which this one doesn't have.
+    #[test]
+    #[ignore = "the run says the end in the ids of the profile the key was pressed in"]
+    fn a_hold_shortcut_named_by_another_profile_post_processes_as_its_key_does_here() {
+        let on_request = crate::settings::PostProcessMode::WithInstructionKey;
+        let of_the_other = EndChoice::Held("hold_of_the_other".to_string());
+        let settings = with_polish(on_request);
+        let here = EndChoice::Held(settings.hold_keys[0].id.clone());
+        let asked = [here, of_the_other].map(|end| ended(&settings, end));
+        let does = asked.map(|one| (one.post_process, one.with_context, one.end.id));
+        assert_eq!(does[1], does[0]);
     }
 
     #[test]

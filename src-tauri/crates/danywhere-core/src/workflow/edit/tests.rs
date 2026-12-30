@@ -4,21 +4,17 @@
 
 use serde_json::json;
 
+use std::collections::HashSet;
+
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, SystemFacts};
-use crate::workflow::tests::random_lists::Numbers;
+use crate::workflow::change::apply;
+use crate::workflow::checks::check;
 use crate::workflow::{
     errors, from_lists, Action, After, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS,
 };
-
-const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
-const LIBRARIES: [KeyboardImplementation; 2] = [
-    KeyboardImplementation::HandyKeys,
-    KeyboardImplementation::Tauri,
-];
-
 /// The factory's values on `platform`.
 fn factory(platform: KeyPlatform) -> ProfileValues {
     let facts = SystemFacts {
@@ -95,17 +91,23 @@ fn an_exits_key_changes_and_the_workflow_still_passes() {
 #[test]
 fn a_key_another_exit_of_its_circle_has_is_refused_and_nothing_changes() {
     let (made, checks) = on_macos();
-    let end = press_end(&made.workflow).clone();
-    // Another press in the same circle (the hold key's, which does nothing).
-    let other = exit_where(&made.workflow, |exit| {
-        exit.from == end.from && exit.on == On::Press && exit.id != end.id
-    })
-    .clone();
+    // Two boxes of the picture; an entry that says that its state ignores a
+    // key is none, and gives way to a box on that key.
+    let is_box = |exit: &&Exit| exit.on == On::Press && exit.to != exit.from;
+    let boxes: Vec<&Exit> = made.workflow.exits.iter().filter(is_box).collect();
+    let beside = |one: &&Exit| {
+        let mut others = boxes.iter();
+        others.find(|other| other.from == one.from && other.id != one.id)
+    };
+    let (one, other) = boxes
+        .iter()
+        .find_map(|one| Some((*one, *beside(one)?)))
+        .unwrap();
     let refused = run(
         &made,
         &checks,
         Edit::SetEvent {
-            exit: end.id.clone(),
+            exit: one.id.clone(),
             on: On::Press,
             keys: other.keys.clone(),
         },
@@ -153,24 +155,6 @@ fn modifier_keys_beyond_ctrl_and_shift_with_their_sides_and_fn_are_keys_like_any
 }
 
 #[test]
-fn a_release_of_a_key_that_isnt_down_is_refused() {
-    let (made, checks) = on_macos();
-    let end = press_end(&made.workflow).clone();
-    let refused = run(
-        &made,
-        &checks,
-        Edit::SetEvent {
-            exit: end.id,
-            on: On::Release,
-            keys: Some("f9".to_string()),
-        },
-    )
-    .unwrap_err();
-    assert!(refused.code.starts_with("breaks:"), "{refused}");
-    assert!(refused.code.contains("release-without-press"), "{refused}");
-}
-
-#[test]
 fn a_key_renamed_changes_in_every_exit_that_names_it() {
     let (made, checks) = on_macos();
     let start = exit_where(&made.workflow, |exit| {
@@ -190,7 +174,8 @@ fn a_key_renamed_changes_in_every_exit_that_names_it() {
         },
     )
     .unwrap();
-    let before = crate::workflow::complete::whole(&made.workflow)
+    let before = made
+        .workflow
         .exits
         .iter()
         .filter(|exit| exit.keys.as_deref() == Some(&start))
@@ -267,7 +252,7 @@ fn a_command_from_outside_is_an_exit_like_any_other() {
 // ---- Steps, their values and the pieces ---------------------------------------
 
 #[test]
-fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused() {
+fn an_exits_steps_change_with_values_of_their_own_and_an_unknown_one_is_refused() {
     use crate::workflow::tests::step_values::other_than;
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
@@ -336,16 +321,20 @@ fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused()
         .position(|step| step.action == Action::History)
         .expect("an end keeps an entry");
     late.insert(history + 1, post.clone());
-    let refused = run(
+    let runs = |edited: &Edited| {
+        let (runs, _) =
+            crate::workflow::stored::what_runs(named(&edited.workflow, |_| made.clone()));
+        runs.workflow.exits.iter().any(|exit| exit.id == end.id)
+    };
+    let kept = run(
         &made,
         &checks,
         Edit::SetSteps {
             exit: end.id.clone(),
             steps: late,
         },
-    )
-    .unwrap_err();
-    assert_eq!(refused.code, format!("post-process-place:{}", end.id));
+    );
+    assert!(!runs(&kept.unwrap()));
     // Post-processing in a profile that never post-processes: refused.
     let mut never = checks.clone();
     never.never_post_processes = true;
@@ -369,33 +358,30 @@ fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused()
         .expect("an end inserts");
     let step = early.remove(insert);
     early.insert(recognized + 1, step);
-    let refused = run(
+    let kept = run(
         &made,
         &checks,
         Edit::SetSteps {
             exit: end.id.clone(),
             steps: early,
         },
-    )
-    .unwrap_err();
-    assert!(
-        refused.code == format!("steps-not-carried-out:{}", end.id)
-            || refused.code.starts_with("breaks:"),
-        "{refused:?}"
     );
-    // Recognized before it stopped: refused.
+    assert!(!runs(&kept.unwrap()));
+    // Recognized before it stopped: such a box doesn't run, and is kept as drawn.
     let mut wrong = end.steps.clone();
     wrong.swap(0, 1);
-    let refused = run(
+    let kept = run(
         &made,
         &checks,
         Edit::SetSteps {
             exit: end.id.clone(),
-            steps: wrong,
+            steps: wrong.clone(),
         },
     )
-    .unwrap_err();
-    assert_eq!(refused.code, "breaks:step-needs");
+    .unwrap();
+    let mut exits = kept.workflow.exits.iter();
+    let of_it = exits.find(|exit| exit.id == end.id);
+    assert_eq!(of_it.map(|exit| &exit.steps), Some(&wrong));
     // A value of a step the workflow doesn't know: refused.
     let mut unknown = end.steps.clone();
     unknown[1]
@@ -411,37 +397,6 @@ fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused()
     )
     .unwrap_err();
     assert_eq!(refused.code, "breaks:unknown-step-value");
-}
-
-#[test]
-fn an_end_that_starts_a_recording_instead_stands_for_nothing_and_is_refused() {
-    let (made, checks) = on_macos();
-    let end = press_end(&made.workflow).clone();
-    // A key at rest that ends a recording that doesn't run fails the
-    // checks; one that starts where an end stood can't be carried out.
-    let start = exit_where(&made.workflow, |exit| {
-        exit.from == REST && exit.on == On::Press
-    })
-    .clone();
-    let refused = run(
-        &made,
-        &checks,
-        Edit::Several {
-            edits: vec![
-                Edit::SetEvent {
-                    exit: start.id.clone(),
-                    on: On::Press,
-                    keys: Some("f6".to_string()),
-                },
-                Edit::SetSteps {
-                    exit: start.id.clone(),
-                    steps: end.steps.clone(),
-                },
-            ],
-        },
-    )
-    .unwrap_err();
-    assert!(refused.code.starts_with("breaks:"), "{refused}");
 }
 
 #[test]
@@ -473,7 +428,7 @@ fn an_exits_rule_for_the_pieces_changes() {
 // ---- The target, exits added and removed --------------------------------------
 
 #[test]
-fn a_target_that_isnt_there_or_leaves_a_recording_running_is_refused() {
+fn a_target_that_isnt_there_is_refused() {
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
     let refused = run(
@@ -486,20 +441,6 @@ fn a_target_that_isnt_there_or_leaves_a_recording_running_is_refused() {
     )
     .unwrap_err();
     assert_eq!(refused.code, "circle-not-found:99");
-    // A start that leads to rest leaves the recording running.
-    let start = exit_where(&made.workflow, |exit| {
-        exit.from == REST && exit.on == On::Press
-    });
-    let refused = run(
-        &made,
-        &checks,
-        Edit::SetTarget {
-            exit: start.id.clone(),
-            to: Target::Circle(REST),
-        },
-    )
-    .unwrap_err();
-    assert!(refused.code.starts_with("breaks:"), "{refused}");
 }
 
 #[test]
@@ -519,10 +460,6 @@ fn a_press_into_a_new_circle_is_continued_later_and_goes_in_with_a_way_back_too(
     };
     let begun = run(&made, &checks, into.clone()).unwrap();
     passes(&begun.workflow, &checks);
-    let dead = Problem::NoWayToRest {
-        circle: highest + 1,
-    };
-    assert!(check(&begun.workflow, &checks).contains(&dead));
     let back = Edit::AddExit {
         from: Target::New(0),
         on: On::Press,
@@ -555,7 +492,8 @@ fn a_press_into_a_new_circle_is_continued_later_and_goes_in_with_a_way_back_too(
     // The end added like the factory's end ends as it does.
     let origins = origins_of(&edited.workflow, &made);
     assert_eq!(origins.get(&added[1].id), made.origins.get(&end.id));
-    assert!(nameable(&edited.workflow, &made).is_ok());
+    let named = named(&edited.workflow, |_| made.clone());
+    assert_eq!(named.not_carried_out, HashSet::new());
 }
 
 #[test]
@@ -579,7 +517,9 @@ fn an_end_added_like_no_other_is_an_end_of_its_own() {
     passes(&edited.workflow, &checks);
     assert_eq!(
         origins_of(&edited.workflow, &made).get("w1"),
-        Some(&Origin::Ends(EndChoice::OfBox("w1".to_string())))
+        Some(&Origin::Ends(crate::end_keys::EndChoice::OfBox(
+            "w1".to_string()
+        )))
     );
     // The end there is stays the lists'.
     assert_eq!(
@@ -613,73 +553,6 @@ fn a_start_added_at_rest_starts_under_a_binding_of_its_own() {
             binding_id: "workflow:w1".to_string()
         })
     );
-}
-
-#[test]
-fn a_circle_that_loses_its_last_way_in_goes_with_what_only_it_reached_and_undo_brings_it_back() {
-    let (made, checks) = on_macos();
-    // The time exit of the start key's hold: the only way into its circle.
-    let time = exit_where(&made.workflow, |exit| {
-        exit.on == On::Time
-            && made
-                .workflow
-                .exits
-                .iter()
-                .filter(|other| other.to == exit.to)
-                .count()
-                == 1
-    })
-    .clone();
-    let leaving: Vec<String> = made
-        .workflow
-        .exits_from(time.to)
-        .map(|exit| exit.id.clone())
-        .collect();
-    assert!(!leaving.is_empty());
-    let edited = run(
-        &made,
-        &checks,
-        Edit::RemoveExit {
-            exit: time.id.clone(),
-        },
-    )
-    .unwrap();
-    assert_eq!(
-        edited.told,
-        Told::RemovedWith {
-            circles: vec![time.to],
-            exits: leaving,
-            by_command: ByCommand::default(),
-        }
-    );
-    passes(&edited.workflow, &checks);
-    // Undo: the workflow before, whole.
-    let context = EditContext {
-        checks: checks.clone(),
-        lists: &made,
-    };
-    let undone = apply(
-        &edited.workflow,
-        &Edit::Replace {
-            workflow: made.workflow.to_json(),
-            entries: vec![],
-            follows: false,
-            noted: Default::default(),
-        },
-        &context,
-    )
-    .unwrap();
-    assert_eq!(bare(&undone.workflow), made.workflow);
-    assert_eq!(undone.told, Told::Changed);
-    let missing = run(
-        &made,
-        &checks,
-        Edit::RemoveExit {
-            exit: "nowhere".to_string(),
-        },
-    )
-    .unwrap_err();
-    assert_eq!(missing.code, "exit-not-found:nowhere");
 }
 
 #[test]
@@ -815,148 +688,6 @@ fn a_time_exit_has_a_time_of_its_own_and_no_other_exit_has_one() {
 
 // ---- Random sequences --------------------------------------------------------
 
-/// One operation at random on `workflow`.
-fn random_edit(numbers: &mut Numbers, workflow: &Workflow) -> Edit {
-    const KEYS: [&str; 10] = [
-        "f5",
-        "ctrl+space",
-        "option+return",
-        "command_right+k",
-        "shift+tab",
-        "return",
-        "fn+f1",
-        "ctrl+alt+space",
-        "space",
-        "nokey",
-    ];
-    let pick_exit = |numbers: &mut Numbers| {
-        workflow.exits[numbers.below(workflow.exits.len())]
-            .id
-            .clone()
-    };
-    let circles = workflow.circle_numbers();
-    let pick_circle = |numbers: &mut Numbers| {
-        if numbers.below(5) == 0 {
-            Target::New(0)
-        } else {
-            Target::Circle(circles[numbers.below(circles.len())])
-        }
-    };
-    let ons = [On::Press, On::Release, On::Time, On::Command];
-    let key = |numbers: &mut Numbers| Some(KEYS[numbers.below(KEYS.len())].to_string());
-    match numbers.below(10) {
-        0 => Edit::SetEvent {
-            exit: pick_exit(numbers),
-            on: ons[numbers.below(4)].clone(),
-            keys: key(numbers),
-        },
-        1 => Edit::RenameKey {
-            from: KEYS[numbers.below(KEYS.len())].to_string(),
-            to: KEYS[numbers.below(KEYS.len())].to_string(),
-        },
-        2 => {
-            let from = pick_exit(numbers);
-            let steps = workflow.exits[numbers.below(workflow.exits.len())]
-                .steps
-                .clone();
-            Edit::SetSteps { exit: from, steps }
-        }
-        3 => Edit::SetTarget {
-            exit: pick_exit(numbers),
-            to: pick_circle(numbers),
-        },
-        4 => {
-            let like = pick_exit(numbers);
-            let model = workflow.exits.iter().find(|exit| exit.id == like).unwrap();
-            Edit::AddExit {
-                from: pick_circle(numbers),
-                on: ons[numbers.below(4)].clone(),
-                keys: key(numbers),
-                ms: None,
-                to: pick_circle(numbers),
-                steps: model.steps.clone(),
-                like: Some(like),
-            }
-        }
-        5 | 6 => Edit::RemoveExit {
-            exit: pick_exit(numbers),
-        },
-        7 => Edit::SetHoldMs {
-            ms: [10, 50, 120, 300, 2999, 3001][numbers.below(6)],
-        },
-        8 => Edit::SetExitMs {
-            exit: pick_exit(numbers),
-            ms: Some([40, 200, 900][numbers.below(3)]),
-        },
-        _ => Edit::Several {
-            edits: (0..2).map(|_| random_edit(numbers, workflow)).collect(),
-        },
-    }
-}
-
-#[test]
-fn random_sequences_of_operations_never_store_a_workflow_the_checks_refuse() {
-    let mut numbers = Numbers(0x5eed_2026_1220);
-    let mut accepted = 0;
-    let mut refused = 0;
-    for platform in SYSTEMS {
-        for library in LIBRARIES {
-            let (made, checks) = made_on(platform, library);
-            passes(&made.workflow, &checks);
-            let context = EditContext {
-                checks: checks.clone(),
-                lists: &made,
-            };
-            for _ in 0..12 {
-                let mut workflow = made.workflow.clone();
-                let mut undo = Vec::new();
-                for _ in 0..25 {
-                    if workflow.exits.is_empty() {
-                        break;
-                    }
-                    let edit = random_edit(&mut numbers, &workflow);
-                    match apply(&workflow, &edit, &context) {
-                        Ok(edited) => {
-                            accepted += 1;
-                            let problems = check(&edited.workflow, &checks);
-                            assert!(
-                                errors(&problems).is_empty(),
-                                "{platform:?} {library:?} {edit:?}: {problems:?}"
-                            );
-                            assert!(
-                                nameable(&edited.workflow, &made).is_ok(),
-                                "{platform:?} {library:?} {edit:?}"
-                            );
-                            undo.push(workflow.clone());
-                            workflow = edited.workflow;
-                        }
-                        Err(_) => refused += 1,
-                    }
-                }
-                // Undo, step by step, gives back every workflow before.
-                while let Some(before) = undo.pop() {
-                    let back = apply(
-                        &workflow,
-                        &Edit::Replace {
-                            workflow: before.to_json(),
-                            entries: vec![],
-                            follows: false,
-                            noted: Default::default(),
-                        },
-                        &context,
-                    )
-                    .unwrap();
-                    assert_eq!(bare(&back.workflow), bare(&before));
-                    workflow = back.workflow;
-                }
-                assert_eq!(bare(&workflow), made.workflow);
-            }
-        }
-    }
-    assert!(accepted > 100, "{accepted} accepted");
-    assert!(refused > 100, "{refused} refused");
-}
-
 #[test]
 fn an_edit_reads_from_its_json_form() {
     let edit: Edit = serde_json::from_value(json!({
@@ -979,17 +710,8 @@ fn an_edit_reads_from_its_json_form() {
             like: None,
         }
     );
-    let told = serde_json::to_value(Told::RemovedWith {
-        circles: vec![4],
-        exits: vec!["x18".to_string()],
-        by_command: ByCommand::default(),
-    })
-    .unwrap();
-    assert_eq!(
-        told,
-        json!({ "kind": "removed_with", "circles": [4], "exits": ["x18"],
-                "by_command": { "circles": [], "exits": [] } })
-    );
+    let told = serde_json::to_value(Told::Changed).unwrap();
+    assert_eq!(told, json!({ "kind": "changed" }));
 }
 
 #[test]
@@ -1025,3 +747,5 @@ fn a_key_the_keyboard_library_doesnt_take_is_refused() {
         }
     }
 }
+
+// ---- An action taken away ----------------------------------------------------

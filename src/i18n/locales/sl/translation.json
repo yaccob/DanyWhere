@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Naknadna obdelava",
-        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
-        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo.",
+        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo.",
         "options": {
           "never": "Nikoli",
           "withInstructionKey": "Na zahtevo",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
           "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
-          "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
+          "always": "Vsak narek gre k ponudniku, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo."
         },
         "serverHints": {
           "never": "Strežnik ne obdela naknadno nobenega nareka, bližnjice za navodila niso dejavne.",
           "withInstructionKey": "Strežnik narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
-          "always": "Strežnik naknadno obdela vsak narek; bližnjica za navodilo doda navodilo."
+          "always": "Strežnik naknadno obdela vsak narek, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Potek dela",
-      "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Vsaka sprememba se shrani takoj.",
+      "description": "Kaj počnejo tvoje tipke, v enem diagramu stanj in okvirov: vsak okvir je tipka, ki premakne naprej, in kar sledi. Spremembe se shranijo takoj, nov okvir šele z »Dodaj«.",
       "none": "Tega profila ni več.",
       "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
       "ownWorkflow": "Ta profil ima svoj potek dela; diagram prikazuje tega.",
+      "layer": {
+        "defaults": "Spremembe tukaj veljajo za osnovne nastavitve in vse profile, ki jim sledijo.",
+        "own": "Spremembe tukaj veljajo samo za ta profil.",
+        "follows": "S prvo spremembo tukaj dobi ta profil svoj potek dela."
+      },
+      "begun": "Začeto, ni dodano: {{what}}",
       "failed": "Diagrama ni bilo mogoče narisati.",
       "viewFailed": "Poteka dela ni bilo mogoče izračunati.",
       "grey": "Sivo in črtkano: trenutno tja ne vodi nobena tipka. Ti okvirji ne naredijo ničesar.",
@@ -2986,6 +2992,7 @@
         "press": "pritisni {{key}}",
         "release": "spusti {{key}}",
         "hold": "pridrži {{key}}",
+        "tap": "na kratko pritisni {{key}}",
         "otherKey": "pritisni drugo tipko",
         "busy": "Rišem diagram …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "odstavek",
         "newLine": "nova vrstica",
         "typeText": "„{{text}}“",
-        "unknown": "neznan korak {{name}}",
+        "unknown": "neznano dejanje {{name}}",
         "textAlong": "s koščki besedila",
         "textNotAlong": "brez koščkov besedila",
         "contextAlong": "s kontekstom",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "Potek dela ima težavo, ki je ta različica ne zna poimenovati ({{code}}).",
         "key-twice": "Dva okvirja istega stanja se odzivata na {{keys}}.",
-        "release-without-press": "Okvir spusti {{keys}}, ki tam ni pritisnjena.",
-        "time-where-none-runs": "Okvir čaka na čas za {{keys}}, ki tam ne teče.",
-        "no-way-to-rest": "Iz enega stanja nobena pot ne vodi nazaj v mirovanje.",
-        "unreachable": "Enega stanja ni mogoče doseči iz mirovanja.",
-        "step-needs": "Koraku za {{keys}} manjka, kar potrebuje.",
+        "step-needs": "Dejanju za {{keys}} manjka, kar potrebuje.",
         "phase-conflict": "Po dveh poteh v isto stanje potem ne teče isto snemanje.",
-        "recording-left-running": "Okvir za {{keys}} se vrne v mirovanje, medtem ko snemanje še teče.",
         "exit-twice": "Dva okvirja imata isto ime.",
         "missing-key": "Okvir ne navaja nobene tipke.",
         "unreadable-key": "Tipke ni mogoče prebrati.",
         "unknown-command": "Ukaz, ki ga ta različica ne pozna.",
         "unknown-event": "Dogodek, ki ga ta različica ne pozna.",
-        "unknown-step": "Korak za {{keys}}, ki ga ta različica ne pozna.",
+        "unknown-step": "Dejanje za {{keys}}, ki ga ta različica ne pozna.",
         "unknown-piece-rule": "Pravilo za koščke, ki ga ta različica ne pozna.",
         "unknown-prompt": "{{keys}} navaja prompt, ki ga ni več; narekovanje se naknadno obdela brez njega.",
         "not-on-this-system": "{{keys}} ni registrirana v tem računalniku.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} preverja imena poleg naknadne obdelave, ki že dobi sezname besed."
       },
       "edit": {
-        "clickHint": "Klikni okvir ali krog, da ga spremeniš.",
+        "clickHint": "Klikni okvir ali stanje, da ga spremeniš.",
         "more": "Več",
         "undo": "Razveljavi",
         "startOver": "Začetna slika",
@@ -3139,18 +3141,11 @@
         "changeBox": "Spremeni »{{event}}« v {{circle}}",
         "boxIn": "»{{event}}« v {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Ta okvir je spustitev tipke tam, kjer je nič ne čaka; ni samostojen izhod. Raje dodaj izhod iz njegovega stanja.",
         "key": "Tipka: {{keys}}",
         "changeKey": "Spremeni tipko",
         "chooseKey": "Izberi tipko",
-        "chooseOtherKey": "Izberi drugo tipko",
         "pressKeys": "Pritisni tipke …",
-        "noKeyYet": "Tipka še ni izbrana",
-        "noBackKeyYet": "Iz novega stanja nazaj v mirovanje: tipka še ni izbrana",
-        "backKey": "Iz novega stanja nazaj v mirovanje: s tipko {{keys}}",
-        "backDoes": "Na poti nazaj izvede",
         "event": "Dogodek",
-        "newEvent": "Dogodek novega izhoda",
         "events": {
           "press": "pritisk",
           "release": "spustitev",
@@ -3167,16 +3162,16 @@
         "restIn": "mirovanju",
         "circleNotDrawn": "{{circle}} poteka dela (ni na sliki)",
         "newCircle": "novo stanje",
-        "newStatePart": "Novo stanje",
-        "newStateWhy": "Vsako stanje potrebuje pot nazaj v mirovanje. Druge izhode dodaš potem v diagramu, pri krogu novega stanja.",
-        "newStateName": "Ime novega stanja",
+        "newStateName": "Ime (neobvezno)",
+        "whileDownAt": "dokler je tipka pritisnjena: {{circle}}",
         "pickTarget": "Izberi na sliki",
-        "picking": "Klikni krog, kamor naj vodi; krog 0 je mirovanje.",
-        "remove": "Odstrani izhod",
-        "add": "Dodaj izhod",
-        "addFrom": "Dodaj izhod iz {{circle}}",
+        "picking": "Klikni stanje, kamor naj vodi; stanje 0 je mirovanje.",
+        "add": "Dodaj okvir",
+        "addFrom": "Nov okvir v {{circle}}",
+        "removeState": "Odstrani stanje",
+        "removeStateHow": "Stanje izgine, ko iz mirovanja do njega ni več mogoče priti. Sem vodijo:",
+        "showBox": "Pokaži: {{box}}",
         "addConfirm": "Dodaj",
-        "from": "Iz",
         "does": "Izvede",
         "command": "Ukaz",
         "commandOf": "Ukaz v {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Shranjeno.",
           "unchanged": "Nič se ni spremenilo.",
-          "removedWith": "Shranjeno. Kar je bilo dosegljivo le tako, je šlo zraven; Razveljavi to vrne.",
-          "wentWith": "Shranjeno. Odstranjeno je bilo tudi: {{what}}. »Razveljavi« to vrne.",
-          "onlyByCommand": "Ni več v diagramu: {{what}}; tja vodi samo še ukaz od zunaj.",
           "undone": "Razveljavljeno.",
           "startedOver": "Začetna slika je nazaj.",
           "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo.",
-          "broughtBack": "Prejšnje stanje je spet tu; »Razveljavi« to prekliče."
+          "broughtBack": "Prejšnje stanje je spet tu; »Razveljavi« to prekliče.",
+          "begunGone": "Začeta tipka ni bila dodana: tukaj je zdaj drug potek dela.",
+          "begunWent": "Začeto, ni bilo dodano in je zdaj izginilo: {{what}}."
         },
-        "newCircleWaits": "Novo stanje se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko zanjo.",
         "commandsCount": "Ukazi od zunaj ({{n}})",
         "holdForAll": "za vse",
         "holdForAllMs": "za vse ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Ukazi v stanjih, ki jih na sliki ni ({{n}})",
         "addCommand": "Dodaj ukaz",
         "onlySwitches": "samo preklopi v drugo stanje",
-        "circleName": "Ime",
-        "circleNameShown": "Stoji ob krogu v diagramu, dokler to stanje velja, pa je tudi v prekrivnem prikazu in ob ikoni DanyWhere. Brez imena je tam številka.",
-        "circleNameInPicture": "Stoji ob krogu v diagramu.",
-        "takesFromTyping": "Dokler to stanje velja, ne moreš natipkati »{{keys}}«.",
+        "circleNameShown": "Stoji ob stanju v diagramu, dokler to stanje velja, pa je tudi v prekrivnem prikazu in ob ikoni DanyWhere. Brez imena je tam številka.",
+        "circleNameInPicture": "Stoji ob stanju v diagramu.",
+        "takesFromTyping": "Dokler to stanje velja, »{{keys}}« ne pride do drugih aplikacij.",
         "needsHeld": "V {{circle}} snemanje predpostavlja, da držiš {{keys}}.",
-        "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
-        "leadToFree": "Vodi v {{circle}}"
+        "runsOnFree": "V {{circle}} teče naprej brez držane tipke."
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",
         "breaks": {
           "keyTwice": "Ni shranjeno: ta tipka bi potem počela dve stvari v enem stanju.",
-          "releaseWithoutPress": "Ni shranjeno: tipka bi se spustila tam, kjer ne more biti pritisnjena.",
-          "timeWhereNoneRuns": "Ni shranjeno: tam ni pridržana nobena tipka, zato čas držanja ne more teči.",
-          "noWayToRest": "Ni shranjeno: iz enega stanja nobena pot ne bi več vodila nazaj v mirovanje.",
-          "recordingLeftRunning": "Ni shranjeno: snemanje bi ostalo v teku brez poti do konca.",
-          "stepNeeds": "Ni shranjeno: korak bi stekel tam, kjer manjka, kar potrebuje.",
-          "phaseConflict": "Ni shranjeno: po dveh poteh v isto stanje potem ne bi teklo isto snemanje, na primer enkrat neko in enkrat nobeno.",
           "missingKey": "Ni shranjeno: izhod potrebuje tipko.",
           "unreadableKey": "Ni shranjeno: DanyWhere te tipke ne more prebrati.",
           "checkNamesPlace": "Ni shranjeno: imena se preverijo enkrat, takoj po razpoznavanju besedila.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "Ni shranjeno: v Linuxu {{keys}} nikoli ne bi končala snemanja, ker med snemanjem DanyWhere tam sliši le tipke, ki snemanje tudi začnejo. Za začetek in konec uporabi isto tipko.",
         "keyOfShortcut": "Ni shranjeno: ta tipka pripada bližnjici »{{name}}«; en pritisk bi sprožil obe.",
         "keyOfProfileShortcut": "Ni shranjeno: v profilu »{{profile}}«, ki sledi temu delovnemu toku, ta tipka pripada bližnjici »{{name}}«; en pritisk bi sprožil oboje.",
-        "stepsNotCarriedOut": "Ta konec ne more izvesti teh korakov. Ustavitev, prepoznavanje in zgodovina ostanejo, kot so, vstavljanje, tipkanje in tipke pa pridejo za njimi.",
+        "stepsNotCarriedOut": "Ta konec ne more izvesti teh dejanj. Ustavitev, prepoznavanje in zgodovina ostanejo, kot so, vstavljanje, tipkanje in tipke pa pridejo za njimi.",
         "msOnlyForTime": "Lasten čas držanja ima le izhod po času držanja.",
         "gone": "Tega dela poteka dela ni več; stran ga kaže, kakršen je zdaj.",
         "notEditable": "Ta potek dela je zapisal novejši DanyWhere ali ga ni mogoče prebrati, zato ga tu ni mogoče spremeniti.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "Naknadna obdelava pride enkrat, takoj ko je besedilo prepoznano.",
         "postProcessNever": "Ta profil nikoli ne obdeluje naknadno. Najprej zanj vklopite naknadno obdelavo.",
         "postProcessNeverInDefaults": "Naknadna obdelava je v osnovnih nastavitvah izklopljena. Najprej jo vklopite.",
-        "deliveryNotCarriedOut": "S temi koraki besedilo ne more priti na cilj: tipka potrebuje vstavljeno besedilo, besedilo pa gre samo na eno mesto.",
-        "endStepsDiffer": "Ta konec izhaja tudi iz drugih stanj, konec snemanja pa za vse izvede iste korake. Spremenite jih enako."
+        "keyNotPressed": "Ni shranjeno: DanyWhere ne more pritisniti ene od tipk za besedilom. Izberi drugo.",
+        "keyWithoutInsert": "Ni shranjeno: tipka se pritisne šele, ko je besedilo vstavljeno. Pred njo dodaj »{{insert}}«.",
+        "twoDeliveries": "Ni shranjeno: besedilo gre samo na eno mesto, vstavljeno ali v odložišče. Eno od tega odstrani.",
+        "commandActions": "Dejanj tega ukaza tukaj ni mogoče spremeniti: ukaz od zunaj konča posnetek z dejanji konca, ki mu pripada v nastavitvah."
       },
       "keyOfWorkflow": "Tipka delovnega toka že uporablja to bližnjico",
       "keyOfWorkflowIn": "Tipka delovnega toka profila »{{profile}}« že uporablja to bližnjico",
       "defaults": {
         "title": "Privzete vrednosti poteka dela",
-        "intro": "S čim dela vsak korak, kjer njegov okvir ne pravi drugače. To so enake vrednosti kot na drugih straneh: sprememba tukaj se vidi tudi tam.",
+        "intro": "S čim dela vsako dejanje, kjer njegov okvir ne pravi drugače. To so enake vrednosti kot na drugih straneh: sprememba tukaj se vidi tudi tam.",
         "mode": "Pokaži",
         "onlyDiffering": "samo, kar se razlikuje",
         "everything": "vse naenkrat",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Koraki po vrsti",
-        "stepLabel": "Korak {{n}}: {{step}}",
-        "noSteps": "Ta izhod samo vodi naprej; nima korakov.",
+        "stepsTitle": "Dejanja po vrsti",
+        "stepLabel": "Dejanje {{n}}: {{step}}",
+        "noSteps": "Ta tipka tu še nima dejanja; samo vodi naprej. Dodajte ji ga z „+ {{add}}“.",
         "always": "vedno del njega",
-        "asDefaults": "Kot privzete vrednosti.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Privzeto",
         "backToDefaultOf": "{{name}}: nazaj na privzeto",
@@ -3369,21 +3355,28 @@
         "removeStep": "Odstrani „{{step}}“",
         "up": "Premakni „{{step}}“ navzgor",
         "down": "Premakni „{{step}}“ navzdol",
-        "addStep": "Dodaj korak",
+        "addStep": "Dodaj dejanje",
+        "replaces": "Nadomesti: {{what}}.",
+        "cannot": {
+          "startsHere": "Ta okvir snemanje šele začne. Kaj bo z njim, določijo okviri za njim.",
+          "goesOnSpoken": "Tu se snemanje nadaljuje z izgovorjenim navodilom. Kaj bo z besedilom, določi okvir, ki ga konča.",
+          "overHere": "Snemanje se tu konča. Kaj naj sledi, nastaviš v stanju, v katero vodi tipka.",
+          "dropped": "Ta okvir zavrže snemanje, zato ni besedila.",
+          "recordsAlready": "Tu snemanje že teče.",
+          "showsAlready": "Snemanje je tu že vidno.",
+          "noRecording": "Tu se nič ne snema, zato tudi ni besedila.",
+          "onlyToHold": "To gre samo v mirovanju, s tipko, ki jo držiš.",
+          "noInstructionKey": "Potrebuje tipko za navodilo, tu pa ne velja nobena.",
+          "passOnlyHeldBack": "To gre samo tam, kjer se zavrže vnaprej začeto snemanje, in samo na Macu.",
+          "standsAlready": "Je že v tem okviru.",
+          "takeAwayFirst": "Ne gre skupaj z „{{action}}“. Najprej to odstranite.",
+          "addFirst": "Najprej potrebuje „{{action}}“.",
+          "afterEnd": "Gre samo po koncu snemanja."
+        },
         "text": "Besedilo",
-        "keyOf": "Tipka: {{key}}",
-        "changeStepKey": "Spremeni tipko",
         "prompt": "Poziv",
         "promptMissing": "Poziv manjka",
-        "sharedEnd": "To je konec tudi za {{ways}}: isti koraki, isti poziv. Kar v njih spremenite, velja tudi tam.",
-        "sharedPostProcess": "Potem gre besedilo jezikovnemu modelu tudi za {{ways}}.",
-        "sharedSendKey": "Potem se tipka pritisne tudi za {{ways}}.",
-        "sharedCommand": "ukaz {{command}}",
-        "sharedMore": "še {{n}}",
-        "savedShared": "Shranjeno, velja tudi za {{ways}}.",
-        "nowPostProcess": "Tudi tam gre besedilo zdaj jezikovnemu modelu.",
-        "nowSendKey": "Tudi tam se zdaj pritisne {{keys}}.",
-        "piecesTitle": "Koščki pri tem izhodu",
+        "piecesTitle": "Koščki pri tej tipki",
         "piecesAsDefaults": "Kot privzete vrednosti poteka dela.",
         "asWorkflow": "kot privzete vrednosti poteka dela",
         "on": "vklopljeno",
@@ -3395,11 +3388,11 @@
           "discard_recording": "mikrofon izklopljen",
           "pass_key": "spusti tipko skozi",
           "stop_recording": "dokončaj",
-          "recognize": "razpoznaj",
+          "recognize": "razpoznaj govor",
           "start_instruction": "k navodilu",
           "post_process": "naknadno obdelaj",
           "post_process_with_instruction": "naknadno obdelaj z navodilom",
-          "history": "v zgodovino",
+          "history": "shrani v zgodovino",
           "insert": "vstavi",
           "clipboard": "v odložišče",
           "type_text": "dodaj besedilo",
@@ -3420,10 +3413,20 @@
           "history": "Vnos v zgodovini.",
           "insert": "Vse besedilo v aplikacijo v ospredju.",
           "clipboard": "Vse besedilo v odložišče.",
-          "type_text": "Dodano besedilo.",
+          "type_text": "Za narekom doda stalno besedilo.",
           "send_key": "Pritisk tipke v aplikaciji v ospredju.",
           "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos."
-        }
+        },
+        "moments": {
+          "press": "ob pritisku tipke",
+          "time": "po držanju tipke",
+          "release": "ob spustitvi tipke"
+        },
+        "keyOnlyThese": "Tu je mogoče pritisniti samo te tipke. Črko zapiše »{{typeText}}«.",
+        "textMissing": "Še ni shranjeno: manjka besedilo.",
+        "keyMissing": "Še ni shranjeno: manjka tipka.",
+        "alwaysAlong": "K temu vedno spada: {{what}}",
+        "moreSettings": "Več nastavitev za to tipko…"
       },
       "templates": {
         "heading": "Začni s predlogo",
@@ -3442,11 +3445,19 @@
         "ask": "Ta sprememba zamenja potek dela, ki ste ga spremenili sami, in vaše spremembe v njem se izgubijo. Zadeva:",
         "yes": "Zamenjaj"
       },
+      "changesBoxes": {
+        "title": "Želite spremeniti tudi okvirje v svojem poteku dela?",
+        "ask": "To spremeni tudi okvirje v poteku dela, ki ste ga spremenili sami:",
+        "changed": "spremenjeno: {{boxes}}",
+        "added": "novo: {{boxes}}",
+        "gone": "odstranjeno: {{boxes}}",
+        "yes": "Spremeni"
+      },
       "stays": {
         "title": "Spremenite to v poteku dela",
         "detail": "Ta sprememba ne ustreza poteku dela, ki ste ga spremenili sami, zato ni bilo nič spremenjeno. Spremenite to tam, v okviru, za katerega gre. Zadeva: {{layers}}.",
         "never": "»Nikoli« ni na voljo: potek dela, ki ste ga spremenili, se nadaljuje k izgovorjenemu navodilu, tega pa pri »Nikoli« ni. Najprej odstranite te okvire iz poteka dela.",
-        "modes": "Ni na voljo s potekom dela, ki ste ga spremenili: {{modes}}. Namesto tega to izberite v poteku dela, s korakom »naknadno obdelaj« v okvirih svojih tipk.",
+        "modes": "Ni na voljo s potekom dela, ki ste ga spremenili: {{modes}}. Namesto tega to izberite v poteku dela, z dejanjem »naknadno obdelaj« v okvirih svojih tipk.",
         "holds": "Nespremenjeno, ker sprememba ne ustreza lastnemu poteku dela: {{profiles}}. Bližnjice in izbira, kdaj naknadno obdelati, tam ostanejo, kot so bile."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "Vrnejo se ta imena bližnjic: {{names}}.",
           "otherwise": "Nekaj drugega v poteku dela je spet kot takrat."
         },
-        "missing": "Ne obstaja več, vendar je navedeno v njegovih korakih: {{parts}}. Potem tem korakom določi kaj drugega.",
+        "missing": "Ne obstaja več, vendar je navedeno v njegovih dejanjih: {{parts}}. Potem tem dejanjem določi kaj drugega.",
         "parts": {
           "prompt": "poziv",
           "speech_model": "model za govor »{{name}}«",
@@ -3509,7 +3520,7 @@
         "find": "Najdi"
       },
       "find": {
-        "search": "Tipka, korak, poziv ali stanje",
+        "search": "Tipka, dejanje, poziv ali stanje",
         "press": "Pritisni tipko",
         "boxesOf": "Okviri z {{keys}}",
         "noBox": "Noben okvir nima {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} opomb"
       },
       "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar.",
-      "deadEnd": {
-        "here": "Od tu nobena tipka ne vodi nazaj v mirovanje.",
-        "fix": "Dodaj izhod, ki vodi tja.",
-        "missing": "Manjka izhod od tu: {{state}}.",
-        "from": "Nobena tipka ne vodi nazaj v mirovanje od tu: {{state}}.",
-        "fromSeveral_zero": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_one": "Iz {{count}} stanja nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_two": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_few": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_many": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_other": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "inside": "DanyWhere je zdaj tukaj: {{state}}. „{{toRest}}“ v meniju v sistemski vrstici te popelje ven."
-      },
-      "withoutEnd": {
-        "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
-        "commands": "Od zunaj ga konča tudi: {{commands}}.",
-        "note": "V stanjih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
-      },
       "possible": {
         "events": {
           "tap": "kratek pritisk",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Tipko pritisneš in takoj spustiš.",
           "press": "Samo pritisk, kadar naj se ob držanju in ob spustitvi tipke zgodi vsakič kaj drugega.",
-          "time": "Tipka ostane pritisnjena, dokler ne mine čas držanja.",
+          "time": "Tipka ostane spodaj, dokler ne poteče čas držanja; nato se zgodi, kar izbereš tukaj.",
           "release": "Tipka se spet dvigne."
         },
         "whichKey": "Tipka",
-        "stillDown": "{{keys}} je v tem stanju že pritisnjena in je ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
-        "stillDownInstead": "Spustitev",
-        "stillDownTaken": "{{keys}} je v tem stanju že pritisnjena in je ni mogoče pritisniti še enkrat. Tudi »spustitev« tu že ima okvir.",
         "openBox": "Odpri ta okvir",
         "taken": "{{keys}} ima v tem stanju za to že okvir. Izberi drugo tipko ali spremeni tisti okvir.",
-        "restPress": "Mirovanje se začne šele, ko je {{keys}} spuščena. »kratek pritisk« spustitev že vključuje.",
-        "restPressInstead": "Kratek pritisk",
-        "restKeys": "Mirovanje se začne šele, ko je spuščena tudi {{keys}}. Izhod najprej spelji v novo stanje in tam dodaj spustitev.",
-        "restKeysInstead": "Vodi v novo stanje",
-        "tapped": "Pritisk in spustitev tipke {{keys}} se dodata skupaj.",
-        "newAfterTap": "Velja, ko je tipka {{keys}} pritisnjena in spet spuščena. Oboje se doda zraven, prav tako pot nazaj.",
-        "newState": "Pot nazaj se doda zraven. Druge izhode dodaš potem pri krogu novega stanja.",
-        "needsRelease": "Velja, dokler je {{keys}} pritisnjena. Kaj se zgodi ob spustitvi, določiš takoj zatem.",
-        "leftBy": "Zapusti s: kratek pritisk na {{keys}}",
-        "endedBy": "Končaj s: kratek pritisk na {{keys}}",
-        "thenText": "Nato",
-        "backTo": "Nazaj v",
         "textOnlyHistory": "samo v zgodovino",
         "earlier": "s prejšnjimi narekovanji",
         "asThere": "Kot pri »{{exit}}« v {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Še ni shranjeno: zapusti polje ali pritisni Enter.",
         "nameStored": "Ime je shranjeno.",
         "rest": "Mirovanje",
-        "quoted": "»{{text}}«",
-        "removedWith": "Shranjeno. Odstranjeno je bilo tudi tisto, kar se ne more več zgoditi: {{exits}}. »Razveljavi« to vrne.",
-        "refused": {
-          "keyStillDown": "Ni shranjeno: {{keys}} je v tistem stanju že pritisnjena in je tam ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
-          "keyAlreadyHeld": "Ni shranjeno: čas držanja tipke {{keys}} je v tistem stanju že minil. Tam jo je mogoče samo še spustiti.",
-          "restWithKeyDown": "Ni shranjeno: mirovanje se začne šele, ko je {{keys}} spuščena. Izhod najprej spelji v stanje, v katerem se spusti."
-        }
+        "quoted": "»{{text}}«"
       },
       "addHere": {
-        "hint": "Pokaži na krog in pojavi se »+«: tam doda izhod, torej tipko in to, kar naredi."
+        "hint": "Pokaži na stanje in pojavi se »+«: tam doda okvir."
+      },
+      "keys": {
+        "title": "Tipke v tem stanju",
+        "none": "Tipke še ni.",
+        "on": {
+          "press": "ob pritisku",
+          "time": "po času držanja",
+          "release": "ob spustu"
+        },
+        "after": "nato: {{circle}}",
+        "afterRest": "nato: mirovanje",
+        "afterHere": "nato: spet tukaj",
+        "whileDown": "kaj deluje, dokler je pritisnjena",
+        "onlyTo": "samo preklopi v {{circle}}",
+        "onlyToRest": "samo preklopi v mirovanje",
+        "notDrawn": "Shranjeno, a na diagramu ni vidno."
+      },
+      "form": {
+        "removeBox": "Izbriši okvir",
+        "noAction": "Brez dejanja.",
+        "cannot": {
+          "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
+          "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
+          "holdFromUp": "Tipka tu še ni pritisnjena. Če želiš snemati med držanjem, izberi „{{tap}}“, začni snemanje pod „{{press}}“ in ga končaj pod „{{release}}“.",
+          "holdOver": "Čas držanja je tukaj že potekel.",
+          "holdRecording": "Tu snemanje že teče, zato držanje ne začne nobenega.",
+          "twoBoxes": "To sta dva okvira: pritisk in spustitev."
+        },
+        "addRelease": "Dodaj spustitev",
+        "stillMissing": "Izbrati je treba še: {{what}}.",
+        "notSaved": "Še ni shranjeno",
+        "savedAtOnce": "Shranjeno. Spremembe veljajo takoj.",
+        "sameEntry": "Mesta na sliki z istim vnosom: {{n}}."
+      },
+      "undo": {
+        "none": "Ničesar ni za razveljaviti.",
+        "changed": "Ta potek dela je bil nazadnje spremenjen drugje, na primer pri bližnjicah, v osnovnih nastavitvah ali pod »{{mode}}«. Tega razveljavitev ne povrne.",
+        "startedOver": "Razveljavitev ne more vrniti poteka dela izpred začetne slike. »{{previous}}« pod »{{template}}« ga lahko."
+      },
+      "onlyThisKey": {
+        "thereToo": "Spremeni tudi tam",
+        "there": "Ni shranjeno: v tem stanju ima to tipko že {{box}}.",
+        "inProfiles": {
+          "title": "Spremeniti tudi v teh profilih?",
+          "ask": "Ti profili imajo svoj potek dela, vendar novo tipko dobijo tudi oni:"
+        },
+        "shared": "Tudi druge poti vodijo v {{circle}}, skupaj {{what}}. Tam nova tipka dobi svojo spustitev.",
+        "pressedAt": "Ta tipka se pritisne na več mestih ({{n}}). Spremenite jo tam, kjer se pritisne."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Kopiraj",
     "clear": "Počisti",
     "noOptionsFound": "Ni najdenih možnosti",
-    "moreInformation": "Več informacij"
+    "moreInformation": "Več informacij",
+    "choose": "Izberi …"
   },
   "errors": {
     "loadDirectory": "Napaka pri nalaganju mape: {{error}}",

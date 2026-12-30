@@ -203,7 +203,20 @@ const circleOne = (view: WorkflowView) => view.diagram.states[1].circle;
 
 const row = () => within(screen.getByTestId("workflow-commands"));
 const opener = (name: RegExp) => screen.getByRole("button", { name });
+/** The form of a new box in the open field at a circle. */
+const addBox = () => press(screen.getByRole("button", { name: "Add a Box" }));
 const openRow = () => press(opener(/^Commands from outside \(/));
+const newCommand = () => within(screen.getByTestId("workflow-add-command"));
+/** Chooses in the form for a new command, the first of a list for no name. */
+const chooseThere = async (list: string, option?: RegExp) => {
+  await press(newCommand().getByRole("combobox", { name: list }));
+  await press(
+    screen
+      .getAllByRole("option")
+      .find((one) => !option || option.test(one.textContent ?? ""))!,
+  );
+};
+const LEADS = "Where the new exit leads";
 const choose = async (label: string | RegExp, option: string) => {
   await press(screen.getByRole("combobox", { name: label }));
   await press(screen.getByRole("option", { name: option }));
@@ -283,12 +296,46 @@ describe("the row in a circle's field", () => {
     ).toBeTruthy();
   });
 
+  test("a new command begins empty, says what is still to be chosen, and can be added once nothing is", async () => {
+    await show(view, [FINISH("c2", one, "toggle")]);
+    await drawnThere();
+    await clickCircle("1");
+    await openRow();
+    await press(row().getByRole("button", { name: "Add a Command" }));
+    const add = () =>
+      newCommand().getByRole("button", { name: "Add" }) as HTMLButtonElement;
+    const missing = () =>
+      newCommand().queryByTestId("workflow-still-missing")?.textContent ?? "";
+    expect(
+      newCommand()
+        .getAllByRole("combobox")
+        .map((list) => list.textContent),
+    ).toEqual(["Choose…", "Choose…", "Choose…"]);
+    for (const [list, name, option] of [
+      ["Command", "Command", /^--toggle-post-process$/],
+      ["Does", "Does", undefined],
+      [LEADS, "Leads to", /rest/],
+    ] as const) {
+      expect(missing()).toContain(`“${name}”`);
+      expect(add().disabled).toBe(true);
+      await chooseThere(list, option);
+      expect(missing()).not.toContain(`“${name}”`);
+    }
+    expect(missing()).toBe("");
+    expect(add().disabled).toBe(false);
+    expect(edits()).toEqual([]);
+  });
+
   test("the missing command is added doing what the one there does, and the field stays", async () => {
     await show(view, [FINISH("c2", one, "toggle")]);
     await drawnThere();
     await clickCircle("1");
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
+    await chooseThere("Command", /^--toggle-post-process$/);
+    // What the command there does is the first of what can be.
+    await chooseThere("Does");
+    await chooseThere(LEADS, /rest/);
     await press(row().getByRole("button", { name: "Add" }));
     expect(commandsStored()).toEqual([
       { from: one, keys: "toggle", to: 0 },
@@ -313,13 +360,14 @@ describe("the row in a circle's field", () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
+    expect(screen.queryAllByTestId("workflow-add")).toHaveLength(0);
+    await addBox();
     expect(screen.queryAllByTestId("workflow-add")).toHaveLength(1);
-    await press(
-      screen.getByRole("combobox", { name: "Event of the new exit" }),
-    );
+    await press(screen.getByRole("combobox", { name: "Event" }));
     expect(
       screen
         .getAllByRole("option")
+        .filter((one) => one.getAttribute("aria-disabled") !== "true")
         .map((one) => document.getElementById(`${one.id}-label`)!.textContent),
     ).toEqual(["tap", "press down"]);
   });
@@ -342,7 +390,7 @@ describe("the row in a circle's field", () => {
     expect(commandsStored().length).toBe(2);
   });
 
-  test("a command begun and not added stays with the row closed, and goes with the field", async () => {
+  test("a command begun and not added stays with the row closed, and with the field", async () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
@@ -365,8 +413,9 @@ describe("the row in a circle's field", () => {
     });
     expectSame(screen.queryByTestId("workflow-field"), null);
     await clickCircle("0");
-    await openRow();
-    expectSame(screen.queryByTestId("workflow-add-command"), null);
+    expect(
+      form().getByRole("combobox", { name: "Command" }).textContent,
+    ).toContain("--toggle-transcription");
     expect(edits()).toEqual([]);
   });
 
@@ -374,14 +423,15 @@ describe("the row in a circle's field", () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
+    await addBox();
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
     const target = (form: string) =>
       within(screen.getByTestId(form)).getByRole("combobox", {
-        name: "Where the new exit leads",
+        name: /leads( to)?$/i,
         hidden: true,
       }).textContent;
-    expect(target("workflow-add")).toContain("a new state");
+    expect(target("workflow-add")).toBe("Choose…");
     await press(
       within(screen.getByTestId("workflow-add-command")).getByRole("button", {
         name: "Choose in the Picture",
@@ -389,7 +439,7 @@ describe("the row in a circle's field", () => {
     );
     await clickCircle("1");
     expect(target("workflow-add-command")).toContain("state 1");
-    expect(target("workflow-add")).toContain("a new state");
+    expect(target("workflow-add")).toBe("Choose…");
     await press(
       within(screen.getByTestId("workflow-add")).getByRole("button", {
         name: "Choose in the Picture",
@@ -491,52 +541,6 @@ describe("the sentence under the closed row", () => {
     }
   });
 
-  test("a circle of the picture that stands for several says it only where it holds for all of them", async () => {
-    const two = viewOf("factory-macos");
-    // Circle 2 twice, the same to look at: the picture draws it once.
-    const twin = two.diagram.states.length;
-    const like = two.diagram.states[1];
-    two.diagram.states.push({ ...like, circle: 98 });
-    for (const [nr, leads] of [...two.diagram.transitions.entries()])
-      if (leads.from === 1)
-        two.diagram.transitions.push({
-          ...leads,
-          from: twin,
-          exit: `twin-${nr}`,
-        });
-    // Another key at rest leads into the twin.
-    const into = two.diagram.transitions.find(
-      ({ to, from }) => to === 1 && from === 0,
-    )!;
-    two.diagram.transitions.push({
-      ...into,
-      keys: "f9",
-      main_key: "f9",
-      modifiers: [],
-      to: twin,
-      exit: "into-the-twin",
-    });
-    for (const [ending, sentence] of [
-      [[], ENDS_NOTHING],
-      [[98], CONTROLS],
-      [[one], CONTROLS],
-      [[one, 98], CONTROLS],
-    ] as [number[], string][]) {
-      await show(
-        two,
-        ending.map((circle) => FINISH(`c${circle}`, circle, "toggle")),
-      );
-      await drawnThere();
-      await clickCircle("1");
-      closed();
-      expect(said()).toBe(sentence);
-      // It does stand for both.
-      expect(opener(/^Commands from outside \(/).textContent).toContain(
-        `(${ending.length})`,
-      );
-    }
-  });
-
   test("it changes at once with a command added, removed and brought back", async () => {
     await show(view, [FINISH("c1", one, "toggle")]);
     await drawnThere();
@@ -545,15 +549,19 @@ describe("the sentence under the closed row", () => {
     await openRow();
     await press(row().getByRole("button", { name: /^Remove --/ }));
     expect(said()).toBe(ENDS_NOTHING);
-    const undo = () => press(screen.getByRole("button", { name: "Undo" }));
+    const undo = () =>
+      press(screen.getAllByRole("button", { name: "Undo" })[0]);
     await undo();
     expect(commandsStored().length).toBe(1);
     expect(said()).toBe(CONTROLS);
-    // Added as the form proposes it, it does what an end of the circle does.
+    // Added with what an end of the circle does, it ends the recording there.
     await clickCircle("2");
     expect(said()).toBe(ENDS_NOTHING);
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
+    await chooseThere("Command", /^--toggle-transcription$/);
+    await chooseThere("Does");
+    await chooseThere(LEADS, /rest/);
     await press(row().getByRole("button", { name: "Add" }));
     expect(commandsStored().length).toBe(2);
     expect(said()).toBe(CONTROLS);
@@ -606,7 +614,7 @@ describe("where no key is heard", () => {
     expect(screen.getByTestId("workflow-box")).toBeTruthy();
     expect(note()).toContain("On Wayland the desktop hands out the shortcuts");
     const before = saved.exits.length;
-    await press(screen.getByRole("button", { name: "Remove Exit" }));
+    await press(screen.getByRole("button", { name: "Delete Box" }));
     expect(saved.exits.length).toBeLessThan(before);
 
     await clickCircle("0");
@@ -675,13 +683,16 @@ test("a picture that can't be drawn has the commands in its place", async () => 
   expect(commandsStored()).toEqual([{ from: 0, keys: "toggle", to: 5 }]);
 });
 
-test("a key is still added at the circle beside the commands", async () => {
+test("a tapped key is still added at the circle beside the commands: its press and its release, and no way back", async () => {
   const view = viewOf("factory-macos");
   await show(view, [START("c1", "toggle")]);
   await drawnThere();
   await clickCircle("0");
+  await addBox();
   await press(screen.getByRole("button", { name: "Choose Key" }));
   await pressKeys("ControlLeft", "KeyE");
+  await choose("Event", "tap");
+  await choose("Leads to", "a new state");
   await press(
     within(screen.getByTestId("workflow-add")).getByRole("button", {
       name: "Add",
@@ -690,6 +701,6 @@ test("a key is still added at the circle beside the commands", async () => {
   const goes = (on: string) => ({ op: "add_exit", on, keys: "ctrl+e" });
   expect(edits()[0]).toMatchObject({
     op: "several",
-    edits: [goes("press"), goes("release"), goes("press"), goes("release")],
+    edits: [goes("press"), goes("release")],
   });
 });

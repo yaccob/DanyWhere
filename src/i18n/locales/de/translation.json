@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Nachbearbeitung",
-        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
-        "serverDescription": "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat, außer sein Ende im Workflow hat den Schritt „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "serverDescription": "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat, außer sein Ende im Workflow hat den Schritt „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu.",
         "options": {
           "never": "Nie",
           "withInstructionKey": "Auf Wunsch",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt.",
           "withInstructionKey": "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
-          "always": "Jedes Diktat geht an den Anbieter; eine Anweisungstaste fügt eine Anweisung hinzu."
+          "always": "Jedes Diktat geht an den Anbieter, außer sein Ende im Workflow hat den Schritt „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu."
         },
         "serverHints": {
           "never": "Der Server bearbeitet kein Diktat nach, Anweisungstasten sind nicht belegt.",
           "withInstructionKey": "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
-          "always": "Der Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu."
+          "always": "Der Server bearbeitet jedes Diktat nach, außer sein Ende im Workflow hat den Schritt „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Jede Änderung wird sofort gespeichert.",
+      "description": "Was deine Tasten tun, als ein Diagramm aus Zuständen und Kästen: jeder Kasten eine Taste, die sich bewegt, und was folgt. Änderungen werden sofort gespeichert, ein neuer Kasten erst mit „Hinzufügen“.",
       "none": "Dieses Profil gibt es nicht mehr.",
       "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
       "ownWorkflow": "Dieses Profil hat einen eigenen Workflow; das Diagramm zeigt ihn.",
+      "layer": {
+        "defaults": "Änderungen hier gelten für die Grundeinstellungen und alle Profile, die ihnen folgen.",
+        "own": "Änderungen hier gelten nur für dieses Profil.",
+        "follows": "Mit der ersten Änderung hier bekommt dieses Profil einen eigenen Workflow."
+      },
+      "begun": "Begonnen, nicht hinzugefügt: {{what}}",
       "failed": "Das Diagramm ließ sich nicht zeichnen.",
       "viewFailed": "Der Workflow ließ sich nicht ermitteln.",
       "grey": "Grau und gestrichelt: Dorthin führt im Moment keine Taste. Diese Kästen bewirken nichts.",
@@ -2986,6 +2992,7 @@
         "press": "{{key}} drücken",
         "release": "{{key}} loslassen",
         "hold": "{{key}} festhalten",
+        "tap": "{{key}} antippen",
         "otherKey": "andere Taste drücken",
         "busy": "Das Diagramm wird gezeichnet …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "Absatz",
         "newLine": "neue Zeile",
         "typeText": "„{{text}}“",
-        "unknown": "unbekannter Schritt {{name}}",
+        "unknown": "unbekannte Aktion {{name}}",
         "textAlong": "mit Textbausteinen",
         "textNotAlong": "ohne Textbausteine",
         "contextAlong": "mit Kontext",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "Der Workflow hat ein Problem, das diese Version nicht benennen kann ({{code}}).",
         "key-twice": "Zwei Kästen eines Zustands reagieren auf {{keys}}.",
-        "release-without-press": "Ein Kasten lässt {{keys}} los, das dort nicht gedrückt ist.",
-        "time-where-none-runs": "Ein Kasten wartet auf die Zeit von {{keys}}, die dort nicht läuft.",
-        "no-way-to-rest": "Von einem Zustand führt kein Weg zurück in die Ruhe.",
-        "unreachable": "Ein Zustand ist von der Ruhe aus nicht zu erreichen.",
-        "step-needs": "Einem Schritt von {{keys}} fehlt, was er braucht.",
+        "step-needs": "Einer Aktion von {{keys}} fehlt, was sie braucht.",
         "phase-conflict": "Auf zwei Wegen in einen Zustand läuft danach nicht dieselbe Aufnahme.",
-        "recording-left-running": "Ein Kasten von {{keys}} führt in die Ruhe, während die Aufnahme noch läuft.",
         "exit-twice": "Zwei Kästen haben denselben Namen.",
         "missing-key": "Ein Kasten nennt keine Taste.",
         "unreadable-key": "Eine Taste lässt sich nicht lesen.",
         "unknown-command": "Ein Befehl, den diese Version nicht kennt.",
         "unknown-event": "Ein Ereignis, das diese Version nicht kennt.",
-        "unknown-step": "Ein Schritt von {{keys}}, den diese Version nicht kennt.",
+        "unknown-step": "Eine Aktion von {{keys}}, die diese Version nicht kennt.",
         "unknown-piece-rule": "Eine Regel für die Bausteine, die diese Version nicht kennt.",
         "unknown-prompt": "{{keys}} nennt einen Prompt, den es nicht mehr gibt; das Diktat wird ohne ihn nachbearbeitet.",
         "not-on-this-system": "{{keys}} ist auf diesem Computer nicht angemeldet.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} prüft die Namen neben der Nachbearbeitung, die die Wortlisten schon bekommt."
       },
       "edit": {
-        "clickHint": "Klick auf einen Kasten oder Kreis, um ihn zu ändern.",
+        "clickHint": "Klick auf einen Kasten oder Zustand, um ihn zu ändern.",
         "more": "Mehr",
         "undo": "Rückgängig",
         "startOver": "Ausgangsbild",
@@ -3139,18 +3141,11 @@
         "changeBox": "„{{event}}“ in {{circle}} ändern",
         "boxIn": "„{{event}}“ in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Dieser Kasten ist eine Taste, die losgelassen wird, wo nichts darauf wartet; er ist kein eigener Ausgang. Füge stattdessen einen Ausgang von seinem Zustand hinzu.",
         "key": "Taste: {{keys}}",
         "changeKey": "Taste ändern",
         "chooseKey": "Taste wählen",
-        "chooseOtherKey": "Andere Taste wählen",
         "pressKeys": "Drück die Tasten …",
-        "noKeyYet": "Noch keine Taste gewählt",
-        "noBackKeyYet": "Vom neuen Zustand zurück in die Ruhe: noch keine Taste gewählt",
-        "backKey": "Vom neuen Zustand zurück in die Ruhe: mit {{keys}}",
-        "backDoes": "Auf dem Rückweg geschieht",
         "event": "Ereignis",
-        "newEvent": "Ereignis des neuen Ausgangs",
         "events": {
           "press": "drücken",
           "release": "loslassen",
@@ -3167,16 +3162,16 @@
         "restIn": "der Ruhe",
         "circleNotDrawn": "{{circle}} des Workflows (nicht im Diagramm)",
         "newCircle": "einem neuen Zustand",
-        "newStatePart": "Der neue Zustand",
-        "newStateWhy": "Jeder Zustand braucht einen Weg zurück in die Ruhe. Weitere Ausgänge fügst du danach im Diagramm hinzu, am Kreis des neuen Zustands.",
-        "newStateName": "Name des neuen Zustands",
+        "newStateName": "Name (freiwillig)",
+        "whileDownAt": "solange die Taste unten ist: {{circle}}",
         "pickTarget": "Im Diagramm wählen",
-        "picking": "Klick auf den Kreis, zu dem es führen soll; Kreis 0 ist die Ruhe.",
-        "remove": "Ausgang entfernen",
-        "add": "Ausgang hinzufügen",
-        "addFrom": "Ausgang von {{circle}} hinzufügen",
+        "picking": "Klick auf den Zustand, zu dem es führen soll; Zustand 0 ist die Ruhe.",
+        "add": "Kasten hinzufügen",
+        "addFrom": "Neuer Kasten in {{circle}}",
+        "removeState": "Zustand entfernen",
+        "removeStateHow": "Ein Zustand verschwindet, sobald du von der Ruhe aus nicht mehr zu ihm kommst. Hierher führen:",
+        "showBox": "Zeigen: {{box}}",
         "addConfirm": "Hinzufügen",
-        "from": "Von",
         "does": "Bewirkt",
         "command": "Befehl",
         "commandOf": "Befehl in {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Gespeichert.",
           "unchanged": "Nichts geändert.",
-          "removedWith": "Gespeichert. Was nur auf diesem Weg erreichbar war, ist mit verschwunden; „Rückgängig“ bringt es zurück.",
-          "wentWith": "Gespeichert. Mit verschwunden: {{what}}. „Rückgängig“ bringt es zurück.",
-          "onlyByCommand": "Nicht mehr im Diagramm: {{what}}; dorthin führt nur noch ein Befehl von außen.",
           "undone": "Rückgängig gemacht.",
           "startedOver": "Das Ausgangsbild ist wieder da.",
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
-          "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück."
+          "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück.",
+          "begunGone": "Die begonnene Taste wurde nicht hinzugefügt: Hier steht jetzt ein anderer Workflow.",
+          "begunWent": "Begonnen, nicht hinzugefügt und jetzt weg: {{what}}."
         },
-        "newCircleWaits": "Der neue Zustand wird erst mit seinem Weg zurück in die Ruhe gespeichert: Wähle zuerst die Taste dafür.",
         "commandsCount": "Befehle von außen ({{n}})",
         "holdForAll": "für alle",
         "holdForAllMs": "für alle ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Befehle in Zuständen, die das Diagramm nicht zeigt ({{n}})",
         "addCommand": "Befehl hinzufügen",
         "onlySwitches": "nur in einen anderen Zustand wechseln",
-        "circleName": "Name",
-        "circleNameShown": "Steht im Diagramm am Kreis, und im Overlay und am Symbol von DanyWhere, solange dieser Zustand gilt. Ohne Namen steht dort die Nummer.",
-        "circleNameInPicture": "Steht im Diagramm am Kreis.",
-        "takesFromTyping": "Solange dieser Zustand gilt, kannst du „{{keys}}“ nicht tippen.",
+        "circleNameShown": "Steht im Diagramm am Zustand, und im Overlay und am Symbol von DanyWhere, solange dieser Zustand gilt. Ohne Namen steht dort die Nummer.",
+        "circleNameInPicture": "Steht im Diagramm am Zustand.",
+        "takesFromTyping": "Solange dieser Zustand gilt, kommt „{{keys}}“ in anderen Programmen nicht an.",
         "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
-        "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
-        "leadToFree": "Zu {{circle}} führen"
+        "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter."
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
         "breaks": {
           "keyTwice": "Nicht gespeichert: Diese Taste würde dann in einem Zustand zwei Dinge tun.",
-          "releaseWithoutPress": "Nicht gespeichert: Eine Taste würde dort losgelassen, wo sie nicht gedrückt sein kann.",
-          "timeWhereNoneRuns": "Nicht gespeichert: Dort ist keine Taste gehalten, also kann keine Haltezeit laufen.",
-          "noWayToRest": "Nicht gespeichert: Von einem Zustand führte dann kein Weg mehr in die Ruhe zurück.",
-          "recordingLeftRunning": "Nicht gespeichert: Eine Aufnahme bliebe ohne Möglichkeit zum Beenden am Laufen.",
-          "stepNeeds": "Nicht gespeichert: Ein Schritt würde dort laufen, wo fehlt, was er braucht.",
-          "phaseConflict": "Nicht gespeichert: Auf zwei Wegen in einen Zustand liefe danach nicht dieselbe Aufnahme, etwa einmal eine und einmal keine.",
           "missingKey": "Nicht gespeichert: Der Ausgang braucht eine Taste.",
           "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen.",
           "checkNamesPlace": "Nicht gespeichert: Namen werden einmal geprüft, direkt nach dem Erkennen.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "Nicht gespeichert: Unter Linux würde {{keys}} die Aufnahme nie beenden, denn DanyWhere hört dort während einer Aufnahme nur Tasten, die auch eine starten. Nimm dieselbe Taste zum Starten und Beenden.",
         "keyOfShortcut": "Nicht gespeichert: Diese Taste gehört zur Tastenkombination „{{name}}“; ein Druck löste dann beide aus.",
         "keyOfProfileShortcut": "Nicht gespeichert: Im Profil „{{profile}}“, das diesem Workflow folgt, gehört diese Taste zur Tastenkombination „{{name}}“; ein Druck löste dann beide aus.",
-        "stepsNotCarriedOut": "Diese Schritte kann das Ende nicht ausführen. Stoppen, Erkennen und Verlauf bleiben, wie sie sind, und Einfügen, Tippen und Tasten kommen danach.",
+        "stepsNotCarriedOut": "Diese Aktionen kann das Ende nicht ausführen. Stoppen, Erkennen und Verlauf bleiben, wie sie sind, und Einfügen, Tippen und Tasten kommen danach.",
         "msOnlyForTime": "Nur ein Ausgang auf der Haltezeit hat eine eigene Haltezeit.",
         "gone": "Dieser Teil des Workflows ist nicht mehr da; die Seite zeigt ihn, wie er jetzt ist.",
         "notEditable": "Dieser Workflow wurde von einem neueren DanyWhere geschrieben oder lässt sich nicht lesen, deshalb kann er hier nicht geändert werden.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "Nachbearbeiten kommt einmal, direkt nachdem der Text erkannt ist.",
         "postProcessNever": "Dieses Profil bearbeitet nie nach. Schalte die Nachbearbeitung zuerst für es ein.",
         "postProcessNeverInDefaults": "In den Grundeinstellungen ist die Nachbearbeitung ausgeschaltet. Schalte sie zuerst ein.",
-        "deliveryNotCarriedOut": "Mit diesen Schritten kann der Text nicht ankommen: Eine Taste braucht den eingefügten Text, und der Text geht nur an einen Ort.",
-        "endStepsDiffer": "Dieses Ende geht auch von anderen Zuständen aus, und das Ende der Aufnahme führt für alle dieselben Schritte aus. Ändere sie gleich."
+        "keyNotPressed": "Nicht gespeichert: Eine der Tasten, die nach dem Text kommen, kann DanyWhere nicht drücken. Wähl eine andere.",
+        "keyWithoutInsert": "Nicht gespeichert: Eine Taste wird nur gedrückt, wenn der Text eingefügt ist. Füg davor „{{insert}}“ hinzu.",
+        "twoDeliveries": "Nicht gespeichert: Der Text geht nur an einen Ort, eingefügt oder in die Zwischenablage. Nimm eines davon weg.",
+        "commandActions": "Die Aktionen dieses Befehls lassen sich hier nicht ändern: Ein Befehl von außen beendet eine Aufnahme mit den Aktionen des Endes, zu dem er in den Einstellungen gehört."
       },
       "keyOfWorkflow": "Eine Taste des Workflows verwendet diese Tastenkombination schon",
       "keyOfWorkflowIn": "Eine Taste des Workflows von „{{profile}}“ verwendet diese Tastenkombination schon",
       "defaults": {
         "title": "Vorgaben des Workflows",
-        "intro": "Womit jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt. Es sind dieselben Werte wie auf den anderen Seiten: Was du hier änderst, steht dort auch.",
+        "intro": "Womit jede Aktion arbeitet, wo ihr Kasten nichts anderes sagt. Es sind dieselben Werte wie auf den anderen Seiten: Was du hier änderst, steht dort auch.",
         "mode": "Zeigen",
         "onlyDiffering": "nur was abweicht",
         "everything": "alles auf einmal",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Schritte, in ihrer Reihenfolge",
-        "stepLabel": "Schritt {{n}}: {{step}}",
-        "noSteps": "Dieser Ausgang führt nur weiter; er hat keine Schritte.",
+        "stepsTitle": "Aktionen, in ihrer Reihenfolge",
+        "stepLabel": "Aktion {{n}}: {{step}}",
+        "noSteps": "Diese Taste hat hier noch keine Aktion, sie führt nur weiter. Mit „+ {{add}}“ bekommt sie eine.",
         "always": "immer dabei",
-        "asDefaults": "Wie die Vorgaben.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Vorgabe",
         "backToDefaultOf": "{{name}}: zurück zur Vorgabe",
@@ -3369,21 +3355,28 @@
         "removeStep": "„{{step}}“ entfernen",
         "up": "„{{step}}“ nach oben",
         "down": "„{{step}}“ nach unten",
-        "addStep": "Einen Schritt hinzufügen",
+        "addStep": "Aktion hinzufügen",
+        "replaces": "Ersetzt: {{what}}.",
+        "cannot": {
+          "startsHere": "Dieser Kasten startet die Aufnahme erst. Was aus ihr wird, bestimmen die Kästen danach.",
+          "goesOnSpoken": "Hier geht die Aufnahme mit deiner gesprochenen Anweisung weiter. Was aus dem Text wird, bestimmt der Kasten, der sie beendet.",
+          "overHere": "Hier endet die Aufnahme. Was danach kommen soll, legst du in dem Zustand an, zu dem die Taste führt.",
+          "dropped": "Dieser Kasten verwirft die Aufnahme, es gibt also keinen Text.",
+          "recordsAlready": "Hier läuft schon eine Aufnahme.",
+          "showsAlready": "Die Aufnahme ist hier schon zu sehen.",
+          "noRecording": "Hier wird nichts aufgenommen, also gibt es auch keinen Text.",
+          "onlyToHold": "Das geht nur in der Ruhe, mit einer Taste, die du hältst.",
+          "noInstructionKey": "Braucht eine Anweisungs-Taste, und hier gilt keine.",
+          "passOnlyHeldBack": "Das geht nur, wo eine im Voraus gestartete Aufnahme verworfen wird, und nur auf dem Mac.",
+          "standsAlready": "Steht schon in diesem Kasten.",
+          "takeAwayFirst": "Geht nicht zusammen mit „{{action}}“. Entferne das zuerst.",
+          "addFirst": "Braucht zuerst „{{action}}“.",
+          "afterEnd": "Geht nur nach dem Ende einer Aufnahme."
+        },
         "text": "Text",
-        "keyOf": "Taste: {{key}}",
-        "changeStepKey": "Taste ändern",
         "prompt": "Prompt",
         "promptMissing": "Prompt fehlt",
-        "sharedEnd": "Das ist auch das Ende von {{ways}}: dieselben Schritte, derselbe Prompt. Was du daran änderst, gilt auch dort.",
-        "sharedPostProcess": "Dann geht der Text auch bei {{ways}} an ein Sprachmodell.",
-        "sharedSendKey": "Dann wird die Taste auch bei {{ways}} gedrückt.",
-        "sharedCommand": "dem Befehl {{command}}",
-        "sharedMore": "{{n}} weiteren",
-        "savedShared": "Gespeichert, gilt auch bei {{ways}}.",
-        "nowPostProcess": "Auch dort geht der Text jetzt an ein Sprachmodell.",
-        "nowSendKey": "Auch dort wird jetzt {{keys}} gedrückt.",
-        "piecesTitle": "Bausteine an diesem Ausgang",
+        "piecesTitle": "Bausteine bei dieser Taste",
         "piecesAsDefaults": "Wie die Vorgaben des Workflows.",
         "asWorkflow": "wie die Vorgaben des Workflows",
         "on": "an",
@@ -3395,11 +3388,11 @@
           "discard_recording": "Mikrofon aus",
           "pass_key": "Taste durchlassen",
           "stop_recording": "beenden",
-          "recognize": "erkennen",
+          "recognize": "Sprache erkennen",
           "start_instruction": "zur Anweisung",
           "post_process": "nachbearbeiten",
           "post_process_with_instruction": "mit der Anweisung nachbearbeiten",
-          "history": "In den Verlauf",
+          "history": "im Verlauf ablegen",
           "insert": "einfügen",
           "clipboard": "in die Zwischenablage",
           "type_text": "Text anhängen",
@@ -3420,10 +3413,20 @@
           "history": "Ein Eintrag im Verlauf.",
           "insert": "Der ganze Text in die App vorne.",
           "clipboard": "Der ganze Text in die Zwischenablage.",
-          "type_text": "Ein angehängter Text.",
+          "type_text": "Fügt nach dem Diktat einen festen Text an.",
           "send_key": "Ein Tastendruck an die App vorne.",
           "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war."
-        }
+        },
+        "moments": {
+          "press": "beim Drücken",
+          "time": "nach dem Festhalten",
+          "release": "beim Loslassen"
+        },
+        "keyOnlyThese": "Nur diese Tasten lassen sich hier drücken. Einen Buchstaben schreibt „{{typeText}}“.",
+        "textMissing": "Noch nicht gespeichert: Text fehlt.",
+        "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
+        "alwaysAlong": "Dazu gehört immer: {{what}}",
+        "moreSettings": "Weitere Einstellungen für diese Taste …"
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",
@@ -3442,11 +3445,19 @@
         "ask": "Diese Änderung ersetzt einen Workflow, den du selbst geändert hast, und deine Änderungen daran gehen verloren. Betroffen:",
         "yes": "Ersetzen"
       },
+      "changesBoxes": {
+        "title": "Auch Kästen in deinem Workflow ändern?",
+        "ask": "Das ändert auch Kästen in einem Workflow, den du selbst geändert hast:",
+        "changed": "geändert: {{boxes}}",
+        "added": "neu: {{boxes}}",
+        "gone": "entfernt: {{boxes}}",
+        "yes": "Ändern"
+      },
       "stays": {
         "title": "Ändere das im Workflow",
         "detail": "Diese Änderung passt nicht in einen Workflow, den du selbst geändert hast. Deshalb wurde nichts geändert. Ändere es dort, in dem Kasten, um den es geht. Betroffen: {{layers}}.",
         "never": "„Nie“ geht hier nicht: Der Workflow, den du geändert hast, geht zu einer gesprochenen Anweisung weiter, und die gibt es bei „Nie“ nicht. Nimm zuerst diese Kästen im Workflow weg.",
-        "modes": "Nicht möglich mit dem Workflow, den du geändert hast: {{modes}}. Stell es stattdessen im Workflow ein, mit dem Schritt „nachbearbeiten“ in den Kästen deiner Tasten.",
+        "modes": "Nicht möglich mit dem Workflow, den du geändert hast: {{modes}}. Stell es stattdessen im Workflow ein, mit der Aktion „nachbearbeiten“ in den Kästen deiner Tasten.",
         "holds": "Unverändert, weil die Änderung nicht in den eigenen Workflow passt: {{profiles}}. Die Tasten und die Wahl, wann nachbearbeitet wird, bleiben dort, wie sie waren."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "Diese Namen von Tasten kommen zurück: {{names}}.",
           "otherwise": "Etwas anderes im Workflow ist wieder wie damals."
         },
-        "missing": "Nicht mehr da, aber in seinen Schritten genannt: {{parts}}. Gib diesen Schritten danach etwas anderes.",
+        "missing": "Nicht mehr da, aber in seinen Aktionen genannt: {{parts}}. Gib diesen Aktionen danach etwas anderes.",
         "parts": {
           "prompt": "ein Prompt",
           "speech_model": "das Sprachmodell „{{name}}“",
@@ -3509,7 +3520,7 @@
         "find": "Finden"
       },
       "find": {
-        "search": "Taste, Schritt, Prompt oder Zustand",
+        "search": "Taste, Aktion, Prompt oder Zustand",
         "press": "Taste drücken",
         "boxesOf": "Kästen mit {{keys}}",
         "noBox": "Kein Kasten hat {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} Hinweise"
       },
       "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
-      "deadEnd": {
-        "here": "Von hier führt keine Taste zurück in die Ruhe.",
-        "fix": "Füg einen Ausgang hinzu, der dorthin führt.",
-        "missing": "Es fehlt ein Ausgang aus {{state}}.",
-        "from": "Aus {{state}} führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_zero": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_one": "Aus {{count}} Zustand führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_two": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_few": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_many": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_other": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "inside": "DanyWhere ist gerade hier: {{state}}. „{{toRest}}“ im Tray-Menü bringt dich heraus."
-      },
-      "withoutEnd": {
-        "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
-        "commands": "Von außen beendet sie auch: {{commands}}.",
-        "note": "In den Zuständen mit dem Warndreieck beendet keine Taste die Aufnahme mit Text, nur „{{insert}}“ im Overlay und im Tray-Menü."
-      },
       "possible": {
         "events": {
           "tap": "antippen",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Drücken und gleich wieder loslassen.",
           "press": "Nur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-          "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist.",
+          "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist; dann geschieht, was du hier wählst.",
           "release": "Die Taste geht wieder nach oben."
         },
         "whichKey": "Taste",
-        "stillDown": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
-        "stillDownInstead": "„loslassen“ nehmen",
-        "stillDownTaken": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. „loslassen“ hat hier auch schon einen Kasten.",
         "openBox": "Diesen Kasten öffnen",
         "taken": "{{keys}} hat in diesem Zustand dafür schon einen Kasten. Nimm eine andere Taste oder ändere diesen Kasten.",
-        "restPress": "Die Ruhe beginnt erst, wenn {{keys}} wieder oben ist. Bei „antippen“ gehört das Loslassen dazu.",
-        "restPressInstead": "„antippen“ nehmen",
-        "restKeys": "Die Ruhe beginnt erst, wenn auch {{keys}} losgelassen ist. Führe zuerst zu einem neuen Zustand und füge dort das Loslassen hinzu.",
-        "restKeysInstead": "Zu einem neuen Zustand führen",
-        "tapped": "Drücken und Loslassen von {{keys}} werden zusammen angelegt.",
-        "newAfterTap": "Er gilt, sobald {{keys}} gedrückt und wieder losgelassen ist. Beides wird mit angelegt, ebenso der Weg zurück.",
-        "newState": "Der Weg zurück wird mit angelegt. Weitere Ausgänge fügst du danach am Kreis des neuen Zustands hinzu.",
-        "needsRelease": "Er gilt, solange {{keys}} unten ist. Was beim Loslassen geschieht, legst du gleich danach fest.",
-        "leftBy": "Verlassen mit: {{keys}} antippen",
-        "endedBy": "Beenden mit: {{keys}} antippen",
-        "thenText": "Danach",
-        "backTo": "Zurück zu",
         "textOnlyHistory": "nur in den Verlauf",
         "earlier": "mit früheren Diktaten",
         "asThere": "Wie bei „{{exit}}“ in {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Noch nicht gespeichert: Verlass das Feld oder drück die Eingabetaste.",
         "nameStored": "Name gespeichert.",
         "rest": "Ruhe",
-        "quoted": "„{{text}}“",
-        "removedWith": "Gespeichert. Mit verschwunden, weil es nicht mehr vorkommen kann: {{exits}}. „Rückgängig“ bringt es zurück.",
-        "refused": {
-          "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
-          "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",
-          "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird."
-        }
+        "quoted": "„{{text}}“"
       },
       "addHere": {
-        "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
+        "hint": "Zeig auf einen Zustand, und ein „+“ erscheint: Es fügt dort einen Kasten hinzu."
+      },
+      "keys": {
+        "title": "Tasten in diesem Zustand",
+        "none": "Noch keine Taste.",
+        "on": {
+          "press": "beim Drücken",
+          "time": "nach der Haltezeit",
+          "release": "beim Loslassen"
+        },
+        "after": "danach {{circle}}",
+        "afterRest": "danach Ruhe",
+        "afterHere": "danach wieder hier",
+        "whileDown": "was geht, solange sie unten ist",
+        "onlyTo": "wechselt nur nach {{circle}}",
+        "onlyToRest": "wechselt nur in die Ruhe",
+        "notDrawn": "Gespeichert, aber im Diagramm nicht zu sehen."
+      },
+      "form": {
+        "removeBox": "Kasten löschen",
+        "noAction": "Keine Aktion.",
+        "cannot": {
+          "alreadyDown": "{{keys}} ist hier schon unten.",
+          "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
+          "holdFromUp": "Die Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „{{tap}}“, starte die Aufnahme unter „{{press}}“ und schließ sie unter „{{release}}“ ab.",
+          "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
+          "holdRecording": "Hier läuft schon eine Aufnahme, beim Festhalten beginnt also keine.",
+          "twoBoxes": "Das sind zwei Kästen: drücken und loslassen."
+        },
+        "addRelease": "Loslassen dazu anlegen",
+        "stillMissing": "Noch zu wählen: {{what}}.",
+        "notSaved": "Noch nicht gespeichert",
+        "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
+        "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild."
+      },
+      "undo": {
+        "none": "Es gibt nichts rückgängig zu machen.",
+        "changed": "Dieser Workflow wurde zuletzt an anderer Stelle geändert, etwa bei den Tasten, in den Grundeinstellungen oder unter „{{mode}}“. Das nimmt Rückgängig nicht zurück.",
+        "startedOver": "Den Workflow von vor dem Ausgangsbild bringt Rückgängig nicht zurück. „{{previous}}“ unter „{{template}}“ holt ihn zurück."
+      },
+      "onlyThisKey": {
+        "thereToo": "Dort auch ändern",
+        "there": "Nicht gespeichert: In diesem Zustand hat {{box}} die Taste schon.",
+        "inProfiles": {
+          "title": "Auch in diesen Profilen ändern?",
+          "ask": "Diese Profile haben einen eigenen Workflow, bekommen die neue Taste aber auch:"
+        },
+        "shared": "In {{circle}} führen auch andere Wege, insgesamt {{what}}. Für die neue Taste kommt dort ein eigenes Loslassen dazu.",
+        "pressedAt": "Diese Taste wird an {{n}} Stellen gedrückt. Ändere sie am Drücken."
+      },
+      "notRunning": {
+        "runs": "Läuft.",
+        "says": "Läuft noch nicht: {{why}}",
+        "short": "(läuft noch nicht)",
+        "release": "Es fehlt „{{release}}“ in {{circle}}.",
+        "releaseAtRest": "In der Ruhe wäre {{key}} noch gedrückt. Davor fehlt ein Zustand mit „{{release}}“.",
+        "noKeyEnds": "Keine Taste beendet diese Aufnahme.",
+        "endOfRecording": "Die Aufnahme liefe weiter. Es fehlt eine Aktion, die sie abschließt oder verwirft.",
+        "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",
+        "recording": "„{{action}}“ geht hier nicht, weil keine Aufnahme läuft.",
+        "notCarriedOut": "Das geht in diesem Zustand nicht.",
+        "step": {
+          "needs": "„{{action}}“ braucht „{{need}}“.",
+          "missing": "Es fehlt „{{need}}“.",
+          "key": "Bei „{{action}}“ fehlt die Taste.",
+          "text": "Bei „{{action}}“ fehlt der Text.",
+          "other": "„{{action}}“ geht an dieser Stelle nicht."
+        },
+        "never": {
+          "press": "Die Taste ist hier schon gedrückt.",
+          "release": "Die Taste ist hier nicht gedrückt.",
+          "time": "Die Haltezeit der Taste läuft hier nicht."
+        },
+        "behind": "Dahinter steht noch {{old}}:",
+        "before": "Davor steht noch {{old}}:",
+        "give": {
+          "one": "{{key}} auch am Kasten einsetzen, der noch {{old}} hat",
+          "all": "{{key}} auch an den {{n}} Kästen einsetzen, die noch {{old}} haben",
+          "starts": "{{give}}, auch dort, wo {{old}} ein Diktat beginnt"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Kopieren",
     "clear": "Leeren",
     "noOptionsFound": "Keine Optionen gefunden",
-    "moreInformation": "Weitere Informationen"
+    "moreInformation": "Weitere Informationen",
+    "choose": "Wählen …"
   },
   "errors": {
     "loadDirectory": "Fehler beim Laden des Verzeichnisses: {{error}}",

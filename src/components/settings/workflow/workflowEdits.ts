@@ -21,12 +21,14 @@ export type WorkflowTarget = { circle: number } | { new: number };
 export type WorkflowEdit =
   | { op: "set_event"; exit: string; on: string; keys: string | null }
   | { op: "rename_key"; from: string; to: string }
+  | { op: "change_key"; exits: string[]; keys: string }
   | { op: "set_target"; exit: string; to: WorkflowTarget }
   | {
       op: "add_exit";
       from: WorkflowTarget;
       on: string;
       keys: string | null;
+      ms?: number | null;
       to: WorkflowTarget;
       steps: unknown;
       like: string | null;
@@ -65,18 +67,9 @@ export const commandAsTyped = (command: string): string =>
     ? "--toggle-transcription"
     : `--${command.split("_").join("-")}`;
 
-/** The checks' problems a refusal names its own sentence for. */
-const BREAKS = new Set([
-  "key-twice",
-  "release-without-press",
-  "time-where-none-runs",
-  "no-way-to-rest",
-  "recording-left-running",
-  "step-needs",
-  "phase-conflict",
-  "missing-key",
-  "unreadable-key",
-]);
+/** The checks' problems a change is turned down for, each with its sentence:
+ * what can't be read one way only. What a box lacks to run turns none down. */
+const BREAKS = new Set(["key-twice", "missing-key", "unreadable-key"]);
 
 /** A refusal's kind in the locale files' form: `key-not-taken` →
  * `keyNotTaken`. */
@@ -85,7 +78,8 @@ const camel = (kind: string) =>
 
 /** The sentence for a refusal's code (`edit.rs`, `stored.rs`), under
  * `settings.workflow.refused`: by its kind, the code's part before `:`;
- * a profile a code names after `@` by `layerName`. `inDefaults`: the change
+ * a profile a code names after `@` by `layerName`, an exit by `named`.
+ * `inDefaults`: the change
  * was one of the defaults, so the sentence speaks of no profile. */
 export const refusalSentence = (
   code: string,
@@ -93,6 +87,7 @@ export const refusalSentence = (
   inDefaults: boolean,
   os: OSType,
   layerName: LayerName = storeLayerName(t),
+  named: (ids: string[]) => string[] = () => [],
 ): string => {
   const kind = code.split(":")[0];
   const rest = code.split(":").slice(1).join(":");
@@ -120,22 +115,28 @@ export const refusalSentence = (
         ? r("keyOfProfileShortcut", { name, profile })
         : r("keyOfShortcut", { name });
     }
+    case "key-in-state": {
+      const [box] = named([rest]);
+      return box
+        ? t("settings.workflow.onlyThisKey.there", { box })
+        : r("breaks.keyTwice");
+    }
+    case "several-presses":
+      return t("settings.workflow.onlyThisKey.pressedAt", { n: rest });
     case "end-not-on-linux":
       // The core says it on Linux alone, so the key is written as there.
       return r("endNotOnLinux", {
         keys: formatKeyCombination(rest, "linux", t),
-      });
-    case "key-still-down":
-    case "key-already-held":
-    case "rest-with-key-down":
-      return t(`settings.workflow.possible.refused.${camel(kind)}`, {
-        keys: formatKeyCombination(rest, os, t),
       });
     case "exit-not-found":
     case "circle-not-found":
     case "key-not-found":
     case "layer-not-found":
       return r("gone");
+    case "key-without-insert":
+      return r("keyWithoutInsert", {
+        insert: t("settings.workflow.box.actions.insert"),
+      });
     case "post-process-never":
       return r(inDefaults ? "postProcessNeverInDefaults" : "postProcessNever");
     default:
@@ -148,76 +149,34 @@ export const refusalSentence = (
 /** What the page says of a change. */
 export interface Said {
   text: string;
-  /** The end of `text` that is read whatever the room: how to take back what
-   * went along unasked. */
+  /** The end of `text` that is read whatever the room. */
   end?: string;
 }
 
-/** Stands for the list while a sentence is parted at it. */
-const LIST = "\u0000";
-
-/** How many exits that went with a change are named. */
-const NAMED_AT_MOST = 4;
-
-/** What went with a change, or left the picture, in words, as it stood before:
- * each state with how many boxes it had, and the exits of states that stay. */
-export interface Along {
-  states: { name: string; boxes: number }[];
-  exits: string[];
-}
-
-/** `along` as one list. */
-const listOf = (along: Along, t: T, language: string): string => {
-  const boxes = (count: number) =>
-    t("settings.workflow.stand.boxes", { count });
-  const exits = [...new Set(along.exits)];
-  return new Intl.ListFormat(language, { type: "conjunction" }).format([
-    ...along.states.map(({ name, boxes: count }) =>
-      count ? `${name} (${boxes(count)})` : name,
-    ),
-    // A whole branch is no list anybody reads.
-    ...(exits.length > NAMED_AT_MOST
-      ? [boxes(exits.length)]
-      : exits.map((text) => t("settings.workflow.possible.quoted", { text }))),
-  ]);
+/** The marks of a quotation that stands within another one. */
+const WITHIN: Record<string, string> = {
+  "„": "‚",
+  "“": "‘",
+  "”": "’",
+  "«": "‹",
+  "»": "›",
+  "「": "『",
+  "」": "』",
 };
 
-/** What the page says after a change that went in; `named`: these circles and
- * exits in words, as they stood before it. */
-export const toldSentence = (
-  told: Told,
+/** `text` as it stands in quotation marks: with the text it appends an action has
+ * some of its own. */
+export const inQuotes = (text: string): string =>
+  text.replace(/[„“”«»「」]/g, (mark) => WITHIN[mark]);
+
+/** The actions `names` in one list, each in quotation marks. */
+export const quotedList = (
+  names: readonly string[],
   t: T,
   language: string,
-  named: (circles: number[], exits: string[]) => Along,
-): Said => {
-  const e = (name: string, values?: Record<string, string>) =>
-    t(`settings.workflow.edit.told.${name}`, values);
-  if (told.kind !== "removed_with") return { text: e(told.kind) };
-  const isAny = ({ states, exits }: Along) => states.length + exits.length > 0;
-  const gone = named(told.circles, told.exits);
-  const unseen = named(told.by_command.circles, told.by_command.exits);
-  if (!isAny(gone) && !isAny(unseen)) {
-    // Only what the picture didn't show.
-    const text = e("removedWith");
-    return { text, end: text };
-  }
-  const why =
-    !gone.states.length && gone.exits.length <= NAMED_AT_MOST
-      ? t("settings.workflow.possible.removedWith", { exits: LIST })
-      : e("wentWith", { what: LIST });
-  const [before, after] = why.split(LIST);
-  // Without the full stop that ends the list's sentence.
-  const end = after.replace(/^[.。।]\s*/u, "");
-  const text = [
-    isAny(gone)
-      ? before +
-        listOf(gone, t, language) +
-        after.slice(0, after.length - end.length).trimEnd()
-      : e("changed"),
-    isAny(unseen) && e("onlyByCommand", { what: listOf(unseen, t, language) }),
-    end,
-  ];
-  // Chinese and Japanese set no space behind a full stop.
-  const all = text.filter(Boolean).join(" ").replace(/。 /g, "。");
-  return { text: all, end };
-};
+): string =>
+  new Intl.ListFormat(language, { type: "conjunction" }).format(
+    names.map((name) =>
+      t("settings.workflow.possible.quoted", { text: inQuotes(name) }),
+    ),
+  );

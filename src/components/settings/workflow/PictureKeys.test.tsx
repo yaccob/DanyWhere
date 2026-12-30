@@ -38,6 +38,7 @@ import { drawnAlone, standing } from "@/test/workflowWays";
 import { EntryName } from "./EntryName";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowSettings } from "./WorkflowSettings";
+import { asDrawn, type Step } from "./stepsOfExit";
 import stored from "./testdata/views.json";
 
 setDefaultTimeout(60_000);
@@ -69,7 +70,10 @@ const editingOf = (view: WorkflowView): Partial<WorkflowEditing> => {
         to: circleOf(one.to),
         steps: one.steps.map((step: WorkflowStep) => ({ do: step.action })),
         pieces: null,
-        end: null,
+        // As the program says it of a box that ends a recording.
+        end: one.steps.some((step) => step.action === "stop_recording")
+          ? `Ends(${one.exit})`
+          : null,
         phase: "text",
         entry: null,
       } as unknown as EditableExit);
@@ -93,6 +97,10 @@ const change = (edit: Record<string, unknown>) => {
     const to = view.diagram.states.findIndex((s) => s.circle === circle);
     for (const one of all)
       if (one.exit === edit.exit) one.to = circle === 0 ? null : to;
+  } else if (edit.op === "set_steps_of_end") {
+    for (const one of all)
+      if (one.exit === edit.exit)
+        one.steps = (edit.steps as Step[]).map(asDrawn);
   } else if (edit.op === "add_exit")
     all.push({
       ...structuredClone(all.find((one) => one.from === 1)!),
@@ -193,15 +201,12 @@ const drawnAgain = async (before: string) => {
   await settle();
 };
 
-/** Where the boxes of the first circle lead: its key let go of again, and held
- * down. */
+/** Where the box leads at which the first circle's key is let go of again. */
 const ways = VIEWS["factory-macos"].diagram;
-const leadsTo = (on: "release" | "time") =>
+const TAPPED =
   ways.states[
-    ways.transitions.find((one) => one.from === 1 && one.on === on)!.to!
+    ways.transitions.find((one) => one.from === 1 && one.on === "release")!.to!
   ].circle;
-const TAPPED = leadsTo("release");
-const HOLDS = leadsTo("time");
 const REST = "Rest (0), 1 box.";
 const CIRCLE = "State 1: text recording runs, held: Control+Space, 3 boxes.";
 /** From rest to the box a tap goes over, whichever of the three it is; what
@@ -293,7 +298,7 @@ test("the arrows follow the lines and go to the neighbours, Home to rest; Space,
   expect(edits()).toEqual([]);
 });
 
-test("Enter opens the field with the keyboard in it, Escape leads back to the box; at a circle Enter and N open the one for a new box, N at a box too", async () => {
+test("Enter opens the field with the keyboard in it, Escape leads back to the box; at a circle Enter opens the state and N the form of a new box, N at a box too", async () => {
   await show();
   const tap = await toTap();
   // Held down it opens it once and presses nothing in it.
@@ -318,14 +323,18 @@ test("Enter opens the field with the keyboard in it, Escape leads back to the bo
   expect(sentence()).toBe(tap);
   await key("ArrowLeft");
   expect(sentence()).toBe(CIRCLE);
-  for (const [name, init] of [
-    ["Enter", {}],
-    ["N", {}],
+  for (const [name, init, isNew] of [
+    ["Enter", {}, false],
+    ["N", {}, true],
     // A keyboard of another script has it where N lies.
-    ["т", { code: "KeyN" }],
-  ] as [string, KeyboardEventInit][]) {
+    ["т", { code: "KeyN" }, true],
+  ] as [string, KeyboardEventInit, boolean][]) {
     await key(name, init);
-    expect(screen.queryByTestId("workflow-add") !== null).toBe(true);
+    expect(inField()).toBe(true);
+    expect(field()!.getAttribute("aria-label")).toBe(
+      isNew ? "New box in state 1" : "State 1",
+    );
+    expect(screen.queryByTestId("workflow-add") !== null).toBe(isNew);
     await key("Escape");
     expect(inPicture()).toBe(true);
   }
@@ -363,7 +372,7 @@ for (const [name, os, undo] of [
 test("a box that can't go says why and stays; a circle has nothing to take away", async () => {
   await show();
   const tap = await toTap();
-  refuses = "breaks:no-way-to-rest";
+  refuses = "breaks:key-twice";
   await key("Backspace");
   expect(screen.getByTestId("workflow-message").textContent).toMatch(
     /^Not saved: /,
@@ -391,6 +400,13 @@ test("a box added opens its field, from which Escape leads to it", async () => {
     fireEvent.keyUp(window, { code: "ControlLeft", key: "Control" });
   });
   await settle();
+  for (const [name, option] of [
+    ["Event", "press down"],
+    ["Leads to", "a new state"],
+  ]) {
+    await press(within(field()!).getByRole("combobox", { name }));
+    await press(screen.getByRole("option", { name: option }));
+  }
   await press(screen.getByRole("button", { name: "Add" }));
   await drawnAgain(before);
   await waitFor(() => screen.getByTestId("workflow-box"));
@@ -726,18 +742,17 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   expect(onNow()).toBe("Change Key: ⌃ Space");
   // Of the two choices the one that holds is the stop, as in any window;
   // what is typed in the number replaces it.
-  expect(await tabs(2)).toEqual(["Hold time (ms)", "for all"]);
-  expect((await tabs(20)).slice(-7)).toEqual([
+  expect(await tabs(3)).toEqual(["Event", "Hold time (ms)", "for all"]);
+  expect((await tabs(20)).slice(-6)).toEqual([
+    "Add an action",
     "Leads to",
     "Choose in the Picture",
-    `Add an exit from state ${HOLDS}`,
-    "Remove Exit",
-    "More",
+    "Delete Box",
     // The closed list below the picture is one stop; after it the page ends.
     "As a List",
     "the browser's",
   ]);
-  expect(await tabs(1, { shiftKey: true })).toEqual(["More"]);
+  expect(await tabs(1, { shiftKey: true })).toEqual(["Delete Box"]);
   await key("Escape");
   expect(inPicture()).toBe(true);
   expect(await tabs(4, { shiftKey: true })).toEqual([
@@ -845,17 +860,20 @@ for (const [name, leave] of [
     expect(stands().length).toBe(1);
   });
 
-test("a box taken away by keyboard in the field a click opened leaves one at its circle", async () => {
+test("a box taken away by keyboard in the field a click opened leaves one in the field of its circle, and Escape at that circle", async () => {
   await show();
   await click(boxes()[1]);
   await key("Tab");
-  await act(async () => inFieldNamed("Remove Exit").focus());
+  await act(async () => inFieldNamed("Delete Box").focus());
   const before = picture();
-  await press(inFieldNamed("Remove Exit"));
+  await press(inFieldNamed("Delete Box"));
   await drawnAgain(before);
   expect(edits().length).toBe(1);
+  expect(inField()).toBe(true);
+  expect(field()!.getAttribute("aria-label")).toBe("State 1");
+  await key("Escape");
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("State ");
+  expect(sentence()).toStartWith("State 1: ");
 });
 
 test("a field opened and closed with the mouse marks nothing, and the arrows go on from its box", async () => {
@@ -885,7 +903,7 @@ test("Undo pressed by keyboard keeps the keyboard until nothing is left to take 
     await drawnAgain(before);
   }
   expect(edits().length).toBe(2);
-  const undo = () => screen.getByRole("button", { name: "Undo" });
+  const undo = () => screen.getAllByRole("button", { name: "Undo" })[0];
   for (const left of [1, 0]) {
     const before = picture();
     await act(async () => undo().focus());
@@ -903,6 +921,7 @@ test("Enter in the name of a shortcut stores it and keeps the keyboard in the na
   await renderPage(
     <WorkflowField
       title="Box"
+      draft={false}
       onClose={() => {}}
       capturing={false}
       takesFocus
@@ -1092,7 +1111,7 @@ for (const [os, seed] of ORDERS)
       } else if (did === "undo")
         await key("z", os === "macos" ? { metaKey: true } : { ctrlKey: true });
       else if (did === "undo button")
-        await click(screen.getByRole("button", { name: "Undo" }), os);
+        await click(screen.getAllByRole("button", { name: "Undo" })[0], os);
       else if (did === "box") await click(any(boxes()), os);
       else if (did === "circle") await click(mark("state"), os);
       else if (did === "nothing") await click(frame(), os);
@@ -1155,9 +1174,11 @@ for (const [os, seed] of ORDERS)
       } else if (
         did === "Enter" &&
         onControl &&
-        (edits()[made] as { op?: string } | undefined)?.op === "set_target"
+        ["set_target", "set_steps_of_end"].includes(
+          (edits()[made] as { op?: string } | undefined)?.op ?? "",
+        )
       ) {
-        // The list of circles in the field, opened by Home, had the keys.
+        // A list in the field, of circles or of actions, had the keys.
       } else if (typed === null && now() !== before) {
         // Nothing but that number, stored now that its field is left.
         const stored = { ...(JSON.parse(before) as WorkflowView) };

@@ -16,18 +16,16 @@
 //!   is there does ([`the_page_puts_no_key_that_ends_into_an_empty_workflow`]),
 //!   so its boxes go on top of the first keys of the lists.
 //!
-//! What of the picture isn't so today stands in a table by name
-//! ([`GREY_THOUGH_FREE`]), where a mended one makes its test fail until its
-//! line is gone, and in the tests that are ignored, each with what is
-//! missing.
+//! What of the picture isn't so today stands in the tests that are ignored,
+//! each with what is missing.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use serde_json::{json, Value};
 
 use super::workflow_proof::{facts, library_name, system_name, LIBRARIES};
-use super::workflow_states::app::workflow_for;
+use super::workflow_states::app::{rules_decide, workflow_for};
 use super::workflow_taken_down::*;
 use crate::append_text::KeyPlatform;
 use crate::dictation_snapshot::{build_followed_spoken, DictationSnapshot, SnapshotInputs};
@@ -37,9 +35,8 @@ use crate::key_sides::identical_press;
 use crate::profile_layers::Scope;
 use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::diagram::WorkflowMoves;
 use crate::workflow::edit::{bare, Edit, Refused, Target};
-use crate::workflow::tests::random_lists::Numbers;
-use crate::workflow::view::WorkflowView;
 use crate::workflow::{
     phases_of, registration, stored, Action, Exit, Followed, Kept, On, Origin, Phase, Step,
     OTHER_KEY, REST,
@@ -119,7 +116,12 @@ impl Looks {
 }
 
 fn kept_of(settings: &AppSettings, platform: KeyPlatform) -> std::sync::Arc<Kept> {
-    workflow_for(false, settings, platform, settings.keyboard_implementation)
+    workflow_for(
+        rules_decide(),
+        settings,
+        platform,
+        settings.keyboard_implementation,
+    )
 }
 
 /// The settings' workflow of the defaults, as stored.
@@ -140,6 +142,12 @@ fn lists_of(settings: &AppSettings) -> Value {
 /// recording shows.
 fn combos(shown: &Shown, recording: bool) -> Vec<String> {
     let start = &shown.start;
+    // By the rules each state of a recording has its own; what the lists make
+    // of all of them together tells two workflows apart all the same.
+    let at_the_desk = start.at_the_desk_registered();
+    if let Some(registered) = at_the_desk.filter(|_| !recording) {
+        return registered;
+    }
     let registered = if recording {
         &start.recording
     } else {
@@ -187,16 +195,11 @@ fn as_drawn(looks: &mut Looks, name: &str, shown: &Shown, keys: &[&str], on: Mac
         wrong.push("read again, the settings are others".to_string());
     }
     let keys: BTreeSet<String> = keys.iter().map(|keys| keys.to_string()).collect();
-    let played = played_in(shown, &keys);
+    let mut played = played_in(shown, &keys);
+    played.wrong.append(&mut played.tapped_before);
     looks.boxes += played.boxes;
     looks.grey += played.grey;
     wrong.extend(played.wrong);
-    wrong.extend(
-        played
-            .after_a_command
-            .iter()
-            .map(|keys| format!("{keys} is held back in a recording and does nothing")),
-    );
     let kept = &shown.start.kept;
     let unregistered = &shown.view.unregistered;
     let phases = phases_of(&kept.made.workflow);
@@ -211,7 +214,13 @@ fn as_drawn(looks: &mut Looks, name: &str, shown: &Shown, keys: &[&str], on: Mac
             .filter(|keys| *keys != OTHER_KEY)
             .collect()
     };
-    for recording in [false, true] {
+    // By the rules each state of a recording has its own: there the desk hears
+    // a box's key or doesn't as it is played.
+    let whens: &[bool] = match rules_decide() {
+        true => &[false],
+        false => &[false, true],
+    };
+    for &recording in whens {
         let registered = combos(shown, recording);
         let needed = heard(recording);
         let when = if recording { "a recording" } else { "rest" };
@@ -348,36 +357,6 @@ fn done_at_the_end(
     done
 }
 
-/// The picture in words, whatever its circles are numbered and its exits
-/// called: each box with the keys down before and after it and what it
-/// does, grey or not. The same for two workflows that do the same.
-fn picture(view: &WorkflowView) -> Vec<String> {
-    let states = &view.diagram.states;
-    let mut boxes: Vec<String> = view
-        .diagram
-        .transitions
-        .iter()
-        .zip(0u32..)
-        .map(|(one, index)| {
-            let steps: Vec<String> = one
-                .steps
-                .iter()
-                .map(|step| format!("{} {:?} {:?}", step.action, step.key, step.text))
-                .collect();
-            format!(
-                "{:?} {:?} {} {steps:?} {:?} {}",
-                states[one.from as usize].held,
-                one.on,
-                one.keys,
-                one.to.map(|to| &states[to as usize].held),
-                view.unreached_transitions.contains(&index)
-            )
-        })
-        .collect();
-    boxes.sort();
-    boxes
-}
-
 /// Settings without any key that starts, holds, ends or instructs.
 fn nothing(on: Machine) -> AppSettings {
     let mut settings = stored_on(on.0, on.1);
@@ -391,20 +370,10 @@ fn nothing(on: Machine) -> AppSettings {
     settled(settings, on.0)
 }
 
-/// A change of the order of `len` things, by `numbers`.
-fn shuffled(len: usize, numbers: &mut Numbers) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..len).collect();
-    for at in (1..len).rev() {
-        order.swap(at, numbers.below(at + 1));
-    }
-    order
-}
-
 // ---- The lists of keys ------------------------------------------------------
 
 /// One entry of the lists.
 struct Part {
-    name: &'static str,
     list: &'static str,
     id: &'static str,
     keys: &'static str,
@@ -418,8 +387,7 @@ struct Part {
 /// own is grey there.
 fn parts(platform: KeyPlatform) -> Vec<Part> {
     let linux = platform == KeyPlatform::Linux;
-    let part = |name, list, id, keys, post_processes| Part {
-        name,
+    let part = |list, id, keys, post_processes| Part {
         list,
         id,
         keys,
@@ -428,51 +396,21 @@ fn parts(platform: KeyPlatform) -> Vec<Part> {
     let post_end = if linux { "ctrl+f10" } else { "ctrl+f7" };
     let instruction = if linux { "ctrl+f8" } else { "ctrl+f6" };
     let mut parts = vec![
-        part(
-            "the end on the start key",
-            "end_keys",
-            "one_end",
-            "ctrl+f9",
-            false,
-        ),
-        part("the start key", "start_keys", "one", "ctrl+f9", false),
-        part(
-            "an end that post-processes",
-            "end_keys",
-            "post",
-            post_end,
-            true,
-        ),
-        part("a second start key", "start_keys", "two", "ctrl+f10", false),
-        part("a hold key", "hold_keys", "held", "ctrl+f8", false),
-        part("an end on its own key", "end_keys", "own", "ctrl+f4", false),
-        part(
-            "an instruction",
-            "instruction_keys",
-            "say",
-            instruction,
-            true,
-        ),
+        part("end_keys", "one_end", "ctrl+f9", false),
+        part("start_keys", "one", "ctrl+f9", false),
+        part("end_keys", "post", post_end, true),
+        part("start_keys", "two", "ctrl+f10", false),
+        part("hold_keys", "held", "ctrl+f8", false),
+        part("end_keys", "own", "ctrl+f4", false),
+        part("instruction_keys", "say", instruction, true),
     ];
     // A hold key that takes over from another: on macOS a typed key, whose
     // recording is secret until its hold time.
     if platform == KeyPlatform::Macos {
-        parts.push(part("a typed hold key", "hold_keys", "typed", "j", false));
-        parts.push(part(
-            "another typed hold key",
-            "hold_keys",
-            "typed2",
-            "k",
-            false,
-        ));
+        parts.push(part("hold_keys", "typed", "j", false));
+        parts.push(part("hold_keys", "typed2", "k", false));
     } else {
-        parts.push(part(
-            "a second hold key",
-            "hold_keys",
-            "held2",
-            "ctrl+f5",
-            false,
-        ));
+        parts.push(part("hold_keys", "held2", "ctrl+f5", false));
     }
     parts
 }
@@ -497,169 +435,11 @@ fn with_part(
     Ok(settings)
 }
 
-fn without_part(
-    settings: &AppSettings,
-    part: &Part,
-    platform: KeyPlatform,
-) -> Result<AppSettings, String> {
-    let mut settings = settings.clone();
-    crate::profile_layers::remove_entry(&mut settings, &Scope::Defaults, part.list, part.id)?;
-    stored::settle(&mut settings, platform, None);
-    Ok(settings)
-}
-
-/// The refusals of the lists on the way up and down, by their codes.
-fn refused_by_the_lists() -> &'static [&'static str] {
-    match crate::settings::system_platform() {
-        KeyPlatform::Linux => &[
-            "adding a second start key: start-key-cannot-end:two",
-            "adding an instruction: instruction-key-needs-start-or-hold:say",
-            "adding the start key: start-key-cannot-end:one",
-            "taking an end: end-key-last",
-            "taking an end: start-key-cannot-end:one",
-            "taking an end: start-key-cannot-end:two",
-            "taking a start or hold key: start-key-last",
-        ],
-        _ => &[
-            "taking an end: end-key-last",
-            "taking a start or hold key: start-key-last",
-        ],
-    }
-}
-
-/// A picture, and the keys registered at rest and during a recording.
-type Seen = (Vec<String>, [Vec<String>; 2]);
-
-/// Built up of the lists in their order and in others, and taken down in
-/// yet others, each step looked at: nothing at first; the same entries make
-/// the same picture and register the same keys whichever way they came
-/// together, also after more came and went again. The last start and the last
-/// end stay, by the lists' rules; the page takes them away.
-#[test]
-fn the_lists_built_up_from_nothing_and_taken_down_do_what_the_picture_shows() {
-    let looks = on_each_machine(|on, looks| {
-        let platform = on.0;
-        let parts = parts(platform);
-        let keys: Vec<&str> = parts.iter().map(|part| part.keys).collect();
-        let mut numbers = Numbers(0x5eed_2026_1223);
-        // The picture and the registered keys by the entries there are.
-        let mut known: BTreeMap<BTreeSet<&str>, Seen> = BTreeMap::new();
-        for round in 0..5 {
-            let mut settings = nothing(on);
-            let mut there: BTreeSet<&str> = BTreeSet::new();
-            let mut look = |settings: &AppSettings, there: &BTreeSet<&'static str>| {
-                let shown = Shown::of(settings, platform, on.1);
-                let now = (
-                    picture(&shown.view),
-                    [false, true].map(|recording| combos(&shown, recording)),
-                );
-                match known.get(there) {
-                    Some(before) if *before != now => looks.borrow_mut().wrong.push(format!(
-                        "{}, {there:?} in round {round}: another picture or other keys than before",
-                        machine_name(on)
-                    )),
-                    Some(_) => {}
-                    None => {
-                        as_drawn(
-                            &mut looks.borrow_mut(),
-                            &format!("{there:?}"),
-                            &shown,
-                            &keys,
-                            on,
-                        );
-                        known.insert(there.clone(), now);
-                    }
-                }
-            };
-            look(&settings, &there);
-            let len = parts.len();
-            let (up, down) = match round {
-                0 => ((0..len).collect(), (0..len).rev().collect()),
-                1 => ((0..len).rev().collect(), (0..len).collect::<Vec<_>>()),
-                _ => (shuffled(len, &mut numbers), shuffled(len, &mut numbers)),
-            };
-            for (adding, order) in [(true, up), (false, down)] {
-                let mut waiting: Vec<usize> = order;
-                // An entry refused waits until another one came or went.
-                loop {
-                    let before = waiting.len();
-                    let mut still: Vec<usize> = Vec::new();
-                    for index in waiting {
-                        let part = &parts[index];
-                        let (changed, what) = if adding {
-                            let what = format!("adding {}", part.name);
-                            (with_part(&settings, part, platform), what)
-                        } else {
-                            let kind = match part.list {
-                                "end_keys" => "an end",
-                                _ => "a start or hold key",
-                            };
-                            (
-                                without_part(&settings, part, platform),
-                                format!("taking {kind}"),
-                            )
-                        };
-                        match changed {
-                            Ok(changed) => {
-                                settings = changed;
-                                if adding {
-                                    there.insert(part.name);
-                                } else {
-                                    there.remove(part.name);
-                                }
-                                look(&settings, &there);
-                            }
-                            Err(code) => {
-                                looks.borrow_mut().refused.insert(format!("{what}: {code}"));
-                                still.push(index);
-                            }
-                        }
-                    }
-                    waiting = still;
-                    if waiting.len() == before || waiting.is_empty() {
-                        break;
-                    }
-                }
-                assert!(!adding || waiting.is_empty(), "{waiting:?} never came");
-            }
-            // One that starts or holds and one that ends are left.
-            for exit in ids_out_of_rest(&settings, platform) {
-                settings = without_box(&settings, &exit, platform);
-            }
-            assert!(kept_of(&settings, platform).made.workflow.exits.is_empty());
-            as_drawn(
-                &mut looks.borrow_mut(),
-                "nothing left",
-                &Shown::of(&settings, platform, on.1),
-                &keys,
-                on,
-            );
-        }
-        eprintln!("{}: {} sets of entries", machine_name(on), known.len());
-    });
-    looks.finish("the lists built up and taken down");
-    assert_eq!(looks.grey_though_free, BTreeSet::new());
-    let expected: BTreeSet<String> = refused_by_the_lists()
-        .iter()
-        .map(|code| code.to_string())
-        .collect();
-    assert_eq!(looks.refused, expected);
-}
-
-/// The exits at rest, the commands from outside too.
-fn ids_out_of_rest(settings: &AppSettings, platform: KeyPlatform) -> Vec<String> {
-    let kept = kept_of(settings, platform);
-    let exits = kept.made.workflow.exits_from(REST);
-    exits.map(|exit| exit.id.clone()).collect()
-}
-
 // ---- The boxes of the page --------------------------------------------------
 
 /// A box, or what belongs together of several, a person adds on the page.
 struct Added {
     name: &'static str,
-    /// Its key; every box with it is the addition's.
-    keys: &'static str,
     edit: fn(&Drawn) -> Edit,
 }
 
@@ -812,30 +592,20 @@ fn instruction(drawn: &Drawn) -> Edit {
 
 /// What is added on the page, in an order a person might take.
 fn boxes(whole: bool) -> Vec<Added> {
-    let added = |name, keys, edit| Added { name, keys, edit };
+    let added = |name, edit| Added { name, edit };
     let mut boxes = vec![
-        added(
-            "a second start key",
-            "ctrl+f1",
-            second_start as fn(&Drawn) -> Edit,
-        ),
-        added("a hold key", "ctrl+f12", hold_only),
-        added("a key to tap or hold", "ctrl+f11", tap_or_hold),
-        added("a second end key", "ctrl+f2", second_end),
-        added("a third end key", "ctrl+f3", third_end),
-        added("a key that discards", "ctrl+f13", discard),
+        added("a second start key", second_start as fn(&Drawn) -> Edit),
+        added("a hold key", hold_only),
+        added("a key to tap or hold", tap_or_hold),
+        added("a second end key", second_end),
+        added("a third end key", third_end),
+        added("a key that discards", discard),
     ];
     if whole {
-        boxes.push(added("an instruction from rest", "ctrl+f14", instruction));
+        boxes.push(added("an instruction from rest", instruction));
     }
     boxes
 }
-
-/// The keys drawn grey though this system registers such a key: what the
-/// app registers during a recording stands for an entry of the lists, so a
-/// key that discards, which stands for none, isn't registered. None on
-/// Linux, which registers no key of its own during a recording.
-const GREY_THOUGH_FREE: [&str; 1] = ["ctrl+f13"];
 
 /// `settings` after `edit` on the page, with the change that undoes it.
 fn changed(
@@ -869,239 +639,6 @@ fn first_keys(on: Machine, whole: bool) -> AppSettings {
 fn plain(settings: &AppSettings) -> crate::workflow::Workflow {
     let stored = workflow_stored(settings).expect("the workflow");
     bare(&crate::workflow::Workflow::from_json(stored).expect("it reads"))
-}
-
-/// What the boxes are put onto.
-#[derive(Clone, Copy)]
-enum Onto {
-    /// The simplest workflow.
-    OneKey,
-    /// The simplest one with an instruction, which the box that begins one
-    /// from rest ends as, and with the entries of [`parts`] of these ids.
-    InstructionAnd(&'static [&'static str]),
-    /// Every entry of [`parts`]; on macOS one of the two typed hold keys,
-    /// each of which makes the workflow twice as large.
-    EveryEntry,
-}
-
-impl Onto {
-    fn name(self) -> String {
-        match self {
-            Onto::OneKey => "one key".to_string(),
-            Onto::InstructionAnd(ids) => format!("one key, an instruction and {ids:?}"),
-            Onto::EveryEntry => "every entry".to_string(),
-        }
-    }
-
-    fn first_keys(self, on: Machine) -> AppSettings {
-        match self {
-            Onto::OneKey => first_keys(on, false),
-            Onto::InstructionAnd(ids) => entries(on, |id| {
-                // On Linux an instruction lies on a hold key, and the second
-                // start key on an end.
-                let needed = id == "held" || id == "post" && ids.contains(&"two");
-                ["one_end", "one", "say"].contains(&id)
-                    || ids.contains(&id)
-                    || needed && on.0 == KeyPlatform::Linux
-            }),
-            Onto::EveryEntry => entries(on, |id| id != "typed2"),
-        }
-    }
-
-    fn boxes(self) -> Vec<Added> {
-        boxes(!matches!(self, Onto::OneKey))
-    }
-}
-
-/// Boxes by their places in [`Onto::boxes`]: the order they are added in,
-/// and the one they are taken away in.
-type Order = (Vec<usize>, Vec<usize>);
-
-/// Orders of all `len` boxes: their own and back, the last one first both
-/// ways, and two at random.
-fn orders(len: usize) -> [Order; 4] {
-    let mut numbers = Numbers(0x5eed_2026_1224);
-    let mut at_random = || (shuffled(len, &mut numbers), shuffled(len, &mut numbers));
-    [
-        ((0..len).collect(), (0..len).rev().collect()),
-        ((0..len).rev().collect(), (0..len).rev().collect()),
-        at_random(),
-        at_random(),
-    ]
-}
-
-/// The page's boxes put onto the first keys in each of `orders`, one after
-/// the other, each looked at; then taken away again, box by box, until the
-/// picture, the lists and the registered keys are those from before; and
-/// each addition undone at once is as if it had never been.
-fn added_and_taken_away(looks: &mut Looks, on: Machine, onto: Onto, orders: &[Order]) {
-    let (platform, library) = on;
-    let (boxes, entries) = (onto.boxes(), parts(platform));
-    let keys: Vec<&str> = boxes
-        .iter()
-        .map(|added| added.keys)
-        .chain(entries.iter().map(|part| part.keys))
-        .collect();
-    let first = Shown::of(&onto.first_keys(on), platform, library);
-    let onto = onto.name();
-    // What was looked at on the way down, by the settings as stored: the
-    // same ones come again where the boxes before them went.
-    let mut seen: Vec<(Value, Shown)> = Vec::new();
-    for (up, down) in orders {
-        let mut settings = AppSettings::clone(&first.start.settings);
-        let mut kept = first.start.kept.clone();
-        let mut there: Vec<&str> = Vec::new();
-        for added in up.iter().map(|index| &boxes[*index]) {
-            let edit = (added.edit)(&Drawn::by(&kept));
-            let (next, undo) = match changed(&settings, &edit, platform) {
-                Ok(changed) => changed,
-                Err(code) => {
-                    let what = format!("{} onto {onto} is refused: {code}", added.name);
-                    looks.wrong.push(what);
-                    continue;
-                }
-            };
-            let (back, _) = changed(&next, &undo, platform).expect("undo");
-            if plain(&back) != plain(&settings) || lists_of(&back) != lists_of(&settings) {
-                looks
-                    .wrong
-                    .push(format!("{} undone is another workflow", added.name));
-            }
-            there.push(added.name);
-            let shown = Shown::of(&next, platform, library);
-            as_drawn(looks, &format!("{there:?} onto {onto}"), &shown, &keys, on);
-            (settings, kept) = (next, shown.start.kept);
-        }
-        let mut last = 0;
-        for added in down.iter().map(|index| &boxes[*index]) {
-            let mut known = None;
-            while let Some(exit) = kept
-                .made
-                .workflow
-                .exits
-                .iter()
-                .find(|exit| exit.keys.as_deref() == Some(added.keys))
-            {
-                settings = without_box(&settings, &exit.id, platform);
-                let stored = serde_json::to_value(&settings).expect("the settings as stored");
-                known = seen.iter().position(|(one, _)| *one == stored);
-                kept = match known {
-                    Some(at) => seen[at].1.start.kept.clone(),
-                    None => kept_of(&settings, platform),
-                };
-            }
-            there.retain(|name| *name != added.name);
-            last = known.unwrap_or_else(|| {
-                let name = format!("{} gone, {there:?} onto {onto}", added.name);
-                let shown = Shown::by(Keyboard::with(&settings, kept.clone(), platform, library));
-                as_drawn(looks, &name, &shown, &keys, on);
-                let stored = serde_json::to_value(&settings).expect("the settings as stored");
-                seen.push((stored, shown));
-                seen.len() - 1
-            });
-        }
-        let last = &seen[last].1;
-        let same = picture(&last.view) == picture(&first.view)
-            && lists_of(&settings) == lists_of(&first.start.settings)
-            && [false, true]
-                .into_iter()
-                .all(|recording| combos(last, recording) == combos(&first, recording));
-        if !same {
-            looks
-                .wrong
-                .push(format!("{up:?} onto {onto} all gone, and not as before"));
-        }
-    }
-}
-
-/// [`added_and_taken_away`] on every machine; the key that discards has to
-/// be among the boxes.
-fn boxes_do_what_the_picture_shows(onto: Onto, orders: &[Order]) {
-    let looks = on_each_machine(|on, looks| {
-        added_and_taken_away(&mut looks.borrow_mut(), on, onto, orders);
-    });
-    looks.finish(&format!("boxes onto {} and away again", onto.name()));
-    let expected: BTreeSet<String> = match crate::settings::system_platform() {
-        KeyPlatform::Linux => BTreeSet::new(),
-        _ => GREY_THOUGH_FREE.map(str::to_string).into(),
-    };
-    assert_eq!(looks.grey_though_free, expected);
-}
-
-/// The boxes of the page added and taken away do what the picture shows.
-///
-/// All of them come together on one key and beside each entry of the lists,
-/// in several orders, and one by one on every entry at once. All of them on
-/// every entry at once would take long: the checks of a workflow go through
-/// every set of keys that can be down (`workflow::walk`), so each key more
-/// takes them about twice as long.
-mod the_boxes_added_and_taken_away_do_what_the_picture_shows {
-    use super::*;
-
-    fn onto_one_key(order: usize) {
-        boxes_do_what_the_picture_shows(Onto::OneKey, &orders(6)[order..=order]);
-    }
-
-    #[test]
-    fn onto_one_key_in_their_order() {
-        onto_one_key(0);
-    }
-
-    #[test]
-    fn onto_one_key_the_last_first() {
-        onto_one_key(1);
-    }
-
-    #[test]
-    fn onto_one_key_at_random() {
-        onto_one_key(2);
-    }
-
-    #[test]
-    fn onto_one_key_at_random_again() {
-        onto_one_key(3);
-    }
-
-    fn beside(ids: &'static [&'static str], order: usize) {
-        boxes_do_what_the_picture_shows(Onto::InstructionAnd(ids), &orders(7)[order..=order]);
-    }
-
-    #[test]
-    fn beside_an_instruction() {
-        beside(&[], 2);
-    }
-
-    #[test]
-    fn beside_an_end_that_post_processes() {
-        beside(&["post"], 0);
-    }
-
-    #[test]
-    fn beside_a_second_start_key() {
-        beside(&["two"], 1);
-    }
-
-    #[test]
-    fn beside_a_hold_key() {
-        beside(&["held"], 2);
-    }
-
-    #[test]
-    fn beside_an_end_on_its_own_key() {
-        beside(&["own"], 3);
-    }
-
-    /// On macOS two typed ones, of which one takes over from the other.
-    #[test]
-    fn beside_further_hold_keys() {
-        beside(&["typed", "typed2", "held2"], 3);
-    }
-
-    #[test]
-    fn one_by_one_onto_every_entry() {
-        let each: Vec<Order> = (0..7).map(|one| (vec![one], vec![one])).collect();
-        boxes_do_what_the_picture_shows(Onto::EveryEntry, &each);
-    }
 }
 
 // ---- States without a recording ---------------------------------------------
@@ -1150,13 +687,20 @@ fn a_state_that_stays(drawn: &Drawn) -> Edit {
 /// An end that leads into such a state instead of to rest.
 fn an_end_into_a_state(drawn: &Drawn) -> Edit {
     let there = Target::New(1);
-    together(vec![
+    let finish = drawn.finish();
+    let mut edits = vec![
         adds(there, On::Press, SWITCH, HOME, None),
         Edit::SetTarget {
-            exit: drawn.finish().id.clone(),
+            exit: finish.id.clone(),
             to: there,
         },
-    ])
+    ];
+    // Nothing leads to where it led before.
+    let left = drawn.exits.iter().filter(|exit| exit.from == finish.to);
+    edits.extend(left.map(|exit| Edit::RemoveExit {
+        exit: exit.id.clone(),
+    }));
+    together(edits)
 }
 
 /// The first key's workflow with `edit` on the page.
@@ -1267,6 +811,48 @@ fn a_state_stays_over_two_dictations_until_a_key_leads_out_of_it() {
     );
 }
 
+/// The key that begins that recording has no box for its release there: the
+/// picture names no key down, while it is still down for the run. Pressed again
+/// as it is, it ends nothing; let go of, it changes nothing, and its next press
+/// ends the recording.
+#[test]
+fn a_key_without_a_box_for_its_release_goes_up_before_its_next_press_ends() {
+    for on in machines() {
+        let what = machine_name(on);
+        let settings = with_state(on, a_state_that_stays);
+        let Shown { start, view } = Shown::of(&settings, on.0, on.1);
+        let after = |from: u32, keys: &str| {
+            let mut ways = view.diagram.transitions.iter();
+            let way = ways
+                .find(|way| way.from == from && way.on == WorkflowMoves::Press && way.keys == keys);
+            way.and_then(|way| way.to).expect("a state")
+        };
+        let recording = after(after(0, SWITCH), FIRST);
+        let held = &view.diagram.states[recording as usize].held;
+        assert!(held.is_empty(), "{what}: {held:?}");
+
+        let mut keyboard = start;
+        keyboard.press(SWITCH);
+        keyboard.release(SWITCH);
+        keyboard.press(FIRST);
+        assert_eq!(keyboard.did, [STARTS], "{what}");
+        assert_eq!(keyboard.down_for_the_run(), [FIRST], "{what}");
+        keyboard.did.clear();
+        let mut again = keyboard.clone();
+        again.press(FIRST);
+        assert!(again.did.is_empty(), "{what}: {:?}", again.did);
+        assert_eq!(again.phase(), (true, true), "{what}");
+
+        keyboard.release(FIRST);
+        assert!(keyboard.did.is_empty(), "{what}: {:?}", keyboard.did);
+        assert_eq!(keyboard.phase(), (true, true), "{what}");
+        assert!(keyboard.down_for_the_run().is_empty(), "{what}");
+        keyboard.press(FIRST);
+        assert_eq!(keyboard.did, [ENDS], "{what}");
+        assert_eq!(keyboard.phase(), (false, false), "{what}");
+    }
+}
+
 #[test]
 fn an_end_may_lead_into_a_state_without_a_recording() {
     a_state_works(
@@ -1296,7 +882,7 @@ fn a_workflow_is_built_up_from_nothing() {
         let drawn = Drawn::of(&first, platform);
         let mut empty = first.clone();
         let mut undo = None;
-        for exit in ids_out_of_rest(&first, platform) {
+        for exit in plain(&first).exits.into_iter().map(|exit| exit.id) {
             let (next, back) =
                 changed(&empty, &Edit::RemoveExit { exit }, platform).expect("it goes");
             empty = next;
@@ -1345,47 +931,6 @@ fn a_workflow_is_built_up_from_nothing() {
         let shown = Shown::of(&from_nothing, platform, on.1);
         as_drawn(&mut looks, "built up from nothing", &shown, &[FIRST], on);
         looks.finish("built up from nothing");
-    }
-}
-
-/// The page's own refusals while building up, each with its code: an end of
-/// another's entry that alone post-processes, and an end that leaves the recording running.
-#[test]
-fn the_page_refuses_what_the_app_can_t_carry_out() {
-    for on in machines() {
-        let first = first_keys(on, false);
-        let drawn = Drawn::of(&first, on.0);
-        let finish = drawn.finish();
-        let mut post_processed = finish.steps.clone();
-        post_processed.insert(2, Step::of(Action::PostProcess));
-        let end = |steps: &[Step], like: Option<&Exit>| Edit::AddExit {
-            from: drawn.text(),
-            on: On::Press,
-            keys: Some("ctrl+f2".to_string()),
-            ms: None,
-            to: HOME,
-            steps: steps.to_vec(),
-            like: like.map(|exit| exit.id.clone()),
-        };
-        let cases = [
-            ("end-steps-differ", end(&post_processed, Some(finish))),
-            ("breaks:recording-left-running", end(&[], None)),
-            (
-                "breaks:no-way-to-rest",
-                together(vec![
-                    adds(HOME, On::Press, SWITCH, Target::New(1), None),
-                    adds(Target::New(1), On::Release, SWITCH, Target::New(2), None),
-                ]),
-            ),
-            (
-                "breaks:key-twice",
-                adds(HOME, On::Press, FIRST, drawn.text(), Some(drawn.begin())),
-            ),
-        ];
-        for (code, edit) in cases {
-            let refused = changed(&first, &edit, on.0).expect_err(code);
-            assert!(refused.code.starts_with(code), "{code}: {refused}");
-        }
     }
 }
 

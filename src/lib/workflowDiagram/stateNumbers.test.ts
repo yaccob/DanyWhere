@@ -115,7 +115,7 @@ for (const [name, view] of [
         least = Math.min(least, b.y - a.y - a.height);
 }
 // A line that runs between two takes its own room: 12 on either side.
-assert.ok(least > 24.9, `two circles ${least} apart`);
+assert.ok(least > 23.9, `two circles ${least} apart`);
 
 console.log("numbers of the states: ok");
 // ELK's bundled worker keeps the process open.

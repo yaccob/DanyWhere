@@ -54,7 +54,7 @@ fn desks(hold_ms: u64, platform: KeyPlatform) -> [Desk; 2] {
         desk.may_be_taken_off = true;
         desk
     };
-    [desk(), desk().by_rules()]
+    [desk().by_the_older_way(), desk().by_rules()]
 }
 
 /// What `moves` come to at `desk`, move by move.

@@ -471,6 +471,7 @@ fn a_transcript_is_a_runs_text_with_the_language_the_model_found_or_without_one(
             // As the helper wrote it, its leading space included.
             text: " Heute prüfen wir.".to_string(),
             language: Some("de".to_string()),
+            last: None,
         })
     );
     // A recording without speech: an empty text is a text. The model
@@ -482,8 +483,42 @@ fn a_transcript_is_a_runs_text_with_the_language_the_model_found_or_without_one(
             run: 1,
             text: String::new(),
             language: None,
+            last: None,
         })
     );
+}
+
+/// DanyWhere: the last piece of a text of several, for
+/// `danywhere_core::made_up_ending`; one that can't be read is none.
+#[test]
+fn a_transcript_says_where_its_last_piece_begins() {
+    let last_of = |last: &str| {
+        let line = format!(
+            r#"{{"event":"transcript","run":4,"text":"Bis morgen. Vielen Dank.","ms":12,"last":{last}}}"#
+        );
+        match parse_event(&line) {
+            Some(HostEvent::Transcript { text, last, .. }) => {
+                assert_eq!(text, "Bis morgen. Vielen Dank.");
+                last
+            }
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(
+        last_of(r#"{"text":" Vielen Dank.","start_ms":60000}"#),
+        Some(LastPiece {
+            text: " Vielen Dank.".to_string(),
+            start_ms: 60_000,
+        })
+    );
+    for unreadable in [
+        "null",
+        "7",
+        r#"{"text":"Vielen Dank."}"#,
+        r#"{"start_ms":3}"#,
+    ] {
+        assert_eq!(last_of(unreadable), None, "{unreadable}");
+    }
 }
 
 #[test]

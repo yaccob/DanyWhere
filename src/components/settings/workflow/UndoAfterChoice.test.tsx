@@ -1,8 +1,10 @@
 // DanyWhere: "Undo" on the page "Workflow" once when a dictation is
 // post-processed was chosen since. What an "Undo" puts back is the whole
-// workflow of then, that choice in it, so the page offers none from before
-// the choice as stored; the choice's own, after the question, is the only
-// one left.
+// workflow of then, that choice in it. A choice with an undo of its own, one
+// that went into the drawn workflow or replaced it, is taken back first, and
+// then what was changed before it can be too (user, 2026-12-28: "Rückgängig"
+// was promised for a key taken away and gone after the choice). After any
+// other choice the page offers none from before it.
 import { useState } from "react";
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
@@ -172,8 +174,8 @@ const show = async (scope: Scope, mode: PostProcessMode) => {
   return { store };
 };
 
-const undoButton = () => screen.getByRole("button", { name: "Undo" });
-const undoable = () => !undoButton().hasAttribute("disabled");
+const undoButton = () => screen.getAllByRole("button", { name: "Undo" })[0];
+const undoable = () => undoButton().getAttribute("aria-disabled") !== "true";
 const closePanel = () =>
   press(inPanel().getAllByRole("button", { name: "Close" })[0]);
 const choose = async (name: "Never" | "On Request" | "Always") => {
@@ -221,9 +223,40 @@ const undoneByKeys = async () => {
   await settle();
 };
 const edits = () => callsOf("editWorkflow").map(([, edit]) => edit);
-const asksFirst = () =>
+/** The choice goes into the drawn workflow of the layer. */
+const goesIn = () =>
   mockCommand("getWorkflowsReplacedBy", async () => ({
-    layers: [WORK],
+    layers: [],
+    follows: [],
+    carried: [WORK],
+    undo: undoOfChoice as unknown as JsonValue,
+  }));
+/** Begins a key in the form of a new box at the state with a running recording. */
+const beginKey = async () => {
+  const state = [
+    ...screen
+      .getByTestId("workflow-picture")
+      .querySelectorAll("svg [data-state] circle"),
+  ][0];
+  await act(async () => {
+    const where = { button: 0, clientX: 10, clientY: 10 };
+    fireEvent.pointerDown(state, where);
+    fireEvent.pointerUp(state, where);
+  });
+  await settle();
+  const circle = () => within(screen.getByTestId("workflow-circle"));
+  await press(circle().getByRole("button", { name: "Add a Box" }));
+  await press(circle().getByRole("button", { name: /^Choose Key/ }));
+  await pressKeys("F9");
+  await settle();
+  expect(begun()).toContain("F9");
+};
+/** What the open field at a state holds; null where none is open. */
+const begun = () =>
+  screen.queryByTestId("workflow-circle")?.textContent ?? null;
+const asksFirst = (of: Scope = IN_WORK) =>
+  mockCommand("getWorkflowsReplacedBy", async () => ({
+    layers: [of.kind === "profile" ? of.id : "default"],
     follows: [],
     undo: undoOfChoice as unknown as JsonValue,
   }));
@@ -267,7 +300,7 @@ for (const [layer, scope] of [
       expect(mode()).toContain("Never");
     });
 
-    test("after the question leaves its own Undo alone", async () => {
+    test("after the question is taken back first, and then the key changed before", async () => {
       await show(scope, "always");
       await changeKey("KeyE");
       asksFirst();
@@ -281,8 +314,19 @@ for (const [layer, scope] of [
         [undoOfChoice as unknown as JsonValue],
       ]);
       expect(mode()).toContain("Always");
-      expect(undoable()).toBe(false);
       expect(edits().length).toBe(1);
+      expect(undoable()).toBe(true);
+      // No other layer's workflow is in the way of this one.
+      mockCommand("getWorkflowsReplacedBy", async () => ({
+        layers: [],
+        follows: [],
+        undo: [] as unknown as JsonValue,
+      }));
+      await press(undoButton());
+      await settle();
+      expect(edits().slice(1)).toEqual([undoOfEdit(1) as unknown as JsonValue]);
+      expect(callsOf("undoWorkflowTemplate").length).toBe(1);
+      expect(undoable()).toBe(false);
     });
 
     test("that goes into the drawn workflow asks nothing and is taken back in one step", async () => {
@@ -307,7 +351,86 @@ for (const [layer, scope] of [
         [undoOfChoice as unknown as JsonValue],
       ]);
       expect(mode()).toContain("Always");
+      // What was changed before it is the next step.
+      expect(undoable()).toBe(true);
+      await undoneByKeys();
+      expect(edits().slice(1)).toEqual([undoOfEdit(1) as unknown as JsonValue]);
       expect(undoable()).toBe(false);
+    });
+
+    test("three choices in a row are each taken back, down to the first change", async () => {
+      await show(scope, "always");
+      await changeKey("KeyE");
+      goesIn();
+      await choose("On Request");
+      await closePanel();
+      await choose("Always");
+      await closePanel();
+      await choose("On Request");
+      await closePanel();
+      for (let left = 3; left > 0; left--) {
+        expect(callsOf("undoWorkflowTemplate").length).toBe(3 - left);
+        await press(undoButton());
+        await settle();
+      }
+      expect(edits().length).toBe(1);
+      await press(undoButton());
+      await settle();
+      expect(edits().slice(1)).toEqual([undoOfEdit(1) as unknown as JsonValue]);
+      expect(undoable()).toBe(false);
+    });
+
+    test("without an undo of its own ends those before it, also after one that had one", async () => {
+      await show(scope, "always");
+      await changeKey("KeyE");
+      goesIn();
+      await choose("On Request");
+      expect(undoable()).toBe(true);
+      mockCommand("getWorkflowsReplacedBy", async () => ({
+        layers: [],
+        follows: [],
+        undo: undoOfChoice as unknown as JsonValue,
+      }));
+      await choose("Never");
+      await closePanel();
+      expect(undoable()).toBe(false);
+    });
+
+    test("leaves a key begun in the open form, where it goes into the drawn workflow", async () => {
+      await show(scope, "never");
+      await beginKey();
+      goesIn();
+      await choose("On Request");
+      await closePanel();
+      expect(mode()).toContain("On Request");
+      expect(begun()).toContain("F9");
+      expect(document.body.textContent).not.toContain(
+        en.settings.workflow.edit.told.begunGone,
+      );
+    });
+
+    test("that replaces the workflow says that a key begun wasn't added", async () => {
+      await show(scope, "never");
+      await beginKey();
+      asksFirst(scope);
+      await choose("On Request");
+      await answer("Replace");
+      await closePanel();
+      expect(begun()).toBe(null);
+      expect(document.body.textContent).toContain(
+        en.settings.workflow.edit.told.begunGone,
+      );
+    });
+
+    test("that replaces it with nothing begun says nothing of one", async () => {
+      await show(scope, "never");
+      asksFirst(scope);
+      await choose("On Request");
+      await answer("Replace");
+      await closePanel();
+      expect(document.body.textContent).not.toContain(
+        en.settings.workflow.edit.told.begunGone,
+      );
     });
 
     test("leaves a change made after it its Undo, and only that one", async () => {

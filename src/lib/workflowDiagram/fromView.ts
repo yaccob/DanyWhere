@@ -369,6 +369,19 @@ export interface ValueWords {
   value: (field: string, json: string) => string;
 }
 
+/** Which state shows `circle` with the fewest keys down; -1 where none does. */
+function withFewestDown(
+  states: WorkflowView["diagram"]["states"],
+  circle: number,
+): number {
+  let at = -1;
+  states.forEach((state, i) => {
+    if (state.circle !== circle) return;
+    if (at < 0 || state.held.length < states[at].held.length) at = i;
+  });
+  return at;
+}
+
 /** The states that bear the name of the circle they show: the one with the
  * fewest keys down, so that a circle entered by a press has its name once,
  * where the key is up again (user, 2026-12-27). */
@@ -378,14 +391,25 @@ function namedStates(
 ): Map<number, string> {
   const named = new Map<number, string>();
   for (const { circle, name } of names) {
-    let at = -1;
-    states.forEach((state, i) => {
-      if (state.circle !== circle) return;
-      if (at < 0 || state.held.length < states[at].held.length) at = i;
-    });
+    const at = withFewestDown(states, circle);
     if (at >= 0) named.set(at, name);
   }
   return named;
+}
+
+/** The releases boxes lack to run, each once, at the state of the picture it
+ * is missing in; none at rest, where every key is up. */
+function releasesLacked(view: WorkflowView): { from: number; keys: string }[] {
+  const found = new Map<string, { from: number; keys: string }>();
+  for (const { lacks } of view.not_running)
+    for (const lack of lacks) {
+      if (lack.kind !== "release" || lack.state === 0) continue;
+      const from = withFewestDown(view.diagram.states, lack.state);
+      if (from < 0) continue;
+      for (const keys of lack.keys)
+        found.set(`${from} ${keys}`, { from, keys });
+    }
+  return [...found.values()];
 }
 
 /** A transition as the drawer takes it, with its lines. */
@@ -409,6 +433,78 @@ export function graphOf(
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
   const phases = phasesOf(view);
   const named = namedStates(view.diagram.states, names);
+  const placeOf = (circle: number, down: readonly string[]) =>
+    JSON.stringify([circle, ...[...down].sort()]);
+  const lacks = new Map(
+    view.not_running.map((one) => [
+      `${one.id} ${placeOf(one.state, one.down)}`,
+      one.lacks,
+    ]),
+  );
+  const missing = releasesLacked(view).map(
+    ({ from, keys }): LinedTransition => ({
+      from,
+      on: "release",
+      key: keys,
+      other: false,
+      to: null,
+      sig: "missing release",
+      text: "",
+      steps: [],
+      actions: [],
+      muted: false,
+      dead: deadStates.has(from),
+      missing: true,
+    }),
+  );
+  const ways = view.diagram.transitions.map((transition, index) => {
+    const actions = withPieces(
+      stepActions(
+        transition.steps,
+        phases[transition.from],
+        view,
+        os,
+        t,
+        valueWords,
+      ),
+      piecesWords(
+        transition.exit ? own.get(transition.exit) : undefined,
+        view.pieces,
+        t,
+      ),
+      t,
+    );
+    const lines = actions.map((action) => inOneLine(action, t));
+    const before = phases[transition.from];
+    const { circle, held } = view.diagram.states[transition.from];
+    const lack = lacks.get(`${transition.exit} ${placeOf(circle, held)}`);
+    const after = transition.steps.reduce(
+      (phase, step) => PHASE_AFTER[step.action] ?? phase,
+      before,
+    );
+    const muted =
+      transition.on === "press" &&
+      transition.exit !== null &&
+      unregistered.has(transition.exit);
+    return {
+      from: transition.from,
+      on: transition.on,
+      key: transition.keys,
+      other: transition.on === "press" && transition.keys === OTHER_KEY,
+      to: transition.to,
+      sig: JSON.stringify([transition.steps, lines]),
+      text: lines.join(t("settings.workflow.steps.separator")),
+      steps: lines,
+      actions,
+      muted,
+      dead: deadTransitions.has(index),
+      ...(lack?.length && { lacks: lack }),
+      exit: transition.exit,
+      ...((before === "rest") !== (after === "rest") && {
+        recording: before === "rest" ? ("begins" as const) : ("ends" as const),
+      }),
+    };
+  });
   return {
     states: view.diagram.states.map((state, index) => ({
       held: state.held,
@@ -417,43 +513,7 @@ export function graphOf(
       name: named.get(index),
       dead: deadStates.has(index),
     })),
-    trans: view.diagram.transitions.map((transition, index) => {
-      const actions = withPieces(
-        stepActions(
-          transition.steps,
-          phases[transition.from],
-          view,
-          os,
-          t,
-          valueWords,
-        ),
-        piecesWords(
-          transition.exit ? own.get(transition.exit) : undefined,
-          view.pieces,
-          t,
-        ),
-        t,
-      );
-      const lines = actions.map((action) => inOneLine(action, t));
-      const muted =
-        transition.on === "press" &&
-        transition.exit !== null &&
-        unregistered.has(transition.exit);
-      return {
-        from: transition.from,
-        on: transition.on,
-        key: transition.keys,
-        other: transition.on === "press" && transition.keys === OTHER_KEY,
-        to: transition.to,
-        sig: JSON.stringify([transition.steps, lines]),
-        text: lines.join(t("settings.workflow.steps.separator")),
-        steps: lines,
-        actions,
-        muted,
-        dead: deadTransitions.has(index),
-        exit: transition.exit,
-      };
-    }),
+    trans: [...ways, ...missing],
   };
 }
 

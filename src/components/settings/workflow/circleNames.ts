@@ -1,8 +1,10 @@
-import type { EditableExit } from "@/bindings";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
+import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import { commandAsTyped, type Along } from "./workflowEdits";
+import { oneTapOf } from "./landing";
+import { actionsInWords, boxEvent } from "./wayWords";
+import { commandAsTyped } from "./workflowEdits";
 
 /** Where a circle's name stands: alone, or after the words "leads to",
  * "from" or "in", each of which asks for a grammatical case of its own in
@@ -101,6 +103,18 @@ export const stateOption = (
   };
 };
 
+/** Where `box`, of an exit to the circle of the workflow `circle`, leads in
+ * that list: the one state behind it in the picture, by its number there. */
+export const stateBehind = (
+  box: DrawnBox,
+  circle: number,
+  drawn: Drawn,
+  t: T,
+): { value: string; label: string } => ({
+  value: String(circle),
+  label: drawnName(box.to ?? 0, drawn, t, "to"),
+});
+
 /** An exit in words: its box, else its command. */
 export const exitName = (
   exit: EditableExit,
@@ -124,33 +138,66 @@ export const exitName = (
   return `${t(`settings.workflow.edit.events.${exit.on}`)} ${formatKeyCombination(exit.keys ?? "", os, t)}`;
 };
 
-/** The circles and exits the program says went with a change, in words by the
- * picture `drawn` before it: each state it showed, with its boxes, and the
- * boxes of the states that stay. The commands from outside stand in no box. */
-export const alongInWords = (
-  went: { circles: number[]; exits: string[] },
+/** The boxes of `exits` in the picture, each once, by what happens and the
+ * state it stands in. */
+export const boxesInWords = (
+  exits: readonly EditableExit[],
+  drawn: Drawn,
+  os: OSType,
+  t: T,
+): string[] => [
+  ...new Set(
+    exits.map((exit) =>
+      t("settings.workflow.edit.boxIn", {
+        event:
+          drawn.boxes.find((box) => box.exits.includes(exit.id))?.event ??
+          exitName(exit, drawn, os, t),
+        circle: circleName(exit.from, drawn, t, "in"),
+      }),
+    ),
+  ),
+];
+
+/** The key `box` belongs to, whole where it is a half of a tap, and the state
+ * it is pressed in; `acting`: with what it does. */
+export const wayInWords = (
+  drawn: Drawn,
+  box: DrawnBox,
+  os: OSType,
+  t: T,
+  acting = false,
+): string => {
+  const tap = oneTapOf(drawn, box);
+  const event = boxEvent(drawn, box, os, t);
+  const does = acting
+    ? actionsInWords(
+        (tap?.does ?? [box]).flatMap(({ actions }) => actions),
+        t,
+      )
+    : "";
+  return t("settings.workflow.edit.boxIn", {
+    event: does ? t("settings.workflow.edit.boxDoes", { event, does }) : event,
+    circle: drawnName(tap?.first.from ?? box.from, drawn, t, "in"),
+  });
+};
+
+/** The boxes of the exits `ids` in words by the picture `drawn`, each with its
+ * state. The commands from outside stand in no box. */
+export const exitsInWords = (
+  ids: string[],
   exits: EditableExit[],
   drawn: Drawn | null,
   os: OSType,
   t: T,
-): Along => {
-  const isGone = (circle: number) => went.circles.includes(circle);
-  // One state may show several circles, which do the same.
-  const states = (drawn?.states ?? []).filter(
-    ({ circles }) => circles.length > 0 && circles.every(isGone),
-  );
-  return {
-    states: states.map(({ number }) => ({
-      name: drawnName(number, drawn!, t),
-      boxes: drawn!.boxes.filter((box) => box.from === number).length,
-    })),
-    exits: exits
-      .filter(
-        (exit) =>
-          went.exits.includes(exit.id) &&
-          exit.on !== "command" &&
-          !isGone(exit.from),
-      )
-      .map((exit) => exitName(exit, drawn, os, t)),
-  };
-};
+): string[] =>
+  exits
+    .filter(({ id, on }) => ids.includes(id) && on !== "command")
+    .map((exit) => {
+      const box = drawn?.boxes.find((one) => one.exits.includes(exit.id));
+      return t("settings.workflow.edit.boxIn", {
+        event: exitName(exit, drawn, os, t),
+        circle: box
+          ? drawnName(box.from, drawn!, t, "in")
+          : circleName(exit.from, drawn, t, "in"),
+      });
+    });

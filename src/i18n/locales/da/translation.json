@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Efterbehandling",
-        "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
-        "serverDescription": "Hvornår serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
+        "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion.",
+        "serverDescription": "Hvornår serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På anmodning",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Intet sendes til en udbyder, og instruktionsgenveje er ikke optaget.",
           "withInstructionKey": "En diktering sendes til udbyderen, når du trykker på en instruktionsgenvej i den eller når dens afslutning i arbejdsgangen har trinnet »efterbehandl«.",
-          "always": "Hver diktering sendes til udbyderen; en instruktionsgenvej tilføjer en instruktion."
+          "always": "Hver diktering sendes til udbyderen, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion."
         },
         "serverHints": {
           "never": "Serveren efterbehandler ingen diktering, og instruktionsgenveje er ikke optaget.",
           "withInstructionKey": "Serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller når dens afslutning i arbejdsgangen har trinnet »efterbehandl«.",
-          "always": "Serveren efterbehandler hver diktering; en instruktionsgenvej tilføjer en instruktion."
+          "always": "Serveren efterbehandler hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion."
         }
       },
       "setup": {
@@ -2957,10 +2957,16 @@
     },
     "workflow": {
       "title": "Arbejdsgang",
-      "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Hver ændring gemmes med det samme.",
+      "description": "Hvad dine taster gør, i ét diagram med tilstande og bokse: hver boks er en tast, der flytter videre, og det der følger. Ændringer gemmes med det samme, en ny boks først med »Tilføj«.",
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
       "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
+      "layer": {
+        "defaults": "Ændringer her gælder for grundindstillingerne og alle profiler, der følger dem.",
+        "own": "Ændringer her gælder kun for denne profil.",
+        "follows": "Med den første ændring her får denne profil sin egen arbejdsgang."
+      },
+      "begun": "Begyndt, ikke tilføjet: {{what}}",
       "failed": "Diagrammet kunne ikke tegnes.",
       "viewFailed": "Arbejdsgangen kunne ikke beregnes.",
       "grey": "Gråt og stiplet: ingen tast fører derhen lige nu. Disse bokse gør ingenting.",
@@ -2986,6 +2992,7 @@
         "press": "tryk på {{key}}",
         "release": "slip {{key}}",
         "hold": "hold {{key}} nede",
+        "tap": "tryk kort på {{key}}",
         "otherKey": "tryk på en anden tast",
         "busy": "Tegner diagrammet …"
       },
@@ -3012,7 +3019,7 @@
         "paragraph": "afsnit",
         "newLine": "ny linje",
         "typeText": "»{{text}}«",
-        "unknown": "ukendt trin {{name}}",
+        "unknown": "ukendt handling {{name}}",
         "textAlong": "med tekstbrikker",
         "textNotAlong": "uden tekstbrikker",
         "contextAlong": "med kontekst",
@@ -3098,19 +3105,14 @@
       "hints": {
         "other": "Arbejdsgangen har et problem, som denne version ikke kan navngive ({{code}}).",
         "key-twice": "To bokse i én tilstand reagerer på {{keys}}.",
-        "release-without-press": "En boks slipper {{keys}}, som ikke er nede dér.",
-        "time-where-none-runs": "En boks venter på tiden for {{keys}}, som ikke løber dér.",
-        "no-way-to-rest": "Fra en tilstand fører ingen vej tilbage til hvile.",
-        "unreachable": "En tilstand kan ikke nås fra hvile.",
-        "step-needs": "Et trin for {{keys}} mangler det, det har brug for.",
+        "step-needs": "En handling for {{keys}} mangler det, den har brug for.",
         "phase-conflict": "Ad to veje ind i én tilstand kører der bagefter ikke den samme optagelse.",
-        "recording-left-running": "En boks for {{keys}} går tilbage til hvile, mens optagelsen stadig kører.",
         "exit-twice": "To bokse har samme navn.",
         "missing-key": "En boks nævner ingen tast.",
         "unreadable-key": "En tast kan ikke læses.",
         "unknown-command": "En kommando, som denne version ikke kender.",
         "unknown-event": "En hændelse, som denne version ikke kender.",
-        "unknown-step": "Et trin for {{keys}}, som denne version ikke kender.",
+        "unknown-step": "En handling for {{keys}}, som denne version ikke kender.",
         "unknown-piece-rule": "En regel for brikkerne, som denne version ikke kender.",
         "unknown-prompt": "{{keys}} nævner en prompt, som ikke findes mere; dikteringen efterbehandles uden den.",
         "not-on-this-system": "{{keys}} er ikke registreret på denne computer.",
@@ -3123,7 +3125,7 @@
         "check-names-beside-post-process": "{{keys}} tjekker navnene ved siden af efterbehandlingen, som allerede får ordlisterne."
       },
       "edit": {
-        "clickHint": "Klik på en boks eller en cirkel for at ændre den.",
+        "clickHint": "Klik på en boks eller en tilstand for at ændre den.",
         "more": "Mere",
         "undo": "Fortryd",
         "startOver": "Startbillede",
@@ -3139,18 +3141,11 @@
         "changeBox": "Ændr “{{event}}” i {{circle}}",
         "boxIn": "“{{event}}” i {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Denne boks er en tast, der slippes, hvor intet venter på den; den er ikke en udgang for sig. Tilføj i stedet en udgang fra dens tilstand.",
         "key": "Tast: {{keys}}",
         "changeKey": "Ændr tast",
         "chooseKey": "Vælg tast",
-        "chooseOtherKey": "Vælg en anden tast",
         "pressKeys": "Tryk på tasterne …",
-        "noKeyYet": "Ingen tast valgt endnu",
-        "noBackKeyYet": "Fra den nye tilstand tilbage til hvile: endnu ingen tast valgt",
-        "backKey": "Fra den nye tilstand tilbage til hvile: med {{keys}}",
-        "backDoes": "På vej tilbage gør den",
         "event": "Hændelse",
-        "newEvent": "Den nye udgangs hændelse",
         "events": {
           "press": "tryk",
           "release": "slip",
@@ -3167,16 +3162,16 @@
         "restIn": "hvile",
         "circleNotDrawn": "{{circle}} i arbejdsgangen (ikke i diagrammet)",
         "newCircle": "en ny tilstand",
-        "newStatePart": "Den nye tilstand",
-        "newStateWhy": "Hver tilstand har brug for en vej tilbage til hvile. Flere udgange tilføjer du bagefter i diagrammet, ved den nye tilstands cirkel.",
-        "newStateName": "Navn på den nye tilstand",
+        "newStateName": "Navn (valgfrit)",
+        "whileDownAt": "så længe tasten er nede: {{circle}}",
         "pickTarget": "Vælg i diagrammet",
-        "picking": "Klik på den cirkel, den skal føre til; cirkel 0 er hvile.",
-        "remove": "Fjern udgang",
-        "add": "Tilføj en udgang",
-        "addFrom": "Tilføj en udgang fra {{circle}}",
+        "picking": "Klik på den tilstand, den skal føre til; tilstand 0 er hvile.",
+        "add": "Tilføj en boks",
+        "addFrom": "Ny boks i {{circle}}",
+        "removeState": "Fjern tilstand",
+        "removeStateHow": "En tilstand forsvinder, så snart man ikke længere kan nå den fra hvile. Hertil fører:",
+        "showBox": "Vis: {{box}}",
         "addConfirm": "Tilføj",
-        "from": "Fra",
         "does": "Gør",
         "command": "Kommando",
         "commandOf": "Kommando i {{circle}}",
@@ -3189,15 +3184,13 @@
         "told": {
           "changed": "Gemt.",
           "unchanged": "Intet ændret.",
-          "removedWith": "Gemt. Det, der kun kunne nås denne vej, forsvandt med den; Fortryd henter det tilbage.",
-          "wentWith": "Gemt. Forsvandt med: {{what}}. »Fortryd« henter det tilbage.",
-          "onlyByCommand": "Ikke længere i diagrammet: {{what}}; kun en kommando udefra fører dertil.",
           "undone": "Fortrudt.",
           "startedOver": "Startbilledet er tilbage.",
           "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",
-          "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage."
+          "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage.",
+          "begunGone": "Den tast, du var begyndt på, blev ikke tilføjet: Her er nu en anden arbejdsgang.",
+          "begunWent": "Begyndt, ikke tilføjet og nu væk: {{what}}."
         },
-        "newCircleWaits": "Den nye tilstand gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten til det.",
         "commandsCount": "Kommandoer udefra ({{n}})",
         "holdForAll": "for alle",
         "holdForAllMs": "for alle ({{ms}} ms)",
@@ -3209,24 +3202,16 @@
         "commandsElsewhere": "Kommandoer i tilstande, som diagrammet ikke viser ({{n}})",
         "addCommand": "Tilføj en kommando",
         "onlySwitches": "skift kun til en anden tilstand",
-        "circleName": "Navn",
-        "circleNameShown": "Står ved cirklen i diagrammet, og i overlayet og ved DanyWheres ikon, så længe denne tilstand gælder. Uden navn er det nummeret.",
-        "circleNameInPicture": "Står ved cirklen i diagrammet.",
-        "takesFromTyping": "Så længe denne tilstand gælder, kan du ikke skrive “{{keys}}”.",
+        "circleNameShown": "Står ved tilstanden i diagrammet, og i overlayet og ved DanyWheres ikon, så længe denne tilstand gælder. Uden navn er det nummeret.",
+        "circleNameInPicture": "Står ved tilstanden i diagrammet.",
+        "takesFromTyping": "Så længe denne tilstand gælder, når “{{keys}}” ikke frem til andre apps.",
         "needsHeld": "I {{circle}} forudsætter optagelsen, at {{keys}} holdes nede.",
-        "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
-        "leadToFree": "Før til {{circle}}"
+        "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede."
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
         "breaks": {
           "keyTwice": "Ikke gemt: Den tast ville så gøre to ting i én tilstand.",
-          "releaseWithoutPress": "Ikke gemt: En tast ville blive sluppet, hvor den ikke kan være nede.",
-          "timeWhereNoneRuns": "Ikke gemt: Der holdes ingen tast dér, så ingen holdetid kan løbe.",
-          "noWayToRest": "Ikke gemt: Fra en tilstand ville ingen vej føre tilbage til hvile.",
-          "recordingLeftRunning": "Ikke gemt: En optagelse ville blive ved med at køre uden mulighed for at afslutte den.",
-          "stepNeeds": "Ikke gemt: Et trin ville køre, hvor det, det har brug for, ikke er der.",
-          "phaseConflict": "Ikke gemt: Ad to veje ind i én tilstand ville der bagefter ikke køre den samme optagelse, for eksempel én gang en og én gang ingen.",
           "missingKey": "Ikke gemt: Udgangen har brug for en tast.",
           "unreadableKey": "Ikke gemt: DanyWhere kan ikke læse den tast.",
           "checkNamesPlace": "Ikke gemt: navne tjekkes én gang, lige efter at teksten er genkendt.",
@@ -3237,7 +3222,7 @@
         "endNotOnLinux": "Ikke gemt: På Linux ville {{keys}} aldrig afslutte optagelsen, for under en optagelse hører DanyWhere der kun taster, der også starter en. Brug den samme tast til at starte og afslutte.",
         "keyOfShortcut": "Ikke gemt: den tast hører til genvejen “{{name}}”; ét tryk ville udløse begge.",
         "keyOfProfileShortcut": "Ikke gemt: I profilen “{{profile}}”, som følger denne arbejdsgang, hører denne tast til genvejen “{{name}}”; ét tryk ville udløse begge.",
-        "stepsNotCarriedOut": "Denne afslutning kan ikke udføre disse trin. Stop, genkendelse og historik forbliver som de er, og indsæt, skrivning og taster kommer efter dem.",
+        "stepsNotCarriedOut": "Denne afslutning kan ikke udføre disse handlinger. Stop, genkendelse og historik forbliver som de er, og indsæt, skrivning og taster kommer efter dem.",
         "msOnlyForTime": "Kun en udgang på holdetiden har sin egen holdetid.",
         "gone": "Den del af arbejdsgangen findes ikke mere; siden viser den, som den er nu.",
         "notEditable": "Denne arbejdsgang er skrevet af en nyere DanyWhere eller kan ikke læses, så den kan ikke ændres her.",
@@ -3246,14 +3231,16 @@
         "postProcessPlace": "Efterbehandling sker én gang, lige efter at teksten er genkendt.",
         "postProcessNever": "Denne profil efterbehandler aldrig. Slå først efterbehandling til for den.",
         "postProcessNeverInDefaults": "Efterbehandling er slået fra i grundindstillingerne. Slå den først til.",
-        "deliveryNotCarriedOut": "Med disse trin kan teksten ikke nå frem: en tast kræver indsat tekst, og teksten går kun ét sted hen.",
-        "endStepsDiffer": "Denne afslutning går også ud fra andre tilstande, og optagelsens afslutning udfører de samme trin for dem alle. Ændr dem ens."
+        "keyNotPressed": "Ikke gemt: DanyWhere kan ikke trykke på en af de taster, der kommer efter teksten. Vælg en anden.",
+        "keyWithoutInsert": "Ikke gemt: En tast trykkes kun, når teksten er indsat. Tilføj »{{insert}}« før den.",
+        "twoDeliveries": "Ikke gemt: Teksten går kun ét sted hen, indsat eller i udklipsholderen. Fjern en af dem.",
+        "commandActions": "Handlingerne for denne kommando kan ikke ændres her: En kommando udefra afslutter en optagelse med handlingerne fra den afslutning, den hører til i indstillingerne."
       },
       "keyOfWorkflow": "En tast i arbejdsgangen bruger allerede denne genvej",
       "keyOfWorkflowIn": "En tast i arbejdsgangen for “{{profile}}” bruger allerede denne genvej",
       "defaults": {
         "title": "Arbejdsgangens standardværdier",
-        "intro": "Hvad hvert trin arbejder med, hvor dets boks ikke siger andet. Det er de samme værdier som på de andre sider: En ændring her ses også dér.",
+        "intro": "Hvad hver handling arbejder med, hvor dens boks ikke siger andet. Det er de samme værdier som på de andre sider: En ændring her ses også dér.",
         "mode": "Vis",
         "onlyDiffering": "kun det, der afviger",
         "everything": "alt på én gang",
@@ -3355,11 +3342,10 @@
         }
       },
       "box": {
-        "stepsTitle": "Trin i rækkefølge",
-        "stepLabel": "Trin {{n}}: {{step}}",
-        "noSteps": "Denne udgang fører kun videre; den har ingen trin.",
+        "stepsTitle": "Handlinger i rækkefølge",
+        "stepLabel": "Handling {{n}}: {{step}}",
+        "noSteps": "Denne tast har ingen handling her endnu; den fører kun videre. Giv den en med »+ {{add}}«.",
         "always": "altid en del af den",
-        "asDefaults": "Som standardværdierne.",
         "ownValue": "{{name}}: {{value}}",
         "backToDefault": "Standard",
         "backToDefaultOf": "{{name}}: tilbage til standarden",
@@ -3369,21 +3355,28 @@
         "removeStep": "Fjern »{{step}}«",
         "up": "Flyt »{{step}}« op",
         "down": "Flyt »{{step}}« ned",
-        "addStep": "Tilføj et trin",
+        "addStep": "Tilføj en handling",
+        "replaces": "Erstatter: {{what}}.",
+        "cannot": {
+          "startsHere": "Denne boks starter kun optagelsen. Hvad der sker med den, bestemmer boksene efter den.",
+          "goesOnSpoken": "Her fortsætter optagelsen med din talte instruktion. Hvad der sker med teksten, bestemmer boksen, der afslutter den.",
+          "overHere": "Optagelsen slutter her. Hvad der skal ske bagefter, angiver du i den tilstand, tasten fører til.",
+          "dropped": "Denne boks kasserer optagelsen, så der er ingen tekst.",
+          "recordsAlready": "Her kører allerede en optagelse.",
+          "showsAlready": "Optagelsen vises allerede her.",
+          "noRecording": "Her optages intet, så der er heller ingen tekst.",
+          "onlyToHold": "Det går kun i hvile, med en tast, du holder nede.",
+          "noInstructionKey": "Kræver en instruktionstast, og her gælder ingen.",
+          "passOnlyHeldBack": "Det går kun, hvor en optagelse, der er startet på forhånd, kasseres, og kun på Mac.",
+          "standsAlready": "Står allerede i denne boks.",
+          "takeAwayFirst": "Går ikke sammen med »{{action}}«. Fjern det først.",
+          "addFirst": "Kræver først »{{action}}«.",
+          "afterEnd": "Virker kun efter slutningen af en optagelse."
+        },
         "text": "Tekst",
-        "keyOf": "Tast: {{key}}",
-        "changeStepKey": "Skift tasten",
         "prompt": "Prompt",
         "promptMissing": "Prompt mangler",
-        "sharedEnd": "Det er også afslutningen for {{ways}}: de samme trin, den samme prompt. Det, du ændrer i dem, gælder også dér.",
-        "sharedPostProcess": "Så går teksten også til en sprogmodel ved {{ways}}.",
-        "sharedSendKey": "Så trykkes der også på tasten ved {{ways}}.",
-        "sharedCommand": "kommandoen {{command}}",
-        "sharedMore": "{{n}} mere",
-        "savedShared": "Gemt, gælder også for {{ways}}.",
-        "nowPostProcess": "Også dér går teksten nu til en sprogmodel.",
-        "nowSendKey": "Også dér trykkes der nu på {{keys}}.",
-        "piecesTitle": "Brikker ved denne udgang",
+        "piecesTitle": "Brikker ved denne tast",
         "piecesAsDefaults": "Som arbejdsgangens standardværdier.",
         "asWorkflow": "som arbejdsgangens standardværdier",
         "on": "til",
@@ -3395,11 +3388,11 @@
           "discard_recording": "mikrofon fra",
           "pass_key": "lad tasten gå igennem",
           "stop_recording": "afslut",
-          "recognize": "genkend",
+          "recognize": "genkend tale",
           "start_instruction": "til instruktionen",
           "post_process": "efterbehandl",
           "post_process_with_instruction": "efterbehandl med instruktionen",
-          "history": "i historikken",
+          "history": "gem i historikken",
           "insert": "indsæt",
           "clipboard": "til udklipsholderen",
           "type_text": "føj en tekst til",
@@ -3420,10 +3413,20 @@
           "history": "En post i historikken.",
           "insert": "Hele teksten i appen forrest.",
           "clipboard": "Hele teksten på udklipsholderen.",
-          "type_text": "En tilføjet tekst.",
+          "type_text": "Tilføjer en fast tekst efter diktatet.",
           "send_key": "Et tastetryk til appen forrest.",
           "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment."
-        }
+        },
+        "moments": {
+          "press": "når tasten trykkes ned",
+          "time": "når tasten har været holdt",
+          "release": "når tasten slippes"
+        },
+        "keyOnlyThese": "Kun disse taster kan trykkes her. »{{typeText}}« skriver et bogstav.",
+        "textMissing": "Ikke gemt endnu: teksten mangler.",
+        "keyMissing": "Ikke gemt endnu: tasten mangler.",
+        "alwaysAlong": "Hører altid med: {{what}}",
+        "moreSettings": "Flere indstillinger for denne tast…"
       },
       "templates": {
         "heading": "Start fra en skabelon",
@@ -3442,11 +3445,19 @@
         "ask": "Denne ændring erstatter en arbejdsgang, du selv har ændret, og dine ændringer i den går tabt. Det gælder:",
         "yes": "Erstat"
       },
+      "changesBoxes": {
+        "title": "Vil du også ændre bokse i din arbejdsgang?",
+        "ask": "Det ændrer også bokse i en arbejdsgang, du selv har ændret:",
+        "changed": "ændret: {{boxes}}",
+        "added": "nye: {{boxes}}",
+        "gone": "fjernet: {{boxes}}",
+        "yes": "Ændr"
+      },
       "stays": {
         "title": "Skift det i arbejdsgangen",
         "detail": "Denne ændring passer ikke ind i en arbejdsgang, du selv har ændret, så intet er ændret. Skift det dér, i den boks, det handler om. Det gælder: {{layers}}.",
         "never": "“Aldrig” er ikke muligt: Den arbejdsgang, du har ændret, går videre til en talt instruktion, og den findes ikke med “Aldrig”. Fjern først de bokse fra arbejdsgangen.",
-        "modes": "Ikke muligt med den arbejdsgang, du har ændret: {{modes}}. Vælg det i stedet i arbejdsgangen, med trinnet “efterbehandl” i dine tasters bokse.",
+        "modes": "Ikke muligt med den arbejdsgang, du har ændret: {{modes}}. Vælg det i stedet i arbejdsgangen, med handlingen “efterbehandl” i dine tasters bokse.",
         "holds": "Uændret, fordi ændringen ikke passer ind i en egen arbejdsgang: {{profiles}}. Genvejene og valget af, hvornår der efterbehandles, forbliver dér, som de var."
       },
       "followsNow": {
@@ -3483,7 +3494,7 @@
           "names": "Disse navne på genveje kommer tilbage: {{names}}.",
           "otherwise": "Noget andet i arbejdsgangen er igen som dengang."
         },
-        "missing": "Findes ikke længere, men nævnes i dens trin: {{parts}}. Giv bagefter de trin noget andet.",
+        "missing": "Findes ikke længere, men nævnes i dens handlinger: {{parts}}. Giv bagefter de handlinger noget andet.",
         "parts": {
           "prompt": "en prompt",
           "speech_model": "talemodellen “{{name}}”",
@@ -3509,7 +3520,7 @@
         "find": "Find"
       },
       "find": {
-        "search": "Tast, trin, prompt eller tilstand",
+        "search": "Tast, handling, prompt eller tilstand",
         "press": "Tryk på en tast",
         "boxesOf": "Bokse med {{keys}}",
         "noBox": "Ingen boks har {{keys}}.",
@@ -3526,24 +3537,6 @@
         "count_other": "{{count}} bemærkninger"
       },
       "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting.",
-      "deadEnd": {
-        "here": "Ingen tast fører herfra tilbage til hvile.",
-        "fix": "Tilføj en udgang, der fører dertil.",
-        "missing": "Der mangler en udgang fra {{state}}.",
-        "from": "Ingen tast fører tilbage til hvile fra {{state}}.",
-        "fromSeveral_zero": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "fromSeveral_one": "Ingen tast fører tilbage til hvile fra {{count}} tilstand.",
-        "fromSeveral_two": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "fromSeveral_few": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "fromSeveral_many": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "fromSeveral_other": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
-        "inside": "DanyWhere er her lige nu: {{state}}. “{{toRest}}” i bakkemenuen fører dig ud."
-      },
-      "withoutEnd": {
-        "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
-        "commands": "Udefra afslutter dette den også: {{commands}}.",
-        "note": "I tilstandene med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
-      },
       "possible": {
         "events": {
           "tap": "tryk kort",
@@ -3554,27 +3547,12 @@
         "eventIs": {
           "tap": "Tryk på tasten, og slip den med det samme.",
           "press": "Kun selve trykket, når der skal ske noget forskelligt, når du holder tasten, og når du slipper den.",
-          "time": "Tasten bliver nede, til holdetiden er gået.",
+          "time": "Tasten bliver nede, til holdetiden er gået; så sker det, du vælger her.",
           "release": "Tasten går op igen."
         },
         "whichKey": "Tast",
-        "stillDown": "{{keys}} er allerede nede i denne tilstand og kan ikke trykkes ned igen. Den skal slippes først.",
-        "stillDownInstead": "Vælg »slip«",
-        "stillDownTaken": "{{keys}} er allerede nede i denne tilstand og kan ikke trykkes ned igen. »slip« har også allerede en boks her.",
         "openBox": "Åbn den boks",
         "taken": "{{keys}} har allerede en boks til det i denne tilstand. Vælg en anden tast, eller ændr den boks.",
-        "restPress": "Hvile begynder først, når {{keys}} er sluppet. Ved »tryk kort« hører det med at slippe.",
-        "restPressInstead": "Vælg »tryk kort«",
-        "restKeys": "Hvile begynder først, når {{keys}} også er sluppet. Før først udgangen til en ny tilstand, og tilføj dér, at tasten slippes.",
-        "restKeysInstead": "Før til en ny tilstand",
-        "tapped": "At trykke på {{keys}} og slippe den igen tilføjes samlet.",
-        "newAfterTap": "Den gælder, når {{keys}} er trykket ned og sluppet igen. Begge dele tilføjes sammen med den, og det gør vejen tilbage også.",
-        "newState": "Vejen tilbage tilføjes sammen med den. Flere udgange tilføjer du bagefter ved den nye tilstands cirkel.",
-        "needsRelease": "Den gælder, så længe {{keys}} er nede. Hvad der sker, når du slipper, bestemmer du lige bagefter.",
-        "leftBy": "Forlad med: tryk kort på {{keys}}",
-        "endedBy": "Afslut med: tryk kort på {{keys}}",
-        "thenText": "Derefter",
-        "backTo": "Tilbage til",
         "textOnlyHistory": "kun i historikken",
         "earlier": "med tidligere dikteringer",
         "asThere": "Som ved »{{exit}}« i {{circle}}",
@@ -3583,16 +3561,89 @@
         "nameWaits": "Ikke gemt endnu: Forlad feltet, eller tryk på Enter.",
         "nameStored": "Navnet er gemt.",
         "rest": "Hvile",
-        "quoted": "»{{text}}«",
-        "removedWith": "Gemt. Det, der ikke længere kan ske, forsvandt med: {{exits}}. »Fortryd« henter det tilbage.",
-        "refused": {
-          "keyStillDown": "Ikke gemt: {{keys}} er allerede nede i den tilstand og kan ikke trykkes ned igen dér. Den skal slippes først.",
-          "keyAlreadyHeld": "Ikke gemt: Holdetiden for {{keys}} er allerede gået i den tilstand. Dér kan den kun slippes.",
-          "restWithKeyDown": "Ikke gemt: Hvile begynder først, når {{keys}} er sluppet. Før først udgangen til en tilstand, hvor den slippes."
-        }
+        "quoted": "»{{text}}«"
       },
       "addHere": {
-        "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en udgang der, altså en tast og hvad den gør."
+        "hint": "Peg på en tilstand, og der vises et »+«: Det tilføjer en boks der."
+      },
+      "keys": {
+        "title": "Taster i denne tilstand",
+        "none": "Ingen tast endnu.",
+        "on": {
+          "press": "når den trykkes",
+          "time": "efter holdetiden",
+          "release": "når den slippes"
+        },
+        "after": "derefter: {{circle}}",
+        "afterRest": "derefter: hvile",
+        "afterHere": "derefter: her igen",
+        "whileDown": "hvad der virker, så længe den er nede",
+        "onlyTo": "skifter kun til {{circle}}",
+        "onlyToRest": "skifter kun til hvile",
+        "notDrawn": "Gemt, men kan ikke ses i diagrammet."
+      },
+      "form": {
+        "removeBox": "Slet boks",
+        "noAction": "Ingen handling.",
+        "cannot": {
+          "alreadyDown": "{{keys}} er allerede nede her.",
+          "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",
+          "holdFromUp": "Tasten er ikke trykket ned her endnu. Vil du optage, mens du holder den, så vælg “{{tap}}”, start optagelsen under “{{press}}”, og afslut den under “{{release}}”.",
+          "holdOver": "Holdetiden er allerede gået her.",
+          "holdRecording": "Her kører allerede en optagelse, så at holde tasten nede starter ingen.",
+          "twoBoxes": "Det er to bokse: tryk ned og slip."
+        },
+        "addRelease": "Tilføj slip af tasten",
+        "stillMissing": "Mangler at blive valgt: {{what}}.",
+        "notSaved": "Ikke gemt endnu",
+        "savedAtOnce": "Gemt. Ændringer gælder med det samme.",
+        "sameEntry": "Den samme post står {{n}} steder i diagrammet."
+      },
+      "undo": {
+        "none": "Der er intet at fortryde.",
+        "changed": "Denne arbejdsgang blev sidst ændret et andet sted, f.eks. ved genvejene, i grundindstillingerne eller under “{{mode}}”. Det tager fortryd ikke tilbage.",
+        "startedOver": "Fortryd kan ikke bringe arbejdsgangen fra før startbilledet tilbage. Det kan “{{previous}}” under “{{template}}”."
+      },
+      "onlyThisKey": {
+        "thereToo": "Skift også der",
+        "there": "Ikke gemt: I denne tilstand har {{box}} allerede den tast.",
+        "inProfiles": {
+          "title": "Skift også i disse profiler?",
+          "ask": "Disse profiler har deres egen arbejdsgang, men får også den nye tast:"
+        },
+        "shared": "Andre veje fører også til {{circle}}, i alt {{what}}. Dér får den nye tast sit eget slip.",
+        "pressedAt": "Denne tast trykkes {{n}} steder. Skift den dér, hvor den trykkes."
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        },
+        "behind": "The next boxes are still on {{old}}:",
+        "before": "The boxes before it are still on {{old}}:",
+        "give": {
+          "one": "Use {{key}} Also at the Box Still on {{old}}",
+          "all": "Use {{key}} Also at the {{n}} Boxes Still on {{old}}",
+          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+        }
       }
     }
   },
@@ -3639,7 +3690,8 @@
     "copy": "Kopiér",
     "clear": "Ryd",
     "noOptionsFound": "Ingen muligheder fundet",
-    "moreInformation": "Flere oplysninger"
+    "moreInformation": "Flere oplysninger",
+    "choose": "Vælg …"
   },
   "errors": {
     "loadDirectory": "Fejl ved indlæsning af mappe: {{error}}",

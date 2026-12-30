@@ -67,6 +67,7 @@ fn workflow_sent_by(held: EndChoice) -> Arc<Kept> {
     let made = Made {
         workflow,
         left_out: Vec::new(),
+        not_carried_out: Default::default(),
         origins: [
             ("i1", starts.clone()),
             ("c1", starts),
@@ -441,7 +442,8 @@ fn a_remembered_instruction_goes_by_its_workflow_s_hold_time() {
 fn with_own_start() -> (Arc<Kept>, EndChoice) {
     use crate::append_text::KeyPlatform;
     use crate::settings::KeyboardImplementation;
-    use crate::workflow::edit::{apply, origins_of, Edit, EditContext, Target};
+    use crate::workflow::change::apply;
+    use crate::workflow::edit::{origins_of, Edit, EditContext, Target};
     let facts = crate::settings::SystemFacts {
         platform: Some(KeyPlatform::Macos),
         ..crate::settings::SystemFacts::default()
@@ -504,6 +506,7 @@ fn with_own_start() -> (Arc<Kept>, EndChoice) {
         origins: origins_of(&edited, &lists),
         workflow: edited,
         left_out: Vec::new(),
+        not_carried_out: Default::default(),
     };
     (Arc::new(Kept::of(made, true, values, None)), end)
 }

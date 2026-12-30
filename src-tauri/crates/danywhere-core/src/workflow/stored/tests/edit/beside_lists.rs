@@ -364,6 +364,89 @@ fn the_defaults_starting_picture_leaves_a_coupled_profile_s_changed_workflow() {
     assert_eq!(earlier_of(&memory, WORK), None);
 }
 
+/// The end F6 taken from the lists of the defaults.
+fn second_end_gone(settings: &AppSettings) -> PlannedChange {
+    let mut ends = layer(settings, DEFAULT_PROFILE_ID).end_keys;
+    let had = ends.len();
+    ends.retain(|end| end.id != SECOND);
+    assert_eq!(ends.len(), had - 1, "setup: the lists have it");
+    PlannedChange::SetValue {
+        scope: Scope::Defaults,
+        field: "end_keys".to_string(),
+        value: serde_json::to_value(ends).unwrap(),
+    }
+}
+
+/// How many boxes a change of the lists changes in a drawing is said before it
+/// is made: as many as are gone once it is stored, those of the end alone. The
+/// state its key was let go in stays in the file.
+#[test]
+fn an_end_taken_from_the_lists_says_how_many_boxes_go_with_it() {
+    let default = DEFAULT_PROFILE_ID;
+    let memory = changed_in(default);
+    let settings = crate::settings::load(&memory);
+    let ends = workflow_of(&layer(&settings, default)).exits.into_iter();
+    let ends = ends.filter(|exit| exit.on == On::Press && exit.keys.as_deref() == Some("f6"));
+    let on_f6: Vec<String> = ends.map(|exit| exit.id).collect();
+    assert!(!on_f6.is_empty(), "setup: it has boxes");
+    let gone = second_end_gone(&settings);
+    let replaced = replaced_by(&settings, None, std::slice::from_ref(&gone), platform());
+    assert_eq!(layers_of(&replaced), [default]);
+
+    let PlannedChange::SetValue { field, value, .. } = gone else {
+        unreachable!()
+    };
+    crate::settings::update(&memory, |settings| {
+        crate::profile_layers::set_value(settings, &Scope::Defaults, &field, value)
+    })
+    .unwrap();
+    let ids = |settings: &AppSettings| -> Vec<String> {
+        let exits = workflow_of(&layer(settings, default)).exits;
+        let boxes = exits.into_iter().filter(|exit| exit.on != On::Command);
+        boxes.map(|exit| exit.id).collect()
+    };
+    let (was, is) = (ids(&settings), ids(&crate::settings::load(&memory)));
+    let away: Vec<&String> = was.iter().filter(|id| !is.contains(id)).collect();
+    assert_eq!(away, on_f6.iter().collect::<Vec<_>>());
+    let [boxes] = &replaced.boxes[..] else {
+        panic!("{:?}", replaced.boxes);
+    };
+    assert_eq!(boxes.layer, default);
+    assert_eq!((boxes.changed, boxes.gone), (0, away.len() as u32));
+    let added = is.iter().filter(|id| !was.contains(id)).count() as u32;
+    assert_eq!(boxes.added, added);
+}
+
+#[test]
+fn another_mode_says_how_many_boxes_do_something_else_then() {
+    for id in [DEFAULT_PROFILE_ID, FOLLOWS] {
+        let settings = crate::settings::load(&changed_in(id));
+        let mode = other_mode(&settings, id);
+        let replaced = replaced_by(&settings, None, &[mode_set(id, mode)], platform());
+        assert!(replaced.carried.iter().any(|layer| layer == id));
+        let boxes = replaced.boxes.iter().find(|boxes| boxes.layer == id);
+        let boxes = boxes.unwrap_or_else(|| panic!("{:?}", replaced.boxes));
+        assert!(boxes.changed > 0, "{boxes:?}");
+        assert_eq!((boxes.added, boxes.gone), (0, 0));
+    }
+}
+
+/// Whose boxes the person took away before goes from the lists alone.
+#[test]
+fn an_end_without_a_box_in_the_drawing_says_nothing_of_boxes() {
+    let memory = changed_in(DEFAULT_PROFILE_ID);
+    let settings = crate::settings::load(&memory);
+    let edits = exits_on(&settings, DEFAULT_PROFILE_ID, "f6")
+        .into_iter()
+        .map(|exit| Edit::RemoveExit { exit })
+        .collect();
+    change_stored(&memory, DEFAULT_PROFILE_ID, Edit::Several { edits });
+    let settings = crate::settings::load(&memory);
+    let replaced = replaced_by(&settings, None, &[second_end_gone(&settings)], platform());
+    assert!(replaced.is_empty(), "{replaced:?}");
+    assert_eq!(replaced.boxes, []);
+}
+
 /// Taking an end away in the defaults' diagram takes it from the lists a
 /// profile's changed workflow stands beside.
 #[test]
