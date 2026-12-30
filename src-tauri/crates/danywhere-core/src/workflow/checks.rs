@@ -775,7 +775,9 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
             }
             Action::AppendTyped => {
                 let mut before = exit.steps[..index].iter();
-                let records = recording && matches!(now, Phase::Text | Phase::Instruction);
+                // Also one begun here, after another was discarded.
+                let records =
+                    done.stopped.is_none() && matches!(now, Phase::Text | Phase::Instruction);
                 if !records && !done.recognized {
                     lacks(Need::ShownRecording);
                 } else if before.any(|step| step.action == Action::AppendTyped) {
