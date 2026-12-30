@@ -67,6 +67,8 @@ export const KeyForm: React.FC<{
     description: cannot
       ? t(`settings.workflow.form.cannot.${cannot}`, {
           keys: named(keys),
+          press: t(`${P}.events.press`),
+          release: t("settings.workflow.form.addRelease"),
         })
       : [
           t(`${P}.eventIs.${value}`),

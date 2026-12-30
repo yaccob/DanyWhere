@@ -120,6 +120,7 @@ export const downAfter = (
 export type EventCannot =
   | "alreadyDown"
   | "isUp"
+  | "holdFromUp"
   | "holdOver"
   | "holdRecording"
   | "twoBoxes";
@@ -137,9 +138,10 @@ const inOrder = (cannot: Record<FormEvent, EventCannot | null>): EventHere[] =>
     cannot: cannot[on],
   }));
 
-/** Why a key that is up can't be held where `runs` runs. */
+/** Why a key that is up can't be held where `runs` runs: held to record, it is
+ * pressed down first and let go of by a box of its own. */
 const heldFromUp = (runs: string): EventCannot =>
-  runs === "idle" ? "isUp" : "holdRecording";
+  runs === "idle" ? "holdFromUp" : "holdRecording";
 
 /** What can happen to a new key where `down` are down, all of it: `keys` is
  * the one chosen; empty for none, and then what can happen to any. A hold time

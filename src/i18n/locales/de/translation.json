@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
+          "holdFromUp": "Die Taste ist hier nicht gedrückt. Um beim Festhalten aufzunehmen, wähl „{{press}}“ und danach „{{release}}“.",
           "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
           "holdRecording": "Hier läuft schon eine Aufnahme, beim Festhalten beginnt also keine.",
           "twoBoxes": "Ohne „Kompakte Darstellung“ sind das zwei Übergänge: drücken und loslassen."

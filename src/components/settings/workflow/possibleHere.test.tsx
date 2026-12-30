@@ -356,7 +356,7 @@ describe("what can happen to a key", () => {
         .filter((one) => one.getAttribute("aria-disabled") === "true")
         .map((one) => one.textContent),
     ).toEqual([
-      "holdThe key isn't pressed here. It has to be pressed first.",
+      "holdThe key isn't pressed here. To record while it is held, choose “press down” and then “Add the Release”.",
       "let goThe key isn't pressed here. It has to be pressed first.",
     ]);
     await press(list(EVENT));
@@ -1161,7 +1161,7 @@ test("in German, with the user's keys", async () => {
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
     "tippenDrücken und gleich wieder loslassen. Ohne „Kompakte Darstellung“ sind das zwei Übergänge: drücken und loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-    "festhaltenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
+    "festhaltenDie Taste ist hier nicht gedrückt. Um beim Festhalten aufzunehmen, wähl „niederdrücken“ und danach „Loslassen dazu anlegen“.",
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
   ]);
   expect(rawTextIn()).toEqual([]);
