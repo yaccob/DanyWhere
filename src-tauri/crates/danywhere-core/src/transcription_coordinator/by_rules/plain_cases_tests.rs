@@ -500,6 +500,33 @@ fn a_way_without_a_recording_to_where_one_is_ended_is_the_apps_in_front() {
     );
 }
 
+/// The same two, and a box from there to rest that ends no recording: during
+/// one its key is the app's in front, or it would cut the dictation off.
+#[test]
+fn a_box_to_rest_that_ends_no_recording_is_the_apps_in_front_during_one() {
+    const LEAVES: &str = "ctrl+f8";
+    each(
+        || {
+            vec![
+                starts(REST_, KEY, TWO),
+                exit(REST_, On::Press, SWITCH, TWO),
+                ends(TWO, On::Press, END, THREE),
+                exit(THREE, On::Release, END, REST_),
+                exit(TWO, On::Press, LEAVES, FOUR),
+                exit(FOUR, On::Release, LEAVES, REST_),
+            ]
+        },
+        |mut desk, _, name| {
+            desk.tap(KEY);
+            assert_eq!(came(&mut desk), (1, 0), "{name}");
+            passes(&mut desk, LEAVES, name);
+            desk.tap(END);
+            assert_eq!(came(&mut desk), (0, 1), "{name}");
+            assert_eq!(desk.circle(), REST, "{name}");
+        },
+    );
+}
+
 /// The same two, and another way out: that a box there can't happen on this
 /// way leaves the way as good as it is.
 #[test]
@@ -608,6 +635,40 @@ fn a_start_goes_with_its_last_good_end_and_comes_back_with_another() {
         desk.tap(END);
         assert_eq!(came(&mut desk), (0, 1), "{name}");
         assert_eq!(desk.circle(), REST, "{name}");
+    });
+}
+
+/// The factory's only end by a key on another one, whose release nobody drew,
+/// and no key that goes on to a spoken instruction, whose end is one too: a
+/// command from outside would still end what the start key begins, and no key
+/// would.
+#[test]
+fn a_start_only_a_command_ends_is_the_apps_in_front() {
+    everywhere(|platform, library, name| {
+        // It registers no key a recording alone has, and the page says so.
+        if platform == KeyPlatform::Linux {
+            return;
+        }
+        let whole = factory(platform, library);
+        let ordinary = known(&whole, platform);
+        let goes_on = |exit: &Exit| {
+            let mut steps = exit.steps.iter();
+            steps.any(|step| step.action == Action::StartInstruction)
+        };
+        let cuts = exits(&whole, platform).into_iter().filter(goes_on);
+        let mut edits: Vec<Edit> = cuts
+            .map(|exit| Edit::RemoveExit { exit: exit.id })
+            .collect();
+        assert!(!edits.is_empty(), "{name}: it has some");
+        edits.push(Edit::ChangeKey {
+            exits: vec![ordinary.end.id.clone()],
+            keys: END.to_string(),
+        });
+        let settings = edited(&whole, DEFAULT_PROFILE_ID, edits, platform);
+        let mut desk = Desk::new(&settings, platform, library);
+        passes(&mut desk, &ordinary.key, name);
+        desk.change(whole);
+        dictates(&mut desk, &ordinary.key, name);
     });
 }
 
