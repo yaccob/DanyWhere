@@ -3637,8 +3637,8 @@
           "release": "Die Taste ist hier nicht gedrückt.",
           "time": "Die Haltezeit der Taste läuft hier nicht."
         },
-        "behind": "Dahinter steht noch {{old}}: {{boxes}}.",
-        "before": "Davor steht noch {{old}}: {{boxes}}.",
+        "behind": "Dahinter steht noch {{old}}:",
+        "before": "Davor steht noch {{old}}:",
         "give": {
           "one": "{{key}} auch am Kasten einsetzen, der noch {{old}} hat",
           "all": "{{key}} auch an den {{n}} Kästen einsetzen, die noch {{old}} haben",
