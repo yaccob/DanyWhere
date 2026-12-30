@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "De workflow heeft een probleem dat deze versie niet kan benoemen ({{code}}).",
         "key-twice": "Twee vakken van één toestand reageren op {{keys}}.",
-        "unreachable": "Een toestand is vanuit rust niet te bereiken.",
         "step-needs": "Een actie van {{keys}} mist wat hij nodig heeft.",
         "phase-conflict": "Via twee wegen naar één toestand loopt daarna niet dezelfde opname.",
         "exit-twice": "Twee vakken hebben dezelfde naam.",

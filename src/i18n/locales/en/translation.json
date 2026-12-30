@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "The workflow has a problem this version can't name ({{code}}).",
         "key-twice": "Two boxes of one state react to {{keys}}.",
-        "unreachable": "One state can't be reached from rest.",
         "step-needs": "An action of {{keys}} lacks what it needs.",
         "phase-conflict": "Two ways into one state don't leave the same recording running.",
         "exit-twice": "Two boxes have the same name.",

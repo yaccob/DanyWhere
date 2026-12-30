@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Potek dela ima težavo, ki je ta različica ne zna poimenovati ({{code}}).",
         "key-twice": "Dva okvirja istega stanja se odzivata na {{keys}}.",
-        "unreachable": "Enega stanja ni mogoče doseči iz mirovanja.",
         "step-needs": "Dejanju za {{keys}} manjka, kar potrebuje.",
         "phase-conflict": "Po dveh poteh v isto stanje potem ne teče isto snemanje.",
         "exit-twice": "Dva okvirja imata isto ime.",

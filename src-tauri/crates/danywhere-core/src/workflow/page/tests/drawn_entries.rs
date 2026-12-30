@@ -181,6 +181,8 @@ fn every_box_is_one_entry_and_every_state_a_circle_of_the_file() {
 /// takes them; not a press that does nothing.
 fn astray(page: &Page, platform: KeyPlatform) -> Vec<String> {
     let shown = view(&page.settings, &DEFAULTS, platform, false).unwrap();
+    // The boxes say it, and no sentence beside them.
+    assert!(shown.hints.iter().all(|hint| hint.code != "unreachable"));
     let never = |id: &str| {
         let mut said = shown.not_running.iter();
         said.any(|one| one.id == id && one.lacks == [Lacks::NeverHappens])
