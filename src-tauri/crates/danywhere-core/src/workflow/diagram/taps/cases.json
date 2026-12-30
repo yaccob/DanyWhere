@@ -22,7 +22,7 @@
     "taps": ["0 press f6, 1 release f6, 1 time f6", "2 press f7, 3 release f7"]
   },
   {
-    "what": "another way out of the state in between keeps them apart",
+    "what": "another way out of the state in between keeps them apart, and so does the first key's release missing behind it",
     "boxes": [
       "0 press f6 1",
       "1 release f6 2 start_recording",
@@ -31,7 +31,7 @@
       "1 press f8 5",
       "5 release f8 1"
     ],
-    "taps": ["1 press f8, 5 release f8", "2 press f7, 3 release f7"]
+    "taps": ["2 press f7, 3 release f7"]
   },
   {
     "what": "a press that does something is no tap",
@@ -107,5 +107,28 @@
     "what": "nobody comes to the state the key is pressed in",
     "boxes": ["0 press f6 0 toggle", "1 press f7 2", "2 release f7 0"],
     "taps": ["1 press f7, 2 release f7"]
+  },
+  {
+    "what": "the release of another key is missing in between: its place stays in the picture",
+    "boxes": [
+      "0 press f6 1",
+      "1 press f9 2",
+      "2 release f9 3 start_recording",
+      "3 release f6 4",
+      "4 press f7 5",
+      "5 release f7 0 stop_recording recognize history insert"
+    ],
+    "taps": ["4 press f7, 5 release f7"]
+  },
+  {
+    "what": "another key is down in between, and its release is waited for nowhere",
+    "boxes": [
+      "0 press f6 1",
+      "1 press f9 2",
+      "2 release f9 3 start_recording",
+      "3 press f7 4",
+      "4 release f7 0 stop_recording recognize history insert"
+    ],
+    "taps": ["1 press f9, 2 release f9", "3 press f7, 4 release f7"]
   }
 ]

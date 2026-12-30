@@ -531,15 +531,6 @@ describe("a key tapped or held that doesn't run yet", () => {
       {},
       { "tap F9": "No transition that runs leads to state 8." },
     ],
-    [
-      "another key down meanwhile is let go of",
-      [...WAYS, [3, "press", "f9", 9], [9, "release", "f9", 3]],
-      {},
-      {
-        "tap F9":
-          "“release F6” is missing in state 9 of the workflow (not in the picture).",
-      },
-    ],
   ] as [string, Way[], Stops, Record<string, string>][])(
     "what it lacks is said of what the picture draws: %s",
     async (_, workflow, stops, says) => {
@@ -551,6 +542,29 @@ describe("a key tapped or held that doesn't run yet", () => {
       }
     },
   );
+
+  test("while another key is held whose release is missing, the place for it stays in sight", async () => {
+    await show(
+      made([...WAYS, [3, "press", "f9", 9], [9, "release", "f9", 3]]),
+      true,
+    );
+    expect(drawnNow()).toEqual(
+      expect.arrayContaining(["press F9", "release F9", "tap F6", "tap F7"]),
+    );
+    const places = screen
+      .getByTestId("workflow-picture")
+      .querySelectorAll("svg [data-place]");
+    expect(places).toHaveLength(1);
+    await openBox("press F9");
+    expect(runs()).toMatch(
+      /^Doesn’t run yet: “release F6” is missing in state \d+\./,
+    );
+    await press(button("Add the Release"));
+    await settle();
+    expect(field().getAttribute("aria-label")).toMatch(
+      /^New transition from state \d+$/,
+    );
+  });
 
   test("the state the key is pressed in says what stops elsewhere for want of an end", async () => {
     await show(made(DISCARDS), true, { ...start, "2 press": everywhere });

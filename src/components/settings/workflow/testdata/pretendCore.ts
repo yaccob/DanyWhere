@@ -262,11 +262,11 @@ const asOne = (
   return first;
 };
 
-/** The taps the core names in a picture (`workflow/diagram/taps.rs`), none at a
- * state with a name. */
+/** The taps the core names in a picture (`workflow/diagram/taps.rs`), none at the
+ * states `unseen`: those with a name, and those a release is missing in. */
 const tapsIn = (
   { states, transitions }: WorkflowView["diagram"],
-  names: Pretended["names"],
+  unseen: ReadonlySet<number>,
 ): WorkflowView["taps"] =>
   states.flatMap(({ circle }, state) => {
     const all = transitions.map((way, index) => ({ ...way, index }));
@@ -282,7 +282,7 @@ const tapsIn = (
       out.length === 1 + holds.length &&
       into.every(({ on, steps }) => on === "press" && steps.length === 0) &&
       new Set([...into, ...out].map((way) => way.main_key)).size === 1 &&
-      !names.some((named) => named.circle === circle);
+      !unseen.has(circle);
     return isTap
       ? [
           {
@@ -420,7 +420,22 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
     hold_ms: 300,
     pieces: PIECES,
     diagram,
-    taps: tapsIn(diagram, names),
+    taps: tapsIn(
+      diagram,
+      new Set([
+        ...names.map(({ circle }) => circle),
+        // A key let go of nowhere is missed by nobody.
+        ...lacking.flatMap(({ lacks }) =>
+          lacks
+            .filter(({ keys }) =>
+              keys.some((key) =>
+                exits.some(({ from }) => letsGo(exits, from, key)),
+              ),
+            )
+            .map(({ state }) => state),
+        ),
+      ]),
+    ),
     exit_pieces: [],
     hints: [],
     prompts: [],

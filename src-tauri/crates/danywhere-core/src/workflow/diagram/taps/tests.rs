@@ -8,6 +8,7 @@ use serde::Deserialize;
 use super::super::diagram;
 use super::*;
 use crate::workflow::model::{Action, Step, Workflow};
+use crate::workflow::runnable::Runnable;
 use crate::workflow::tests::exit;
 
 /// A box reads "0 press f6 1 start_recording": the state it leaves, its event,
@@ -48,7 +49,7 @@ fn workflow_of(boxes: &[impl AsRef<str>]) -> Workflow {
 fn taps_of(workflow: &Workflow) -> Vec<String> {
     let drawn = diagram(workflow);
     let said = |way: &u32| drawn.transitions[*way as usize].exit.clone().unwrap();
-    taps(workflow, &drawn)
+    taps(workflow, &drawn, Runnable::of(workflow).not_running())
         .iter()
         .map(|tap| {
             let ways = tap.presses.iter().chain([&tap.release]).chain(&tap.hold);
