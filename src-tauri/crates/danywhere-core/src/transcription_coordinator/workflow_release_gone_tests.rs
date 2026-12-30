@@ -130,6 +130,51 @@ fn a_hold_key_whose_release_is_taken_away_starts_and_its_recording_runs_on() {
     });
 }
 
+/// Whichever box for letting go of a key or for its hold time a person takes
+/// away of the factory's keys and beside a hold shortcut alone: that key held
+/// past its hold time and let go of drops no recording that showed.
+#[test]
+fn whichever_box_is_gone_a_held_key_drops_no_recording_that_shows() {
+    let (mut steps, mut wrong) = (0, Vec::new());
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let factory = settled(stored_on(platform, library), platform);
+            let alone = with_lists(platform, library, |settings| {
+                settings.start_keys = Vec::new();
+                settings.hold_keys = vec![end("x", "ctrl+x")];
+                settings.end_keys = Vec::new();
+            });
+            for (case, whole) in [("the factory", factory), ("a hold alone", alone)] {
+                for exit in exits_of(&whole, platform) {
+                    let (On::Release | On::Time, Some(key)) = (&exit.on, &exit.keys) else {
+                        continue;
+                    };
+                    steps += 1;
+                    let mut settings = whole.clone();
+                    let edit = Edit::RemoveExit {
+                        exit: exit.id.clone(),
+                    };
+                    stored::change_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, platform)
+                        .expect("the page takes it");
+                    stored::settle(&mut settings, platform, None);
+                    let mut keyboard = Keyboard::new(&settings, platform, library);
+                    keyboard.press(key);
+                    keyboard.until(keyboard.now + HOLD_MS + 100);
+                    let shows = keyboard.phase() == (true, true);
+                    keyboard.release(key);
+                    if shows && keyboard.did.iter().any(|did| did == "discard_recording") {
+                        wrong.push(format!(
+                            "{platform:?} {library:?}, {case}, without {:?} {key} in {}",
+                            exit.on, exit.from
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    none_wrong("held keys that drop a recording that showed", steps, &wrong);
+}
+
 /// Pressed while the dictation before it is at work, such a key starts once
 /// that is done: held still, or let go of after its hold time.
 #[test]

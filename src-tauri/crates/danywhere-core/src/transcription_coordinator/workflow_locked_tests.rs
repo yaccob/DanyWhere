@@ -44,8 +44,8 @@ fn exits(settings: &AppSettings, layer: &str) -> Vec<crate::workflow::Exit> {
 }
 
 /// The three changes in `layer`: the start box on ⌥D taken away, the end on
-/// ⌃↩ moved to ⌃F10 (with `end_keys` another key), and a start box added at
-/// rest on `added`, whose recording ends by the same key.
+/// ⌃↩ moved to ⌃F10 (with `end_keys` another key) with its release, and a start
+/// box added at rest on `added`, whose recording ends by the same key.
 fn changed(layer: &str, end_keys: &str, added: &str) -> AppSettings {
     let mut settings = lists();
     let before = exits(&settings, layer);
@@ -55,10 +55,10 @@ fn changed(layer: &str, end_keys: &str, added: &str) -> AppSettings {
         .expect("the second start box");
     let mut edits: Vec<Edit> = before
         .iter()
-        .filter(|exit| exit.on == On::Press && exit.keys.as_deref() == Some("ctrl+return"))
+        .filter(|exit| exit.keys.as_deref() == Some("ctrl+return"))
         .map(|exit| Edit::SetEvent {
             exit: exit.id.clone(),
-            on: On::Press,
+            on: exit.on.clone(),
             keys: Some(end_keys.to_string()),
         })
         .collect();
