@@ -982,9 +982,12 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
             let passed_on = keyboard.reached.iter().any(|key| key == ANOTHER_KEY);
             if keyboard.did != does || keyboard.phase() != leads || passes_on && !passed_on {
                 out.wrong.push(format!(
-                    "{name} says {does:?} and a recording {leads:?}, but did {:?} and it is {:?}",
+                    "{name} says {does:?} and a recording {leads:?}, but did {:?} and it is {:?}, \
+                     at {} with {:?}",
                     keyboard.did,
-                    keyboard.phase()
+                    keyboard.phase(),
+                    keyboard.now,
+                    here.down.iter().map(|down| (&down.combo, down.since)).collect::<Vec<_>>(),
                 ));
                 continue;
             }
@@ -1076,13 +1079,28 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
             ));
         }
     }
+    // Where every key is heard, a box nothing leads to says that it never
+    // happens; a circle has no such words, its boxes do.
+    let never = |transition: &WorkflowTransition| {
+        let from = &diagram.states[transition.from as usize];
+        not_running.iter().any(|one| {
+            Some(&one.id) == transition.exit.as_ref()
+                && (one.state, &one.down) == (from.circle, &from.held)
+                && one.lacks == [Lacks::NeverHappens]
+        })
+    };
+    let says_so = |state: u32| {
+        let mut ways = diagram.transitions.iter();
+        ways.any(|way| way.from == state && never(way))
+    };
     // What no key leads to is grey, circles and boxes, and nothing else. Not a
     // state that waits for a release before rest and that a command from
     // outside leads to while the key is down: none of the keys played gives one.
     let by_command = waiting_after_commands(&start.kept.made.workflow, diagram);
     let unsure = |state: &u32| by_command.contains(state) && !reached.contains(state);
     for index in (0..diagram.states.len() as u32).filter(|index| !unsure(index)) {
-        if reached.contains(&index) == unreached_states.contains(&index) {
+        let out_of_reach = unreached_states.contains(&index) || says_so(index);
+        if reached.contains(&index) == out_of_reach {
             let state = &diagram.states[index as usize];
             out.wrong.push(format!(
                 "circle {} with {:?} down is {}, but {} grey",
@@ -1103,7 +1121,8 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
     }
     for (transition, index) in diagram.transitions.iter().zip(0u32..) {
         let works = reached.contains(&transition.from) && !grey(transition);
-        if !unsure(&transition.from) && works == unreached_transitions.contains(&index) {
+        let grey = unreached_transitions.contains(&index) || never(transition);
+        if !unsure(&transition.from) && works == grey {
             out.wrong.push(format!(
                 "{} {}, but {} grey",
                 named(diagram, transition),
@@ -1270,10 +1289,13 @@ struct Step {
 /// The systems whose workflows these tests change here. A change's lists are
 /// checked with the rules of the system the tests run on, and Linux has one
 /// the others haven't (`instruction_keys::check_instruction_keys_on`): there
-/// only its own workflows can be changed, elsewhere those of every system.
+/// only its own workflows can be changed, elsewhere those of every system. All
+/// of them on Linux too with `DANYWHERE_EVERY_SYSTEM` set.
 pub(super) fn systems_changed_here() -> Vec<KeyPlatform> {
     match crate::settings::system_platform() {
-        KeyPlatform::Linux => vec![KeyPlatform::Linux],
+        KeyPlatform::Linux if std::env::var_os("DANYWHERE_EVERY_SYSTEM").is_none() => {
+            vec![KeyPlatform::Linux]
+        }
         _ => SYSTEMS.to_vec(),
     }
 }
