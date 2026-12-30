@@ -38,7 +38,6 @@ export const USERS_STATE: { view: WorkflowView; editing: WorkflowEditing } = {
     diagram: {
       states: [0, 1].map((circle) => ({ circle, held: [], main_keys: [] })),
       transitions: [way("w1", 0, 1), way("w2", 1, null)],
-      missing_ends: [],
     },
     hints: [],
     exit_pieces: [],

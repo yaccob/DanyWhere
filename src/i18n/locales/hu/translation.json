@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Mentve.",
           "unchanged": "Nem változott semmi.",
-          "removedWith": "Mentve. Ami csak így volt elérhető, az vele ment; a Visszavonás visszahozza.",
           "wentWith": "Mentve. Vele ment: {{what}}. A „Visszavonás” visszahozza.",
-          "onlyByCommand": "Már nincs az ábrán: {{what}}; oda már csak kívülről érkező parancs vezet.",
           "undone": "Visszavonva.",
           "startedOver": "A kiindulási ábra visszatért.",
           "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "A diagramon az állapot mellett áll.",
         "takesFromTyping": "Amíg ez az állapot érvényes, ez nem jut el más alkalmazásokhoz: „{{keys}}”.",
         "needsHeld": "Itt ({{circle}}) a felvétel azt feltételezi, hogy a(z) {{keys}} le van nyomva.",
-        "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}.",
-        "emptyState": "üres"
+        "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}."
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Még nincs mentve: lépj ki a mezőből, vagy nyomd meg az Entert.",
         "nameStored": "A név mentve.",
         "rest": "Nyugalom",
-        "quoted": "„{{text}}”",
-        "removedWith": "Mentve. Vele ment az is, ami már nem fordulhat elő: {{exits}}. A „Visszavonás” visszahozza."
+        "quoted": "„{{text}}”"
       },
       "addHere": {
         "hint": "Mutass egy állapotra, és megjelenik egy „+”: ott egy dobozt ad hozzá."

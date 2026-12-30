@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Saved.",
           "unchanged": "Nothing changed.",
-          "removedWith": "Saved. What could only be reached this way went with it; Undo brings it back.",
           "wentWith": "Saved. Gone with it: {{what}}. Undo brings it back.",
-          "onlyByCommand": "No longer in the diagram: {{what}}; only a command from outside still leads there.",
           "undone": "Undone.",
           "startedOver": "The starting picture is back.",
           "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Stands at the state in the diagram.",
         "takesFromTyping": "While this state applies, “{{keys}}” doesn't reach other apps.",
         "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
-        "runsOnFree": "In {{circle}} it runs on without a held key.",
-        "emptyState": "empty"
+        "runsOnFree": "In {{circle}} it runs on without a held key."
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Not saved yet: leave the field or press Enter.",
         "nameStored": "Name saved.",
         "rest": "Rest",
-        "quoted": "“{{text}}”",
-        "removedWith": "Saved. Gone with it, since it can't happen any more: {{exits}}. Undo brings it back."
+        "quoted": "“{{text}}”"
       },
       "addHere": {
         "hint": "Point at a state and a “+” appears: it adds a box there."

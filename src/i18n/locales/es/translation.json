@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Guardado.",
           "unchanged": "Nada cambió.",
-          "removedWith": "Guardado. Lo que solo se alcanzaba por ahí se fue con ello; Deshacer lo recupera.",
           "wentWith": "Guardado. Con ello desapareció: {{what}}. «Deshacer» lo recupera.",
-          "onlyByCommand": "Ya no está en el diagrama: {{what}}; solo lleva allí un comando desde fuera.",
           "undone": "Deshecho.",
           "startedOver": "La imagen inicial ha vuelto.",
           "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Aparece junto al estado en el diagrama.",
         "takesFromTyping": "Mientras rige este estado, «{{keys}}» no llega a las demás aplicaciones.",
         "needsHeld": "En {{circle}} la grabación supone que {{keys}} se mantiene pulsada.",
-        "runsOnFree": "En {{circle}} sigue sin ninguna tecla mantenida.",
-        "emptyState": "vacío"
+        "runsOnFree": "En {{circle}} sigue sin ninguna tecla mantenida."
       },
       "refused": {
         "holdTime": "El tiempo de pulsación va de {{min}} a {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Aún no guardado: sal del campo o pulsa Intro.",
         "nameStored": "Nombre guardado.",
         "rest": "Reposo",
-        "quoted": "«{{text}}»",
-        "removedWith": "Guardado. Con ello desapareció lo que ya no puede ocurrir: {{exits}}. «Deshacer» lo recupera."
+        "quoted": "«{{text}}»"
       },
       "addHere": {
         "hint": "Apunta a un estado y aparece un «+»: añade ahí un recuadro."

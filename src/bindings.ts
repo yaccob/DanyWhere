@@ -4438,10 +4438,6 @@ export type Availability = "available" |
 export type AvailableAccelerators = { transcribe: string[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**
- * Circles and exits only a command from outside still leads to.
- */
-export type ByCommand = { circles: number[]; exits: string[] }
-/**
  * The short texts the browser shows after the callback, and on a tab of a
  * try that is over (`loopback::KeptPorts`), in the app's language.
  */
@@ -10079,13 +10075,7 @@ export type Told =
 /**
  * Nothing changed.
  */
-{ kind: "unchanged" } | 
-/**
- * The change is in, and with it went these circles, with the exits only
- * they reached, if any, and the exits that can never happen any more (undo
- * brings them back).
- */
-{ kind: "removed_with"; circles: number[]; exits: string[]; by_command: ByCommand }
+{ kind: "unchanged" }
 /**
  * "Hardware Acceleration" on the Debug page: the speech models compute
  * where the engine chooses, or on the CPU. Since the user's 358 b a
@@ -10866,12 +10856,7 @@ states: WorkflowState[];
  * Every way out of a state, in the order the states were found and
  * their circles' exits are listed.
  */
-transitions: WorkflowTransition[]; 
-/**
- * Where a release is missing: no way of the drawing, and nothing is stored
- * for it.
- */
-missing_ends: WorkflowMissingEnd[] }
+transitions: WorkflowTransition[] }
 /**
  * What a change did, for the window: what to tell, and the change that
  * undoes it (handed back as it is, `Edit::Replace`).
@@ -10975,27 +10960,6 @@ export type WorkflowLeftOut =
  */
 { kind: "other"; reason: string }
 /**
- * The place of a release that isn't there, of a key that may be down in a
- * state.
- */
-export type WorkflowMissingEnd = { 
-/**
- * The index of the state it is missing in.
- */
-from: number; 
-/**
- * The key that is down there, as the workflow names it.
- */
-keys: string; 
-/**
- * The main key of `keys`: the key that would go up.
- */
-main_key: string; 
-/**
- * A recording runs there that nothing ends or leads on from.
- */
-without_end: boolean }
-/**
  * What moves a transition.
  */
 export type WorkflowMoves = 
@@ -11043,8 +11007,7 @@ export type WorkflowState = { circle: number;
 number?: number | null; 
 /**
  * The keys down, as the workflow names them, in their order; not those
- * that may be up already, since their release isn't there
- * ([`WorkflowDiagram::missing_ends`]).
+ * that may be up already, since their release isn't there.
  */
 held: string[]; 
 /**
