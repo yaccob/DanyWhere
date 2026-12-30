@@ -108,7 +108,7 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
         // How often each state is found, and how often as it is come to.
         let mut times: HashMap<u32, (usize, usize)> = HashMap::new();
         let mut found: HashMap<(u32, usize), Found> = HashMap::new();
-        let come_to = walk.come_to();
+        let come_to = walk.come_to(keys);
         for (at, state) in walk.states.iter().enumerate() {
             let arrived = usize::from(come_to.contains(&at));
             let times = times.entry(state.circle).or_default();

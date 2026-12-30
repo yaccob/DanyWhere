@@ -136,6 +136,30 @@ fn a_key_down_on_some_ways_only_can_be_pressed() {
     );
 }
 
+/// F5 is held on the only way to 1, and its release has no exit there: a tap
+/// that stays there is no other way there, whether F5 is still down or not. A
+/// release that stays there is one: F5 is up then.
+#[test]
+fn an_exit_back_into_its_own_state_is_no_other_way_there() {
+    let tapped = [
+        press(1, "tab", 1, vec![Step::with_key(Action::SendKey, "Enter")]),
+        release(1, "tab", 1, vec![]),
+    ];
+    for tapped in [&tapped[..1], &tapped] {
+        let mut exits = vec![press(0, "f5", 1, start()), release(1, "f9", 0, ending())];
+        exits.extend_from_slice(tapped);
+        let down_in_1 = at(&of(exits), 1).down;
+        assert_eq!(down_in_1[0], down("f5", true, false, true));
+        assert_eq!(down_in_1[1..], [down("tab", false, false, true)]);
+    }
+    let stays = of(vec![
+        press(0, "f5", 1, start()),
+        release(1, "f5", 1, vec![Step::with_key(Action::SendKey, "Enter")]),
+        press(1, "f9", 0, ending()),
+    ]);
+    assert_eq!(at(&stays, 1).down[0], down("f5", false, false, true));
+}
+
 /// A press without steps back to its own state says that the state ignores
 /// the key.
 #[test]

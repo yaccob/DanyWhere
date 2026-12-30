@@ -16,7 +16,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use super::down::Down;
-use super::keys::{release_of_keys, Keys, Up};
+use super::keys::{release_of_keys, same_key, Keys, Up};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use super::rules::{event_id, rules, KeyIs, Leads, Recording};
 use super::run::Exits;
@@ -177,15 +177,22 @@ impl Walk {
 
     /// The states as they are come to: rest as it begins, and every one an
     /// exit leads to. One only a key brings that goes up where no exit waits
-    /// for it is what became of a state while it lasted.
-    pub fn come_to(&self) -> HashSet<usize> {
-        let ways = self.edges.iter().zip(&self.by);
-        let by_exits = ways.flat_map(|(tos, by)| tos.iter().zip(by));
-        by_exits
-            .filter(|(_, exit)| exit.is_some())
-            .map(|(to, _)| *to)
-            .chain([0])
-            .collect()
+    /// for it is what became of a state while it lasted; so is one an exit
+    /// leads to that stays in its circle and leaves `keys` as it was.
+    pub fn come_to(&self, keys: &str) -> HashSet<usize> {
+        let key = |at: usize| {
+            let mut held = self.states[at].held.iter();
+            held.find(|(name, _)| same_key(name, keys))
+        };
+        let stays = |from: usize, to: usize| {
+            self.states[from].circle == self.states[to].circle && key(from) == key(to)
+        };
+        let mut found = HashSet::from([0]);
+        for (from, ways) in self.edges.iter().zip(&self.by).enumerate() {
+            let by_exits = ways.0.iter().zip(ways.1).filter(|(_, by)| by.is_some());
+            found.extend(by_exits.map(|(to, _)| *to).filter(|to| !stays(from, *to)));
+        }
+        found
     }
 }
 
