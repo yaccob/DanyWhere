@@ -317,10 +317,17 @@ fn count(values: &ProfileValues, hold: u64, platform: KeyPlatform, seen: &mut Se
 
 #[test]
 fn whichever_box_gets_another_key_the_button_makes_the_same_ones_run_again() {
+    const PRESSED: &str = "press: button, all as before";
     let (mut factory, mut templates) = (Seen::new(), Seen::new());
     for platform in systems() {
         let settings = loaded_for(&facts(platform), serde_json::json!({}));
+        let before = factory.get(PRESSED).copied();
         count(&default_values(&settings), 300, platform, &mut factory);
+        let now = factory.get(PRESSED).copied();
+        assert!(
+            now > before,
+            "no press with a button on {platform:?}: {factory:?}"
+        );
         for template in Template::ALL {
             let mut settings = settings.clone();
             apply_template(&mut settings, DEFAULT_PROFILE_ID, template, platform).unwrap();
@@ -340,7 +347,6 @@ fn whichever_box_gets_another_key_the_button_makes_the_same_ones_run_again() {
     // the Linux factory's releases has no hint.
     let missed = |came: &&String| came.contains("NO HINT") && came.starts_with("press");
     assert_eq!(factory.keys().find(missed), None);
-    assert!(factory["press: button, all as before"] >= 4, "{factory:?}");
     let all = [factory, templates, own].map(|seen| seen.into_keys());
     for came in all.into_iter().flatten() {
         let is_wrong = came.contains("BUTTON") || came.contains("ANOTHER");
