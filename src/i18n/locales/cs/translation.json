@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Pracovní postup má problém, který tato verze neumí pojmenovat ({{code}}).",
         "key-twice": "Dvě pole jednoho stavu reagují na {{keys}}.",
-        "unreachable": "Jeden stav není z klidu dosažitelný.",
         "step-needs": "Akci pro {{keys}} chybí, co potřebuje.",
         "phase-conflict": "Po dvou cestách do jednoho stavu pak neběží stejné nahrávání.",
         "exit-twice": "Dvě pole mají stejný název.",
