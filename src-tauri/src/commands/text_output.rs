@@ -95,11 +95,12 @@ pub fn change_forward_typed_keys_setting(app: AppHandle, enabled: bool) -> Resul
     Ok(())
 }
 
-/// DanyWhere: whether "Forward typed keys" can work here, and why not.
+/// DanyWhere: whether keys typed during a dictation can be held back here,
+/// and why not.
 /// Async: on Linux it asks the accessibility bus, which may take a moment.
 #[tauri::command]
 #[specta::specta]
-pub async fn get_forward_typed_keys_availability(
+pub async fn get_typed_keys_availability(
     app: AppHandle,
 ) -> danywhere_core::typed_keys::Availability {
     let settings = crate::settings_store::get_settings(&app);

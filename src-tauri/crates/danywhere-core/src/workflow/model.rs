@@ -296,6 +296,11 @@ pub enum Action {
     /// gets the word lists' terms itself. Whether it runs is one rule,
     /// `word_list_check::names_checked`.
     CheckNames,
+    /// A17: everything typed since the recording began, or since the last
+    /// such step, that is no key of the workflow goes into the app in front
+    /// after the text (`crate::typed_keys`). A dictation that ends without
+    /// it throws that away.
+    AppendTyped,
     Unknown(String),
 }
 
@@ -573,6 +578,7 @@ named!(Action {
     TypeText => "type_text",
     SendKey => "send_key",
     CheckNames => "check_names",
+    AppendTyped => "append_typed",
 });
 
 /// The settings' fields that `AppSettings` leaves out of the bindings

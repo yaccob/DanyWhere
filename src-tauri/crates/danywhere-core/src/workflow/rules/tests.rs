@@ -15,7 +15,7 @@ use super::super::tests::{exit, on_macos};
 use super::super::{check, Need, Problem};
 use super::*;
 
-const ACTIONS: [Action; 16] = [
+const ACTIONS: [Action; 17] = [
     Action::StartRecording,
     Action::StartSecret,
     Action::RevealRecording,
@@ -32,6 +32,7 @@ const ACTIONS: [Action; 16] = [
     Action::TypeText,
     Action::SendKey,
     Action::CheckNames,
+    Action::AppendTyped,
 ];
 const KEY_VALUES: [KeyIs; 3] = [KeyIs::Up, KeyIs::Down, KeyIs::Held];
 
@@ -107,7 +108,8 @@ fn by_the_file(steps: &[Action], recording: Recording) -> Option<Recording> {
         let beside = rule.beside.is_empty() || steps.iter().any(|one| among(&rule.beside, one));
         let right =
             rule.right_after.is_empty() || at > 0 && among(&rule.right_after, &steps[at - 1]);
-        if !beside || !right || steps.iter().any(|one| among(&rule.never_with, one)) {
+        let again = rule.once && steps[..at].contains(action);
+        if !beside || !right || again || steps.iter().any(|one| among(&rule.never_with, one)) {
             return None;
         }
     }

@@ -141,6 +141,10 @@ const WHY_NOT: &[(&str, &str)] = &[
         "decided by the dictation's flow after its end, which the bench doesn't play",
     ),
     (
+        "effects/append_typed",
+        "decided by the dictation's end, which the bench doesn't play",
+    ),
+    (
         "effects/clipboard",
         "no box of today's can put a text onto the clipboard",
     ),

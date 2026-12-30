@@ -479,7 +479,11 @@ pub fn keys_taken(
 pub(super) fn delivers(action: &Action) -> bool {
     matches!(
         action,
-        Action::Insert | Action::Clipboard | Action::TypeText | Action::SendKey
+        Action::Insert
+            | Action::Clipboard
+            | Action::TypeText
+            | Action::SendKey
+            | Action::AppendTyped
     )
 }
 

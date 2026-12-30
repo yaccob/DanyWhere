@@ -316,11 +316,12 @@ async changeForwardTypedKeysSetting(enabled: boolean) : Promise<Result<null, str
 }
 },
 /**
- * DanyWhere: whether "Forward typed keys" can work here, and why not.
+ * DanyWhere: whether keys typed during a dictation can be held back here,
+ * and why not.
  * Async: on Linux it asks the accessibility bus, which may take a moment.
  */
-async getForwardTypedKeysAvailability() : Promise<Availability> {
-    return await TAURI_INVOKE("get_forward_typed_keys_availability");
+async getTypedKeysAvailability() : Promise<Availability> {
+    return await TAURI_INVOKE("get_typed_keys_availability");
 },
 async changePasteMethodSetting(method: string) : Promise<Result<null, string>> {
     try {
@@ -3647,7 +3648,14 @@ export type Action =
  * gets the word lists' terms itself. Whether it runs is one rule,
  * `word_list_check::names_checked`.
  */
-"CheckNames" | { Unknown: string }
+"CheckNames" | 
+/**
+ * A17: everything typed since the recording began, or since the last
+ * such step, that is no key of the workflow goes into the app in front
+ * after the text (`crate::typed_keys`). A dictation that ends without
+ * it throws that away.
+ */
+"AppendTyped" | { Unknown: string }
 /**
  * What goes along with a prompt in a profile.
  */

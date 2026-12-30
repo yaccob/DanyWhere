@@ -19,7 +19,7 @@ import { rawTextIn, visibleText } from "@/test/visible";
 const TITLE = "Forward Typed Keys";
 
 const renderWith = async (availability: Availability, on = false) => {
-  mockCommand("getForwardTypedKeysAvailability", async () => availability);
+  mockCommand("getTypedKeysAvailability", async () => availability);
   const page = await renderPage(<AccessibilitySettings />, {
     settings: settingsWith({
       app: { accessibility_skipped: false, forward_typed_keys: on },

@@ -34,7 +34,7 @@ export const ForwardTypedKeys: React.FC<{ grouped?: boolean }> = ({
   useEffect(() => {
     let current = true;
     commands
-      .getForwardTypedKeysAvailability()
+      .getTypedKeysAvailability()
       .then((found) => current && setAvailability(found))
       .catch(() => current && setAvailability(null));
     return () => {

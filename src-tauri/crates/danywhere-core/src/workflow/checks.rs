@@ -773,6 +773,15 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                     });
                 }
             }
+            Action::AppendTyped => {
+                let mut before = exit.steps[..index].iter();
+                let records = recording && matches!(now, Phase::Text | Phase::Instruction);
+                if !records && !done.recognized {
+                    lacks(Need::ShownRecording);
+                } else if before.any(|step| step.action == Action::AppendTyped) {
+                    lacks(Need::Once);
+                }
+            }
             Action::Unknown(_) => {}
         }
     }

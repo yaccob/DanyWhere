@@ -1,6 +1,177 @@
 [
   {
     "phase": "idle",
+    "steps": "append_typed",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "discard_recording append_typed",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history append_typed",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert append_typed",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history clipboard append_typed",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert append_typed send_key",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize history insert append_typed append_typed",
+    "stands": false
+  },
+  {
+    "phase": "idle",
+    "steps": "stop_recording recognize start_instruction append_typed",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "append_typed",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording append_typed",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history append_typed",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert append_typed",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history clipboard append_typed",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert append_typed send_key",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert append_typed append_typed",
+    "stands": false
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize start_instruction append_typed",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "append_typed",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "text",
+    "steps": "discard_recording append_typed",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history append_typed",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert append_typed",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard append_typed",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert append_typed send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert append_typed append_typed",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize start_instruction append_typed",
+    "stands": true,
+    "runs": "instruction"
+  },
+  {
+    "phase": "instruction",
+    "steps": "append_typed",
+    "stands": true,
+    "runs": "instruction"
+  },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording append_typed",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history append_typed",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert append_typed",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history clipboard append_typed",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert append_typed send_key",
+    "stands": true,
+    "runs": "idle"
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize history insert append_typed append_typed",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize start_instruction append_typed",
+    "stands": false
+  },
+  {
+    "phase": "idle",
     "steps": "start_recording",
     "stands": true,
     "runs": "text"

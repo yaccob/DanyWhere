@@ -262,6 +262,10 @@ struct EffectRule {
     #[cfg(test)]
     #[serde(default)]
     never_with: Vec<String>,
+    /// The step stands only once in its exit.
+    #[cfg(test)]
+    #[serde(default)]
+    once: bool,
     /// The step is no action where one of these follows it in its exit.
     #[serde(default)]
     left_out_before: Vec<String>,
