@@ -155,7 +155,7 @@ fn other_changes(workflow: &Workflow, exit: &Exit) -> Vec<(String, Edit)> {
         .filter(|circle| {
             let at = workflow.exits.iter().position(|one| one.id == exit.id);
             let nr = *circle as usize + at.unwrap_or_default();
-            layer_file().is_none() || *circle == REST || nr % 13 == 0
+            layer_file().is_none() || *circle == REST || nr.is_multiple_of(13)
         })
         .map(Target::Circle)
         .chain([Target::New(1)])

@@ -96,6 +96,9 @@ fn still_waiting(before: &Workflow, changed: &mut Workflow) {
     changed.extra.insert(COMPLETE.to_string(), waiting.into());
 }
 
+/// Why a workflow can't be carried out, by its code; `None` where it can.
+type Refusal<'a> = &'a dyn Fn(&Workflow) -> Option<String>;
+
 /// Refuses `changed`, made of `workflow`, where it can't be read in one way
 /// alone or the app can't carry it out, by the code the page has a sentence for.
 /// What was so before stays the person's to mend.
@@ -123,7 +126,7 @@ fn refused(workflow: &Workflow, changed: &Workflow, context: &EditContext) -> Re
         made.workflow
     };
     let (was, is) = (running(workflow), running(changed));
-    let refusals: [&dyn Fn(&Workflow) -> Option<String>; 3] = [
+    let refusals: [Refusal; 3] = [
         &|workflow| {
             let unnamed = nameable(workflow, lists).err()?;
             Some(format!("unnamed:{}", unnamed.exit))
