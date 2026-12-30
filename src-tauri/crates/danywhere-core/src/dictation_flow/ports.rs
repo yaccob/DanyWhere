@@ -661,6 +661,13 @@ pub trait Deliver {
     /// inserted through the input method into `window`, the place
     /// [`Deliver::key_window`] named before it (`clipboard::press_keys`).
     fn press_keys(&self, keys: Vec<AppendKey>, window: Option<FrontWindow>) -> Result<(), String>;
+    /// DanyWhere: whether something typed waits for the text (`typed_keys`).
+    fn typed_waits(&self) -> bool {
+        false
+    }
+    /// DanyWhere: lets out what was typed until `until`, behind what went in so
+    /// far, and returns once it is in, or after a limit.
+    fn let_typed_out(&self, _until: std::time::Instant) {}
     /// DanyWhere: the turn the steps of a dictation's end run in, one per
     /// app (`end_run::DeliveryTurn`), so two dictations' steps never mix;
     /// `None`: no turn, each dictation's steps run as they come.

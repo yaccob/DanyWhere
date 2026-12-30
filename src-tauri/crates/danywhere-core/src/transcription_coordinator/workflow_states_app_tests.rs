@@ -86,6 +86,8 @@ pub struct App {
     pub did: Vec<String>,
     /// The key each recording was stopped with, as the app is told it.
     pub ended_with: Vec<String>,
+    /// What each of them takes along.
+    pub kept: Vec<crate::workflow::orders::KeptKeys>,
     /// The bindings each pass took off and registered.
     pub passes: Vec<(Vec<String>, Vec<String>)>,
     /// The thread's next question or deed of this name panics.
@@ -139,6 +141,7 @@ impl App {
             opens: true,
             did: Vec::new(),
             ended_with: Vec::new(),
+            kept: Vec::new(),
             passes: Vec::new(),
             breaks: None,
             told: Default::default(),

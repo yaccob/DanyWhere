@@ -139,6 +139,7 @@ impl Player {
                 start,
             },
             steps: exit.steps,
+            at: None,
         };
         match self.orders.meets(&actions) {
             Meets::LeftOut => {}

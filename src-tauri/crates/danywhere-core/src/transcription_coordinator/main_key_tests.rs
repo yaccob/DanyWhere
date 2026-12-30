@@ -577,7 +577,7 @@ fn stop_of(at: u64, hotkey: &str, end: EndChoice) -> (u64, Effect) {
         Effect::Stop {
             binding_id: HOLD.to_string(),
             hotkey_string: hotkey.to_string(),
-            kept: Vec::new(),
+            kept: crate::workflow::orders::KeptKeys::default(),
             end,
             exit: None,
         },

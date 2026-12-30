@@ -27,6 +27,12 @@
 //!   stands at is done with its text (`end_run`), and with no text not at
 //!   all. At any other exit it goes with the text of the recording that runs
 //!   or waits then, and at once where there is none ([`Order::Press`]).
+//! - What is typed during a recording and held back is told by moments alone
+//!   ([`KeptKeys`]): a key goes in behind what was typed before its exit, and
+//!   an exit that appends what was typed ([`Action::AppendTyped`]) keeps it
+//!   from an end that throws it away. In one exit the order of its steps counts.
+
+use std::time::Instant;
 
 use super::model::{Action, On, Step};
 use crate::key_sides::same_press;
@@ -98,6 +104,40 @@ impl Source {
 pub struct Actions {
     pub from: Source,
     pub steps: Vec<Step>,
+    /// When it was taken; `None` where it is only asked about.
+    pub at: Option<Instant>,
+}
+
+/// What goes in with a recording's text beside what its end does itself: the
+/// keys its exits pressed, and how far an action stands for what was typed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct KeptKeys {
+    /// In their order, each with the moment until which what was typed goes
+    /// in before it.
+    pub keys: Vec<(String, Option<Instant>)>,
+    /// Until when what was typed goes in whatever the end does: the start of
+    /// the recording, or its last exit that appends it
+    /// ([`Action::AppendTyped`]).
+    pub since: Option<Instant>,
+    /// When its end was pressed.
+    pub until: Option<Instant>,
+}
+
+impl KeptKeys {
+    /// What an end that doesn't append what was typed throws away: pressed
+    /// after the first moment, and not after the second.
+    pub fn unappended(&self) -> Option<(Instant, Instant)> {
+        self.since.zip(self.until)
+    }
+
+    /// The keys alone, where nothing that was typed waits.
+    pub fn untimed(&self) -> Self {
+        let keys = self.keys.iter().map(|(key, _)| (key.clone(), None));
+        Self {
+            keys: keys.collect(),
+            ..Self::default()
+        }
+    }
 }
 
 /// What a recording records, and whether it shows.
@@ -145,13 +185,12 @@ pub enum Order {
     },
     /// The microphone closes and the dictation is worked on with `steps`,
     /// the one that ends the recording first. [`Orders::worked`] is told
-    /// when that is over. `kept` are the keys that go in with its text, in the
-    /// order of their exits.
+    /// when that is over.
     End {
         nr: DictationNr,
         from: Source,
         steps: Vec<Step>,
-        kept: Vec<String>,
+        kept: KeptKeys,
     },
     /// These keys are pressed in the app in front.
     Press { keys: Vec<String> },
@@ -189,11 +228,9 @@ pub enum Meets {
 struct Open {
     nr: DictationNr,
     recording: Recording,
-    /// The keys that go in with its text.
-    keys: Vec<String>,
-    /// What a cut that failed leads back to ([`Orders::not_cut`]), with how
-    /// many keys there were.
-    before: Option<(DictationNr, Recording, usize)>,
+    kept: KeptKeys,
+    /// What a cut that failed leads back to ([`Orders::not_cut`]).
+    before: Option<(DictationNr, Recording, KeptKeys)>,
 }
 
 /// A start that waits.
@@ -202,7 +239,7 @@ struct Waiting {
     recording: Recording,
     from: Source,
     step: Step,
-    keys: Vec<String>,
+    kept: KeptKeys,
 }
 
 /// A dictation that is worked on.
@@ -274,9 +311,16 @@ impl Orders {
 
     /// The run took an exit with these actions.
     pub fn take(&mut self, actions: Actions) -> Vec<Order> {
-        let Actions { from, steps } = actions;
-        let sent = steps.iter().filter(|step| step.action == Action::SendKey);
-        let keys: Vec<String> = sent.filter_map(|step| from.key_of(step)).collect();
+        let Actions { from, steps, at } = actions;
+        // Each key it presses, and whether it appends what was typed after it.
+        let appends = steps
+            .iter()
+            .position(|step| step.action == Action::AppendTyped);
+        let sent = steps.iter().enumerate();
+        let sent = sent.filter(|(_, step)| step.action == Action::SendKey);
+        let keys: Vec<(String, bool)> = sent
+            .filter_map(|(nth, step)| Some((from.key_of(step)?, appends > Some(nth))))
+            .collect();
         let mut orders: Vec<Order> = Vec::new();
         let mut ended = Ended::Nothing;
         for step in steps {
@@ -290,7 +334,10 @@ impl Orders {
                             nr: open.nr,
                             from: from.clone(),
                             steps: vec![step],
-                            kept: open.keys,
+                            kept: KeptKeys {
+                                until: at,
+                                ..open.kept
+                            },
                         });
                     } else if !matches!(ended, Ended::By(..)) {
                         ended = Ended::NeverBegan;
@@ -313,7 +360,7 @@ impl Orders {
                     // For a recording that never began.
                     (Some(Recording::Instruction), Ended::NeverBegan) => ended = Ended::Nothing,
                     (Some(recording), _) => {
-                        orders.extend(self.start(recording, &from, step));
+                        orders.extend(self.start(recording, &from, step, at));
                         ended = Ended::Nothing;
                     }
                     (None, Ended::By(at, _) | Ended::Cut(at)) => {
@@ -333,12 +380,22 @@ impl Orders {
         if matches!(ended, Ended::By(..) | Ended::NeverBegan) {
             return orders;
         }
-        let open = self.open.as_mut().map(|open| &mut open.keys);
-        let waiting = self.waiting.as_mut().map(|start| &mut start.keys);
+        let open = self.open.as_mut().map(|open| &mut open.kept);
+        let waiting = self.waiting.as_mut().map(|start| &mut start.kept);
         match open.or(waiting) {
-            Some(kept) => kept.extend(keys),
+            Some(kept) => {
+                let since = kept.since;
+                let after = |first| if first { since } else { at };
+                let keys = keys.into_iter().map(|(key, first)| (key, after(first)));
+                kept.keys.extend(keys);
+                if appends.is_some() {
+                    kept.since = at;
+                }
+            }
             None if keys.is_empty() => {}
-            None => orders.push(Order::Press { keys }),
+            None => orders.push(Order::Press {
+                keys: keys.into_iter().map(|(key, _)| key).collect(),
+            }),
         }
         orders
     }
@@ -354,7 +411,7 @@ impl Orders {
         }
         let waited = self.waiting.take();
         waited
-            .map(|start| self.begin(start.recording, start.from, start.step, start.keys))
+            .map(|start| self.begin(start.recording, start.from, start.step, start.kept))
             .into_iter()
             .collect()
     }
@@ -401,11 +458,11 @@ impl Orders {
             return;
         };
         let was = open.before.take_if(|(before, ..)| *before == nr);
-        if let Some((_, recording, keys)) = was {
+        if let Some((_, recording, kept)) = was {
             self.at_work.retain(|one| one.nr != nr);
             open.nr = nr;
             open.recording = recording;
-            open.keys.truncate(keys);
+            open.kept = kept;
         }
     }
 
@@ -418,7 +475,7 @@ impl Orders {
     /// field's) begins: no other does beside it, and an exit's end or a cancel
     /// ends it as any other. None where something records, waits or is worked
     /// on already.
-    pub fn begins_outside(&mut self) -> Option<DictationNr> {
+    pub fn begins_outside(&mut self, at: Option<Instant>) -> Option<DictationNr> {
         if self.open.is_some() || self.waiting.is_some() || self.at_work() {
             return None;
         }
@@ -426,7 +483,10 @@ impl Orders {
         self.open = Some(Open {
             nr,
             recording: Recording::Text,
-            keys: Vec::new(),
+            kept: KeptKeys {
+                since: at,
+                ..KeptKeys::default()
+            },
             before: None,
         });
         Some(nr)
@@ -490,34 +550,38 @@ impl Orders {
     /// A start: at once, or once nothing is worked on. Where something
     /// records or waits already, the workflow breaks its own rules, and
     /// there is never a second recording beside the first.
-    fn start(&mut self, recording: Recording, from: &Source, step: Step) -> Option<Order> {
+    fn start(
+        &mut self,
+        recording: Recording,
+        from: &Source,
+        step: Step,
+        at: Option<Instant>,
+    ) -> Option<Order> {
         if self.open.is_some() || self.waiting.is_some() {
             return None;
         }
+        let kept = KeptKeys {
+            since: at,
+            ..KeptKeys::default()
+        };
         if self.at_work() {
             self.waiting = Some(Waiting {
                 recording,
                 from: from.clone(),
                 step,
-                keys: Vec::new(),
+                kept,
             });
             return None;
         }
-        Some(self.begin(recording, from.clone(), step, Vec::new()))
+        Some(self.begin(recording, from.clone(), step, kept))
     }
 
-    fn begin(
-        &mut self,
-        recording: Recording,
-        from: Source,
-        step: Step,
-        keys: Vec<String>,
-    ) -> Order {
+    fn begin(&mut self, recording: Recording, from: Source, step: Step, kept: KeptKeys) -> Order {
         let nr = self.new_nr();
         self.open = Some(Open {
             nr,
             recording,
-            keys,
+            kept,
             before: None,
         });
         Order::Start {
@@ -550,8 +614,8 @@ impl Orders {
         self.open = Some(Open {
             nr: goes_on_as,
             recording,
-            before: Some((*nr, was, kept.len())),
-            keys: std::mem::take(kept),
+            before: Some((*nr, was, kept.clone())),
+            kept: std::mem::take(kept),
         });
         let mut steps = std::mem::take(steps);
         steps.push(step);

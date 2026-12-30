@@ -46,6 +46,10 @@ impl PartPorts for Recorder {
         }
     }
 
+    fn let_out(&mut self, _until: Instant) {
+        self.calls.push("let out".to_string());
+    }
+
     fn cancelled(&self) -> bool {
         self.cancel_after
             .is_some_and(|after| self.calls.len() >= after)
@@ -271,19 +275,26 @@ fn escape_after_the_text_stops_what_follows_it() {
 
 #[test]
 fn kept_keys_follow_the_text_before_what_the_end_types_and_presses() {
-    let kept = ["tab".to_string(), "space".to_string()];
-    let steps = with_kept(&[insert(), text("x"), key("Enter")], &kept);
+    let kept = |keys: &[&str]| KeptKeys {
+        keys: keys.iter().map(|key| (key.to_string(), None)).collect(),
+        ..KeptKeys::default()
+    };
+    let after = |steps: &[Step], keys: &[&str]| plan_after(steps, None, &kept(keys));
+    let ends = [insert(), text("x"), key("Enter")];
     let own = [insert(), key("tab"), key("space"), text("x"), key("Enter")];
-    assert_eq!(steps, own);
+    assert_eq!(after(&ends, &["tab", "space"]), plan(&own));
     // Where no text goes in, all of them follow the end's work.
     let all = "append \"{Tab}{Enter}\"";
-    let tab = &kept[..1];
     let copies = [key("Enter"), Step::of(Action::Clipboard), text("x")];
-    let (copied, _) = calls(&with_kept(&copies, tab), Recorder::default());
-    assert_eq!(copied, ["Clipboard + \"x\"", all]);
     let keeps = [Step::of(Action::History), key("Enter")];
-    let (stays, _) = calls(&with_kept(&keeps, tab), Recorder::default());
-    assert_eq!(stays, [all]);
+    for (steps, calls) in [
+        (&copies[..], &["Clipboard + \"x\"", all][..]),
+        (&keeps, &[all]),
+    ] {
+        let mut recorder = Recorder::default();
+        run(&after(steps, &["tab"]).unwrap(), &mut recorder);
+        assert_eq!(recorder.calls, calls);
+    }
 }
 
 // ---- What the delivery refuses itself ------------------------------------

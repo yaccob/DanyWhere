@@ -1353,7 +1353,7 @@ pub fn stop_transcription(
     app: &AppHandle,
     binding_id: &str,
     shortcut_str: &str,
-    kept: Vec<String>,
+    kept: danywhere_core::workflow::orders::KeptKeys,
     end: &danywhere_core::end_keys::EndChoice,
     ended: Option<(danywhere_core::workflow::Followed, String)>,
 ) {

@@ -163,6 +163,7 @@ impl World<'_> {
                 start: None,
             },
             steps: exit.steps.clone(),
+            at: None,
         };
         let (from, to) = (exit.from, exit.to);
         match self.orders.meets(&actions) {

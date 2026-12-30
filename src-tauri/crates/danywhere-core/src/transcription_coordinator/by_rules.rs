@@ -630,7 +630,7 @@ impl ByRules {
         let orders = match event {
             // It drops more than the recording.
             Happening::Cancel if answer.taken.is_empty() => self.orders.cancel(),
-            _ => self.orders_for(&ready, event, &answer.acts),
+            _ => self.orders_for(&ready, event, at_ms, &answer.acts),
         };
         let cuts = |order: &Order| matches!(order, Order::Cut { .. });
         if orders.iter().any(cuts) {
@@ -711,12 +711,19 @@ impl ByRules {
                 start: self.start_of(exit),
             },
             steps: exit.steps.clone(),
+            at: None,
         }
     }
 
     /// The orders for `acts`, exit by exit; what stands at no exit is
-    /// `event`'s own.
-    fn orders_for(&mut self, ready: &Ready, event: &Happening, acts: &[Act]) -> Vec<Order> {
+    /// `event`'s own, which came at `at_ms`.
+    fn orders_for(
+        &mut self,
+        ready: &Ready,
+        event: &Happening,
+        at_ms: u64,
+        acts: &[Act],
+    ) -> Vec<Order> {
         let mut orders = Vec::new();
         for acts in acts.chunk_by(|a, b| a.exit == b.exit) {
             let exit = acts[0].exit.as_ref().and_then(|id| ready.exit(id));
@@ -731,9 +738,11 @@ impl ByRules {
                         start: None,
                     },
                     steps: Vec::new(),
+                    at: None,
                 },
             };
             actions.steps = acts.iter().map(|act| act.step.clone()).collect();
+            actions.at = self.clock.at(at_ms);
             self.asked_in = self.ready.clone();
             orders.extend(self.orders.take(actions));
         }

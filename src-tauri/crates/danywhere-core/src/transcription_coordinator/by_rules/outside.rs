@@ -148,7 +148,7 @@ impl ByRules {
         let Some(own) = self.own.as_mut().filter(|own| own.began.is_none()) else {
             return;
         };
-        if let Some(nr) = self.orders.begins_outside() {
+        if let Some(nr) = self.orders.begins_outside(self.clock.at(self.now_ms)) {
             own.began = Some(nr);
             effects.push(Effect::Start {
                 binding_id: own.binding_id.clone(),
@@ -265,7 +265,7 @@ impl ByRules {
             effects.push(Effect::Stop {
                 binding_id,
                 hotkey_string: String::new(),
-                kept: Vec::new(),
+                kept: crate::workflow::orders::KeptKeys::default(),
                 end: EndChoice::InsertOnly,
                 exit: None,
             });
@@ -331,6 +331,7 @@ impl ByRules {
                 start: None,
             },
             steps: steps.map(crate::workflow::Step::of).collect(),
+            at: self.clock.at(self.now_ms),
         })
     }
 

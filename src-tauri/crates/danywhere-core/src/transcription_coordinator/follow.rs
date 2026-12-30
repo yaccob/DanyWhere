@@ -1596,7 +1596,7 @@ mod tests {
         follow.saw(&Effect::Stop {
             binding_id: "start_key:start".to_string(),
             hotkey_string: "ctrl+space".to_string(),
-            kept: Vec::new(),
+            kept: crate::workflow::orders::KeptKeys::default(),
             end: EndChoice::Key("press".to_string()),
             exit: None,
         });

@@ -14,6 +14,7 @@ use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::transcription_coordinator::Command;
 use crate::workflow::edit::Edit;
+use crate::workflow::orders::KeptKeys;
 use crate::workflow::{Action, On, Step as WorkflowStep, PRESSED_KEY};
 
 /// In the state [`SWITCH`] leads to, `start` begins a dictation and `end` ends
@@ -48,7 +49,8 @@ fn followed(desk: &Desk, settings: &AppSettings, platform: KeyPlatform) -> Vec<V
     let steps = presses.expect("the exit that presses its key").steps;
     let app = desk.shared.app();
     let plans = app.ended_with.iter();
-    let plans = plans.map(|keys| plan_after(&steps, key_of(keys)).expect("a plan"));
+    let plans =
+        plans.map(|keys| plan_after(&steps, key_of(keys), &KeptKeys::default()).expect("a plan"));
     plans
         .map(|plan| plan.one_part().expect("one part").keys.clone())
         .collect()
@@ -204,6 +206,25 @@ fn keys_pressed_during_a_recording_go_in_with_its_text() {
         desk.tap("f8");
         desk.tap("f8");
         assert_eq!(with_keys(&mut desk), ["stop"], "{name}: the next one");
+    });
+}
+
+/// What is typed meanwhile is told by those moments (`KeptKeys`).
+#[test]
+fn an_end_is_told_when_its_exits_were_taken() {
+    let also = || vec![sending(exit(THREE, On::Press, "f7", THREE))];
+    at_the_desk(also, |mut desk, name| {
+        let at = ["f8", "f7", "f8"].map(|keys| {
+            let now = desk.now;
+            desk.tap(keys);
+            std::time::Duration::from_millis(now)
+        });
+        let kept = desk.shared.app().kept.pop().expect("an end");
+        let since = kept.since.expect("its start");
+        let key = kept.keys[0].1.map(|key| key - since);
+        assert_eq!(key, Some(at[1] - at[0]), "{name}: the key");
+        let until = kept.until.map(|until| until - since);
+        assert_eq!(until, Some(at[2] - at[0]), "{name}: the end");
     });
 }
 

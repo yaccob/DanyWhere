@@ -373,9 +373,10 @@ fn an_exit_that_neither_inserts_nor_copies_keeps_the_text_in_history() {
 fn the_keys_of_an_end_that_inserts_nothing_go_out_once_its_work_is_done() {
     let mut off = with_accessibility();
     off.paste_method = crate::settings::PasteMethod::None;
-    let kept = ["tab".to_string()];
-    let copies = crate::end_run::with_kept(&[clipboard(), key("Enter")], &kept);
-    let keeps = crate::end_run::with_kept(&[Step::of(Action::History), key("Enter")], &kept);
+    let kept = [key("tab")];
+    let with_kept = |steps: [Step; 2]| [&kept[..], &steps].concat();
+    let copies = with_kept([clipboard(), key("Enter")]);
+    let keeps = with_kept([Step::of(Action::History), key("Enter")]);
     let on_clipboard = r#"leave_on_clipboard "Hello""#;
     let pressed = ["key_window", "press_keys [Tab, Enter] into the window"];
     for settings in [with_accessibility(), off] {

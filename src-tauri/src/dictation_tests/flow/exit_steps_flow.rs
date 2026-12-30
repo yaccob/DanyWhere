@@ -473,7 +473,10 @@ fn went_out(
     script: Script,
 ) -> Vec<(&'static str, Vec<danywhere_core::append_text::AppendKey>)> {
     let (url, _requests) = llm_server(vec![]);
-    let kept = kept.iter().map(|key| key.to_string()).collect();
+    let kept = danywhere_core::workflow::orders::KeptKeys {
+        keys: kept.iter().map(|key| (key.to_string(), None)).collect(),
+        ..Default::default()
+    };
     let snapshot = ended_through(
         with_end(post_process_settings(&url), PLAIN, "", false),
         EndChoice::Key(PLAIN.to_string()),

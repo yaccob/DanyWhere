@@ -304,6 +304,7 @@ fn a_cancel_finds_what_it_finds_today() {
             start: None,
         },
         steps: does.iter().cloned().map(WorkflowStep::of).collect(),
+        at: None,
     };
     let mut found = std::collections::BTreeSet::new();
     for _ in 0..5_000 {

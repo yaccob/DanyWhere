@@ -316,9 +316,7 @@ impl<R: EffectRunner> Control<R> {
             } => {
                 self.step = FlowStep::Transcribing;
                 self.cancelled = false;
-                if !kept.is_empty() {
-                    runner.keep_keys(kept);
-                }
+                runner.keep_keys(kept);
                 if let Some((followed, exit)) = exit {
                     runner.ended_through(followed, exit);
                 }

@@ -51,6 +51,7 @@ use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::append_text::{Append, AppendKey, KeyPlatform};
+use crate::workflow::orders::KeptKeys;
 use crate::workflow::{Action, Step};
 
 /// Where a part puts the dictation's text.
@@ -65,9 +66,11 @@ pub enum Goes {
 }
 
 /// One part of a dictation's delivery: the dictation's text where `text`
-/// says (`None`: not in this part), then `typed`, then `keys`.
+/// says (`None`: not in this part), then `typed`, then `keys`; before all of
+/// it what the person typed until `lets_out`, which waits (`typed_keys`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Part {
+    pub lets_out: Option<Instant>,
     pub text: Option<Goes>,
     pub typed: String,
     pub keys: Vec<AppendKey>,
@@ -114,6 +117,11 @@ impl Plan {
             [part] if part.text.is_some() => Some(part),
             _ => None,
         }
+    }
+
+    /// Whether something typed goes out between its parts.
+    pub fn lets_out(&self) -> bool {
+        self.parts.iter().any(|part| part.lets_out.is_some())
     }
 
     /// The part that puts the dictation's text somewhere, if one does.
@@ -175,35 +183,59 @@ pub fn key_of(name: &str) -> Option<AppendKey> {
     AppendKey::sent_as(name, KeyPlatform::current(), crate::env_vars::is_wayland())
 }
 
-/// `steps`, an end's, with the keys `kept` during its recording: right after
-/// the text it inserts, before what the end itself types and presses; else
-/// before its own keys.
-pub fn with_kept(steps: &[Step], kept: &[String]) -> Vec<Step> {
-    let mut steps = steps.to_vec();
-    let at = steps.iter().position(|step| step.action == Action::Insert);
-    let after = at.map_or(0, |at| at + 1);
-    let keys = kept.iter().map(|key| Step::with_key(Action::SendKey, key));
-    steps.splice(after..after, keys);
-    steps
+/// The last of `parts`; where that holds something and `anew`, a new one.
+fn last_of(parts: &mut Vec<Part>, anew: bool) -> &mut Part {
+    if parts.last().is_none_or(|part| anew && !part.is_empty()) {
+        parts.push(Part::default());
+    }
+    let last = parts.len() - 1;
+    &mut parts[last]
+}
+
+/// What follows in `parts` comes after what was typed until `until`. With
+/// nothing to follow it, it comes out once the dictation is over, as ever.
+fn let_out(parts: &mut Vec<Part>, until: Option<Instant>) {
+    if until.is_some() {
+        last_of(parts, true).lets_out = until;
+    }
+}
+
+/// `parts` with the keys `kept` during the recording, each after what was
+/// typed before it.
+fn press_kept(parts: &mut Vec<Part>, kept: &KeptKeys) -> Result<(), Refused> {
+    for (name, typed) in &kept.keys {
+        let_out(parts, *typed);
+        let key = key_of(name).ok_or_else(|| Refused::UnknownKey(name.clone()))?;
+        last_of(parts, false).keys.push(key);
+    }
+    Ok(())
 }
 
 /// The parts of `steps`, an exit's steps; the steps that don't deliver
 /// (stop, recognize, post-process, History, …) are left to the flow.
 pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
-    plan_after(steps, None)
+    plan_after(steps, None, &KeptKeys::default())
 }
 
 /// [`plan`] of a recording the key `pressed` ended, which a step may press
 /// ([`Step::presses_its_key`]). Where none did (a command, a service, the
-/// overlay's button), the text goes in all the same and no key follows.
-pub fn plan_after(steps: &[Step], pressed: Option<AppendKey>) -> Result<Plan, Refused> {
+/// overlay's button), the text goes in all the same and no key follows. The
+/// keys `kept` during the recording follow the text it inserts, before what
+/// the end itself types and presses; else they come before its own keys.
+pub fn plan_after(
+    steps: &[Step],
+    pressed: Option<AppendKey>,
+    kept: &KeptKeys,
+) -> Result<Plan, Refused> {
     let inserts = steps.iter().any(|step| step.action == Action::Insert);
     let clipboard = steps.iter().any(|step| step.action == Action::Clipboard);
     let mut parts = Vec::new();
-    let mut part = Part::default();
     // The keys of an end that inserts nothing.
-    let mut last = Part::default();
+    let mut after = Vec::new();
     let mut delivered = false;
+    if !inserts {
+        press_kept(&mut after, kept)?;
+    }
     for step in steps {
         match &step.action {
             Action::Insert | Action::Clipboard => {
@@ -211,31 +243,30 @@ pub fn plan_after(steps: &[Step], pressed: Option<AppendKey>) -> Result<Plan, Re
                     return Err(Refused::TwoDeliveries);
                 }
                 delivered = true;
-                if !part.is_empty() {
-                    parts.push(std::mem::take(&mut part));
-                }
-                part.text = Some(if step.action == Action::Insert {
+                last_of(&mut parts, true).text = Some(if step.action == Action::Insert {
                     Goes::Insert
                 } else {
                     Goes::Clipboard
                 });
+                if inserts {
+                    press_kept(&mut parts, kept)?;
+                }
             }
             Action::TypeText => {
                 if !inserts && !clipboard {
                     return Err(Refused::TextWithoutDelivery);
                 }
-                if !part.keys.is_empty() {
-                    parts.push(std::mem::take(&mut part));
-                }
-                part.typed
+                let anew = !last_of(&mut parts, false).keys.is_empty();
+                last_of(&mut parts, anew)
+                    .typed
                     .push_str(step.text.as_deref().unwrap_or_default());
             }
+            Action::AppendTyped => {
+                let_out(if inserts { &mut parts } else { &mut after }, kept.until);
+            }
             Action::SendKey => {
-                let keys = if inserts {
-                    &mut part.keys
-                } else {
-                    &mut last.keys
-                };
+                let parts = if inserts { &mut parts } else { &mut after };
+                let keys = &mut last_of(parts, false).keys;
                 if step.presses_its_key() {
                     keys.extend(pressed);
                     continue;
@@ -247,7 +278,8 @@ pub fn plan_after(steps: &[Step], pressed: Option<AppendKey>) -> Result<Plan, Re
             _ => {}
         }
     }
-    parts.extend([part, last].into_iter().filter(|part| !part.is_empty()));
+    parts.extend(after);
+    parts.retain(|part| !part.is_empty());
     Ok(Plan { parts })
 }
 
@@ -276,6 +308,9 @@ pub trait PartPorts {
     /// Types and presses what `part` holds, without the dictation's text,
     /// into the application in front.
     fn append(&mut self, part: &Part) -> Result<(), crate::insertion::InsertError>;
+    /// Lets out what the person typed until `until`, behind what went in so
+    /// far, and returns once that is in.
+    fn let_out(&mut self, until: Instant);
     /// Escape came for this dictation: once its text is in, nothing more
     /// is typed or pressed. Before the text it changes nothing, as Escape
     /// while a paste runs never did.
@@ -313,6 +348,12 @@ pub enum Stop {
     Cancelled,
 }
 
+fn let_out_before(part: &Part, ports: &mut dyn PartPorts) {
+    if let Some(until) = part.lets_out {
+        ports.let_out(until);
+    }
+}
+
 /// Runs `plan`'s parts through `ports`, one after the other, as long as
 /// each happened (the module's rule).
 pub fn run(plan: &Plan, ports: &mut dyn PartPorts) -> Ran {
@@ -328,6 +369,7 @@ pub fn run(plan: &Plan, ports: &mut dyn PartPorts) -> Ran {
     for (index, part) in plan.parts.iter().enumerate() {
         if part.text.is_some() {
             text_went = true;
+            let_out_before(part, ports);
             match ports.deliver(part) {
                 Went::Elsewhere if inserts => {
                     ran.parts.push(index);
@@ -345,6 +387,7 @@ pub fn run(plan: &Plan, ports: &mut dyn PartPorts) -> Ran {
                 ran.stopped = Some((index, Stop::Cancelled));
                 break;
             }
+            let_out_before(part, ports);
             if let Err(error) = ports.append(part) {
                 log::warn!(
                     "A step of the dictation's end failed ({error}); the steps after it don't run"
@@ -463,3 +506,5 @@ impl DeliveryTurn {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod typed_order_tests;

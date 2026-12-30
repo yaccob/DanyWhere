@@ -27,6 +27,7 @@ use crate::context_collection::{CollectedPieces, SpokenPart, Tally, TextPieces};
 use crate::end_keys::{EndChoice, EndKey};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
+use crate::workflow::orders::KeptKeys;
 use crate::workflow::stored::check_names::{End, MadeBy};
 
 /// What the end of one dictation runs with.
@@ -133,14 +134,14 @@ pub struct DictationSnapshot {
     /// (`workflow::PRESSED_KEY`); none where no key did.
     pub pressed: Option<crate::append_text::AppendKey>,
     /// DanyWhere: the keys that exits taken during its recording press, which
-    /// go out with its end's own (`end_run::with_kept`). Never logged.
-    pub kept: Vec<String>,
+    /// go out with its end's own (`end_run::plan_after`). Never logged.
+    pub kept: KeptKeys,
 }
 
 impl DictationSnapshot {
     /// It, ended by the key `keys` with the keys `kept`, as the coordinator
     /// names them.
-    pub fn ended_by(self, keys: &str, kept: Vec<String>) -> Self {
+    pub fn ended_by(self, keys: &str, kept: KeptKeys) -> Self {
         let pressed = crate::end_run::key_of(keys);
         Self {
             pressed,
@@ -636,7 +637,7 @@ fn build_from(
         carried,
         carried_after_instruction,
         pressed: None,
-        kept: Vec::new(),
+        kept: KeptKeys::default(),
     }
 }
 

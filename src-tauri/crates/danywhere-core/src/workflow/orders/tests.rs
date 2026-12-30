@@ -30,6 +30,7 @@ fn at(on: On, keys: Option<&str>, does: &[Action]) -> Actions {
             start: None,
         },
         steps: does.iter().cloned().map(Step::of).collect(),
+        at: None,
     }
 }
 
@@ -101,7 +102,7 @@ fn an_end_carries_its_steps_and_its_exit() {
             nr,
             from,
             steps,
-            kept: Vec::new()
+            kept: KeptKeys::default()
         }]
     );
     assert_eq!(orders.recorder(), Recorder::Nothing);

@@ -1710,8 +1710,13 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     let of_end =
         || crate::end_steps::delivery_steps(&end, crate::append_text::KeyPlatform::current());
     let steps = carried.map_or_else(of_end, <[_]>::to_vec);
-    let steps = crate::end_run::with_kept(&steps, &snapshot.kept);
-    let plan = crate::end_run::plan_after(&steps, snapshot.pressed);
+    let planned = |kept: &_| crate::end_run::plan_after(&steps, snapshot.pressed, kept);
+    // DanyWhere: with nothing typed that waits there is nothing to let out in
+    // between, and all of it goes in at once, as ever.
+    let plan = match planned(&snapshot.kept) {
+        Ok(plan) if plan.lets_out() && !ports.typed_waits() => planned(&snapshot.kept.untimed()),
+        plan => plan,
+    };
     // DanyWhere: with its end shortcut's "Append" text.
     let service_text = match &plan {
         Ok(plan) => plan.text_with(&text_for_service),

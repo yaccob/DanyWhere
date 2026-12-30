@@ -485,8 +485,12 @@ impl EffectRunner for Shared {
         self.app().ended_with.push(hotkey.to_string());
         self.did(format!("stop_recording as {end:?}"));
     }
-    fn keep_keys(&mut self, keys: Vec<String>) {
-        self.did(format!("keys with the text {keys:?}"));
+    fn keep_keys(&mut self, kept: crate::workflow::orders::KeptKeys) {
+        self.app().kept.push(kept.clone());
+        let keys: Vec<String> = kept.keys.into_iter().map(|(key, _)| key).collect();
+        if !keys.is_empty() {
+            self.did(format!("keys with the text {keys:?}"));
+        }
     }
     fn press_keys(&mut self, keys: Vec<String>) {
         self.did(format!("keys now {keys:?}"));

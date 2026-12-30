@@ -1,5 +1,6 @@
 use crate::end_keys::EndChoice;
 use crate::start_keys::Roles;
+use crate::workflow::orders::KeptKeys;
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -265,7 +266,7 @@ enum Effect {
         binding_id: String,
         hotkey_string: String,
         /// The keys that go in with its text ([`EffectRunner::keep_keys`]).
-        kept: Vec<String>,
+        kept: KeptKeys,
         /// DanyWhere: how the recording ends (`end_keys`): the hold
         /// shortcut's values when it was released, else the end shortcut
         /// pressed (also as a start or hold shortcut with its combination),
@@ -1364,7 +1365,7 @@ impl CoordinatorState {
         Effect::Stop {
             binding_id,
             hotkey_string,
-            kept: Vec::new(),
+            kept: KeptKeys::default(),
             end,
             exit: None,
         }
@@ -1393,7 +1394,7 @@ pub trait EffectRunner: Send + 'static {
     /// Told right before [`Self::stop`]: the keys that go in with that
     /// recording's text, in their order (`workflow::orders`). A person may
     /// have typed them, so they go into no log.
-    fn keep_keys(&mut self, _keys: Vec<String>) {}
+    fn keep_keys(&mut self, _kept: KeptKeys) {}
     /// Told right before [`Self::stop`]: the exit that recording ends through,
     /// in the workflow it is of, which the key that ends it may be the first
     /// of. Two exits of one end may differ where the text and the spoken
