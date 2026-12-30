@@ -13,14 +13,16 @@ import type { NewExitProps } from "./NewCommandField";
 import { ReadyToFill } from "./ReadyToFill";
 import { StateExitField, type Releasing } from "./StateExitField";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
-import { WarningSign } from "./WarningSign";
+import { StoppedElsewhere } from "./StoppedElsewhere";
 
 const NOTHING = () => {};
 
 /**
  * DanyWhere: what the field at a circle holds: one `FieldSection` each: the
- * keys it has (`KeysOfState`; not while one is being added), its name (rest has none of its own; opened to add an exit the field holds no
- * renaming), the button for a new box from it, whose form then takes its place
+ * boxes elsewhere that don't run for want of something here
+ * (`StoppedElsewhere`), the keys it has (`KeysOfState`; both not while one is
+ * being added), its name (rest has none of its own; opened to add an exit the
+ * field holds no renaming), the button for a new box from it, whose form then takes its place
  * (`StateExitField`), how the state goes (`BoxesToState`; first of all where
  * no key is left in it), and last the
  * commands from outside (`CircleCommands`).
@@ -41,6 +43,8 @@ export const CircleField: React.FC<
     valueWords?: ValueWords;
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
+    /** Opened by "Delete Box": the exits that didn't run before that. */
+    stoppedBefore: ReadonlySet<string> | null;
     /** Takes the last change back; null where there is none. */
     onUndo: (() => void) | null;
   }
@@ -54,6 +58,7 @@ export const CircleField: React.FC<
   valueWords,
   commandsOpen,
   onCommandsOpen,
+  stoppedBefore,
   onUndo,
   ...props
 }) => {
@@ -85,6 +90,16 @@ export const CircleField: React.FC<
   );
   return (
     <div className="space-y-2" data-testid="workflow-circle">
+      {!adding && (
+        <StoppedElsewhere
+          circle={circle}
+          drawn={props.drawn}
+          editing={editing}
+          os={props.os}
+          before={stoppedBefore}
+          onOpen={onOpen}
+        />
+      )}
       {!adding && (
         <AddRelease
           circle={circle}

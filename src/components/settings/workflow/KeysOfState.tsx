@@ -227,14 +227,22 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
 const KeyRow: React.FC<
   Pick<Props, "drawn" | "editing" | "os" | "onOpen"> & { way: KeyWay }
 > = ({ way, drawn, editing, os, onOpen }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { first, release, to } = way;
   const event = wayEvent(way, os, t);
   const lines = wayDoes(way, t);
   const target = circleNumbered(drawn, to);
   // Once for the key: of a tap both halves are this row.
   const lacking = [first, release].find((box) => box?.lacks?.length);
-  const lacks = lacking && notRunningSentence(lacking, { drawn, os, t });
+  const lacks =
+    lacking &&
+    notRunningSentence(lacking, {
+      drawn,
+      editing,
+      os,
+      t,
+      language: i18n.language,
+    });
   return (
     <li
       aria-label={event}

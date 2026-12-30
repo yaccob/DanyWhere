@@ -5,8 +5,9 @@ import { FormFoot } from "./FormFoot";
 
 /**
  * DanyWhere: the button that takes a box away, in sight at the end of the form.
- * It takes that box and nothing else; which others don't run without it the
- * picture shows then, and "Undo" stands beside it.
+ * It takes that box and nothing else; which others don't run without it say the
+ * picture and the form of its state then (`StoppedElsewhere`), and "Undo" stands
+ * beside it.
  */
 export const RemoveBox: React.FC<{
   onRemove: () => void;

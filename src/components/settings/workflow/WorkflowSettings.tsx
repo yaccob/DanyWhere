@@ -105,7 +105,7 @@ const CLOSED: Opened = {
  * after a restart too (`PreviousState.tsx`).
  */
 export const WorkflowSettings: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const os = useOsType();
   const dark = useDarkTheme();
   const { scope, settings } = useAskedScope();
@@ -372,6 +372,9 @@ export const WorkflowSettings: React.FC = () => {
     setAdding(false);
     setReleasing(null);
   }, [addedIn, waitsForBox]);
+  /** At a state opened by "Delete Box": the exits that didn't run before it. */
+  const [stoppedBefore, setStoppedBefore] =
+    useState<ReadonlySet<string> | null>(null);
   /** `stillSays`: the field opens by the change just made, and what the page
    * says of that stays. */
   const open = (next: Chosen, from: HTMLElement | null, stillSays = false) => {
@@ -384,6 +387,7 @@ export const WorkflowSettings: React.FC = () => {
     setAddedIn(null);
     setAdding(false);
     setReleasing(null);
+    setStoppedBefore(null);
     setOpenings((n) => n + 1);
     if (kept) setOpening(kept.opening);
     else if (!stays) newOpening();
@@ -427,16 +431,18 @@ export const WorkflowSettings: React.FC = () => {
   // so its boxes and circles open there as well.
   const inPicture = shown?.scopeKey === scopeKey ? shown : null;
   const clickable = !!drawn && !!inPicture?.editing?.editable;
-  const stopped = useMemo(
-    () =>
-      new Map(
-        (drawn?.boxes ?? []).flatMap((box) => {
-          const says = notRunningSentence(box, { drawn: drawn!, os, t });
-          return says ? [[box.k, says] as const] : [];
-        }),
-      ),
-    [drawn, os, t],
-  );
+  const editingShown = inPicture?.editing;
+  const { language } = i18n;
+  const stopped = useMemo(() => {
+    if (!drawn || !editingShown) return new Map<number, string>();
+    const around = { drawn, editing: editingShown, os, t, language };
+    return new Map(
+      drawn.boxes.flatMap((box) => {
+        const says = notRunningSentence(box, around);
+        return says ? [[box.k, says] as const] : [];
+      }),
+    );
+  }, [drawn, editingShown, os, t, language]);
   // With the field goes the choice of a target: closed, opened at another
   // part, its part gone, the page turned to another profile or left; and with
   // its part what was begun in it. One the picture doesn't show for now, as it
@@ -707,13 +713,19 @@ export const WorkflowSettings: React.FC = () => {
               // What is missing now is said at the state the box was in.
               const at = circleNumbered(drawn!, box.from);
               goOn();
-              if (at)
-                open(
-                  { kind: "circle", id: at.id },
-                  byMouse.current ? null : picture.current,
-                  true,
-                );
-              else close();
+              if (!at) return close();
+              open(
+                { kind: "circle", id: at.id },
+                byMouse.current ? null : picture.current,
+                true,
+              );
+              setStoppedBefore(
+                new Set(
+                  drawn!.boxes.flatMap((one) =>
+                    one.lacks?.length ? one.exits : [],
+                  ),
+                ),
+              );
             }}
             onUndo={undoable ? () => void undo() : null}
           />
@@ -729,6 +741,7 @@ export const WorkflowSettings: React.FC = () => {
             onOpen={openPart}
             commandsOpen={opened.commands}
             onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
+            stoppedBefore={stoppedBefore}
             onUndo={undoable ? () => void undo() : null}
             onCancel={() => {
               if (!isStill()) return;

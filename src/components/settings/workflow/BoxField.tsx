@@ -111,7 +111,7 @@ export const BoxField: React.FC<
   onRemoved,
   onUndo,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const values = useLayerValues(scope);
   const exits = editing.exits.filter((one) => box.exits.includes(one.id));
   const exit: EditableExit | undefined = exits[0];
@@ -172,7 +172,13 @@ export const BoxField: React.FC<
   /** Whether there is something one needs less often. */
   const hasMore =
     !!exit.entry || exit.end !== null || stepsOf(exit).some(standsInNoBox);
-  const missing = missingOf(box, { drawn, os, t });
+  const missing = missingOf(box, {
+    drawn,
+    editing,
+    os,
+    t,
+    language: i18n.language,
+  });
   const saidAbove = box.lacks?.some(({ kind }) => kind === "never-happens");
   const notes = [
     ...new Set([

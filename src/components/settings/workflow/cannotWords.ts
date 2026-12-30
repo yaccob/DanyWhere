@@ -22,11 +22,7 @@ const SEEN: Record<string, string> = {
 };
 
 /** What `action` is called in the picture, where `runs` does. */
-export const actionInWords = (
-  action: string,
-  runs: CirclePhase,
-  t: T,
-): string =>
+const actionInWords = (action: string, runs: CirclePhase, t: T): string =>
   SEEN[action]
     ? t(
         `settings.workflow.steps.${
