@@ -1,7 +1,9 @@
 // DanyWhere: everything one does in the workflow's diagram, once with the
 // keyboard alone and once with the mouse (user, 2026-12-23: "dass alles ohne
-// Maus über Tasten zu bedienen ist"): a workflow is taken down box by box and
-// comes back, one is built up and taken down again, and a large one changed.
+// Maus über Tasten zu bedienen ist"): the only box that leads to a state is
+// taken away, one workflow is built up and taken down again, and a large one
+// changed. Each change is one box; the others stay as they are and say where
+// they don't run then (user, 2026-12-29).
 // Both ways hand the program the same changes and leave the same stored.
 //
 // What the program answers is the program's own: `testdata/byHand.json` holds
@@ -37,7 +39,6 @@ import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { drawnAlone } from "@/test/workflowWays";
-import { STATES_BY_KEYS } from "./workflowEdits";
 import type { Chosen } from "./followPicture";
 import {
   atRest,
@@ -165,6 +166,8 @@ interface Row {
   /** Where one is said to be then: that circle, or the one after it where it
    * holds only while the key is down. */
   lands: number;
+  /** Whether it runs, or says that it doesn't yet. */
+  runs: boolean;
 }
 const numberIn = (text: string) => Number(/\d+/.exec(text)?.[0] ?? 0);
 const rows = (): Row[] =>
@@ -179,10 +182,11 @@ const rows = (): Row[] =>
       return {
         k: numberIn(opens.dataset.opens!),
         from: numberIn(text(0)),
-        event: text(1).replace(/\s*\(doesn't work here\)$/, ""),
+        event: text(1).replace(/ \((doesn't work here|doesn’t run yet)\)$/, ""),
         does: text(2),
         to: numberIn(whileDown ?? lands),
         lands: numberIn(lands),
+        runs: !text(1).endsWith("(doesn’t run yet)"),
       };
     },
   );
@@ -198,6 +202,13 @@ const theRow = (want: Partial<Row>): Row => {
     );
   return found;
 };
+
+/** Those that don't run, each by its state and its event. */
+const waiting = () =>
+  rows()
+    .filter((row) => !row.runs)
+    .map(({ from, event }) => `${from} ${event}`)
+    .sort();
 
 /** The circles drawn: each one's id in the picture and its number. */
 const circles = () =>
@@ -260,7 +271,6 @@ const drawnAlike = async (one: string, other: string) =>
 /** Waits until the page shows what the last change left, `was` stored and
  * `before` drawn before it. */
 const drawnAgain = async (before: string, was: string) => {
-  if (steps()[made - 1]?.refused) return;
   await waitFor(() => expect(given).toBe(stored()), { timeout: 60_000 });
   if (!(await drawnAlike(was, stored())))
     await waitFor(() => expect(drawing() === before).toBe(false), {
@@ -383,14 +393,6 @@ interface Way {
   close(): Promise<void>;
 }
 
-/** The field is open at a release several boxes lead to: with the mouse and
- * with the keyboard alike the page asks which of them is meant. */
-const isForSeveral = () =>
-  [...(field()?.querySelectorAll("button") ?? [])].some((one) =>
-    one.textContent?.startsWith("Own Release Only after "),
-  );
-const FOR_ALL = /^For All: /;
-
 const byKeys: Way = {
   name: "the keyboard",
   async begin() {
@@ -408,11 +410,6 @@ const byKeys: Way = {
   async remove(k) {
     await goTo({ kind: "box", k });
     await key("Backspace");
-    if (!isForSeveral()) return;
-    await this.button("Delete Box");
-    await this.button(FOR_ALL);
-    // The field is gone with its box: Tab leads on to the picture.
-    await this.begin();
   },
   async undo() {
     await key("z", { code: "KeyZ", metaKey: true });
@@ -509,10 +506,7 @@ const byMouse: Way = {
   },
   async remove(k) {
     await click(mark({ kind: "box", k }));
-    if (isNoExit()) return;
-    const asks = isForSeveral();
     await press(named("button", "Delete Box"));
-    if (asks) await this.button(FOR_ALL);
   },
   async undo() {
     await press(screen.getAllByRole("button", { name: "Undo" })[0]);
@@ -581,123 +575,45 @@ const changing = async (change: () => Promise<void>) => {
   await drawnAgain(before, left);
 };
 
-/** The field says of a key going up where nothing waits for it that it is no
- * exit: there is nothing to take away. */
-const isNoExit = () =>
-  field()?.textContent?.includes("the key only goes up") ?? false;
-
-/** The box whose removal the program answered next, if one was. */
-const answered = async (): Promise<Row | undefined> => {
-  const { change } = steps()[made] ?? {};
-  const edit = (change as { edit?: { op: string } } | undefined)?.edit;
-  const text = JSON.stringify(edit ?? null);
-  if (!text.includes('"remove_exit"')) return undefined;
-  const exits = [...text.matchAll(/"exit":"(\w+)"/g)].map(([, id]) => id);
-  const drawn = await drawView(
-    hands.states![stored()].view,
-    "macos",
-    i18n.t as never,
-  );
-  const box = drawn.boxes.find((one) => exits.includes(one.exits[0]));
-  return rows().find((row) => row.k === box?.k);
-};
-
-/** The page says of the last change, made to the state `was`, every state that
- * left the picture beside the box taken away with its keys, of many how many
- * boxes each had, or that nothing did. What left it is read from the pictures,
- * not from what the program told. */
-const saysWhatWent = async (was: string) => {
-  const draw = (state: string) =>
-    drawView(hands.states![state].view, "macos", i18n.t as never);
-  const [before, after] = [await draw(was), await draw(stored())];
-  const circles = new Set(after.states.flatMap((state) => state.circles));
-  const said = screen.getByTestId("workflow-message").title;
-  const gone = before.states.filter(
-    (state) => state.number && !state.circles.some((one) => circles.has(one)),
-  );
-  const areMany = gone.length > STATES_BY_KEYS;
-  for (const { number } of gone) {
-    const n = before.boxes.filter((box) => box.from === number).length;
-    // Its name may stand behind its number.
-    const boxes = !n
-      ? ""
-      : areMany
-        ? `[^,;]* \\(${n} ${n === 1 ? "box" : "boxes"}\\)`
-        : "[^,;(]* \\((tap|press|release|hold) ";
-    expect(said).toMatch(new RegExp(`\\bstate ${number}\\b${boxes}`));
-  }
-  if (gone.length) expect(said).toEndWith("Undo brings it back.");
-  // A box that went is said with the state it stood in.
-  expect(said.match(/(?<!\bin )\bstate \d+/g)?.length ?? 0).toBe(gone.length);
-  return said;
-};
-
-/** Takes the boxes away one by one, in the order the program answered, each
- * that it lets go, until none is left but those; how many changes. */
+/** Takes the boxes away one by one, the last first, each alone, until none is
+ * left; how many. */
 const takeDown = async (way: Way) => {
-  const kept = new Set<string>();
-  let changes = 0;
-  for (;;) {
-    const next =
-      (await answered()) ??
-      rows()
-        .reverse()
-        .find((row) => !kept.has(`${row.from} ${row.event}`));
-    if (!next) return changes;
-    const before = drawing();
-    const [was, left] = [made, stored()];
-    await way.remove(next.k);
-    if (isNoExit() || steps()[made - 1].refused) {
-      expect(made).toBe(isNoExit() ? was : was + 1);
-      kept.add(`${next.from} ${next.event}`);
-      await way.close();
-      continue;
-    }
-    expect(made).toBe(was + 1);
-    await drawnAgain(before, left);
-    await saysWhatWent(left);
-    changes += 1;
-    kept.clear();
+  const all = rows().length;
+  for (let left = all - 1; left >= 0; left--) {
+    await changing(() => way.remove(rows().pop()!.k));
+    expect(rows().length).toBe(left);
   }
+  return all;
 };
 
-bothWays("factory: every box goes and comes back", async (way) => {
-  const changes = await takeDown(way);
-  expect(changes > 5).toBe(true);
-  for (let i = 0; i < changes; i++) await changing(() => way.undo());
-});
+/** What the boxes are, whatever the layout calls them and whether they run. */
+const whatTheyAre = (all: Row[]) =>
+  all.map(({ from, event, does, to }) => [from, event, does, to].join()).sort();
 
-// Seen in the app (2026-12-28): the state went with its name and its end, and
-// the page said only "Saved.". A command from outside starts there, so the
-// workflow keeps it.
-test("named: a state that leaves the picture with the box before it is told by its name and its keys", async () => {
-  await open("named");
-  const tap = theRow({ from: 1, event: "release ⌃ Space" });
-  await click(mark({ kind: "circle", id: stateId(tap.to) }));
-  const name = [...field()!.querySelectorAll("input")].find(
-    (one) => labelOf(one) === "Name of this state",
-  )!;
-  await changing(async () => {
-    name.focus();
-    await act(async () => {
-      fireEvent.change(name, { target: { value: "Hands-free" } });
-      name.blur();
-    });
-    await settle();
-  });
-  const left = stored();
-  await changing(() =>
-    byMouse.remove(theRow({ from: 1, event: "release ⌃ Space" }).k),
-  );
-  const said = await saysWhatWent(left);
-  expect(said).toStartWith("Saved. ");
-  expect(said).toContain(
-    `No longer in the diagram: state ${tap.to} · Hands-free (tap ⌃ Space, press ⇥)`,
-  );
-  await changing(() => byMouse.undo());
-  expect(stored()).toBe(left);
-  expect(rawTextIn()).toEqual([]);
-});
+bothWays(
+  "factory: the only box that leads to a state goes, and one behind it is changed",
+  async (way) => {
+    expect(waiting()).toEqual([]);
+    const all = rows();
+    const tap = theRow({ from: 1, event: "release ⌃ Space" });
+    const behind = { from: tap.to, event: "press ⌃ Space" };
+    await changing(() => way.remove(tap.k));
+    // Every other box is where it was, the state's own too.
+    expect(whatTheyAre(rows())).toEqual(
+      whatTheyAre(all.filter(({ k }) => k !== tap.k)),
+    );
+    // The key that starts has no release any more; behind it a command from
+    // outside still dictates.
+    theRow({ from: 0, event: "press ⌃ Space", runs: false });
+    theRow({ ...behind, runs: true });
+    await changeAt(way, behind, () => anotherKey(way, "⌃ Space"));
+    const changed = theRow({ from: tap.to, event: "press ⌃M" });
+    expect(changed.does).toBe(all.find((row) => isRow(row, behind))!.does);
+    expect(rows().length).toBe(all.length - 1);
+    await undoAll(way, 2);
+    expect(waiting()).toEqual([]);
+  },
+);
 
 const A_NEW_STATE = "a new state";
 /** Adds a key's tap at the circle `from`, two boxes: its key, what it does as
@@ -727,6 +643,11 @@ const changeAt = async (
   await changing(change);
   await way.close();
 };
+/** ⌃M instead of `key` in the open field. */
+const anotherKey = async (way: Way, key: string) => {
+  await way.button(`Change Key: ${key}`);
+  await pressKeys("ControlLeft", "KeyM");
+};
 /** Takes the last `n` changes back. */
 const undoAll = async (way: Way, n: number) => {
   for (let i = 0; i < n; i++) await changing(() => way.undo());
@@ -737,57 +658,54 @@ const ENDS = /^finish text recording, post-process, insert/;
 bothWays(
   "small: the user's tapped keys built up on the page, box by box, and taken down again",
   async (way) => {
-    // With the release of the end's key before rest, where the program has it.
+    // One key that starts and ends, whose release after the end is a box.
     const rest = rows().length;
-    expect([3, 4]).toContain(rest);
-    // ⌥ Space tapped leads to a state, which is empty: the way back to rest is
-    // a tap of its own.
+    expect(rest).toBe(3);
+    // ⌥ Space tapped leads to a state, which is empty: it doesn't run until a
+    // tap of its own leads back to rest.
     const ALT_SPACE = ["AltLeft", "Space"];
     await addAt(way, { from: 0, codes: ALT_SPACE }, A_NEW_STATE);
-    const state = () => {
-      const pressed = theRow({ from: 0, event: "press ⌥ Space" });
-      const { to } = theRow({ from: pressed.to, event: "release ⌥ Space" });
-      expect(pressed.lands).toBe(to);
-      return to;
-    };
+    const pressed = theRow({ from: 0, event: "press ⌥ Space" });
+    const state = pressed.lands;
+    theRow({ from: pressed.to, event: "release ⌥ Space", to: state });
     expect(rows().length).toBe(rest + 2);
-    expect(rows().filter(({ from }) => from === state())).toEqual([]);
-    await addAt(way, { from: state(), codes: ALT_SPACE }, /^rest/);
+    expect(waiting()).toEqual([
+      "0 press ⌥ Space",
+      `${pressed.to} release ⌥ Space`,
+    ]);
+    await addAt(way, { from: state, codes: ALT_SPACE }, /^rest/);
+    const back = theRow({ from: state, event: "press ⌥ Space", lands: 0 });
+    theRow({ from: back.to, event: "release ⌥ Space", to: 0 });
     expect(rows().length).toBe(rest + 4);
-    const back = theRow({ from: state(), event: "press ⌥ Space" });
-    expect(back.lands).toBe(0);
-    expect(theRow({ from: back.to, event: "release ⌥ Space" }).to).toBe(0);
-    // The space bar dictates there alone, and comes back.
-    await addAt(way, { from: state(), codes: ["Space"] }, A_NEW_STATE, STARTS);
-    const starts = theRow({ from: state(), event: "press Space" });
+    expect(waiting()).toEqual([]);
+    // The space bar dictates there alone, once it ends the recording too.
+    await addAt(way, { from: state, codes: ["Space"] }, A_NEW_STATE, STARTS);
+    const starts = theRow({ from: state, event: "press Space" });
     const records = theRow({ from: starts.to, event: "release Space" }).to;
-    expect(rows().length).toBe(rest + 6);
-    expect(rows().filter(({ from }) => from === records)).toEqual([]);
-    await addAt(
-      way,
-      { from: records, codes: ["Space"] },
-      new RegExp(`^state ${state()}\\b`),
-      ENDS,
+    expect(waiting()).toEqual(
+      [`${state} press Space`, `${starts.to} release Space`].sort(),
     );
+    const there = new RegExp(`^state ${state}\\b`);
+    await addAt(way, { from: records, codes: ["Space"] }, there, ENDS);
+    const ends = theRow({ from: records, event: "press Space", lands: state });
     expect(rows().length).toBe(rest + 8);
-    expect(theRow({ from: records, event: "press Space" }).lands).toBe(state());
-    // Its key is changed at the box that starts, whose release goes along,
-    // and then at the one that ends.
-    for (const [from, on] of [
-      [state(), 2],
-      [records, 4],
-    ]) {
-      await changeAt(way, { from, event: "press Space" }, async () => {
-        await way.button("Change Key: Space");
-        await pressKeys("ControlLeft", "KeyM");
-      });
-      const there = rows().filter(({ event }) => event.includes("⌃M"));
-      expect(there.length).toBe(on);
+    expect(waiting()).toEqual([]);
+    // Another key for both, at each box by itself: until its release has the
+    // new key too, a press doesn't run.
+    for (const { from, to } of [starts, ends]) {
+      await changeAt(way, { from, event: "press Space" }, () =>
+        anotherKey(way, "Space"),
+      );
+      theRow({ from, event: "press ⌃M", to, runs: false });
+      theRow({ from: to, event: "release Space", runs: false });
+      await changeAt(way, { from: to, event: "release Space" }, () =>
+        anotherKey(way, "Space"),
+      );
+      expect(waiting()).toEqual([]);
     }
+    expect(rows().length).toBe(rest + 8);
     // Down again to the last box, and all of it back.
-    await takeDown(way);
-    const kept = steps().slice(0, made);
-    await undoAll(way, kept.filter(({ refused }) => !refused).length);
+    await undoAll(way, 8 + (await takeDown(way)));
   },
 );
 
