@@ -134,14 +134,6 @@ pub enum Edit {
         circle: Target,
         name: Option<String>,
     },
-    /// The exits `ways`, which lead to one state as others do, get a state of
-    /// their own that does the same, and `edit` is made at that one: the exits
-    /// of the shared state it names are the copies there ([`own_state`]).
-    OwnState {
-        ways: Vec<String>,
-        #[serde(default)]
-        edit: Option<Box<Edit>>,
-    },
     /// Several changes, checked as one.
     Several { edits: Vec<Edit> },
     /// The whole workflow (undo: the one before a change), with the
@@ -806,10 +798,6 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
                 exit_mut(workflow, exit)?.keys = Some(keys.trim().to_string());
             }
         }
-        // Carried out as a whole ([`super::change::apply`]), never as a part.
-        Edit::OwnState { .. } => {
-            return Err(Refused::new("unreadable:part"));
-        }
         Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
         Edit::SetPieces { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
         Edit::SetTarget { exit, to } => {
@@ -1075,7 +1063,6 @@ pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
 
 pub mod of_end;
 pub(crate) mod own_end;
-pub(super) mod own_state;
 
 #[cfg(test)]
 mod tests;
