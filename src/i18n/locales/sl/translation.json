@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Shranjeno.",
           "unchanged": "Nič se ni spremenilo.",
-          "removedWith": "Shranjeno. Kar je bilo dosegljivo le tako, je šlo zraven; Razveljavi to vrne.",
           "wentWith": "Shranjeno. Odstranjeno je bilo tudi: {{what}}. »Razveljavi« to vrne.",
-          "onlyByCommand": "Ni več v diagramu: {{what}}; tja vodi samo še ukaz od zunaj.",
           "undone": "Razveljavljeno.",
           "startedOver": "Začetna slika je nazaj.",
           "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Stoji ob stanju v diagramu.",
         "takesFromTyping": "Dokler to stanje velja, »{{keys}}« ne pride do drugih aplikacij.",
         "needsHeld": "V {{circle}} snemanje predpostavlja, da držiš {{keys}}.",
-        "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
-        "emptyState": "prazno"
+        "runsOnFree": "V {{circle}} teče naprej brez držane tipke."
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Še ni shranjeno: zapusti polje ali pritisni Enter.",
         "nameStored": "Ime je shranjeno.",
         "rest": "Mirovanje",
-        "quoted": "»{{text}}«",
-        "removedWith": "Shranjeno. Odstranjeno je bilo tudi tisto, kar se ne more več zgoditi: {{exits}}. »Razveljavi« to vrne."
+        "quoted": "»{{text}}«"
       },
       "addHere": {
         "hint": "Pokaži na stanje in pojavi se »+«: tam doda okvir."

@@ -48,8 +48,6 @@ import { blockedSentence } from "./PreviousState";
 import type { useDrawnWorkflow } from "./useDrawnWorkflow";
 import {
   refusalSentence,
-  toldSentence,
-  type Along,
   type Said,
   type WorkflowEdit,
 } from "./workflowEdits";
@@ -116,8 +114,8 @@ interface Asked {
     /** None of the fields that are closed holds anything begun any more. */
     forgetBegun: () => void;
   };
-  /** These circles and exits in words, as they stood before a change. */
-  nameAlong: (circles: number[], exits: string[]) => Along;
+  /** These exits in words, as they stood before a change. */
+  nameExits: (exits: string[]) => string[];
   /** The key the boxes of these exits are drawn with. */
   keyOf: (ids: string[]) => string | null;
   /** Closes the field: another workflow took this one's place. */
@@ -137,15 +135,15 @@ export const useWorkflowChanges = ({
   os,
   picture: { behind, begin, refuse, unmark, readAgain, toRest, forgetBegun },
   close,
-  nameAlong,
+  nameExits,
   keyOf,
   opening,
 }: Asked) => {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
   // As the page shows them when a change is made.
-  const nameNow = useRef(nameAlong);
-  nameNow.current = nameAlong;
+  const nameNow = useRef(nameExits);
+  nameNow.current = nameExits;
   const keyNow = useRef(keyOf);
   keyNow.current = keyOf;
   const openingNow = useRef(opening);
@@ -256,7 +254,7 @@ export const useWorkflowChanges = ({
             of.kind === "defaults",
             os,
             undefined,
-            (exits) => named([], exits).exits,
+            named,
           );
           say(says, true, made);
           return false;
@@ -290,7 +288,7 @@ export const useWorkflowChanges = ({
           from === "undo"
             ? t("settings.workflow.edit.told.undone")
             : (told.kind === "changed" && saved) ||
-              toldSentence(told, t, language, named);
+              t(`settings.workflow.edit.told.${told.kind}`);
         say(says, false, made);
         return true;
       } catch {

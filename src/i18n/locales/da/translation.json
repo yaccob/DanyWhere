@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Gemt.",
           "unchanged": "Intet ændret.",
-          "removedWith": "Gemt. Det, der kun kunne nås denne vej, forsvandt med den; Fortryd henter det tilbage.",
           "wentWith": "Gemt. Forsvandt med: {{what}}. »Fortryd« henter det tilbage.",
-          "onlyByCommand": "Ikke længere i diagrammet: {{what}}; kun en kommando udefra fører dertil.",
           "undone": "Fortrudt.",
           "startedOver": "Startbilledet er tilbage.",
           "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Står ved tilstanden i diagrammet.",
         "takesFromTyping": "Så længe denne tilstand gælder, når “{{keys}}” ikke frem til andre apps.",
         "needsHeld": "I {{circle}} forudsætter optagelsen, at {{keys}} holdes nede.",
-        "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
-        "emptyState": "tom"
+        "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede."
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Ikke gemt endnu: Forlad feltet, eller tryk på Enter.",
         "nameStored": "Navnet er gemt.",
         "rest": "Hvile",
-        "quoted": "»{{text}}«",
-        "removedWith": "Gemt. Det, der ikke længere kan ske, forsvandt med: {{exits}}. »Fortryd« henter det tilbage."
+        "quoted": "»{{text}}«"
       },
       "addHere": {
         "hint": "Peg på en tilstand, og der vises et »+«: Det tilføjer en boks der."

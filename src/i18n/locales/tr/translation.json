@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Kaydedildi.",
           "unchanged": "Hiçbir şey değişmedi.",
-          "removedWith": "Kaydedildi. Yalnızca bu yoldan ulaşılabilen kısım da gitti; Geri Al onu geri getirir.",
           "wentWith": "Kaydedildi. Bununla birlikte gitti: {{what}}. “Geri Al” onları geri getirir.",
-          "onlyByCommand": "Artık şemada yok: {{what}}; oraya yalnızca dışarıdan bir komut götürüyor.",
           "undone": "Geri alındı.",
           "startedOver": "Başlangıç şeması geri geldi.",
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Diyagramda durumun yanında görünür.",
         "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” diğer uygulamalara ulaşmaz.",
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
-        "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
-        "emptyState": "boş"
+        "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer."
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Henüz kaydedilmedi: alandan çık ya da Enter tuşuna bas.",
         "nameStored": "Ad kaydedildi.",
         "rest": "Bekleme",
-        "quoted": "“{{text}}”",
-        "removedWith": "Kaydedildi. Artık gerçekleşemeyecek olanlar da gitti: {{exits}}. “Geri Al” onları geri getirir."
+        "quoted": "“{{text}}”"
       },
       "addHere": {
         "hint": "Bir durumun üzerine gel, bir “+” belirir: oraya bir kutu ekler."
