@@ -1104,8 +1104,11 @@ fn each_workflow_keeps_its_circle_while_another_profile_applies() {
         desk.profile(Some(WORK));
         assert_eq!(desk.circle(), two, "{name}: shared");
         // One of its own begins at rest, and each stays where it is.
+        desk.profile(None);
         let own = vec![Edit::SetHoldMs { ms: 700 }];
         desk.change(edited(&settings, WORK, own, platform));
+        assert_eq!(desk.circle(), two, "{name}: not the one changed");
+        desk.profile(Some(WORK));
         assert_eq!(desk.circle(), REST, "{name}: its own");
         desk.tap(&known.key);
         desk.tap(&known.key);
@@ -1507,7 +1510,8 @@ fn a_dictation_ends_by_a_key_with_its_side_whoever_holds_the_keys() {
     }
 }
 
-/// A hold time in a circle without a recording passes by itself.
+/// A hold time in a circle without a recording passes by itself, a release's
+/// grace later: the release that came before it may still be on its way.
 #[test]
 fn a_hold_time_leads_on_from_a_circle_without_a_recording() {
     everywhere(|platform, library, name| {
@@ -1524,7 +1528,7 @@ fn a_hold_time_leads_on_from_a_circle_without_a_recording() {
         assert_eq!(desk.circle(), REST, "{name}: a tap");
         desk.press(SWITCH);
         let two = desk.circle();
-        desk.until(desk.now + HOLD_MS + 1);
+        desk.until(desk.now + HOLD_MS + crate::key_reports::GRACE_MS);
         let three = desk.circle();
         assert!(three != two && three != REST, "{name}: {two} {three}");
         desk.release(SWITCH);

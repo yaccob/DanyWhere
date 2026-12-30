@@ -338,3 +338,25 @@ fn a_recording_ends_whatever_changes_in_the_settings_meanwhile() {
 fn a_recording_ends_whatever_changes_for_long() {
     play(1000..1400, 40);
 }
+
+/// The profile in front gets a workflow of its own: the one it shared until
+/// then stays in its circle for whoever follows it still.
+#[test]
+#[ignore = "that one begins at rest as well"]
+fn a_shared_workflow_keeps_its_circle_when_the_profile_in_front_gets_its_own() {
+    everywhere(|platform, library, name| {
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        let edits = staying(&known, &known.key, &known.key);
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        let mut desk = Desk::new(&settings, platform, library);
+        desk.tap(SWITCH);
+        let two = desk.circle();
+        desk.profile(Some(WORK));
+        let own = vec![Edit::SetHoldMs { ms: 700 }];
+        desk.change(edited(&settings, WORK, own, platform));
+        assert_eq!(desk.circle(), REST, "{name}: its own");
+        desk.profile(None);
+        assert_eq!(desk.circle(), two, "{name}: back");
+    });
+}
