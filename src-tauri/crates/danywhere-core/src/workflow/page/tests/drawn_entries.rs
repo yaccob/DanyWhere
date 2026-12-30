@@ -185,7 +185,9 @@ fn astray(page: &Page, platform: KeyPlatform) -> Vec<String> {
     assert!(shown.hints.iter().all(|hint| hint.code != "unreachable"));
     let never = |id: &str| {
         let mut said = shown.not_running.iter();
-        said.any(|one| one.id == id && one.lacks == [Lacks::NeverHappens])
+        said.any(|one| {
+            one.id == id && matches!(one.lacks[..], [Lacks::NeverHappens | Lacks::NobodyComes])
+        })
     };
     let (_, made) = that_runs(&page.settings, &DEFAULTS, platform).unwrap();
     let taken = |id: &String, commands: bool| {

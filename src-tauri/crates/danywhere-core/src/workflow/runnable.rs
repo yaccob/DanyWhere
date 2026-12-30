@@ -66,22 +66,40 @@ pub struct NotRunning {
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Lacks {
     /// The release of `keys` in `state`: one of them may go up there and
-    /// nothing leads on, or, where that is rest, they would still be down.
+    /// nothing leads on.
     Release { keys: Vec<String>, state: u32 },
+    /// `keys` would still be down at rest, where `exit` leads.
+    DownAtRest { keys: Vec<String>, exit: String },
     /// A recording runs in `state` that no way from there ends.
     EndOfRecording { state: u32 },
     /// No way leads to rest from `state`.
     WayToRest { state: u32 },
-    /// `action` needs a recording, and none runs that it could take.
-    Recording { action: Action },
-    /// `action` needs something the box's own steps don't bring, whatever is
-    /// recorded, or a recording of the other kind.
-    Step { action: Action, need: Need },
-    /// The app can't do what the box says, whatever is recorded
+    /// `action` of `exit` needs something that neither what is recorded there
+    /// nor the steps before it bring.
+    Step {
+        action: Action,
+        need: Need,
+        exit: String,
+        recorded: Recorded,
+    },
+    /// The app can't do what `exit` says, whatever is recorded
     /// (`Made::not_carried_out`).
-    NotCarriedOut,
+    NotCarriedOut { exit: String },
     /// Its event can't happen there.
     NeverHappens,
+    /// No box that runs leads to its state.
+    NobodyComes,
+}
+
+/// Whether a recording runs where a box stands, on the way it is asked of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum Recorded {
+    No,
+    /// Not on this way, but on another one there.
+    OnOtherWays,
+    Secret,
+    Shown,
 }
 
 /// What a workflow's boxes come to, worked out once.
@@ -416,7 +434,8 @@ impl<'w> Boxes<'w> {
             Err(lacks) => return Some(Err(lacks)),
         };
         if self.not_carried_out.contains(&exit.id) {
-            return Some(Err(Lacks::NotCarriedOut));
+            let exit = exit.id.clone();
+            return Some(Err(Lacks::NotCarriedOut { exit }));
         }
         let by_key = match from.recording {
             Recording::None => exit.on != On::Command,
@@ -462,22 +481,23 @@ impl<'w> Boxes<'w> {
 /// What is recorded once the steps of `exit` were taken in `from`, or what is
 /// missing for the first of them that lacks something, as the checks say.
 fn recorded_after(exit: &Exit, from: &Arrival) -> Result<Recording, Lacks> {
-    let phase = match from.recording {
-        Recording::None => Phase::Idle,
-        Recording::Secret => Phase::Secret,
-        Recording::Text => Phase::Text,
-        Recording::Instruction => Phase::Instruction,
+    let (phase, recorded) = match from.recording {
+        Recording::None => (Phase::Idle, Recorded::No),
+        Recording::Secret => (Phase::Secret, Recorded::Secret),
+        Recording::Text => (Phase::Text, Recorded::Shown),
+        Recording::Instruction => (Phase::Instruction, Recorded::Shown),
     };
     let Some((step, need)) = first_lacking(exit, phase) else {
         return Ok(rules().recorded_after(&exit.steps, from.recording));
     };
-    let action = exit.steps[step].action.clone();
-    Err(match need {
-        Need::NoRecording => Lacks::EndOfRecording { state: from.state },
-        Need::SecretRecording | Need::AnyRecording | Need::ShownRecording => {
-            Lacks::Recording { action }
-        }
-        need => Lacks::Step { action, need },
+    if need == Need::NoRecording {
+        return Err(Lacks::EndOfRecording { state: from.state });
+    }
+    Err(Lacks::Step {
+        action: exit.steps[step].action.clone(),
+        need,
+        exit: exit.id.clone(),
+        recorded,
     })
 }
 

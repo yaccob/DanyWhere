@@ -1,6 +1,6 @@
 // DanyWhere: what a box lacks to run is said in the names its form shows, with
 // the box it is missing at, and the form of a state says which boxes elsewhere
-// don't run for want of something there, as after "Delete Box".
+// don't run for want of something there, as after "Delete Transition".
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import {
   act,
@@ -9,7 +9,12 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import type { Lacks, WorkflowEditing, WorkflowView } from "@/bindings";
+import type {
+  Lacks,
+  Recorded,
+  WorkflowEditing,
+  WorkflowView,
+} from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -146,12 +151,14 @@ const elsewhere = () =>
 
 // ---- a name the form shows -----------------------------------------------------
 
-/** As the program sends it, whose type calls the actions otherwise. */
+/** As the program sends it, whose type calls the actions otherwise: of the box
+ * `w2`, where a recording shows, unless it says otherwise. */
 type Sent =
-  | { kind: "step"; action: string; need: string }
-  | { kind: "recording"; action: string }
+  | { kind: "step"; action: string; need: string; recorded?: Recorded }
   | { kind: "end-of-recording"; state: number }
   | { kind: "not-carried-out" };
+const sent = (lacks: Sent) =>
+  ({ exit: "w2", recorded: "shown", ...lacks }) as unknown as Lacks;
 
 const WANTS_END: Sent = {
   kind: "step",
@@ -163,7 +170,7 @@ test("without “finish text recording” the sentence calls it by that name", a
   await show(made(TALK), (now, view) =>
     JSON.stringify(now.exits[1].steps).includes("stop_recording")
       ? {}
-      : lacking(WANTS_END as unknown as Lacks, ["w1", "w2"])(now, view),
+      : lacking(sent(WANTS_END), ["w1", "w2"])(now, view),
   );
   await open("box", "release Space");
   expect(said()).toBe("Runs.");
@@ -181,6 +188,12 @@ test("without “finish text recording” the sentence calls it by that name", a
   );
   expect(rawTextIn()).toEqual([]);
 });
+
+const ENDS = {
+  kind: "step",
+  action: "stop_recording",
+  need: "shown_recording",
+} as const;
 
 /** Of the boxes `w1`, a start, and `w2`, which does `does` in state 1. */
 const NAMES: [
@@ -208,11 +221,6 @@ const NAMES: [
     "“finish text recording” no longer fits like this. Remove it and add it again.",
   ],
   [
-    "discard_recording insert",
-    { kind: "step", action: "insert", need: "recognize" },
-    "“insert” isn’t possible after “discard text recording”.",
-  ],
-  [
     "pass_key",
     { kind: "step", action: "pass_key", need: "discard_recording" },
     "“let the key through” needs “discard text recording”.",
@@ -230,35 +238,11 @@ const NAMES: [
     "“start instruction recording” isn’t possible after “finish instruction recording”.",
     "start_instruction",
   ],
-  [
-    "stop_recording recognize start_instruction insert",
-    { kind: "step", action: "insert", need: "not_on_to_instruction" },
-    "“insert” isn’t possible after “start instruction recording”.",
-  ],
-  [
-    "stop_recording recognize history insert start_instruction",
-    {
-      kind: "step",
-      action: "start_instruction",
-      need: "not_on_to_instruction",
-    },
-    "“start instruction recording” and “insert” don’t go together. Remove one of them.",
-  ],
-  // Two that exclude each other.
-  [
-    "stop_recording recognize history insert clipboard",
-    { kind: "step", action: "clipboard", need: "insert_or_clipboard" },
-    "“to the clipboard” and “insert” don’t go together. Remove one of them.",
-  ],
+  // What no form makes.
   [
     "stop_recording recognize history insert insert",
     { kind: "step", action: "insert", need: "insert_or_clipboard" },
-    "“insert” is there twice. Remove one of them.",
-  ],
-  [
-    "stop_recording recognize post_process post_process history insert",
-    { kind: "step", action: "post_process", need: "once" },
-    "“post-process” is there twice. Remove one of them.",
+    "“insert” isn’t possible in this place.",
   ],
   [
     "stop_recording recognize history send_key",
@@ -278,30 +262,25 @@ const NAMES: [
   // A recording it doesn't find.
   [
     "stop_recording recognize history insert",
-    { kind: "recording", action: "stop_recording" },
+    { ...ENDS, recorded: "no" },
     "“finish text recording” isn’t possible, since no recording runs in state 1.",
     "",
   ],
   [
     "stop_recording recognize history insert",
-    { kind: "recording", action: "stop_recording" },
+    { ...ENDS, recorded: "on_other_ways" },
     "“finish text recording” isn’t possible: depending on the way there, no recording runs in state 1.",
   ],
   [
     "stop_recording recognize history insert",
-    { kind: "recording", action: "stop_recording" },
+    { ...ENDS, recorded: "secret" },
     "“finish text recording” needs “show text recording”.",
     "start_secret",
   ],
   [
     "reveal_recording",
-    { kind: "recording", action: "reveal_recording" },
+    { kind: "step", action: "reveal_recording", need: "secret_recording" },
     "“show text recording” isn’t possible, since the recording already shows.",
-  ],
-  [
-    "discard_recording stop_recording",
-    { kind: "recording", action: "stop_recording" },
-    "“finish text recording” isn’t possible after “discard text recording”.",
   ],
   // A recording that goes on, and one there already.
   [
@@ -316,8 +295,14 @@ const NAMES: [
     "start_instruction",
   ],
   [
-    "start_recording",
+    // The recording before it is over, the one it starts isn't.
+    "stop_recording recognize start_instruction",
     { kind: "end-of-recording", state: 1 },
+    "The recording would go on. “finish instruction recording” or “discard the recording” is missing.",
+  ],
+  [
+    "start_recording",
+    { kind: "step", action: "start_recording", need: "no_recording" },
     "“start text recording” isn’t possible, since a recording already runs in state 1.",
   ],
   [
@@ -333,7 +318,7 @@ for (const [does, lacks, says, start = "start_recording"] of NAMES)
         [0, "press", "f5", 1, start],
         [1, "press", "f6", 0, does],
       ]),
-      lacking(lacks as Lacks, ["w1", "w2"]),
+      lacking(sent(lacks), ["w1", "w2"]),
     );
     await open("box", "press F6");
     expect(said()).toBe(`Doesn’t run yet: ${says}`);
@@ -350,16 +335,14 @@ for (const [does, lacks, says, start = "start_recording"] of NAMES)
 
 test("a box that waits for one that runs on another way names it so", async () => {
   await show(
+    // The first in the file, whose way there is without a recording.
     made([
-      [0, "press", "f5", 1, "start_recording"],
-      [1, "press", "f6", 0, END],
       [0, "press", "f7", 1],
+      [1, "press", "f6", 0, END],
+      [0, "press", "f5", 1, "start_recording"],
     ]),
     // The end runs after F5, so the program says it of the way with F7 alone.
-    lacking(
-      { kind: "recording", action: "stop_recording" } as unknown as Lacks,
-      ["w3"],
-    ),
+    lacking(sent({ ...ENDS, recorded: "on_other_ways" }), ["w1"]),
   );
   await open("box", "press F7");
   expect(said()).toBe(
@@ -373,7 +356,7 @@ test("a key left down at rest is said with the box that leads there", async () =
       [0, "press", "f5", 1, "start_recording"],
       [1, "press", "f6", 0, END],
     ]),
-    lacking({ kind: "release", keys: ["f6"], state: 0 }, ["w1", "w2"]),
+    lacking({ kind: "down-at-rest", keys: ["f6"], exit: "w2" }, ["w1", "w2"]),
   );
   await open("box", "press F5");
   expect(said()).toBe(
@@ -385,12 +368,12 @@ test("a key left down at rest is said with the box that leads there", async () =
   );
 });
 
-// ---- after "Delete Box" --------------------------------------------------------
+// ---- after "Delete Transition" --------------------------------------------------------
 
-test("after “Delete Box” the state says which other box doesn't run, in that box's words", async () => {
+test("after “Delete Transition” the state says which other box doesn't run, in that box's words", async () => {
   await show(made(TALK));
   await open("box", "release Space");
-  await press(field().getByRole("button", { name: "Delete Box" }));
+  await press(field().getByRole("button", { name: "Delete Transition" }));
   await settle();
   const [row, ...more] = elsewhere();
   expect(row).toBe(
@@ -424,7 +407,7 @@ test("a box nothing leads to any more is named where the way to it was deleted",
   await open("state", "1");
   expect(elsewhere()).toEqual([]);
   await open("box", "press F7");
-  await press(field().getByRole("button", { name: "Delete Box" }));
+  await press(field().getByRole("button", { name: "Delete Transition" }));
   await settle();
   expect(elsewhere()).toEqual([
     "“release F7” in state 3 Doesn’t run yet: No transition that runs leads to state 3.",
@@ -435,7 +418,7 @@ test("a box nothing leads to any more is named where the way to it was deleted",
 test("a state doesn't name a box that lacked something elsewhere before", async () => {
   await show(made([...BRANCH, [0, "press", "f8", 4], [4, "press", "f9", 0]]));
   await open("box", "press F7");
-  await press(field().getByRole("button", { name: "Delete Box" }));
+  await press(field().getByRole("button", { name: "Delete Transition" }));
   await settle();
   expect(elsewhere()).toHaveLength(1);
   // Where it is missing, the state says so without a change made.
@@ -455,12 +438,24 @@ test("boxes that lack the same stand together before one sentence", async () => 
     ]),
   );
   await open("box", "press F5");
-  await press(field().getByRole("button", { name: "Delete Box" }));
+  await press(field().getByRole("button", { name: "Delete Transition" }));
   await settle();
   expect(elsewhere()).toEqual([
     "“release F5” in state 1 Doesn’t run yet: No transition that runs leads to state 1.",
     "“press F6” in state 2, “press F7” in state 2 Doesn’t run yet: No transition that runs leads to state 2.",
   ]);
+});
+
+test("a state doesn't name what is dead before it", async () => {
+  await show(
+    made([
+      ...BRANCH.slice(0, 4),
+      [3, "release", "f7", 4],
+      [4, "press", "f8", 0],
+    ]),
+  );
+  await open("state", "4");
+  expect(elsewhere()).toEqual([]);
 });
 
 // ---- which keys are down -------------------------------------------------------
@@ -478,6 +473,35 @@ const keyChanged = async (
   }) as Pretended;
   await show(next, undefined, keysAt);
 };
+
+test("behind a box that doesn't run nothing is said of keys", async () => {
+  await show(
+    made([
+      [0, "press", "f5", 1, "start_recording"],
+      [1, "press", "f6", 2, "start_instruction"],
+      [2, "release", "f6", 3],
+      [3, "press", "f7", 0],
+    ]),
+    // As the program says it, which goes no further than the second and has no
+    // key down behind it, though the diagram shows one.
+    () => ({
+      not_running: ["w3", "w4"].map((id, at) => ({
+        id,
+        state: at + 2,
+        down: [],
+        lacks: [{ kind: "nobody-comes" as const }],
+      })),
+    }),
+  );
+  await open("box", "release F6");
+  expect(said()).toBe(
+    "Doesn’t run yet: No transition that runs leads to state 2.",
+  );
+  await open("box", "press F7");
+  expect(said()).toBe(
+    "Doesn’t run yet: No transition that runs leads to state 3.",
+  );
+});
 
 test("another key at a release: which one is down here instead", async () => {
   await keyChanged(

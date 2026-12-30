@@ -131,10 +131,11 @@ impl Page {
             Lacks::Release { state, .. }
             | Lacks::EndOfRecording { state }
             | Lacks::WayToRest { state } => *state == circle,
-            Lacks::Recording { .. }
+            Lacks::DownAtRest { .. }
             | Lacks::Step { .. }
-            | Lacks::NotCarriedOut
-            | Lacks::NeverHappens => false,
+            | Lacks::NotCarriedOut { .. }
+            | Lacks::NeverHappens
+            | Lacks::NobodyComes => false,
         })
     }
 }

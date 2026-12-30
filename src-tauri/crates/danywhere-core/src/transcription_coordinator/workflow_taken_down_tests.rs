@@ -1098,7 +1098,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         not_running.iter().any(|one| {
             Some(&one.id) == transition.exit.as_ref()
                 && (one.state, &one.down) == (from.circle, &from.held)
-                && one.lacks == [Lacks::NeverHappens]
+                && matches!(one.lacks[..], [Lacks::NeverHappens | Lacks::NobodyComes])
         })
     };
     let says_so = |state: u32| {

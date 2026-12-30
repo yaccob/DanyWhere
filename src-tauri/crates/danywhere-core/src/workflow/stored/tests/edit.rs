@@ -138,8 +138,10 @@ fn not_carried_out(settings: &AppSettings) -> Vec<String> {
     assert_eq!(source, Source::Stored);
     let runnable = crate::workflow::stored::runnable(&made);
     let shown = |id: &String| {
+        let exit = id.clone();
+        let own = Lacks::NotCarriedOut { exit };
         let mut boxes = runnable.not_running().iter();
-        boxes.any(|one| one.id == *id && one.lacks.contains(&Lacks::NotCarriedOut))
+        boxes.any(|one| one.id == *id && one.lacks.contains(&own))
     };
     assert!(made.not_carried_out.iter().all(shown));
     let mut ids: Vec<String> = made.not_carried_out.into_iter().collect();

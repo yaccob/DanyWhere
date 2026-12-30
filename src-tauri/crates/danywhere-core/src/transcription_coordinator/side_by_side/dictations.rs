@@ -19,7 +19,7 @@ fn drawn_whole(setup: &Setup) -> bool {
         let kept = app.kept();
         let not_running = kept.runnable.not_running().iter();
         let mut lacks = not_running.flat_map(|one| &one.lacks);
-        lacks.all(|lacks| *lacks == Lacks::NeverHappens)
+        lacks.all(|lacks| matches!(lacks, Lacks::NeverHappens | Lacks::NobodyComes))
     })
 }
 

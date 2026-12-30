@@ -50,7 +50,7 @@ impl Seen {
             let found = Runnable::of(&made.workflow);
             assert_eq!(found.other_keys, [], "{what} {platform:?}");
             for one in found.not_running() {
-                if one.lacks == [Lacks::NeverHappens] {
+                if matches!(one.lacks[..], [Lacks::NeverHappens | Lacks::NobodyComes]) {
                     self.never += 1;
                     continue;
                 }

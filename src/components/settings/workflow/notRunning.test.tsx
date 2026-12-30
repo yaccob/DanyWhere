@@ -140,7 +140,7 @@ for (const [lack, says] of [
     "The recording would go on. “finish text recording” or “discard text recording” is missing.",
   ],
   [
-    { kind: "release", keys: ["f9"], state: 0 },
+    { kind: "down-at-rest", keys: ["f9"], exit: START.exit! },
     "At rest F9 would still be down. A state with “release F9” is missing before it.",
   ],
   [
@@ -151,8 +151,8 @@ for (const [lack, says] of [
   // An action no box has, what the program can't carry out there, and
   // whatever it may name that this page doesn't know.
   ...[
-    { kind: "step", action: "type_text", need: "insert" },
-    { kind: "not-carried-out" },
+    { kind: "step", action: "type_text", need: "insert", exit: START.exit },
+    { kind: "not-carried-out", exit: START.exit },
     { kind: "of-a-later-day" },
   ].map((lack) => [
     lack as never,

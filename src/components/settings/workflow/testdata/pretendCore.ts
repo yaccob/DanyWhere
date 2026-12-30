@@ -403,7 +403,13 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
         id,
         state: from,
         down: states[stateOf(from)].down.map(({ keys }) => keys),
-        lacks: [{ kind: "never-happens" }],
+        lacks: [
+          {
+            kind: drawn.some(({ circle }) => circle === from)
+              ? "never-happens"
+              : "nobody-comes",
+          },
+        ],
       })),
       ...lacking,
     ],
