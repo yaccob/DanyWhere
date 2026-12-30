@@ -10,6 +10,8 @@ use crate::workflow::stored::at_every_end;
 use crate::workflow::stored::tests::typed_meanwhile::{appends, without_the_step};
 
 const APPENDS: &str = "append_typed";
+/// The key of the end that changed last.
+const LAST: &str = "ctrl+alt+f9";
 
 fn scopes() -> [(Scope, &'static str); 2] {
     [
@@ -18,42 +20,46 @@ fn scopes() -> [(Scope, &'static str); 2] {
     ]
 }
 
-/// Has the first end of `scope` on a key other than `but` press Tab too;
-/// gives back its key.
-fn tab_at_an_end(memory: &MemoryFile, scope: &Scope, but: &str) -> String {
+/// Has the end of `scope` on `keys` press Tab too.
+fn tab_at_the_end_on(memory: &MemoryFile, scope: &Scope, keys: &str) {
     let mut ends = page_of(memory, scope).exits.into_iter().filter(|exit| {
         exit.on == "press" && exit.from != 0 && exit.steps[0]["do"] == "stop_recording"
     });
-    let end = ends.find(|exit| exit.keys.as_deref() != Some(but)).unwrap();
+    let end = ends.find(|exit| exit.keys.as_deref() == Some(keys)).unwrap();
     let mut steps = end.steps;
     let tab = json!({ "do": "send_key", "key": "Tab" });
     steps.as_array_mut().unwrap().push(tab);
     let edit = json!({ "op": "set_steps", "exit": end.id, "steps": steps });
     edited(memory, scope, edit);
-    end.keys.unwrap()
 }
 
 /// The files of a version before schema 6 with "Forward Typed Keys" as `on`,
 /// not read yet by this one: the defaults and a profile have a workflow a
-/// person drew, last with a Tab at the end on the key given back.
-fn files_before(on: bool) -> (MemoryFile, [String; 2]) {
+/// person drew, with a second end on [`LAST`], and last a Tab at that one.
+fn files_before(on: bool) -> MemoryFile {
     let memory = with_profile();
     let nowhere = |settings: &mut AppSettings| {
         at_every_end(settings, false, platform());
         Ok(())
     };
     crate::settings::update(&memory, nowhere).unwrap();
-    let last = scopes().map(|(scope, _)| {
-        let first = tab_at_an_end(&memory, &scope, "");
-        tab_at_an_end(&memory, &scope, &first)
-    });
+    // A new installation ends by a second key on macOS alone. The profile
+    // follows the defaults until its first change, so it has this one too.
+    let first = press_end(&page_of(&memory, &Scope::Defaults));
+    let second = json!({ "op": "add_exit", "from": { "circle": first.from }, "on": "press",
+        "keys": LAST, "to": { "circle": 0 }, "steps": first.steps, "like": null });
+    edited(&memory, &Scope::Defaults, second);
+    for (scope, _) in scopes() {
+        tab_at_the_end_on(&memory, &scope, first.keys.as_deref().unwrap());
+        tab_at_the_end_on(&memory, &scope, LAST);
+    }
     let (mut stored, mut kept) = (memory.stored().unwrap(), memory.kept().unwrap());
     // The first state is the lists', which make every end with the step.
     without_the_step(&mut stored);
     without_the_step(&mut kept);
     stored["settings_schema_version"] = json!(5);
     stored["forward_typed_keys"] = json!(on);
-    (MemoryFile::holding(stored).with_kept(kept), last)
+    MemoryFile::holding(stored).with_kept(kept)
 }
 
 /// What is kept in every layer to be brought back.
@@ -88,12 +94,12 @@ fn holds_typed(memory: &MemoryFile, scope: &Scope) -> bool {
 
 #[test]
 fn a_state_from_before_the_update_comes_back_with_what_is_typed_appended() {
-    let (memory, last) = files_before(true);
-    for ((scope, id), last) in scopes().into_iter().zip(last) {
+    let memory = files_before(true);
+    for (scope, id) in scopes() {
         let now = state_of(&memory);
         let previous = offered(&memory, &scope);
         let changes = WorkflowChanges {
-            keys: vec![last],
+            keys: vec![LAST.to_string()],
             ..Default::default()
         };
         assert_eq!(previous.as_ref().unwrap().changes, changes, "{id}");
@@ -125,7 +131,7 @@ fn with_replaced(files: &MemoryFile) -> MemoryFile {
 
 #[test]
 fn the_update_appends_what_is_typed_in_every_state_kept_once() {
-    let files = with_replaced(&files_before(true).0);
+    let files = with_replaced(&files_before(true));
     let before = states(&files);
     let _ = crate::settings::load(&files);
     let after = states(&files);
@@ -165,7 +171,7 @@ fn the_update_appends_what_is_typed_in_every_state_kept_once() {
 
 #[test]
 fn a_state_kept_while_typed_keys_were_not_forwarded_stays_as_it_is() {
-    let files = files_before(false).0;
+    let files = files_before(false);
     for files in [&files, &with_replaced(&files)] {
         let before = states(files);
         let _ = crate::settings::load(files);
