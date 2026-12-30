@@ -7088,10 +7088,10 @@ export type NotRunning = {
  */
 id: string; 
 /**
- * The circle it leaves, and the keys down there, as the picture names
- * them (`WorkflowState::held`).
+ * The circle it leaves, the keys down there, as the picture names
+ * them (`WorkflowState::held`), and what is recorded.
  */
-state: number; down: string[]; 
+state: number; down: string[]; phase: StatePhase; 
 /**
  * What records there (`WorkflowState::phase`).
  */
@@ -11130,6 +11130,11 @@ export type WorkflowPrompt = { id: string; name: string }
  * A circle with the keys down in it.
  */
 export type WorkflowState = { circle: number; 
+/**
+ * What is recorded there, by the way that leads there: a circle two ways
+ * lead to with different recordings is a state for each.
+ */
+phase: StatePhase; 
 /**
  * The number it is called by, where that isn't its circle's
  * (`numbers/drawn.rs`).
