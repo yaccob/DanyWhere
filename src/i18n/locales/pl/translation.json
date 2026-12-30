@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Przepływ pracy ma problem, którego ta wersja nie potrafi nazwać ({{code}}).",
         "key-twice": "Dwa pola jednego stanu reagują na {{keys}}.",
-        "unreachable": "Jednego stanu nie można osiągnąć ze spoczynku.",
         "step-needs": "W akcjau dla {{keys}} brakuje tego, czego potrzebuje.",
         "phase-conflict": "Po dwóch drogach do jednego stanu nie trwa potem to samo nagrywanie.",
         "exit-twice": "Dwa pola mają tę samą nazwę.",

@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Quy trình có một vấn đề mà phiên bản này không gọi tên được ({{code}}).",
         "key-twice": "Hai ô của cùng một trạng thái phản ứng với {{keys}}.",
-        "unreachable": "Không thể đến một trạng thái từ trạng thái nghỉ.",
         "step-needs": "Một hành động của {{keys}} thiếu thứ nó cần.",
         "phase-conflict": "Sau hai đường vào cùng một trạng thái, bản ghi âm đang chạy không giống nhau.",
         "exit-twice": "Hai ô có cùng tên.",

@@ -180,4 +180,3 @@ export const quotedList = (
       t("settings.workflow.possible.quoted", { text: inQuotes(name) }),
     ),
   );
-

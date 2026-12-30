@@ -46,11 +46,7 @@ import { isAnyBegun, NEW_EXIT_DRAFTS } from "./newExitDrafts";
 import { undoEndedText } from "./WorkflowBar";
 import { blockedSentence } from "./PreviousState";
 import type { useDrawnWorkflow } from "./useDrawnWorkflow";
-import {
-  refusalSentence,
-  type Said,
-  type WorkflowEdit,
-} from "./workflowEdits";
+import { refusalSentence, type Said, type WorkflowEdit } from "./workflowEdits";
 import { keysOf } from "./workflowSentences";
 
 /** The key that starts a spoken instruction from rest in every template

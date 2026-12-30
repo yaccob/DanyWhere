@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Der Workflow hat ein Problem, das diese Version nicht benennen kann ({{code}}).",
         "key-twice": "Zwei Kästen eines Zustands reagieren auf {{keys}}.",
-        "unreachable": "Ein Zustand ist von der Ruhe aus nicht zu erreichen.",
         "step-needs": "Einer Aktion von {{keys}} fehlt, was sie braucht.",
         "phase-conflict": "Auf zwei Wegen in einen Zustand läuft danach nicht dieselbe Aufnahme.",
         "exit-twice": "Zwei Kästen haben denselben Namen.",
