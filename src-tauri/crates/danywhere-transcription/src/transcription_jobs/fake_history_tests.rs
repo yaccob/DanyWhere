@@ -112,6 +112,7 @@ fn built(history: FakeJobHistory, heard: &str, answer: Option<&'static str>) -> 
         runs.answer_run(Ok(RunText {
             text: heard.to_string(),
             language: None,
+            last: None,
         }));
     }
     let recognition = Arc::new(SharplightRecognition::new(

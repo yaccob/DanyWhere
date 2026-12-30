@@ -2,6 +2,8 @@
 //! workflow drawn by hand beside the factory's (user, 2026-12-29: which test
 //! makes sense, and why).
 
+use std::collections::BTreeSet;
+
 use super::taking_away::{Page, LIBRARIES, SYSTEMS};
 use super::*;
 use crate::workflow::view::{view, WorkflowView};
@@ -112,10 +114,10 @@ fn a_new_state_gets_the_number_of_none_in_the_file() {
     });
 }
 
-/// A box that can never happen stands in the file and in no picture: nobody
-/// sees it go, so a change somewhere else has to leave it, letter for letter.
+/// A box that can never happen stands in the file and in the picture, which
+/// says so: a change somewhere else has to leave it, letter for letter.
 #[test]
-fn a_box_the_picture_does_not_show_stays_through_a_change_elsewhere() {
+fn a_box_that_never_happens_stays_through_a_change_elsewhere() {
     each(|mut page, platform, name| {
         page.made(json!({ "op": "several", "edits": [
             adds(circle(0), "press", KEY, new(0), &STARTS),
@@ -139,7 +141,8 @@ fn a_box_the_picture_does_not_show_stays_through_a_change_elsewhere() {
             exits.push(hidden.clone());
         }
         starts_again(&mut page, platform, name);
-        assert!(page.hidden().contains("x900"), "{name}: not in the picture");
+        let never = boxes_not_running(&page, platform);
+        assert!(never.contains(&"x900".to_string()), "{name}: {never:?}");
         let before = exits(&mut page);
 
         page.made(json!({ "op": "several", "edits": [
@@ -325,6 +328,82 @@ fn another_key_for_a_box_changes_that_box_alone() {
     });
 }
 
+/// Another key for a press leaves its old release where it stands, in the
+/// picture as well, where it says that it doesn't run. The same key given to it
+/// there is all it takes: the way runs again, with what the release does (user,
+/// 2026-12-29).
+#[test]
+fn the_old_release_stays_in_the_picture_until_it_gets_the_new_key() {
+    each(|mut page, platform, name| {
+        // Linux takes no end on a key that starts nothing any more.
+        if platform == KeyPlatform::Linux {
+            return;
+        }
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "release", KEY, circle(0), &ENDS),
+        ]}));
+        let press = found(&page, 0, "press", KEY);
+        let release = found(&page, press.to, "release", KEY);
+        let drawn = |page: &Page| -> BTreeSet<Option<String>> {
+            let ways = shown(page, platform).diagram.transitions.into_iter();
+            ways.map(|way| way.exit).collect()
+        };
+        let (was, picture) = (boxes(&page), drawn(&page));
+
+        page.made(json!({ "op": "change_key", "exits": [press.id], "keys": NEW }));
+        assert_eq!(drawn(&page), picture, "{name}: every box is still there");
+        let told = not_running(&page, platform);
+        let of_it = told.iter().find(|(id, _)| *id == release.id);
+        let never = json!([{ "kind": "never-happens" }]);
+        assert_eq!(of_it.map(|(_, lacks)| lacks), Some(&never), "{name}");
+        assert_eq!(told.len(), 2, "{name}: it and the press");
+
+        page.made(json!({ "op": "change_key", "exits": [release.id], "keys": NEW }));
+        assert_eq!(not_running(&page, platform), [], "{name}: it runs again");
+        assert_eq!(drawn(&page), picture, "{name}");
+        let mut only_keys = was;
+        for exit in &mut only_keys {
+            if [&press.id, &release.id].contains(&&exit.id) {
+                exit.keys = Some(NEW.to_string());
+            }
+        }
+        assert_eq!(boxes(&page), only_keys, "{name}: nothing else is another");
+    });
+}
+
+/// The lists of keys give a state an entry for each key it ignores, which no
+/// picture shows. A box somebody draws on that key takes its place, so nobody
+/// is refused for what he can't see; a box that does something stays.
+#[test]
+fn a_box_drawn_on_a_key_its_state_ignores_takes_that_entry_s_place() {
+    each(|mut page, _, name| {
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "release", KEY, circle(0), &ENDS),
+        ]}));
+        let state = found(&page, 0, "press", KEY).to;
+        page.made(adds(circle(state), "press", OTHER, circle(state), &[]));
+        let ignored = found(&page, state, "press", OTHER);
+        let was = boxes(&page);
+
+        let done = page.made(adds(circle(state), "press", OTHER, new(0), &[]));
+        let mine = found(&page, state, "press", OTHER);
+        assert_ne!((&mine.id, mine.to), (&ignored.id, state), "{name}");
+        let but = |boxes: &[EditableExit], id: &str| -> Vec<EditableExit> {
+            let others = boxes.iter().filter(|exit| exit.id != id);
+            others.cloned().collect()
+        };
+        let now = but(&boxes(&page), &mine.id);
+        assert_eq!(now, but(&was, &ignored.id), "{name}: that entry alone");
+        let again = page.make(&adds(circle(state), "press", OTHER, circle(0), &[]));
+        assert_eq!(again.err().as_deref(), Some("breaks:key-twice"), "{name}");
+
+        page.made(done.undo.expect("an undo"));
+        assert_eq!(boxes(&page), was, "{name}: undone");
+    });
+}
+
 /// The one place where the program looked for a target by itself (found by the
 /// user on 2026-12-29): without the action that ends the recording, the box
 /// takes it along to where nothing records. It leads where it led.
@@ -414,5 +493,55 @@ fn a_way_without_a_recording_is_told_which_action_needs_one() {
             [(without.id, lacks)],
             "{name}"
         );
+    });
+}
+
+/// "×" on an action another one of the box needs: the box is kept as it is
+/// drawn then, and it alone stops, also in the file read anew. The dictation it
+/// ended has another end, so that one goes on.
+#[test]
+fn a_box_without_an_action_another_one_needs_is_kept_and_stops_alone() {
+    each(|mut page, platform, name| {
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "release", KEY, new(1), &[]),
+            adds(new(1), "press", KEY, new(2), &ENDS),
+            adds(new(2), "release", KEY, circle(0), &[]),
+            adds(new(1), "press", OTHER, new(3), &ENDS),
+            adds(new(3), "release", OTHER, circle(0), &[]),
+            adds(circle(0), "press", OTHER, new(4), &STARTS),
+            adds(new(4), "release", OTHER, circle(0), &ENDS),
+        ]}));
+        assert_eq!(not_running(&page, platform), [], "{name}: drawn whole");
+        let held = found(&page, 0, "press", KEY).to;
+        let on = found(&page, held, "release", KEY).to;
+        let end = found(&page, on, "press", OTHER);
+        let after = found(&page, end.to, "release", OTHER);
+        let others = |page: &Page| -> Vec<EditableExit> {
+            let boxes = boxes(page).into_iter();
+            boxes.filter(|exit| exit.id != end.id).collect()
+        };
+        let (was, others_were) = (boxes(&page), others(&page));
+        let does =
+            |steps: &Value| json!({ "op": "set_steps_of_end", "exit": end.id, "steps": steps });
+
+        let less = steps(&["stop_recording", "history", "insert"]);
+        page.made(does(&less));
+        for time in ["changed", "started anew"] {
+            let of_it = found(&page, on, "press", OTHER);
+            assert_eq!((&of_it.id, of_it.to), (&end.id, end.to), "{name}, {time}");
+            assert_eq!(of_it.steps, less, "{name}, {time}: as it was drawn");
+            assert_eq!(others(&page), others_were, "{name}, {time}");
+            let mut told = not_running(&page, platform);
+            // What only it leads to is come to by no way.
+            told.retain(|(id, _)| *id != after.id);
+            let lacks = json!([{ "kind": "step", "action": "history", "need": "recognize" }]);
+            assert_eq!(told, [(end.id.clone(), lacks)], "{name}, {time}");
+            starts_again(&mut page, platform, name);
+        }
+
+        page.made(does(&steps(&ENDS)));
+        assert_eq!(boxes(&page), was, "{name}: put in again");
+        assert_eq!(not_running(&page, platform), [], "{name}: it runs again");
     });
 }

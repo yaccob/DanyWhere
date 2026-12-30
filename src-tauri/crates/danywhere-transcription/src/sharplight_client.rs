@@ -1573,6 +1573,10 @@ struct Transcript {
     text: String,
     #[serde(default)]
     language: Option<String>,
+    /// The pieces the model wrote the text in, read by `piece::last_of`:
+    /// as they come, since a text counts whatever a server makes of them.
+    #[serde(default)]
+    segments: serde_json::Value,
 }
 
 /// OpenAI's error body, as far as the app reads it: its code.

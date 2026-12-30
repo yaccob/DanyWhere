@@ -13,12 +13,12 @@
 //! out ([`refused`]): with it nothing of the file would run once it is read.
 //!
 //! What a template adds is built by it, with the releases
-//! (`stored::edit_layer`); what the lists of keys make of a workflow is checked
-//! by [`super::edit::made_by_lists`].
+//! (`stored::edit_layer`); what the lists of keys change in a workflow is
+//! refused by the same rule.
 
 use std::collections::HashMap;
 
-use super::checks::{check, Problem};
+use super::checks::{check, same_event, Problem};
 use super::complete::changing::puts_back;
 use super::complete::{circles_of, COMPLETE};
 use super::edit::{
@@ -26,8 +26,9 @@ use super::edit::{
     with_origins, Edit, EditContext, Edited, News, Refused, Told,
 };
 use super::from_lists::Made;
-use super::model::Workflow;
+use super::model::{Exit, On, Workflow};
 use super::numbers::drawn;
+use super::rules::rules;
 use super::stored::{forget_changed, what_runs};
 
 /// `workflow` with `edit` made to it, or why it isn't. Both name the entry of
@@ -43,6 +44,7 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     edit::change(&mut changed, edit, &mut news)?;
     let back = puts_back(edit);
     if !back {
+        in_place_of_ignored(workflow, &mut changed);
         of_end::untie(workflow, &mut changed, context.lists);
     }
     changed = with_origins(&changed, context.lists);
@@ -53,8 +55,20 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
         still_waiting(workflow, &mut changed);
         drawn::keep_seen(workflow, &mut changed);
     }
-    refused(workflow, &changed, context)?;
+    refused((workflow, context), (&changed, context))?;
     Ok(told(workflow, changed))
+}
+
+/// A box the change of `before` drew takes the place of the entry that says that
+/// its state ignores the key, which no picture shows.
+fn in_place_of_ignored(before: &Workflow, changed: &mut Workflow) {
+    let is_new = |exit: &&Exit| !before.exits.contains(exit);
+    let new: Vec<Exit> = changed.exits.iter().filter(is_new).cloned().collect();
+    changed.exits.retain(|exit| {
+        let ignored = exit.on == On::Press && rules().ignores(exit) && !is_new(&exit);
+        let on_it = |new: &Exit| new.from == exit.from && same_event(new, exit);
+        !(ignored && new.iter().any(on_it))
+    });
 }
 
 /// `changed`, made of `workflow`, with whether it is another one. What left the
@@ -96,17 +110,22 @@ fn still_waiting(before: &Workflow, changed: &mut Workflow) {
     changed.extra.insert(COMPLETE.to_string(), waiting.into());
 }
 
+/// Why a workflow can't be carried out, by its code; `None` where it can.
+type Refusal<'a> = &'a dyn Fn(&Workflow, &EditContext) -> Option<String>;
+
 /// Refuses `changed`, made of `workflow`, where it can't be read in one way
 /// alone or the app can't carry it out, by the code the page has a sentence for.
-/// What was so before stays the person's to mend.
-fn refused(workflow: &Workflow, changed: &Workflow, context: &EditContext) -> Result<(), Refused> {
-    let (checks, lists) = (&context.checks, context.lists);
-    times_in_range(&[workflow, &lists.workflow], changed)?;
-    let unreadable = |workflow: &Workflow| -> Vec<Problem> {
-        let found = check(workflow, checks).into_iter();
+/// What was so before stays the person's to mend. Each beside its own lists.
+pub(super) fn refused(
+    (workflow, then): (&Workflow, &EditContext),
+    (changed, now): (&Workflow, &EditContext),
+) -> Result<(), Refused> {
+    times_in_range(&[workflow, &now.lists.workflow], changed)?;
+    let unreadable = |workflow: &Workflow, context: &EditContext| -> Vec<Problem> {
+        let found = check(workflow, &context.checks).into_iter();
         found.filter(Problem::stops_all).collect()
     };
-    let (had, has) = (unreadable(workflow), unreadable(changed));
+    let (had, has) = (unreadable(workflow, then), unreadable(changed, now));
     let brought = has.iter().filter(|problem| !had.contains(problem));
     let mut codes: Vec<&str> = brought.map(Problem::code).collect();
     codes.dedup();
@@ -114,30 +133,34 @@ fn refused(workflow: &Workflow, changed: &Workflow, context: &EditContext) -> Re
         return Err(Refused::new(format!("breaks:{}", codes.join(","))));
     }
     // What a box that doesn't run says nobody has to carry out.
-    let running = |workflow: &Workflow| {
+    let running = |workflow: &Workflow, context: &EditContext| {
         let workflow = workflow.clone();
         let (made, _) = what_runs(Made {
             workflow,
-            ..lists.clone()
+            ..context.lists.clone()
         });
         made.workflow
     };
-    let (was, is) = (running(workflow), running(changed));
-    let refusals: [&dyn Fn(&Workflow) -> Option<String>; 3] = [
-        &|workflow| {
-            let unnamed = nameable(workflow, lists).err()?;
+    let (was, is) = (running(workflow, then), running(changed, now));
+    let refusals: [Refusal; 3] = [
+        &|workflow, context| {
+            let unnamed = nameable(workflow, context.lists).err()?;
             Some(format!("unnamed:{}", unnamed.exit))
         },
-        &|workflow| {
-            let exit = keys_taken(workflow, lists, checks.library).err()?;
+        &|workflow, context| {
+            let exit = keys_taken(workflow, context.lists, context.checks.library).err()?;
             Some(format!("key-not-taken:{exit}"))
         },
-        &|workflow| carried_out(workflow, lists, checks.never_post_processes).err(),
+        &|workflow, context| {
+            carried_out(workflow, context.lists, context.checks.never_post_processes).err()
+        },
     ];
-    let mut brought = refusals.iter().filter_map(|refusal| match refusal(&was) {
-        None => refusal(&is),
-        Some(_) => None,
-    });
+    let mut brought = refusals
+        .iter()
+        .filter_map(|refusal| match refusal(&was, then) {
+            None => refusal(&is, now),
+            Some(_) => None,
+        });
     brought
         .next()
         .map_or(Ok(()), |code| Err(Refused::new(code)))

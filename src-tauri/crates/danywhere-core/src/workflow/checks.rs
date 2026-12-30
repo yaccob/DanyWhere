@@ -60,6 +60,9 @@
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
+use serde::Serialize;
+use specta::Type;
+
 use super::happening::happening;
 use super::keys::{readable, same_key};
 use super::model::{
@@ -116,8 +119,10 @@ impl CheckContext {
     }
 }
 
-/// What a step needs and doesn't have.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// What a step needs and doesn't have. The page is told the action that is
+/// missing by its name in the file, where one is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
 pub enum Need {
     /// No recording may run (start, start secretly).
     NoRecording,
@@ -128,12 +133,15 @@ pub enum Need {
     /// A recording that shows (stop).
     ShownRecording,
     /// The recording discarded earlier in the exit (pass a key).
+    #[serde(rename = "discard_recording")]
     Discarded,
     /// A system that hands a key on (pass a key).
     PassingKeys,
     /// The recording stopped earlier in the exit (recognize).
+    #[serde(rename = "stop_recording")]
     Stopped,
     /// The speech recognized earlier in the exit.
+    #[serde(rename = "recognize")]
     Recognized,
     /// The recording was of the text, not of an instruction (go on to the
     /// instruction, post-process without one).
@@ -145,16 +153,20 @@ pub enum Need {
     NotOnToInstruction,
     /// The text inserted in the exit, before or after the step, or on the
     /// clipboard (type a text).
+    #[serde(rename = "insert")]
     Delivered,
     /// The text inserted in the exit, before or after the key, and never
     /// on the clipboard (send a key): a key goes only where a text goes in.
+    #[serde(rename = "insert")]
     Inserted,
     /// The step once in an exit only.
     Once,
     /// Insert and clipboard exclude each other.
     InsertOrClipboard,
-    /// The parameter of this name.
-    Parameter(&'static str),
+    /// The key it sends or hands on.
+    Key,
+    /// The text it types.
+    Text,
     /// An exit that recognizes ends in History (recognize, then history).
     History,
     /// A stopped recording is recognized (stop, then recognize).
@@ -301,36 +313,18 @@ impl Problem {
 
 impl Problem {
     /// Whether nothing of the workflow runs with it: what the file says can't
-    /// be read for sure, or a box has steps that can be carried out nowhere.
-    /// With any other error it runs without the boxes that can't
-    /// ([`super::runnable`]).
+    /// be read for sure. With any other error it runs without the boxes that
+    /// can't ([`super::runnable`]).
     pub fn stops_all(&self) -> bool {
         match self {
             Self::ReleaseWithoutPress { .. }
             | Self::TimeWhereNoneRuns { .. }
             | Self::Unreachable { .. }
+            | Self::StepNeeds { .. }
             | Self::PhaseConflict { .. }
             | Self::RecordingLeftRunning { .. } => false,
-            Self::StepNeeds { need, .. } => self.is_error() && !need.is_of_the_recording(),
             _ => self.is_error(),
         }
-    }
-}
-
-impl Need {
-    /// Whether it hangs on what is recorded where the box is come to, not on
-    /// the box's own steps.
-    fn is_of_the_recording(&self) -> bool {
-        matches!(
-            self,
-            Self::NoRecording
-                | Self::SecretRecording
-                | Self::AnyRecording
-                | Self::ShownRecording
-                | Self::TextRecording
-                | Self::InstructionRecording
-                | Self::RevealedOrDiscarded
-        )
     }
 }
 
@@ -633,7 +627,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                     lacks(Need::PassingKeys);
                 }
                 if step.key.as_deref().is_none_or(|key| key.trim().is_empty()) {
-                    lacks(Need::Parameter("key"));
+                    lacks(Need::Key);
                 }
             }
             Action::StopRecording => {
@@ -730,7 +724,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                     lacks(Need::Delivered);
                 }
                 if step.text.as_deref().is_none_or(str::is_empty) {
-                    lacks(Need::Parameter("text"));
+                    lacks(Need::Text);
                 }
             }
             Action::SendKey => {
@@ -738,7 +732,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                     lacks(Need::Inserted);
                 }
                 if step.key.as_deref().is_none_or(|key| key.trim().is_empty()) {
-                    lacks(Need::Parameter("key"));
+                    lacks(Need::Key);
                 }
             }
             Action::CheckNames => {
@@ -794,6 +788,18 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
         };
     }
     (now, problems)
+}
+
+/// The first step of `exit`, begun in `phase`, that lacks something, with what
+/// it needs. That a key can't go on to the app in front on this system
+/// ([`Need::PassingKeys`]) is none: the box runs without it.
+pub(super) fn first_lacking(exit: &Exit, phase: Phase) -> Option<(usize, Need)> {
+    let context = CheckContext::new(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let (_, problems) = simulate(exit, phase, &context);
+    problems.into_iter().find_map(|problem| match problem {
+        Problem::StepNeeds { step, need, .. } => Some((step, need)),
+        _ => None,
+    })
 }
 
 /// The recording's phase in each circle reached from rest, as the first

@@ -9,6 +9,7 @@ use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, SystemFacts};
 use crate::workflow::change::apply;
+use crate::workflow::checks::check;
 use crate::workflow::{
     errors, from_lists, Action, After, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS,
 };
@@ -243,7 +244,7 @@ fn a_command_from_outside_is_an_exit_like_any_other() {
 // ---- Steps, their values and the pieces ---------------------------------------
 
 #[test]
-fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused() {
+fn an_exits_steps_change_with_values_of_their_own_and_an_unknown_one_is_refused() {
     use crate::workflow::tests::step_values::other_than;
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
@@ -359,19 +360,21 @@ fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused()
             || refused.code.starts_with("breaks:"),
         "{refused:?}"
     );
-    // Recognized before it stopped: refused.
+    // Recognized before it stopped: such a box doesn't run, and is kept as drawn.
     let mut wrong = end.steps.clone();
     wrong.swap(0, 1);
-    let refused = run(
+    let kept = run(
         &made,
         &checks,
         Edit::SetSteps {
             exit: end.id.clone(),
-            steps: wrong,
+            steps: wrong.clone(),
         },
     )
-    .unwrap_err();
-    assert_eq!(refused.code, "breaks:step-needs");
+    .unwrap();
+    let mut exits = kept.workflow.exits.iter();
+    let of_it = exits.find(|exit| exit.id == end.id);
+    assert_eq!(of_it.map(|exit| &exit.steps), Some(&wrong));
     // A value of a step the workflow doesn't know: refused.
     let mut unknown = end.steps.clone();
     unknown[1]
