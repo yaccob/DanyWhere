@@ -357,6 +357,22 @@ fn a_recording_that_can_only_be_dropped_doesnt_begin() {
     assert!(!runs_at(&on, "1 time f5", &[("f5", false)]));
 }
 
+/// F9 leads a running recording on to where a command alone ends it: one a
+/// key began lacks its end there, though one a command began has it.
+#[test]
+fn a_way_on_to_where_a_command_alone_ends_doesnt_run_for_a_key_s_recording() {
+    let on = [
+        (0, On::Command, "toggle", 1, START),
+        (1, On::Press, "f9", 3, NOTHING),
+        (3, On::Command, "toggle", 0, END),
+    ];
+    let boxes = [&DICTATION[..], &on].concat();
+    let end = Lacks::EndOfRecording { state: 3 };
+    assert_eq!(not_running(&boxes), [lacks("1 press f9", &[], end)]);
+    assert!(!runs_at(&boxes, "1 press f9", &[]));
+    assert_all_run(&on);
+}
+
 /// A recording a key holds or a command starts, and that either ends.
 const BY_KEY_OR_COMMAND: [Drawn; 4] = [
     (0, On::Press, "f5", 1, START),
