@@ -33,7 +33,8 @@ pub(super) fn of(exit: &Exit, idle: &HashSet<u32>) -> Option<Origin> {
 /// those it runs in its own order (stop, recognize, History; out of a secret
 /// recording after showing it), with the check of the names or one
 /// post-processing right after the recognition, then what delivers the text, as
-/// far as `end_run::plan` runs it.
+/// far as `end_run::plan` runs it. A step that presses the key of its exit
+/// needs one that can be sent; a command has none, and none follows.
 pub(super) fn is_carried_out(exit: &Exit) -> bool {
     let steps = as_carried_out(&exit.steps);
     let delivers = |step: &Step| super::delivers(&step.action);
@@ -50,6 +51,13 @@ pub(super) fn is_carried_out(exit: &Exit) -> bool {
         && post_processed.next().is_none()
         && delivery.iter().all(delivers)
         && crate::end_run::plan(delivery).is_ok()
+        && (exit.on == On::Command
+            || !delivery.iter().any(Step::presses_its_key)
+            || exit
+                .keys
+                .as_deref()
+                .and_then(crate::end_run::key_of)
+                .is_some())
 }
 
 /// The exit `id` of the workflow of `values`, where it is an end of its own.

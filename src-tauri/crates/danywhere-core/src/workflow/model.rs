@@ -20,6 +20,9 @@ pub const REST: u32 = 0;
 /// The key of a press exit that takes any key no other press exit of its
 /// circle names (the press that interrupts a secret recording).
 pub const OTHER_KEY: &str = "other";
+/// The key of a [`Action::SendKey`] that stands for the one of its exit: an exit
+/// moved to another key presses that one then.
+pub const PRESSED_KEY: &str = "pressed";
 /// The command `--toggle-transcription` (and SIGUSR2). It ends a recording
 /// as `start_keys::remote_toggle` says, which differs from DanyWhere's
 /// "end dictation" services (`start_keys::service_end`): those stay outside
@@ -284,7 +287,8 @@ pub enum Action {
     /// A14: `text` is appended.
     TypeText,
     /// A15: `key` is pressed in the app in front, in the names of the exits'
-    /// keys or those "Append" writes (`Shift+Enter`).
+    /// keys or those "Append" writes (`Shift+Enter`); [`PRESSED_KEY`] for
+    /// the one of its exit.
     SendKey,
     /// A16: the names of the word lists are checked by a language model in
     /// a dictation that isn't post-processed (`word_list_check`): right
@@ -348,6 +352,11 @@ impl Step {
             key: Some(key.to_string()),
             ..Self::of(action)
         }
+    }
+
+    /// Whether it presses the key of its exit ([`PRESSED_KEY`]).
+    pub fn presses_its_key(&self) -> bool {
+        self.action == Action::SendKey && self.key.as_deref().map(str::trim) == Some(PRESSED_KEY)
     }
 }
 

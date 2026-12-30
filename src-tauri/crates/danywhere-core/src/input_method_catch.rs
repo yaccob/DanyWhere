@@ -113,19 +113,20 @@ fn is_own_key(combination: &str, keys: &[AppendKey]) -> bool {
     }
 }
 
-/// The keys that follow the text of a dictation which ends as `end` in the
+/// The keys that follow the text of a dictation which `keys` ends as `end` in the
 /// workflow `kept`, after a spoken instruction where `spoken`: those of the
 /// steps a person changed or drew (`workflow::stored::end_steps_in`), only
 /// where the text goes in first and nothing but them follows it, else the
 /// end shortcut's "Append" value in the values the workflow was made from.
-fn keys_after_text(kept: &Kept, end: &EndChoice, spoken: bool) -> Vec<AppendKey> {
+fn keys_after_text(kept: &Kept, end: &EndChoice, spoken: bool, keys: &str) -> Vec<AppendKey> {
     let read = if spoken {
         end.clone().with_instruction_key()
     } else {
         end.clone()
     };
     if let Some(changed) = crate::workflow::stored::end_steps_in(kept, &read, spoken) {
-        let plan = end_run::plan(&changed.steps).unwrap_or_default();
+        let pressed = end_run::key_of(keys);
+        let plan = end_run::plan_after(&changed.steps, pressed).unwrap_or_default();
         return plan
             .one_part()
             .filter(|part| part.text == Some(Goes::Insert))
@@ -181,7 +182,10 @@ pub fn caught_ends<'a>(
             let key = catch_key(combination)?;
             let ends = ends_by(kept, binding, id);
             let lets_it_through = |(end, spoken): &(EndChoice, bool)| {
-                is_own_key(combination, &keys_after_text(kept, end, *spoken))
+                is_own_key(
+                    combination,
+                    &keys_after_text(kept, end, *spoken, combination),
+                )
             };
             (!ends.is_empty() && ends.iter().all(lets_it_through)).then(|| CaughtEnd {
                 binding_id: binding.id.clone(),

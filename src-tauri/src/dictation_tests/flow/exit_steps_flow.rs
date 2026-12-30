@@ -460,3 +460,36 @@ fn a_text_redone_for_another_profile_goes_in_as_that_profile_s_changed_exit_says
     assert_eq!(pasted.len(), 1, "{pasted:?}");
     assert_eq!(pasted[0].1, "{Enter}");
 }
+
+// ---- The key of the exit follows the text ------------------------------------
+
+#[test]
+fn the_key_of_the_exit_goes_with_the_paste_and_without_a_text_not_at_all() {
+    use danywhere_core::end_run::key_of;
+    let (url, _requests) = llm_server(vec![]);
+    let played = |ended_by: &str, script: Script| -> Vec<_> {
+        let snapshot = ended_through(
+            with_end(post_process_settings(&url), PLAIN, "", false),
+            EndChoice::Key(PLAIN.to_string()),
+            |steps| {
+                let its_key = danywhere_core::workflow::PRESSED_KEY;
+                steps.push(Step::with_key(Action::SendKey, its_key));
+            },
+        );
+        let ports = FakePorts::new(script);
+        finish(&ports, snapshot.ended_by(ended_by));
+        let pasted = pastes(&ports.take_events()).into_iter();
+        pasted
+            .map(|(_, append)| danywhere_core::append_text::for_value(&append).keys)
+            .collect()
+    };
+    let space = key_of("space").expect("a key");
+    assert_eq!(played("space", Script::default()), [vec![space]]);
+    // A command names no key, and its text goes in all the same.
+    assert_eq!(played("toggle", Script::default()), [vec![]]);
+    let nothing_said = Script {
+        recording: None,
+        ..Script::default()
+    };
+    assert_eq!(played("space", nothing_said), Vec::<Vec<_>>::new());
+}

@@ -165,13 +165,20 @@ pub enum Refused {
 }
 
 /// The key `name` stands for, in the names of the exits' keys.
-fn key_of(name: &str) -> Option<AppendKey> {
+pub fn key_of(name: &str) -> Option<AppendKey> {
     AppendKey::sent_as(name, KeyPlatform::current(), crate::env_vars::is_wayland())
 }
 
 /// The parts of `steps`, an exit's steps; the steps that don't deliver
 /// (stop, recognize, post-process, History, …) are left to the flow.
 pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
+    plan_after(steps, None)
+}
+
+/// [`plan`] of a recording the key `pressed` ended, which a step may press
+/// ([`Step::presses_its_key`]). Where none did (a command, a service, the
+/// overlay's button), the text goes in all the same and no key follows.
+pub fn plan_after(steps: &[Step], pressed: Option<AppendKey>) -> Result<Plan, Refused> {
     let inserts = steps.iter().any(|step| step.action == Action::Insert);
     let clipboard = steps.iter().any(|step| step.action == Action::Clipboard);
     let mut parts = Vec::new();
@@ -206,6 +213,10 @@ pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
             Action::SendKey => {
                 if !inserts || clipboard {
                     return Err(Refused::KeyWithoutInsert);
+                }
+                if step.presses_its_key() {
+                    part.keys.extend(pressed);
+                    continue;
                 }
                 let name = step.key.as_deref().unwrap_or_default();
                 part.keys

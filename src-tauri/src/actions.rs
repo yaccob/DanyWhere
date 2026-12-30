@@ -1347,7 +1347,7 @@ fn take_dictation_snapshot(
 pub fn stop_transcription(
     app: &AppHandle,
     binding_id: &str,
-    _shortcut_str: &str,
+    shortcut_str: &str,
     end: &danywhere_core::end_keys::EndChoice,
 ) {
     // Handy's `TranscribeAction::stop`, left indented as it was so merges
@@ -1417,7 +1417,8 @@ pub fn stop_transcription(
             binding_id,
             settled.transcription_differs,
             instruction.is_some(),
-        );
+        )
+        .ended_by(shortcut_str);
         // DanyWhere: with its spoken instruction, after a cut or from rest;
         // one from rest in a profile that never post-processes is an
         // ordinary dictation (`dictation_flow::instruction::at_the_end`).
