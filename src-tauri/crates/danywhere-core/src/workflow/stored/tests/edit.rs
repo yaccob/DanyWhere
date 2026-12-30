@@ -129,18 +129,21 @@ fn a_stored_workflow_the_lists_cant_say_runs_with_the_entries_its_exits_stand_fo
     assert_eq!(kept.made.workflow, made.workflow);
 }
 
-/// The boxes of the defaults' workflow the app can't carry out, as the picture
-/// shows them; the workflow itself, as it is drawn, runs all the same.
+/// The boxes of the defaults' workflow the app can't carry out, each shown so in
+/// the picture; the workflow itself, as it is drawn, runs all the same. Where
+/// such a box is a recording's only end, as after a tap in Linux's factory, its
+/// start doesn't run either and isn't named here.
 fn not_carried_out(settings: &AppSettings) -> Vec<String> {
     let (made, source) = what_runs(settings, DEFAULT_PROFILE_ID);
     assert_eq!(source, Source::Stored);
     let runnable = crate::workflow::stored::runnable(&made);
-    let boxes = runnable.not_running().iter();
-    let mut ids: Vec<String> = boxes
-        .filter(|one| one.lacks.contains(&Lacks::NotCarriedOut))
-        .map(|one| one.id.clone())
-        .collect();
-    ids.dedup();
+    let shown = |id: &String| {
+        let mut boxes = runnable.not_running().iter();
+        boxes.any(|one| one.id == *id && one.lacks.contains(&Lacks::NotCarriedOut))
+    };
+    assert!(made.not_carried_out.iter().all(shown));
+    let mut ids: Vec<String> = made.not_carried_out.into_iter().collect();
+    ids.sort();
     ids
 }
 
