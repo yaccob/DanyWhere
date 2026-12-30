@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Arbejdsgangen har et problem, som denne version ikke kan navngive ({{code}}).",
         "key-twice": "To bokse i én tilstand reagerer på {{keys}}.",
-        "unreachable": "En tilstand kan ikke nås fra hvile.",
         "step-needs": "En handling for {{keys}} mangler det, den har brug for.",
         "phase-conflict": "Ad to veje ind i én tilstand kører der bagefter ikke den samme optagelse.",
         "exit-twice": "To bokse har samme navn.",
