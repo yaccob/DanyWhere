@@ -566,12 +566,6 @@ fn random_orders(
                     "{platform:?} {library:?}, lists {round}, order {order}, without {gone:?}: \
                      \"Insert\" after {before:?}",
                 );
-                let warns = offers::warned(&shown.view, drawn);
-                assert!(
-                    drawn.phase != (true, true) || warns.is_none_or(|warns| warns == offers),
-                    "{platform:?} {library:?}, lists {round}, order {order}, without {gone:?}: \
-                     the picture after {before:?}: {warns:?}",
-                );
                 assert!(
                     keyboard.did == drawn.did && keyboard.phase() == drawn.phase,
                     "{platform:?} {library:?}, lists {round}, order {order}, without {gone:?}: \

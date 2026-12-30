@@ -87,16 +87,16 @@ fn a_key_is_down_between_its_press_and_its_release() {
     assert_eq!(
         serde_json::to_value(keys_at(&space_after_option_space())).unwrap(),
         json!([
-            { "circle": 0, "phase": "idle", "down": [], "leads_to_rest": true },
+            { "circle": 0, "phase": "idle", "down": [] },
             { "circle": 1, "phase": "idle", "down": [{
                 "keys": "alt+space", "main_key": "space",
                 "always": true, "held": false, "pressable": false,
-            }], "leads_to_rest": true },
-            { "circle": 2, "phase": "idle", "down": [], "leads_to_rest": true },
+            }] },
+            { "circle": 2, "phase": "idle", "down": [] },
             { "circle": 3, "phase": "text", "down": [{
                 "keys": "space", "main_key": "space",
                 "always": true, "held": false, "pressable": false,
-            }], "leads_to_rest": true },
+            }] },
         ])
     );
 }
@@ -182,32 +182,6 @@ fn a_main_key_down_by_one_combination_or_another_cannot_be_pressed() {
     );
 }
 
-#[test]
-fn a_state_without_a_way_out_does_not_lead_to_rest() {
-    let mut workflow = space_after_option_space();
-    workflow.exits.push(press(2, "f8", 4, vec![]));
-    // Nothing leads to 7, yet it leads to rest; nothing leads on from 8.
-    workflow.exits.push(press(7, "f8", 0, vec![]));
-    workflow.exits.push(press(7, "f7", 8, vec![]));
-    let leads: Vec<(u32, bool)> = keys_at(&workflow)
-        .into_iter()
-        .map(|at| (at.circle, at.leads_to_rest))
-        .collect();
-    assert_eq!(
-        leads,
-        [
-            (0, true),
-            (1, true),
-            (2, true),
-            (3, true),
-            (4, false),
-            (7, true),
-            (8, false)
-        ]
-    );
-    assert_eq!(at(&workflow, 7).down, []);
-}
-
 /// The states of `factory-macos.json` say beside them what they are; every
 /// one is just that.
 #[test]
@@ -226,7 +200,7 @@ fn the_factory_s_states_are_what_its_file_says_of_them() {
         .collect();
     assert_eq!(said.len(), 15);
     let is = |at: &KeysAt| {
-        assert!(at.leads_to_rest && at.down.iter().all(|key| key.always && !key.pressable));
+        assert!(at.down.iter().all(|key| key.always && !key.pressable));
         let down: Vec<String> = at
             .down
             .iter()

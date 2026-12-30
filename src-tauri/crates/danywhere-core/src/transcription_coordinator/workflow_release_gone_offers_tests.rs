@@ -1,30 +1,15 @@
 //! "Insert" while a recording runs in a circle no key leads out of with its
-//! text (`insert_offer`), and the picture's warning there: what the boxes
-//! alone say of a way to the text ([`Drawn::leads_to_text`]), held against
-//! both in the random orders of `workflow_release_gone_tests.rs`, and by hand
+//! text (`insert_offer`): what the boxes alone say of a way to the text
+//! ([`Drawn::leads_to_text`]), held against the offer in the random orders of
+//! `workflow_release_gone_tests.rs`, and by hand
 //! on every system with every keyboard library.
 
 use super::*;
-use crate::transcription_coordinator::tests::workflow_taken_down::WorkflowView;
+use crate::workflow::view::END_NOT_ON_LINUX;
 
 /// The number of the offer that stands for `keyboard` now.
 pub(super) fn offered(keyboard: &Keyboard) -> Option<u32> {
     keyboard.clone().offer()
-}
-
-/// Whether the picture `view` warns where `drawn` is; `None` where it draws
-/// more than one state there, or none.
-pub(super) fn warned(view: &WorkflowView, drawn: &Drawn) -> Option<bool> {
-    let mut down: Vec<&str> = drawn.down.iter().map(|one| one.combo.as_str()).collect();
-    down.sort();
-    let mut states = (0u32..).zip(&view.diagram.states).filter(|(_, state)| {
-        let mut held: Vec<&str> = state.held.iter().map(String::as_str).collect();
-        held.sort();
-        state.circle == drawn.circle && held == down
-    });
-    let (index, _) = states.next()?;
-    let warns = view.without_end.iter().any(|one| one.state == index);
-    states.next().is_none().then_some(warns)
 }
 
 impl Drawn<'_> {
@@ -174,29 +159,20 @@ fn an_end_this_system_does_not_hear_is_none() {
         let expected = platform == KeyPlatform::Linux;
         assert_eq!(offered(&keyboard).is_some(), expected, "{name}");
         let view = Shown::of(&settings, platform, library).view;
-        assert_eq!(!view.without_end.is_empty(), expected, "{name}");
+        let says = view.hints.iter().any(|hint| hint.code == END_NOT_ON_LINUX);
+        assert_eq!(says, expected, "{name}");
     });
 }
 
 /// Where no key is heard at all, a command from outside is how the computer
 /// is used: it counts there, and nowhere else.
 #[test]
-fn a_command_counts_only_where_no_key_is_heard_and_is_named_everywhere() {
+fn a_command_counts_only_where_no_key_is_heard() {
     // It looks into the coordinator (the way back).
     let _back = DecidedBy::Coordinator.decides_here();
     on_every_machine(|platform, library, name| {
         let settings = without_its_end(platform, library);
         let shown = Shown::of(&settings, platform, library);
-        assert!(!shown.view.without_end.is_empty(), "{name}: warned");
-        for circle in &shown.view.without_end {
-            let commands = &circle.commands;
-            assert!(
-                commands
-                    .iter()
-                    .any(|command| command == crate::workflow::TOGGLE),
-                "{name}: {commands:?}"
-            );
-        }
         let mut keyboard = shown.start.clone();
         keyboard.command(crate::workflow::TOGGLE);
         assert!(keyboard.phase().0, "{name}: the command starts");

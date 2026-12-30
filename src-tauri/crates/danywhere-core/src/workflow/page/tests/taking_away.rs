@@ -143,6 +143,12 @@ impl Page {
             .unwrap_or_else(|| panic!("{keys} out of {from}"))
     }
 
+    /// Whether the picture says of a box that it doesn't run yet.
+    fn waits(&self) -> bool {
+        let view = view(&self.settings, &self.scope, self.platform, false).unwrap();
+        !view.not_running.is_empty()
+    }
+
     fn hints(&self) -> Vec<(String, bool)> {
         view(&self.settings, &self.scope, self.platform, false)
             .unwrap()
@@ -176,15 +182,14 @@ fn the_last_box_of_a_branch_goes_and_then_the_one_before_it() {
         let now = page.reads();
         assert!(now.runs, "the workflow with the state runs");
         assert!(now.circles.contains(&into.to), "the state stays");
-        let says = ("no-way-to-rest".to_string(), false);
-        assert!(page.hints().contains(&says), "{:?}", page.hints());
+        assert!(page.waits(), "{:?}", page.hints());
         // Taken back, it is as it was; and once more on to the front.
         page.made(done.undo.unwrap());
         assert_eq!(page.holds(), branch);
         page.remove(&back.id).unwrap();
         page.remove(&into.id).unwrap();
         assert_eq!(page.holds(), whole);
-        assert!(!page.hints().contains(&says));
+        assert!(!page.waits());
     });
 }
 
@@ -204,9 +209,7 @@ fn what_is_added_or_led_elsewhere_may_have_no_way_back_to_rest() {
         let begun = page.made(alone);
         let state = page.press(0, "ctrl+f6").to;
         assert!(page.reads().runs);
-        assert!(page
-            .hints()
-            .contains(&("no-way-to-rest".to_string(), false)));
+        assert!(page.waits());
         let let_go = on(
             "release",
             json!({ "circle": state }),
@@ -262,11 +265,7 @@ fn what_is_added_or_led_elsewhere_may_have_no_way_back_to_rest() {
                           "to": { "circle": dead } });
         let before = page.holds();
         let undo = page.made(led).undo.unwrap();
-        let without_way = |page: &Page| {
-            let mut hints = page.hints().into_iter();
-            hints.any(|(code, _)| code == "no-way-to-rest")
-        };
-        assert!(page.reads().runs && without_way(&page));
+        assert!(page.reads().runs && page.waits());
         page.made(undo);
         assert_eq!(page.holds(), before);
         let further = adds(json!({ "circle": dead }), "ctrl+f10", json!({ "new": 0 }));
@@ -281,7 +280,7 @@ fn what_is_added_or_led_elsewhere_may_have_no_way_back_to_rest() {
             "ctrl+f7",
             json!({ "circle": 0 }),
         ));
-        assert!(!without_way(&page));
+        assert!(!page.waits());
     });
 }
 

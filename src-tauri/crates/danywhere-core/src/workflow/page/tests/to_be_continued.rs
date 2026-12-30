@@ -57,22 +57,19 @@ fn a_key_let_go_of_leads_to_a_new_state_while_another_is_down() {
     }
 }
 
-/// The page warns there and says that an exit can be added in this very state:
-/// the key's release leads to rest.
+/// The page says of the press that it doesn't run yet, and of no other box.
 #[test]
-fn a_state_only_a_press_leads_to_is_mended_in_itself() {
+fn a_press_that_leads_to_a_state_without_a_box_waits_alone() {
     for platform in SYSTEMS {
         for library in LIBRARIES {
             let mut page = Page::new(platform, library);
             page.made(leads(0, "press", "ctrl+alt+f9"));
             let begun = newest(&page);
+            let exits = page.reads().exits;
+            let press = exits.iter().find(|exit| exit.to == begun).unwrap();
             let view = view(&page.settings, &DEFAULTS, platform, false).unwrap();
-            let at = |state: u32| view.diagram.states[state as usize].circle;
-            let warned = view.no_way_to_rest.iter();
-            let warned: Vec<_> = warned
-                .map(|one| (at(one.state), one.mend.map(at)))
-                .collect();
-            assert_eq!(warned, [(begun, Some(begun))], "{platform:?} {library:?}");
+            let waits: Vec<_> = view.not_running.iter().map(|one| &one.id).collect();
+            assert_eq!(waits, [&press.id], "{platform:?} {library:?}");
         }
     }
 }

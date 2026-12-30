@@ -22,8 +22,8 @@ use super::checks::{check, Problem};
 use super::complete::changing::puts_back;
 use super::complete::{circles_of, COMPLETE};
 use super::edit::{
-    self, carried_out, keep_origins_of_its_exits, keys_taken, nameable, of_end, own_state,
-    times_in_range, with_origins, Edit, EditContext, Edited, News, Refused, Told,
+    self, carried_out, keep_origins_of_its_exits, keys_taken, nameable, of_end, times_in_range,
+    with_origins, Edit, EditContext, Edited, News, Refused, Told,
 };
 use super::from_lists::Made;
 use super::model::Workflow;
@@ -34,17 +34,6 @@ use super::stored::{forget_changed, what_runs};
 /// the lists each box stands for ([`with_origins`]).
 pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
     let workflow = &with_origins(workflow, context.lists);
-    if let Edit::OwnState { ways, edit } = edit {
-        // The state for these ways is drawn first, then changed as any other.
-        let (apart, own) = own_state::split(workflow, ways, context.lists)?;
-        let at_it = edit.iter().map(|edit| match &own {
-            Some(own) => own.at_its_copies(edit),
-            None => (**edit).clone(),
-        });
-        let edits = at_it.collect();
-        let edited = apply(&apart, &Edit::Several { edits }, context)?;
-        return Ok(told(workflow, edited.workflow));
-    }
     let taken = drawn::beside_circles(workflow);
     let mut news = News {
         made: HashMap::new(),

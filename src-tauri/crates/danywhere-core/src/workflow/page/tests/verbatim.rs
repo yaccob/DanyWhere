@@ -265,23 +265,15 @@ fn a_new_state_comes_with_one_box() {
     }
 }
 
-/// A name is the name alone, and "only after this box" copies the state behind
-/// it for that box: the boxes that were there stay but for where that one leads.
+/// A name is the name alone: every box stays.
 #[test]
-fn a_name_and_a_state_of_its_own_change_no_other_box() {
+fn a_name_changes_no_box() {
     for mut page in starts() {
         let end = end(&page);
         let (before, _) = file(&page);
         let name = json!({ "op": "set_circle_name", "circle": { "circle": end.to }, "name": "Da" });
         page.made(name);
         assert_eq!(file(&page).0, before);
-        let own = json!({ "op": "own_state", "ways": [end.id] });
-        page.made(own);
-        let (after, _) = file(&page);
-        let same = |id: &&String| before.get(*id) == after.get(*id);
-        let others: Vec<&String> = before.keys().filter(|id| !same(id)).collect();
-        let shared = before.values().filter(|exit| exit["to"] == end.to).count() > 1;
-        assert_eq!(others.len(), usize::from(shared), "{others:?}");
         assert_eq!(read_again(&page), Source::Stored);
     }
 }

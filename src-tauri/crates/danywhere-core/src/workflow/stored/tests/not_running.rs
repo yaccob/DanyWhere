@@ -53,11 +53,6 @@ fn the_lists_step_in_only_for_what_cant_be_read() {
         ("recording-left-running", Source::Stored, {
             Box::new(press(Some("f9"), REST, Vec::new()))
         }),
-        (
-            "no-way-to-rest",
-            Source::Stored,
-            Box::new(press(Some("f9"), 90, Vec::new())),
-        ),
         ("step-needs", Source::Stored, Box::new(at_rest(ending()))),
         ("phase-conflict", Source::Stored, {
             Box::new(|free| vec![exit("x", REST, On::Press, Some("f9"), free, Vec::new())])
