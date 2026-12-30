@@ -39,7 +39,8 @@
 //!   ([`KeyReports::waits_though_held_back`]). Where a report comes later than
 //!   it happened ([`KeyReports::comes_within`]), time alone makes a release that
 //!   ends nothing count so much later: a press that takes it back may be on its
-//!   way, and each counts from when it happened.
+//!   way, and each counts from when it happened. The order stays that of their
+//!   own times: it counts no later than a release whose time is over after its.
 //! - **A repeat is no event** (`repeat`), marked or not. Only a press the
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows. Where nothing says
@@ -741,10 +742,16 @@ impl KeyReports {
             Due::Release(_, up) => (up.at_ms, 1, up.order),
         });
         let waiting = alone.into_iter().min_by_key(|(_, ready)| *ready);
-        first
-            .into_iter()
-            .chain(waiting)
-            .min_by_key(|(_, ready)| *ready)
+        // The wait for a report on its way doesn't change the order: a release
+        // whose own time is over first counts first, at the latest with the other.
+        match (first, waiting) {
+            (Some((due @ Due::Release(_, up), ready)), Some((_, alone)))
+                if up.at_ms + SHORT_GRACE_MS <= alone =>
+            {
+                Some((due, ready.min(alone)))
+            }
+            (first, waiting) => first.into_iter().chain(waiting).min_by_key(|(_, at)| *at),
+        }
     }
 
     /// Whether the release of `key` waits whatever other keys do.
