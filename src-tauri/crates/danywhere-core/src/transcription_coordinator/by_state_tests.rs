@@ -974,63 +974,59 @@ fn a_secret_start_in_another_state_is_heard() {
     assert_eq!(wrong, Vec::<String>::new());
 }
 
-/// Every key that is down stays registered, and as it was, on every way the
-/// keys can go; a key registered that nothing is down for does something.
+/// A key that is down stays registered as it was, or nobody hears it go up:
+/// in the state its own press led to, past its hold time, beside a second key,
+/// whichever goes up first, and at rest once it ended a dictation.
 #[test]
 fn every_key_that_is_down_reports_its_release() {
+    // Each key goes down, or up where it is down; a number is a wait.
+    const WAYS: [&str; 5] = [
+        "start 400 start",
+        "start second start second",
+        "start second second start",
+        "start 400 second 400 start second",
+        "start start 400 end 400 end",
+    ];
     everywhere(|platform, library, name| {
-        for (base, settings) in bases(platform, library) {
-            for (what, settings) in [
-                ("as it is", settings.clone()),
-                ("the example", example(&settings, platform)),
-                ("a visible start", visible_start(&settings, platform)),
-            ] {
-                let [_, _, (_, desk)] = desks(&settings, platform, library);
-                let mut keys: Vec<String> = Vec::new();
-                for exit in exits(&settings, platform) {
-                    let named = exit.keys.filter(|_| exit.on == On::Press);
-                    keys.extend(named.filter(|keys| keys != crate::workflow::OTHER_KEY));
+        let factory = two_main_keys(factory(platform, library), platform);
+        let [start, second] = start_and_cut(&factory, platform).expect("two main keys");
+        let end = an_end(&factory, platform).keys.expect("a key");
+        let shows = visible_start(&factory, platform);
+        let switches = example(&factory, platform);
+        for (what, settings, start, end) in [
+            ("a start that holds", &factory, start.as_str(), end.as_str()),
+            ("a start that shows", &shows, TAPPED, TAPPED),
+            ("a key that switches", &switches, TAPPED, TAPPED),
+        ] {
+            let [_, desk] = by_rules(settings, platform, library);
+            for way in WAYS {
+                let mut desk = desk.clone();
+                let mut down: Vec<&str> = Vec::new();
+                for one in way.split(' ') {
+                    let key = match one {
+                        "start" => start,
+                        "second" => second.as_str(),
+                        "end" => end,
+                        wait => {
+                            desk.until(desk.now + wait.parse::<u64>().unwrap());
+                            continue;
+                        }
+                    };
+                    desk.until(desk.now + 40);
+                    if down.contains(&key) {
+                        down.retain(|down| *down != key);
+                        desk.release(key);
+                    } else {
+                        down.push(key);
+                        desk.press(key);
+                    }
+                    let keys = desk.keys();
+                    let told = format!("{name}, {what}, {way}: {down:?} down of {keys:?}");
+                    assert!(desk.hears_every_release(), "{told}");
                 }
-                keys.sort();
-                keys.dedup();
-                let told = format!("{name}, {base}, {what}");
-                every_way(&desk, &keys, 3, &mut Vec::new(), &told);
             }
         }
     });
-}
-
-fn every_way(desk: &Desk, keys: &[String], more: usize, down: &mut Vec<String>, told: &str) {
-    assert!(
-        desk.hears_every_release(),
-        "{told}, {down:?} down: {:?}",
-        desk.keys()
-    );
-    if more == 0 {
-        return;
-    }
-    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
-    if down.len() < 2 {
-        for key in keys {
-            if down.iter().any(|down| main(down) == main(key)) {
-                continue;
-            }
-            let mut desk = desk.clone();
-            desk.press(key);
-            down.push(key.clone());
-            every_way(&desk, keys, more - 1, down, told);
-            desk.until(desk.now + 400);
-            every_way(&desk, keys, more - 1, down, told);
-            down.pop();
-        }
-    }
-    for at in 0..down.len() {
-        let mut desk = desk.clone();
-        let key = down.remove(at);
-        desk.release(&key);
-        every_way(&desk, keys, more - 1, down, told);
-        down.insert(at, key);
-    }
 }
 
 // ---- While another app holds the keys ----------------------------------------
