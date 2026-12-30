@@ -1340,6 +1340,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     drawn: Drawn;
     narrow: boolean;
     goesOn: number;
+    added: AddedBranch | null;
   } | null>(null);
   useLayoutEffect(() => {
     way.current.clear();
@@ -1352,16 +1353,16 @@ export const WorkflowPicture: React.FC<Props> = ({
       return;
     }
     const was = lastAt.current;
-    lastAt.current = { at, drawn, narrow, goesOn };
+    lastAt.current = { at, drawn, narrow, goesOn, added };
     if (waits && !narrow) return;
     // One place decides it for every change and every button of the field: it
     // stays on the screen, and so does the picture where its part is in sight.
     const isDrawn = was !== null && was.drawn !== drawn;
     const goes = was !== null && was.goesOn !== goesOn;
-    const isAdded = isDrawn && added?.drawn === drawn;
+    const isAdded = was !== null && added !== null && was.added !== added;
     const isOther = goes || isAdded;
     if (
-      (isDrawn || goes) &&
+      (isDrawn || isOther) &&
       !was.narrow &&
       placing.current.stay(isAdded ? "added" : goes ? "other" : "again")
     )
@@ -1384,7 +1385,7 @@ export const WorkflowPicture: React.FC<Props> = ({
       // The size the person has it at stays with what they do in the field.
       smaller: anew && !isOther,
     });
-  }, [open, at, drawn, opened, narrow, bring, goesOn, waits]);
+  }, [open, at, drawn, opened, narrow, bring, goesOn, waits, added]);
 
   // The part the keyboard stands on is in sight as it moves on, as the
   // picture is drawn anew, and in a frame or a picture of another size; the

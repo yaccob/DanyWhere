@@ -20,7 +20,7 @@ import { SettingsScopeProvider } from "@/components/settings/profiles/scope/Sett
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { setOsType } from "@/test/tauri-mock";
-import { press, pressKeys, renderPage } from "@/test/render";
+import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import i18n from "@/i18n";
 import { inPanel, openPanel, panelOpen } from "@/test/workflowPanels";
@@ -591,11 +591,16 @@ describe("changing the workflow", () => {
         );
       });
       expect(form().textContent === fresh).toBe(false);
+      let read = () => {};
+      const isRead = new Promise<void>((resolve) => (read = resolve));
+      mockCommand("getWorkflowView", () => isRead.then(() => ok(VIEW)));
       await press(within(form()).getByRole("button", { name: end }));
       // Added, it stays as it was until its box is drawn, and takes no press.
       const left = screen.queryByTestId("workflow-add");
       expect(left === null).toBe(end === "Cancel");
       expect(!left || left.closest("[inert]") !== null).toBe(true);
+      read();
+      await settle();
       const before = callsOf("editWorkflow").length;
       expect(before).toBe(end === "Add" ? 1 : 0);
 
