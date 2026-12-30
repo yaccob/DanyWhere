@@ -85,25 +85,6 @@ export const stillDown = (
 ): KeyDownAt | undefined =>
   down.find((key) => (key.always || !key.pressable) && sameKey(key, keys));
 
-/** The keys that may be let go of in `circles` where no box says what happens
- * then, as they are written. */
-export const releasesMissing = (
-  editing: Keys & Pick<WorkflowEditing, "exits">,
-  circles: readonly number[],
-): string[] =>
-  keysDownAt(editing, circles)
-    .filter(
-      (key) =>
-        !editing.exits.some(
-          ({ from, on, keys }) =>
-            circles.includes(from) &&
-            on === "release" &&
-            keys !== null &&
-            sameKey(key, keys),
-        ),
-    )
-    .map((key) => key.keys);
-
 /** The steps that move the key they name up, by the rules: one handed on to
  * the app in front is the workflow's no more. */
 const LETS_GO = rules.effects

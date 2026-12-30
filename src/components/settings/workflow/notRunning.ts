@@ -31,8 +31,8 @@ type Lacking = Pick<DrawnBox, "lacks" | "from" | "on">;
 export interface Missing {
   /** What it is, as a sentence. */
   text: string;
-  /** The box that is missing, where it is a release: at which circle, and of
-   * which key. */
+  /** The box that is missing, where it is a release none waits for on another
+   * key: at which circle, and of which key. */
   release: { circle: DrawnCircle; keys: string } | null;
 }
 
@@ -90,7 +90,13 @@ export const missingOf = (
                 ? drawnName(at.number, drawn, t, "in")
                 : circleName(lack.state, drawn, t, "in"),
             }),
-            release: at ? { circle: at, keys } : null,
+            release:
+              at &&
+              drawn.missing.some(
+                ({ from, key }) => from === at.number && key === keys,
+              )
+                ? { circle: at, keys }
+                : null,
           };
         });
       }

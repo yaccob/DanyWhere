@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { EditableExit, WorkflowEditing } from "@/bindings";
+import type { EditableExit, OtherKey, WorkflowEditing } from "@/bindings";
 import type { Scope } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
@@ -16,6 +16,7 @@ import { EntryName } from "./EntryName";
 import { placesOf } from "./entryPlaces";
 import { ExitPieces } from "./ExitPieces";
 import { FieldSection } from "./FieldSection";
+import type { Chosen } from "./followPicture";
 import { HoldTime } from "./HoldTime";
 import { KeyForm } from "./KeyForm";
 import { LeadsTo } from "./LeadsTo";
@@ -77,6 +78,10 @@ export const BoxField: React.FC<
     valueWords?: ValueWords;
     opened: Opened;
     onOpened: (opened: Opened) => void;
+    /** The boxes on another key it would run with. */
+    otherKey: OtherKey | undefined;
+    /** Opens another box of the picture. */
+    onOpen: (part: Chosen) => void;
     /** Opens a new box at that circle, where that key is let go of. */
     onAddRelease: React.ComponentProps<typeof AddRelease>["onAddRelease"];
     /** The box is gone. */
@@ -100,6 +105,8 @@ export const BoxField: React.FC<
   valueWords,
   opened,
   onOpened,
+  otherKey,
+  onOpen,
   onAddRelease,
   onRemoved,
   onUndo,
@@ -178,7 +185,10 @@ export const BoxField: React.FC<
   const after = circleNumbered(drawn, box.to);
   return (
     <>
-      <RunsHere {...{ missing, editing, os, onAddRelease }} />
+      <RunsHere
+        {...{ missing, drawn, os, onEdit, otherKey, onOpen, onAddRelease }}
+        isPress={exit.on === "press"}
+      />
       <KeyForm
         testId="workflow-box"
         keys={exit.keys ?? ""}
@@ -237,7 +247,7 @@ export const BoxField: React.FC<
               !missing.some(
                 ({ release }) => release?.circle.id === after.id,
               ) && (
-                <AddRelease circle={after} {...{ editing, os, onAddRelease }} />
+                <AddRelease circle={after} {...{ drawn, os, onAddRelease }} />
               )}
           </>
         }

@@ -356,6 +356,27 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     transitions.push(
       wayOf(exit, stateOf(exit.from), exit.to === 0 ? null : stateOf(exit.to)),
     );
+  // The box into a state where nothing says what the release of a key does.
+  const lacking = transitions.flatMap(({ exit, from, to }) => {
+    if (to === null) return [];
+    const { circle } = states[to];
+    const there = drawn.filter((place) => place.circle === circle);
+    const down = there.flatMap((place) => place.down.map(({ keys }) => keys));
+    const keys = [...new Set(down)].filter(
+      (key) => !letsGo(exits, circle, key),
+    );
+    const at = states[from];
+    return keys.length === 0 || at.circle === circle
+      ? []
+      : [
+          {
+            id: exit,
+            state: at.circle,
+            down: at.down.map(({ keys }) => keys),
+            lacks: [{ kind: "release", keys, state: circle }],
+          },
+        ];
+  });
   return {
     follows_defaults: false,
     hold_ms: 300,
@@ -377,12 +398,15 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     left_out: [],
     cancel_keys: "escape",
     keys_unheard: null,
-    not_running: never.map(({ id, from }) => ({
-      id,
-      state: from,
-      down: states[stateOf(from)].down.map(({ keys }) => keys),
-      lacks: [{ kind: "never-happens" }],
-    })),
+    not_running: [
+      ...never.map(({ id, from }) => ({
+        id,
+        state: from,
+        down: states[stateOf(from)].down.map(({ keys }) => keys),
+        lacks: [{ kind: "never-happens" }],
+      })),
+      ...lacking,
+    ],
   } as unknown as WorkflowView;
 };
 

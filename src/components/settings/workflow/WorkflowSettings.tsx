@@ -626,6 +626,10 @@ export const WorkflowSettings: React.FC = () => {
   };
   /** Opens a new box at a state: the one where `release` is let go of, or an
    * empty one. */
+  const openPart = (at: Chosen) => {
+    setStand({ at, came: [] });
+    open(at, byMouse.current ? null : picture.current);
+  };
   const newBoxAt = (at: { id: number }, release: Releasing | null) => {
     goOn();
     openToAdd({ kind: "circle", id: at.id }, false, release);
@@ -696,6 +700,12 @@ export const WorkflowSettings: React.FC = () => {
             valueWords={valueWords}
             opened={opened}
             onOpened={setOpened}
+            otherKey={
+              inPicture!.view!.not_running.find(
+                ({ id, other_key }) => other_key && box.exits.includes(id),
+              )?.other_key ?? undefined
+            }
+            onOpen={openPart}
             onAddRelease={(at, keys) => newBoxAt(at, { keys })}
             onRemoved={() => {
               if (!isStill()) return;
@@ -721,10 +731,7 @@ export const WorkflowSettings: React.FC = () => {
             adding={adds}
             releasing={releasing}
             onAdd={(release) => newBoxAt(circle!, release)}
-            onOpen={(at) => {
-              setStand({ at, came: [] });
-              open(at, byMouse.current ? null : picture.current);
-            }}
+            onOpen={openPart}
             commandsOpen={opened.commands}
             onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
             onUndo={undoable ? () => void undo() : null}

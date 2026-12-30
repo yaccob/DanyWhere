@@ -3636,6 +3636,15 @@
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",
           "time": "The key’s hold time doesn’t run here."
+        },
+        "otherKey": "Still on another key:",
+        "neededBy": "The release is still needed by:",
+        "more": "and {{n}} more",
+        "sameKey": {
+          "after": "Use the Same Key at the Box after It",
+          "allAfter": "Use the Same Key at the {{n}} Boxes after It",
+          "before": "Use the Same Key at the Box before It",
+          "allOthers": "Use the Same Key at the {{n}} Other Boxes"
         }
       }
     }
