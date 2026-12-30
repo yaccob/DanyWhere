@@ -336,11 +336,16 @@ fn start_and_cut(settings: &AppSettings, platform: KeyPlatform) -> Option<[Strin
 /// Two keys, in every order and as fast as hands get, come to the same as
 /// today; the microphone is never left open where today it isn't.
 ///
-/// But for one on Linux: the key that began the dictation goes up first and
-/// the instruction key right after it, both held. There the instruction key
-/// comes as a shortcut of rest, so today the first release counts first and
-/// the microphone stays open; by the rules the dictation ends with its text,
-/// as it does today on macOS and Windows.
+/// But for two on Linux, where the instruction key comes as a shortcut of rest
+/// too:
+/// - pressed before the key that began the dictation goes up, and let go of
+///   right after that one: today the first release counts first and the
+///   microphone stays open; by the rules the dictation ends with its text, as
+///   it does today on macOS and Windows;
+/// - a key that goes down within the grace of the other one's release is lost
+///   today, or goes on to the instruction with the microphone left open; by the
+///   rules it is the next dictation's, which comes to the same as with time
+///   enough between the two.
 fn two_fast_keys(gaps: &[u64]) {
     let (mut played, mut better, mut wrong) = (0, 0, Vec::new());
     let desks = std::cell::RefCell::new(Vec::new());
@@ -376,9 +381,18 @@ fn two_fast_keys(gaps: &[u64]) {
                         }
                         let ends = is.0.iter().any(|did| did == "stop_recording") && !is.1;
                         let last_the_cut = order[3] == (true, false);
-                        if is_linux && last_the_cut && held == 400 && *h < 50 && ends {
+                        let follows = !order[1].1 && order[2].1;
+                        if is_linux && !follows && last_the_cut && held == 400 && *h < 50 && ends {
                             better += 1;
                             continue;
+                        }
+                        if is_linux && follows && g < 50 {
+                            let enough = [100, held, 100, *h];
+                            let later = two_keys(new.clone(), &keys, order, enough, then);
+                            if is == later {
+                                better += 1;
+                                continue;
+                            }
                         }
                         let told = format!("{name}, {order:?}, {gaps:?}, {then:?}");
                         wrong.push(format!("{told}: today {was:?}, by the rules {is:?}"));
@@ -387,7 +401,7 @@ fn two_fast_keys(gaps: &[u64]) {
             }
         }
     }
-    println!("{played} sequences of two fast keys, {better} end where today none does");
+    println!("{played} sequences of two fast keys, {better} better than today");
     assert_eq!(wrong, Vec::<String>::new());
 }
 
