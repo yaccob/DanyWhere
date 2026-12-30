@@ -92,7 +92,8 @@ pub struct Runnable {
     exits: HashMap<String, usize>,
     states: HashMap<u32, State>,
     not_running: Vec<NotRunning>,
-    other_keys: Vec<OtherKey>,
+    /// The boxes beside which one is on another key.
+    pub other_keys: Vec<OtherKey>,
     not_carried_out: HashSet<String>,
 }
 
@@ -299,11 +300,6 @@ impl Runnable {
     /// doesn't run in.
     pub fn not_running(&self) -> &[NotRunning] {
         &self.not_running
-    }
-
-    /// The boxes beside which one is on another key.
-    pub fn other_keys(&self) -> &[OtherKey] {
-        &self.other_keys
     }
 
     #[cfg(test)]

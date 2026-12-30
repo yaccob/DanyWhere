@@ -547,7 +547,7 @@ pub fn view_by(
         unreached_states,
         unreached_transitions,
         not_running: runnable.not_running().to_vec(),
-        other_keys: runnable.other_keys().to_vec(),
+        other_keys: runnable.other_keys.clone(),
         left_out: left_out
             .iter()
             .map(|problem| WorkflowLeftOut::of(&problem.reason))
