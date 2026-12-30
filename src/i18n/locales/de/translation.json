@@ -3650,7 +3650,7 @@
           "holdOver": "Die Haltezeit von {{key}} ist hier schon abgelaufen.",
           "nobodyComes": "Zu {{circle}} führt kein Übergang, der läuft."
         },
-        "behind": "Dahinter steht noch {{old}}:",
+        "behind": "Noch auf {{old}}:",
         "before": "Davor steht noch {{old}}:",
         "give": {
           "one": "{{key}} auch am Übergang einsetzen, der noch {{old}} hat",

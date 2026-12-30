@@ -20,8 +20,8 @@ use crate::key_sides::identical_press;
 pub struct OtherKey {
     /// The box, by its exit's id.
     pub id: String,
-    /// The boxes next to it on the other key: those that wait behind it, or,
-    /// where it waits itself, those before it.
+    /// The boxes next to it on the other key: those that wait behind it or
+    /// another box of the same press, or, where it waits itself, those before it.
     pub next: Vec<String>,
     pub before: bool,
     /// The keys they are on, each once.
@@ -43,21 +43,42 @@ impl Boxes<'_> {
                 is_down && ways.exits.iter().any(|(exit, _)| *exit == at)
             })
         };
-        // `one` leaves its key down where no box is for the release of it, but
-        // `other` waits for a key that isn't down.
-        let goes_with = |one: usize, other: usize| {
-            let there = self.exits[one].to;
+        // `one` leaves its key down where `other` waits for what becomes of one.
+        let leads_on = |one: usize, other: usize| {
             matches!(on(one), On::Press | On::Time)
                 && matches!(on(other), On::Release | On::Time)
-                && self.out[&there].contains(&other)
-                && self.key_of[one].is_some_and(|own| !self.has_release(there, own))
+                && self.out[&self.exits[one].to].contains(&other)
+        };
+        // No box is for the release of it there, but `other` waits for a key that
+        // isn't down.
+        let goes_with = |one: usize, other: usize| {
+            leads_on(one, other)
+                && self.key_of[one].is_some_and(|own| !self.has_release(self.exits[one].to, own))
                 && self.key_of[one] != self.key_of[other]
                 && happens(one, None)
                 && !self.key_of[other].is_some_and(|key| happens(one, Some(key)))
         };
         let all = || 0..self.exits.len();
+        // The boxes one press of the key at `at` goes through: down, held, up.
+        let of_press = |at: usize| -> BTreeSet<usize> {
+            let same = |one, other| self.key_of[one] == self.key_of[other] && leads_on(one, other);
+            let mut found = BTreeSet::from([at]);
+            loop {
+                let beside =
+                    |one: &usize| found.iter().any(|of| same(*of, *one) || same(*one, *of));
+                let more: Vec<usize> = all()
+                    .filter(|one| !found.contains(one) && beside(one))
+                    .collect();
+                if more.is_empty() {
+                    return found;
+                }
+                found.extend(more);
+            }
+        };
         let next = |at: usize| -> (bool, Vec<usize>) {
-            let behind: Vec<usize> = all().filter(|one| goes_with(at, *one)).collect();
+            let of_press = of_press(at);
+            let waits = |one: &usize| of_press.iter().any(|of| goes_with(*of, *one));
+            let behind: Vec<usize> = all().filter(waits).collect();
             match behind.is_empty() && !happens(at, None) {
                 true => (true, all().filter(|one| goes_with(*one, at)).collect()),
                 false => (false, behind),
@@ -67,7 +88,8 @@ impl Boxes<'_> {
         let ids = |of: Vec<usize>| of.iter().map(|at| self.exits[*at].id.clone()).collect();
         let told = all().map(|at| (at, keys(at)));
         let told = told.filter(|(_, old)| !old.is_empty()).map(|(at, old)| {
-            // Boxes drawn as one get a key together, and are told the same.
+            // Boxes drawn as one get a key together, and are told the same; so
+            // are those of one press.
             let mut on_own = all().filter(|one| same_key(name(*one), name(at)));
             let is_old = |one: &usize| old.iter().any(|old| identical_press(name(*one), old));
             let event = |at: usize| (self.exits[at].from, on(at));

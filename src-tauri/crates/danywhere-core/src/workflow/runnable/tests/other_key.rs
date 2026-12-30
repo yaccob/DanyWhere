@@ -164,6 +164,41 @@ fn a_release_gives_its_new_key_to_what_stands_before_it() {
     }
 }
 
+// The compact picture gives it to the three as one; only the release after the
+// hold time is left.
+#[test]
+fn a_key_given_to_a_whole_press_is_told_at_each_box_of_it() {
+    let boxes = [
+        (0, On::Press, "f5", 1, NOTHING),
+        (1, On::Release, "f5", 2, START),
+        (1, On::Time, "f5", 3, START),
+        (2, On::Press, "f6", 4, END),
+        (3, On::Release, "f5", 0, END),
+        (4, On::Release, "f6", 0, NOTHING),
+    ];
+    assert_all_run(&boxes);
+    let given = names(&["0 press f5", "1 release f5", "1 time f5"]);
+    let edit = Edit::ChangeKey {
+        exits: given.clone(),
+        keys: "f8".to_string(),
+    };
+    let workflow = changed(&flow(&boxes), edit);
+    let told = Runnable::of(&workflow).other_keys;
+    let told_at = |id: &str| {
+        let said = told.iter().filter(|one| one.id == id);
+        let said = said.map(|one| (one.next.clone(), one.before, one.all.clone()));
+        said.collect::<Vec<_>>()
+    };
+    let waiting = names(&["3 release f5"]);
+    for id in &given {
+        let said = (waiting.clone(), false, waiting.clone());
+        assert_eq!(told_at(id), [said], "{id}");
+    }
+    assert_eq!(told_at(&waiting[0]), [(names(&["1 time f5"]), true, given)]);
+    let after = pressed(&workflow, &told[0], "f8");
+    assert_eq!(stopped(&after, "f5", "f8"), BTreeSet::new());
+}
+
 // Also where the press itself still runs by another way.
 #[test]
 fn a_box_that_runs_says_so_too() {
@@ -280,8 +315,13 @@ fn of_two_combinations_on_one_main_key_only_the_old_one_is_changed() {
     let (workflow, said) = with_key(&flow(&mixed), "0 press ctrl+space", "f8");
     let after = Runnable::of(&pressed(&workflow, &said.unwrap(), "f8"));
     let still: Vec<&str> = after.other_keys.iter().map(|one| one.id.as_str()).collect();
-    assert_eq!(still, ["1 time ctrl+space", "3 release space"]);
-    let stops = after.not_running().iter().any(|one| one.id == still[1]);
+    let of_press = [
+        "0 press ctrl+space",
+        "1 release ctrl+space",
+        "1 time ctrl+space",
+    ];
+    assert_eq!(still, [&of_press[..], &["3 release space"]].concat());
+    let stops = after.not_running().iter().any(|one| one.id == still[3]);
     assert!(stops);
 }
 

@@ -7600,8 +7600,8 @@ export type OtherKey = {
  */
 id: string; 
 /**
- * The boxes next to it on the other key: those that wait behind it, or,
- * where it waits itself, those before it.
+ * The boxes next to it on the other key: those that wait behind it or
+ * another box of the same press, or, where it waits itself, those before it.
  */
 next: string[]; before: boolean; 
 /**

@@ -3650,7 +3650,7 @@
           "holdOver": "The hold time of {{key}} is already over here.",
           "nobodyComes": "No transition that runs leads to {{circle}}."
         },
-        "behind": "After this, still on {{old}}:",
+        "behind": "Still on {{old}}:",
         "before": "Before this, still on {{old}}:",
         "give": {
           "one": "Use {{key}} Also at the Transition Still on {{old}}",

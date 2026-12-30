@@ -62,7 +62,9 @@ export const RunsHere: React.FC<{
   const starts =
     all.length > 1 && all.some((id) => boxOf(id)?.recording === "begins");
   const releases = missing.flatMap(({ release }) => release ?? []);
-  if (otherKey && !before && after && !releases.some((of) => of.keys === own))
+  // Right after this box, not further on in the same press.
+  const waits = !before && others.some(({ from }) => from === after?.number);
+  if (waits && after && !releases.some((of) => of.keys === own))
     releases.push({ circle: after, keys: own });
   return (
     <div className="flex min-h-15 items-start gap-2" data-testid="box-runs">

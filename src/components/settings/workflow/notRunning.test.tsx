@@ -325,7 +325,7 @@ test("the next boxes on the old key are named first, and one press gives the new
   await withOther({ next: OTHERS.slice(0, 2), all });
   await openStopped();
   expect(runs().getByRole("status").textContent).toMatch(
-    /After this, still on F8: “.+” in .+, “.+” in .+Doesn’t run yet: .+/,
+    /^\s*Still on F8: “.+” in .+, “.+” in .+Doesn’t run yet: .+/,
   );
   const [first, second, give, add, ...more] = buttons();
   expect([first, second].every((name) => /^“.+” in /.test(name))).toBe(true);
@@ -361,26 +361,38 @@ test("a name opens its box, and one box is named once", async () => {
   await press(runs().getByRole("button", { name }));
   await settle();
   expect(screen.getByTestId("workflow-field").textContent).toContain(name);
-  expect(runs().getByRole("status").textContent).not.toContain("still on");
+  expect(runs().getByRole("status").textContent).not.toMatch(/still on/i);
 });
 
 test("where no one key is meant, or the new one is used already, there is only the hint", async () => {
   await withOther({ next: OTHERS.slice(0, 2), keys: ["f8", "f9"] });
   await openStopped();
   expect(runs().getByRole("status").textContent).toContain(
-    "After this, still on F8, F9: “",
+    "Still on F8, F9: “",
   );
   expect(buttons()).toHaveLength(3);
   expect(buttons()[2]).toBe("Add the Release");
 });
 
 test("a box that runs has the hint and both buttons too", async () => {
-  await withOther({ next: [OTHERS[0]], all: [OTHERS[0]] }, []);
+  const next = transitions.find(({ from }) => from === START.to)!.exit!;
+  await withOther({ next: [next], all: [next] }, []);
   await open('[data-box="0"]');
-  expect(said()).toMatch(/^After this, still on F8: “.+” in .+Runs\.$/);
+  expect(said()).toMatch(/^Still on F8: “.+” in .+Runs\.$/);
   expect(buttons().slice(1)).toEqual([
     `Use ${KEY} Also at the Transition Still on F8`,
     "Add the Release",
+  ]);
+});
+
+test("where the next box waits further on, the state right after needs no release", async () => {
+  const further = ({ from, to }: (typeof transitions)[number]) =>
+    from !== START.to && to !== START.to && from !== START.from;
+  const next = transitions.find(further)!.exit!;
+  await withOther({ next: [next], all: [next] }, []);
+  await open('[data-box="0"]');
+  expect(buttons().slice(1)).toEqual([
+    `Use ${KEY} Also at the Transition Still on F8`,
   ]);
 });
 
