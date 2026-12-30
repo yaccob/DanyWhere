@@ -179,11 +179,7 @@ impl Ready {
     /// Whether `keys` end a recording, and this one is over once every key down
     /// at `place` is up.
     fn ends_once_all_are_up(&self, place: &Place, keys: &str) -> bool {
-        let last_first = place.down.iter().rev();
-        let after = last_first.fold(place.clone(), |after, down| {
-            self.evaluator.let_go(&after, &down.reported)
-        });
-        self.ends_somewhere(keys) && !after.records()
+        self.ends_somewhere(keys) && !self.evaluator.once_all_are_up(place).records()
     }
 
     /// Whether a press of `keys` ends a recording in some state.

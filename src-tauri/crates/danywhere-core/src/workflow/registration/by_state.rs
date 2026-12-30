@@ -164,10 +164,7 @@ impl KeysNow {
                 let on_it = names.iter().filter(|name| same_key(name, &down.keys));
                 on_it.for_each(|name| found.put_on_a_key_down(name));
             }
-            let last_first = place.down.iter().rev();
-            let after = last_first.fold(place.clone(), |after, down| {
-                evaluator.let_go(&after, &down.reported)
-            });
+            let after = evaluator.once_all_are_up(place);
             if !after.records() {
                 found.put_next(&Self::at(evaluator, &after, &[], platform));
             }

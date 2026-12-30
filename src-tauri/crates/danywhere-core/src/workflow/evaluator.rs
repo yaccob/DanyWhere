@@ -680,6 +680,15 @@ impl Evaluator {
         answer.place
     }
 
+    /// Where the releases of all keys down at `place` lead, the last one
+    /// pressed first.
+    pub fn once_all_are_up(&self, place: &Place) -> Place {
+        let last_first = place.down.iter().rev();
+        last_first.fold(place.clone(), |after, down| {
+            self.let_go(&after, &down.reported)
+        })
+    }
+
     /// What is recorded at `place`: a recording drawn to begin secretly that
     /// shows ([`Down::shows`]) is one of the text like any other.
     fn recorded_at(&self, place: &Place) -> Recording {
