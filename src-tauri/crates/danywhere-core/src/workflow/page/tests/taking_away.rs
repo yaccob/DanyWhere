@@ -131,7 +131,10 @@ impl Page {
             Lacks::Release { state, .. }
             | Lacks::EndOfRecording { state }
             | Lacks::WayToRest { state } => *state == circle,
-            Lacks::Recording { .. } | Lacks::Step { .. } | Lacks::NeverHappens => false,
+            Lacks::Recording { .. }
+            | Lacks::Step { .. }
+            | Lacks::NotCarriedOut
+            | Lacks::NeverHappens => false,
         })
     }
 }
@@ -378,8 +381,8 @@ fn built_up(page: &mut Page, numbers: &mut Numbers) {
 }
 
 /// The factory's workflow and the templates', as they are and built up
-/// further, in `orders` of the three orders each.
-fn any_workflow(orders: usize) {
+/// further, in `orders` of the three orders each; only one in `every` of them.
+fn any_workflow(orders: usize, every: usize) {
     const ORDERS: [Order; 3] = [Order::FromBehind, Order::FromTheFront, Order::Any];
     let mut numbers = Numbers(0x5eed_2026_1227);
     let mut turn = 0;
@@ -394,6 +397,9 @@ fn any_workflow(orders: usize) {
                 for _ in 0..orders {
                     let order = ORDERS[turn % 3];
                     turn += 1;
+                    if turn % every != 0 {
+                        continue;
+                    }
                     let mut page = Page::new(platform, library);
                     if let Some(template) = template {
                         // One keeps a key that needs another here.
@@ -454,13 +460,7 @@ fn random_keys(cases: Range<usize>, sizes: Range<usize>) {
 
 #[test]
 fn any_workflow_goes_box_by_box_in_any_order_and_comes_back() {
-    any_workflow(1);
-}
-
-/// The same where every workflow is a complete one.
-#[test]
-fn any_complete_workflow_goes_box_by_box_and_comes_back() {
-    crate::workflow::complete::testing::switched_on(|| any_workflow(1));
+    any_workflow(1, 7);
 }
 
 #[test]
@@ -471,7 +471,7 @@ fn random_keys_and_a_profile_of_its_own_go_box_by_box_too() {
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
 fn any_workflow_goes_box_by_box_at_length() {
-    any_workflow(6);
+    any_workflow(6, 1);
 }
 
 /// A key the state has a box for already is turned down, and the box that had

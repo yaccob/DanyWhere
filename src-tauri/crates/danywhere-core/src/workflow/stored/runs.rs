@@ -82,34 +82,28 @@ pub fn runs(
     }
 }
 
-/// Which boxes of `workflow`, one [`runs`] gives, run: the one place that works
+/// Which boxes of `made`, which [`runs`] gives, run: the one place that works
 /// it out, for the run, the keys registered and the picture. An older one that
 /// couldn't be made complete runs as it always did: every end of such a file
 /// leaves its key down at rest.
-pub fn runnable(workflow: &Workflow) -> Runnable {
-    let whole = as_it_runs(workflow);
+pub fn runnable(made: &Made) -> Runnable {
+    let whole = as_it_runs(&made.workflow);
     match is_marked(&whole) {
-        true => Runnable::of(&whole),
-        false => Runnable::default(),
+        true => Runnable::where_carried_out(&whole, &made.not_carried_out),
+        false => Runnable::all_but(&made.not_carried_out),
     }
 }
 
-/// `made` without the boxes that run nowhere, and where the others do.
+/// `made` without the boxes that run nowhere and those no other one leads to
+/// any more, and where the others run.
 pub fn what_runs(mut made: Made) -> (Made, Runnable) {
-    let runnable = leave_out_the_others(&mut made.workflow);
-    (made, runnable)
-}
-
-/// Takes the boxes that run nowhere out of `workflow`, and those no other one
-/// leads to any more; where the others run.
-fn leave_out_the_others(workflow: &mut Workflow) -> Runnable {
-    let runnable = runnable(workflow);
-    let exits = &mut workflow.exits;
-    exits.retain(|exit| runnable.runs_somewhere(exit));
+    let runnable = runnable(&made);
+    let workflow = &mut made.workflow;
+    workflow.exits.retain(|exit| runnable.runs_somewhere(exit));
     let reached = checks::phases_of(workflow);
     let exits = &mut workflow.exits;
     exits.retain(|exit| reached.contains_key(&exit.from));
-    runnable
+    (made, runnable)
 }
 
 /// Why a workflow a person changed doesn't run.
@@ -147,28 +141,19 @@ fn runs_as_stored(
             log: format!("it has errors: {found:?}"),
         });
     }
-    // What a box that never runs says nobody has to carry out.
-    let mut running = workflow.clone();
-    leave_out_the_others(&mut running);
-    let lists = lists_read_by(&running, values, hold_ms, platform, library);
-    if let Err(code) = edit::carried_out(&running, &lists, context.never_post_processes) {
-        return Err(NotRun {
-            log: format!("it says what its end doesn't carry out ({code})"),
-            code,
-        });
+    let made = edit::named(workflow, |running| {
+        lists_read_by(running, values, hold_ms, platform, library)
+    });
+    if context.never_post_processes && edit::first_post_processing(workflow).is_some() {
+        let (running, _) = what_runs(made.clone());
+        if let Some(exit) = edit::first_post_processing(&running.workflow) {
+            return Err(NotRun {
+                code: format!("post-process-never:{}", exit.id),
+                log: "it post-processes in a profile that never does".to_string(),
+            });
+        }
     }
-    edit::nameable(&running, &lists).map_err(|unnamed| NotRun {
-        code: "previous-stands-for-nothing".to_string(),
-        log: format!(
-            "its exit {} stands for nothing the app can carry out",
-            unnamed.exit
-        ),
-    })?;
-    Ok(Made {
-        origins: edit::origins_of(workflow, &lists),
-        left_out: lists.left_out,
-        workflow: workflow.clone(),
-    })
+    Ok(made)
 }
 
 /// Why the workflow `values` hold, one a person changed, doesn't run for
@@ -231,10 +216,14 @@ pub(super) fn readers(
         KeyboardImplementation::None => Tauri,
         library => library,
     };
-    let never = values.post_process_mode == crate::settings::PostProcessMode::Never;
     let reads = |reader: &Reader| {
         let lists = &reader.made;
-        edit::carried_out(workflow, lists, never).is_ok() && edit::nameable(workflow, lists).is_ok()
+        let made = Made {
+            workflow: workflow.clone(),
+            origins: edit::origins_of(workflow, lists),
+            ..lists.clone()
+        };
+        edit::not_carried_out(&made, lists).is_empty()
     };
     let made_for = |(platform, library)| Reader {
         made: from_lists(values, hold_ms, platform, library),
@@ -290,9 +279,9 @@ pub fn lists_beside(
 /// the spoken instruction as the entry after an instruction key
 /// (`edit::read_as`), so a change of one counts only for the ends of its
 /// phase; within a phase the run doesn't hand over which one it took, so
-/// a change counts for every way to that end there, and a workflow runs
-/// only where all those exits take the same steps (`edit::carried_out`,
-/// `end-steps-differ`). An end no exit stands for (the overlay's button,
+/// a change counts for every way to that end there, and there run
+/// only those of them that take the same steps
+/// (`edit::of_end::unlike_the_others`). An end no exit stands for (the overlay's button,
 /// "Copy Last Transcript" during a recording) reads the exit of the end it
 /// takes instead, changed or not ([`super::no_exit`]); "Insert" where no key
 /// ends the recording (`EndChoice::AsSpoken`) has steps of its own in every
@@ -449,7 +438,6 @@ fn changed_steps(
     }
     let lists = lists_read_by(&made.workflow, values, hold_ms, platform, library);
     let phases = checks::phases_of(&made.workflow);
-    let listed_phases = checks::phases_of(&lists.workflow);
     // The end as it reads: an instruction shortcut's end always after its
     // spoken instruction, any other after one where `spoken` says so.
     let spoken = spoken || matches!(choice, crate::end_keys::EndChoice::Instruction(_));
@@ -465,20 +453,10 @@ fn changed_steps(
         .filter(|exit| stands_for(exit))
         .collect();
     exits.sort_by_key(|exit| exit.from);
-    // An exit differs where no exit of the lists for the same entry, out
-    // of a circle of the same phase, takes the same steps (the lists'
-    // numbers may be others').
-    let origin = |exit: &crate::workflow::model::Exit| made.origins.get(&exit.id);
+    let listed = edit::of_end::as_listed(made, &lists);
     exits
         .into_iter()
-        .find(|exit| {
-            !lists.workflow.exits.iter().any(|listed| {
-                lists.origins.get(&listed.id) == origin(exit)
-                    && listed_phases.get(&listed.from) == phases.get(&exit.from)
-                    && listed.steps == exit.steps
-                    && listed.pieces == exit.pieces
-            })
-        })
+        .find(|exit| !listed.contains(&exit.id))
         .map(|exit| crate::end_steps::ExitSteps {
             steps: edit::as_carried_out(&exit.steps).to_vec(),
             pieces: exit.pieces.clone(),

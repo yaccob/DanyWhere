@@ -4,6 +4,8 @@
 
 use serde_json::json;
 
+use std::collections::HashSet;
+
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
@@ -313,16 +315,20 @@ fn an_exits_steps_change_with_values_of_their_own_and_an_unknown_one_is_refused(
         .position(|step| step.action == Action::History)
         .expect("an end keeps an entry");
     late.insert(history + 1, post.clone());
-    let refused = run(
+    let runs = |edited: &Edited| {
+        let (runs, _) =
+            crate::workflow::stored::what_runs(named(&edited.workflow, |_| made.clone()));
+        runs.workflow.exits.iter().any(|exit| exit.id == end.id)
+    };
+    let kept = run(
         &made,
         &checks,
         Edit::SetSteps {
             exit: end.id.clone(),
             steps: late,
         },
-    )
-    .unwrap_err();
-    assert_eq!(refused.code, format!("post-process-place:{}", end.id));
+    );
+    assert!(!runs(&kept.unwrap()));
     // Post-processing in a profile that never post-processes: refused.
     let mut never = checks.clone();
     never.never_post_processes = true;
@@ -346,20 +352,15 @@ fn an_exits_steps_change_with_values_of_their_own_and_an_unknown_one_is_refused(
         .expect("an end inserts");
     let step = early.remove(insert);
     early.insert(recognized + 1, step);
-    let refused = run(
+    let kept = run(
         &made,
         &checks,
         Edit::SetSteps {
             exit: end.id.clone(),
             steps: early,
         },
-    )
-    .unwrap_err();
-    assert!(
-        refused.code == format!("steps-not-carried-out:{}", end.id)
-            || refused.code.starts_with("breaks:"),
-        "{refused:?}"
     );
+    assert!(!runs(&kept.unwrap()));
     // Recognized before it stopped: such a box doesn't run, and is kept as drawn.
     let mut wrong = end.steps.clone();
     wrong.swap(0, 1);
@@ -485,7 +486,8 @@ fn a_press_into_a_new_circle_is_continued_later_and_goes_in_with_a_way_back_too(
     // The end added like the factory's end ends as it does.
     let origins = origins_of(&edited.workflow, &made);
     assert_eq!(origins.get(&added[1].id), made.origins.get(&end.id));
-    assert!(nameable(&edited.workflow, &made).is_ok());
+    let named = named(&edited.workflow, |_| made.clone());
+    assert_eq!(named.not_carried_out, HashSet::new());
 }
 
 #[test]
@@ -509,7 +511,9 @@ fn an_end_added_like_no_other_is_an_end_of_its_own() {
     passes(&edited.workflow, &checks);
     assert_eq!(
         origins_of(&edited.workflow, &made).get("w1"),
-        Some(&Origin::Ends(EndChoice::OfBox("w1".to_string())))
+        Some(&Origin::Ends(crate::end_keys::EndChoice::OfBox(
+            "w1".to_string()
+        )))
     );
     // The end there is stays the lists'.
     assert_eq!(

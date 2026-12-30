@@ -63,7 +63,7 @@
 //! where it is what they make, one they can't say where no check finds an
 //! error in it and each exit that starts, cuts or ends a recording stands
 //! for an entry of the lists (by its id, or the exit it was added like) or
-//! starts at rest under a binding of its own ([`super::edit::nameable`]);
+//! starts at rest under a binding of its own ([`super::edit::named`]);
 //! else the lists' workflow runs, and the log says why. An exit with a
 //! step this version doesn't know is an error of the checks
 //! (`Problem::UnknownStep`): such a workflow never runs.

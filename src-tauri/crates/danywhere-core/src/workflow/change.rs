@@ -22,7 +22,7 @@ use super::checks::{check, same_event, Problem};
 use super::complete::changing::puts_back;
 use super::complete::{circles_of, COMPLETE};
 use super::edit::{
-    self, carried_out, keep_origins_of_its_exits, keys_taken, nameable, of_end, times_in_range,
+    self, first_post_processing, keep_origins_of_its_exits, keys_taken, of_end, times_in_range,
     with_origins, Edit, EditContext, Edited, News, Refused, Told,
 };
 use super::from_lists::Made;
@@ -141,17 +141,15 @@ pub(super) fn refused(
         made.workflow
     };
     let (was, is) = (running(workflow, then), running(changed, now));
-    let refusals: [Refusal; 3] = [
-        &|workflow, context| {
-            let unnamed = nameable(workflow, context.lists).err()?;
-            Some(format!("unnamed:{}", unnamed.exit))
-        },
+    let refusals: [Refusal; 2] = [
         &|workflow, context| {
             let exit = keys_taken(workflow, context.lists, context.checks.library).err()?;
             Some(format!("key-not-taken:{exit}"))
         },
         &|workflow, context| {
-            carried_out(workflow, context.lists, context.checks.never_post_processes).err()
+            let never = context.checks.never_post_processes;
+            let exit = first_post_processing(workflow).filter(|_| never)?;
+            Some(format!("post-process-never:{}", exit.id))
         },
     ];
     let mut brought = refusals

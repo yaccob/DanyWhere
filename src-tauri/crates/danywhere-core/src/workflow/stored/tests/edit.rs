@@ -3,6 +3,8 @@
 //! stored workflow that differs from them running, the starting picture,
 //! and the reviews' hints of W9.
 
+use std::collections::HashSet;
+
 use super::*;
 use crate::profile_layers::Scope;
 use crate::workflow::edit::{Edit, Refused, Target, Told};
@@ -825,7 +827,7 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_and_stops_with_a_tex
     assert_eq!(source, Source::Stored);
     let mut exits = made.workflow.exits.iter();
     let kept = exits.find(|exit| exit.id == instruction.id).unwrap();
-    assert!(!runnable(&made.workflow).runs_somewhere(kept));
+    assert!(!runnable(&made).runs_somewhere(kept));
     // The text recording's steps, without post-processing: the end sends
     // no instruction to a language model, and the app carries that out.
     let edit = alike(
@@ -842,7 +844,7 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_and_stops_with_a_tex
 /// a dictation's end reads by the same end and phase (`edit::read_as`), a
 /// secret recording's with the reveal it begins with, in one change: the
 /// dictation's end carries out one set of steps for them all
-/// (`edit::carried_out`, `end-steps-differ`).
+/// (`edit::of_end::unlike_the_others`).
 fn alike(
     settings: &AppSettings,
     id: &str,
@@ -998,7 +1000,7 @@ fn one_of_an_end_s_exits_takes_steps_of_its_own_and_all_together_stay_one_end() 
 }
 
 #[test]
-fn a_stored_workflow_whose_end_s_exits_in_a_phase_differ_doesnt_run() {
+fn of_an_end_s_stored_exits_in_a_phase_the_one_that_differs_doesnt_run() {
     // As a file could hold it: one of F6's exits in a text recording
     // post-processes and presses Enter, the others don't.
     let mut settings = macos_with_second_end();
@@ -1016,20 +1018,17 @@ fn a_stored_workflow_whose_end_s_exits_in_a_phase_differ_doesnt_run() {
     for exit in changed.exits.iter_mut().filter(|exit| exit.id == last.id) {
         exit.steps = post_processed_with_enter(&exit.steps);
     }
-    assert_eq!(
-        crate::workflow::edit::carried_out(&changed, &lists, false),
-        Err(format!("end-steps-differ:{}", exits[0].id))
-    );
     let sha256 = sha_of(&settings, &values, KeyPlatform::Macos);
     settings.default_values.as_mut().unwrap().workflow =
         Some(stored_form(&changed, &sha256, false));
-    let (_, source) = runs(
+    let (made, source) = runs(
         &layer(&settings, DEFAULT_PROFILE_ID),
         settings.hold_threshold_ms,
         KeyPlatform::Macos,
         settings.keyboard_implementation,
     );
-    assert_eq!(source, Source::Lists);
+    assert_eq!(source, Source::Stored);
+    assert_eq!(made.not_carried_out, HashSet::from([last.id.clone()]));
 }
 
 #[test]
