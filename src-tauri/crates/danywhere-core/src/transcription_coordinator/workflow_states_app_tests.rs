@@ -234,6 +234,10 @@ impl App {
             true => self.standing.clone().without_keys(),
             false => self.standing.clone(),
         };
+        let standing = match self.locked {
+            true => standing.in_fallback(),
+            false => standing,
+        };
         let starting = crate::start_keys::bindings_to_register(&keys.start_keys, &keys.hold_keys);
         let (platform, library) = self.machine();
         let kept = if self.locked {

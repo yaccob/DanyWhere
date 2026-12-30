@@ -191,6 +191,22 @@ fn the_fallback_registers_what_the_state_waits_for_and_what_is_down() {
     }
 }
 
+/// The fallback takes the side off a key itself
+/// (`secure_input::plan_fallback_binding`), so it is told of one that has one.
+#[test]
+fn the_fallback_hears_of_a_key_with_its_side() {
+    let dictations = [("ctrl_left+f7", "ctrl_right+f1", None)];
+    let run = Run::of(with_dictations(PLATFORM, &dictations).0);
+    run.tap("ctrl+f9");
+    let circle = combos(&run.fallback(&[]));
+    assert!(circle.contains(&"ctrl_left+f7".to_string()), "{circle:?}");
+    run.tap("ctrl_left+f7");
+    run.expect_recording();
+    let recording = combos(&run.fallback(&[]));
+    let end = "ctrl_right+f1".to_string();
+    assert!(recording.contains(&end), "{recording:?}");
+}
+
 /// What the lock names of J, which doesn't get through, in the dictation of
 /// the circle `switch` leads to, begun by `start`: as ends, and as keys of an
 /// instruction. And whether a start shortcut is the way out of it.
