@@ -545,3 +545,70 @@ fn a_box_without_an_action_another_one_needs_is_kept_and_stops_alone() {
         assert_eq!(not_running(&page, platform), [], "{name}: it runs again");
     });
 }
+
+/// The starts of a state deleted, only a spoken instruction leads there any
+/// more, and its ends are none of an instruction's. That is said at the boxes;
+/// each deletion is stored, and the key lists never step in.
+#[test]
+fn a_start_deleted_is_stored_whatever_is_recorded_behind_it_then() {
+    each(|mut page, platform, name| {
+        let ends_a_text =
+            |exit: &&EditableExit| exit.on == "press" && exit.phase == "text" && exit.end.is_some();
+        let state = boxes(&page).iter().find(ends_a_text).unwrap().from;
+        page.made(adds(
+            circle(0),
+            "press",
+            OTHER,
+            circle(state),
+            &["start_instruction"],
+        ));
+        let starts = |page: &Page| -> Option<EditableExit> {
+            let mut all = boxes(page).into_iter();
+            all.find(|exit| {
+                let steps = exit.steps.to_string();
+                exit.from == 0
+                    && exit.keys.as_deref() != Some(OTHER)
+                    && (steps.contains("start_recording") || steps.contains("start_secret"))
+            })
+        };
+        while let Some(start) = starts(&page) {
+            let mut left = boxes(&page);
+            left.retain(|exit| exit.id != start.id);
+            let done = page.remove(&start.id);
+            let done = done.unwrap_or_else(|code| panic!("{name}, {start:?}: {code}"));
+            assert_eq!(done.told, Told::Changed, "{name}");
+            let is = boxes(&page).into_iter().map(|exit| exit.id);
+            assert!(
+                is.eq(left.into_iter().map(|exit| exit.id)),
+                "{name}: that box alone"
+            );
+            starts_again(&mut page, platform, name);
+        }
+    });
+}
+
+/// A command from outside ends a dictation as every box of that command does:
+/// one that says something else can't be carried out. It is stored as it is
+/// drawn and doesn't run, and every other box does.
+#[test]
+fn what_one_box_of_a_command_does_may_differ_and_then_it_alone_doesnt_run() {
+    each(|mut page, platform, name| {
+        let of_command = |exit: &&EditableExit| {
+            exit.on == "command" && exit.phase == "text" && exit.end.is_some()
+        };
+        let end = boxes(&page).iter().find(of_command).unwrap().clone();
+        let before = boxes_not_running(&page, platform);
+        let onto = steps(&["stop_recording", "recognize", "history", "clipboard"]);
+        let done = page.make(&json!({ "op": "set_steps_of_end", "exit": end.id, "steps": onto }));
+        assert_eq!(done.map(|done| done.told), Ok(Told::Changed), "{name}");
+        for time in ["changed", "started anew"] {
+            let now = boxes(&page).into_iter().find(|exit| exit.id == end.id);
+            assert_eq!(now.unwrap().steps, onto, "{name}, {time}");
+            let mut told = not_running(&page, platform);
+            told.retain(|(id, _)| !before.contains(id));
+            let lacks = json!([{ "kind": "not-carried-out" }]);
+            assert_eq!(told, [(end.id.clone(), lacks)], "{name}, {time}");
+            starts_again(&mut page, platform, name);
+        }
+    });
+}
