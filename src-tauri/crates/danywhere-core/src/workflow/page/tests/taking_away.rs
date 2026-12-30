@@ -152,7 +152,7 @@ impl Page {
             Lacks::Release { state, .. }
             | Lacks::EndOfRecording { state }
             | Lacks::WayToRest { state } => *state == circle,
-            Lacks::Recording { .. } | Lacks::NeverHappens => false,
+            Lacks::Recording { .. } | Lacks::Step { .. } | Lacks::NeverHappens => false,
         })
     }
 }
