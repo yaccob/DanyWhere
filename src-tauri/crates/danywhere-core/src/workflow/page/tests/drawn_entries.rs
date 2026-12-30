@@ -29,7 +29,6 @@ const TEMPLATES: [Option<Template>; 4] = [
 struct Count {
     states: usize,
     boxes: usize,
-    places: usize,
     /// Boxes without an entry.
     without_entry: usize,
     /// States by a number no circle of the file has.
@@ -63,7 +62,6 @@ impl Count {
         Self {
             states: picture.states.len(),
             boxes: picture.transitions.len(),
-            places: picture.missing_ends.len(),
             without_entry: picture
                 .transitions
                 .iter()
@@ -81,7 +79,6 @@ impl Count {
         Self {
             states: self.states + other.states,
             boxes: self.boxes + other.boxes,
-            places: self.places + other.places,
             without_entry: self.without_entry + other.without_entry,
             number_not_there: self.number_not_there + other.number_not_there,
             again: self.again + other.again,
@@ -175,7 +172,7 @@ fn every_box_is_one_entry_and_every_state_a_circle_of_the_file() {
             }
         });
         eprintln!("{all:?}");
-        assert!(all.places > 0, "{all:?}");
+        assert!(all.again > 0, "{all:?}");
     });
 }
 
@@ -328,15 +325,8 @@ fn a_box_led_to_a_state_that_has_no_release_of_its_key_leads_to_that_state() {
                     .filter_map(|way| way.exit.as_deref())
                     .collect();
                 assert_eq!(ways, [exit_from(&page, records, "press", KEY).id], "{at}");
-                let places: Vec<&str> = picture
-                    .missing_ends
-                    .iter()
-                    .filter(|place| there(place.from).circle == records)
-                    .map(|place| place.keys.as_str())
-                    .collect();
-                assert_eq!(places, [KEY], "{at}");
 
-                // Its release added: that state's own box, and no place any more.
+                // Its release added: that state's own box.
                 page.made(adds(circle(records), "release", KEY, circle(idle), &ENDS));
                 let picture = view(&page.settings, &DEFAULTS, platform, false)
                     .unwrap()
