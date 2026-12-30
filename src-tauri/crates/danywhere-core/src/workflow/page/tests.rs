@@ -10,6 +10,15 @@ fn platform() -> KeyPlatform {
     crate::settings::system_platform()
 }
 
+/// What is recorded on the first way to `state`, as the tests ask for a box by
+/// it ([`EditableExit::phase`]).
+pub(super) fn phase_of(workflow: &Workflow, state: u32) -> String {
+    use crate::workflow::keys_at::StatePhase;
+    let phase = crate::workflow::phases_of(workflow).get(&state).copied();
+    let phase = phase.map_or(StatePhase::Idle, StatePhase::from);
+    format!("{phase:?}").to_lowercase()
+}
+
 /// Whether `circle` is rest, or only waits for the keys still down to go up
 /// before it, as every end of a complete workflow by a press does.
 fn rests(exits: &[EditableExit], circle: u32) -> bool {

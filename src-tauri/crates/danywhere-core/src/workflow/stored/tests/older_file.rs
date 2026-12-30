@@ -355,7 +355,7 @@ fn a_workflow_that_stays_as_it_was_runs_with_the_switch_on_as_with_it_off() {
             assert_eq!(on.made.workflow, off.made.workflow, "{why}");
             assert_eq!(on.made.origins, off.made.origins, "{why}");
             assert_eq!(on.roles, off.roles, "{why}");
-            assert_eq!((&on.idle, &on.heard), (&off.idle, &off.heard), "{why}");
+            assert_eq!((&on.phases, &on.heard), (&off.phases, &off.heard), "{why}");
             assert_eq!(shown_on, shown_off, "{why}");
             assert_eq!(stored_on, stored_off, "{why}");
         });

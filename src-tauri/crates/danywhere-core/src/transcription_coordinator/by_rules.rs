@@ -18,7 +18,6 @@
 //! decides: it hears the same events, is never asked by it and never asks
 //! it, and where the two come to something else the log says so.
 
-use std::collections::HashSet;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -29,13 +28,13 @@ use crate::key_reports::{
     Again, Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS,
 };
 use crate::workflow::complete::as_it_runs;
-use crate::workflow::decide::{of_exit_in, own_binding, Decision};
+use crate::workflow::decide::{of_exit, own_binding, Decision};
 use crate::workflow::evaluator::{Act, Answer, Evaluator, Happening, NextHold, Place};
 use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
 use crate::workflow::stored::what_runs;
-use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, On};
+use crate::workflow::{from_lists, phases_of, Action, Exit, Kept, Made, On, Phases};
 
 pub(super) mod beside;
 pub(super) mod control;
@@ -167,8 +166,8 @@ struct Ready {
     whole: Made,
     /// What happens in it.
     evaluator: Evaluator,
-    /// The states of [`Self::whole`] in which nothing is recorded.
-    idle: HashSet<u32>,
+    /// What can be recorded in the states of [`Self::whole`].
+    phases: Phases,
     /// Where a recording can be in it ([`switch`]), worked out once asked.
     places: OnceLock<Vec<Place>>,
 }
@@ -190,7 +189,7 @@ impl Ready {
         };
         Some(Self {
             kept: kept.clone(),
-            idle: without_recording(&whole.workflow),
+            phases: phases_of(&whole.workflow),
             evaluator: Evaluator::of(&whole.workflow).where_they_run(runnable),
             whole,
             places: OnceLock::new(),
@@ -214,8 +213,7 @@ impl Ready {
 
     /// What `exit` is in the coordinator's terms.
     fn decided(&self, exit: &Exit) -> Vec<Decision> {
-        let idle = |state: u32| self.idle.contains(&state);
-        of_exit_in(&self.whole, exit, &idle).unwrap_or_else(|unnamed| {
+        of_exit(&self.whole, exit).unwrap_or_else(|unnamed| {
             info!("The workflow's exit {} stands for no entry", unnamed.exit);
             Vec::new()
         })
@@ -386,8 +384,7 @@ impl ByRules {
 
     /// Whether a recording runs or waits, by the state.
     fn records(&self) -> bool {
-        let ready = self.ready.as_ref();
-        ready.is_some_and(|ready| !ready.idle.contains(&self.place.state))
+        self.ready.is_some() && self.place.records()
     }
 
     /// The dictation's phase as it is published; the step of its processing
@@ -425,7 +422,7 @@ impl ByRules {
         let evaluator = &ready.evaluator;
         let mut open = vec![self.place.clone()];
         while let Some(place) = open.pop() {
-            if ready.idle.contains(&place.state) {
+            if !place.records() {
                 return true;
             }
             for down in &place.down {
@@ -657,7 +654,12 @@ impl ByRules {
     /// nothing is recorded: the binding its recording runs under.
     fn start_of(&self, exit: &Exit) -> Option<String> {
         let ready = self.ready.as_ref()?;
-        if ready.idle.contains(&exit.from) {
+        // Further on than the run is, by the ways that lead there.
+        let records = match exit.from == self.place.state {
+            true => self.place.records(),
+            false => !ready.phases.idle(exit.from),
+        };
+        if !records {
             return ready.starts(exit);
         }
         // During a recording the same key means what it does where that came

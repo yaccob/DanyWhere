@@ -50,6 +50,7 @@ use std::collections::{BTreeMap, HashSet};
 
 pub mod by_state;
 
+use super::checks::{phase_after, phases_of, Phase, Phases};
 use super::kept::Kept;
 use super::keys::{kinds, readable, same_key, with_held_modifiers as is_with};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
@@ -131,10 +132,10 @@ fn registers_at_rest(
 pub(super) fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
     #[cfg(test)]
     tests::HOLDING_READ.set(tests::HOLDING_READ.get() + 1);
-    let idle = super::without_recording(workflow);
     let mut added: Vec<Modifiers> = Vec::new();
     for exit in workflow.exits_from(REST) {
-        if exit.on != On::Press || idle.contains(&exit.to) || !holds(workflow, exit) {
+        let records = || phase_after(exit, Phase::Idle) != Phase::Idle;
+        if exit.on != On::Press || !records() || !holds(workflow, exit) {
             continue;
         }
         let Some(hotkey) = exit
@@ -155,13 +156,13 @@ pub(super) fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
 /// recording, not one that starts the instruction where none runs, which no
 /// key that holds a recording is pressed beside.
 fn instruction_keys(workflow: &Workflow) -> Vec<&str> {
-    let idle = super::without_recording(workflow);
+    let phases = phases_of(workflow);
     workflow
         .exits
         .iter()
         .filter(|exit| {
             exit.on == On::Press
-                && !idle.contains(&exit.from)
+                && phases.records(exit.from)
                 && exit
                     .steps
                     .iter()
@@ -198,7 +199,7 @@ pub(super) struct BesideHeld<'w> {
     /// The keys of the press exits that are one that goes on to the
     /// instruction, as they are spelled there.
     instruction: HashSet<&'w str>,
-    idle: HashSet<u32>,
+    phases: Phases,
 }
 
 impl<'w> BesideHeld<'w> {
@@ -208,7 +209,7 @@ impl<'w> BesideHeld<'w> {
             added: modifiers.iter().copied().map(kinds).collect(),
             modifiers,
             instruction: spelled_as(workflow, &instruction_keys(workflow)),
-            idle: super::without_recording(workflow),
+            phases: phases_of(workflow),
         }
     }
 
@@ -222,7 +223,7 @@ impl<'w> BesideHeld<'w> {
         pressed: &str,
     ) -> Option<&'w Exit> {
         // Without a recording no key holds one.
-        if self.idle.contains(&circle) {
+        if !self.phases.records(circle) {
             return None;
         }
         workflow.exits_from(circle).find(|exit| {
@@ -352,7 +353,7 @@ fn asked_in(
         .collect();
     if platform == KeyPlatform::Linux
         || library == KeyboardImplementation::None
-        || held.idle.contains(&circle)
+        || !held.phases.records(circle)
     {
         return registered;
     }
@@ -471,11 +472,10 @@ fn asked_during(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<String> {
-    let phases = super::checks::phases_of(workflow);
     let held = BesideHeld::of(workflow);
     let mut combos: Vec<String> = Vec::new();
     for circle in workflow.circle_numbers() {
-        if circle == REST || !shows(phases.get(&circle)) {
+        if circle == REST || !held.phases.shows(circle) {
             continue;
         }
         for registered in asked_in(workflow, &held, circle, platform, library) {
@@ -486,12 +486,6 @@ fn asked_during(
         }
     }
     combos
-}
-
-/// Whether a circle in `phase` is one of a recording that shows, whose keys
-/// are registered besides those of rest; one no way leads to counts as one.
-fn shows(phase: Option<&super::Phase>) -> bool {
-    !matches!(phase, Some(super::Phase::Idle | super::Phase::Secret))
 }
 
 /// The bindings `shortcut::profile_sync` asks the keyboard library for
@@ -673,7 +667,7 @@ fn pressed_to_end(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<ShortcutBinding> {
-    let phases = super::checks::phases_of(&made.workflow);
+    let phases = phases_of(&made.workflow);
     let sends = |exit: &Exit| exit.steps.iter().any(|step| step.action == Action::SendKey);
     let ending: Vec<&str> = ends(made)
         .filter(|(exit, _)| platform == KeyPlatform::Linux && exit.on == On::Release)
@@ -682,7 +676,7 @@ fn pressed_to_end(
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
     for exit in &made.workflow.exits {
         let Some(keys) = pressed_with(exit)
-            .filter(|_| shows(phases.get(&exit.from)))
+            .filter(|_| phases.shows(exit.from))
             .filter(|_| library != KeyboardImplementation::None)
             .filter(|keys| sends(exit) || ending.iter().any(|end| same_key(end, keys)))
         else {
@@ -745,7 +739,7 @@ fn ends_and_cuts(
     at_rest: &[String],
     library: KeyboardImplementation,
 ) -> Vec<String> {
-    let phases = super::checks::phases_of(&made.workflow);
+    let phases = phases_of(&made.workflow);
     let mut combos: Vec<String> = Vec::new();
     for exit in &made.workflow.exits {
         let ends_or_cuts = matches!(
@@ -753,7 +747,7 @@ fn ends_and_cuts(
             Some(super::Origin::Ends(_) | super::Origin::Instructs { .. })
         );
         let Some(keys) = pressed_with(exit)
-            .filter(|_| ends_or_cuts && shows(phases.get(&exit.from)))
+            .filter(|_| ends_or_cuts && phases.shows(exit.from))
             .filter(|keys| library != KeyboardImplementation::None && readable(keys))
         else {
             continue;
@@ -872,7 +866,7 @@ pub fn in_state(
 ) -> Vec<ShortcutBinding> {
     use crate::key_combo::registration::KeyRegistration::Plain;
     let workflow = &made.workflow;
-    let idle = super::without_recording(workflow);
+    let phases = phases_of(workflow);
     let at_rest = bindings_at_rest(values, made);
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
     for exit in workflow.exits_from(circle) {
@@ -902,7 +896,7 @@ pub fn in_state(
         let first = workflow
             .exits
             .iter()
-            .filter(|other| other.from != REST && idle.contains(&other.from))
+            .filter(|other| other.from != REST && phases.idle(other.from))
             .find(|other| pressed_with(other).is_some_and(|other| identical_press(other, keys)))
             .unwrap_or(exit);
         bindings.push(binding(super::decide::binding_in_state(&first.id), keys));
@@ -921,17 +915,17 @@ fn states_keys_in_recordings(
     library: KeyboardImplementation,
 ) -> Vec<ShortcutBinding> {
     let workflow = &made.workflow;
-    let phases = super::checks::phases_of(workflow);
+    let phases = phases_of(workflow);
     let pressed_there = |keys: &str| {
         workflow
             .exits
             .iter()
-            .filter(|exit| shows(phases.get(&exit.from)))
+            .filter(|exit| phases.shows(exit.from))
             .any(|exit| pressed_with(exit).is_some_and(|other| identical_press(other, keys)))
     };
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
     for circle in workflow.circle_numbers() {
-        if circle == REST || phases.get(&circle) != Some(&super::Phase::Idle) {
+        if circle == REST || !phases.idle(circle) {
             continue;
         }
         for binding in in_state(values, made, circle, platform, library) {
@@ -994,13 +988,13 @@ pub fn with_held(
         return wanted;
     }
     let circles = made.workflow.circle_numbers();
-    let idle = super::without_recording(&made.workflow);
+    let phases = phases_of(&made.workflow);
     let all = bindings_at_rest(values, made)
         .into_iter()
         .chain(
             circles
                 .into_iter()
-                .filter(|circle| *circle != REST && idle.contains(circle))
+                .filter(|circle| *circle != REST && phases.idle(*circle))
                 .flat_map(|circle| in_state(values, made, circle, platform, library)),
         )
         .chain(recording_bindings_of(values, made, platform, library));
@@ -1081,7 +1075,7 @@ pub fn heard(
     at_rest.retain(taken);
     let mut during = recording_bindings_of(values, made, platform, library);
     during.retain(taken);
-    let phases = super::checks::phases_of(&made.workflow);
+    let phases = phases_of(&made.workflow);
     made.workflow
         .exits
         .iter()
@@ -1101,21 +1095,21 @@ pub fn heard(
                     .iter()
                     .any(|binding| binding.id == *id && has(binding));
             }
-            if phases.get(&exit.from) == Some(&super::Phase::Idle) {
-                let secret = exit
-                    .steps
+            let secret = exit
+                .steps
+                .iter()
+                .any(|step| step.action == Action::StartSecret);
+            let without_a_recording = || {
+                in_state(values, made, exit.from, platform, library)
                     .iter()
-                    .any(|step| step.action == Action::StartSecret);
-                return !secret
-                    && in_state(values, made, exit.from, platform, library)
-                        .iter()
-                        .any(|binding| has(binding) && taken(binding) && registers(binding));
-            }
-            at_rest.iter().any(has)
-                || shows(phases.get(&exit.from))
-                    && during
-                        .iter()
-                        .any(|binding| crate::key_sides::same_press(&binding.current_binding, keys))
+                    .any(|binding| has(binding) && taken(binding) && registers(binding))
+            };
+            let presses = |binding: &ShortcutBinding| {
+                crate::key_sides::same_press(&binding.current_binding, keys)
+            };
+            phases.idle(exit.from) && !secret && without_a_recording()
+                || phases.records(exit.from) && at_rest.iter().any(has)
+                || phases.shows(exit.from) && during.iter().any(presses)
         })
         .map(|exit| exit.id.clone())
         .collect()

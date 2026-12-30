@@ -53,8 +53,8 @@ pub struct Kept {
     /// ([`super::roles::all`]), worked out with it, so that a press only
     /// looks it up.
     pub roles: std::collections::HashMap<String, crate::start_keys::Roles>,
-    /// The circles without a recording ([`super::without_recording`]).
-    pub idle: std::collections::HashSet<u32>,
+    /// What can be recorded in each circle, over every way there.
+    pub(crate) phases: super::checks::Phases,
     /// [`Self::has_states`].
     pub states: bool,
     /// [`Self::only_waits`].
@@ -261,8 +261,8 @@ impl Kept {
     ) -> Self {
         let (made, runnable) = super::stored::what_runs(made);
         let roles = super::roles::all(&made);
-        let idle = super::without_recording(&made.workflow);
-        let starts = super::states::starts(&made, &idle, &roles);
+        let phases = super::checks::phases_of(&made.workflow);
+        let starts = super::states::starts(&made, &phases, &roles);
         let heard = match made_with {
             Some((_, platform, library)) => {
                 super::registration::heard(&values, &made, platform, library)
@@ -280,7 +280,7 @@ impl Kept {
             runnable: Arc::new(runnable),
             runs,
             roles,
-            idle,
+            phases,
             heard,
             heard_by_state: std::sync::OnceLock::new(),
             starts,

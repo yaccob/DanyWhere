@@ -112,11 +112,7 @@ pub(crate) fn drawn_in(workflow: &Workflow, name: &str, phase: Phase, held: bool
             .exits_from(circle)
             .any(|exit| matches!(exit.on, On::Release | On::Time))
     };
-    let of_phase: Vec<u32> = phases_of(workflow)
-        .into_iter()
-        .filter(|(_, of)| *of == phase)
-        .map(|(circle, _)| circle)
-        .collect();
+    let of_phase: Vec<u32> = phases_of(workflow).circles(phase).collect();
     let mut circles = of_phase.clone();
     circles.retain(|circle| waits(*circle) == held);
     if circles.is_empty() {

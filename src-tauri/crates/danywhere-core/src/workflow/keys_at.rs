@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use super::checks::Phase;
 use super::diagram::main_key;
-use super::evaluator::Evaluator;
 use super::keys::same_key;
 use super::model::{On, Workflow, OTHER_KEY};
 use super::rules::Recording;
@@ -17,7 +17,7 @@ use super::walk::Walk;
 use crate::key_sides::identical_press;
 
 /// What records in a state.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum StatePhase {
     /// Nothing.
@@ -35,7 +35,6 @@ pub enum StatePhase {
 pub struct KeysAt {
     /// The state's number in the workflow; 0 is rest.
     pub circle: u32,
-    pub phase: StatePhase,
     /// The keys that are down there on some way at least, in the order the
     /// exits name them; empty where none can be.
     pub down: Vec<KeyDownAt>,
@@ -69,6 +68,12 @@ struct Found {
     passed: usize,
 }
 
+impl From<Phase> for StatePhase {
+    fn from(phase: Phase) -> Self {
+        Recording::from(phase).into()
+    }
+}
+
 impl From<Recording> for StatePhase {
     fn from(recording: Recording) -> Self {
         match recording {
@@ -85,13 +90,11 @@ impl From<Recording> for StatePhase {
 /// that its release is what the page proposes next; but it can go up without
 /// an exit, and then be pressed again (`pressable`).
 pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
-    let evaluator = Evaluator::of(workflow);
     let mut states: Vec<KeysAt> = workflow
         .circle_numbers()
         .into_iter()
         .map(|circle| KeysAt {
             circle,
-            phase: evaluator.records(circle),
             down: Vec::new(),
         })
         .collect();

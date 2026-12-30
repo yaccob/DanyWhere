@@ -102,7 +102,7 @@ pub fn what_runs(mut made: Made) -> (Made, Runnable) {
     workflow.exits.retain(|exit| runnable.runs_somewhere(exit));
     let reached = checks::phases_of(workflow);
     let exits = &mut workflow.exits;
-    exits.retain(|exit| reached.contains_key(&exit.from));
+    exits.retain(|exit| !reached.of(exit.from).is_empty());
     (made, runnable)
 }
 
@@ -414,9 +414,14 @@ pub fn ends_by_key(
         let Some(Origin::Ends(end)) = kept.made.origins.get(&exit.id) else {
             continue;
         };
-        let end = (end.clone(), edit::read_as(end, phases.get(&exit.from)).1);
-        if exit.keys.as_deref().is_some_and(on_it) && !ends.contains(&end) {
-            ends.push(end);
+        if !exit.keys.as_deref().is_some_and(on_it) {
+            continue;
+        }
+        for spoken in phases.spoken(exit.from) {
+            let end = (end.clone(), spoken);
+            if !ends.contains(&end) {
+                ends.push(end);
+            }
         }
     }
     ends
@@ -441,9 +446,12 @@ fn changed_steps(
     // The end as it reads: an instruction shortcut's end always after its
     // spoken instruction, any other after one where `spoken` says so.
     let spoken = spoken || matches!(choice, crate::end_keys::EndChoice::Instruction(_));
-    let read = edit::read_as(choice, spoken.then_some(&checks::Phase::Instruction));
+    let read = edit::read_as(choice, spoken);
     let stands_for = |exit: &crate::workflow::model::Exit| match made.origins.get(&exit.id) {
-        Some(Origin::Ends(end)) => edit::read_as(end, phases.get(&exit.from)) == read,
+        Some(Origin::Ends(end)) => {
+            let mut spoken = phases.spoken(exit.from).into_iter();
+            spoken.any(|spoken| edit::read_as(end, spoken) == read)
+        }
         _ => false,
     };
     let mut exits: Vec<_> = made

@@ -182,10 +182,10 @@ impl Keyboard {
             at_rest: on(false),
             recording: on(true),
             states: Rc::new(
-                kept.idle
-                    .iter()
-                    .filter(|circle| **circle != REST)
-                    .map(|&circle| {
+                kept.phases
+                    .circles(crate::workflow::Phase::Idle)
+                    .filter(|circle| *circle != REST)
+                    .map(|circle| {
                         let there =
                             registered_from(settings, &kept, platform, library, false, circle);
                         (circle, there)

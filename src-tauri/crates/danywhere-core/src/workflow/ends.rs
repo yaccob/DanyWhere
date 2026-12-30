@@ -8,6 +8,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
+use super::checks::{phase_after, phase_after_all, Phase};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use super::run::{step, Event, Position};
@@ -67,7 +68,7 @@ pub fn end_of(workflow: &Workflow, exit: &Exit) -> Option<EndOf> {
 /// take. `None` where a tap of `combo` begins no recording that runs on, or
 /// its next tap doesn't end it.
 pub fn when_tapped(workflow: &Workflow, combo: &str) -> Option<EndOf> {
-    let mut position = Position::rest();
+    let (mut position, mut phase) = (Position::rest(), Phase::Idle);
     let events = [
         Event::Press(combo),
         Event::Release(combo),
@@ -86,7 +87,8 @@ pub fn when_tapped(workflow: &Workflow, combo: &str) -> Option<EndOf> {
             return None;
         }
         position = ran.position;
-        if nr == 1 && super::without_recording(workflow).contains(&position.circle) {
+        phase = phase_after_all(&ran.taken, phase);
+        if nr == 1 && phase == Phase::Idle {
             return None;
         }
     }
@@ -127,12 +129,11 @@ impl TakenEnd<'_> {
 /// hold time belong to a key that went down.
 pub fn ends_taken<'a>(made: &'a Made, heard: &HashSet<String>) -> Vec<TakenEnd<'a>> {
     let workflow = &made.workflow;
-    let idle = super::without_recording(workflow);
     let has = |exit: &Exit, action: &Action| exit.steps.iter().any(|step| step.action == *action);
-    let mut seen = HashSet::from([(REST, None)]);
-    let mut queue = VecDeque::from([(REST, None)]);
+    let mut seen = HashSet::from([(REST, Phase::Idle, None)]);
+    let mut queue = VecDeque::from([(REST, Phase::Idle, None)]);
     let mut ends = Vec::new();
-    while let Some((circle, said)) = queue.pop_front() {
+    while let Some((circle, phase, said)) = queue.pop_front() {
         for exit in workflow.exits_from(circle) {
             let dead = exit.on == On::Press
                 && exit.keys.as_deref() != Some(OTHER_KEY)
@@ -140,14 +141,16 @@ pub fn ends_taken<'a>(made: &'a Made, heard: &HashSet<String>) -> Vec<TakenEnd<'
             if dead {
                 continue;
             }
-            if let Some(Origin::Ends(choice)) = made.origins.get(&exit.id) {
+            let origin = made.origins.get(&exit.id);
+            if let Some(Origin::Ends(choice)) = origin.filter(|_| phase != Phase::Idle) {
                 ends.push(TakenEnd { exit, choice, said });
             }
+            let after = phase_after(exit, phase);
             // No recording runs before it: out of rest or another circle
             // without one, or a secret recording another of rest's keys
             // interrupts is gone, and that key starts at rest.
-            let from_rest = idle.contains(&circle) || has(exit, &Action::DiscardRecording);
-            let said_then = if idle.contains(&exit.to) {
+            let from_rest = phase == Phase::Idle || has(exit, &Action::DiscardRecording);
+            let said_then = if after == Phase::Idle {
                 None
             } else if has(exit, &Action::StartInstruction) {
                 Some(if from_rest {
@@ -160,8 +163,8 @@ pub fn ends_taken<'a>(made: &'a Made, heard: &HashSet<String>) -> Vec<TakenEnd<'
             } else {
                 said
             };
-            if seen.insert((exit.to, said_then)) {
-                queue.push_back((exit.to, said_then));
+            if seen.insert((exit.to, after, said_then)) {
+                queue.push_back((exit.to, after, said_then));
             }
         }
     }

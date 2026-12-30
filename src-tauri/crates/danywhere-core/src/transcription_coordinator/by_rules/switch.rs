@@ -106,6 +106,7 @@ fn leads_on(ready: &Ready, place: &mut Place, event: &Happening, at_ms: u64) {
     if matches!(event, Happening::Release(keys) if is_its_own(keys)) {
         let quiet = Place {
             state: place.quiet,
+            recording: Place::rest().recording,
             down: Vec::new(),
             ..answer.place
         };
@@ -124,6 +125,7 @@ pub(super) fn at_the_origin(place: &Place) -> Place {
     });
     Place {
         state: place.origin.state,
+        recording: Place::rest().recording,
         down: down.collect(),
         ..place.clone()
     }
@@ -307,7 +309,7 @@ impl ByRules {
             let library = ready.kept.made_with.map(|(_, _, library)| library);
             let ours = library == Some(crate::settings::KeyboardImplementation::HandyKeys);
             self.reports.notices_lost_releases(ours);
-            let instructs = ready.evaluator.records(self.place.state) == StatePhase::Instruction;
+            let instructs = StatePhase::from(self.place.recording) == StatePhase::Instruction;
             self.reports.waits_though_held_back(instructs);
             // The key of a start that waits goes on holding its recording if it
             // only slips; one that only asks for it is let go of and pressed.
@@ -349,7 +351,7 @@ impl ByRules {
         let Some((other, home)) = known else {
             return;
         };
-        let Some((place, let_go)) = self.counterpart(&ready, &other, &home) else {
+        let Some((place, let_go)) = self.counterpart(&other, &home) else {
             self.homes.put(other, home);
             return;
         };
@@ -375,17 +377,15 @@ impl ByRules {
     /// now, whose keys are down in it as well.
     fn counterpart(
         &self,
-        here: &Ready,
         other: &Ready,
         home: &Place,
     ) -> Option<(Place, Vec<String>)> {
         let mine = &self.place;
-        let phase = here.evaluator.records(mine.state);
         let same = crate::key_sides::same_press;
         let of = |keys: &str| mine.down.iter().find(|down| same(&down.keys, keys));
         let alike = other.places().iter().filter(|place| {
             let mut down = place.down.iter();
-            other.evaluator.records(place.state) == phase
+            place.recording == mine.recording
                 && down.all(|down| of(&down.keys).is_some())
         });
         let best = alike.min_by_key(|place| {
@@ -458,7 +458,7 @@ impl Ready {
                     }
                 }
             }
-            found.retain(|place| !self.idle.contains(&place.state));
+            found.retain(Place::records);
             found
         })
     }

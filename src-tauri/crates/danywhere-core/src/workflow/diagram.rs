@@ -22,7 +22,12 @@
 //!   key) is that app's from then on, and the drawing follows it no further;
 //! - a way back to rest ends there (the drawing's ball), whatever keys are
 //!   still down;
-//! - runs that show the same circle and keys and go on alike are one state;
+//! - what is recorded belongs to the way: a circle two ways lead to with
+//!   different recordings, or one with and one without, is a state for each.
+//!   A box that lacks its recording on one of them doesn't run there, and is
+//!   drawn leading where it does on the other;
+//! - runs that show the same circle, recording and keys and go on alike are
+//!   one state;
 //!   runs that show the same but go on otherwise (a hold time that already
 //!   passed, or that passes before another one) are states of their own;
 //! - the commands from outside aren't drawn, as the drawing left them out
@@ -44,6 +49,7 @@ use specta::Type;
 
 use super::evaluator::{Down, Evaluator, Happening, Origin, Place};
 use super::keys::{kinds, same_key};
+use super::keys_at::StatePhase;
 use super::model::{Exit, On, Step, Workflow, OTHER_KEY, REST};
 use super::numbers::drawn;
 use super::walk::WaitedFor;
@@ -77,6 +83,9 @@ pub struct WorkflowDiagram {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct WorkflowState {
     pub circle: u32,
+    /// What is recorded there, by the way that leads there: a circle two ways
+    /// lead to with different recordings is a state for each.
+    pub phase: StatePhase,
     /// The number it is called by, where that isn't its circle's
     /// (`numbers/drawn.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -199,13 +208,15 @@ fn modifier_names(combo: &str) -> Vec<String> {
     }
 }
 
-/// What the drawing shows of `place`: the circle and the keys down, by the
-/// names the workflow gives them, sorted.
-fn seen(place: &Place) -> (u32, Vec<String>) {
+/// What the drawing shows of `place`: the circle, what is recorded and the
+/// keys down, by the names the workflow gives them, sorted.
+fn seen(place: &Place) -> Seen {
     let mut held: Vec<String> = place.down.iter().map(name_of).collect();
     held.sort();
-    (place.state, held)
+    (place.state, place.recording.into(), held)
 }
+
+type Seen = (u32, StatePhase, Vec<String>);
 
 /// The key `down` as the workflow names it.
 fn name_of(down: &Down) -> String {
@@ -213,13 +224,6 @@ fn name_of(down: &Down) -> String {
         true => OTHER_KEY.to_string(),
         false => down.keys.clone(),
     }
-}
-
-/// What says which keys down the drawing follows ([`drawn_on`]).
-struct Follows {
-    /// The circles without a recording.
-    idle: HashSet<u32>,
-    waited_for: WaitedFor,
 }
 
 /// `place` at `now_ms` as the drawing goes on from it. In a circle without a
@@ -231,17 +235,17 @@ struct Follows {
 /// only in when their keys went down are one: the running hold times keep
 /// their order, and one that passed by now, in a circle that doesn't wait for
 /// it, stays passed.
-fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, follows: &Follows) -> Place {
+fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, waited_for: &WaitedFor) -> Place {
     let circle = place.state;
     let other_waited_for = || {
         workflow.exits_from(circle).any(|exit| {
             matches!(exit.on, On::Release | On::Time) && exit.keys.as_deref() == Some(OTHER_KEY)
         })
     };
-    let without = circle != REST && follows.idle.contains(&circle);
+    let without = circle != REST && !place.records();
     place.down.retain(|down| match down.other {
         true => other_waited_for(),
-        false => !without || follows.waited_for.is(circle, &down.keys),
+        false => !without || waited_for.is(circle, &down.keys),
     });
     // The modifiers no press can come without, and not where a cancel would
     // lead.
@@ -424,10 +428,7 @@ pub(super) fn other_key(workflow: &Workflow) -> &'static str {
 /// (`registration::heard`).
 fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     let evaluator = Evaluator::of(workflow);
-    let follows = Follows {
-        idle: super::without_recording(workflow),
-        waited_for: WaitedFor::until_rest(workflow),
-    };
+    let waited_for = WaitedFor::until_rest(workflow);
     let other = other_key(workflow);
     // A key that isn't registered here never comes.
     let unheard = |exit: &Exit| {
@@ -435,7 +436,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
             && exit.keys.as_deref() != Some(OTHER_KEY)
             && heard.is_some_and(|heard| !heard.contains(&exit.id))
     };
-    let rest = drawn_on(Place::rest(), NOW_MS, workflow, &follows);
+    let rest = drawn_on(Place::rest(), NOW_MS, workflow, &waited_for);
     let mut index: HashMap<Place, usize> = HashMap::from([(rest.clone(), 0)]);
     let mut runs = vec![rest];
     let mut ways: Vec<Vec<Way>> = Vec::new();
@@ -458,7 +459,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
             let Some(label) = label_of(workflow, taken, up) else {
                 continue;
             };
-            let after = drawn_on(answer.place, now_ms.max(NOW_MS), workflow, &follows);
+            let after = drawn_on(answer.place, now_ms.max(NOW_MS), workflow, &waited_for);
             let to = match index.get(&after) {
                 _ if after.state == REST => None,
                 Some(to) => Some(*to),
@@ -557,6 +558,7 @@ fn draw_the_others(workflow: &Workflow, drawn: &mut WorkflowDiagram) {
             found.unwrap_or_else(|| {
                 drawn.states.push(WorkflowState {
                     circle,
+                    phase: StatePhase::Idle,
                     number: None,
                     held: Vec::new(),
                     main_keys: Vec::new(),
@@ -592,17 +594,17 @@ fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
     // of them.
     let one = as_one(&each, |label| label_list[label].exit.is_none());
     let mut drawn: Vec<Signature> = vec![Vec::new(); runs.len()];
-    let mut shown: Vec<Option<(u32, Vec<String>)>> = vec![None; runs.len()];
+    let mut shown: Vec<Option<Seen>> = vec![None; runs.len()];
     for (at, out) in each.into_iter().enumerate() {
         let of = one[at];
         drawn[of].extend(out.into_iter().map(|(label, to)| {
             let to = to.filter(|_| label_list[label].exit.is_some());
             (label, to.map(|to| one[to]))
         }));
-        let (circle, held) = seen(&runs[at]);
+        let (circle, phase, held) = seen(&runs[at]);
         match &mut shown[of] {
-            Some((_, all)) => all.retain(|keys| held.contains(keys)),
-            none => *none = Some((circle, held)),
+            Some((_, _, all)) => all.retain(|keys| held.contains(keys)),
+            none => *none = Some((circle, phase, held)),
         }
     }
     // The states: runs that show the same and go on alike, found by splitting
@@ -610,7 +612,7 @@ fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
     let groups: Vec<usize> = (0..runs.len()).filter(|at| one[*at] == *at).collect();
     let mut state: HashMap<usize, usize> = HashMap::new();
     {
-        let mut alike: HashMap<&(u32, Vec<String>), usize> = HashMap::new();
+        let mut alike: HashMap<&Seen, usize> = HashMap::new();
         for at in &groups {
             let Some(shown) = &shown[*at] else { continue };
             let count = alike.len();
@@ -677,8 +679,9 @@ fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
         states: shown_from
             .into_iter()
             .filter_map(|at| shown[at].take())
-            .map(|(circle, held)| WorkflowState {
+            .map(|(circle, phase, held)| WorkflowState {
                 circle,
+                phase,
                 number: None,
                 main_keys: held.iter().map(|keys| main_key(keys)).collect(),
                 held,
@@ -727,7 +730,7 @@ pub fn unreached(
     // Not followed to the end, nothing is said but that a key isn't heard.
     let whole = !cut;
     // The states of the drawing that show a run, by what is seen of it.
-    let mut shown_by: HashMap<(u32, Vec<String>), BTreeSet<u32>> = HashMap::new();
+    let mut shown_by: HashMap<Seen, BTreeSet<u32>> = HashMap::new();
     let all = runs_of(workflow, None);
     for (run, state) in all.runs.iter().zip(drawn_from(&all).1) {
         shown_by.entry(seen(run)).or_default().extend(state);

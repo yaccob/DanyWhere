@@ -37,6 +37,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use super::checks::{phase_after, phase_after_all, phases_of, Phase};
 use super::from_lists::{Made, Origin};
 use super::kept::Kept;
 use super::keys::same_key;
@@ -76,9 +77,10 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
     let own = binding_id.starts_with(&super::decide::binding_of_exit(""));
     // A tap that leads back to a circle without a recording, rest or
     // another, leaves none running.
-    let idle = super::without_recording(workflow);
-    let records = !idle.contains(&pressed.position.circle);
-    let start = (records && !idle.contains(&tapped.position.circle)).then(|| {
+    let begun = phase_after_all(&pressed.taken, Phase::Idle);
+    let records = begun != Phase::Idle;
+    let runs_on = phase_after_all(&tapped.taken, begun) != Phase::Idle;
+    let start = (records && runs_on).then(|| {
         crate::start_keys::start_id_of(binding_id)
             .unwrap_or(binding_id)
             .to_string()
@@ -106,7 +108,7 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
             if !records {
                 return None;
             }
-            let releases = releases_while_down(workflow, &idle, pressed.position.circle, &combo);
+            let releases = releases_while_down(workflow, (pressed.position.circle, begun), &combo);
             // Its release means nothing to the recording: a start alone.
             if start.is_some() && releases.is_empty() {
                 return None;
@@ -120,8 +122,9 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
                 .or_else(|| crate::start_keys::hold_id_of(binding_id));
             Some(of_an_entry.unwrap_or(binding_id).to_string())
         });
+    let phases = phases_of(workflow);
     let in_a_recording = |exit: &&super::Exit| {
-        !idle.contains(&exit.from)
+        phases.records(exit.from)
             && exit.on == On::Press
             && exit
                 .keys
@@ -155,27 +158,27 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
 }
 
 /// The exits a release of `combo` takes in the circles of a recording that
-/// are come to from `circle` while it stays down.
+/// are come to from the one it is in while it stays down.
 fn releases_while_down<'w>(
     workflow: &'w Workflow,
-    idle: &HashSet<u32>,
-    circle: u32,
+    recording: (u32, Phase),
     combo: &str,
 ) -> Vec<&'w super::Exit> {
-    let (mut seen, mut open) = (HashSet::from([circle]), vec![circle]);
+    let (mut seen, mut open) = (HashSet::from([recording]), vec![recording]);
     let mut releases = Vec::new();
-    while let Some(nr) = open.pop() {
+    while let Some((nr, phase)) = open.pop() {
         for exit in workflow.exits_from(nr) {
+            let next = (exit.to, phase_after(exit, phase));
             let named = exit.keys.as_deref();
             let of_it = named.is_some_and(|keys| same_key(keys, combo));
             if of_it && exit.on == On::Release {
                 releases.push(exit);
             // While it is down no other combination of its main key goes down.
             } else if !(of_it && exit.on == On::Press)
-                && !idle.contains(&exit.to)
-                && seen.insert(exit.to)
+                && next.1 != Phase::Idle
+                && seen.insert(next)
             {
-                open.push(exit.to);
+                open.push(next);
             }
         }
     }
@@ -200,11 +203,11 @@ pub fn outlives_its_hold(made: &Made, roles: &Roles, binding_id: &str) -> bool {
     else {
         return false;
     };
-    let idle = super::without_recording(workflow);
     let pressed = step(workflow, &Position::rest(), Event::Press(combo), 0);
     let release = Event::Release(combo);
     let held = step(workflow, &pressed.position, release, LONG_AFTER);
-    !idle.contains(&pressed.position.circle) && !idle.contains(&held.position.circle)
+    let begun = phase_after_all(&pressed.taken, Phase::Idle);
+    begun != Phase::Idle && phase_after_all(&held.taken, begun) != Phase::Idle
 }
 
 /// How the recording of `binding_id`, a key added at rest that records while

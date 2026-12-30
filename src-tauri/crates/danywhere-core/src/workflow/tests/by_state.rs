@@ -5,7 +5,6 @@
 use std::collections::BTreeSet;
 
 use super::super::evaluator::{Evaluator, Happening, Place};
-use super::super::keys_at::StatePhase;
 use super::super::registration::by_state::{how, How, KeysNow};
 use super::super::registration::{library_takes, registered_now, At};
 use super::super::*;
@@ -146,7 +145,7 @@ fn expect(
     let mac = (platform, library) == (KeyPlatform::Macos, HandyKeys);
     let types = from_rest && !has_typing_guard(keys);
     let system = library_takes(keys, library) && (mac || !types);
-    let recording = evaluator.records(place.state) != StatePhase::Idle;
+    let recording = place.records();
     if platform == KeyPlatform::Linux && recording {
         assert!(there.is_none() || does && system, "{told}: {keys}");
         return;

@@ -347,7 +347,7 @@ impl Follow {
             && self
                 .kept
                 .as_ref()
-                .is_none_or(|kept| !kept.idle.contains(&self.position.circle))
+                .is_none_or(|kept| kept.phases.records(self.position.circle))
     }
 
     /// Whether the workflow followed has another circle without a recording
@@ -459,7 +459,6 @@ impl Follow {
             super::Press {
                 mode: mode_of(crate::workflow::drives(
                     &kept.made.workflow,
-                    &kept.idle,
                     exit,
                 )),
                 ..press
@@ -742,13 +741,12 @@ impl Follow {
         let Some(kept) = self.kept.as_ref() else {
             return false;
         };
-        let idle = |circle: u32| kept.idle.contains(&circle);
         kept.made
             .workflow
             .exits
             .iter()
-            .filter(|exit| idle(exit.from))
-            .filter_map(|exit| crate::workflow::decide::of_exit_in(&kept.made, exit, &idle).ok())
+            .filter(|exit| kept.phases.idle(exit.from))
+            .filter_map(|exit| crate::workflow::decide::of_exit(&kept.made, exit).ok())
             .flatten()
             .any(|decision| {
                 matches!(decision, Decision::StartInstruction { binding_id: of } if of == binding_id)
@@ -936,9 +934,8 @@ impl Follow {
     }
 
     fn leads_to_a_recording(&self, name: &str) -> bool {
-        let idle = self.kept.as_ref().map(|kept| &kept.idle);
-        self.leads_to(name)
-            .is_some_and(|circle| idle.is_some_and(|idle| !idle.contains(&circle)))
+        let to = self.leads_to(name).zip(self.kept.as_ref());
+        to.is_some_and(|(circle, kept)| kept.phases.records(circle))
     }
 
     /// Whether the circle of the recording has an exit for the command that
@@ -989,7 +986,7 @@ impl Follow {
         let pressed_in_a_recording = || {
             let exits = kept.made.workflow.exits.iter();
             exits.filter(|exit| {
-                !kept.idle.contains(&exit.from) && exit.on == crate::workflow::On::Press
+                kept.phases.records(exit.from) && exit.on == crate::workflow::On::Press
             })
         };
         let named = pressed_in_a_recording().any(|exit| {

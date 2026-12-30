@@ -9,22 +9,21 @@
 //! It is read from the exit each time and needs no note of its own, so it
 //! stays what it is through undo, export and import.
 
-use std::collections::HashSet;
-
 use super::{as_carried_out, post_processes, LIKE};
 use crate::end_keys::EndChoice;
 use crate::profiles::ProfileValues;
+use crate::workflow::checks::{phase_after, Phase};
 use crate::workflow::from_lists::Origin;
 use crate::workflow::model::{Action, Exit, On, Step, Workflow, OTHER_KEY};
 
 /// The end of its own `exit` is, where it ends a recording by a key and is
-/// like no other; `idle` are the circles without a recording.
-pub(super) fn of(exit: &Exit, idle: &HashSet<u32>) -> Option<Origin> {
+/// like no other.
+pub(super) fn of(exit: &Exit) -> Option<Origin> {
     let by_key = matches!(exit.on, On::Press | On::Release | On::Time);
     let stops = as_carried_out(&exit.steps)
         .first()
         .is_some_and(|step| step.action == Action::StopRecording);
-    let ends = by_key && stops && !idle.contains(&exit.from) && idle.contains(&exit.to);
+    let ends = by_key && stops && phase_after(exit, Phase::Text) == Phase::Idle;
     (ends && !exit.extra.contains_key(LIKE))
         .then(|| Origin::Ends(EndChoice::OfBox(exit.id.clone())))
 }
@@ -69,9 +68,8 @@ pub(super) fn sends_its_keys(exit: &Exit) -> bool {
 /// The exit `id` of the workflow of `values`, where it is an end of its own.
 fn find(values: &ProfileValues, id: &str) -> Option<Exit> {
     let workflow = Workflow::from_json(values.workflow.as_ref()?).ok()?;
-    let idle = crate::workflow::without_recording(&workflow);
     let mut exits = workflow.exits.into_iter();
-    exits.find(|exit| exit.id == id && of(exit, &idle).is_some())
+    exits.find(|exit| exit.id == id && of(exit).is_some())
 }
 
 /// Whether the workflow of `values` has the exit `id` as an end of its own.

@@ -9,10 +9,10 @@
 //! circle. How its key then drives the recording is read by playing the
 //! workflow ([`starts`]), as `roles` does for the starts at rest.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
-use super::checks::{phases_of, Phase};
-use super::decide::{of_exit_in, Decision};
+use super::checks::{phase_after_all, phases_of, Phase, Phases};
+use super::decide::{of_exit, Decision};
 use super::from_lists::Made;
 use super::model::{Exit, On, Workflow, REST};
 use super::run::{step, Event, Held, Position};
@@ -21,14 +21,11 @@ use crate::start_keys::Roles;
 /// Long past any hold time.
 const LONG_AFTER: u64 = 1 << 40;
 
-/// The circles of `workflow` in which no recording runs, rest among them.
-pub fn without_recording(workflow: &Workflow) -> HashSet<u32> {
-    phases_of(workflow)
-        .into_iter()
-        .filter(|(_, phase)| *phase == Phase::Idle)
-        .map(|(circle, _)| circle)
-        .chain([REST])
-        .collect()
+/// The circles of `workflow` some way leads to without a recording, rest
+/// among them.
+#[cfg(test)]
+pub fn without_recording(workflow: &Workflow) -> std::collections::HashSet<u32> {
+    phases_of(workflow).circles(Phase::Idle).collect()
 }
 
 /// Whether `workflow` has another circle without a recording than rest in
@@ -38,7 +35,8 @@ pub fn without_recording(workflow: &Workflow) -> HashSet<u32> {
 /// has such circles once it is complete.
 pub fn has_states(workflow: &Workflow) -> bool {
     let waits = super::complete::changing::waits(workflow);
-    let mut idle = without_recording(workflow).into_iter();
+    let phases = phases_of(workflow);
+    let mut idle = phases.circles(Phase::Idle);
     idle.any(|circle| circle != REST && !waits.contains(&circle))
 }
 
@@ -56,18 +54,17 @@ pub enum Drives {
 
 /// How the key of every start drives its recording that `roles` says
 /// nothing of, by the binding the recording runs under: the starts out of
-/// the circles `idle` other than rest, and those at rest whose key is no
+/// the circles without a recording, by `phases`, other than rest, and those at rest whose key is no
 /// start or hold shortcut there.
 pub(super) fn starts(
     made: &Made,
-    idle: &HashSet<u32>,
+    phases: &Phases,
     roles: &HashMap<String, Roles>,
 ) -> HashMap<String, Drives> {
     let workflow = &made.workflow;
-    let is_idle = |circle: u32| idle.contains(&circle);
     let mut found = HashMap::new();
-    for exit in workflow.exits.iter().filter(|exit| is_idle(exit.from)) {
-        let Ok(decided) = of_exit_in(made, exit, &is_idle) else {
+    for exit in workflow.exits.iter().filter(|exit| phases.idle(exit.from)) {
+        let Ok(decided) = of_exit(made, exit) else {
             continue;
         };
         let binding_id = match decided.first() {
@@ -81,14 +78,13 @@ pub(super) fn starts(
         if exit.from == REST && roles.get(binding_id).is_some_and(known) {
             continue;
         }
-        found.insert(binding_id.clone(), drives(workflow, idle, exit));
+        found.insert(binding_id.clone(), drives(workflow, exit));
     }
     found
 }
 
-/// How the key of `exit`, which starts a recording out of one of the
-/// circles `idle`, drives it.
-pub fn drives(workflow: &Workflow, idle: &HashSet<u32>, exit: &Exit) -> Drives {
+/// How the key of `exit`, which starts a recording, drives it.
+pub fn drives(workflow: &Workflow, exit: &Exit) -> Drives {
     let keys = exit.keys.as_deref().unwrap_or_default();
     let runs_on = |passed: bool, now: u64| {
         let down = Position {
@@ -98,8 +94,8 @@ pub fn drives(workflow: &Workflow, idle: &HashSet<u32>, exit: &Exit) -> Drives {
                 ..Held::new(keys, 0)
             }],
         };
-        let after = step(workflow, &down, Event::Release(keys), now).position;
-        !idle.contains(&after.circle)
+        let taken = step(workflow, &down, Event::Release(keys), now).taken;
+        phase_after_all(&[&[exit], &*taken].concat(), Phase::Idle) != Phase::Idle
     };
     match exit.on {
         On::Press => match (runs_on(false, 0), runs_on(false, LONG_AFTER)) {

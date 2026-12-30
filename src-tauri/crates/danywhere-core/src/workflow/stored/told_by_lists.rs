@@ -49,7 +49,7 @@ use crate::key_sides::{identical_press, same_press};
 use crate::profiles::ProfileValues;
 use crate::settings::PostProcessMode;
 use crate::workflow::change::refused;
-use crate::workflow::checks::{phases_of, CheckContext, Phase};
+use crate::workflow::checks::{phases_of, CheckContext, Phase, Phases};
 use crate::workflow::complete::{changing::waits, led_through};
 use crate::workflow::edit::of_end::ended_as;
 use crate::workflow::edit::{
@@ -132,7 +132,7 @@ fn note(workflow: &mut Workflow, own: Remembered) {
 /// The lists' workflow with the phase of a recording in each of its states.
 struct Listed {
     made: Made,
-    phases: HashMap<u32, Phase>,
+    phases: Phases,
 }
 
 impl Listed {
@@ -372,7 +372,7 @@ fn held_in(workflow: &Workflow, circle: u32) -> impl Iterator<Item = &str> {
 fn idle_again(
     workflow: &mut Workflow,
     left: &[(u32, String)],
-    phases: &HashMap<u32, Phase>,
+    phases: &Phases,
     is: &Listed,
 ) {
     for (circle, keys) in left {
@@ -447,7 +447,7 @@ fn make_room(
 fn boxes_gone(
     workflow: &Workflow,
     origins: &HashMap<String, Origin>,
-    phases: &HashMap<u32, Phase>,
+    phases: &Phases,
     rests: &[u32],
     was: &Listed,
     is: &Listed,
@@ -524,7 +524,7 @@ fn ends_there(workflow: &Workflow, circle: u32, keys: &str) -> bool {
 fn new_boxes(
     workflow: &Workflow,
     origins: &HashMap<String, Origin>,
-    phases: &HashMap<u32, Phase>,
+    phases: &Phases,
     then: &ProfileValues,
     now: &ProfileValues,
     is: &Listed,

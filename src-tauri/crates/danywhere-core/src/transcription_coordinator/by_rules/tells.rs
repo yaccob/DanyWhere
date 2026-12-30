@@ -72,10 +72,9 @@ impl ByRules {
         let own = self.ready.iter().map(|ready| (ready, &self.place));
         let all = own.chain(self.homes.all());
         let circles = all.filter_map(|(ready, place)| {
-            let idle = ready.idle.contains(&place.state);
-            let state = match idle {
-                true => place.state,
-                false => place.origin.state,
+            let state = match place.records() {
+                false => place.state,
+                true => place.origin.state,
             };
             // One made to complete the workflow only waits for releases, on
             // the way to rest, and nobody registers keys for it.
@@ -165,12 +164,12 @@ impl ByRules {
             }
             _ => true,
         };
-        let mut seen: Vec<(u32, Vec<(String, bool)>)> = Vec::new();
+        let mut seen: Vec<(_, _, Vec<(String, bool)>)> = Vec::new();
         let mut open = vec![self.place.clone()];
         while let Some(place) = open.pop() {
             let down = place.down.iter().map(|down| (down.keys.clone(), down.held));
-            let here = (place.state, down.collect());
-            if ready.idle.contains(&place.state) || seen.contains(&here) {
+            let here = (place.state, place.recording, down.collect());
+            if !place.records() || seen.contains(&here) {
                 continue;
             }
             seen.push(here);
@@ -179,7 +178,7 @@ impl ByRules {
                 let at_ms = place.down.iter().map(|down| down.since_ms).min();
                 let answer = evaluator.step(&place, &event, at_ms.unwrap_or_default());
                 let ends = answer.acts.iter().any(|act| stops(&act.step));
-                if ends && ready.idle.contains(&answer.place.state) {
+                if ends && !answer.place.records() {
                     return true;
                 }
                 open.push(answer.place);

@@ -9,7 +9,6 @@ use serde::Serialize;
 use serde_json::Value;
 use specta::Type;
 
-use super::checks::Phase;
 use super::complete::changing::puts_back;
 use super::edit::{only_removes, Edit, Told};
 use super::from_lists::Origin;
@@ -51,8 +50,9 @@ pub struct EditableExit {
     /// The exits a dictation's end reads alike carry the same name here
     /// (`edit::of_end::end_groups`); none for an exit that ends nothing.
     pub end: Option<String>,
-    /// The phase of the circle it leaves: `idle`, `secret`, `text` or
-    /// `instruction`.
+    /// What is recorded on the first way to it, `idle` or as a phase's name.
+    #[cfg(test)]
+    #[serde(skip)]
     pub phase: String,
     /// The entry of the lists whose name the dictation keeps for this end
     /// (History, a refusal naming the key): an end, hold or instruction
@@ -249,7 +249,6 @@ pub fn editing(
     );
     let groups = super::edit::of_end::end_groups(&workflow, &lists);
     let origins = super::edit::origins_of(&workflow, &lists);
-    let phases = super::checks::phases_of(&workflow);
     Some(WorkflowEditing {
         editable: true,
         runs: source == Source::Stored,
@@ -290,13 +289,8 @@ pub fn editing(
                     .map(|pieces| serde_json::to_value(pieces).unwrap_or(Value::Null))
                     .unwrap_or(Value::Null),
                 end: groups.get(&exit.id).cloned(),
-                phase: match phases.get(&exit.from) {
-                    Some(Phase::Secret) => "secret",
-                    Some(Phase::Text) => "text",
-                    Some(Phase::Instruction) => "instruction",
-                    _ => "idle",
-                }
-                .to_string(),
+                #[cfg(test)]
+                phase: tests::phase_of(&workflow, exit.from),
                 entry: origins.get(&exit.id).and_then(ExitEntry::of),
             })
             .collect(),

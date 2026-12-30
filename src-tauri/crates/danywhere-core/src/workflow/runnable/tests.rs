@@ -94,8 +94,10 @@ fn runs_at(boxes: &[Drawn], name: &str, down: &[(&str, bool)]) -> bool {
         began: false,
         shows: false,
     });
+    let phases = crate::workflow::phases_of(&workflow);
     let place = Place {
         state: exit.from,
+        recording: phases.of(exit.from)[0].into(),
         down: down.collect(),
         ..Place::rest()
     };

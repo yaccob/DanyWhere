@@ -100,7 +100,7 @@ impl ByRules<'_> {
             Key::Down(..) => {}
             Key::Up(ms, combo) => self.happens(Happening::Release(combo.to_string()), ms),
             Key::Command(ms, name) => self.happens(Happening::Command(name.to_string()), ms),
-            Key::Escape(ms) => match self.evaluator.records(self.place.state) {
+            Key::Escape(ms) => match StatePhase::from(self.place.recording) {
                 StatePhase::Text | StatePhase::Instruction => {
                     self.did.push(Did::Cancel);
                     self.happens(Happening::Cancel, ms);

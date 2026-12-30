@@ -7,9 +7,8 @@
 //! the hold time still runs, whether the recording runs free or is held,
 //! and by which key, at once or once the other keys down went up.
 
-use std::collections::HashMap;
 
-use super::checks::{phases_of, Phase};
+use super::checks::{phases_of, Phase, Phases};
 use super::keys::same_key;
 use super::model::{Workflow, REST};
 use super::run::Position;
@@ -50,14 +49,14 @@ impl Meaning {
 }
 
 /// Whether no recording runs in `circle`, rest or another.
-fn no_recording(phases: &HashMap<u32, Phase>, circle: u32) -> bool {
+fn no_recording(phases: &Phases, circle: u32) -> bool {
     phases.get(&circle) == Some(&Phase::Idle)
 }
 
 /// Whether the release of `keys` in `circle` ends the recording.
 fn ends_at_release(
     workflow: &Workflow,
-    phases: &HashMap<u32, Phase>,
+    phases: &Phases,
     circle: u32,
     keys: &str,
 ) -> bool {
@@ -76,7 +75,7 @@ fn ends_at_release(
 /// workflow goes on their releases (no hold time passes meanwhile).
 fn holding_at_end(
     workflow: &Workflow,
-    phases: &HashMap<u32, Phase>,
+    phases: &Phases,
     circle: u32,
     keys: &[&str],
 ) -> Vec<String> {

@@ -309,20 +309,18 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
     let noted = noted_origins(workflow);
     let listed = |origin: &Origin| lists.origins.values().any(|other| other == origin);
     let mut origins = HashMap::new();
-    let idle = super::without_recording(workflow);
     for exit in &workflow.exits {
         let like = exit.extra.get(LIKE).and_then(Value::as_str);
         let own_start = || {
-            let starts = idle.contains(&exit.from)
-                && matches!(
-                    exit.steps.first().map(|step| &step.action),
-                    Some(Action::StartRecording | Action::StartSecret | Action::StartInstruction)
-                );
+            let starts = matches!(
+                exit.steps.first().map(|step| &step.action),
+                Some(Action::StartRecording | Action::StartSecret | Action::StartInstruction)
+            );
             starts.then(|| Origin::Starts {
                 binding_id: decide::own_binding(exit),
             })
         };
-        let own = || own_start().or_else(|| own_end::of(exit, &idle));
+        let own = || own_start().or_else(|| own_end::of(exit));
         // An exit's own note decides, readable here or not; the note of
         // the exit it is like only where it has none of its own.
         let own_noted = noted_at_all(workflow, &exit.id, None);
@@ -421,13 +419,12 @@ pub fn named(workflow: &Workflow, read_by: impl Fn(&Workflow) -> Made) -> Made {
 /// that presses a key nobody can send ([`own_end::sends_its_keys`]), one
 /// that says something else than the others of its end
 /// ([`of_end::unlike_the_others`]), and one whose steps need an entry of the
-/// lists and that stands for none ([`decide::of_exit_in`]).
+/// lists and that stands for none ([`decide::of_exit`]).
 pub fn not_carried_out(made: &Made, lists: &Made) -> HashSet<String> {
-    let idle = super::without_recording(&made.workflow);
     let exits = made.workflow.exits.iter();
     let alone = exits.filter(|exit| {
         let ends = matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
-        let unnamed = decide::of_exit_in(made, exit, &|circle| idle.contains(&circle)).is_err();
+        let unnamed = decide::of_exit(made, exit).is_err();
         unnamed || !own_end::sends_its_keys(exit) || ends && !own_end::is_carried_out(exit)
     });
     let mut found: HashSet<String> = alone.map(|exit| exit.id.clone()).collect();
@@ -508,9 +505,8 @@ pub fn first_post_processing(workflow: &Workflow) -> Option<&Exit> {
 /// other, a secret recording's among them, as `end` itself.
 pub(super) fn read_as(
     end: &crate::end_keys::EndChoice,
-    phase: Option<&super::checks::Phase>,
+    spoken: bool,
 ) -> (crate::end_keys::EndChoice, bool) {
-    let spoken = phase == Some(&super::checks::Phase::Instruction);
     if spoken {
         (end.clone().with_instruction_key(), true)
     } else {
@@ -621,7 +617,7 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
                 // that other's entry; like one with an end of its own, it
                 // gets one too.
                 let its_own = !noted_at_all(workflow, like, None)
-                    && own_end::of(liked, &super::without_recording(workflow)).is_some();
+                    && own_end::of(liked).is_some();
                 let of = liked.extra.get(LIKE).cloned();
                 if !its_own {
                     let of = of.unwrap_or_else(|| Value::String(like.clone()));

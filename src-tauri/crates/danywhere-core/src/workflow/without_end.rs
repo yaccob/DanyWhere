@@ -15,7 +15,8 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use super::decide::{of_exit_in, Decision};
+use super::checks::Phases;
+use super::decide::{of_exit, Decision};
 use super::from_lists::Made;
 use super::kept::Kept;
 use super::keys::same_key;
@@ -32,7 +33,7 @@ const MOST_LOOKED_AT: usize = 20_000;
 /// DanyWhere.
 pub(crate) struct WaysOut<'a> {
     made: &'a Made,
-    idle: &'a HashSet<u32>,
+    phases: &'a Phases,
     /// The exits whose press is heard.
     heard: &'a HashSet<String>,
     /// The commands count as keys do: no key is heard at all.
@@ -46,7 +47,7 @@ impl<'a> WaysOut<'a> {
     pub(crate) fn of(kept: &'a Kept, keys_heard: bool) -> Self {
         Self {
             made: &kept.made,
-            idle: &kept.idle,
+            phases: &kept.phases,
             heard: &kept.heard,
             commands: !keys_heard,
         }
@@ -68,7 +69,7 @@ impl<'a> WaysOut<'a> {
 
     /// Whether `exit` ends the recording with its text.
     fn ends(&self, exit: &Exit) -> bool {
-        of_exit_in(self.made, exit, &|circle| self.idle.contains(&circle)).is_ok_and(|does| {
+        of_exit(self.made, exit).is_ok_and(|does| {
             does.iter()
                 .any(|decision| matches!(decision, Decision::Stop(_)))
         })
@@ -80,7 +81,7 @@ impl<'a> WaysOut<'a> {
         let mut exits = self.made.workflow.exits.iter();
         exits.any(|exit| {
             matches!(exit.on, On::Press | On::Command)
-                && !self.idle.contains(&exit.from)
+                && self.phases.records(exit.from)
                 && self.comes(exit)
                 && self.ends(exit)
         })
@@ -139,7 +140,7 @@ impl<'a> WaysOut<'a> {
                 }
                 let mut next = ran.position;
                 // Dropped, or never one: no way on from there.
-                if self.idle.contains(&next.circle) {
+                if !self.phases.records(next.circle) {
                     continue;
                 }
                 // A key nothing waits for may go up at any moment.

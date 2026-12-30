@@ -107,11 +107,8 @@ fn is_end(exit: &Exit) -> bool {
 fn not_ended_by(rig: &Rig, id: &str, keys: &str) -> Vec<u32> {
     let workflow = rig.runs(id).workflow;
     let phases = phases_of(&workflow);
-    let mut circles: Vec<u32> = phases
-        .iter()
-        .filter(|(_, phase)| matches!(phase, Phase::Text | Phase::Instruction))
-        .map(|(circle, _)| *circle)
-        .collect();
+    let [text, spoken] = [Phase::Text, Phase::Instruction].map(|phase| phases.circles(phase));
+    let mut circles: Vec<u32> = text.chain(spoken).collect();
     assert!(!circles.is_empty(), "setup: a recording");
     circles.sort_unstable();
     circles.retain(|circle| {

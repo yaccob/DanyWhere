@@ -12,7 +12,7 @@ use super::super::evaluator::{Evaluator, Happening, Place};
 use super::super::keys_at::{keys_at, KeyDownAt};
 use super::super::model::{Exit, Workflow, REST};
 use super::super::tests::{exit, on_macos};
-use super::super::{check, Need, Phase, Problem};
+use super::super::{check, Need, Problem};
 use super::*;
 
 const ACTIONS: [Action; 16] = [
@@ -147,12 +147,7 @@ fn by_the_checks(steps: &[Action], recording: Recording) -> Option<Recording> {
     if check(&workflow, &on_macos()).iter().any(wrong) {
         return None;
     }
-    Some(match phases_of(&workflow)[&2] {
-        Phase::Idle => Recording::None,
-        Phase::Secret => Recording::Secret,
-        Phase::Text => Recording::Text,
-        Phase::Instruction => Recording::Instruction,
-    })
+    Some(Recording::from(phases_of(&workflow)[&2]))
 }
 
 /// Every row of up to four steps, from each recording there is.

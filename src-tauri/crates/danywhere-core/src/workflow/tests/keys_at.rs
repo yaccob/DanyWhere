@@ -9,7 +9,7 @@ use serde_json::json;
 
 use super::super::diagram::main_key;
 use super::super::evaluator::{Evaluator, Happening, Place};
-use super::super::keys_at::{keys_at, KeyDownAt, KeysAt, StatePhase};
+use super::super::keys_at::{keys_at, KeyDownAt, KeysAt};
 use super::*;
 
 fn of(exits: Vec<Exit>) -> Workflow {
@@ -87,13 +87,13 @@ fn a_key_is_down_between_its_press_and_its_release() {
     assert_eq!(
         serde_json::to_value(keys_at(&space_after_option_space())).unwrap(),
         json!([
-            { "circle": 0, "phase": "idle", "down": [] },
-            { "circle": 1, "phase": "idle", "down": [{
+            { "circle": 0, "down": [] },
+            { "circle": 1, "down": [{
                 "keys": "alt+space", "main_key": "space",
                 "always": true, "held": false, "pressable": false,
             }] },
-            { "circle": 2, "phase": "idle", "down": [] },
-            { "circle": 3, "phase": "text", "down": [{
+            { "circle": 2, "down": [] },
+            { "circle": 3, "down": [{
                 "keys": "space", "main_key": "space",
                 "always": true, "held": false, "pressable": false,
             }] },
@@ -110,9 +110,7 @@ fn a_hold_time_has_passed_only_after_its_box() {
         release(1, "f9", 0, vec![Step::of(Action::DiscardRecording)]),
         release(2, "f9", 0, ending()),
     ]);
-    assert_eq!(at(&workflow, 1).phase, StatePhase::Secret);
     assert_eq!(at(&workflow, 1).down, [down("f9", true, false, false)]);
-    assert_eq!(at(&workflow, 2).phase, StatePhase::Text);
     assert_eq!(at(&workflow, 2).down, [down("f9", true, true, false)]);
 }
 
@@ -188,7 +186,8 @@ fn a_main_key_down_by_one_combination_or_another_cannot_be_pressed() {
 fn the_factory_s_states_are_what_its_file_says_of_them() {
     let factory: serde_json::Value =
         serde_json::from_str(include_str!("../factory-macos.json")).unwrap();
-    let states = keys_at(&Workflow::from_json(&factory).unwrap());
+    let workflow = Workflow::from_json(&factory).unwrap();
+    let (states, phases) = (keys_at(&workflow), phases_of(&workflow));
     let said: BTreeMap<u32, String> = factory["states"]
         .as_array()
         .unwrap()
@@ -206,11 +205,11 @@ fn the_factory_s_states_are_what_its_file_says_of_them() {
             .iter()
             .map(|key| format!("{}{}", key.main_key, if key.held { " held" } else { "" }))
             .collect();
-        let phase = match at.phase {
-            StatePhase::Idle => "none",
-            StatePhase::Secret => "secret",
-            StatePhase::Text => "text",
-            StatePhase::Instruction => "instruction",
+        let phase = match phases[&at.circle] {
+            Phase::Idle => "none",
+            Phase::Secret => "secret",
+            Phase::Text => "text",
+            Phase::Instruction => "instruction",
         };
         let down = match down.as_slice() {
             [] => "-".to_string(),

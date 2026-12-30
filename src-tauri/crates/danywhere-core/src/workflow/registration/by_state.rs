@@ -120,7 +120,7 @@ impl KeysNow {
     ) -> Self {
         let mut found = Self {
             keys: Vec::new(),
-            phase: evaluator.records(place.state),
+            phase: place.recording.into(),
             in_fallback: false,
         };
         for keys in held {
@@ -496,16 +496,20 @@ pub fn heard(
         known.any(|one| identical_press(&one.current_binding, combo))
     };
     let mut heard = HashSet::new();
+    let phases = crate::workflow::checks::phases_of(&made.workflow);
     for state in made.workflow.circle_numbers() {
-        let place = Place {
-            state,
-            ..Place::rest()
-        };
-        let now = KeysNow::at(&evaluator, &place, &[], platform);
-        heard.extend(
-            now.on(platform, library, today)
-                .filter_map(|key| key.exit.clone()),
-        );
+        let ways = phases.of(state).iter().map(|phase| (*phase).into());
+        let nobody_comes = phases.of(state).is_empty().then(Default::default);
+        for recording in ways.chain(nobody_comes) {
+            let place = Place {
+                state,
+                recording,
+                ..Place::rest()
+            };
+            let now = KeysNow::at(&evaluator, &place, &[], platform);
+            let keys = now.on(platform, library, today);
+            heard.extend(keys.filter_map(|key| key.exit.clone()));
+        }
     }
     heard
 }

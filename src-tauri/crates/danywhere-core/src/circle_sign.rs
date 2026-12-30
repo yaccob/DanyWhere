@@ -128,9 +128,8 @@ pub struct CirclesToNumber {
 /// none, as no workflow has that the lists make, so nothing is drawn for it.
 pub fn to_number(layer: &str, kept: &Kept) -> Option<CirclesToNumber> {
     let mut circles: Vec<u32> = kept
-        .idle
-        .iter()
-        .copied()
+        .phases
+        .circles(crate::workflow::Phase::Idle)
         .filter(|circle| *circle != REST && kept.made.workflow.circle_name(*circle).is_none())
         .collect();
     circles.sort_unstable();

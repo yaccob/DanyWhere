@@ -446,7 +446,7 @@ struct Added {
 /// The workflow a person adds to, as the page has it.
 struct Drawn {
     exits: Vec<Exit>,
-    phases: std::collections::HashMap<u32, Phase>,
+    phases: crate::workflow::Phases,
 }
 
 const HOME: Target = Target::Circle(REST);

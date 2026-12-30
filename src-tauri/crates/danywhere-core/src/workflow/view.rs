@@ -244,7 +244,7 @@ fn exit_of(problem: &Problem) -> Option<&str> {
         | Problem::CheckNamesBesidePostProcess { exit, .. } => Some(exit),
         Problem::UnknownPieceRule { exit } => exit.as_deref(),
         Problem::KeyTwice { exits, .. } => Some(&exits[0]),
-        Problem::Unreachable { .. } | Problem::PhaseConflict { .. } | Problem::PiecesInPart => None,
+        Problem::Unreachable { .. } | Problem::PiecesInPart => None,
     }
 }
 

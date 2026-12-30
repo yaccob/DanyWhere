@@ -154,7 +154,7 @@ impl Ready {
         !exits.any(|exit| {
             let named = |named: &str| crate::key_sides::same_press(named, keys);
             exit.on == On::Press
-                && self.idle.contains(&exit.from)
+                && self.phases.idle(exit.from)
                 && exit.keys.as_deref().is_some_and(named)
         })
     }
@@ -183,7 +183,7 @@ impl Ready {
         let after = last_first.fold(place.clone(), |after, down| {
             self.evaluator.let_go(&after, &down.reported)
         });
-        self.ends_somewhere(keys) && self.idle.contains(&after.state)
+        self.ends_somewhere(keys) && !after.records()
     }
 
     /// Whether a press of `keys` ends a recording in some state.

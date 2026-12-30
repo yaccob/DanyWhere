@@ -10,7 +10,7 @@
 
 use std::sync::OnceLock;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::model::{Action, Exit, On, Step};
 
@@ -24,9 +24,10 @@ pub(super) enum KeyIs {
 }
 
 /// Of a state: what is being recorded.
-#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum Recording {
+pub enum Recording {
+    #[default]
     None,
     Secret,
     Text,

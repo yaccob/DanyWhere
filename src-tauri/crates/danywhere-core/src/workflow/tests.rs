@@ -4,6 +4,7 @@
 
 pub(crate) mod by_hand;
 mod by_state;
+mod by_way;
 mod checks;
 mod commands;
 mod decide;

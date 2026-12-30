@@ -30,10 +30,11 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use serde::Serialize;
 use specta::Type;
 
-use super::checks::{first_lacking, Need, Phase};
+use super::checks::{first_lacking, Need};
 use super::down::{named, Down, Held};
 use super::evaluator::Place;
 use super::keys::Keys;
+use super::keys_at::StatePhase;
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use super::rules::{rules, KeyIs, Recording};
 use super::walk::WaitedFor;
@@ -53,10 +54,11 @@ const MOST_ARRIVALS: usize = 50_000;
 pub struct NotRunning {
     /// The box, by its exit's id.
     pub id: String,
-    /// The circle it leaves, and the keys down there, as the picture names
-    /// them (`WorkflowState::held`).
+    /// The circle it leaves, the keys down there, as the picture names
+    /// them (`WorkflowState::held`), and what is recorded.
     pub state: u32,
     pub down: Vec<String>,
+    pub phase: StatePhase,
     /// What is missing for it to run, the nearest to it.
     pub lacks: Vec<Lacks>,
 }
@@ -152,10 +154,14 @@ struct Known {
     down: BTreeSet<(usize, bool)>,
     /// The exits whose event can happen, each with whether it runs.
     exits: Vec<(usize, bool)>,
-    /// Whether a command began the recording there; none where nothing is
-    /// recorded.
+    recording: Recording,
+    /// Whether a command began it; none where nothing is recorded.
     by_command: Option<bool>,
 }
+
+/// A place of the picture: the state, what is recorded there and the keys
+/// down, as it names them.
+type Shown = (u32, StatePhase, Vec<String>);
 
 /// A state with the keys down in it that still matter, and what is recorded.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -236,7 +242,10 @@ impl Runnable {
         // Those the run comes to, and those the picture shows with other keys
         // down: what runs on a way that isn't taken says nothing of one that is.
         let come_to = arrivals.reached(|from, at| arrivals.runs(from, at, &good));
-        let place = |at: &usize| (arrivals.all[*at].state, arrivals.all[*at].down());
+        let place = |at: &usize| {
+            let at = &arrivals.all[*at];
+            (at.state, at.recording, at.down())
+        };
         let places: HashSet<_> = come_to.iter().map(place).collect();
         let mut asked = arrivals.reached(|_, _| true);
         asked.retain(|at| !places.contains(&place(at)));
@@ -247,6 +256,7 @@ impl Runnable {
             let known = Known {
                 down: arrival.down(),
                 exits: exits.map(|(at, to)| (*at, runs(to, &good))).collect(),
+                recording: arrival.recording,
                 by_command: arrival.by_command(),
             };
             let released = boxes.released.get(&arrival.state).cloned();
@@ -289,8 +299,10 @@ impl Runnable {
             })
             .collect();
         let drawn = state.drawn(&down);
-        let by_all = |known: &&Known| known.down == down;
-        let by_the_drawn = |known: &&Known| state.drawn(&known.down) == drawn;
+        let recorded = |known: &&Known| known.recording == place.recording;
+        let by_all = |known: &&Known| recorded(known) && known.down == down;
+        let by_the_drawn =
+            |known: &&Known| recorded(known) && state.drawn(&known.down) == drawn;
         let began = |known: &&Known| {
             let by_command = known.by_command;
             by_command.is_none_or(|by_command| by_command == place.origin.by_command)
@@ -469,26 +481,25 @@ impl<'w> Boxes<'w> {
         Some(Err(Lacks::DownAtRest { keys, exit }))
     }
 
-    /// The keys down in `arrival` as the picture names them.
-    fn drawn_down(&self, arrival: &Arrival) -> Vec<String> {
+    /// `arrival` as the picture shows it.
+    fn shown(&self, arrival: &Arrival) -> Shown {
         let held = arrival.held.iter();
         let drawn = held.filter(|(key, _)| self.has_release(arrival.state, **key));
         let mut names: Vec<String> = drawn.map(|(_, pressed)| pressed.name.clone()).collect();
         names.sort();
-        names
+        (arrival.state, arrival.recording.into(), names)
     }
 }
 
 /// What is recorded once the steps of `exit` were taken in `from`, or what is
 /// missing for the first of them that lacks something, as the checks say.
 fn recorded_after(exit: &Exit, from: &Arrival) -> Result<Recording, Lacks> {
-    let (phase, recorded) = match from.recording {
-        Recording::None => (Phase::Idle, Recorded::No),
-        Recording::Secret => (Phase::Secret, Recorded::Secret),
-        Recording::Text => (Phase::Text, Recorded::Shown),
-        Recording::Instruction => (Phase::Instruction, Recorded::Shown),
+    let recorded = match from.recording {
+        Recording::None => Recorded::No,
+        Recording::Secret => Recorded::Secret,
+        Recording::Text | Recording::Instruction => Recorded::Shown,
     };
-    let Some((step, need)) = first_lacking(exit, phase) else {
+    let Some((step, need)) = first_lacking(exit, from.recording.into()) else {
         return Ok(rules().recorded_after(&exit.steps, from.recording));
     };
     Err(Lacks::Step {
@@ -585,9 +596,7 @@ impl Arrivals {
         up.by.is_some_and(|by| self.runs(from, by, good)) || good[up.without]
     }
 
-    /// Which arrivals are good. The run knows one recording for each state
-    /// (`evaluator`): where good arrivals differ in it, those of the box that
-    /// comes first in the file stay good.
+    /// Which arrivals are good.
     fn good(&self, boxes: &Boxes) -> Vec<bool> {
         let mut into: Vec<Vec<usize>> = vec![Vec::new(); self.all.len()];
         for (from, ways) in self.ways.iter().enumerate() {
@@ -601,42 +610,7 @@ impl Arrivals {
                 into[up.without].push(from);
             }
         }
-        let mut allowed = vec![true; self.all.len()];
-        loop {
-            let good = self.good_of(boxes, &into, allowed.clone());
-            let reached = self.reached(|from, at| self.runs(from, at, &good));
-            // The first box into each state, with what it brings along.
-            let mut first: HashMap<u32, (usize, Recording)> = HashMap::new();
-            for &from in &reached {
-                for (exit, leads) in &self.ways[from].exits {
-                    let Leads::To(to) = leads else { continue };
-                    if good[*to] {
-                        let (state, by) = (self.all[*to].state, (*exit, self.all[*to].recording));
-                        let known = first.entry(state).or_insert(by);
-                        if by.0 < known.0 {
-                            *known = by;
-                        }
-                    }
-                }
-            }
-            let differs = |at: &usize| {
-                let arrival = &self.all[*at];
-                let first = first.get(&arrival.state);
-                first.is_some_and(|(_, recording)| *recording != arrival.recording)
-            };
-            // The nearest to rest alone: further on they may differ by it.
-            let Some(nearest) = reached.iter().copied().find(differs) else {
-                return good;
-            };
-            let state = self.all[nearest].state;
-            for at in reached.into_iter().filter(differs) {
-                allowed[at] &= self.all[at].state != state;
-            }
-        }
-    }
-
-    /// Those of `good` that stay so.
-    fn good_of(&self, boxes: &Boxes, into: &[Vec<usize>], mut good: Vec<bool>) -> Vec<bool> {
+        let mut good = vec![true; self.all.len()];
         loop {
             // Backwards from rest.
             let mut leads_to_rest = vec![false; self.all.len()];
@@ -702,17 +676,17 @@ impl Arrivals {
         let happens = drawn.iter().flat_map(|at| &self.ways[*at].exits);
         let happens: HashSet<usize> = happens.map(|(exit, _)| *exit).collect();
         // Those said already, and those that run there.
-        let mut known: HashSet<(usize, u32, Vec<String>)> = HashSet::new();
+        let mut known: HashSet<(usize, Shown)> = HashSet::new();
         // What runs for a recording a command began says nothing of one a key
         // began.
         let mut by_a_key = HashSet::new();
         let by_command = |at: &&usize| self.all[**at].by_command() == Some(true);
         let (last, first): (Vec<&usize>, _) = asked.iter().partition(by_command);
         for &at in first.into_iter().chain(last) {
-            let place = (self.all[at].state, boxes.drawn_down(&self.all[at]));
+            let place = boxes.shown(&self.all[at]);
             let began = self.all[at].by_command();
             for (exit, leads) in &self.ways[at].exits {
-                let here = (*exit, place.0, place.1.clone());
+                let here = (*exit, place.clone());
                 if began == Some(false) {
                     by_a_key.insert(here.clone());
                 }
@@ -723,14 +697,15 @@ impl Arrivals {
         }
         let mut found = Vec::new();
         for &at in &drawn {
-            let state = self.all[at].state;
-            let down = boxes.drawn_down(&self.all[at]);
+            let place = boxes.shown(&self.all[at]);
+            let (state, phase, ref down) = place;
             let mut say = |exit: usize, lacks: Vec<Lacks>| {
-                if known.insert((exit, state, down.clone())) {
+                if known.insert((exit, place.clone())) {
                     found.push(NotRunning {
                         id: boxes.exits[exit].id.clone(),
                         state,
                         down: down.clone(),
+                        phase,
                         lacks,
                     });
                 }
@@ -758,6 +733,7 @@ impl Arrivals {
                     id: exit.id.clone(),
                     state: exit.from,
                     down: Vec::new(),
+                    phase: StatePhase::Idle,
                     lacks: vec![Lacks::NobodyComes],
                 });
             }
@@ -838,8 +814,7 @@ impl Arrivals {
             }
             level = next;
         }
-        // It would come to rest, but its state has the recording of another way:
-        // what one of its boxes lacks says so.
+        // Nothing further on says it: what one of its boxes lacks does.
         let mut exits = self.ways[at].exits.iter();
         let lacks = exits.find_map(|(_, leads)| match leads {
             Leads::Lacks(lacks) => Some(lacks.clone()),

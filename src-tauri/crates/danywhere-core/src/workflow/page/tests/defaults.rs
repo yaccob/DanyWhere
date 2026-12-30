@@ -44,11 +44,13 @@ fn inserting_end(page: &Value) -> Value {
         .unwrap()
         .iter()
         .find(|exit| {
-            exit["phase"] == json!("text")
-                && exit["on"] != json!("command")
-                && exit["steps"]
-                    .as_array()
-                    .is_some_and(|steps| steps.iter().any(|step| step["do"] == json!("insert")))
+            let does = |action: &str| {
+                let mut steps = exit["steps"].as_array().unwrap().iter();
+                steps.any(|step| step["do"] == json!(action))
+            };
+            exit["on"] != json!("command")
+                && does("insert")
+                && !does("post_process_with_instruction")
         })
         .cloned()
         .expect("an end that inserts")

@@ -42,9 +42,7 @@
 //! In a workflow the lists make, the profile's mode and the end's entry
 //! decide as before (`end_keys::resolve`).
 
-use std::collections::HashMap;
-
-use super::super::checks::{phases_of, Phase};
+use super::super::checks::{phases_of, Phases};
 use super::super::commands;
 use super::super::edit::of_end::ended_as;
 use super::super::edit::{as_carried_out, delivers, read_as};
@@ -70,7 +68,7 @@ fn without_an_exit(choice: &EndChoice) -> bool {
 /// The exits of a changed workflow by the end a dictation reads them as.
 struct Ends<'a> {
     made: &'a Made,
-    phases: HashMap<u32, Phase>,
+    phases: Phases,
     /// Whether they are read after a spoken instruction.
     spoken: bool,
 }
@@ -134,15 +132,16 @@ impl<'a> Ends<'a> {
         choice: &EndChoice,
         end_of: impl Fn(&Exit) -> Option<EndChoice>,
     ) -> Vec<&'a Exit> {
-        let read = read_as(choice, self.spoken.then_some(&Phase::Instruction));
+        let read = read_as(choice, self.spoken);
         let mut exits: Vec<_> = self
             .made
             .workflow
             .exits
             .iter()
             .filter(|exit| {
-                let phase = self.phases.get(&exit.from);
-                end_of(exit).is_some_and(|end| read_as(&end, phase) == read)
+                let mut spoken = self.phases.spoken(exit.from).into_iter();
+                end_of(exit)
+                    .is_some_and(|end| spoken.any(|spoken| read_as(&end, spoken) == read))
             })
             .collect();
         exits.sort_by_key(|exit| exit.from);

@@ -18,8 +18,8 @@ use std::collections::{BTreeSet, HashSet, VecDeque};
 use super::diagram::{modifiers_alone, other_key, reported_with};
 use super::evaluator::{Evaluator, Happening, Origin, Place};
 use super::keys::{kinds, same_key};
-use super::keys_at::StatePhase;
 use super::model::{On, Workflow, OTHER_KEY, REST};
+use super::rules::Recording;
 use super::walk::WaitedFor;
 
 /// At most this many keys down at once, and this many places: a person has
@@ -59,7 +59,7 @@ pub(super) fn happening(workflow: &Workflow) -> Option<HashSet<String>> {
             }
             found.extend(answer.taken);
             let mut next = answer.place;
-            let secret = evaluator.records(next.state) == StatePhase::Secret;
+            let secret = next.recording == Recording::Secret;
             next.down.retain(|down| {
                 down.other && follows_other
                     || secret && down.began

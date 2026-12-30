@@ -127,8 +127,7 @@ fn every_way_the_rules_were_written_with_goes_as_it_says() {
                 }
                 if let Some(recording) = moved.get("recording") {
                     let recording: Recording = serde_json::from_value(recording.clone()).unwrap();
-                    let state = run.place.state;
-                    assert!(run.evaluator.recording(state) == recording, "{name}");
+                    assert_eq!(run.place.recording, recording, "{name}");
                 }
             }
             assert!(run.evaluator.is_rest(&run.place), "{way}");
@@ -383,7 +382,7 @@ fn a_post_processing_before_a_spoken_instruction_is_no_action() {
         acts(&cut),
         ["stop_recording", "recognize", "start_instruction"]
     );
-    assert_eq!(run.evaluator.records(2), StatePhase::Instruction);
+    assert_eq!(run.place.recording, Recording::Instruction);
 }
 
 /// A hold time whose exit counts as not drawn hasn't passed: once the exit

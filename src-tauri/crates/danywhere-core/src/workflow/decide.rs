@@ -149,42 +149,31 @@ pub fn decisions(made: &Made, taken: &[&Exit]) -> Result<Vec<Decision>, Unnamed>
     Ok(decisions)
 }
 
-/// What to carry out for `exit`.
+/// What to carry out for `exit`, by its steps alone: where it runs, they say
+/// whether something was recorded before it.
 pub fn of_exit(made: &Made, exit: &Exit) -> Result<Vec<Decision>, Unnamed> {
-    let idle = std::cell::OnceCell::new();
-    of_exit_in(made, exit, &|circle| {
-        circle == REST
-            || idle
-                .get_or_init(|| super::states::without_recording(&made.workflow))
-                .contains(&circle)
-    })
-}
-
-/// [`of_exit`], where `idle` says whether no recording runs in a circle.
-pub fn of_exit_in(
-    made: &Made,
-    exit: &Exit,
-    idle: &dyn Fn(u32) -> bool,
-) -> Result<Vec<Decision>, Unnamed> {
     let origin = made.origins.get(&exit.id);
     let unnamed = || Unnamed {
         exit: exit.id.clone(),
     };
-    let in_state = || exit.from != REST && idle(exit.from);
-    let binding = || match origin {
-        Some(Origin::Starts { .. }) if in_state() => Ok(binding_in_state(&exit.id)),
+    let binding = |first: bool| match origin {
+        Some(Origin::Starts { .. }) if first && exit.from != REST => {
+            Ok(binding_in_state(&exit.id))
+        }
         Some(Origin::Starts { binding_id }) => Ok(binding_id.clone()),
         _ => Err(unnamed()),
     };
     let mut decisions = Vec::new();
     let mut ends = false;
     for step in &exit.steps {
+        // Nothing was dropped or stopped before it, so nothing was recorded.
+        let first = decisions.is_empty() && !ends;
         match step.action {
             Action::StartRecording => decisions.push(Decision::Start {
-                binding_id: binding()?,
+                binding_id: binding(first)?,
             }),
             Action::StartSecret => decisions.push(Decision::StartSecret {
-                binding_id: binding()?,
+                binding_id: binding(first)?,
             }),
             Action::RevealRecording => decisions.push(Decision::Reveal),
             Action::DiscardRecording => decisions.push(Decision::Discard),
@@ -195,21 +184,21 @@ pub fn of_exit_in(
             // instruction from its first moment, under the binding the exit
             // stands for, or one named after the exit where it stands for
             // none or leaves another circle than rest.
-            Action::StartInstruction if decisions.is_empty() && idle(exit.from) => {
+            Action::StartInstruction if first => {
                 decisions.push(Decision::StartInstruction {
-                    binding_id: binding().unwrap_or_else(|_| own_binding(exit)),
+                    binding_id: binding(first).unwrap_or_else(|_| own_binding(exit)),
                 })
             }
+            // Stopping before the instruction is part of the cut; any other
+            // stop ends the recording.
             Action::StartInstruction => match origin {
                 Some(Origin::Instructs { id }) => {
+                    ends = false;
                     decisions.push(Decision::Instruction { id: id.clone() })
                 }
                 _ => return Err(unnamed()),
             },
-            // Stopping before the instruction is part of the cut; a stop
-            // that leads to a circle without a recording, rest or another,
-            // ends the recording.
-            Action::StopRecording => ends = idle(exit.to),
+            Action::StopRecording => ends = true,
             _ => {}
         }
     }

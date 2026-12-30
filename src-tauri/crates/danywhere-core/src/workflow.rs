@@ -153,8 +153,7 @@ pub mod view;
 mod walk;
 pub(crate) mod without_end;
 
-#[cfg(test)]
-pub(crate) use checks::phases_of;
+pub(crate) use checks::{phases_of, Phases};
 pub use checks::{check, errors, CheckContext, Need, Phase, Problem, Severity};
 pub use circle_now::{CircleChange, WorkflowCircleNow};
 pub use from_lists::{
@@ -173,7 +172,9 @@ pub(crate) use numbers::drawn::testing::numbers_of_the_picture;
 #[cfg(test)]
 pub(crate) use numbers::same_but_for_numbers;
 pub(crate) use states::drives;
-pub use states::{without_recording, Drives};
+#[cfg(test)]
+pub(crate) use states::without_recording;
+pub use states::Drives;
 pub use step_values::{ExitValues, Parameter, PARAMETERS};
 
 #[cfg(test)]

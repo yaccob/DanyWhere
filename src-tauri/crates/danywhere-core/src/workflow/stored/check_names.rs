@@ -363,22 +363,24 @@ pub fn at_any_end(values: &ProfileValues, by: &MadeBy) -> Option<bool> {
         made.workflow
             .exits
             .iter()
-            .any(|exit| exit_checks(&made, values, exit, phases.get(&exit.from))),
+            .any(|exit| {
+                let mut spoken = phases.spoken(exit.from).into_iter();
+                spoken.any(|spoken| exit_checks(&made, values, exit, spoken))
+            }),
     )
 }
 
-/// Whether a dictation that ends through `exit` of `made`, out of a circle of
-/// `phase`, checks the names: a command's exit as it is carried out, by the
+/// Whether a dictation that ends through `exit` of `made`, after a `spoken`
+/// instruction, checks the names: a command's exit as it is carried out, by the
 /// box of a key (`super::no_exit`).
 fn exit_checks(
     made: &Made,
     values: &ProfileValues,
     exit: &Exit,
-    phase: Option<&crate::workflow::checks::Phase>,
+    spoken: bool,
 ) -> bool {
     let instead = match made.origins.get(&exit.id) {
         Some(Origin::Ends(end)) if exit.on == On::Command => {
-            let spoken = phase == Some(&crate::workflow::checks::Phase::Instruction);
             super::no_exit::steps_for(made, values, end, spoken)
         }
         _ => None,
@@ -434,14 +436,14 @@ fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) 
         return checks_names(&exit.steps);
     }
     let phases = crate::workflow::checks::phases_of(&made.workflow);
-    let instruction = crate::workflow::checks::Phase::Instruction;
     let ends_as = |is: &dyn Fn(&EndChoice, bool) -> bool| -> Vec<&Exit> {
         made.workflow
             .exits
             .iter()
             .filter(|exit| match made.origins.get(&exit.id) {
                 Some(Origin::Ends(choice)) => {
-                    is(choice, phases.get(&exit.from) == Some(&instruction))
+                    let mut spoken = phases.spoken(exit.from).into_iter();
+                    spoken.any(|spoken| is(choice, spoken))
                 }
                 _ => false,
             })
@@ -450,7 +452,7 @@ fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) 
     let by_choice = |end: &EndChoice| {
         let spoken = spoken || matches!(end, EndChoice::Instruction(_));
         let read = |end: &EndChoice, spoken: bool| {
-            crate::workflow::edit::read_as(end, spoken.then_some(&instruction))
+            crate::workflow::edit::read_as(end, spoken)
         };
         ends_as(&|choice, there| read(choice, there) == read(end, spoken))
     };
@@ -471,7 +473,10 @@ fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) 
             }
         }
     };
-    let checks = |exit: &Exit| exit_checks(made, values, exit, phases.get(&exit.from));
+    let checks = |exit: &Exit| {
+        let mut spoken = phases.spoken(exit.from).into_iter();
+        spoken.any(|spoken| exit_checks(made, values, exit, spoken))
+    };
     if exits.is_empty() {
         // An entry's end no exit stands for: where no key's box is left that
         // says it, its text goes to nobody.

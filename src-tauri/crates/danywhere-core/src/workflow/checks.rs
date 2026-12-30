@@ -65,6 +65,7 @@ use specta::Type;
 
 use super::happening::happening;
 use super::keys::{readable, same_key};
+use super::rules::Recording;
 use super::model::{
     Action, After, Exit, On, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
@@ -190,7 +191,6 @@ pub enum Problem {
         need: Need,
     },
     /// Two ways into `circle` leave the recording in different phases.
-    PhaseConflict { circle: u32 },
     /// The exit leads to rest while a recording still runs.
     RecordingLeftRunning { exit: String },
     /// Another exit has this exit's id.
@@ -258,7 +258,6 @@ impl Problem {
             Self::TimeWhereNoneRuns { .. } => "time-where-none-runs",
             Self::Unreachable { .. } => "unreachable",
             Self::StepNeeds { .. } => "step-needs",
-            Self::PhaseConflict { .. } => "phase-conflict",
             Self::RecordingLeftRunning { .. } => "recording-left-running",
             Self::ExitTwice { .. } => "exit-twice",
             Self::MissingKey { .. } => "missing-key",
@@ -318,7 +317,6 @@ impl Problem {
             | Self::Unreachable { .. }
             | Self::StepNeeds { .. }
             | Self::CheckNamesPlace { .. }
-            | Self::PhaseConflict { .. }
             | Self::RecordingLeftRunning { .. } => false,
             _ => self.is_error(),
         }
@@ -542,7 +540,7 @@ fn passes_somewhere(exit: &Exit, walk: &Walk) -> bool {
 }
 
 /// Where a recording is between two events.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Phase {
     /// None runs.
     Idle,
@@ -552,6 +550,28 @@ pub enum Phase {
     Text,
     /// The spoken instruction is recorded.
     Instruction,
+}
+
+impl From<Recording> for Phase {
+    fn from(recording: Recording) -> Self {
+        match recording {
+            Recording::None => Self::Idle,
+            Recording::Secret => Self::Secret,
+            Recording::Text => Self::Text,
+            Recording::Instruction => Self::Instruction,
+        }
+    }
+}
+
+impl From<Phase> for Recording {
+    fn from(phase: Phase) -> Self {
+        match phase {
+            Phase::Idle => Self::None,
+            Phase::Secret => Self::Secret,
+            Phase::Text => Self::Text,
+            Phase::Instruction => Self::Instruction,
+        }
+    }
 }
 
 /// What the steps of one exit did so far.
@@ -798,130 +818,133 @@ pub(super) fn first_lacking(exit: &Exit, phase: Phase) -> Option<(usize, Need)> 
     })
 }
 
-/// The recording's phase in each circle reached from rest, as the first
-/// way into it leaves it.
-pub(crate) fn phases_of(workflow: &Workflow) -> HashMap<u32, Phase> {
+/// The recording's phase once `exit` was taken in `phase`. Where one of its
+/// steps lacks something then, it doesn't run ([`super::runnable`]); it is
+/// drawn as where none does.
+pub(super) fn phase_after(exit: &Exit, phase: Phase) -> Phase {
+    let all = [phase, Phase::Idle, Phase::Secret, Phase::Text, Phase::Instruction];
+    let mut runs = all.into_iter().filter(|phase| first_lacking(exit, *phase).is_none());
     let context = CheckContext::new(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-    let mut phase_of: HashMap<u32, Phase> = HashMap::from([(REST, Phase::Idle)]);
-    let mut queue = VecDeque::from([REST]);
-    while let Some(nr) = queue.pop_front() {
-        let phase = phase_of[&nr];
-        for exit in workflow.exits_from(nr) {
-            let (after, _) = simulate(exit, phase, &context);
-            if let std::collections::hash_map::Entry::Vacant(entry) = phase_of.entry(exit.to) {
-                entry.insert(after);
-                queue.push_back(exit.to);
-            }
-        }
+    match exit.to {
+        REST => Phase::Idle,
+        _ => simulate(exit, runs.next().unwrap_or(phase), &context).0,
     }
-    phase_of
 }
 
-/// The recording's phase in each circle, followed from rest; every step
-/// checked against it.
+/// [`phase_after`] for `exits`, taken one after the other.
+pub(crate) fn phase_after_all(exits: &[&Exit], phase: Phase) -> Phase {
+    exits.iter().fold(phase, |phase, exit| phase_after(exit, phase))
+}
+
+/// What a recording can be in, in each circle reached from rest: the phases
+/// of all ways there, in the order they are found. Which one it is, says only
+/// the way taken ([`super::evaluator::Place`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Phases(HashMap<u32, Vec<Phase>>);
+
+impl Phases {
+    /// Those of `circle`; none where nothing leads there.
+    pub fn of(&self, circle: u32) -> &[Phase] {
+        self.0.get(&circle).map(Vec::as_slice).unwrap_or_default()
+    }
+
+    /// Whether some way leads to `circle` without a recording.
+    pub fn idle(&self, circle: u32) -> bool {
+        self.of(circle).contains(&Phase::Idle)
+    }
+
+    /// Whether some way leads to `circle` with one, or none leads there.
+    pub fn records(&self, circle: u32) -> bool {
+        let phases = self.of(circle);
+        phases.is_empty() || phases.iter().any(|phase| *phase != Phase::Idle)
+    }
+
+    /// Whether some way leads to `circle` with one that shows, whose keys are
+    /// registered besides those of rest, or none leads there.
+    pub fn shows(&self, circle: u32) -> bool {
+        let phases = self.of(circle);
+        let shows = |phase: &Phase| matches!(phase, Phase::Text | Phase::Instruction);
+        phases.is_empty() || phases.iter().any(shows)
+    }
+
+    /// Whether an end out of `circle` ends the spoken instruction: once for
+    /// each answer the ways there with a recording give.
+    pub fn spoken(&self, circle: u32) -> Vec<bool> {
+        let phases = self.of(circle).iter();
+        let phases = phases.filter(|phase| **phase != Phase::Idle);
+        let mut spoken: Vec<bool> = phases.map(|phase| *phase == Phase::Instruction).collect();
+        spoken.sort_unstable();
+        spoken.dedup();
+        if spoken.is_empty() {
+            spoken.push(false);
+        }
+        spoken
+    }
+
+    /// The one of `circle`, where the four lists of keys made the workflow: no
+    /// two ways differ there.
+    pub fn get(&self, circle: &u32) -> Option<&Phase> {
+        self.of(*circle).first()
+    }
+
+    /// The circles some way leads to in `phase`.
+    pub fn circles(&self, phase: Phase) -> impl Iterator<Item = u32> + '_ {
+        let there = self.0.iter().filter(move |(_, phases)| phases.contains(&phase));
+        there.map(|(circle, _)| *circle)
+    }
+}
+
+#[cfg(test)]
+impl std::ops::Index<&u32> for Phases {
+    type Output = Phase;
+
+    fn index(&self, circle: &u32) -> &Phase {
+        self.get(circle).expect("some way leads there")
+    }
+}
+
+/// The [`Phases`] of the circles of `workflow`.
+pub(crate) fn phases_of(workflow: &Workflow) -> Phases {
+    let mut found = HashMap::from([(REST, vec![Phase::Idle])]);
+    let mut queue = VecDeque::from([(REST, Phase::Idle)]);
+    while let Some((circle, phase)) = queue.pop_front() {
+        for exit in workflow.exits_from(circle) {
+            let after = phase_after(exit, phase);
+            let known: &mut Vec<Phase> = found.entry(exit.to).or_default();
+            if !known.contains(&after) {
+                known.push(after);
+                queue.push_back((exit.to, after));
+            }
+        }
+    }
+    Phases(found)
+}
+
+/// What the steps of each exit lack on every way it is come to, the least of
+/// it: where one way lacks nothing, it runs there, and what the others lack
+/// says the picture where it doesn't run ([`super::runnable`]).
 fn phases(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
-    let mut phase_of: HashMap<u32, Phase> = HashMap::from([(REST, Phase::Idle)]);
-    let mut conflicts: BTreeSet<u32> = BTreeSet::new();
-    let mut problems = Vec::new();
-    // The boxes that take a recording along into another circle than rest
-    // which another way reaches without one.
-    let mut left_in: Vec<(u32, Problem)> = Vec::new();
-    let mut queue = VecDeque::from([REST]);
-    let mut done: HashSet<u32> = HashSet::new();
-    while let Some(nr) = queue.pop_front() {
-        if !done.insert(nr) {
-            continue;
+    let phases = phases_of(workflow);
+    let lacking = |exit: &Exit, phase: Phase| {
+        let (after, mut problems) = simulate(exit, phase, context);
+        let exit_id = || exit.id.clone();
+        if exit.to == REST && after != Phase::Idle {
+            problems.push(match phase {
+                Phase::Secret => Problem::StepNeeds {
+                    exit: exit_id(),
+                    step: exit.steps.len().saturating_sub(1),
+                    need: Need::RevealedOrDiscarded,
+                },
+                _ => Problem::RecordingLeftRunning { exit: exit_id() },
+            });
         }
-        let phase = phase_of[&nr];
-        for exit in workflow.exits_from(nr) {
-            let (after, lacks) = simulate(exit, phase, context);
-            problems.extend(lacks);
-            // Into rest, or another circle reached without a recording.
-            if phase_of.get(&exit.to) == Some(&Phase::Idle) && after != Phase::Idle {
-                let lost = if phase == Phase::Secret {
-                    Problem::StepNeeds {
-                        exit: exit.id.clone(),
-                        step: exit.steps.len().saturating_sub(1),
-                        need: Need::RevealedOrDiscarded,
-                    }
-                } else {
-                    Problem::RecordingLeftRunning {
-                        exit: exit.id.clone(),
-                    }
-                };
-                if exit.to == REST {
-                    problems.push(lost);
-                } else {
-                    left_in.push((exit.to, lost));
-                }
-                continue;
-            }
-            match phase_of.get(&exit.to) {
-                Some(known) if *known != after => {
-                    conflicts.insert(exit.to);
-                }
-                Some(_) => {}
-                None => {
-                    phase_of.insert(exit.to, after);
-                    queue.push_back(exit.to);
-                }
-            }
-        }
-    }
-    // Where the boxes from there on need no recording, that recording is
-    // left running; where one does, the circle is a recording's, and the
-    // way into it without one is what is wrong.
-    let of_a_recording = |circle: u32| {
-        let (mut seen, mut open) = (HashSet::from([circle]), vec![circle]);
-        while let Some(nr) = open.pop() {
-            for exit in workflow.exits_from(nr) {
-                let (after, lacks) = simulate(exit, Phase::Idle, context);
-                if !lacks.is_empty() {
-                    return true;
-                }
-                if after == Phase::Idle && exit.to != REST && seen.insert(exit.to) {
-                    open.push(exit.to);
-                }
-            }
-        }
-        false
+        problems
     };
-    for (circle, lost) in left_in {
-        if of_a_recording(circle) {
-            conflicts.insert(circle);
-        } else {
-            problems.push(lost);
-        }
-    }
-    // A circle in two phases says so, and its exits' steps aren't judged
-    // by a phase it may not have.
-    let mut judged_wrongly: HashSet<u32> = conflicts.clone().into_iter().collect();
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for exit in &workflow.exits {
-            if judged_wrongly.contains(&exit.from) && judged_wrongly.insert(exit.to) {
-                changed = true;
-            }
-        }
-    }
-    let exit_from: HashMap<&str, u32> = workflow
-        .exits
-        .iter()
-        .map(|exit| (exit.id.as_str(), exit.from))
-        .collect();
-    problems.retain(|problem| match problem {
-        Problem::StepNeeds { exit, .. } | Problem::RecordingLeftRunning { exit } => exit_from
-            .get(exit.as_str())
-            .is_none_or(|from| !judged_wrongly.contains(from)),
-        _ => true,
+    let of_each = workflow.exits.iter().filter_map(|exit| {
+        let ways = phases.of(exit.from).iter();
+        ways.map(|phase| lacking(exit, *phase)).min_by_key(Vec::len)
     });
-    problems.extend(
-        conflicts
-            .into_iter()
-            .map(|circle| Problem::PhaseConflict { circle }),
-    );
-    problems
+    of_each.flatten().collect()
 }
 
 #[cfg(test)]

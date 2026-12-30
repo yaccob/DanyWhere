@@ -15,7 +15,6 @@ use crate::end_keys::EndChoice;
 use crate::workflow::checks::phases_of;
 use crate::workflow::from_lists::{Made, Origin};
 use crate::workflow::model::{Exit, On, PiecesOverride, Step, Workflow};
-use crate::workflow::without_recording;
 
 /// The group of each exit of `workflow` that ends a recording: exits of
 /// one group are read alike by a dictation's end (the same end, read in
@@ -29,8 +28,9 @@ pub fn end_groups(workflow: &Workflow, lists: &Made) -> HashMap<String, String> 
         .iter()
         .filter_map(|exit| match origins.get(&exit.id) {
             Some(Origin::Ends(end)) => {
-                let read = read_as(end, phases.get(&exit.from));
-                Some((exit.id.clone(), format!("{read:?}")))
+                let spoken = phases.spoken(exit.from).into_iter();
+                let read = spoken.map(|spoken| format!("{:?}", read_as(end, spoken)));
+                Some((exit.id.clone(), read.collect::<Vec<_>>().join(" ")))
             }
             _ => None,
         })
@@ -62,7 +62,7 @@ pub(in crate::workflow) fn as_listed(made: &Made, lists: &Made) -> HashSet<Strin
         let origin = made.origins.get(&exit.id);
         lists.workflow.exits.iter().any(|listed| {
             lists.origins.get(&listed.id) == origin
-                && listed_phases.get(&listed.from) == phases.get(&exit.from)
+                && phases.of(exit.from).ends_with(listed_phases.of(listed.from))
                 && listed.steps == exit.steps
                 && listed.pieces == exit.pieces
         })
@@ -127,7 +127,7 @@ pub(in crate::workflow) fn untie(before: &Workflow, now: &mut Workflow, lists: &
         };
         let mut alone = now.exits[at].clone();
         alone.extra.remove(LIKE);
-        let ends = own_end::of(&alone, &without_recording(now)).is_some();
+        let ends = own_end::of(&alone).is_some();
         let groups = end_groups(now, lists);
         let differs = now
             .exits

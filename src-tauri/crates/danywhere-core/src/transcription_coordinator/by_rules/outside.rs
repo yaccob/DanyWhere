@@ -72,7 +72,7 @@ impl ByRules {
             exits.any(|exit| {
                 exit.on == On::Command
                     && exit.keys.as_deref() == Some(name)
-                    && !ready.idle.contains(&exit.to)
+                    && ready.starts(exit).is_some()
             })
         };
         let names = [TOGGLE, TOGGLE_POST_PROCESS].into_iter();

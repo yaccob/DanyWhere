@@ -413,7 +413,7 @@ fn reached_from(kept: &Kept, circle: u32) -> Vec<u32> {
     while let Some(from) = reached.get(next).copied() {
         next += 1;
         for exit in kept.made.workflow.exits_from(from) {
-            if !kept.idle.contains(&exit.to) && !reached.contains(&exit.to) {
+            if kept.phases.records(exit.to) && !reached.contains(&exit.to) {
                 reached.push(exit.to);
             }
         }
@@ -439,7 +439,7 @@ pub fn only_in_another_recording(kept: &Kept, circle: u32, binding: &ShortcutBin
     let mut waiting = workflow
         .exits
         .iter()
-        .filter(|exit| !kept.idle.contains(&exit.from) && exit.on == On::Press)
+        .filter(|exit| kept.phases.records(exit.from) && exit.on == On::Press)
         .filter(|exit| {
             exit.keys
                 .as_deref()

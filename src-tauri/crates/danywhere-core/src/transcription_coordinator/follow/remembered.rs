@@ -105,7 +105,7 @@ impl Follow {
         let exit = box_of(workflow, self.position.circle, On::Press, keys)?;
         let instructs = exit.steps.first()?.action == Action::StartInstruction;
         let says_it = instructs || self.hold_time_of(keys) == Some(Duration::ZERO);
-        says_it.then(|| mode_of(crate::workflow::drives(workflow, &kept.idle, exit)))
+        says_it.then(|| mode_of(crate::workflow::drives(workflow, exit)))
     }
 
     /// A press remembered while a dictation was at work, taken by the run

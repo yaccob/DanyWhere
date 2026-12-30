@@ -395,8 +395,10 @@ impl<'w> Rules<'w> {
             began: false,
             shows: false,
         });
+        let phases = crate::workflow::phases_of(self.workflow);
         Place {
             state: played.position.circle,
+            recording: phases.of(played.position.circle)[0].into(),
             down: down.collect(),
             modifiers: kinds(played.modifiers_down()),
             ..Place::rest()

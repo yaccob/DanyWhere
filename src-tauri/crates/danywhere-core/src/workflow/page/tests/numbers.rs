@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 
 use super::taking_away::{Page, LIBRARIES, SYSTEMS};
 use super::*;
-use crate::workflow::keys_at::StatePhase;
 
 /// Where each exit leaves and leads, by its id; to rest also where it leads
 /// there by the releases of the keys still down, which come and go with it.
@@ -68,10 +67,15 @@ fn a_state_keeps_its_number_whatever_is_added_before_between_or_behind() {
             // first is in the middle of its branch now, the last at the end.
             adds(&mut page, 0, "ctrl+alt+f8", &at);
             let open = |page: &Page| -> Vec<u32> {
-                let states = page.reads().keys_at.into_iter();
+                let read = page.reads();
+                let ends = |state: u32| {
+                    let mut exits = read.exits.iter().filter(|exit| exit.from == state);
+                    exits.any(|exit| exit.phase != "idle")
+                };
+                let states = read.keys_at.iter();
                 states
                     .filter(|state| state.circle != 0 && !state.down.iter().any(|key| key.always))
-                    .filter(|state| matches!(state.phase, StatePhase::Idle))
+                    .filter(|state| !ends(state.circle))
                     .map(|state| state.circle)
                     .collect()
             };

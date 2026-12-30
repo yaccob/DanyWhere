@@ -126,13 +126,26 @@ fn a_step_without_what_it_needs() {
     assert_eq!(problems, [], "a key goes at any exit");
 }
 
+/// A way without a recording into a circle another one comes to with one, and
+/// the other way round, also in a ring: what runs there says each way
+/// (`runnable`), so none is wrong for the other.
 #[test]
-fn two_ways_into_a_circle_in_different_phases() {
-    let problems = problems_with(|w| {
-        w.exits
-            .push(exit("x6", 0, On::Press, Some("f9"), 2, vec![]))
-    });
-    assert_eq!(problems, vec![Problem::PhaseConflict { circle: 2 }]);
+fn two_ways_into_a_circle_with_and_without_a_recording_are_no_problem() {
+    type Ways<'a> = &'a [(u32, &'a str, u32)];
+    let rings: [Ways; 3] = [
+        &[(0, "f9", 2)],
+        &[(0, "ctrl+f9", 4), (4, "ctrl+f9", 0), (2, "ctrl+f9", 4)],
+        &[(0, "ctrl+f9", 4), (4, "ctrl+f8", 2), (2, "ctrl+f8", 4)],
+    ];
+    for ways in rings {
+        let problems = problems_with(|w| {
+            let ways = (6..).zip(ways);
+            w.exits.extend(ways.map(|(nr, (from, keys, to))| {
+                exit(&format!("x{nr}"), *from, On::Press, Some(keys), *to, vec![])
+            }))
+        });
+        assert_eq!(problems, [], "{ways:?}");
+    }
 }
 
 #[test]
@@ -146,45 +159,6 @@ fn a_way_to_rest_that_leaves_the_recording_running() {
         vec![Problem::RecordingLeftRunning {
             exit: "x6".to_string()
         }]
-    );
-}
-
-/// Also into another circle no recording runs in (⌃F9 leads there and
-/// back): the box that takes the recording along is named, not the circle.
-#[test]
-fn a_way_to_another_circle_without_a_recording_that_leaves_one_running() {
-    let problems = problems_with(|w| {
-        w.exits.extend([
-            exit("x6", 0, On::Press, Some("ctrl+f9"), 4, vec![]),
-            exit("x7", 4, On::Press, Some("ctrl+f9"), 0, vec![]),
-            exit("x8", 2, On::Press, Some("ctrl+f9"), 4, vec![]),
-        ])
-    });
-    assert_eq!(
-        problems,
-        vec![Problem::RecordingLeftRunning {
-            exit: "x8".to_string()
-        }]
-    );
-}
-
-/// A circle of a recording entered from rest without one, whose own box
-/// needs none and only leads on to where the recording ends.
-#[test]
-fn a_way_without_a_recording_into_a_circle_before_the_one_that_ends_it() {
-    let problems = problems_with(|w| {
-        w.exits.extend([
-            exit("x6", 0, On::Press, Some("ctrl+f9"), 4, vec![]),
-            exit("x7", 4, On::Press, Some("ctrl+f8"), 2, vec![]),
-            exit("x8", 2, On::Press, Some("ctrl+f8"), 4, vec![]),
-        ])
-    });
-    assert_eq!(
-        problems,
-        vec![
-            Problem::PhaseConflict { circle: 2 },
-            Problem::PhaseConflict { circle: 4 }
-        ]
     );
 }
 

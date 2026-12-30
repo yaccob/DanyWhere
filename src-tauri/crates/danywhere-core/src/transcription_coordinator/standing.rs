@@ -208,7 +208,7 @@ fn led_on(kept: &Kept, circle: u32, gone: &[(Held, u64)]) -> u32 {
             (*at).max(held.since_ms),
         );
         let switches = ran.refused.is_none()
-            && kept.idle.contains(&ran.position.circle)
+            && kept.phases.idle(ran.position.circle)
             && ran.taken.iter().all(|exit| exit.steps.is_empty());
         if switches {
             ran.position.circle
