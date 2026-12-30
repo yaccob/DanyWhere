@@ -53,7 +53,7 @@ import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
-import { alongInWords, drawnName, drawnTitle } from "./circleNames";
+import { exitsInWords, drawnName, drawnTitle } from "./circleNames";
 import { FieldOpening, useFormWaits } from "./newExitDrafts";
 import { BegunLine } from "./BegunLine";
 import { partName, useBegunFields, waitsForKey } from "./useBegunFields";
@@ -330,8 +330,8 @@ export const WorkflowSettings: React.FC = () => {
       forgetBegun: () => setBegunFields([]),
     },
     close,
-    nameAlong: (circles, exits) =>
-      alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
+    nameExits: (exits) =>
+      exitsInWords(exits, editing?.exits ?? [], drawn, os, t),
     opening,
     keyOf: (ids) =>
       drawn?.boxes.find((box) => box.exits.some((id) => ids.includes(id)))

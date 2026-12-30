@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Desat.",
           "unchanged": "No ha canviat res.",
-          "removedWith": "Desat. El que només s'hi podia arribar per aquí se n'ha anat amb ell; Desfés ho recupera.",
           "wentWith": "Desat. També ha desaparegut: {{what}}. «Desfés» ho recupera.",
-          "onlyByCommand": "Ja no és al diagrama: {{what}}; només hi porta una ordre externa.",
           "undone": "Desfet.",
           "startedOver": "La imatge inicial és de nou aquí.",
           "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Surt al costat de l'estat al diagrama.",
         "takesFromTyping": "Mentre val aquest estat, «{{keys}}» no arriba a les altres aplicacions.",
         "needsHeld": "A {{circle}} l'enregistrament suposa que {{keys}} es manté premuda.",
-        "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",
-        "emptyState": "buit"
+        "runsOnFree": "A {{circle}} continua sense cap tecla premuda."
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Encara no desat: surt del camp o prem Retorn.",
         "nameStored": "Nom desat.",
         "rest": "Repòs",
-        "quoted": "«{{text}}»",
-        "removedWith": "Desat. Amb això ha desaparegut el que ja no pot passar: {{exits}}. «Desfés» ho recupera."
+        "quoted": "«{{text}}»"
       },
       "addHere": {
         "hint": "Assenyala un estat i apareix un «+»: hi afegeix un requadre."

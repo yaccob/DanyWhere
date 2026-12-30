@@ -37,7 +37,6 @@ import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { drawnAlone } from "@/test/workflowWays";
-import { STATES_BY_KEYS } from "./workflowEdits";
 import type { Chosen } from "./followPicture";
 import {
   atRest,
@@ -602,36 +601,6 @@ const answered = async (): Promise<Row | undefined> => {
   return rows().find((row) => row.k === box?.k);
 };
 
-/** The page says of the last change, made to the state `was`, every state that
- * left the picture beside the box taken away with its keys, of many how many
- * boxes each had, or that nothing did. What left it is read from the pictures,
- * not from what the program told. */
-const saysWhatWent = async (was: string) => {
-  const draw = (state: string) =>
-    drawView(hands.states![state].view, "macos", i18n.t as never);
-  const [before, after] = [await draw(was), await draw(stored())];
-  const circles = new Set(after.states.flatMap((state) => state.circles));
-  const said = screen.getByTestId("workflow-message").title;
-  const gone = before.states.filter(
-    (state) => state.number && !state.circles.some((one) => circles.has(one)),
-  );
-  const areMany = gone.length > STATES_BY_KEYS;
-  for (const { number } of gone) {
-    const n = before.boxes.filter((box) => box.from === number).length;
-    // Its name may stand behind its number.
-    const boxes = !n
-      ? ""
-      : areMany
-        ? `[^,;]* \\(${n} ${n === 1 ? "box" : "boxes"}\\)`
-        : "[^,;(]* \\((tap|press|release|hold) ";
-    expect(said).toMatch(new RegExp(`\\bstate ${number}\\b${boxes}`));
-  }
-  if (gone.length) expect(said).toEndWith("Undo brings it back.");
-  // A box that went is said with the state it stood in.
-  expect(said.match(/(?<!\bin )\bstate \d+/g)?.length ?? 0).toBe(gone.length);
-  return said;
-};
-
 /** Takes the boxes away one by one, in the order the program answered, each
  * that it lets go, until none is left but those; how many changes. */
 const takeDown = async (way: Way) => {
@@ -655,7 +624,6 @@ const takeDown = async (way: Way) => {
     }
     expect(made).toBe(was + 1);
     await drawnAgain(before, left);
-    await saysWhatWent(left);
     changes += 1;
     kept.clear();
   }
@@ -667,10 +635,9 @@ bothWays("factory: every box goes and comes back", async (way) => {
   for (let i = 0; i < changes; i++) await changing(() => way.undo());
 });
 
-// Seen in the app (2026-12-28): the state went with its name and its end, and
-// the page said only "Saved.". A command from outside starts there, so the
-// workflow keeps it.
-test("named: a state that leaves the picture with the box before it is told by its name and its keys", async () => {
+// Seen in the app (2026-12-28): the state left the picture with its name and
+// its end.
+test("named: a state stays in the picture with its name and its boxes once the box that leads there is gone", async () => {
   await open("named");
   const tap = theRow({ from: 1, event: "release ⌃ Space" });
   await click(mark({ kind: "circle", id: stateId(tap.to) }));
@@ -686,14 +653,19 @@ test("named: a state that leaves the picture with the box before it is told by i
     await settle();
   });
   const left = stored();
+  const rowsOut = rows().filter(({ from }) => from === tap.to);
   await changing(() =>
     byMouse.remove(theRow({ from: 1, event: "release ⌃ Space" }).k),
   );
-  const said = await saysWhatWent(left);
-  expect(said).toStartWith("Saved. ");
-  expect(said).toContain(
-    `No longer in the diagram: state ${tap.to} · Hands-free (tap ⌃ Space, press ⇥)`,
+  expect(screen.getByTestId("workflow-message").title).toBe("Saved.");
+  const after = await drawView(
+    hands.states![stored()].view,
+    "macos",
+    i18n.t as never,
   );
+  const free = after.states.find((state) => state.name === "Hands-free")!;
+  const out = after.boxes.filter(({ from }) => from === free.number);
+  expect(out.length).toBe(rowsOut.length);
   await changing(() => byMouse.undo());
   expect(stored()).toBe(left);
   expect(rawTextIn()).toEqual([]);

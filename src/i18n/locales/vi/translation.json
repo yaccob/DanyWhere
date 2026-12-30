@@ -3185,9 +3185,7 @@
         "told": {
           "changed": "Đã lưu.",
           "unchanged": "Không có gì thay đổi.",
-          "removedWith": "Đã lưu. Những gì chỉ đến được bằng lối này đã mất theo; Hoàn tác sẽ đưa chúng trở lại.",
           "wentWith": "Đã lưu. Mất theo: {{what}}. “Hoàn tác” sẽ đưa chúng trở lại.",
-          "onlyByCommand": "Không còn trong sơ đồ: {{what}}; chỉ còn lệnh từ bên ngoài dẫn đến đó.",
           "undone": "Đã hoàn tác.",
           "startedOver": "Sơ đồ ban đầu đã trở lại.",
           "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",
@@ -3210,8 +3208,7 @@
         "circleNameInPicture": "Hiện cạnh trạng thái trong sơ đồ.",
         "takesFromTyping": "Khi trạng thái này có hiệu lực, “{{keys}}” không đến được các ứng dụng khác.",
         "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
-        "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
-        "emptyState": "trống"
+        "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím."
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
@@ -3568,8 +3565,7 @@
         "nameWaits": "Chưa lưu: hãy rời khỏi ô nhập hoặc nhấn Enter.",
         "nameStored": "Đã lưu tên.",
         "rest": "Nghỉ",
-        "quoted": "“{{text}}”",
-        "removedWith": "Đã lưu. Những gì không thể xảy ra nữa cũng mất theo: {{exits}}. “Hoàn tác” sẽ đưa chúng trở lại."
+        "quoted": "“{{text}}”"
       },
       "addHere": {
         "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một ô ở đó."
