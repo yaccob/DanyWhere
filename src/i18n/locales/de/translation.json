@@ -3637,14 +3637,12 @@
           "release": "Die Taste ist hier nicht gedrückt.",
           "time": "Die Haltezeit der Taste läuft hier nicht."
         },
-        "otherKey": "Noch auf einer anderen Taste:",
-        "neededBy": "Das Loslassen brauchen noch:",
-        "more": "und {{n}} weitere",
-        "sameKey": {
-          "after": "Dieselbe Taste am Kasten dahinter einsetzen",
-          "allAfter": "Dieselbe Taste an den {{n}} Kästen dahinter einsetzen",
-          "before": "Dieselbe Taste am Kasten davor einsetzen",
-          "allOthers": "Dieselbe Taste an den {{n}} anderen Kästen einsetzen"
+        "behind": "Dahinter steht noch {{old}}: {{boxes}}.",
+        "before": "Davor steht noch {{old}}: {{boxes}}.",
+        "give": {
+          "one": "{{key}} auch am Kasten einsetzen, der noch {{old}} hat",
+          "all": "{{key}} auch an den {{n}} Kästen einsetzen, die noch {{old}} haben",
+          "starts": "{{give}}, auch dort, wo {{old}} ein Diktat beginnt"
         }
       }
     }

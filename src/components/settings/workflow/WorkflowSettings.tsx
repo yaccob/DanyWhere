@@ -697,11 +697,9 @@ export const WorkflowSettings: React.FC = () => {
             valueWords={valueWords}
             opened={opened}
             onOpened={setOpened}
-            otherKey={
-              inPicture!.view!.not_running.find(
-                ({ id, other_key }) => other_key && box.exits.includes(id),
-              )?.other_key ?? undefined
-            }
+            otherKey={inPicture!.view!.other_keys?.find(({ id }) =>
+              box.exits.includes(id),
+            )}
             onOpen={openPart}
             onAddRelease={(at, keys) => newBoxAt(at, { keys })}
             onRemoved={() => {

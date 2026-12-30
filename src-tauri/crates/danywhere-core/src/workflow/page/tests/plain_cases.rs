@@ -359,14 +359,13 @@ fn the_old_release_stays_in_the_picture_until_it_gets_the_new_key() {
         assert_eq!(of_it.map(|(_, lacks)| lacks), Some(&never), "{name}");
         assert_eq!(told.len(), 2, "{name}: it and the press");
 
-        // What the press names is all its button changes, and one undo is all
+        // What the press says is all its button changes, and one undo is all
         // it takes to have the file as it was.
-        let stopped = shown(&page, platform).not_running.into_iter();
-        let of_press = stopped.filter(|one| one.id == press.id);
-        let other = of_press.filter_map(|one| one.other_key).next().unwrap();
-        assert_eq!(other.boxes, [release.id.clone()], "{name}");
+        let mut others = shown(&page, platform).other_keys.into_iter();
+        let other = others.find(|one| one.id == press.id).unwrap();
+        assert_eq!(other.all, std::slice::from_ref(&release.id), "{name}");
         let was_stored = page.holds();
-        let button = json!({ "op": "change_key", "exits": other.boxes, "keys": other.keys });
+        let button = json!({ "op": "rename_key", "from": other.keys[0], "to": NEW });
         let done = page.made(button.clone());
         assert_eq!(not_running(&page, platform), [], "{name}: it runs again");
         page.made(done.undo.expect("an undo"));

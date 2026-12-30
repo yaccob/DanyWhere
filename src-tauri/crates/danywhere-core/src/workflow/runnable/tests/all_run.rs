@@ -14,14 +14,14 @@ use crate::workflow::templates::Template;
 
 /// The systems a template can be applied for here: it takes the keys the
 /// system it runs on takes.
-fn systems() -> Vec<KeyPlatform> {
+pub(super) fn systems() -> Vec<KeyPlatform> {
     match crate::settings::system_platform() {
         KeyPlatform::Linux => vec![KeyPlatform::Linux],
         _ => vec![KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux],
     }
 }
 
-fn facts(platform: KeyPlatform) -> SystemFacts {
+pub(super) fn facts(platform: KeyPlatform) -> SystemFacts {
     SystemFacts {
         platform: Some(platform),
         ..SystemFacts::default()
@@ -47,8 +47,9 @@ impl Seen {
             let (made, _) = what_runs(values, hold, platform, library);
             self.workflows += 1;
             self.boxes += made.workflow.exits.len();
-            for one in Runnable::of(&made.workflow).with_other_keys(&made.workflow) {
-                assert_eq!(one.other_key, None, "{what} {platform:?}: {}", one.state);
+            let found = Runnable::of(&made.workflow);
+            assert_eq!(found.other_keys(), [], "{what} {platform:?}");
+            for one in found.not_running() {
                 if one.lacks == [Lacks::NeverHappens] {
                     self.never += 1;
                     continue;
@@ -162,11 +163,9 @@ fn every_box_of_every_kept_settings_file_runs() {
     seen.all_run("settings files", 1000);
 }
 
-#[test]
-fn every_box_of_the_layer_in_the_file_named_runs() {
-    let Ok(path) = std::env::var("DANYWHERE_TEST_LAYER") else {
-        return;
-    };
+/// The values and the hold time of the layer in the file named, if one is.
+pub(super) fn layer_named() -> Option<(ProfileValues, u64)> {
+    let path = std::env::var("DANYWHERE_TEST_LAYER").ok()?;
     let text = std::fs::read_to_string(path).expect("the layer's file");
     let own: serde_json::Value = serde_json::from_str(&text).expect("its JSON");
     let settings = loaded_for(&facts(KeyPlatform::Macos), serde_json::json!({}));
@@ -176,7 +175,14 @@ fn every_box_of_the_layer_in_the_file_named_runs() {
     }
     values["workflow"] = own["workflow"].clone();
     let values: ProfileValues = serde_json::from_value(values).unwrap();
-    let hold = own["hold_threshold_ms"].as_u64().unwrap();
+    Some((values, own["hold_threshold_ms"].as_u64().unwrap()))
+}
+
+#[test]
+fn every_box_of_the_layer_in_the_file_named_runs() {
+    let Some((values, hold)) = layer_named() else {
+        return;
+    };
     let library = KeyboardImplementation::HandyKeys;
     let (made, source) = what_runs(&values, hold, KeyPlatform::Macos, library);
     let begun = std::time::Instant::now();

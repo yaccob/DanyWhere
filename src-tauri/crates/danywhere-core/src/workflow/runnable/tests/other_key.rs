@@ -1,38 +1,96 @@
-//! The boxes that wait for a press on another key than its own: which ones a box
-//! that doesn't run names, whether a button may give them its key, and that the
-//! way runs then.
+//! Another key at one box, and the button that gives it to every box still on
+//! the old one: which boxes the hint names, which the button changes, and that
+//! the same boxes run in the same places then.
 
+use super::all_run::{facts, layer_named, systems};
 use super::*;
+use crate::append_text::KeyPlatform;
+use crate::profiles::{default_values, ProfileValues, DEFAULT_PROFILE_ID};
+use crate::settings::{loaded_for, KeyboardImplementation};
+use crate::workflow::complete::as_it_runs;
+use crate::workflow::edit::{change, Edit, News};
+use crate::workflow::keys::same_key;
+use crate::workflow::stored::{apply_template, runs as what_runs, settle};
+use crate::workflow::templates::Template;
+use std::collections::BTreeMap;
 
-/// What the box `name` says of the boxes on another key: those boxes, the key
-/// for them, and the presses that need them.
-type Says = (Vec<String>, Option<String>, Vec<String>);
+fn changed(workflow: &Workflow, edit: Edit) -> Workflow {
+    let mut workflow = workflow.clone();
+    let mut news = News {
+        made: HashMap::new(),
+        taken: &[],
+    };
+    assert!(change(&mut workflow, &edit, &mut news).is_ok());
+    workflow
+}
 
-fn says(boxes: &[Drawn], name: &str) -> Option<Says> {
-    let workflow = flow(boxes);
-    let found = Runnable::of(&workflow).with_other_keys(&workflow);
-    let mut found = found.into_iter().filter(|one| one.id == name);
-    let other = found.find_map(|one| one.other_key)?;
-    Some((other.boxes, other.keys, other.needed_by))
+/// `workflow` with `keys` at the box `id` alone, and what is said of it then.
+fn with_key(workflow: &Workflow, id: &str, keys: &str) -> (Workflow, Option<OtherKey>) {
+    let edit = Edit::ChangeKey {
+        exits: vec![id.to_string()],
+        keys: keys.to_string(),
+    };
+    let workflow = changed(workflow, edit);
+    let said = Runnable::of(&workflow).other_keys;
+    let said = said.into_iter().find(|one| one.id == id);
+    (workflow, said)
+}
+
+/// `workflow` once the button of `said` was pressed at a box on `keys`.
+fn pressed(workflow: &Workflow, said: &OtherKey, keys: &str) -> Workflow {
+    let edit = Edit::RenameKey {
+        from: said.keys[0].clone(),
+        to: keys.to_string(),
+    };
+    changed(workflow, edit)
+}
+
+/// The boxes that don't run and where, `new` taken for `old`.
+fn stopped(workflow: &Workflow, old: &str, new: &str) -> BTreeSet<(String, u32, Vec<String>)> {
+    let found = Runnable::of(workflow);
+    let place = |one: &NotRunning| {
+        let keys = |keys: &String| match same_key(keys, new) {
+            true => old.to_string(),
+            false => keys.clone(),
+        };
+        let mut down: Vec<String> = one.down.iter().map(keys).collect();
+        down.sort();
+        (one.id.clone(), one.state, down)
+    };
+    found.not_running().iter().map(place).collect()
+}
+
+/// Another key, f8, at the box `at`: what the hint names, whether before it,
+/// and what the button changes, by the boxes' names. Those pressed, the same
+/// boxes run in the same places as before.
+fn says(boxes: &[Drawn], at: &str) -> (Vec<String>, bool, Vec<String>) {
+    let was = flow(boxes);
+    let old = was.exits.iter().find(|exit| exit.id == at).unwrap();
+    let old = old.keys.clone().unwrap();
+    let (workflow, said) = with_key(&was, at, "f8");
+    let said = said.expect("a hint");
+    if !said.all.is_empty() {
+        let after = pressed(&workflow, &said, "f8");
+        assert_eq!(stopped(&after, &old, "f8"), stopped(&was, &old, "f8"));
+        let keys = |workflow: &Workflow| -> Vec<Option<String>> {
+            let exits = workflow.exits.iter();
+            exits.map(|exit| exit.keys.clone()).collect()
+        };
+        let (before, given) = (keys(&workflow), keys(&after));
+        let given = (0..before.len()).filter(|at| before[*at] != given[*at]);
+        let given: Vec<String> = given.map(|at| was.exits[at].id.clone()).collect();
+        assert_eq!(given, said.all, "what it changes is what it says");
+        assert_eq!(Runnable::of(&after).other_keys, []);
+    }
+    (said.next, said.before, said.all)
 }
 
 fn names(names: &[&str]) -> Vec<String> {
     names.iter().map(|name| name.to_string()).collect()
 }
 
-/// `boxes`, those `at` on `keys`.
-fn with_key<'a>(boxes: &[Drawn<'a>], at: &[&str], keys: &'a str) -> Vec<Drawn<'a>> {
-    let mut boxes = boxes.to_vec();
-    for one in &mut boxes {
-        if at.contains(&name(one.0, &one.1, one.2).as_str()) {
-            one.2 = keys;
-        }
-    }
-    boxes
-}
-
 /// A key that is held: let go of before its hold time, held, and let go of
-/// after it, with another key pressed meanwhile.
+/// after it, with an instruction key pressed meanwhile.
 const HELD: [Drawn; 10] = [
     (0, On::Press, "f5", 1, START),
     (1, On::Release, "f5", 2, NOTHING),
@@ -46,35 +104,34 @@ const HELD: [Drawn; 10] = [
     (6, On::Release, "f7", 0, NOTHING),
 ];
 
-// Every box that waits for the held key, those behind another key's press too:
-// were one left out, the dictation wouldn't end from there.
 #[test]
-fn another_key_at_a_held_start_names_every_box_that_waits_for_the_old_one() {
-    assert_all_run(&HELD);
-    let changed = with_key(&HELD, &["0 press f5"], "f8");
-    let waiting = ["1 release f5", "1 time f5", "3 release f5", "5 release f5"];
-    let said = (names(&waiting), Some("f8".to_string()), vec![]);
-    assert_eq!(says(&changed, "0 press f8"), Some(said));
-    assert_all_run(&with_key(&changed, &waiting, "f8"));
+fn a_held_start_gives_its_new_key_to_every_box_on_the_old_one() {
+    let waiting = names(&["1 release f5", "1 time f5"]);
+    let all = ["1 release f5", "1 time f5", "3 release f5", "5 release f5"];
+    let without_instruction = (waiting.clone(), false, names(&all[..3]));
+    assert_eq!(says(&HELD[..6], "0 press f5"), without_instruction);
+    assert_eq!(says(&HELD, "0 press f5"), (waiting, false, names(&all)));
 }
 
 #[test]
-fn another_key_at_a_tapped_start_names_the_one_release_behind_it() {
-    let tapped = [
+fn a_key_that_begins_and_ends_does_both_with_the_new_one() {
+    let toggle = [
         (0, On::Press, "f5", 1, START),
         (1, On::Release, "f5", 2, NOTHING),
-        (2, On::Press, "f6", 3, END),
-        (3, On::Release, "f6", 0, NOTHING),
+        (2, On::Press, "f5", 3, END),
+        (3, On::Release, "f5", 0, NOTHING),
     ];
-    assert_all_run(&tapped);
-    let changed = with_key(&tapped, &["0 press f5"], "f8");
-    let said = (names(&["1 release f5"]), Some("f8".to_string()), vec![]);
-    assert_eq!(says(&changed, "0 press f8"), Some(said));
+    let start = names(&["1 release f5", "2 press f5", "3 release f5"]);
+    let said = (names(&["1 release f5"]), false, start);
+    assert_eq!(says(&toggle, "0 press f5"), said);
+    let end = names(&["0 press f5", "1 release f5", "3 release f5"]);
+    let said = (names(&["3 release f5"]), false, end);
+    assert_eq!(says(&toggle, "2 press f5"), said);
 }
 
-// Its button would take the release from the others that end by that key.
+// Its release is that of other ends too: they get the key with it.
 #[test]
-fn a_release_another_press_needs_is_only_said_to_be_needed() {
+fn an_end_gives_its_new_key_to_the_ends_that_share_its_release() {
     let shared = [
         DICTATION[0].clone(),
         (1, On::Press, "f6", 2, END),
@@ -83,70 +140,179 @@ fn a_release_another_press_needs_is_only_said_to_be_needed() {
         (4, On::Press, "f6", 2, END),
         DICTATION[2].clone(),
     ];
-    assert_all_run(&shared);
-    let changed = with_key(&shared, &["4 press f6"], "f8");
-    let said = (vec![], None, names(&["1 press f6"]));
-    assert_eq!(says(&changed, "4 press f8"), Some(said));
-
-    // Nor may a release give its key to one of several presses before it.
-    let changed = with_key(&shared, &["2 release f6"], "f8");
-    let said = (vec![], None, names(&["1 press f6", "4 press f6"]));
-    assert_eq!(says(&changed, "2 release f8"), Some(said));
+    let said = (
+        names(&["2 release f6"]),
+        false,
+        names(&["1 press f6", "2 release f6"]),
+    );
+    assert_eq!(says(&shared, "4 press f6"), said);
 }
 
-// Whoever begins behind the press gets the same from there: the press, and what
-// else is on its key.
+// Backwards the same: the press before it left its own key down there.
 #[test]
-fn another_key_at_a_release_names_the_press_before_it_and_its_other_boxes() {
-    let changed = with_key(&DICTATION, &["2 release f6"], "f8");
-    let said = (names(&["1 press f6"]), Some("f8".to_string()), vec![]);
-    assert_eq!(says(&changed, "2 release f8"), Some(said));
-
-    let held = &HELD[..6];
-    assert_all_run(held);
-    let changed = with_key(held, &["1 release f5"], "f8");
-    let others = ["0 press f5", "1 time f5", "3 release f5"];
-    let said = (names(&others), Some("f8".to_string()), vec![]);
-    assert_eq!(says(&changed, "1 release f8"), Some(said));
-    assert_all_run(&with_key(&changed, &others, "f8"));
-    // And the press offers the way back.
-    let said = (names(&["1 release f8"]), Some("f5".to_string()), vec![]);
-    assert_eq!(says(&changed, "0 press f5"), Some(said));
+fn a_release_gives_its_new_key_to_what_stands_before_it() {
+    let press = names(&["1 press f6"]);
+    let said = (press.clone(), true, press);
+    assert_eq!(says(&DICTATION, "2 release f6"), said);
+    for (at, before) in [
+        ("1 release f5", "0 press f5"),
+        ("3 release f5", "1 time f5"),
+    ] {
+        let (next, is_before, all) = says(&HELD, at);
+        assert_eq!((next, is_before), (names(&[before]), true), "{at}");
+        assert_eq!(all.len(), 4, "{at}");
+    }
 }
 
-// Nothing says which of the two keys is meant.
+// Also where the press itself still runs by another way.
 #[test]
-fn boxes_on_several_other_keys_are_named_without_a_key_for_them() {
-    let changed = with_key(&HELD[..6], &["1 time f5", "3 release f5"], "f9");
-    let changed = with_key(&changed, &["0 press f5"], "f8");
-    let waiting = ["1 release f5", "1 time f9", "3 release f9"];
-    let said = (names(&waiting), None, vec![]);
-    assert_eq!(says(&changed, "0 press f8"), Some(said));
-}
-
-// The start key may still be down as an end is pressed; its release is the
-// start's, and the end's release none of the start's, which waits for no key.
-#[test]
-fn each_press_names_only_what_waits_for_its_own_key() {
-    let whole = [
-        (0, On::Press, "f5", 1, START),
-        (1, On::Release, "f5", 2, NOTHING),
-        (1, On::Press, "f6", 3, END),
-        (2, On::Press, "f6", 6, END),
-        (3, On::Release, "f5", 6, NOTHING),
-        (3, On::Release, "f6", 4, NOTHING),
-        (4, On::Release, "f5", 0, NOTHING),
-        (6, On::Release, "f6", 0, NOTHING),
+fn a_box_that_runs_says_so_too() {
+    let boxes = [
+        DICTATION[0].clone(),
+        (1, On::Press, "f6", 2, NOTHING),
+        (2, On::Release, "f6", 3, NOTHING),
+        (2, On::Press, "f9", 4, END),
+        (3, On::Press, "f9", 4, END),
+        (4, On::Release, "f9", 0, NOTHING),
     ];
-    assert_all_run(&whole);
-    let changed = with_key(&whole, &["1 press f6"], "f8");
-    let said = (names(&["3 release f6"]), Some("f8".to_string()), vec![]);
-    assert_eq!(says(&changed, "1 press f8"), Some(said));
+    let (workflow, _) = with_key(&flow(&boxes), "1 press f6", "f8");
+    let found = Runnable::of(&workflow);
+    assert!(found.not_running().iter().all(|one| one.id != "1 press f6"));
+    let said = (names(&["2 release f6"]), false, names(&["2 release f6"]));
+    assert_eq!(says(&boxes, "1 press f6"), said);
+}
 
-    let changed = with_key(&DICTATION, &["1 press f6"], "f8");
-    let said = (names(&["2 release f6"]), Some("f8".to_string()), vec![]);
-    assert_eq!(says(&changed, "1 press f8"), Some(said));
-    assert_eq!(says(&changed, "0 press f5"), None);
-    // Where none waits, one is missing, and nothing else is said.
-    assert_eq!(says(&changed[..2], "1 press f8"), None);
+// It would end up on one key with what has nothing to do with it.
+#[test]
+fn no_button_for_a_key_another_box_has_already() {
+    let (_, said) = with_key(&flow(&HELD), "0 press f5", "f7");
+    let said = said.expect("a hint");
+    let waiting = names(&["1 release f5", "1 time f5"]);
+    assert_eq!((said.next, said.all), (waiting, vec![]));
+    assert_eq!(said.keys, ["f5"]);
+}
+
+#[test]
+fn no_button_where_two_keys_are_waited_for() {
+    let mut boxes = HELD;
+    boxes[2].2 = "f9";
+    let (_, said) = with_key(&flow(&boxes), "0 press f5", "f8");
+    let said = said.expect("a hint");
+    assert_eq!(said.keys, ["f5", "f9"]);
+    assert_eq!(said.all, Vec::<String>::new());
+}
+
+#[test]
+fn boxes_drawn_as_one_count_as_one() {
+    let twice = [
+        DICTATION[0].clone(),
+        (1, On::Press, "f7", 3, NOTHING),
+        (3, On::Release, "f7", 1, NOTHING),
+        (1, On::Press, "f6", 2, END),
+        (3, On::Press, "f6", 4, END),
+        (2, On::Release, "f6", 0, NOTHING),
+        (4, On::Release, "f6", 0, NOTHING),
+    ];
+    let both = Edit::ChangeKey {
+        exits: names(&["1 press f6", "3 press f6"]),
+        keys: "f8".to_string(),
+    };
+    let found = Runnable::of(&changed(&flow(&twice), both)).other_keys;
+    let given = names(&["2 release f6", "4 release f6"]);
+    let of_presses = found.iter().filter(|one| !one.before);
+    let all: Vec<&Vec<String>> = of_presses.map(|one| &one.all).collect();
+    assert_eq!(all, [&given, &given]);
+}
+
+// ⌃Space and Space are two keys here, though one goes up for both; what
+// doesn't run then says so.
+#[test]
+fn of_two_combinations_on_one_main_key_only_the_old_one_is_changed() {
+    let boxes = [
+        (0, On::Press, "ctrl+space", 1, START),
+        (1, On::Release, "ctrl+space", 2, NOTHING),
+        (2, On::Press, "space", 3, END),
+        (3, On::Release, "space", 0, NOTHING),
+    ];
+    let release = names(&["1 release ctrl+space"]);
+    let said = (release.clone(), false, release);
+    assert_eq!(says(&boxes, "0 press ctrl+space"), said);
+
+    let mixed = [
+        (0, On::Press, "ctrl+space", 1, START),
+        (1, On::Release, "ctrl+space", 2, NOTHING),
+        (1, On::Time, "ctrl+space", 3, NOTHING),
+        (2, On::Press, "f6", 4, END),
+        (3, On::Release, "space", 0, END),
+        (4, On::Release, "f6", 0, NOTHING),
+    ];
+    assert_all_run(&mixed);
+    let (workflow, said) = with_key(&flow(&mixed), "0 press ctrl+space", "f8");
+    let after = Runnable::of(&pressed(&workflow, &said.unwrap(), "f8"));
+    let still: Vec<&str> = after.other_keys.iter().map(|one| one.id.as_str()).collect();
+    assert_eq!(still, ["1 time ctrl+space", "3 release space"]);
+    let stops = after.not_running().iter().any(|one| one.id == still[1]);
+    assert!(stops);
+}
+
+/// How often what came of another key at a box.
+type Seen = BTreeMap<String, usize>;
+
+/// Another key at each box of the workflow `values` make, one after the other,
+/// and then the button: the same boxes run in the same places as before.
+fn count(values: &ProfileValues, hold: u64, platform: KeyPlatform, seen: &mut Seen) {
+    const NEW: &str = "ctrl+alt+shift+f12";
+    let library = KeyboardImplementation::HandyKeys;
+    let whole = as_it_runs(&what_runs(values, hold, platform, library).0.workflow);
+    assert_eq!(Runnable::of(&whole).other_keys, [], "nothing was changed");
+    for exit in &whole.exits {
+        let Some(old) = named(exit) else { continue };
+        let (workflow, said) = with_key(&whole, &exit.id, NEW);
+        let before = stopped(&whole, old, NEW);
+        let came = match said {
+            None if stopped(&workflow, old, NEW) == before => "no hint, all as before",
+            None => "NO HINT, others stop",
+            Some(said) if said.keys.len() > 1 => "several keys, no button",
+            Some(said) if said.all.is_empty() => "NO BUTTON for one key",
+            Some(said) if !crate::key_sides::identical_press(&said.keys[0], old) => "ANOTHER KEY",
+            Some(said) => match stopped(&pressed(&workflow, &said, NEW), old, NEW) == before {
+                true => "button, all as before",
+                false => "BUTTON, others stop",
+            },
+        };
+        let what = format!("{}: {came}", exit.on.name());
+        *seen.entry(what).or_default() += 1;
+    }
+}
+
+#[test]
+fn whichever_box_gets_another_key_the_button_makes_the_same_ones_run_again() {
+    let (mut factory, mut templates) = (Seen::new(), Seen::new());
+    for platform in systems() {
+        let settings = loaded_for(&facts(platform), serde_json::json!({}));
+        count(&default_values(&settings), 300, platform, &mut factory);
+        for template in Template::ALL {
+            let mut settings = settings.clone();
+            apply_template(&mut settings, DEFAULT_PROFILE_ID, template, platform).unwrap();
+            settle(&mut settings, platform, None);
+            let values = default_values(&settings);
+            count(&values, 300, platform, &mut templates);
+        }
+    }
+    println!("N3 the factory: {factory:#?}");
+    println!("N3 the templates: {templates:#?}");
+    let mut own = Seen::new();
+    if let Some((values, hold)) = layer_named() {
+        count(&values, hold, KeyPlatform::Macos, &mut own);
+        println!("N3 the file's: {own:#?}");
+    }
+    // Of the hold time only what stands before it can say so.
+    let missed = |came: &&String| came.contains("NO HINT") && !came.starts_with("time");
+    assert_eq!(factory.keys().find(missed), None);
+    assert!(factory["press: button, all as before"] >= 4, "{factory:?}");
+    let all = [factory, templates, own].map(|seen| seen.into_keys());
+    for came in all.into_iter().flatten() {
+        let is_wrong = came.contains("BUTTON") || came.contains("ANOTHER");
+        assert!(!is_wrong, "{came}");
+    }
 }

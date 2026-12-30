@@ -7100,12 +7100,7 @@ state: number; down: string[];
 /**
  * What is missing for it to run, the nearest to it.
  */
-lacks: Lacks[]; 
-/**
- * The boxes it would run with, were they on its key
- * ([`Runnable::with_other_keys`]).
- */
-other_key?: OtherKey | null }
+lacks: Lacks[] }
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
@@ -7596,25 +7591,29 @@ export type OtherBoxes = {
  */
 layer: string; changed: number; added: number; gone: number }
 /**
- * The boxes that belong together with one that doesn't run, but are on another
- * key.
+ * A box that leaves its key down where another key is waited for, or one that
+ * waits there.
  */
 export type OtherKey = { 
 /**
- * Those no other press needs on the key they are on, by their exits' ids:
- * further on from a press, and for a release or a hold time the press before
- * it with what else is on that one's key.
+ * The box, by its exit's id.
  */
-boxes: string[]; 
+id: string; 
 /**
- * The key that makes them go together, the one of the box that doesn't run;
- * none where they are on several, so that nothing says which are meant.
+ * The boxes next to it on the other key: those that wait behind it, or,
+ * where it waits itself, those before it.
  */
-keys: string | null; 
+next: string[]; before: boolean; 
 /**
- * Where there are none: the presses that need them as they are.
+ * The keys they are on, each once.
  */
-needed_by: string[] }
+keys: string[]; 
+/**
+ * Every box on that key, where it is one: with this box's key they all go
+ * together again (`Edit::RenameKey`). None where that one is on a box
+ * already that belongs to neither.
+ */
+all: string[] }
 /**
  * Whether the dictation in progress sends context (the speech bubble).
  */
@@ -11234,6 +11233,11 @@ unreached_transitions: number[];
  * ([`super::runnable`]).
  */
 not_running: NotRunning[]; 
+/**
+ * The boxes beside which one is on another key, whether they run or not;
+ * left out where there are none.
+ */
+other_keys: OtherKey[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */
