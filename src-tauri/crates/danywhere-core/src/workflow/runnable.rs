@@ -136,6 +136,14 @@ struct Arrival {
     loose: BTreeSet<usize>,
 }
 
+impl Arrival {
+    /// The keys down, each with whether its hold time passed.
+    fn down(&self) -> BTreeSet<(usize, bool)> {
+        let keys = self.held.keys();
+        keys.map(|key| (*key, self.passed.contains(key))).collect()
+    }
+}
+
 /// Where an exit leads from an arrival.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Leads {
@@ -171,19 +179,19 @@ impl Runnable {
         let arrivals = Arrivals::of(&boxes);
         let good = arrivals.good(&boxes);
         let mut states: HashMap<u32, State> = HashMap::new();
-        // Those the picture shows, and those that come of a release that
-        // doesn't run.
-        let shown = arrivals.reached(|_, _| true).into_iter();
+        // Those the run comes to, and those the picture shows with other keys
+        // down: what runs on a way that isn't taken says nothing of one that is.
         let come_to = arrivals.reached(|from, at| arrivals.runs(from, at, &good));
-        let asked: BTreeSet<usize> = shown.chain(come_to).collect();
-        for at in asked {
+        let place = |at: &usize| (arrivals.all[*at].state, arrivals.all[*at].down());
+        let places: HashSet<_> = come_to.iter().map(place).collect();
+        let mut asked = arrivals.reached(|_, _| true);
+        asked.retain(|at| !places.contains(&place(at)));
+        asked.extend(come_to);
+        for &at in &asked {
             let (arrival, ways) = (&arrivals.all[at], &arrivals.ways[at]);
-            let held = arrival.held.keys();
             let exits = ways.exits.iter();
             let known = Known {
-                down: held
-                    .map(|key| (*key, arrival.passed.contains(key)))
-                    .collect(),
+                down: arrival.down(),
                 exits: exits.map(|(at, to)| (*at, runs(to, &good))).collect(),
             };
             let released = boxes.released.get(&arrival.state).cloned();
@@ -197,7 +205,7 @@ impl Runnable {
         let exits = workflow.exits.iter().enumerate();
         Self {
             exits: exits.map(|(at, exit)| (exit.id.clone(), at)).collect(),
-            not_running: arrivals.not_running(&boxes, &good),
+            not_running: arrivals.not_running(&boxes, &good, &asked),
             states,
             keys: boxes.down.keys,
         }
@@ -599,15 +607,15 @@ impl Arrivals {
     /// shows every way drawn, those that don't run too, and a state as one with
     /// a key down and up whose release it has no box for. A box that runs with
     /// one of them runs there; what the other lacks says the way into it.
-    fn not_running(&self, boxes: &Boxes, good: &[bool]) -> Vec<NotRunning> {
+    fn not_running(&self, boxes: &Boxes, good: &[bool], asked: &[usize]) -> Vec<NotRunning> {
         let drawn = self.reached(|_, _| true);
-        let mut happens: HashSet<usize> = HashSet::new();
+        let happens = drawn.iter().flat_map(|at| &self.ways[*at].exits);
+        let happens: HashSet<usize> = happens.map(|(exit, _)| *exit).collect();
         // Those said already, and those that run there.
         let mut known: HashSet<(usize, u32, Vec<String>)> = HashSet::new();
-        for &at in &drawn {
+        for &at in asked {
             let place = (self.all[at].state, boxes.drawn_down(&self.all[at]));
             for (exit, leads) in &self.ways[at].exits {
-                happens.insert(*exit);
                 if runs(leads, good) {
                     known.insert((*exit, place.0, place.1.clone()));
                 }
@@ -718,7 +726,14 @@ impl Arrivals {
             }
             level = next;
         }
-        vec![nothing_ends(at, None)]
+        // It would come to rest, but its state has the recording of another way:
+        // what one of its boxes lacks says so.
+        let mut exits = self.ways[at].exits.iter();
+        let lacks = exits.find_map(|(_, leads)| match leads {
+            Leads::Lacks(lacks) => Some(lacks.clone()),
+            _ => None,
+        });
+        vec![lacks.unwrap_or_else(|| nothing_ends(at, None))]
     }
 }
 

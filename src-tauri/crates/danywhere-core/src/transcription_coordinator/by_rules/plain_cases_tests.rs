@@ -500,6 +500,33 @@ fn a_way_without_a_recording_to_where_one_is_ended_is_the_apps_in_front() {
     );
 }
 
+/// The same two, and a box from there to rest that ends no recording: during
+/// one its key is the app's in front, or it would cut the dictation off.
+#[test]
+fn a_box_to_rest_that_ends_no_recording_is_the_apps_in_front_during_one() {
+    const LEAVES: &str = "ctrl+f8";
+    each(
+        || {
+            vec![
+                starts(REST_, KEY, TWO),
+                exit(REST_, On::Press, SWITCH, TWO),
+                ends(TWO, On::Press, END, THREE),
+                exit(THREE, On::Release, END, REST_),
+                exit(TWO, On::Press, LEAVES, FOUR),
+                exit(FOUR, On::Release, LEAVES, REST_),
+            ]
+        },
+        |mut desk, _, name| {
+            desk.tap(KEY);
+            assert_eq!(came(&mut desk), (1, 0), "{name}");
+            passes(&mut desk, LEAVES, name);
+            desk.tap(END);
+            assert_eq!(came(&mut desk), (0, 1), "{name}");
+            assert_eq!(desk.circle(), REST, "{name}");
+        },
+    );
+}
+
 /// The same two, and another way out: that a box there can't happen on this
 /// way leaves the way as good as it is.
 #[test]
