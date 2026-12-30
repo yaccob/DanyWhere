@@ -1192,6 +1192,21 @@ mod tests {
         assert!(!ended(&settings, EndChoice::Held(plain)).post_process);
     }
 
+    /// A hold shortcut held while the last dictation was worked on, and another
+    /// profile in front as its recording began: the run names the end by the id of
+    /// the profile it was pressed in, which this one doesn't have.
+    #[test]
+    #[ignore = "the run says the end in the ids of the profile the key was pressed in"]
+    fn a_hold_shortcut_named_by_another_profile_post_processes_as_its_key_does_here() {
+        let on_request = crate::settings::PostProcessMode::WithInstructionKey;
+        let of_the_other = EndChoice::Held("hold_of_the_other".to_string());
+        let settings = with_polish(on_request);
+        let here = EndChoice::Held(settings.hold_keys[0].id.clone());
+        let asked = [here, of_the_other].map(|end| ended(&settings, end));
+        let does = asked.map(|one| (one.post_process, one.with_context, one.end.id));
+        assert_eq!(does[1], does[0]);
+    }
+
     #[test]
     fn never_and_always_decide_without_the_box() {
         use crate::settings::PostProcessMode::*;
