@@ -58,6 +58,9 @@ interface Props {
   /** Whether earlier dictations go along where the step doesn't say. */
   earlier: boolean;
   os: OSType;
+  /** The key of the box the step is of, where it has one. */
+  ownKey?: string | null;
+  onCapturing?: (capturing: boolean) => void;
   /** Makes the change; true where it went in. */
   onChange: (step: Step) => Promise<boolean>;
   /** It was only just chosen: the field of its text has the focus, all of it
@@ -74,6 +77,8 @@ export const StepDetails: React.FC<Props> = ({
   values,
   earlier,
   os,
+  ownKey = null,
+  onCapturing,
   onChange,
   chosen = false,
 }) => {
@@ -172,8 +177,10 @@ export const StepDetails: React.FC<Props> = ({
       {step.do === "send_key" && (
         <SentKey
           stored={String(step.key ?? "")}
+          own={ownKey}
           os={os}
           chosen={chosen}
+          onCapturing={onCapturing}
           onChange={(key) => void onChange({ ...step, key })}
         />
       )}

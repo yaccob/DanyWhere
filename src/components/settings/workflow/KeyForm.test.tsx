@@ -505,7 +505,7 @@ describe("a box is one entry", () => {
     await openBox("press F9");
     await removes("post-process");
     expect(below()).toBe("Saved.");
-    await removes("Enter↑");
+    await removes("↩↑");
     expect(edits()).toBe(2);
     expect(below()).toBe("Saved.");
     const kept = () => field().getByTestId("workflow-kept").textContent?.trim();

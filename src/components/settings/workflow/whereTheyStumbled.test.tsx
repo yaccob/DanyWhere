@@ -263,21 +263,112 @@ describe("“press a key”", () => {
       .getAllByRole("button", { expanded: false })
       .find((one) => name.test(one.textContent ?? ""))!;
 
-  test("begins without a key and says so; it offers only keys the program can press, and says what writes a letter", async () => {
+  test("begins without a key and says so, and stores the one picked", async () => {
     await withKey();
     expect(says("action-lacks")).toBe("Not saved yet: the key is missing.");
     expect(ways()).toContain(`5 press space 6 ${ENDS}`);
     expectSame(document.activeElement, which());
-    expect(
-      field().queryAllByRole("button", { name: /^Change Key$/ }),
-    ).toHaveLength(0);
     await pick(which(), /⇧/);
     expect(ways()).toContain(`5 press space 6 ${ENDS} send_key=Shift+Enter`);
     expect(screen.queryAllByTestId("action-lacks")).toHaveLength(0);
-    await press(actionButton(/⇧/));
-    expect(says("sent-key-hint")).toBe(
-      "Only these keys can be pressed here. “append a text” writes a letter.",
+  });
+
+  /** Has the box press its own key, and opens that action. */
+  const withOwnKey = async () => {
+    await withKey();
+    await pick(which(), /^the pressed key/);
+    await press(actionButton(/^• the pressed key/));
+  };
+  const OWN = `${ENDS} send_key=pressed`;
+  /** What the open list, the line of the action and the picture call it. */
+  const called = () => [
+    which().textContent,
+    doesNow().split(", ").pop(),
+    /the pressed key[^)]*\)?/.exec(picture().textContent!)?.[0],
+  ];
+
+  test("first offers the key of the box itself, by its name, and the picture says the same", async () => {
+    await withKey();
+    await press(which());
+    expect(labelOf(options()[0])).toBe("the pressed key (here Space)");
+    await press(options()[0]);
+    await settle();
+    await press(actionButton(/^• the pressed key/));
+    expect(ways()).toContain(`5 press space 6 ${OWN}`);
+    expect(called()).toEqual(Array(3).fill("the pressed key (here Space)"));
+  });
+
+  test("the pressed key follows the key of the box, and the action stays as it is", async () => {
+    await withOwnKey();
+    await press(button("Change Key: Space"));
+    await pressKeys("F9");
+    expect(ways()).toContain(`5 press f9 6 ${OWN}`);
+    expect(called()).toEqual(Array(3).fill("the pressed key (here F9)"));
+  });
+
+  test("it follows, too, where the new key goes to the boxes still on the old one", async () => {
+    await withOwnKey();
+    const { id } = stored.exits.find(
+      ({ from, on }) => from === 5 && on === "press",
+    )!;
+    await openBox("press Space", 0);
+    mockCommand("getWorkflowView", async () => {
+      const all = stored.exits.filter(({ keys }) => keys === "space");
+      const next = all.map((exit) => exit.id);
+      const said = { id: "", before: false, next, all: next, keys: ["space"] };
+      return ok({
+        ...viewOf(stored),
+        other_keys: stored.exits
+          .filter(({ keys }) => next.length > 0 && keys === "f9")
+          .map((exit) => ({ ...said, id: exit.id })),
+      });
+    });
+    await press(button("Change Key: Space"));
+    await pressKeys("F9");
+    await press(button(/^Use F9 Also at the 3 Boxes Still on Space/));
+    await settle();
+    expect(stored.exits.find((exit) => exit.id === id)!.keys).toBe("f9");
+    expect(ways()).toContain(`5 press f9 6 ${OWN}`);
+    expect(picture().textContent).toContain("the pressed key (here F9)");
+  });
+
+  test("any key can be pressed for it, also one no shortcut could be on; one of the list goes in by its name there", async () => {
+    mockCommand("checkKeyChoice", async () => "taken_elsewhere" as const);
+    await withKey();
+    const record = async (...keys: string[]) => {
+      await press(button("press a key: Choose Key"));
+      await pressKeys(...keys);
+    };
+    await record("Space");
+    await press(actionButton(/^• Space/));
+    expect(which().textContent).toBe("Space");
+    expect(ways()).toContain(`5 press space 6 ${ENDS} send_key=space`);
+    await record("MetaLeft", "Enter");
+    expect(which().textContent).toBe("⌘↩");
+    expect(ways()).toContain(`5 press space 6 ${ENDS} send_key=Cmd+Enter`);
+    await press(which());
+    expect(options()).toHaveLength(6);
+  });
+
+  test("a hold time has the key that is held; any other key is none of the box's own", async () => {
+    await show(
+      made([
+        ...WAYS.filter(([from]) => from < 5),
+        [4, "time", "space", 0, ENDS],
+        [5, "press", "other", 0, ENDS],
+      ]),
     );
+    const first = async (box: string) => {
+      await openBox(box);
+      await pick(
+        inActions().getByRole("combobox", { name: ADD_ACTION }),
+        /^press a key$/,
+      );
+      await press(which());
+      return labelOf(options()[0]);
+    };
+    expect(await first("hold Space")).toBe("the pressed key (here Space)");
+    expect(await first("press another key")).toBe("↩");
   });
 
   test("so it does in a new box, which waits for the key and then goes in with it", async () => {
@@ -320,7 +411,7 @@ describe("“press a key”", () => {
               ...exit,
               steps: [
                 ...(exit.steps as { do: string }[]),
-                { do: "send_key", key: "win+enter" },
+                { do: "send_key", key: "alt+enter" },
               ],
             }
           : exit,
@@ -331,7 +422,7 @@ describe("“press a key”", () => {
     const rows = inActions("press").getAllByRole("button", { expanded: false });
     await press(rows[rows.length - 1]);
     await press(which());
-    expect(options()).toHaveLength(6);
+    expect(options()).toHaveLength(7);
     expect(
       options().filter((one) => one.getAttribute("aria-selected") === "true"),
     ).toHaveLength(1);

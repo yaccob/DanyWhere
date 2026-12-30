@@ -20,7 +20,7 @@ const B = "settings.workflow.box";
  * what the form then says (`own` and `late` in `stateExit.ts`).
  */
 export const NewActions: React.FC<
-  ActionsAround & {
+  Omit<ActionsAround, "own"> & {
     now: Filled;
     put: (part: Partial<StateExit>) => void;
     /** The states the key moves in, and what runs there. */
@@ -43,6 +43,7 @@ export const NewActions: React.FC<
   const common = {
     ...around,
     keys: now.keys,
+    own: now.keys,
     leadsOn: !!now.keys && !!now.to,
     editing,
     drawn,

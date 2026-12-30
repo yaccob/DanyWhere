@@ -30,7 +30,6 @@ interface Props extends ActionsAround {
   opened: readonly number[];
   onOpened: (opened: number[]) => void;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
-  onCapturing: (capturing: boolean) => void;
 }
 
 /** What the rows of a box's actions need, those of the picture and the
@@ -86,8 +85,7 @@ export const UnseenSteps: React.FC<Parameters<typeof useBoxRows>[0]> = (
 
 export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
   const { t } = useTranslation();
-  const { exits, editing, picture, scope, os, prompts, onEdit, onCapturing } =
-    props;
+  const { exits, editing, picture, scope, os, prompts, onEdit } = props;
   const { steps, rearrange, rows } = useBoxRows(props);
   const [exit] = exits;
   /** An action that was chosen and still lacks its text or its key, and where

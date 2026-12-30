@@ -3005,6 +3005,8 @@
         "discardRecording": "Aufnahme verwerfen",
         "passKey": "Taste durchlassen",
         "passBothKeys": "beide Tasten durchlassen",
+        "pressedKey": "die gedrückte Taste",
+        "pressedKeyHere": "die gedrückte Taste (hier {{key}})",
         "finishText": "Textaufnahme abschließen",
         "startInstruction": "Anweisungsaufnahme starten",
         "finishInstruction": "Anweisungsaufnahme abschließen",
@@ -3422,7 +3424,6 @@
           "time": "nach dem Festhalten",
           "release": "beim Loslassen"
         },
-        "keyOnlyThese": "Nur diese Tasten lassen sich hier drücken. Einen Buchstaben schreibt „{{typeText}}“.",
         "textMissing": "Noch nicht gespeichert: Text fehlt.",
         "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
         "alwaysAlong": "Dazu gehört immer: {{what}}",

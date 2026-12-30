@@ -25,6 +25,9 @@ interface AddKeyButtonProps {
   /** DanyWhere: told when the capture starts and ends, e.g. so that an open
    * row leaves Escape to the capture. */
   onCapturingChange?: (capturing: boolean) => void;
+  /** DanyWhere: the keys become no shortcut, so any will do
+   * (`useShortcutCapture`). */
+  lookUp?: boolean;
 }
 
 /**
@@ -41,6 +44,7 @@ export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
   onAdd,
   disabled = false,
   onCapturingChange,
+  lookUp,
 }) => {
   const { t } = useTranslation();
   const osType = useOsType();
@@ -58,7 +62,7 @@ export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
   const { capturing, partial, refusal, start, cancel } = useShortcutCapture(
     captureId(now),
     osType,
-    { onCapture, escapeCancels: true },
+    { onCapture, escapeCancels: true, lookUp },
   );
   const ref = useRef<HTMLDivElement | null>(null);
   usePressAway(capturing, ref, cancel);

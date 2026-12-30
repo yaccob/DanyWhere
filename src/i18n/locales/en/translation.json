@@ -3005,6 +3005,8 @@
         "discardRecording": "discard the recording",
         "passKey": "let the key through",
         "passBothKeys": "let both keys through",
+        "pressedKey": "the pressed key",
+        "pressedKeyHere": "the pressed key (here {{key}})",
         "finishText": "finish text recording",
         "startInstruction": "start instruction recording",
         "finishInstruction": "finish instruction recording",
@@ -3422,7 +3424,6 @@
           "time": "once the key was held",
           "release": "as the key is let go of"
         },
-        "keyOnlyThese": "Only these keys can be pressed here. “{{typeText}}” writes a letter.",
         "textMissing": "Not saved yet: the text is missing.",
         "keyMissing": "Not saved yet: the key is missing.",
         "alwaysAlong": "Always part of it: {{what}}",

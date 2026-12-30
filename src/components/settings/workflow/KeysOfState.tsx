@@ -7,6 +7,7 @@ import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import {
   actionsOfSteps,
+  keyOfBox,
   type ValueWords,
 } from "@/lib/workflowDiagram/fromView";
 import { Button } from "../../ui/Button";
@@ -192,6 +193,7 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
     os,
     t,
     valueWords,
+    keyOfBox(exit),
   ).filter((action) => action !== null);
   return (
     <li aria-label={event} className="rounded border border-line py-1">

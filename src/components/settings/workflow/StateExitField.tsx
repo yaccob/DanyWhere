@@ -260,6 +260,7 @@ export const StateExitField: React.FC<
           parameters={editing.parameters}
           valueWords={valueWords}
           earlier={editing.defaults.earlier_dictations}
+          onCapturing={onCapturing}
         />
       }
       leads={isNew && <NewStateForm part={newState} form={form} put={put} />}

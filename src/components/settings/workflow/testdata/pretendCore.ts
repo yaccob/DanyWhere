@@ -540,6 +540,11 @@ export const editedBy = (
             : exit,
         );
         return;
+      case "rename_key":
+        exits = exits.map((exit) =>
+          exit.keys === one.from ? { ...exit, keys: one.to } : exit,
+        );
+        return;
       case "change_key":
         exits = exits.map((exit) =>
           one.exits.includes(exit.id) ? { ...exit, keys: one.keys } : exit,

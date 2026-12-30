@@ -61,6 +61,9 @@ export interface ActionsAround {
   os: OSType;
   /** Whether earlier dictations go along where a step doesn't say. */
   earlier: boolean;
+  /** The key of the box; none for a command and for any other key. */
+  own: string | null;
+  onCapturing: (capturing: boolean) => void;
 }
 
 /** The actions `steps` stand for, by the names the picture has for them, each
@@ -120,6 +123,8 @@ export const ActionRows: React.FC<
   scope,
   os,
   earlier,
+  own: ownKey,
+  onCapturing,
 }) => {
   const { t } = useTranslation();
   const values = useLayerValues(scope);
@@ -140,6 +145,7 @@ export const ActionRows: React.FC<
     os,
     t,
     valueWords,
+    ownKey,
   );
   useNotDoneYet(steps.some((step) => !!lacks(step)));
   const separator = t("settings.workflow.steps.separator");
@@ -286,6 +292,8 @@ export const ActionRows: React.FC<
                 values={values}
                 earlier={earlier}
                 os={os}
+                ownKey={ownKey}
+                onCapturing={onCapturing}
                 onChange={(next) => onChange(at, next)}
                 chosen={chosen === at}
               />

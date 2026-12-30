@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type AppendKey } from "@/bindings";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { samePress } from "@/lib/keyPress";
+import type { OSType } from "@/lib/utils/keyboard";
+import { PRESSED_KEY, sentKey } from "@/lib/workflowDiagram/fromView";
 import { Dropdown } from "../../ui/Dropdown";
+import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { FormRow } from "./FormRow";
 
 const B = "settings.workflow.box";
 
-/** The keys an action can press, as a file calls them. */
+/** The keys the list has for everyone, as a file calls them. */
 const STORED: Record<AppendKey, string> = {
   enter: "Enter",
   tab: "Tab",
@@ -17,19 +20,20 @@ const STORED: Record<AppendKey, string> = {
 };
 
 /**
- * DanyWhere: which key the action "press a key" presses: one of those the
- * program can press on this system, which it says itself
- * (`append_key_options`). No other can be recorded here: a letter was taken
- * and the form then turned down for it, in words nobody understood (three
- * people, 2026-12-29); what writes one stands below instead. `chosen`: the
- * action was only just added, and the list has the focus.
+ * DanyWhere: which key the action "press a key" presses: first in the list the
+ * key of the box itself (`own`), so that the action goes on being right where
+ * that one changes, then the usual ones; any other is pressed for it, as for a
+ * box. Whether this system can press it the box says, as whatever keeps it from
+ * running. `chosen`: the action was only just added, and the list has the focus.
  */
 export const SentKey: React.FC<{
   stored: string;
+  own: string | null;
   os: OSType;
   chosen: boolean;
   onChange: (key: string) => void;
-}> = ({ stored, os, chosen, onChange }) => {
+  onCapturing?: (capturing: boolean) => void;
+}> = ({ stored, own, os, chosen, onChange, onCapturing }) => {
   const { t } = useTranslation();
   const [offered, setOffered] = useState<AppendKey[]>([]);
   useEffect(() => {
@@ -49,28 +53,42 @@ export const SentKey: React.FC<{
         ?.querySelector<HTMLElement>("[role=combobox]")
         ?.focus({ preventScroll: true });
   }, [chosen]);
-  const named = (key: string) => formatKeyCombination(key, os, t);
-  const names = offered.map((key) => STORED[key]);
-  const same = (one: string) => one.toLowerCase() === stored.toLowerCase();
-  const all = names.some(same) || !stored ? names : [...names, stored];
+  const usual = [
+    ...(own ? [PRESSED_KEY] : []),
+    ...offered.map((key) => STORED[key]),
+  ];
+  const inList = (key: string) => usual.find((one) => samePress(one, key));
+  const all = inList(stored) || !stored ? usual : [...usual, stored];
+  const choose = (key: string) => {
+    if (!samePress(key, stored)) onChange(inList(key) ?? key);
+  };
   const label = t("settings.workflow.possible.whichKey");
+  const record = t("settings.workflow.edit.chooseKey");
+  const ofAction = (value: string) =>
+    t(`${B}.ownValue`, { name: t(`${B}.actions.send_key`), value });
   return (
-    <div ref={row} className="space-y-1">
-      <FormRow label={label}>
+    <div ref={row}>
+      <FormRow grouped label={label}>
         <Dropdown
-          ariaLabel={t(`${B}.ownValue`, {
-            name: t(`${B}.actions.send_key`),
-            value: label,
-          })}
+          ariaLabel={ofAction(label)}
           compact
-          options={all.map((value) => ({ value, label: named(value) }))}
-          selectedValue={all.find(same) ?? null}
-          onSelect={(key) => !same(key) && onChange(key)}
+          options={all.map((value) => ({
+            value,
+            label: sentKey(value, own, os, t),
+          }))}
+          selectedValue={inList(stored) ?? (stored || null)}
+          onSelect={choose}
+        />
+        <AddKeyButton
+          captureId={(at) => `workflow_sent:${at}`}
+          label={record}
+          name={ofAction(record)}
+          pressKeys={t("settings.workflow.edit.pressKeys")}
+          onAdd={choose}
+          onCapturingChange={onCapturing}
+          lookUp
         />
       </FormRow>
-      <p className="text-ink-2" data-testid="sent-key-hint">
-        {t(`${B}.keyOnlyThese`, { typeText: t(`${B}.actions.type_text`) })}
-      </p>
     </div>
   );
 };

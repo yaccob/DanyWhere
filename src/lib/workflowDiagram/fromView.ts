@@ -33,6 +33,12 @@ export type T = (key: string, options?: Record<string, unknown>) => string;
 
 /** The key any key no exit names stands for. */
 export const OTHER_KEY = "other";
+/** The key of its own box, which "press a key" can press. */
+export const PRESSED_KEY = "pressed";
+
+/** The key a box is on; none for a command and for any other key. */
+export const keyOfBox = (box: { on: string; keys: string | null }) =>
+  box.on === "command" || box.keys === OTHER_KEY ? null : box.keys;
 
 const MODIFIERS = new Set([
   "fn",
@@ -93,13 +99,19 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
   };
 }
 
-/** A key a step sends ("Enter", "Shift+Enter") as the box names it. */
-function sentKey(key: string, os: OSType, t: T): string {
-  const parts = key.split("+").map((part) => part.trim());
-  const main = parts.pop() ?? "";
-  if (!parts.length) return main;
-  const mods = formatKeyCombination(parts.join("+").toLowerCase(), os, t);
-  return os === "macos" ? `${mods}${main}` : `${mods}+${main}`;
+/** The key a step presses, at a box on the key `own`, as the box names it. */
+export function sentKey(
+  key: string,
+  own: string | null,
+  os: OSType,
+  t: T,
+): string {
+  if (key !== PRESSED_KEY) return formatKeyCombination(key, os, t);
+  return own
+    ? t("settings.workflow.steps.pressedKeyHere", {
+        key: formatKeyCombination(own, os, t),
+      })
+    : t("settings.workflow.steps.pressedKey");
 }
 
 /** A text a step types, as the box names it. */
@@ -205,10 +217,17 @@ export function stepActions(
   os: OSType,
   t: T,
   valueWords?: ValueWords,
+  own: string | null = null,
 ): DrawAction[] {
-  const actions = actionsOfSteps(steps, from, view, os, t, valueWords).filter(
-    (one) => one !== null,
-  );
+  const actions = actionsOfSteps(
+    steps,
+    from,
+    view,
+    os,
+    t,
+    valueWords,
+    own,
+  ).filter((one) => one !== null);
   // What two steps say alike stands in the box once.
   const seen = new Set<string>();
   return actions.filter((action) => {
@@ -230,6 +249,7 @@ export const inOneLine = (action: DrawAction, t: T): string =>
  * stands in no box (recognizing, History), but where it has values of its
  * own. One action each, whatever it is done with (user, 2026-12-27: with or
  * without earlier dictations is no action, there is one post-processing).
+ * `own`: the key of the box.
  */
 export function actionsOfSteps(
   steps: WorkflowStep[],
@@ -238,6 +258,7 @@ export function actionsOfSteps(
   os: OSType,
   t: T,
   valueWords?: ValueWords,
+  own: string | null = null,
 ): (DrawAction | null)[] {
   const word = (key: string, options?: Record<string, unknown>) =>
     t(`settings.workflow.steps.${key}`, options);
@@ -279,7 +300,7 @@ export function actionsOfSteps(
       case "type_text":
         return step.text ? typed(step.text, t) : null;
       case "send_key":
-        return step.key ? sentKey(step.key, os, t) : null;
+        return step.key ? sentKey(step.key, own, os, t) : null;
       case "check_names":
         return word("checkNames");
       case "recognize":
@@ -466,6 +487,7 @@ export function graphOf(
         os,
         t,
         valueWords,
+        keyOfBox(transition),
       ),
       piecesWords(
         transition.exit ? own.get(transition.exit) : undefined,

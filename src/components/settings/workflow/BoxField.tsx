@@ -4,7 +4,7 @@ import type { EditableExit, OtherKey, WorkflowEditing } from "@/bindings";
 import type { Scope } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
-import type { ValueWords } from "@/lib/workflowDiagram/fromView";
+import { keyOfBox, type ValueWords } from "@/lib/workflowDiagram/fromView";
 import { Button } from "../../ui/Button";
 import { useLayerValues } from "./ActionRows";
 import { AddRelease } from "./AddRelease";
@@ -163,6 +163,7 @@ export const BoxField: React.FC<
     scope,
     os,
     earlier: editing.defaults.earlier_dictations,
+    own: keyOfBox(exit),
     onCapturing,
     exits,
     opened: opened.steps,

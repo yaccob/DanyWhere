@@ -166,7 +166,7 @@ describe("the page Workflow", () => {
         "post-process",
         "with the instruction",
         "insert",
-        "Enter",
+        "↩",
       ]),
     ).toBe(true);
     expect(
