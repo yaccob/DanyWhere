@@ -64,8 +64,8 @@ interface Pending {
   drawn: Drawn;
   chosen: Chosen | null;
   renamed: Renamed | null;
-  /** The round of reads that brings it; none while no answer came. */
-  round: number | null;
+  /** The program answered: the next picture has it. */
+  answered: boolean;
   /** The exit it added, whose box is then chosen. */
   added?: AddedExit;
   /** It takes another back: the keyboard goes where that shows. */
@@ -179,9 +179,8 @@ export const useDrawnWorkflow = (
   );
   /** What of them went with its part of the picture, in words. */
   const [lost, setLost] = useState<string[]>([]);
-  /** From which round of reads on the picture is another workflow's, in
-   * which the keyboard begins at rest. */
-  const restFrom = useRef<number | null>(null);
+  /** The next picture is another workflow's: the keyboard begins at rest. */
+  const restNext = useRef(false);
   const [round, setRound] = useState(0);
   const pending = useRef<Pending | null>(null);
   const last = useRef<Last | null>(null);
@@ -196,7 +195,7 @@ export const useDrawnWorkflow = (
   const rounds = useRef(0);
   const readAgain = useCallback(() => {
     rounds.current += 1;
-    if (pending.current) pending.current.round = rounds.current;
+    if (pending.current) pending.current.answered = true;
     setRound(rounds.current);
   }, []);
   const behind = useCallback((inField: boolean) => {
@@ -209,16 +208,18 @@ export const useDrawnWorkflow = (
   const begin = useCallback((renamed: Renamed | null, undoes = false) => {
     const [shown, chosen] = [shownNow.current, chosenNow.current];
     pending.current = shown?.drawn
-      ? { drawn: shown.drawn, chosen, renamed, round: null, undoes }
+      ? { drawn: shown.drawn, chosen, renamed, answered: false, undoes }
       : null;
   }, []);
   /** It was refused: nothing changes. */
   const refuse = useCallback(() => {
     pending.current = null;
   }, []);
-  /** It added an exit, whose box the field opens at once it is drawn. */
+  /** It added an exit, whose box the field opens at once it is drawn: in
+   * this round of reads. */
   const added = useCallback((exit: AddedExit) => {
     if (pending.current) pending.current.added = exit;
+    return rounds.current;
   }, []);
 
   /** Another workflow took the place of this one: no box of it changed. */
@@ -237,7 +238,7 @@ export const useDrawnWorkflow = (
   /** The person put another workflow in its place, a template's or an
    * earlier one: the keyboard begins at rest in it. */
   const toRest = useCallback(() => {
-    restFrom.current = rounds.current;
+    restNext.current = true;
     const shown = shownNow.current;
     if (shown?.drawn) setStand(atRest(shown.drawn));
   }, []);
@@ -262,7 +263,7 @@ export const useDrawnWorkflow = (
   useEffect(() => {
     setChosen(null);
     setStand(null);
-    restFrom.current = null;
+    restNext.current = false;
     setChanged(NOTHING);
     pending.current = null;
   }, [scopeKey]);
@@ -298,8 +299,7 @@ export const useDrawnWorkflow = (
       const [before, chosen] = [shownNow.current, chosenNow.current];
       const [changed, stand] = [changedNow.current, standNow.current];
       const change = pending.current;
-      if (change?.round != null && read.round >= change.round)
-        pending.current = null;
+      if (change?.answered) pending.current = null;
       const { scopeKey, editing } = read;
       const was = last.current?.scopeKey === scopeKey ? last.current : null;
       const stepsIn = (editing: WorkflowEditing | null, box?: DrawnBox) => {
@@ -360,7 +360,6 @@ export const useDrawnWorkflow = (
         setStand(drawn && atRest(drawn));
         return;
       }
-      const arrived = change?.round != null && read.round >= change.round;
       // A picture drawn before the change shows it (another stored value) has
       // the key by its old name still.
       const followed = followPicture(before.drawn, drawn, change?.renamed);
@@ -370,7 +369,7 @@ export const useDrawnWorkflow = (
       let next = chosenThere(chosen, follow);
       const added = change?.added;
       let addedAt: Chosen | null = null;
-      if (added && arrived) {
+      if (added) {
         addedAt = opensNext(drawn, added);
         next = addedAt ?? next;
       }
@@ -413,21 +412,21 @@ export const useDrawnWorkflow = (
       // shows what was added.
       if (addedAt) setAddedNow(addedBranch(drawn, addedAt, marks));
       else if (before.drawn !== drawn) setAddedNow(null);
-      const fresh = restFrom.current !== null && read.round >= restFrom.current;
-      if (fresh) restFrom.current = null;
+      const fresh = restNext.current;
+      restNext.current = false;
       setStand(
         addedAt
           ? { at: addedAt, came: [] }
           : fresh || !stand
             ? atRest(drawn)
             : // What a field is open at is what is spoken of, after Undo too.
-              change?.undoes && arrived && next
+              change?.undoes && change.answered && next
               ? { at: next, came: [] }
               : standThere(stand, {
                   before: before.drawn,
                   after: drawn,
                   followed: follow,
-                  undone: change?.undoes && arrived ? marks : null,
+                  undone: change?.undoes && change.answered ? marks : null,
                 }),
       );
     },
@@ -443,6 +442,8 @@ export const useDrawnWorkflow = (
       return;
     }
     let current = true;
+    // Only what was read last is shown: before a change's answer it may lack it.
+    const isOld = () => !current || read.round !== rounds.current;
     // The colours as workflow-colors.json in the data folder says them
     // now, read again for each picture (`appColours.ts`).
     workflowColours()
@@ -460,14 +461,14 @@ export const useDrawnWorkflow = (
         );
       })
       .then((drawn) => {
-        if (!current) return;
+        if (isOld()) return;
         // The overlay and the tray say a circle's number as it stands here.
         noteDrawn(view, names, os, language, drawn);
         put(read, drawn);
         setFailed(false);
       })
       .catch(() => {
-        if (!current) return;
+        if (isOld()) return;
         put(read, null);
         setFailed(true);
       });
