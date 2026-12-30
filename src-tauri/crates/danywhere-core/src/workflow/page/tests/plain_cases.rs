@@ -495,3 +495,53 @@ fn a_way_without_a_recording_is_told_which_action_needs_one() {
         );
     });
 }
+
+/// "×" on an action another one of the box needs: the box is kept as it is
+/// drawn then, and it alone stops, also in the file read anew. The dictation it
+/// ended has another end, so that one goes on.
+#[test]
+fn a_box_without_an_action_another_one_needs_is_kept_and_stops_alone() {
+    each(|mut page, platform, name| {
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "release", KEY, new(1), &[]),
+            adds(new(1), "press", KEY, new(2), &ENDS),
+            adds(new(2), "release", KEY, circle(0), &[]),
+            adds(new(1), "press", OTHER, new(3), &ENDS),
+            adds(new(3), "release", OTHER, circle(0), &[]),
+            adds(circle(0), "press", OTHER, new(4), &STARTS),
+            adds(new(4), "release", OTHER, circle(0), &ENDS),
+        ]}));
+        assert_eq!(not_running(&page, platform), [], "{name}: drawn whole");
+        let held = found(&page, 0, "press", KEY).to;
+        let on = found(&page, held, "release", KEY).to;
+        let end = found(&page, on, "press", OTHER);
+        let after = found(&page, end.to, "release", OTHER);
+        let others = |page: &Page| -> Vec<EditableExit> {
+            let boxes = boxes(page).into_iter();
+            boxes.filter(|exit| exit.id != end.id).collect()
+        };
+        let (was, others_were) = (boxes(&page), others(&page));
+        let does =
+            |steps: &Value| json!({ "op": "set_steps_of_end", "exit": end.id, "steps": steps });
+
+        let less = steps(&["stop_recording", "history", "insert"]);
+        page.made(does(&less));
+        for time in ["changed", "started anew"] {
+            let of_it = found(&page, on, "press", OTHER);
+            assert_eq!((&of_it.id, of_it.to), (&end.id, end.to), "{name}, {time}");
+            assert_eq!(of_it.steps, less, "{name}, {time}: as it was drawn");
+            assert_eq!(others(&page), others_were, "{name}, {time}");
+            let mut told = not_running(&page, platform);
+            // What only it leads to is come to by no way.
+            told.retain(|(id, _)| *id != after.id);
+            let lacks = json!([{ "kind": "step", "action": "history", "need": "recognize" }]);
+            assert_eq!(told, [(end.id.clone(), lacks)], "{name}, {time}");
+            starts_again(&mut page, platform, name);
+        }
+
+        page.made(does(&steps(&ENDS)));
+        assert_eq!(boxes(&page), was, "{name}: put in again");
+        assert_eq!(not_running(&page, platform), [], "{name}: it runs again");
+    });
+}
