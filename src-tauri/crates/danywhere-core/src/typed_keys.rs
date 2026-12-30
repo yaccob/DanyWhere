@@ -61,7 +61,7 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 
 /// The keyboard library as this module needs it, for one dictation's text:
 /// the app's side implements it on handy-keys' sluice.
-pub trait TypedKeys: Send + Sync {
+pub trait TypedKeys: HeldEvents {
     /// The text of the dictation of recording session `session` begins to
     /// go in (its paste thread starts).
     fn delivery_begins(&self, session: u64);
@@ -76,7 +76,35 @@ pub trait TypedKeys: Send + Sync {
     /// That text went in, or couldn't: what still waits goes out, once no
     /// other dictation's work holds it.
     fn delivery_ends(&self, session: u64);
+    /// Lets out what was typed until `until`; the rest waits on.
+    fn release(&self, until: Instant);
+    /// Whether something let out is still on its way to the application.
+    fn draining(&self) -> bool;
+    /// Lets out what was typed until `until`, behind what went in so far, and
+    /// returns once it is in: a key DanyWhere sends next comes after it.
+    fn let_out(&self, until: Instant) {
+        self.wait_until_in();
+        self.release(until);
+        self.wait_until_out(OUT_WITHIN);
+    }
+    /// Returns once nothing let out is on its way any more, or after `limit`;
+    /// at once where nothing was. For every system, since on none it is in as
+    /// soon as it was let out.
+    fn wait_until_out(&self, limit: Duration) {
+        let until = Instant::now() + limit;
+        while self.draining() {
+            if Instant::now() >= until {
+                log::warn!("What was typed isn't in {limit:?} after it was let out; going on");
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
 }
+
+/// How long a key of DanyWhere's own waits at most for what was typed before
+/// it: longer than the library waits for it (`drain_timeout`, a second).
+const OUT_WITHIN: Duration = Duration::from_secs(2);
 
 /// Whether "Forward typed keys" can work here, and why not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
@@ -1627,7 +1655,17 @@ mod tests {
     #[derive(Default)]
     struct Counted(Mutex<Vec<&'static str>>);
 
+    impl HeldEvents for Counted {
+        fn held_events(&self) -> Option<usize> {
+            None
+        }
+    }
+
     impl TypedKeys for Counted {
+        fn release(&self, _until: Instant) {}
+        fn draining(&self) -> bool {
+            false
+        }
         fn delivery_begins(&self, _session: u64) {
             self.0.lock().unwrap().push("begins");
         }

@@ -487,7 +487,7 @@ fn went_out_by(last: &[Step], ended_by: &str, kept: &[&str], script: Script) -> 
         with_end(post_process_settings(&url), PLAIN, "", false),
         EndChoice::Key(PLAIN.to_string()),
         |steps| {
-            steps.retain(|step| step.action != Action::Insert);
+            steps.retain(|step| ![Action::Insert, Action::AppendTyped].contains(&step.action));
             steps.extend_from_slice(last);
         },
     );

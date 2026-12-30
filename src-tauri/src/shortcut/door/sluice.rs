@@ -17,7 +17,7 @@
 //! and the keys that act at once: a command, a window switch, a click and
 //! a release key (every key typed here is an ordinary one).
 
-use handy_keys::Release;
+use handy_keys::{Release, SluiceState};
 use std::ops::{Bound, RangeBounds};
 use std::time::{Duration, Instant};
 
@@ -174,18 +174,16 @@ impl Sluice {
         noted
     }
 
-    /// Whether it is open now, and what the hold time did by now.
-    pub(crate) fn is_open(&mut self, now: Instant) -> (bool, Vec<Noted>) {
+    /// Its state now, and what the hold time did by now.
+    pub(crate) fn state(&mut self, now: Instant) -> (SluiceState, Vec<Noted>) {
         let mut noted = Vec::new();
         self.expire(now, &mut noted);
-        (self.gate == Gate::Open, noted)
-    }
-
-    /// Events held now (0 while open), and what the hold time did by now.
-    pub(crate) fn held(&mut self, now: Instant) -> (usize, Vec<Noted>) {
-        let mut noted = Vec::new();
-        self.expire(now, &mut noted);
-        (self.held.len() * EVENTS_PER_KEY, noted)
+        let held = self.held.len() * EVENTS_PER_KEY;
+        let state = match self.gate {
+            Gate::Open => SluiceState::Open,
+            Gate::Closed { .. } => SluiceState::Closed { held },
+        };
+        (state, noted)
     }
 }
 
@@ -194,6 +192,18 @@ mod tests {
     use super::*;
 
     const HOLD: Duration = Duration::from_secs(10);
+
+    impl Sluice {
+        /// How many events its state says it holds.
+        fn held(&mut self, now: Instant) -> (usize, Vec<Noted>) {
+            let (state, noted) = self.state(now);
+            let held = match state {
+                SluiceState::Closed { held } => held,
+                _ => 0,
+            };
+            (held, noted)
+        }
+    }
 
     fn words(noted: &[Noted]) -> Vec<String> {
         noted.iter().map(|n| n.words()).collect()

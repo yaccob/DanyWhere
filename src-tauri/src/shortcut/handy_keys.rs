@@ -242,11 +242,9 @@ pub(crate) enum SluiceOp {
     Release(handy_keys::Release, (Bound<Instant>, Bound<Instant>)),
     /// Let everything out.
     OpenAll,
-    /// How many events it holds now; `None` where it can't say.
-    Held(Sender<Option<usize>>),
-    /// Whether it is open, everything it held sent on (`false` while it
-    /// holds or still sends; `None` where it can't say).
-    Open(Sender<Option<bool>>),
+    /// Whether it holds, or still sends what it let out, and how many events
+    /// it holds; `None` where it can't say.
+    State(Sender<Option<handy_keys::SluiceState>>),
     /// Its gate, which the caller keeps open while no password field has
     /// the focus (Linux); `None` where the library has none.
     Gate(Sender<Option<Arc<handy_keys::SluiceGate>>>),
@@ -460,7 +458,7 @@ impl HandyKeysState {
 
     /// DanyWhere: runs one of "Forward typed keys"' requests on the sluice.
     fn sluice_op(manager: &HotkeyManager, op: SluiceOp) {
-        use handy_keys::{Interrupt, Release, SluiceConfig, SluiceState};
+        use handy_keys::{Interrupt, Release, SluiceConfig};
         let result = match op {
             SluiceOp::Close { switch_keys } => {
                 let switches: Vec<Hotkey> = switch_keys
@@ -491,21 +489,8 @@ impl HandyKeysState {
             SluiceOp::Refresh => manager.refresh_sluice(),
             SluiceOp::Release(release, typed) => manager.release_sluice(release, typed),
             SluiceOp::OpenAll => manager.open_sluice(Release::Replay),
-            SluiceOp::Held(reply) => {
-                let held = match manager.sluice_state() {
-                    Ok(SluiceState::Closed { held } | SluiceState::Draining { held }) => Some(held),
-                    Ok(SluiceState::Open) => Some(0),
-                    Err(_) => None,
-                };
-                let _ = reply.send(held);
-                Ok(())
-            }
-            SluiceOp::Open(reply) => {
-                let open = manager
-                    .sluice_state()
-                    .ok()
-                    .map(|state| state == SluiceState::Open);
-                let _ = reply.send(open);
+            SluiceOp::State(reply) => {
+                let _ = reply.send(manager.sluice_state().ok());
                 Ok(())
             }
             SluiceOp::Gate(reply) => {

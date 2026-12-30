@@ -170,7 +170,9 @@ impl<P: Deliver + Session> PartPorts for Adapter<'_, P> {
     }
 
     fn let_out(&mut self, until: std::time::Instant) {
-        self.ports.let_typed_out(until);
+        if let Some(typed) = self.ports.typed_keys() {
+            typed.let_out(until);
+        }
     }
 
     fn cancelled(&self) -> bool {

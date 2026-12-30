@@ -237,7 +237,10 @@ fn without_accessibility() -> AppSettings {
 /// Delivers "Hello" by `steps` with `settings` through `ports`; the end's
 /// stored "Append" value is `stored`.
 fn deliver(ports: &Ports, settings: &AppSettings, steps: &[Step], stored: &str) -> ByStepsOutcome {
-    let plan: Plan = plan(steps).expect("a plan");
+    deliver_plan(ports, settings, &plan(steps).expect("a plan"), stored)
+}
+
+fn deliver_plan(ports: &Ports, settings: &AppSettings, plan: &Plan, stored: &str) -> ByStepsOutcome {
     let mut input_source = DictationInputSource {
         input_method: ports.input_method(),
         hold: None,
@@ -250,7 +253,7 @@ fn deliver(ports: &Ports, settings: &AppSettings, steps: &[Step], stored: &str) 
         "Hello".to_string(),
         None,
         stored,
-        &plan,
+        plan,
         (1, std::time::Duration::from_secs(20)),
     )
 }
@@ -672,7 +675,9 @@ struct Sluice {
     calls: Arc<Mutex<Vec<String>>>,
     forwarding: Mutex<crate::typed_keys::Forwarding>,
     surface: crate::surface::testing::RecordingSurface,
-    held: Mutex<Vec<(Instant, &'static str)>>,
+    held: Arc<Mutex<Vec<(Instant, &'static str)>>>,
+    /// Let out and on its way, which takes its time.
+    draining: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Sluice {
@@ -681,7 +686,8 @@ impl Sluice {
             calls,
             forwarding: Mutex::default(),
             surface: crate::surface::testing::RecordingSurface::default(),
-            held: Mutex::default(),
+            held: Arc::default(),
+            draining: Arc::default(),
         }
     }
 
@@ -729,7 +735,29 @@ impl Sluice {
     }
 }
 
+impl crate::typed_keys::HeldEvents for Sluice {
+    fn held_events(&self) -> Option<usize> {
+        Some(self.held.lock().unwrap().len())
+    }
+}
+
 impl TypedKeys for Sluice {
+    fn release(&self, until: Instant) {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (calls, held) = (Arc::clone(&self.calls), Arc::clone(&self.held));
+        let draining = Arc::clone(&self.draining);
+        draining.store(true, SeqCst);
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            for (_, key) in held.lock().unwrap().extract_if(.., |(at, _)| *at <= until) {
+                calls.lock().unwrap().push(format!("typed {key}"));
+            }
+            draining.store(false, SeqCst);
+        });
+    }
+    fn draining(&self) -> bool {
+        self.draining.load(std::sync::atomic::Ordering::SeqCst)
+    }
     fn wait_until_in(&self) {
         self.calls.lock().unwrap().push("in".to_string());
     }
@@ -783,7 +811,12 @@ fn around_the_end(steps: Option<&[Step]>, stored: &str, drops: bool) -> Vec<Stri
     sluice.type_key("?");
     if let Some(steps) = steps {
         let delivering = crate::typed_keys::Delivering::begin(ports.typed.clone(), 1);
-        deliver(&ports, &with_accessibility(), steps, stored);
+        let kept = crate::workflow::orders::KeptKeys {
+            until: Some(until),
+            ..Default::default()
+        };
+        let plan = crate::end_run::plan_after(steps, None, &kept).expect("a plan");
+        deliver_plan(&ports, &with_accessibility(), &plan, stored);
         drop(delivering);
     }
     sluice.finished();
@@ -814,6 +847,31 @@ fn an_end_that_drops_lets_out_only_what_is_typed_after_it() {
     let mut arrived = around_the_end(Some(&[insert()]), "", true);
     arrived.retain(|call| call != "in");
     assert_eq!(arrived, [r#"paste "Hello" + """#, "typed ?"]);
+}
+
+/// "Everything pressed so far, then ↩" sends a message with all of it, however
+/// long that takes to get there; what is typed after the end key comes last.
+#[test]
+fn a_key_behind_what_was_typed_waits_until_that_is_in() {
+    let steps = [insert(), Step::of(Action::AppendTyped), key("Enter")];
+    let arrived = around_the_end(Some(&steps), "", false);
+    let of_it = |call: &&String| ["typed", "Enter"].iter().any(|word| call.contains(word));
+    let order: Vec<_> = arrived.iter().filter(of_it).collect();
+    assert_eq!(order.len(), 3, "{arrived:?}");
+    assert_eq!((&order[0][..], &order[2][..]), ("typed !", "typed ?"));
+    assert_eq!(arrived[1], "in", "behind the text, once that is in");
+}
+
+/// Its thread died, say: the end goes on without its answer.
+#[test]
+fn what_never_gets_in_holds_the_end_up_for_a_limited_time() {
+    let sluice = Sluice::new(Arc::default());
+    sluice
+        .draining
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let began = Instant::now();
+    sluice.wait_until_out(std::time::Duration::from_millis(30));
+    assert!(began.elapsed() >= std::time::Duration::from_millis(30));
 }
 
 /// The transcription failed, say: what the person typed was not of its text's

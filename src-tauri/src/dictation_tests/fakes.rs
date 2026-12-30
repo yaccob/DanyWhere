@@ -33,6 +33,7 @@ use danywhere_core::insertion::{InputMethod, InsertFailure, Inserted};
 use danywhere_core::language_decision::LanguageDecision;
 use danywhere_core::notices::Notice;
 use danywhere_core::post_processing::ProcessedTranscription;
+use danywhere_core::typed_keys::{HeldEvents, TypedKeys};
 use danywhere_core::profile_redo::on_its_way::OnItsWay;
 use danywhere_core::profile_redo::{ForInsert, MadeWith, Working};
 use danywhere_core::profiles::ProfileValues;
@@ -450,7 +451,7 @@ pub enum Event {
     /// The "Append" value's key presses after an insertion through the
     /// input method.
     PressKeys(Vec<AppendKey>),
-    /// `Deliver::typed_waits` was asked.
+    /// How much of what was typed waits was asked.
     AskedForTyped,
     LetTypedOut,
     Overlay(Overlay),
@@ -1566,6 +1567,25 @@ impl InProgress for FakePorts {
     }
 }
 
+impl HeldEvents for FakePorts {
+    fn held_events(&self) -> Option<usize> {
+        self.record(Event::AskedForTyped);
+        Some(self.script().typed_waits.into())
+    }
+}
+
+impl TypedKeys for FakePorts {
+    fn delivery_begins(&self, _session: u64) {}
+    fn wait_until_in(&self) {}
+    fn delivery_ends(&self, _session: u64) {}
+    fn release(&self, _until: Instant) {
+        self.record(Event::LetTypedOut);
+    }
+    fn draining(&self) -> bool {
+        false
+    }
+}
+
 impl Deliver for FakePorts {
     fn insert_service_available(&self) -> bool {
         let _visit = self.0.whereabouts.enter("insert_service_available");
@@ -1756,13 +1776,8 @@ impl Deliver for FakePorts {
         ))
     }
 
-    fn typed_waits(&self) -> bool {
-        self.record(Event::AskedForTyped);
-        self.script().typed_waits
-    }
-
-    fn let_typed_out(&self, _until: std::time::Instant) {
-        self.record(Event::LetTypedOut);
+    fn typed_keys(&self) -> Option<Arc<dyn TypedKeys>> {
+        Some(Arc::new(self.clone()))
     }
 
     /// Fails as a paste that sends keys does without Accessibility.

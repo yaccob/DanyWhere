@@ -322,14 +322,9 @@ pub(crate) fn sluice_op_or_back(
         SluiceOp::Refresh => ((), s.refresh(now)),
         SluiceOp::Release(release, typed) => ((), s.release(release, typed, now)),
         SluiceOp::OpenAll => ((), s.open_all(now)),
-        SluiceOp::Held(reply) => {
-            let (held, noted) = s.held(now);
-            let _ = reply.send(Some(held));
-            ((), noted)
-        }
-        SluiceOp::Open(reply) => {
-            let (open, noted) = s.is_open(now);
-            let _ = reply.send(Some(open));
+        SluiceOp::State(reply) => {
+            let (state, noted) = s.state(now);
+            let _ = reply.send(Some(state));
             ((), noted)
         }
         // The sluice in memory holds whatever the focus: it has no gate.

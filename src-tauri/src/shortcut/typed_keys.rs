@@ -46,7 +46,7 @@ use danywhere_core::typed_keys::{
     self, Forwarding, GateChange, HeldEvents, KeeperAction, Look, TypedKeys,
 };
 use danywhere_platform::focused_field::WatchedField;
-use ::handy_keys::Release;
+use ::handy_keys::{Release, SluiceState};
 use log::{info, warn};
 use tauri::{AppHandle, Manager};
 
@@ -343,15 +343,9 @@ impl AppTypedKeys {
         }
         info!("Forward typed keys: the app ends, letting the held keys out");
         self.let_go();
-        let until = Instant::now() + OUT_AT_EXIT;
-        // Open, not only empty: while it still sends what it held, it holds
-        // none, and a process that ended then would lose them.
-        while Instant::now() < until {
-            match self.ask_within(Duration::from_millis(100), SluiceOp::Open) {
-                Some(Some(true)) | Some(None) | None => break,
-                Some(Some(false)) => std::thread::sleep(Duration::from_millis(10)),
-            }
-        }
+        // Not only until it is empty: while it still sends what it held, it
+        // holds none, and a process that ended then would lose them.
+        self.wait_until_out(OUT_AT_EXIT);
     }
 
     /// The clock: sleeps as long as the core says, or until holding begins,
@@ -421,6 +415,12 @@ impl AppTypedKeys {
         handy_keys::sluice(&self.app, op);
     }
 
+    /// `None` where it can't say.
+    fn sluice_state(&self) -> Option<SluiceState> {
+        self.ask_within(typed_keys::ANSWER_WAIT, SluiceOp::State)
+            .flatten()
+    }
+
     fn ask_within<T>(&self, wait: Duration, op: impl FnOnce(Sender<T>) -> SluiceOp) -> Option<T> {
         let (tx, rx) = mpsc::channel();
         if !handy_keys::sluice(&self.app, op(tx)) {
@@ -433,12 +433,25 @@ impl AppTypedKeys {
 /// How many events the sluice holds, for the overlay's number.
 impl HeldEvents for AppTypedKeys {
     fn held_events(&self) -> Option<usize> {
-        self.ask_within(typed_keys::ANSWER_WAIT, SluiceOp::Held)
-            .flatten()
+        Some(match self.sluice_state()? {
+            SluiceState::Open => 0,
+            SluiceState::Closed { held } | SluiceState::Draining { held } => held,
+        })
     }
 }
 
 impl TypedKeys for AppTypedKeys {
+    fn release(&self, until: Instant) {
+        let typed = (Bound::Unbounded, Bound::Included(until));
+        handy_keys::sluice(&self.app, SluiceOp::Release(Release::Replay, typed));
+    }
+
+    /// Without an answer it may be.
+    fn draining(&self) -> bool {
+        let state = self.sluice_state();
+        state.is_none_or(|state| matches!(state, SluiceState::Draining { .. }))
+    }
+
     fn delivery_begins(&self, session: u64) {
         self.lock().on_delivery_begins(session);
     }
