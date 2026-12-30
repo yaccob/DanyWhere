@@ -492,6 +492,41 @@ fn a_change_holds_at_once_and_so_does_its_way_back() {
     }
 }
 
+/// Whether some layer still has a workflow goes by the workflow alone, also
+/// where nobody worked it out yet: another value of a profile's is no other
+/// one, and a change of the defaults is one for each profile that follows them.
+#[test]
+fn a_workflow_is_followed_as_long_as_one_layer_has_it() {
+    let mut settings = settings_with_the_user_s_keys();
+    settings.profiles.remove(1);
+    let (library, platform) = (KeyboardImplementation::HandyKeys, KeyPlatform::Macos);
+    let kept = KeptWorkflows::new();
+    let before = kept.of(&settings, platform, library);
+    let follows = |settings: &AppSettings| {
+        KeptWorkflows::new().is_followed(settings, platform, library, &before)
+            && kept.is_followed(settings, platform, library, &before)
+    };
+    assert!(follows(&settings));
+    let change = "ctrl+alt+shift+f9";
+    // The defaults' keys are others; the profile has them still.
+    let mut defaults = read_again(&settings);
+    defaults.end_keys[0].shortcut = change.to_string();
+    assert!(follows(&defaults));
+    defaults.profiles[0].values.selected_language = "fr".to_string();
+    assert!(follows(&defaults), "another language");
+    // The profile's, and the defaults have them.
+    let mut profile = read_again(&settings);
+    profile.profiles[0].values.end_keys[0].shortcut = change.to_string();
+    assert!(follows(&profile));
+    // Both.
+    defaults.profiles[0].values.end_keys[0].shortcut = change.to_string();
+    assert!(!follows(&defaults));
+    // The hold time is everybody's.
+    let mut slower = read_again(&settings);
+    slower.hold_threshold_ms += 100;
+    assert!(!follows(&slower));
+}
+
 /// A workflow made at a press says what was new, by the names of the
 /// settings alone.
 #[test]

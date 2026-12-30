@@ -145,7 +145,10 @@ impl<R: EffectRunner> Control<R> {
                 self.ahead = Some((kept, layer));
             } else {
                 self.ahead = None;
-                let effects = self.rules.follows(kept.as_ref(), layer.as_deref(), at);
+                let (new, layer) = (kept.as_ref(), layer.as_deref());
+                let before = self.rules.replaced_by(new, layer);
+                let is_followed = before.is_some_and(|before| self.runner.is_followed(before));
+                let effects = self.rules.follows(new, layer, is_followed, at);
                 // Worked out before its keys are registered, not as the first
                 // of them starts a recording.
                 kept.iter().filter(|kept| kept.runs).for_each(|kept| {
@@ -455,7 +458,7 @@ impl<R: EffectRunner> Control<R> {
         match &self.ahead {
             Some((kept, layer)) if self.rules.records() => {
                 let mut ahead = self.rules.clone();
-                ahead.follows(kept.as_ref(), layer.as_deref(), self.now);
+                ahead.follows(kept.as_ref(), layer.as_deref(), false, self.now);
                 Cow::Owned(ahead)
             }
             _ => Cow::Borrowed(&self.rules),

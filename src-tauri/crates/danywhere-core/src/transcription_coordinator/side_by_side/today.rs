@@ -356,6 +356,9 @@ impl EffectRunner for Side {
     fn workflow_layer(&mut self) -> Option<String> {
         Some(self.layer())
     }
+    fn is_followed(&mut self, before: &Kept) -> bool {
+        self.app.is_followed(before)
+    }
     fn workflow_followed(&mut self, followed: Option<Followed>) {
         if self.app.followed != followed {
             self.app.followed = followed;

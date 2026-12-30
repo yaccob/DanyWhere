@@ -225,6 +225,15 @@ impl App {
         during_recording(self.followed.as_ref(), &layer, self.fresh[&layer].clone())
     }
 
+    /// Whether some layer still has the workflow of `before`
+    /// (`KeptWorkflows::is_followed`).
+    pub fn is_followed(&self, before: &Kept) -> bool {
+        worked_out(self.by_rules, || {
+            let (settings, platform) = (&self.settings, self.platform);
+            KeptWorkflows::default().is_followed(settings, platform, self.library, before)
+        })
+    }
+
     /// One pass of the shortcuts (`profile_sync::pass`).
     pub fn sync(&mut self) {
         let kept = self.kept();

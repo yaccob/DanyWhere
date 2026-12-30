@@ -22,7 +22,7 @@ const LATE_AT_MOST_MS: u64 = 10_000;
 #[derive(Debug, Clone)]
 enum Told {
     Heard(Heard, Instant),
-    Follows(Option<Arc<Kept>>, Option<String>, Instant),
+    Follows(Option<Arc<Kept>>, Option<String>, bool, Instant),
     MayLeave(bool),
     IsOf(Option<u64>),
 }
@@ -33,7 +33,7 @@ impl Told {
     fn done_at(&self) -> Option<Instant> {
         match self {
             Self::Heard(Heard::Key { .. } | Heard::Command(_) | Heard::Own { .. }, at)
-            | Self::Follows(_, _, at) => Some(*at),
+            | Self::Follows(_, _, _, at) => Some(*at),
             _ => None,
         }
     }
@@ -70,8 +70,9 @@ impl Past {
         for told in &self.told {
             match told.clone() {
                 Told::Heard(heard, at) => carried.extend(run.hear(heard, at)),
-                Told::Follows(kept, layer, at) => {
-                    carried.extend(run.follow(kept.as_ref(), layer.as_deref(), at));
+                Told::Follows(kept, layer, is_followed, at) => {
+                    let layer = layer.as_deref();
+                    carried.extend(run.follow(kept.as_ref(), layer, is_followed, at));
                 }
                 Told::MayLeave(may) => run.way_out = may,
                 Told::IsOf(session) => run.session = session,
@@ -109,10 +110,12 @@ impl ByRules {
         &mut self,
         kept: Option<&Arc<Kept>>,
         layer: Option<&str>,
+        is_followed: bool,
         at: Instant,
     ) -> Vec<Effect> {
-        let effects = self.follow(kept, layer, at);
-        let told = Told::Follows(kept.cloned(), layer.map(str::to_string), at);
+        let effects = self.follow(kept, layer, is_followed, at);
+        let layer = layer.map(str::to_string);
+        let told = Told::Follows(kept.cloned(), layer, is_followed, at);
         self.notes(Some(told), &effects);
         effects
     }

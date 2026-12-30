@@ -381,6 +381,16 @@ impl EffectRunner for AppEffects {
         self.layer_now.take()
     }
 
+    fn is_followed(&mut self, before: &Kept) -> bool {
+        let settings = crate::settings_store::get_settings(&self.app);
+        crate::shortcut::profile_sync::kept_workflows(&self.app).is_followed(
+            &settings,
+            danywhere_core::append_text::KeyPlatform::current(),
+            settings.keyboard_implementation,
+            before,
+        )
+    }
+
     fn workflow_followed(&mut self, followed: Option<danywhere_core::workflow::Followed>) {
         // The shortcuts registered during the recording follow the same
         // workflow as the run (`shortcut::profile_sync::desired_during`).

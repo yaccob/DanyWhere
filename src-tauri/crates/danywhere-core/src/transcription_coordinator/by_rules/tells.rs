@@ -213,7 +213,7 @@ impl ByRules {
         at: Instant,
     ) -> Option<EndChoice> {
         let mut run = self.clone();
-        run.follows(kept, layer, at);
+        run.follows(kept, layer, false, at);
         let down: Vec<String> = run
             .place
             .down

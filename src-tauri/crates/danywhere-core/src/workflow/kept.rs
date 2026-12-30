@@ -426,6 +426,21 @@ impl KeptWorkflows {
         (kept, Some(new))
     }
 
+    /// Whether the defaults or a profile of `settings` have the workflow of
+    /// `before` on `platform` with `library`.
+    pub fn is_followed(
+        &self,
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+        before: &Kept,
+    ) -> bool {
+        layers(settings).any(|now| {
+            let kept = self.of(&now, platform, library);
+            kept.made.workflow == before.made.workflow
+        })
+    }
+
     /// Whether the workflow [`Self::of`] would give is kept.
     #[cfg(test)]
     pub(crate) fn is_kept(
@@ -454,10 +469,7 @@ impl KeptWorkflows {
     ) -> Duration {
         let started = Instant::now();
         let mut now_kept = Vec::new();
-        let layers = std::iter::once(None).chain(settings.profiles.iter().map(Some));
-        for profile in layers {
-            let now =
-                crate::app_profiles::with_values(settings, profile.map(|profile| &profile.values));
+        for now in layers(settings) {
             let values = ProfileValues::from_settings(&now);
             for &library in libraries {
                 let from = MadeFrom {
@@ -480,6 +492,14 @@ impl KeptWorkflows {
         drop(entries);
         started.elapsed()
     }
+}
+
+/// `settings` as the defaults have them, and with the values of each profile.
+fn layers(settings: &AppSettings) -> impl Iterator<Item = AppSettings> + '_ {
+    let layers = std::iter::once(None).chain(settings.profiles.iter().map(Some));
+    layers.map(|profile| {
+        crate::app_profiles::with_values(settings, profile.map(|profile| &profile.values))
+    })
 }
 
 /// Lets go of the workflows that aren't of the settings now beyond

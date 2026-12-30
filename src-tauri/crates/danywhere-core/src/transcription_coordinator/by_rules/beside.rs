@@ -196,7 +196,9 @@ impl Beside {
         };
         self.guarded(|beside| {
             if let Some((kept, layer, at)) = beside.applies.take() {
-                let effects = beside.rules.follows(Some(&kept), layer.as_deref(), at);
+                let effects = beside
+                    .rules
+                    .follows(Some(&kept), layer.as_deref(), false, at);
                 beside.carries_out(effects, at);
             }
             beside.take(heard, at, phase);

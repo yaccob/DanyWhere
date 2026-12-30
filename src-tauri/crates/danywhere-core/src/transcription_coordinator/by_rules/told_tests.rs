@@ -533,6 +533,9 @@ impl EffectRunner for Shared {
     fn workflow_layer(&mut self) -> Option<String> {
         Some(self.app().layer_name())
     }
+    fn is_followed(&mut self, before: &Kept) -> bool {
+        self.app().is_followed(before)
+    }
     fn workflow_followed(&mut self, followed: Option<Followed>) {
         let mut app = self.app();
         app.hears(Word::Followed(followed.clone()));

@@ -1503,6 +1503,14 @@ pub trait EffectRunner: Send + 'static {
         None
     }
 
+    /// DanyWhere: whether the defaults or a profile still have the workflow of
+    /// `before`, by the settings the last [`EffectRunner::workflow`] is of.
+    /// Asked where another one took its place in the layer in front: then it
+    /// stays in its circle, else it was changed and is gone.
+    fn is_followed(&mut self, _before: &crate::workflow::Kept) -> bool {
+        false
+    }
+
     /// DanyWhere: which circle without a recording each workflow is in and
     /// the keys down ([`standing`]), told where it changed.
     fn stands(&mut self, _standing: &Standing) {}

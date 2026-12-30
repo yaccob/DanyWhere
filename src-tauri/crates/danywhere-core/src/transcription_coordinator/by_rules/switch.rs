@@ -24,6 +24,9 @@ pub(super) struct Homes {
     /// The workflow whose keys apply by the profile, which the run may only
     /// take up at rest.
     applies: Option<Applies>,
+    /// The run's own workflow, whose place that one takes in the same layer,
+    /// is still another layer's.
+    is_followed: bool,
     /// Where the run was before its workflow changed during the recording,
     /// until something happens in the new one.
     before: Option<(Arc<Ready>, Option<String>, Place)>,
@@ -87,11 +90,26 @@ impl Homes {
 }
 
 /// `place`, where nothing is recorded, goes where `event`, a release, leads
-/// from there, if that does nothing else.
+/// from there. Nothing else is done: a key of its own that would do more as it
+/// goes up is up all the same, and leads where a recording that its release
+/// begins leads once cancelled, the last state without one and with no key
+/// down.
 fn leads_on(ready: &Ready, place: &mut Place, event: &Happening, at_ms: u64) {
-    let answer = ready.evaluator.step(place, event, at_ms);
+    let evaluator = &ready.evaluator;
+    let answer = evaluator.step(place, event, at_ms);
     if answer.acts.is_empty() {
         *place = answer.place;
+        return;
+    }
+    // Else a hold time passed of a key that is still down.
+    let is_its_own = |keys: &str| evaluator.let_go(place, keys).down.len() < place.down.len();
+    if matches!(event, Happening::Release(keys) if is_its_own(keys)) {
+        let quiet = Place {
+            state: place.quiet,
+            down: Vec::new(),
+            ..answer.place
+        };
+        *place = evaluator.step(&quiet, &Happening::TimePassed, at_ms).place;
     }
 }
 
@@ -114,11 +132,13 @@ pub(super) fn at_the_origin(place: &Place) -> Place {
 impl ByRules {
     /// The keys of `kept`, the workflow of `layer`, apply from `at` on. What
     /// happened by then happened in the workflow before: what that carries
-    /// out.
+    /// out. `is_followed`: the one it takes the place of ([`Self::replaced_by`])
+    /// is still another layer's.
     pub(super) fn follow(
         &mut self,
         kept: Option<&Arc<Kept>>,
         layer: Option<&str>,
+        is_followed: bool,
         at: Instant,
     ) -> Vec<Effect> {
         let mut effects = Vec::new();
@@ -129,8 +149,21 @@ impl ByRules {
             self.now_ms = self.ms(at).max(self.now_ms);
             self.keys(&mut effects);
         }
+        self.homes.is_followed = is_followed;
         self.applies(Some((kept.clone(), layer.map(str::to_string))));
         effects
+    }
+
+    /// The run's workflow, where `kept` takes its place in the same layer: that
+    /// was changed, or got one of its own.
+    pub(super) fn replaced_by(
+        &self,
+        kept: Option<&Arc<Kept>>,
+        layer: Option<&str>,
+    ) -> Option<&Arc<Kept>> {
+        let before = &self.ready.as_ref()?.kept;
+        let is_other = !same_workflow(before, kept?);
+        (is_other && self.layer.as_deref() == layer).then_some(before)
     }
 
     /// `end`, which the app read in the profile whose keys apply, in the ids
@@ -202,8 +235,9 @@ impl ByRules {
             return;
         }
         if let Some(ready) = self.ready.take() {
-            // A changed workflow begins at rest, and the one before is gone.
-            if !same_layer {
+            // A changed workflow begins at rest, and the one before is gone,
+            // unless another layer follows it still.
+            if !same_layer || self.homes.is_followed {
                 self.homes.put(ready, self.place.clone());
             }
         }
