@@ -4,11 +4,15 @@ use crate::profiles::ProfileValues;
 use crate::workflow::{Kept, Made, Workflow};
 use serde_json::{json, Value};
 
+/// The steps of an end, with `last` as its last ones.
+fn end<'a>(last: &[&'a str]) -> Vec<&'a str> {
+    let ends = ["stop_recording", "recognize", "history", "insert"];
+    [&ends, last].concat()
+}
+
 /// F9 starts; Return ends with `with` as its last steps, Tab with `without`.
 /// The exit `lost` leaves a state no way leads to, with `lost` as its steps.
 fn kept(with: &[&str], without: &[&str], lost: &[&str]) -> Kept {
-    let ends = ["stop_recording", "recognize", "history", "insert"];
-    let end = |last: &[&str]| [&ends, last].concat();
     let steps = |all: &[&str]| {
         all.iter()
             .map(|one| json!({ "do": one }))
