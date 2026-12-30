@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Il flusso di lavoro ha un problema che questa versione non sa nominare ({{code}}).",
         "key-twice": "Due riquadri di uno stesso stato reagiscono a {{keys}}.",
-        "unreachable": "Uno stato non è raggiungibile dal riposo.",
         "step-needs": "A un'azione di {{keys}} manca ciò che gli serve.",
         "phase-conflict": "Due percorsi verso uno stesso stato non lasciano in corso la stessa registrazione.",
         "exit-twice": "Due riquadri hanno lo stesso nome.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Salvato.",
           "unchanged": "Nessuna modifica.",
-          "removedWith": "Salvato. Ciò che si raggiungeva solo così è sparito con esso; Annulla lo ripristina.",
           "wentWith": "Salvato. È sparito anche: {{what}}. «Annulla modifica» lo ripristina.",
-          "onlyByCommand": "Non è più nel diagramma: {{what}}; ci porta solo un comando dall'esterno.",
           "undone": "Annullato.",
           "startedOver": "Il diagramma iniziale è tornato.",
           "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Compare accanto allo stato nel diagramma.",
         "takesFromTyping": "Finché vale questo stato, «{{keys}}» non arriva alle altre app.",
         "needsHeld": "La registrazione {{circle}} presuppone che {{keys}} sia tenuto premuto.",
-        "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
-        "emptyState": "vuoto"
+        "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}."
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "È già in questo riquadro.",
           "takeAwayFirst": "Non va insieme a «{{action}}». Rimuovi prima quello.",
           "addFirst": "Prima serve «{{action}}».",
-          "wholeBox": "Fa parte di questo riquadro e sparisce solo con esso («{{remove}}»).",
-          "neededBy": "Serve a «{{action}}». Rimuovi prima quello.",
           "afterEnd": "Funziona solo dopo la fine di una registrazione."
         },
         "text": "Testo",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Non ancora salvato: esci dal campo o premi Invio.",
         "nameStored": "Nome salvato.",
         "rest": "Riposo",
-        "quoted": "«{{text}}»",
-        "removedWith": "Salvato. È sparito anche ciò che non può più succedere: {{exits}}. «Annulla modifica» lo ripristina."
+        "quoted": "«{{text}}»"
       },
       "addHere": {
         "hint": "Punta su uno stato e appare un «+»: aggiunge lì un riquadro."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

@@ -85,17 +85,6 @@ const click = async (part: "box" | "state", says: string) => {
 };
 const field = () => within(screen.getByTestId("workflow-field"));
 
-test("a × that can't be pressed has its reason at its line, before one presses it", async () => {
-  await show();
-  await click("box", "release Space");
-  const remove = field().getByRole("button", { name: "Remove “insert”" });
-  expect(remove.getAttribute("aria-disabled")).toBe("true");
-  const [why, ...others] = field().getAllByTestId("action-stays");
-  expect(others).toHaveLength(0);
-  expect(why.textContent).toContain("needs it. Remove that first.");
-  expect(remove.getAttribute("aria-describedby")).toBe(why.id);
-});
-
 test("what always goes with an end stands below it, and one button opens what is folded away", async () => {
   await show();
   await click("box", "release Space");

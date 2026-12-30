@@ -1,6 +1,6 @@
 //! A recording that starts with a key and has no end yet: the picture shows its
-//! state once, by the number the file has for it, with a place for the missing
-//! release, and nothing behind it (user, 2026-12-29). The number stays through
+//! state once, by the number the file has for it, says that it doesn't
+//! run yet, and shows nothing behind it (user, 2026-12-29). The number stays through
 //! every change after it.
 
 use std::collections::BTreeMap;
@@ -54,17 +54,13 @@ fn keeps(was: &Called, is: &Called, at: &str) {
     }
 }
 
-/// How the picture has `circle`: each state's number, and the keys whose end is
-/// missing there.
-fn of_circle(picture: &WorkflowDiagram, circle: u32) -> (Vec<u32>, Vec<String>) {
-    let numbers = called(picture)
-        .into_iter()
-        .filter(|((one, _), _)| *one == circle)
-        .map(|(_, number)| number)
-        .collect();
-    let there = |from: u32| picture.states[from as usize].circle == circle;
-    let missing = picture.missing_ends.iter().filter(|end| there(end.from));
-    (numbers, missing.map(|end| end.keys.clone()).collect())
+/// How the page has `circle`: each state's number, and whether any box doesn't
+/// run, which none does before.
+fn of_circle(view: &WorkflowView, circle: u32) -> (Vec<u32>, bool) {
+    let states = called(&view.diagram).into_iter();
+    let numbers = states.filter(|((one, _), _)| *one == circle);
+    let numbers = numbers.map(|(_, number)| number).collect();
+    (numbers, !view.not_running.is_empty())
 }
 
 #[test]
@@ -79,30 +75,32 @@ fn a_state_without_an_end_is_there_once_and_keeps_its_number() {
             page.made(adds(circle(0), "press", KEY, new, &["start_recording"]));
             let state = exit_on(&page, "press", KEY).to;
             let started = shown(&page, platform);
-            let missing = (vec![state], vec![KEY.to_string()]);
-            assert_eq!(of_circle(&started.diagram, state), missing, "{at}");
-            assert!(started.diagram.missing_ends[0].without_end, "{at}");
+            let missing = (vec![state], true);
+            assert_eq!(of_circle(&started, state), missing, "{at}");
             let press = exit_on(&page, "press", KEY).id;
             let waits: Vec<_> = started.not_running.iter().map(|one| &one.id).collect();
             assert_eq!(waits, [&press], "{at}");
             keeps(&first, &called(&started.diagram), &at);
 
-            // The release is added: the place is filled.
+            // The release is added.
             let end = adds(circle(state), "release", KEY, circle(0), &ENDS);
             page.made(end.clone());
-            let ended = shown(&page, platform).diagram;
-            assert_eq!(of_circle(&ended, state), (vec![state], vec![]), "{at}");
-            keeps(&first, &called(&ended), &at);
+            let ended = shown(&page, platform);
+            assert_eq!(of_circle(&ended, state), (vec![state], false), "{at}");
+            keeps(&first, &called(&ended.diagram), &at);
 
             // Taken away and added again, the same twice over.
             for _ in 0..2 {
                 let release = exit_on(&page, "release", KEY).id;
                 page.remove(&release).unwrap();
-                let without = shown(&page, platform).diagram;
+                let without = shown(&page, platform);
                 assert_eq!(of_circle(&without, state), missing, "{at}");
-                keeps(&first, &called(&without), &at);
+                keeps(&first, &called(&without.diagram), &at);
                 page.made(end.clone());
-                assert_eq!(called(&shown(&page, platform).diagram), called(&ended));
+                assert_eq!(
+                    called(&shown(&page, platform).diagram),
+                    called(&ended.diagram)
+                );
             }
 
             // Another box in it: its number stays, and the new state gets the
@@ -111,43 +109,10 @@ fn a_state_without_an_end_is_there_once_and_keeps_its_number() {
             page.remove(&release).unwrap();
             let next = json!({ "new": 0 });
             page.made(adds(circle(state), "press", OTHER, next, &[]));
-            let on = shown(&page, platform).diagram;
+            let on = shown(&page, platform);
             assert_eq!(of_circle(&on, state), missing, "{at}");
             assert_eq!(exit_on(&page, "press", OTHER).to, state + 1, "{at}");
-            keeps(&first, &called(&on), &at);
-        }
-    }
-}
-
-/// Where the state has another way that ends the recording, the release is a
-/// place too, but no end is missing.
-#[test]
-fn where_another_key_ends_it_no_end_is_missing() {
-    for platform in SYSTEMS {
-        for library in LIBRARIES {
-            let at = format!("{platform:?} {library:?}");
-            let mut page = Page::new(platform, library);
-            let new = json!({ "new": 0 });
-            page.made(json!({ "op": "several", "edits": [
-                adds(circle(0), "press", KEY, new.clone(), &["start_recording"]),
-                adds(new, "press", KEY, circle(0), &ENDS),
-            ]}));
-            let state = exit_on(&page, "press", KEY).to;
-            let picture = shown(&page, platform).diagram;
-            let place = (vec![state], vec![KEY.to_string()]);
-            assert_eq!(of_circle(&picture, state), place, "{at}");
-            assert!(!picture.missing_ends[0].without_end, "{at}");
-        }
-    }
-}
-
-/// The factory's pictures have an end wherever a recording runs.
-#[test]
-fn no_end_is_missing_in_the_factory_s_pictures() {
-    for platform in SYSTEMS {
-        for library in LIBRARIES {
-            let picture = shown(&Page::new(platform, library), platform).diagram;
-            assert_eq!(picture.missing_ends, [], "{platform:?} {library:?}");
+            keeps(&first, &called(&on.diagram), &at);
         }
     }
 }

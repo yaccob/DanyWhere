@@ -434,11 +434,11 @@ describe("a new box", () => {
       inActions().getByRole("combobox", { name: ADD_ACTION }),
       /^finish text recording, insert$/,
     );
-    await press(
-      inActions().getByRole("button", {
-        name: "Remove “finish text recording”",
-      }),
-    );
+    const remove = (name: string) =>
+      press(inActions().getByRole("button", { name: `Remove “${name}”` }));
+    await remove("finish text recording");
+    expect(doesNow()).toBe("insert");
+    await remove("insert");
     expect(doesNow()).toBe(ONLY_LEADS);
     await pick(list("Event"), /^tap$/);
     expect([doesNow("press"), doesNow("release")]).toEqual([

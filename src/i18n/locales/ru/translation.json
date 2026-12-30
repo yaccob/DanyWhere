@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "В рабочем процессе есть проблема, которую эта версия не может назвать ({{code}}).",
         "key-twice": "Два блока одного состояния реагируют на {{keys}}.",
-        "unreachable": "Одно состояние недостижимо из покоя.",
         "step-needs": "Действию для {{keys}} не хватает того, что ему нужно.",
         "phase-conflict": "После двух путей в одно состояние идёт не одна и та же запись.",
         "exit-twice": "У двух блоков одинаковое имя.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Сохранено.",
           "unchanged": "Ничего не изменилось.",
-          "removedWith": "Сохранено. Всё, что достижимо было только так, убрано вместе с ним; «Отменить» вернёт это.",
           "wentWith": "Сохранено. Заодно убрано: {{what}}. «Отменить» вернёт это.",
-          "onlyByCommand": "Больше нет на схеме: {{what}}; туда ведёт только команда извне.",
           "undone": "Отменено.",
           "startedOver": "Исходная схема восстановлена.",
           "templateApplied": "Рабочий процесс создан из шаблона. {{keys}} начинает голосовую инструкцию.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Видно у состояния на схеме.",
         "takesFromTyping": "Пока действует это состояние, «{{keys}}» не доходит до других приложений.",
         "needsHeld": "В {{circle}} запись предполагает, что {{keys}} удерживается.",
-        "runsOnFree": "В {{circle}} она идёт дальше без удерживаемой клавиши.",
-        "emptyState": "пустое"
+        "runsOnFree": "В {{circle}} она идёт дальше без удерживаемой клавиши."
       },
       "refused": {
         "holdTime": "Время удержания — от {{min}} до {{max}} мс.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Уже есть в этом блоке.",
           "takeAwayFirst": "Не сочетается с «{{action}}». Сначала удали это.",
           "addFirst": "Сначала нужно «{{action}}».",
-          "wholeBox": "Относится к этому блоку и исчезает только вместе с ним («{{remove}}»).",
-          "neededBy": "Это нужно для «{{action}}». Сначала удали это.",
           "afterEnd": "Работает только после конца записи."
         },
         "text": "Текст",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Ещё не сохранено: выйди из поля или нажми Enter.",
         "nameStored": "Название сохранено.",
         "rest": "Покой",
-        "quoted": "«{{text}}»",
-        "removedWith": "Сохранено. Заодно убрано то, что больше не может произойти: {{exits}}. «Отменить» вернёт это."
+        "quoted": "«{{text}}»"
       },
       "addHere": {
         "hint": "Наведи на состояние, и появится «+»: он добавляет там блок."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

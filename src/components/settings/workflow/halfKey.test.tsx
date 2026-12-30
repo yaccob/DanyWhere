@@ -20,8 +20,8 @@ import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import i18n, { SUPPORTED_LANGUAGES, switchTestLanguage } from "@/test/i18n";
-import { toldSentence, type WorkflowEdit } from "./workflowEdits";
+import { switchTestLanguage } from "@/test/i18n";
+import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
   editedBy,
@@ -452,92 +452,4 @@ describe("why “Add” can't be pressed", () => {
     const says = form().getAllByText(/already has a box for that/);
     expect(says.length).toBe(1);
   });
-});
-
-test("what went along with a change is named and may be cut off; how it comes back stands whole beside it", async () => {
-  await show();
-  instead = () => {
-    stored = made([[0, "press", "f7", 1]]);
-    return ok({
-      told: {
-        kind: "removed_with",
-        circles: [],
-        exits: ["w2"],
-        by_command: { circles: [], exits: [] },
-      },
-      undo: { op: "replace", to: BEFORE, left: "" },
-    });
-  };
-  await tapAdded("F8");
-  await settled();
-  if (title() !== null) await escape();
-  const said = screen.getByTestId("workflow-message");
-  const all =
-    "Saved. Gone with it, since it can't happen any more: “release F7” in state 1. Undo brings it back.";
-  expect([said.textContent, said.title]).toEqual([all, all]);
-  expect(said.classList.contains("truncate")).toBe(false);
-  const [list, end] = [...said.children];
-  expect(list.classList.contains("truncate")).toBe(true);
-  expect(end.textContent).toBe("Undo brings it back.");
-  expect(end.classList.contains("shrink-0")).toBe(true);
-  expect(end.className).not.toMatch(/truncate|overflow|whitespace-nowrap/);
-});
-
-test("in every language that end is a sentence after the list, a whole branch is counted, and what a command still reaches stands apart", async () => {
-  const languages = SUPPORTED_LANGUAGES.map(({ code }) => code);
-  expect(languages.length > 20).toBe(true);
-  const wrong: string[] = [];
-  for (const language of languages) {
-    await switchTestLanguage(language);
-    const told = (exits: string[]) =>
-      toldSentence(
-        {
-          kind: "removed_with",
-          circles: [],
-          exits,
-          by_command: { circles: [], exits: [] },
-        },
-        i18n.t.bind(i18n),
-        language,
-        (_, exits) => ({ states: [], exits }),
-      );
-    const few = told(["F7", "F8"]);
-    if (!few.end || !few.text.endsWith(few.end) || /F[78]/.test(few.end))
-      wrong.push(`${language}: ${few.end} | ${few.text}`);
-    if (!/^[\p{L}«»„“”‘’「"]/u.test(few.end ?? "")) wrong.push(few.end ?? "");
-    // A whole branch by its number of boxes alone.
-    const many = told(["F1", "F2", "F3", "F4", "F5"]);
-    if (
-      many.end !== few.end ||
-      /F[1-5]/.test(many.text) ||
-      !/5/.test(many.text)
-    )
-      wrong.push(`${language}: ${many.text}`);
-    // The states a command still reaches stand apart from what is gone.
-    const both = toldSentence(
-      {
-        kind: "removed_with",
-        circles: [7],
-        exits: [],
-        by_command: { circles: [8], exits: [] },
-      },
-      i18n.t.bind(i18n),
-      language,
-      (circles) => ({
-        states: circles.map((n) => ({
-          name: `S${n}`,
-          boxes: 0,
-          keys: [],
-          empty: false,
-        })),
-        exits: [],
-      }),
-    );
-    if (
-      !/S7.*[.。।].*S8/u.test(both.text) ||
-      !both.text.endsWith(few.end ?? "-")
-    )
-      wrong.push(`${language}: ${both.text}`);
-  }
-  expect(wrong).toEqual([]);
 });

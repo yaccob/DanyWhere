@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "このバージョンでは名前を特定できない問題がワークフローにあります（{{code}}）。",
         "key-twice": "同じ状態の2つの四角が {{keys}} に反応します。",
-        "unreachable": "待機から到達できない状態があります。",
         "step-needs": "{{keys}} のアクションに必要なものが足りません。",
         "phase-conflict": "同じ状態へ入る2つの経路で、そのあと続く録音が異なります。",
         "exit-twice": "2つの四角が同じ名前です。",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "保存しました。",
           "unchanged": "変更はありません。",
-          "removedWith": "保存しました。この方法でしか到達できなかったものも一緒に消えました。「元に戻す」で復元できます。",
           "wentWith": "保存しました。一緒に消えたもの: {{what}}。「元に戻す」で復元できます。",
-          "onlyByCommand": "図に表示されなくなったもの: {{what}}。そこへは外部からのコマンドでしか到達できません。",
           "undone": "元に戻しました。",
           "startedOver": "初期の図に戻りました。",
           "templateApplied": "テンプレートからワークフローを作成しました。{{keys}} で音声の指示を開始します。",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "図の状態のそばに表示されます。",
         "takesFromTyping": "この状態の間は「{{keys}}」はほかのアプリに届きません。",
         "needsHeld": "{{circle}} の録音は、{{keys}} を押し続けていることを前提とします。",
-        "runsOnFree": "{{circle}} では、キーを押し続けなくても録音が続きます。",
-        "emptyState": "空"
+        "runsOnFree": "{{circle}} では、キーを押し続けなくても録音が続きます。"
       },
       "refused": {
         "holdTime": "長押し時間は {{min}} ～ {{max}} ms の範囲で指定できます。",
@@ -3376,8 +3372,6 @@
           "standsAlready": "すでにこの四角にあります。",
           "takeAwayFirst": "「{{action}}」とは一緒に使えません。先にそちらを削除してください。",
           "addFirst": "先に「{{action}}」が必要です。",
-          "wholeBox": "この四角の一部で、四角と一緒にだけなくなります（「{{remove}}」）。",
-          "neededBy": "「{{action}}」に必要です。先にそちらを削除してください。",
           "afterEnd": "録音が終わった後にだけ使えます。"
         },
         "text": "テキスト",
@@ -3568,8 +3562,7 @@
         "nameWaits": "まだ保存されていません: 欄の外に移るか、Enter を押してください。",
         "nameStored": "名前を保存しました。",
         "rest": "待機",
-        "quoted": "「{{text}}」",
-        "removedWith": "保存しました。もう起こりえないものも一緒に消えました: {{exits}}。「元に戻す」で復元できます。"
+        "quoted": "「{{text}}」"
       },
       "addHere": {
         "hint": "状態にポインタを合わせると「+」が表示され、そこに四角を追加できます。"
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

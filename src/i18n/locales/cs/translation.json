@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Pracovní postup má problém, který tato verze neumí pojmenovat ({{code}}).",
         "key-twice": "Dvě pole jednoho stavu reagují na {{keys}}.",
-        "unreachable": "Jeden stav není z klidu dosažitelný.",
         "step-needs": "Akci pro {{keys}} chybí, co potřebuje.",
         "phase-conflict": "Po dvou cestách do jednoho stavu pak neběží stejné nahrávání.",
         "exit-twice": "Dvě pole mají stejný název.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Uloženo.",
           "unchanged": "Nic se nezměnilo.",
-          "removedWith": "Uloženo. Co šlo dosáhnout jen touto cestou, zmizelo s ní; Zpět to vrátí.",
           "wentWith": "Uloženo. Zároveň zmizelo: {{what}}. „Zpět“ to vrátí.",
-          "onlyByCommand": "Už není v diagramu: {{what}}; vede tam jen příkaz zvenčí.",
           "undone": "Vráceno zpět.",
           "startedOver": "Výchozí obraz je zpět.",
           "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Stojí u stavu v diagramu.",
         "takesFromTyping": "Dokud tento stav platí, „{{keys}}“ se do ostatních aplikací nedostane.",
         "needsHeld": "Nahrávání {{circle}} předpokládá, že je {{keys}} podržena.",
-        "runsOnFree": "Bez podržené klávesy běží dál {{circle}}.",
-        "emptyState": "prázdný"
+        "runsOnFree": "Bez podržené klávesy běží dál {{circle}}."
       },
       "refused": {
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "V tomto poli už je.",
           "takeAwayFirst": "Nejde dohromady s „{{action}}“. Nejdřív to odeberte.",
           "addFirst": "Nejdřív potřebuje „{{action}}“.",
-          "wholeBox": "Patří k tomuto poli a zmizí jen s ním („{{remove}}“).",
-          "neededBy": "Potřebuje ji „{{action}}“. Nejdřív to odeberte.",
           "afterEnd": "Jde jen po konci nahrávání."
         },
         "text": "Text",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Zatím neuloženo: opusť pole nebo stiskni Enter.",
         "nameStored": "Název uložen.",
         "rest": "Klid",
-        "quoted": "„{{text}}“",
-        "removedWith": "Uloženo. Zároveň zmizelo, co už nemůže nastat: {{exits}}. „Zpět“ to vrátí."
+        "quoted": "„{{text}}“"
       },
       "addHere": {
         "hint": "Ukaž na stav a objeví se „+“: přidá tam pole."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

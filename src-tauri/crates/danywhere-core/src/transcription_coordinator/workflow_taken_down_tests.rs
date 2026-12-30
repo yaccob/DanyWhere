@@ -726,20 +726,25 @@ fn led_to_by_commands(start: &Keyboard, diagram: &WorkflowDiagram) -> BTreeMap<u
     found
 }
 
-/// Whether the release of `keys` is missing in `state`: there is a place for it.
-fn has_place(diagram: &WorkflowDiagram, state: u32, keys: &str) -> bool {
-    let mut places = diagram.missing_ends.iter();
-    places.any(|place| place.from == state && place.keys == keys)
+/// Whether the run follows `keys` in `state` and the picture has no box for
+/// their release there.
+fn no_release(keyboard: &Keyboard, diagram: &WorkflowDiagram, state: u32, keys: &String) -> bool {
+    let mut ways = diagram.transitions.iter();
+    let is_it = |way: &WorkflowTransition| {
+        way.from == state && way.on == WorkflowMoves::Release && way.keys == *keys
+    };
+    keyboard.down_for_the_run().contains(keys) && !ways.any(is_it)
 }
 
 /// The keys `keyboard` has down that the picture doesn't draw as down in
-/// `state`, since they may be up there as well, but has a place or a box for.
+/// `state`, since they may be up there as well, but the run follows or the
+/// picture has a box for.
 /// Each with whether its hold time has passed.
 fn maybe_up(keyboard: &Keyboard, diagram: &WorkflowDiagram, state: u32) -> Vec<(String, bool)> {
     let held = &diagram.states[state as usize].held;
     let named = |keys: &String| {
         let mut ways = diagram.transitions.iter();
-        has_place(diagram, state, keys)
+        no_release(keyboard, diagram, state, keys)
             || ways
                 .any(|way| way.from == state && way.on != WorkflowMoves::Press && way.keys == *keys)
     };
@@ -923,7 +928,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         };
         for (combo, _) in loose
             .iter()
-            .filter(|(combo, _)| has_place(diagram, state, combo))
+            .filter(|(combo, _)| no_release(&here, diagram, state, combo))
         {
             let mut keyboard = here.clone();
             keyboard.did.clear();

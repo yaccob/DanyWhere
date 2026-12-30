@@ -798,7 +798,7 @@ fn second_end_by_phase(settings: &AppSettings) -> (crate::workflow::Exit, crate:
 }
 
 #[test]
-fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_recording_s() {
+fn an_end_after_an_instruction_may_drop_its_post_processing_and_stops_with_a_text_recording_s() {
     let mut settings = macos_with_second_end();
     let (text, instruction) = second_end_by_phase(&settings);
     let actions = |exit: &crate::workflow::Exit| -> Vec<Action> {
@@ -808,31 +808,24 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_but_not_take_a_text_
     // instruction it does.
     assert_ne!(actions(&text), actions(&instruction));
     // The post-processing of a text recording after an instruction, which
-    // would leave the instruction out: refused.
-    let before = serde_json::to_value(&settings).unwrap();
+    // would leave the instruction out: kept as drawn, and that end doesn't run.
     let mut of_text = instruction.steps.clone();
     for step in &mut of_text {
         if step.action == Action::PostProcessWithInstruction {
             step.action = Action::PostProcess;
         }
     }
-    let refused = edit_layer(
-        &mut settings,
-        DEFAULT_PROFILE_ID,
-        &Edit::SetSteps {
-            exit: instruction.id.clone(),
-            steps: of_text,
-        },
-        KeyPlatform::Macos,
-    )
-    .unwrap_err();
-    // The checks find it first: that post-processing needs no instruction.
-    assert!(
-        refused.code == format!("post-process-place:{}", instruction.id)
-            || refused.code.starts_with("breaks:"),
-        "{refused:?}"
-    );
-    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    let mut with_it = settings.clone();
+    let edit = Edit::SetSteps {
+        exit: instruction.id.clone(),
+        steps: of_text,
+    };
+    edit_layer(&mut with_it, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos).unwrap();
+    let (made, source) = what_runs(&with_it, DEFAULT_PROFILE_ID);
+    assert_eq!(source, Source::Stored);
+    let mut exits = made.workflow.exits.iter();
+    let kept = exits.find(|exit| exit.id == instruction.id).unwrap();
+    assert!(!runnable(&made.workflow).runs_somewhere(kept));
     // The text recording's steps, without post-processing: the end sends
     // no instruction to a language model, and the app carries that out.
     let edit = alike(

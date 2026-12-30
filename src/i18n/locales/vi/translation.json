@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Quy trình có một vấn đề mà phiên bản này không gọi tên được ({{code}}).",
         "key-twice": "Hai ô của cùng một trạng thái phản ứng với {{keys}}.",
-        "unreachable": "Không thể đến một trạng thái từ trạng thái nghỉ.",
         "step-needs": "Một hành động của {{keys}} thiếu thứ nó cần.",
         "phase-conflict": "Sau hai đường vào cùng một trạng thái, bản ghi âm đang chạy không giống nhau.",
         "exit-twice": "Hai ô có cùng tên.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Đã lưu.",
           "unchanged": "Không có gì thay đổi.",
-          "removedWith": "Đã lưu. Những gì chỉ đến được bằng lối này đã mất theo; Hoàn tác sẽ đưa chúng trở lại.",
           "wentWith": "Đã lưu. Mất theo: {{what}}. “Hoàn tác” sẽ đưa chúng trở lại.",
-          "onlyByCommand": "Không còn trong sơ đồ: {{what}}; chỉ còn lệnh từ bên ngoài dẫn đến đó.",
           "undone": "Đã hoàn tác.",
           "startedOver": "Sơ đồ ban đầu đã trở lại.",
           "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Hiện cạnh trạng thái trong sơ đồ.",
         "takesFromTyping": "Khi trạng thái này có hiệu lực, “{{keys}}” không đến được các ứng dụng khác.",
         "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
-        "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
-        "emptyState": "trống"
+        "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím."
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Đã có trong ô này.",
           "takeAwayFirst": "Không đi cùng “{{action}}”. Hãy xóa cái đó trước.",
           "addFirst": "Trước hết cần “{{action}}”.",
-          "wholeBox": "Thuộc về ô này và chỉ mất cùng với nó (“{{remove}}”).",
-          "neededBy": "“{{action}}” cần nó. Hãy xóa cái đó trước.",
           "afterEnd": "Chỉ được sau khi một bản ghi kết thúc."
         },
         "text": "Văn bản",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Chưa lưu: hãy rời khỏi ô nhập hoặc nhấn Enter.",
         "nameStored": "Đã lưu tên.",
         "rest": "Nghỉ",
-        "quoted": "“{{text}}”",
-        "removedWith": "Đã lưu. Những gì không thể xảy ra nữa cũng mất theo: {{exits}}. “Hoàn tác” sẽ đưa chúng trở lại."
+        "quoted": "“{{text}}”"
       },
       "addHere": {
         "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một ô ở đó."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

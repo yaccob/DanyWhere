@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Der Workflow hat ein Problem, das diese Version nicht benennen kann ({{code}}).",
         "key-twice": "Zwei Kästen eines Zustands reagieren auf {{keys}}.",
-        "unreachable": "Ein Zustand ist von der Ruhe aus nicht zu erreichen.",
         "step-needs": "Einer Aktion von {{keys}} fehlt, was sie braucht.",
         "phase-conflict": "Auf zwei Wegen in einen Zustand läuft danach nicht dieselbe Aufnahme.",
         "exit-twice": "Zwei Kästen haben denselben Namen.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Gespeichert.",
           "unchanged": "Nichts geändert.",
-          "removedWith": "Gespeichert. Was nur auf diesem Weg erreichbar war, ist mit verschwunden; „Rückgängig“ bringt es zurück.",
           "wentWith": "Gespeichert. Mit verschwunden: {{what}}. „Rückgängig“ bringt es zurück.",
-          "onlyByCommand": "Nicht mehr im Diagramm: {{what}}; dorthin führt nur noch ein Befehl von außen.",
           "undone": "Rückgängig gemacht.",
           "startedOver": "Das Ausgangsbild ist wieder da.",
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Steht im Diagramm am Zustand.",
         "takesFromTyping": "Solange dieser Zustand gilt, kommt „{{keys}}“ in anderen Programmen nicht an.",
         "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
-        "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
-        "emptyState": "leer"
+        "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter."
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Steht schon in diesem Kasten.",
           "takeAwayFirst": "Geht nicht zusammen mit „{{action}}“. Entferne das zuerst.",
           "addFirst": "Braucht zuerst „{{action}}“.",
-          "wholeBox": "Gehört fest zu diesem Kasten und verschwindet nur mit ihm („{{remove}}“).",
-          "neededBy": "„{{action}}“ braucht diese Aktion. Entferne das zuerst.",
           "afterEnd": "Geht nur nach dem Ende einer Aufnahme."
         },
         "text": "Text",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Noch nicht gespeichert: Verlass das Feld oder drück die Eingabetaste.",
         "nameStored": "Name gespeichert.",
         "rest": "Ruhe",
-        "quoted": "„{{text}}“",
-        "removedWith": "Gespeichert. Mit verschwunden, weil es nicht mehr vorkommen kann: {{exits}}. „Rückgängig“ bringt es zurück."
+        "quoted": "„{{text}}“"
       },
       "addHere": {
         "hint": "Zeig auf einen Zustand, und ein „+“ erscheint: Es fügt dort einen Kasten hinzu."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "Die Aufnahme liefe weiter. Es fehlt eine Aktion, die sie abschließt oder verwirft.",
         "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",
         "recording": "„{{action}}“ geht hier nicht, weil keine Aufnahme läuft.",
+        "step": {
+          "needs": "„{{action}}“ braucht „{{need}}“.",
+          "missing": "Es fehlt „{{need}}“.",
+          "key": "Bei „{{action}}“ fehlt die Taste.",
+          "text": "Bei „{{action}}“ fehlt der Text.",
+          "other": "„{{action}}“ geht an dieser Stelle nicht."
+        },
         "never": {
           "press": "Die Taste ist hier schon gedrückt.",
           "release": "Die Taste ist hier nicht gedrückt.",

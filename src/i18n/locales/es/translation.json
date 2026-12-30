@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "El flujo de trabajo tiene un problema que esta versión no sabe nombrar ({{code}}).",
         "key-twice": "Dos recuadros de un mismo estado reaccionan a {{keys}}.",
-        "unreachable": "Un estado no se puede alcanzar desde el reposo.",
         "step-needs": "A una acción de {{keys}} le falta lo que necesita.",
         "phase-conflict": "Dos caminos hacia un mismo estado no dejan en marcha la misma grabación.",
         "exit-twice": "Dos recuadros tienen el mismo nombre.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Guardado.",
           "unchanged": "Nada cambió.",
-          "removedWith": "Guardado. Lo que solo se alcanzaba por ahí se fue con ello; Deshacer lo recupera.",
           "wentWith": "Guardado. Con ello desapareció: {{what}}. «Deshacer» lo recupera.",
-          "onlyByCommand": "Ya no está en el diagrama: {{what}}; solo lleva allí un comando desde fuera.",
           "undone": "Deshecho.",
           "startedOver": "La imagen inicial ha vuelto.",
           "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Aparece junto al estado en el diagrama.",
         "takesFromTyping": "Mientras rige este estado, «{{keys}}» no llega a las demás aplicaciones.",
         "needsHeld": "En {{circle}} la grabación supone que {{keys}} se mantiene pulsada.",
-        "runsOnFree": "En {{circle}} sigue sin ninguna tecla mantenida.",
-        "emptyState": "vacío"
+        "runsOnFree": "En {{circle}} sigue sin ninguna tecla mantenida."
       },
       "refused": {
         "holdTime": "El tiempo de pulsación va de {{min}} a {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Ya está en este recuadro.",
           "takeAwayFirst": "No va junto con «{{action}}». Quita eso primero.",
           "addFirst": "Primero necesita «{{action}}».",
-          "wholeBox": "Forma parte de este recuadro y solo desaparece con él («{{remove}}»).",
-          "neededBy": "«{{action}}» la necesita. Quita eso primero.",
           "afterEnd": "Solo funciona después del final de una grabación."
         },
         "text": "Texto",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Aún no guardado: sal del campo o pulsa Intro.",
         "nameStored": "Nombre guardado.",
         "rest": "Reposo",
-        "quoted": "«{{text}}»",
-        "removedWith": "Guardado. Con ello desapareció lo que ya no puede ocurrir: {{exits}}. «Deshacer» lo recupera."
+        "quoted": "«{{text}}»"
       },
       "addHere": {
         "hint": "Apunta a un estado y aparece un «+»: añade ahí un recuadro."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

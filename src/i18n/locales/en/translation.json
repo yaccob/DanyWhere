@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "The workflow has a problem this version can't name ({{code}}).",
         "key-twice": "Two boxes of one state react to {{keys}}.",
-        "unreachable": "One state can't be reached from rest.",
         "step-needs": "An action of {{keys}} lacks what it needs.",
         "phase-conflict": "Two ways into one state don't leave the same recording running.",
         "exit-twice": "Two boxes have the same name.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Saved.",
           "unchanged": "Nothing changed.",
-          "removedWith": "Saved. What could only be reached this way went with it; Undo brings it back.",
           "wentWith": "Saved. Gone with it: {{what}}. Undo brings it back.",
-          "onlyByCommand": "No longer in the diagram: {{what}}; only a command from outside still leads there.",
           "undone": "Undone.",
           "startedOver": "The starting picture is back.",
           "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Stands at the state in the diagram.",
         "takesFromTyping": "While this state applies, “{{keys}}” doesn't reach other apps.",
         "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
-        "runsOnFree": "In {{circle}} it runs on without a held key.",
-        "emptyState": "empty"
+        "runsOnFree": "In {{circle}} it runs on without a held key."
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Already in this box.",
           "takeAwayFirst": "Doesn't go with “{{action}}”. Remove that first.",
           "addFirst": "Needs “{{action}}” first.",
-          "wholeBox": "It belongs to this box and goes only with it (“{{remove}}”).",
-          "neededBy": "“{{action}}” needs it. Remove that first.",
           "afterEnd": "Only works after the end of a recording."
         },
         "text": "Text",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Not saved yet: leave the field or press Enter.",
         "nameStored": "Name saved.",
         "rest": "Rest",
-        "quoted": "“{{text}}”",
-        "removedWith": "Saved. Gone with it, since it can't happen any more: {{exits}}. Undo brings it back."
+        "quoted": "“{{text}}”"
       },
       "addHere": {
         "hint": "Point at a state and a “+” appears: it adds a box there."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

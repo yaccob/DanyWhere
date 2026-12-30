@@ -186,24 +186,6 @@ pub enum Told {
     Changed,
     /// Nothing changed.
     Unchanged,
-    /// The change is in, and with it went these circles, with the exits only
-    /// they reached, if any, and the exits that can never happen any more (undo
-    /// brings them back).
-    RemovedWith {
-        circles: Vec<u32>,
-        exits: Vec<String>,
-        /// Still in the workflow, but no key leads there any more, only a
-        /// command from outside: the picture shows them no longer
-        /// (`page::left_picture`).
-        by_command: ByCommand,
-    },
-}
-
-/// Circles and exits only a command from outside still leads to.
-#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, specta::Type)]
-pub struct ByCommand {
-    pub circles: Vec<u32>,
-    pub exits: Vec<String>,
 }
 
 /// Why a change was refused; nothing was stored. Its code names the

@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Alur kerja punya masalah yang tidak dapat disebutkan versi ini ({{code}}).",
         "key-twice": "Dua kotak pada satu keadaan bereaksi terhadap {{keys}}.",
-        "unreachable": "Satu keadaan tidak dapat dicapai dari diam.",
         "step-needs": "Sebuah tindakan {{keys}} kekurangan apa yang dibutuhkannya.",
         "phase-conflict": "Setelah dua jalur ke satu keadaan, rekaman yang berjalan tidak sama.",
         "exit-twice": "Dua kotak memiliki nama yang sama.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Tersimpan.",
           "unchanged": "Tidak ada yang berubah.",
-          "removedWith": "Tersimpan. Yang hanya bisa dicapai lewat jalur ini ikut hilang; Urungkan mengembalikannya.",
           "wentWith": "Tersimpan. Ikut hilang: {{what}}. “Urungkan” mengembalikannya.",
-          "onlyByCommand": "Tidak lagi ada di diagram: {{what}}; hanya perintah dari luar yang masih menuju ke sana.",
           "undone": "Dibatalkan.",
           "startedOver": "Gambar awal kembali.",
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Tampil di samping keadaan pada diagram.",
         "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak sampai ke aplikasi lain.",
         "needsHeld": "Di {{circle}} rekaman mengandaikan {{keys}} ditahan.",
-        "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
-        "emptyState": "kosong"
+        "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan."
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Sudah ada di kotak ini.",
           "takeAwayFirst": "Tidak bisa bersama “{{action}}”. Hapus itu dulu.",
           "addFirst": "Perlu “{{action}}” dulu.",
-          "wholeBox": "Ini bagian dari kotak ini dan hanya hilang bersamanya (“{{remove}}”).",
-          "neededBy": "“{{action}}” membutuhkannya. Hapus itu dulu.",
           "afterEnd": "Hanya bisa setelah akhir sebuah rekaman."
         },
         "text": "Teks",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Belum tersimpan: tinggalkan kolom ini atau tekan Enter.",
         "nameStored": "Nama tersimpan.",
         "rest": "Diam",
-        "quoted": "“{{text}}”",
-        "removedWith": "Tersimpan. Yang tidak mungkin terjadi lagi ikut hilang: {{exits}}. “Urungkan” mengembalikannya."
+        "quoted": "“{{text}}”"
       },
       "addHere": {
         "hint": "Arahkan ke sebuah keadaan dan “+” akan muncul untuk menambahkan sebuah kotak di sana."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",

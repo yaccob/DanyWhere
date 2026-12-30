@@ -850,11 +850,9 @@ describe("where no key leads back to rest", () => {
   const HELD = made([...TAPPED, [2, "press", "space", 4]], DICTATE);
   /** "Dictate", which nothing leads out of. */
   const DEAD = made(TAPPED.slice(0, 2), DICTATE);
-  const HERE = /^No key leads back to rest from here\./;
   const openDead = async (workflow: Pretended, state: string | number) => {
     await show(workflow);
     await openAt(state);
-    expect(field().getByText(HERE)).toBeTruthy();
     await click(field().getByRole("button", { name: "Add a Box" }));
   };
   const TWO: Way[] = [
@@ -871,7 +869,7 @@ describe("where no key leads back to rest", () => {
     DICTATE,
   );
 
-  test("the state says so, and a new box there proposes no way back, whatever its event", async () => {
+  test("a new box there proposes no way back, whatever its event", async () => {
     for (const [workflow, state] of [
       [HELD, 4],
       [DEAD, "Dictate"],
@@ -923,33 +921,6 @@ describe("where no key leads back to rest", () => {
     list(EVENT).focus();
     await pressed("ArrowDown", "End", "Enter");
     expect(chosen(EVENT)).toBe("let go");
-  });
-
-  test("where a way back is there already, nothing is said of it", async () => {
-    const back: Way[] = [
-      ...TAPPED,
-      [2, "press", "space", 4],
-      [4, "press", "f9", 5],
-      [5, "release", "space", 6],
-      [6, "release", "f9", 0],
-    ];
-    for (const [workflow, state] of [
-      [
-        made([
-          ...TWO,
-          [2, "press", "f7", 3],
-          [3, "release", "f7", 2],
-          [2, "release", "f8", 4],
-          [4, "release", "f9", 0],
-        ]),
-        2,
-      ],
-      [made(back, DICTATE), 4],
-    ] as [Pretended, number][]) {
-      await show(workflow);
-      await openAt(state);
-      expect(field().queryAllByText(HERE).length).toBe(0);
-    }
   });
 
   test("where it leads, once chosen, stays as another event is", async () => {
@@ -1144,42 +1115,6 @@ test("changing a box: only the events its key can have there are offered", async
     ["hold", true],
     ["let go", true],
   ]);
-});
-
-test("exits a change makes impossible are named with it, and Undo brings them back", async () => {
-  await show(made(TAPPED, DICTATE));
-  const all = stored;
-  mockCommand("editWorkflow", async (_scope, edit) => {
-    const back = (edit as { op: string }).op === "replace";
-    stored = back ? all : made(PRESSED);
-    return ok({
-      told: back
-        ? { kind: "changed" as const }
-        : {
-            kind: "removed_with" as const,
-            circles: [2, 3],
-            exits: ["w2", "w4"],
-            by_command: { circles: [], exits: [] },
-          },
-      undo: back ? null : ({ op: "replace" } as never),
-    });
-  });
-  await openNew("Dictate");
-  await key("F9");
-  await choose(EVENT, "tap");
-  await choose(TARGET, NEW_STATE);
-  await click(addButton());
-  await settle();
-  const said = () =>
-    screen
-      .getAllByRole("status")
-      .map((one) => one.textContent)
-      .join(" ");
-  expect(said()).toContain(
-    "Gone with it: state 2 · Dictate (tap Alt+Space), state 3 (release Alt+Space), and “release Alt+Space” in state 1. Undo brings it back.",
-  );
-  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
-  expect(stored === all).toBe(true);
 });
 
 test("in German, with the user's keys", async () => {

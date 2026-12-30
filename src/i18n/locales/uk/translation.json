@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "У робочому процесі є проблема, яку ця версія не може назвати ({{code}}).",
         "key-twice": "Два блоки одного стану реагують на {{keys}}.",
-        "unreachable": "Один стан недосяжний зі спокою.",
         "step-needs": "Дії для {{keys}} бракує того, що їй потрібно.",
         "phase-conflict": "Після двох шляхів до одного стану триває не той самий запис.",
         "exit-twice": "Два блоки мають однакову назву.",
@@ -3185,9 +3184,7 @@
         "told": {
           "changed": "Збережено.",
           "unchanged": "Нічого не змінилося.",
-          "removedWith": "Збережено. Те, чого можна було досягти лише цим шляхом, зникло разом із ним; «Скасувати зміну» поверне це.",
           "wentWith": "Збережено. Разом із цим зникло: {{what}}. «Скасувати зміну» поверне це.",
-          "onlyByCommand": "Більше немає на схемі: {{what}}; туди веде лише команда ззовні.",
           "undone": "Скасовано.",
           "startedOver": "Початкова схема повернулася.",
           "templateApplied": "Робочий процес створено із шаблону. {{keys}} починає голосову інструкцію.",
@@ -3210,8 +3207,7 @@
         "circleNameInPicture": "Видно біля стану на схемі.",
         "takesFromTyping": "Поки діє цей стан, «{{keys}}» не доходить до інших застосунків.",
         "needsHeld": "У {{circle}} запис передбачає, що {{keys}} утримується.",
-        "runsOnFree": "У {{circle}} він триває без утримуваної клавіші.",
-        "emptyState": "порожній"
+        "runsOnFree": "У {{circle}} він триває без утримуваної клавіші."
       },
       "refused": {
         "holdTime": "Час утримання — від {{min}} до {{max}} мс.",
@@ -3376,8 +3372,6 @@
           "standsAlready": "Уже є в цьому блоці.",
           "takeAwayFirst": "Не поєднується з «{{action}}». Спершу вилучи це.",
           "addFirst": "Спершу потрібно «{{action}}».",
-          "wholeBox": "Належить до цього блока й зникає лише разом із ним («{{remove}}»).",
-          "neededBy": "Це потрібно для «{{action}}». Спершу вилучи це.",
           "afterEnd": "Можливо лише після кінця запису."
         },
         "text": "Текст",
@@ -3568,8 +3562,7 @@
         "nameWaits": "Ще не збережено: вийди з поля або натисни Enter.",
         "nameStored": "Назву збережено.",
         "rest": "Спокій",
-        "quoted": "«{{text}}»",
-        "removedWith": "Збережено. Разом із цим зникло те, що більше не може статися: {{exits}}. «Скасувати зміну» поверне це."
+        "quoted": "«{{text}}»"
       },
       "addHere": {
         "hint": "Наведи на стан, і з'явиться «+»: він додає там блок."
@@ -3632,6 +3625,13 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "step": {
+          "needs": "“{{action}}” needs “{{need}}”.",
+          "missing": "“{{need}}” is missing.",
+          "key": "“{{action}}” has no key yet.",
+          "text": "“{{action}}” has no text yet.",
+          "other": "“{{action}}” isn’t possible in this place."
+        },
         "never": {
           "press": "The key is already down here.",
           "release": "The key isn’t down here.",
