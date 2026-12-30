@@ -31,7 +31,7 @@
       "1 press f8 5",
       "5 release f8 1"
     ],
-    "taps": ["2 press f7, 3 release f7"]
+    "taps": ["1 press f8, 5 release f8", "2 press f7, 3 release f7"]
   },
   {
     "what": "a press that does something is no tap",
@@ -86,5 +86,26 @@
     ],
     "named": 2,
     "taps": ["0 press f6, 1 release f6", "2 press f7, 3 release f7"]
+  },
+  {
+    "what": "neither the press nor the release runs yet: no key ends the recording",
+    "boxes": ["0 press f6 1", "1 release f6 2 start_recording"],
+    "taps": ["0 press f6, 1 release f6"]
+  },
+  {
+    "what": "only the hold time doesn't run yet: the release after it is missing",
+    "boxes": [
+      "0 press f6 1",
+      "1 release f6 2 start_recording",
+      "2 press f7 3",
+      "3 release f7 0 stop_recording recognize history insert",
+      "1 time f6 4 start_recording"
+    ],
+    "taps": ["0 press f6, 1 release f6, 1 time f6", "2 press f7, 3 release f7"]
+  },
+  {
+    "what": "nobody comes to the state the key is pressed in",
+    "boxes": ["0 press f6 0 toggle", "1 press f7 2", "2 release f7 0"],
+    "taps": ["1 press f7, 2 release f7"]
   }
 ]

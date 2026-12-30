@@ -262,12 +262,11 @@ const asOne = (
   return first;
 };
 
-/** The taps the core names in a picture (`workflow/diagram/taps.rs`); `lacking`:
- * the states and the exits where something doesn't run, and the states with a
- * name. */
+/** The taps the core names in a picture (`workflow/diagram/taps.rs`), none at a
+ * state with a name. */
 const tapsIn = (
   { states, transitions }: WorkflowView["diagram"],
-  lacking: ReadonlySet<number | string | null>,
+  names: Pretended["names"],
 ): WorkflowView["taps"] =>
   states.flatMap(({ circle }, state) => {
     const all = transitions.map((way, index) => ({ ...way, index }));
@@ -283,8 +282,7 @@ const tapsIn = (
       out.length === 1 + holds.length &&
       into.every(({ on, steps }) => on === "press" && steps.length === 0) &&
       new Set([...into, ...out].map((way) => way.main_key)).size === 1 &&
-      !lacking.has(circle) &&
-      !into.some(({ exit }) => lacking.has(exit));
+      !names.some((named) => named.circle === circle);
     return isTap
       ? [
           {
@@ -417,24 +415,12 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
     })),
     transitions,
   };
-  const stopped = lacking.flatMap(({ id, state, lacks }) => [
-    id,
-    state,
-    ...lacks.map((lack) => lack.state),
-  ]);
   return {
     follows_defaults: false,
     hold_ms: 300,
     pieces: PIECES,
     diagram,
-    taps: tapsIn(
-      diagram,
-      new Set([
-        ...stopped,
-        ...never.flatMap(({ id, from }) => [id, from]),
-        ...names.map(({ circle }) => circle),
-      ]),
-    ),
+    taps: tapsIn(diagram, names),
     exit_pieces: [],
     hints: [],
     prompts: [],

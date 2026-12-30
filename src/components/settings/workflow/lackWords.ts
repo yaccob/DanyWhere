@@ -14,6 +14,7 @@ import {
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { CirclePhase } from "./circleFacts";
+import { entriesOf } from "./landing";
 import { circleNumbered, phaseAt } from "./pictureWalk";
 import { keysAt } from "./possibleHere";
 import {
@@ -145,11 +146,14 @@ export const actionLacks = (
   }
 };
 
-/** That the recording would go on after `box`, by what runs once it did what it
- * does. */
-export const recordingGoesOn = (box: DrawnBox, around: Around): string => {
-  const exit = exitOf(box.exits, around.editing);
-  const steps = exit ? stepsOf(exit) : [];
+/** That the recording would go on after `exit`, drawn as `box`, by what runs
+ * once it did what it does. */
+export const recordingGoesOn = (
+  exit: EditableExit,
+  box: DrawnBox,
+  around: Around,
+): string => {
+  const steps = stepsOf(exit);
   const [finish, discard] = [FINISH, "discard_recording"].map(
     (action) =>
       namesOf(
@@ -199,7 +203,9 @@ export const neverHappens = (box: DrawnBox, around: Around): string => {
   const exit = exitOf(box.exits, editing);
   const keys = exit?.keys ?? box.key;
   const key = formatKeyCombination(box.names || keys, os, t);
-  if (box.on === "press") return never("press", { key });
+  // Once it is pressed, it is let go of or held for sure.
+  const { press } = entriesOf(around.drawn, box, editing.exits);
+  if (box.on === "press" || press) return never("press", { key });
   const all = exit ? downAt(exit, box, around) : [];
   const own = all.filter((one) => isKey(one.keys, keys));
   if (box.on === "time" && own.length > 0 && own.every(({ held }) => held))

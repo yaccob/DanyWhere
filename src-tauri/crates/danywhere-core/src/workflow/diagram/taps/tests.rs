@@ -8,7 +8,6 @@ use serde::Deserialize;
 use super::super::diagram;
 use super::*;
 use crate::workflow::model::{Action, Step, Workflow};
-use crate::workflow::runnable::Runnable;
 use crate::workflow::tests::exit;
 
 /// A box reads "0 press f6 1 start_recording": the state it leaves, its event,
@@ -49,8 +48,7 @@ fn workflow_of(boxes: &[impl AsRef<str>]) -> Workflow {
 fn taps_of(workflow: &Workflow) -> Vec<String> {
     let drawn = diagram(workflow);
     let said = |way: &u32| drawn.transitions[*way as usize].exit.clone().unwrap();
-    let not_running = Runnable::of(workflow);
-    taps(workflow, &drawn, not_running.not_running())
+    taps(workflow, &drawn)
         .iter()
         .map(|tap| {
             let ways = tap.presses.iter().chain([&tap.release]).chain(&tap.hold);
@@ -73,17 +71,6 @@ fn the_table_of_taps_is_what_the_core_says() {
         }
     }
     assert_eq!(wrong, Vec::<String>::new(), "of {}", cases.len());
-}
-
-/// Neither runs, since F7 would end a recording that isn't there: each stays
-/// where the picture says what it lacks.
-#[test]
-fn a_box_that_does_not_run_stays_a_box_of_its_own() {
-    let boxes = [
-        "0 press f7 1",
-        "1 release f7 0 stop_recording recognize history insert",
-    ];
-    assert_eq!(taps_of(&workflow_of(&boxes)), Vec::<String>::new());
 }
 
 /// No picture draws a key that does nothing: with the state in between it could

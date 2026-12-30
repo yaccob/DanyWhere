@@ -446,6 +446,10 @@ function compacted(
   /** What the press at `index` comes to by the box `after`. */
   const from = (index: number, after: number, on: Moves): LinedTransition => {
     const press = graph.trans[index];
+    // Nobody comes to it only where the press doesn't run, which says why.
+    const own = graph.trans[after].lacks?.filter(
+      ({ kind }) => kind !== "nobody-comes",
+    );
     return {
       ...graph.trans[after],
       from: press.from,
@@ -454,6 +458,7 @@ function compacted(
       key: press.key,
       muted: press.muted,
       dead: press.dead || graph.trans[after].dead,
+      lacks: own?.length ? own : press.lacks,
     };
   };
   const begun = new Map(

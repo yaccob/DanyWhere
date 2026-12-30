@@ -21,7 +21,9 @@ import {
   recordingGoesOn,
   type Around,
 } from "./lackWords";
-import { circleNumbered, phaseAt } from "./pictureWalk";
+import { entriesOf } from "./landing";
+import { phaseAt } from "./pictureWalk";
+import { stepsOf } from "./stepsOfExit";
 
 const N = "settings.workflow.notRunning";
 
@@ -48,6 +50,13 @@ const lacksReleaseAt = (
     ) ?? there[0]
   );
 };
+
+/** `circle` where the picture draws it, else the one its key is pressed in: a tap
+ * leaves out the state in between. */
+const drawnFor = (circle: number, { drawn, editing }: Around): number =>
+  drawn.states.some(({ circles }) => circles.includes(circle))
+    ? circle
+    : (editing.exits.find(({ to }) => to === circle)?.from ?? circle);
 
 /** The box that `exit` is drawn as: `box`, where it is one of its own, and of
  * several the one that doesn't run. None for a command from outside. */
@@ -122,7 +131,8 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
           ),
         );
       case "way-to-rest": {
-        const circle = circleName(lack.state, drawn, t, "from");
+        const at = drawnFor(lack.state, around);
+        const circle = circleName(at, drawn, t, "from");
         return { text: t(`${N}.wayToRest`, { circle }), release: null };
       }
       case "step":
@@ -134,15 +144,17 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
             actionLacks(lack, circle, runs, around) ?? notCarriedOut(circle),
         );
       case "end-of-recording": {
-        // Missing in the state it leaves, it is its own action.
-        const own = circleNumbered(drawn, box.from)?.circles.includes(
-          lack.state,
+        // Missing in the state it leaves, it is its own action, unless that
+        // discards the recording: no key ends it all the same.
+        const own = entriesOf(drawn, box, around.editing.exits).own.find(
+          (exit) =>
+            exit.from === lack.state &&
+            !stepsOf(exit).some((step) => step.do === "discard_recording"),
         );
+        const at = drawnFor(lack.state, around);
         const text = own
-          ? recordingGoesOn(box, around)
-          : t(`${N}.noKeyEnds`, {
-              circle: circleName(lack.state, drawn, t, "in"),
-            });
+          ? recordingGoesOn(own, box, around)
+          : t(`${N}.noKeyEnds`, { circle: circleName(at, drawn, t, "in") });
         return { text, release: null };
       }
       case "never-happens":
@@ -186,7 +198,7 @@ export const stoppedElsewhere = (
 ): { boxes: DrawnBox[]; says: string }[] => {
   const isHere = (lack: Lacks, box: DrawnBox) =>
     "state" in lack
-      ? circle.circles.includes(lack.state)
+      ? circle.circles.includes(drawnFor(lack.state, around))
       : "exit" in lack &&
         boxOf(lack.exit, box, around.drawn)?.from === circle.number;
   const found = new Map<string, DrawnBox[]>();

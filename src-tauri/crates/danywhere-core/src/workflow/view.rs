@@ -545,7 +545,7 @@ pub fn view_by(
         follows_defaults,
         hold_ms: u32::try_from(workflow.hold_ms).unwrap_or(u32::MAX),
         pieces: PiecesView::of(&defaults),
-        taps: taps(&workflow, &diagram, runnable.not_running()),
+        taps: taps(&workflow, &diagram),
         diagram,
         exit_pieces,
         unregistered: unregistered.into_iter().collect(),
