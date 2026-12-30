@@ -31,6 +31,7 @@ use crate::start_keys::StartKey;
 use crate::workflow::diagram::{WorkflowDiagram, WorkflowMoves, WorkflowState, WorkflowTransition};
 use crate::workflow::edit::Edit;
 use crate::workflow::registration::{library_takes, registered_now};
+use crate::workflow::runnable::Lacks;
 use crate::workflow::templates::Template;
 use crate::workflow::view::{view, view_by, WorkflowView};
 use crate::workflow::{stored, Kept, KeptWorkflows, On, Workflow, OTHER_KEY, REST};
@@ -1535,10 +1536,51 @@ fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
     assert_eq!(known, expected);
 }
 
+/// A start shortcut in lists without an end shortcut, which no page stores
+/// (`end_keys::still_ends`): no key would end its recording, so it stays with
+/// the app in front and its box says what is missing. A hold shortcut ends its
+/// own, and a command from outside starts and ends one.
+#[test]
+fn a_start_that_no_key_ends_stays_with_the_app_in_front() {
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let what = format!("{platform:?} {library:?}");
+            let mut lists = stored_on(platform, library);
+            lists.start_keys = vec![start("start", "ctrl+space")];
+            lists.hold_keys = vec![end("x", "ctrl+x")];
+            lists.end_keys = Vec::new();
+            lists.instruction_keys = Vec::new();
+            let shown = Shown::of(&settled(lists, platform), platform, library);
+            let mut not_running = shown.view.not_running.iter();
+            assert!(
+                not_running.any(|one| one.state == REST
+                    && one.down.is_empty()
+                    && matches!(one.lacks[..], [Lacks::EndOfRecording { .. }])),
+                "{what}: {:?}",
+                shown.view.not_running
+            );
+            let mut keyboard = shown.start.clone();
+            keyboard.press("ctrl+space");
+            keyboard.release("ctrl+space");
+            assert!(!keyboard.phase().0, "{what}: nothing starts");
+            keyboard.press("ctrl+x");
+            keyboard.until(keyboard.now + HOLD_MS + 100);
+            assert!(keyboard.phase().0, "{what}: the hold shortcut starts");
+            keyboard.release("ctrl+x");
+            assert!(!keyboard.phase().0, "{what}: and ends it");
+            for records in [true, false] {
+                keyboard.command(crate::workflow::TOGGLE);
+                assert_eq!(keyboard.phase().0, records, "{what}: the command");
+            }
+        }
+    }
+}
+
 /// A workflow nobody changed, made of lists at random: at rest every start
 /// and hold shortcut of the lists is registered, as before there was a
-/// picture to change, and what is registered besides during a recording and
-/// what the picture draws grey are what the workflow says by itself.
+/// picture to change, but for a start shortcut that no key ends; and what is
+/// registered besides during a recording and what the picture draws grey are
+/// what the workflow says by itself.
 #[test]
 fn a_workflow_nobody_changed_registers_all_of_its_lists() {
     use crate::workflow::registration::{
@@ -1569,8 +1611,12 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
                     library,
                     &kept,
                 );
+                let ends = !settings.end_keys.is_empty();
+                let holds =
+                    |id: &str| settings.hold_keys.iter().any(|hold| id.ends_with(&hold.id));
                 let starting: BTreeMap<String, ShortcutBinding> = starting
                     .into_iter()
+                    .filter(|binding| ends || holds(&binding.id))
                     .map(|binding| (binding.id.clone(), binding))
                     .collect();
                 assert_eq!(at_rest, starting, "{what}: at rest");
