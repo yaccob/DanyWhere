@@ -69,7 +69,7 @@ export const pretended = ({ exits, circle_names }: Stored): Pretended => {
     ([circle, name]): CircleName => ({ circle: Number(circle), name }),
   );
   const { exits: read } = editingOf({ exits: plain, names });
-  return { exits: read, names, complete: true };
+  return { exits: read, names };
 };
 
 /** `workflow` with a second area: a key leads into a state in which nothing is

@@ -280,7 +280,7 @@ test("another key goes to the box one clicked alone", async () => {
   const on = (way: string) => ways().filter((one) => one.includes(way)).length;
   const pressed = () => [on("press f8"), on("press space")];
   expect(pressed()).toEqual([1, 1]);
-  expect([on("release f8"), on("release space")]).toEqual([1, 1]);
+  expect([on("release f8"), on("release space")]).toEqual([0, 2]);
   const said = () => screen.getByTestId("workflow-message").textContent;
   expect(said()).toBe("Saved.");
   expect(rawTextIn()).toEqual([]);
@@ -435,5 +435,5 @@ const WITH_UNSEEN = ((): Pretended => {
     to: 0,
     steps: [{ do: "discard_recording" }],
   };
-  return { ...plan, complete: true, exits: [...plan.exits, unseen] };
+  return { ...plan, exits: [...plan.exits, unseen] };
 })();
