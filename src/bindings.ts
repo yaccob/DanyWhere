@@ -1116,41 +1116,6 @@ async listApplications() : Promise<ApplicationInfo[]> {
     return await TAURI_INVOKE("list_applications");
 },
 /**
- * Stores the active profile's end shortcuts (the whole list, as the editor
- * holds it). A running recording takes the new ones at once.
- */
-async changeEndKeysSetting(endKeys: EndKey[]) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_end_keys_setting", { endKeys }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Stores the active profile's start shortcuts (the whole list, as the
- * editor holds it).
- */
-async changeStartKeysSetting(startKeys: StartKey[]) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_start_keys_setting", { startKeys }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Stores the active profile's hold shortcuts (the whole list).
- */
-async changeHoldKeysSetting(holdKeys: EndKey[]) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_hold_keys_setting", { holdKeys }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * Changes the keys the onboarding practises with ("Demo", "Try It") to
  * `shortcut`: the first start shortcut, the hold and the end shortcut on
  * its keys, in one change, and the workflow a person changed with them
@@ -1362,18 +1327,6 @@ async getWorkflowsReplacedBy(planned: PlannedChange[]) : Promise<ReplacedWorkflo
 async getPostProcessModesNotFitting(scope: Scope) : Promise<Result<PostProcessMode[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_post_process_modes_not_fitting", { scope }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Stores the active profile's instruction shortcuts (the whole list, as
- * the editor holds it). A running recording takes the new ones at once.
- */
-async changeInstructionKeysSetting(instructionKeys: EndKey[]) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_instruction_keys_setting", { instructionKeys }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -4652,20 +4605,6 @@ export type CircleSign = { kind: "rest" } | { kind: "named"; name: string } |
  */
 { kind: "unnumbered" }
 /**
- * A circle of the drawing in which a recording runs that no key ends with
- * its text.
- */
-export type CircleWithoutEnd = { 
-/**
- * The index of the state in the drawing.
- */
-state: number; 
-/**
- * The commands from outside that end it there with its text, by their
- * names in the workflow; none where none does.
- */
-commands: string[] }
-/**
  * The circles of a layer's workflow whose number is asked for.
  */
 export type CirclesToNumber = { 
@@ -6456,27 +6395,6 @@ export type KeyLockRemedy =
  */
 "lock_screen"
 /**
- * A key other boxes are still on, once one box got another.
- */
-export type KeyStays = { 
-/**
- * The key.
- */
-keys: string; 
-/**
- * The boxes on it, by the ids they had before the change.
- */
-exits: string[]; 
-/**
- * The boxes that went to the other key, by those ids.
- */
-moved: string[]; 
-/**
- * The change that puts them on the new key, too, in place of the one just
- * made (handed back as it is, `Edit::RenameInstead`).
- */
-there_too: JsonValue }
-/**
  * The reason the step says, and when.
  */
 export type KeyTestReason = { unheard: Unheard; 
@@ -6508,12 +6426,7 @@ circle: number; phase: StatePhase;
  * The keys that are down there on some way at least, in the order the
  * exits name them; empty where none can be.
  */
-down: KeyDownAt[]; 
-/**
- * Whether some row of steps leads from there to rest, however the state
- * was come to.
- */
-leads_to_rest: boolean }
+down: KeyDownAt[] }
 /**
  * An app History's entries were dictated in.
  */
@@ -9867,20 +9780,6 @@ export type StatePhase =
  */
 "instruction"
 /**
- * A state of the drawing no key leads back to rest from.
- */
-export type StateWithoutRest = { 
-/**
- * Its index in the drawing.
- */
-state: number; 
-/**
- * The index of the state where an exit to rest can be added that leads
- * it back: itself, else the nearest it leads to; none where the page
- * can add none.
- */
-mend: number | null }
-/**
  * Something a step does that an import takes only with the person's
  * consent, as the value the dialog showed.
  */
@@ -10977,11 +10876,7 @@ missing_ends: WorkflowMissingEnd[] }
  * What a change did, for the window: what to tell, and the change that
  * undoes it (handed back as it is, `Edit::Replace`).
  */
-export type WorkflowEdited = { told: Told; undo: JsonValue | null; 
-/**
- * After another key for one box: where the one it had still is.
- */
-stays?: KeyStays | null }
+export type WorkflowEdited = { told: Told; undo: JsonValue | null }
 /**
  * The stored workflow of one layer, as the page changes it.
  */
@@ -11248,22 +11143,10 @@ unreached_states: number[];
  */
 unreached_transitions: number[]; 
 /**
- * The states of [`Self::diagram`] in which a recording runs that no key
- * ends with its text here: "Insert" on the overlay and in the tray's
- * menu does ([`super::without_end`]).
- */
-without_end: CircleWithoutEnd[]; 
-/**
  * The boxes that don't run, each where it doesn't, with what it lacks
  * ([`super::runnable`]).
  */
 not_running: NotRunning[]; 
-/**
- * The states of [`Self::diagram`] no key that comes to DanyWhere here
- * leads back to rest from, also over others ([`super::dead_ends`]), each
- * with where an exit can be added that does ([`super::mend`]).
- */
-no_way_to_rest: StateWithoutRest[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */
