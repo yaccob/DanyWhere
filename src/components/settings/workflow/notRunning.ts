@@ -130,6 +130,10 @@ export const missingOf = (
       }
       case "never-happens":
         return [{ text: t(`${N}.never.${on}`), release: null }];
+      // What the program can't carry out there (`not-carried-out`), and any
+      // reason this page has no words of its own for.
+      default:
+        return [{ text: t(`${N}.notCarriedOut`), release: null }];
     }
   });
 
