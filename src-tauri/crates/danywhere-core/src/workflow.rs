@@ -131,7 +131,6 @@ pub mod ends;
 pub mod evaluator;
 pub(crate) mod from_lists;
 mod happening;
-mod impossible;
 mod kept;
 pub(crate) mod keys;
 pub mod keys_at;

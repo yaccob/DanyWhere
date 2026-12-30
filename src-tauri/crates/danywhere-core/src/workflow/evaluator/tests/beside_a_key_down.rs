@@ -5,7 +5,8 @@ use serde_json::json;
 
 use crate::append_text::KeyPlatform;
 use crate::settings::{KeyboardImplementation, SystemFacts};
-use crate::workflow::edit::{apply, Edit, EditContext, Target};
+use crate::workflow::change::apply;
+use crate::workflow::edit::{Edit, EditContext, Target};
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
 use crate::workflow::{from_lists, CheckContext, Exit, Made, On, Workflow};
 

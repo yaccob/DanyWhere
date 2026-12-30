@@ -4,7 +4,8 @@
 
 use super::*;
 use crate::settings::KeyboardImplementation;
-use crate::workflow::edit::{apply, EditContext};
+use crate::workflow::change::apply;
+use crate::workflow::edit::EditContext;
 use crate::workflow::{check, errors, from_lists, CheckContext, Problem, REST};
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];

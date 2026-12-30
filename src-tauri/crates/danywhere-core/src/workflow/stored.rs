@@ -84,10 +84,11 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::checks::CheckContext;
-use super::complete::whole;
+use super::complete::changing::puts_back;
+use super::complete::{anew, whole};
 use super::edit::{
-    bare, noted_origins, origins_of, with_origins, Edit, EditContext, Edited, ListEntry, Refused,
-    Told,
+    bare, keep_origins_of_its_exits, noted_origins, origins_of, with_origins, Edit, EditContext,
+    Edited, ListEntry, Refused, Told,
 };
 use super::from_lists::{from_lists, Made, Origin};
 use super::model::{Exit, Extra, On, Stored, Workflow};
@@ -1157,7 +1158,9 @@ pub struct KeyStays {
 
 /// Where the key `exits` of `before` were on still is in `after`.
 fn key_stays(before: &Workflow, after: &Workflow, exits: &[String]) -> Option<KeyStays> {
-    let keys = super::edit::key_of_box::key_of(before, exits)?;
+    let changed = |exit: &&Exit| exits.contains(&exit.id);
+    let keys = before.exits.iter().find(changed)?.keys.as_deref()?;
+    let keys = keys.trim().to_string();
     let on_it = |presses: bool| -> Vec<String> {
         let exits = after.exits.iter();
         let exits =
@@ -1197,11 +1200,11 @@ pub fn change_layer(
     layer_changed_by(super::change::apply, settings, id, edit, platform)
 }
 
-/// Changes layer `id`'s workflow by `edit` (W10), checked
-/// ([`super::edit::apply`]), and stores it ([`store_edited`]); nothing
-/// changes where it is refused. Called under `update_settings`' lock, so
-/// every valid change is stored at once; `settings::update` then settles
-/// every layer ([`settle`]) with the workflows kept beside the settings.
+/// Changes layer `id`'s workflow by `edit` as a template does, which builds
+/// what it adds ([`built`]), and stores it ([`store_edited`]); nothing changes
+/// where it is refused. Called under `update_settings`' lock, so every valid
+/// change is stored at once; `settings::update` then settles every layer
+/// ([`settle`]) with the workflows kept beside the settings.
 ///
 /// A change in a profile makes the workflow its own; only its undo couples
 /// again what the change took from the defaults ([`theirs_again`]).
@@ -1211,7 +1214,18 @@ pub fn edit_layer(
     edit: &Edit,
     platform: KeyPlatform,
 ) -> Result<Done, Refused> {
-    layer_changed_by(super::edit::apply, settings, id, edit, platform)
+    layer_changed_by(built, settings, id, edit, platform)
+}
+
+/// [`super::change::apply`], with the release of each key that a new end leaves
+/// down at rest ([`anew`]). An undo brings a whole workflow back.
+fn built(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
+    let mut edited = super::change::apply(workflow, edit, context)?;
+    if edited.told != Told::Unchanged && !puts_back(edit) {
+        edited.workflow = anew(&edited.workflow);
+        keep_origins_of_its_exits(&mut edited.workflow);
+    }
+    Ok(edited)
 }
 
 /// [`edit_layer`], with the change made by `apply`.

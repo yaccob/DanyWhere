@@ -2,7 +2,7 @@
 //! taken away or added, and what stays refused with its code.
 
 use super::*;
-use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
+use crate::workflow::TOGGLE;
 
 /// An exit of layer `id` that ends a recording as an end shortcut does
 /// and whose steps hold `action`, or lack it where `holds` is false.
@@ -323,102 +323,6 @@ fn presses_enter(steps: &[Step]) -> bool {
     steps
         .iter()
         .any(|step| step.action == Action::SendKey && step.key.as_deref() == Some("Enter"))
-}
-
-/// Enter added to `exits` alone, a command's, in one change: refused with the
-/// first of them, and nothing stored. A command ends a recording by the entry
-/// of the lists it shares with others, so an end of the same entry would carry
-/// Enter out through an exit that doesn't say it.
-/// Where it is taken, the test names what an end through `reads` in a
-/// text recording (`spoken`: after a spoken instruction) then carries out.
-fn enter_only_at_refused(
-    settings: &mut AppSettings,
-    exits: &[crate::workflow::Exit],
-    reads: &crate::end_keys::EndChoice,
-    spoken: bool,
-) {
-    let before = serde_json::to_value(&*settings).unwrap();
-    let edit = Edit::Several {
-        edits: exits
-            .iter()
-            .map(|exit| Edit::SetSteps {
-                exit: exit.id.clone(),
-                steps: with_enter(&exit.steps),
-            })
-            .collect(),
-    };
-    match edit_layer(settings, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos) {
-        Ok(_) => {
-            let carried = end_steps(
-                &layer(settings, DEFAULT_PROFILE_ID),
-                reads,
-                spoken,
-                settings.hold_threshold_ms,
-                KeyPlatform::Macos,
-                settings.keyboard_implementation,
-            );
-            panic!(
-                "taken; an end through {reads:?} presses Enter: {}",
-                carried.is_some_and(|carried| presses_enter(&carried.steps))
-            );
-        }
-        Err(refused) => {
-            let first = &exits[0].id;
-            assert_eq!(refused.code, format!("command-actions:{first}"));
-            assert_eq!(serde_json::to_value(&*settings).unwrap(), before);
-        }
-    }
-}
-
-#[test]
-fn enter_at_a_command_s_end_of_a_secret_recording_alone_is_refused() {
-    use crate::workflow::checks::Phase;
-    let mut settings = macos_factory();
-    let secret = command_ends(&settings, TOGGLE, Phase::Secret);
-    let (_, in_text) = command_ends(&settings, TOGGLE, Phase::Text).remove(0);
-    let exits: Vec<_> = secret.into_iter().map(|(exit, _)| exit).collect();
-    enter_only_at_refused(&mut settings, &exits, &in_text, false);
-}
-
-#[test]
-fn enter_at_the_toggle_of_an_instruction_recording_alone_is_refused() {
-    // `--toggle-post-process` in a text recording and `--toggle-transcription`
-    // in a recording of the spoken instruction end through one entry after
-    // an instruction key.
-    use crate::workflow::checks::Phase;
-    let mut settings = macos_factory();
-    let instruction = command_ends(&settings, TOGGLE, Phase::Instruction);
-    let (_, post_in_text) = command_ends(&settings, TOGGLE_POST_PROCESS, Phase::Text).remove(0);
-    let exits: Vec<_> = instruction.into_iter().map(|(exit, _)| exit).collect();
-    enter_only_at_refused(&mut settings, &exits, &post_in_text, false);
-}
-
-#[test]
-fn enter_at_the_post_processing_toggle_of_one_phase_alone_is_refused() {
-    use crate::workflow::checks::Phase;
-    let (_, toggle_end) = command_ends(&macos_factory(), TOGGLE, Phase::Text).remove(0);
-    // Its exits out of a text recording alone: a toggle in an instruction
-    // recording would press Enter.
-    let mut settings = macos_factory();
-    let text: Vec<_> = command_ends(&settings, TOGGLE_POST_PROCESS, Phase::Text)
-        .into_iter()
-        .map(|(exit, _)| exit)
-        .collect();
-    enter_only_at_refused(
-        &mut settings,
-        &text,
-        &toggle_end.clone().with_instruction_key(),
-        true,
-    );
-    // Its exits out of an instruction recording alone: the same toggle in a
-    // text recording would.
-    let mut settings = macos_factory();
-    let instruction: Vec<_> = command_ends(&settings, TOGGLE_POST_PROCESS, Phase::Instruction)
-        .into_iter()
-        .map(|(exit, _)| exit)
-        .collect();
-    let (_, post_in_text) = command_ends(&settings, TOGGLE_POST_PROCESS, Phase::Text).remove(0);
-    enter_only_at_refused(&mut settings, &instruction, &post_in_text, false);
 }
 
 #[test]

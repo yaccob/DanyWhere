@@ -7,15 +7,13 @@
 //! state, its exits and every other way to it stay as they are.
 //!
 //! The new state is one a person drew: it isn't in the mark of the completed
-//! ones ([`super::super::complete::COMPLETE`]), so completing the workflow anew
-//! never makes one of the two again, though both do the same.
+//! ones ([`super::super::complete::COMPLETE`]).
 
 use std::collections::{BTreeSet, HashMap};
 
 use serde_json::Value;
 
-use super::{fresh_id, Edit, EditContext, Edited, Refused, Target, Told, LIKE, STANDS_FOR};
-use crate::workflow::complete::changing::puts_back;
+use super::{fresh_id, Edit, Refused, Target, LIKE, STANDS_FOR};
 use crate::workflow::from_lists::{Made, Origin};
 use crate::workflow::model::{Workflow, REST};
 use crate::workflow::numbers::drawn;
@@ -26,65 +24,6 @@ pub(in crate::workflow) struct Own {
     circle: u32,
     /// The copy of each exit out of the shared state, by that one's id.
     copies: HashMap<String, String>,
-}
-
-/// `workflow` with a state of its own for the exits `ways`, and `edit` made at
-/// it: what `edit` names of the shared state is the copy there.
-///
-/// Where nothing else leads to that state it is their own already: `edit`
-/// alone is made.
-pub(super) fn apply(
-    workflow: &Workflow,
-    ways: &[String],
-    edit: Option<&Edit>,
-    context: &EditContext,
-) -> Result<Edited, Refused> {
-    if edit.is_some_and(|edit| puts_back(edit) || matches!(edit, Edit::OwnState { .. })) {
-        return Err(Refused::new("unreadable:part"));
-    }
-    let nothing = Edit::Several { edits: Vec::new() };
-    let edit = edit.unwrap_or(&nothing);
-    let (apart, Some(own)) = split(workflow, ways, context.lists)? else {
-        return super::apply(workflow, edit, context);
-    };
-    let edited = super::apply(&apart, &own.at_its_copies(edit), context)?;
-    Ok(Edited {
-        told: told_of(workflow, edited.told),
-        ..edited
-    })
-}
-
-/// `told` of a change with a new state, by what was in `workflow` before it:
-/// nobody saw the copies that went again.
-fn told_of(workflow: &Workflow, told: Told) -> Told {
-    let Told::RemovedWith {
-        mut circles,
-        mut exits,
-        mut by_command,
-    } = told
-    else {
-        return Told::Changed;
-    };
-    let there: BTreeSet<u32> = workflow.circle_numbers().into_iter().collect();
-    let had = |id: &String| workflow.exits.iter().any(|exit| exit.id == *id);
-    for circles in [&mut circles, &mut by_command.circles] {
-        circles.retain(|circle| there.contains(circle));
-    }
-    for exits in [&mut exits, &mut by_command.exits] {
-        exits.retain(had);
-    }
-    let some = [&circles, &by_command.circles]
-        .iter()
-        .any(|c| !c.is_empty())
-        || [&exits, &by_command.exits].iter().any(|e| !e.is_empty());
-    match some {
-        true => Told::RemovedWith {
-            circles,
-            exits,
-            by_command,
-        },
-        false => Told::Changed,
-    }
 }
 
 /// `workflow` with `ways` led to a new state that does what the one they lead

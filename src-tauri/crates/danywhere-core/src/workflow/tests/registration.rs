@@ -204,7 +204,7 @@ fn moved_by(
         .find(|exit| pick(exit))
         .expect("the exit")
         .clone();
-    let edited = super::super::edit::apply(
+    let edited = super::super::change::apply(
         &lists.workflow,
         &edit(&exit),
         &super::super::edit::EditContext {
@@ -392,7 +392,8 @@ fn a_start_moved_to_another_key_is_registered_with_that_key_at_rest() {
 /// does: a change of the page, checked, with the entries its exits stand
 /// for. Gives the binding the start runs under.
 fn with_own_start(platform: KeyPlatform, keys: &str) -> (ProfileValues, Made, String) {
-    use super::super::edit::{apply, nameable, Edit, EditContext, Target};
+    use super::super::edit::{nameable, Edit, EditContext, Target};
+    use crate::workflow::change::apply;
     let library = KeyboardImplementation::HandyKeys;
     let values = factory(platform);
     let lists = from_lists(&values, 300, platform, library);

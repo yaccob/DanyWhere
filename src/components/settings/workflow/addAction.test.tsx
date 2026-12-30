@@ -32,7 +32,6 @@ import { WorkflowSettings } from "./WorkflowSettings";
 import {
   editedBy,
   editingOf,
-  foreseenBy,
   NOTHING_YET,
   viewOf,
   type Pretended,
@@ -108,9 +107,6 @@ const show = async (workflow: Pretended) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
     return typeof next === "string" ? next : null;
   });
-  mockCommand("foreseeWorkflowEdit", async (_scope, edit) =>
-    foreseenBy(stored, edit as unknown as WorkflowEdit),
-  );
   mockCommand("editWorkflow", async (_scope, edit) => {
     const undone = (edit as { back?: Pretended }).back;
     const was = stored;
@@ -627,42 +623,5 @@ describe.each([
       expect(waysOf(stored)).toEqual(waysOf(workflow));
       expect(stored.names).toEqual(workflow.names);
     }
-  });
-});
-
-// ---- what leaves the diagram ---------------------------------------------------------
-
-test("a key nothing waits for goes up all the same: what it leads to when pressed again goes along", () => {
-  // The first workflow's start key alone, on every system: pressed it begins,
-  // pressed again it ends, and only then a box waits for it to go up.
-  const box = (id: string, from: number, on: string, to: number) =>
-    ({ ...HIS.exits[0], id, from, on, keys: "f9", to }) as EditableExit;
-  const exits = [
-    box("starts", 0, "press", 1),
-    box("ends", 1, "press", 2),
-    box("up", 2, "release", 0),
-  ];
-  const said = foreseenBy(
-    { exits, names: [] },
-    several([
-      { op: "set_target", exit: "starts", to: { new: 1 } },
-      {
-        op: "add_exit",
-        from: { new: 1 },
-        on: "release",
-        keys: "f9",
-        to: { circle: 0 },
-        steps: [],
-        like: null,
-      },
-    ]),
-  );
-  // The state it ends in only waits for its own key, which goes up as part of
-  // the box that ended.
-  expect(said.status === "ok" && said.data.told).toEqual({
-    kind: "removed_with",
-    circles: [1, 2],
-    exits: ["ends", "up"],
-    by_command: { circles: [], exits: [] },
   });
 });

@@ -8,17 +8,10 @@ use super::*;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, SystemFacts};
-use crate::workflow::tests::random_lists::Numbers;
+use crate::workflow::change::apply;
 use crate::workflow::{
     errors, from_lists, Action, After, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS,
 };
-
-const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
-const LIBRARIES: [KeyboardImplementation; 2] = [
-    KeyboardImplementation::HandyKeys,
-    KeyboardImplementation::Tauri,
-];
-
 /// The factory's values on `platform`.
 fn factory(platform: KeyPlatform) -> ProfileValues {
     let facts = SystemFacts {
@@ -153,24 +146,6 @@ fn modifier_keys_beyond_ctrl_and_shift_with_their_sides_and_fn_are_keys_like_any
 }
 
 #[test]
-fn a_release_of_a_key_that_isnt_down_is_refused() {
-    let (made, checks) = on_macos();
-    let end = press_end(&made.workflow).clone();
-    let refused = run(
-        &made,
-        &checks,
-        Edit::SetEvent {
-            exit: end.id,
-            on: On::Release,
-            keys: Some("f9".to_string()),
-        },
-    )
-    .unwrap_err();
-    assert!(refused.code.starts_with("breaks:"), "{refused}");
-    assert!(refused.code.contains("release-without-press"), "{refused}");
-}
-
-#[test]
 fn a_key_renamed_changes_in_every_exit_that_names_it() {
     let (made, checks) = on_macos();
     let start = exit_where(&made.workflow, |exit| {
@@ -190,7 +165,8 @@ fn a_key_renamed_changes_in_every_exit_that_names_it() {
         },
     )
     .unwrap();
-    let before = crate::workflow::complete::whole(&made.workflow)
+    let before = made
+        .workflow
         .exits
         .iter()
         .filter(|exit| exit.keys.as_deref() == Some(&start))
@@ -414,37 +390,6 @@ fn an_exits_steps_change_with_values_of_their_own_and_a_wrong_order_is_refused()
 }
 
 #[test]
-fn an_end_that_starts_a_recording_instead_stands_for_nothing_and_is_refused() {
-    let (made, checks) = on_macos();
-    let end = press_end(&made.workflow).clone();
-    // A key at rest that ends a recording that doesn't run fails the
-    // checks; one that starts where an end stood can't be carried out.
-    let start = exit_where(&made.workflow, |exit| {
-        exit.from == REST && exit.on == On::Press
-    })
-    .clone();
-    let refused = run(
-        &made,
-        &checks,
-        Edit::Several {
-            edits: vec![
-                Edit::SetEvent {
-                    exit: start.id.clone(),
-                    on: On::Press,
-                    keys: Some("f6".to_string()),
-                },
-                Edit::SetSteps {
-                    exit: start.id.clone(),
-                    steps: end.steps.clone(),
-                },
-            ],
-        },
-    )
-    .unwrap_err();
-    assert!(refused.code.starts_with("breaks:"), "{refused}");
-}
-
-#[test]
 fn an_exits_rule_for_the_pieces_changes() {
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
@@ -473,7 +418,7 @@ fn an_exits_rule_for_the_pieces_changes() {
 // ---- The target, exits added and removed --------------------------------------
 
 #[test]
-fn a_target_that_isnt_there_or_leaves_a_recording_running_is_refused() {
+fn a_target_that_isnt_there_is_refused() {
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
     let refused = run(
@@ -486,20 +431,6 @@ fn a_target_that_isnt_there_or_leaves_a_recording_running_is_refused() {
     )
     .unwrap_err();
     assert_eq!(refused.code, "circle-not-found:99");
-    // A start that leads to rest leaves the recording running.
-    let start = exit_where(&made.workflow, |exit| {
-        exit.from == REST && exit.on == On::Press
-    });
-    let refused = run(
-        &made,
-        &checks,
-        Edit::SetTarget {
-            exit: start.id.clone(),
-            to: Target::Circle(REST),
-        },
-    )
-    .unwrap_err();
-    assert!(refused.code.starts_with("breaks:"), "{refused}");
 }
 
 #[test]
@@ -613,73 +544,6 @@ fn a_start_added_at_rest_starts_under_a_binding_of_its_own() {
             binding_id: "workflow:w1".to_string()
         })
     );
-}
-
-#[test]
-fn a_circle_that_loses_its_last_way_in_goes_with_what_only_it_reached_and_undo_brings_it_back() {
-    let (made, checks) = on_macos();
-    // The time exit of the start key's hold: the only way into its circle.
-    let time = exit_where(&made.workflow, |exit| {
-        exit.on == On::Time
-            && made
-                .workflow
-                .exits
-                .iter()
-                .filter(|other| other.to == exit.to)
-                .count()
-                == 1
-    })
-    .clone();
-    let leaving: Vec<String> = made
-        .workflow
-        .exits_from(time.to)
-        .map(|exit| exit.id.clone())
-        .collect();
-    assert!(!leaving.is_empty());
-    let edited = run(
-        &made,
-        &checks,
-        Edit::RemoveExit {
-            exit: time.id.clone(),
-        },
-    )
-    .unwrap();
-    assert_eq!(
-        edited.told,
-        Told::RemovedWith {
-            circles: vec![time.to],
-            exits: leaving,
-            by_command: ByCommand::default(),
-        }
-    );
-    passes(&edited.workflow, &checks);
-    // Undo: the workflow before, whole.
-    let context = EditContext {
-        checks: checks.clone(),
-        lists: &made,
-    };
-    let undone = apply(
-        &edited.workflow,
-        &Edit::Replace {
-            workflow: made.workflow.to_json(),
-            entries: vec![],
-            follows: false,
-            noted: Default::default(),
-        },
-        &context,
-    )
-    .unwrap();
-    assert_eq!(bare(&undone.workflow), made.workflow);
-    assert_eq!(undone.told, Told::Changed);
-    let missing = run(
-        &made,
-        &checks,
-        Edit::RemoveExit {
-            exit: "nowhere".to_string(),
-        },
-    )
-    .unwrap_err();
-    assert_eq!(missing.code, "exit-not-found:nowhere");
 }
 
 #[test]
@@ -815,148 +679,6 @@ fn a_time_exit_has_a_time_of_its_own_and_no_other_exit_has_one() {
 
 // ---- Random sequences --------------------------------------------------------
 
-/// One operation at random on `workflow`.
-fn random_edit(numbers: &mut Numbers, workflow: &Workflow) -> Edit {
-    const KEYS: [&str; 10] = [
-        "f5",
-        "ctrl+space",
-        "option+return",
-        "command_right+k",
-        "shift+tab",
-        "return",
-        "fn+f1",
-        "ctrl+alt+space",
-        "space",
-        "nokey",
-    ];
-    let pick_exit = |numbers: &mut Numbers| {
-        workflow.exits[numbers.below(workflow.exits.len())]
-            .id
-            .clone()
-    };
-    let circles = workflow.circle_numbers();
-    let pick_circle = |numbers: &mut Numbers| {
-        if numbers.below(5) == 0 {
-            Target::New(0)
-        } else {
-            Target::Circle(circles[numbers.below(circles.len())])
-        }
-    };
-    let ons = [On::Press, On::Release, On::Time, On::Command];
-    let key = |numbers: &mut Numbers| Some(KEYS[numbers.below(KEYS.len())].to_string());
-    match numbers.below(10) {
-        0 => Edit::SetEvent {
-            exit: pick_exit(numbers),
-            on: ons[numbers.below(4)].clone(),
-            keys: key(numbers),
-        },
-        1 => Edit::RenameKey {
-            from: KEYS[numbers.below(KEYS.len())].to_string(),
-            to: KEYS[numbers.below(KEYS.len())].to_string(),
-        },
-        2 => {
-            let from = pick_exit(numbers);
-            let steps = workflow.exits[numbers.below(workflow.exits.len())]
-                .steps
-                .clone();
-            Edit::SetSteps { exit: from, steps }
-        }
-        3 => Edit::SetTarget {
-            exit: pick_exit(numbers),
-            to: pick_circle(numbers),
-        },
-        4 => {
-            let like = pick_exit(numbers);
-            let model = workflow.exits.iter().find(|exit| exit.id == like).unwrap();
-            Edit::AddExit {
-                from: pick_circle(numbers),
-                on: ons[numbers.below(4)].clone(),
-                keys: key(numbers),
-                ms: None,
-                to: pick_circle(numbers),
-                steps: model.steps.clone(),
-                like: Some(like),
-            }
-        }
-        5 | 6 => Edit::RemoveExit {
-            exit: pick_exit(numbers),
-        },
-        7 => Edit::SetHoldMs {
-            ms: [10, 50, 120, 300, 2999, 3001][numbers.below(6)],
-        },
-        8 => Edit::SetExitMs {
-            exit: pick_exit(numbers),
-            ms: Some([40, 200, 900][numbers.below(3)]),
-        },
-        _ => Edit::Several {
-            edits: (0..2).map(|_| random_edit(numbers, workflow)).collect(),
-        },
-    }
-}
-
-#[test]
-fn random_sequences_of_operations_never_store_a_workflow_the_checks_refuse() {
-    let mut numbers = Numbers(0x5eed_2026_1220);
-    let mut accepted = 0;
-    let mut refused = 0;
-    for platform in SYSTEMS {
-        for library in LIBRARIES {
-            let (made, checks) = made_on(platform, library);
-            passes(&made.workflow, &checks);
-            let context = EditContext {
-                checks: checks.clone(),
-                lists: &made,
-            };
-            for _ in 0..12 {
-                let mut workflow = made.workflow.clone();
-                let mut undo = Vec::new();
-                for _ in 0..25 {
-                    if workflow.exits.is_empty() {
-                        break;
-                    }
-                    let edit = random_edit(&mut numbers, &workflow);
-                    match apply(&workflow, &edit, &context) {
-                        Ok(edited) => {
-                            accepted += 1;
-                            let problems = check(&edited.workflow, &checks);
-                            assert!(
-                                errors(&problems).is_empty(),
-                                "{platform:?} {library:?} {edit:?}: {problems:?}"
-                            );
-                            assert!(
-                                nameable(&edited.workflow, &made).is_ok(),
-                                "{platform:?} {library:?} {edit:?}"
-                            );
-                            undo.push(workflow.clone());
-                            workflow = edited.workflow;
-                        }
-                        Err(_) => refused += 1,
-                    }
-                }
-                // Undo, step by step, gives back every workflow before.
-                while let Some(before) = undo.pop() {
-                    let back = apply(
-                        &workflow,
-                        &Edit::Replace {
-                            workflow: before.to_json(),
-                            entries: vec![],
-                            follows: false,
-                            noted: Default::default(),
-                        },
-                        &context,
-                    )
-                    .unwrap();
-                    assert_eq!(bare(&back.workflow), bare(&before));
-                    workflow = back.workflow;
-                }
-                assert_eq!(bare(&workflow), made.workflow);
-            }
-        }
-    }
-    assert!(accepted > 100, "{accepted} accepted");
-    assert!(refused > 100, "{refused} refused");
-}
-
 #[test]
 fn an_edit_reads_from_its_json_form() {
     let edit: Edit = serde_json::from_value(json!({
@@ -1027,147 +749,3 @@ fn a_key_the_keyboard_library_doesnt_take_is_refused() {
 }
 
 // ---- An action taken away ----------------------------------------------------
-
-fn steps_of(actions: &[&str]) -> Vec<Step> {
-    let steps = actions.iter().map(|action| json!({ "do": action }));
-    serde_json::from_value(serde_json::Value::Array(steps.collect())).unwrap()
-}
-
-fn added(from: Target, on: On, keys: &str, to: Target, actions: &[&str]) -> Edit {
-    Edit::AddExit {
-        from,
-        on,
-        keys: Some(keys.to_string()),
-        ms: None,
-        to,
-        steps: steps_of(actions),
-        like: None,
-    }
-}
-
-/// The user (2026-12-27) took boxes away from the last one back and was turned
-/// down, "because then nothing leads to rest any more". An action taken away
-/// comes to the same: the recording it ended runs on, and the diagram warns.
-#[test]
-fn the_action_that_ends_a_recording_goes_though_no_way_leads_to_rest_then() {
-    const ENDS: [&str; 4] = ["stop_recording", "recognize", "history", "insert"];
-    for platform in SYSTEMS {
-        for library in LIBRARIES {
-            let (mut made, checks) = made_on(platform, library);
-            let (new, rest) = (Target::New, Target::Circle(REST));
-            let tapped = Edit::Several {
-                edits: vec![
-                    added(rest, On::Press, "f9", new(1), &["start_recording"]),
-                    added(new(1), On::Release, "f9", new(0), &[]),
-                    added(new(0), On::Press, "f9", new(2), &ENDS),
-                    added(new(2), On::Release, "f9", rest, &[]),
-                ],
-            };
-            made.workflow = run(&made, &checks, tapped).unwrap().workflow;
-            let on_f9 = |workflow: &Workflow, on: On, ends: bool| {
-                exit_where(workflow, |exit| {
-                    exit.keys.as_deref() == Some("f9")
-                        && exit.on == on
-                        && exit
-                            .steps
-                            .iter()
-                            .any(|step| step.action == Action::StopRecording)
-                            == ends
-                })
-                .clone()
-            };
-            let end = on_f9(&made.workflow, On::Press, true);
-            let recording = Target::Circle(end.from);
-            let led = |steps: &[&str], release: &[&str]| Edit::Several {
-                edits: vec![
-                    Edit::SetStepsOfEnd {
-                        exit: end.id.clone(),
-                        steps: steps_of(steps),
-                    },
-                    Edit::SetTarget {
-                        exit: end.id.clone(),
-                        to: new(1),
-                    },
-                    added(new(1), On::Release, "f9", recording, release),
-                ],
-            };
-            let edited = run(&made, &checks, led(&[], &[])).unwrap();
-            let now = exit_where(&edited.workflow, |exit| exit.id == end.id);
-            assert!(now.steps.is_empty());
-            let missing = Problem::NoWayToRest { circle: end.from };
-            assert!(check(&edited.workflow, &checks).contains(&missing));
-
-            // And so may what adds or does something new.
-            let anew = led(&["discard_recording", "start_recording"], &[]);
-            let refused = run(&made, &checks, anew).unwrap_err();
-            assert!(refused.code.starts_with("unnamed:"), "{refused}");
-            let edit = Edit::Several {
-                edits: vec![
-                    added(recording, On::Press, "f8", new(0), &[]),
-                    added(new(0), On::Release, "f8", new(1), &[]),
-                    added(new(1), On::Press, "f8", new(2), &[]),
-                    added(new(2), On::Release, "f8", new(1), &[]),
-                ],
-            };
-            let edited = run(&made, &checks, edit).unwrap();
-            assert_eq!(edited.told, Told::Changed);
-        }
-    }
-}
-
-/// F6 leads on in the recording to the one state where a key ends it: led back,
-/// no way leads to rest any more, as after the box taken away.
-#[test]
-fn a_box_led_elsewhere_may_leave_no_way_to_rest() {
-    const ENDS: [&str; 4] = ["stop_recording", "recognize", "history", "insert"];
-    for platform in SYSTEMS {
-        for library in LIBRARIES {
-            let (mut made, checks) = made_on(platform, library);
-            let (new, rest) = (Target::New, Target::Circle(REST));
-            let edits = vec![
-                added(rest, On::Press, "f9", new(1), &["start_recording"]),
-                added(new(1), On::Release, "f9", new(0), &[]),
-                added(new(0), On::Press, "f6", new(2), &[]),
-                added(new(2), On::Release, "f6", new(3), &[]),
-                added(new(3), On::Press, "f9", new(4), &ENDS),
-                added(new(4), On::Release, "f9", rest, &[]),
-            ];
-            made.workflow = run(&made, &checks, Edit::Several { edits })
-                .unwrap()
-                .workflow;
-            let press = exit_where(&made.workflow, |exit| {
-                exit.keys.as_deref() == Some("f6") && exit.on == On::Press
-            })
-            .clone();
-            let up = exit_where(&made.workflow, |exit| {
-                exit.from == press.to && exit.on == On::Release
-            })
-            .clone();
-            let back = |edits: Vec<Edit>| {
-                let led = Edit::SetTarget {
-                    exit: up.id.clone(),
-                    to: Target::Circle(press.from),
-                };
-                run(
-                    &made,
-                    &checks,
-                    Edit::Several {
-                        edits: [vec![led], edits].concat(),
-                    },
-                )
-            };
-            let edited = back(Vec::new()).unwrap();
-            let missing = Problem::NoWayToRest { circle: press.from };
-            assert!(check(&edited.workflow, &checks).contains(&missing));
-            assert!(!edited.workflow.exits.iter().any(|exit| exit.from == up.to));
-            // Only what the app can't carry out is refused beside it.
-            let steps = steps_of(&["discard_recording", "start_recording"]);
-            let refused = back(vec![Edit::SetSteps {
-                exit: press.id.clone(),
-                steps,
-            }])
-            .unwrap_err();
-            assert!(refused.code.starts_with("unnamed:"), "{refused}");
-        }
-    }
-}

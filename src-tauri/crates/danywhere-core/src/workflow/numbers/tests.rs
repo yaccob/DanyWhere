@@ -11,10 +11,11 @@ use crate::profile_layers::{propagate, set_default_values, Scope};
 use crate::profiles::ProfileValues;
 use crate::settings::testing::MemoryFile;
 use crate::settings::{AppSettings, PostProcessMode};
+use crate::workflow::change::apply;
 use crate::workflow::complete::is_marked;
 use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::diagram::diagram;
-use crate::workflow::edit::{apply, bare, EditContext};
+use crate::workflow::edit::{bare, EditContext};
 use crate::workflow::model::{Action, Exit, On, Step};
 use crate::workflow::run::{next_due, step, Event, Position};
 use crate::workflow::stored::{

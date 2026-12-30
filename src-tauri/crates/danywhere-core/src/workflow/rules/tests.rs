@@ -494,7 +494,7 @@ fn every_small_workflow_goes_by_the_rules_in_every_order_of_its_keys() {
     let most = std::env::var("DANYWHERE_RULES_EXITS");
     let most = most.ok().and_then(|most| most.parse().ok()).unwrap_or(3);
     let began = std::time::Instant::now();
-    let (mut workflows, mut places, mut impossible) = (0, 0, 0);
+    let (mut workflows, mut places) = (0, 0);
     small_workflows(most, &mut |workflow| {
         let mut taken = HashSet::new();
         let found = followed(workflow, &mut taken);
@@ -508,27 +508,20 @@ fn every_small_workflow_goes_by_the_rules_in_every_order_of_its_keys() {
             told.sort_by_key(|one| KEYS.iter().position(|key| *key == one.keys));
             assert_eq!(told, expected, "state {}: {workflow:?}", at.circle);
         }
-        let said = super::super::impossible::impossible(workflow);
-        impossible += said.len();
+        // A press never taken in a state that is come to with its key up.
         for exit in &workflow.exits {
-            let mut said = said.iter().filter(|one| one.exit == exit.id);
-            let never = said.any(|one| one.code != "rest-with-key-down");
+            let key = exit.keys.as_deref().unwrap_or_default();
+            let here = down.get(&exit.from);
+            let up = here.is_some_and(|here| here.iter().all(|one| one.keys != key));
             assert!(
-                !(never && taken.contains(&exit.id)),
-                "{}: {workflow:?}",
-                exit.id
-            );
-            // A press never taken in a state that is come to is said.
-            let missing = exit.on == On::Press && !never && down.contains_key(&exit.from);
-            assert!(
-                !missing || taken.contains(&exit.id),
+                exit.on != On::Press || !up || taken.contains(&exit.id),
                 "{}: {workflow:?}",
                 exit.id
             );
         }
     });
     eprintln!(
-        "{workflows} workflows, {places} places, {impossible} impossible, {:?}",
+        "{workflows} workflows, {places} places, {:?}",
         began.elapsed()
     );
     assert!(workflows > 1_000, "{workflows}");

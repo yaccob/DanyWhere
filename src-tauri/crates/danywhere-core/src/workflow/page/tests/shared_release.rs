@@ -40,17 +40,11 @@ fn new(at: u32) -> Value {
     json!({ "new": at })
 }
 
-fn asks(page: &Page, platform: KeyPlatform, change: &Value) -> WorkflowForeseen {
-    foreseen(&page.settings, &DEFAULTS, change, platform, false, true)
-        .unwrap_or_else(|code| panic!("{change}: {code}"))
-}
-
-/// Through how many boxes the key of `exit` goes down; 0 for one alone, also
-/// where that one can't have another key.
-fn pressed_at(page: &Page, platform: KeyPlatform, exit: &EditableExit) -> u32 {
-    let other_key = json!({ "op": "change_key", "exits": [exit.id], "keys": "" });
-    let said = foreseen(&page.settings, &DEFAULTS, &other_key, platform, false, true);
-    said.map_or(0, |said| said.pressed_at)
+/// How many boxes lead to the state `exit` leaves.
+fn boxes_before(page: &Page, exit: &EditableExit) -> u32 {
+    let exits = page.reads().exits.into_iter();
+    let leads = exits.filter(|one| one.to == exit.from && one.from != exit.from);
+    leads.count() as u32
 }
 
 fn find(page: &Page, is: impl Fn(&EditableExit) -> bool) -> EditableExit {
@@ -69,7 +63,7 @@ impl Bench {
         let mut page = Page::new(platform, library);
         let releases = page.reads().exits.into_iter();
         let releases = releases.filter(|exit| exit.on == "release" && exit.phase == "idle");
-        let mut releases = releases.map(|exit| (pressed_at(&page, platform, &exit), exit));
+        let mut releases = releases.map(|exit| (boxes_before(&page, &exit), exit));
         let (_, shared) = releases
             .find(|(boxes, exit)| *boxes > 1 && exit.to == 0)
             .expect("a release several boxes lead to");
@@ -77,14 +71,14 @@ impl Bench {
         page.made(json!({ "op": "several", "edits": [
             adds(circle(0), "press", KEY, new(0)),
             adds(new(0), "release", KEY, new(1)),
-            adds(new(1), "press", &keys, circle(0)),
+            adds(new(1), "press", &keys, circle(shared.from)),
         ]}));
         let is_mine = |exit: &EditableExit| exit.keys.as_deref() == Some(KEY);
         let state = find(&page, |exit| exit.on == "release" && is_mine(exit)).to;
         let press = find(&page, |exit| exit.from == state && exit.on == "press");
         let shared = find(&page, |exit| exit.id == shared.id);
         assert_eq!(press.to, shared.from, "{platform:?} {library:?}");
-        let boxes = pressed_at(&page, platform, &shared);
+        let boxes = boxes_before(&page, &shared);
         assert!(boxes > 2, "{platform:?} {library:?}: {boxes}");
         Self {
             page,
@@ -174,11 +168,8 @@ fn another_target_for_one_way_leaves_the_shared_release_to_the_others() {
         assert_ne!(release.from, bench.shared.from);
         assert!(![0, bench.shared.from, bench.shared.to].contains(&release.to));
         assert_eq!(release.keys, bench.shared.keys);
-        assert_eq!(pressed_at(&bench.page, bench.platform, &release), 0);
-        assert_eq!(
-            pressed_at(&bench.page, bench.platform, &bench.shared),
-            bench.boxes - 1
-        );
+        assert_eq!(boxes_before(&bench.page, &release), 1);
+        assert_eq!(boxes_before(&bench.page, &bench.shared), bench.boxes - 1);
         // By no number of the shared one on that way.
         let drawn = bench.drawn();
         let numbers = |circle: u32| -> Vec<u32> {
@@ -205,7 +196,7 @@ fn a_way_built_straight_on_never_comes_to_the_shared_release() {
         bench.made(adds(circle(to), "release", &keys, new(0)));
         let release = release_after(&bench.page, &bench.press);
         assert_eq!(release.from, to);
-        assert_eq!(pressed_at(&bench.page, bench.platform, &release), 0);
+        assert_eq!(boxes_before(&bench.page, &release), 1);
         assert_eq!(bench.others(), before);
         bench.ends_as_before();
     });
@@ -216,17 +207,7 @@ fn a_release_taken_away_for_one_way_stays_for_the_others() {
     Bench::each(|mut bench| {
         let before = bench.others();
         let gone = json!({ "op": "remove_exit", "exit": bench.shared.id });
-        // For all of them, no key leads on from there to rest.
-        let states = |change: &Value| -> Vec<u32> {
-            let states = asks(&bench.page, bench.platform, change).without_rest;
-            states.into_iter().map(|state| state.circle).collect()
-        };
-        assert!(states(&gone).contains(&bench.shared.from));
-        let only_here = bench.only_here(gone);
-        assert!(!states(&only_here).contains(&bench.shared.from));
-        assert!(!states(&only_here).is_empty());
-
-        bench.made(only_here);
+        bench.made(bench.only_here(gone));
         assert_eq!(bench.others(), before);
         bench.ends_as_before();
         let own = find(&bench.page, |exit| exit.id == bench.press.id).to;
@@ -323,7 +304,7 @@ fn tells_each_apart(page: &Page, platform: KeyPlatform) -> usize {
     let exits = page.reads().exits;
     let releases = exits.iter().filter(|exit| exit.on == "release");
     let mut ends = 0;
-    for release in releases.filter(|exit| pressed_at(page, platform, exit) > 1) {
+    for release in releases.filter(|exit| boxes_before(page, exit) > 1) {
         ends += usize::from(release.end.is_some());
         let ways = exits.iter().filter(|exit| exit.to == release.from);
         for way in ways.filter(|way| way.from != release.from) {

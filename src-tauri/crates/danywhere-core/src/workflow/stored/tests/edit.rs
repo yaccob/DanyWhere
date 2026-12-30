@@ -71,6 +71,10 @@ fn edited_defaults() -> (AppSettings, crate::workflow::Exit) {
                     on: On::Press,
                     keys: Some("f5".to_string()),
                 },
+                Edit::SetTarget {
+                    exit: end.id.clone(),
+                    to: crate::workflow::edit::Target::Circle(crate::workflow::REST),
+                },
                 Edit::SetHoldMs { ms: 700 },
             ],
         },

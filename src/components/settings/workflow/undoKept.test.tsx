@@ -33,7 +33,6 @@ import en from "@/i18n/locales/en/translation.json";
 import {
   editedBy,
   editingOf,
-  foreseenBy,
   NOTHING_YET,
   viewOf,
   type Pretended,
@@ -132,9 +131,6 @@ const answers = () => {
     const next = tried(scope, edit);
     return typeof next === "string" ? next : null;
   });
-  mockCommand("foreseeWorkflowEdit", async (scope, edit) =>
-    foreseenBy(stored[placeOfScope(scope)], edit as unknown as WorkflowEdit),
-  );
   mockCommand("editWorkflow", async (scope, edit) => {
     const back = stored[placeOfScope(scope)];
     const next = tried(scope, edit);

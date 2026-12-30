@@ -25,7 +25,6 @@ import { WorkflowSettings } from "./WorkflowSettings";
 import {
   editedBy,
   editingOf,
-  foreseenBy,
   NOTHING_YET,
   viewOf,
   type Pretended,
@@ -124,9 +123,6 @@ const show = async () => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
     return typeof next === "string" ? next : null;
   });
-  mockCommand("foreseeWorkflowEdit", async (_scope, edit) =>
-    foreseenBy(stored, edit as unknown as WorkflowEdit),
-  );
   mockCommand("editWorkflow", async (_scope, edit) => {
     const [code, waits] = [refuses, held];
     if (waits) await new Promise<void>((resolve) => waits.push(resolve));
