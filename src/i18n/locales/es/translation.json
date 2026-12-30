@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "El flujo de trabajo tiene un problema que esta versión no sabe nombrar ({{code}}).",
         "key-twice": "Dos recuadros de un mismo estado reaccionan a {{keys}}.",
-        "unreachable": "Un estado no se puede alcanzar desde el reposo.",
         "step-needs": "A una acción de {{keys}} le falta lo que necesita.",
         "phase-conflict": "Dos caminos hacia un mismo estado no dejan en marcha la misma grabación.",
         "exit-twice": "Dos recuadros tienen el mismo nombre.",

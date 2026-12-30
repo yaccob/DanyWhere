@@ -1274,11 +1274,11 @@ fn a_state_stays_over_two_dictations_until_a_key_leads_out_of_it() {
 }
 
 /// The key that begins that recording has no box for its release there: the
-/// picture has a place for it instead and names no key down, while it is still
-/// down for the run. Pressed again as it is, it ends nothing; let go of at that
-/// place, it changes nothing, and its next press ends the recording.
+/// picture names no key down, while it is still down for the run. Pressed again
+/// as it is, it ends nothing; let go of, it changes nothing, and its next press
+/// ends the recording.
 #[test]
-fn a_key_goes_up_at_the_place_of_its_release_before_its_next_press_ends() {
+fn a_key_without_a_box_for_its_release_goes_up_before_its_next_press_ends() {
     for on in machines() {
         let what = machine_name(on);
         let settings = with_state(on, a_state_that_stays);
@@ -1292,10 +1292,6 @@ fn a_key_goes_up_at_the_place_of_its_release_before_its_next_press_ends() {
         let recording = after(after(0, SWITCH), FIRST);
         let held = &view.diagram.states[recording as usize].held;
         assert!(held.is_empty(), "{what}: {held:?}");
-        let places = view.diagram.missing_ends.iter();
-        let places = places.filter(|place| place.from == recording);
-        let places: Vec<&str> = places.map(|place| place.keys.as_str()).collect();
-        assert_eq!(places, [FIRST], "{what}");
 
         let mut keyboard = start;
         keyboard.press(SWITCH);

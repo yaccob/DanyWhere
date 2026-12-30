@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "Le flux de travail a un problème que cette version ne sait pas nommer ({{code}}).",
         "key-twice": "Deux boîtes d'un même état réagissent à {{keys}}.",
-        "unreachable": "Un état est inaccessible depuis le repos.",
         "step-needs": "Une action de {{keys}} manque de ce dont elle a besoin.",
         "phase-conflict": "Deux chemins vers un même état ne laissent pas le même enregistrement en cours.",
         "exit-twice": "Deux boîtes portent le même nom.",

@@ -3105,7 +3105,6 @@
       "hints": {
         "other": "A munkafolyamatnak olyan problémája van, amelyet ez a verzió nem tud megnevezni ({{code}}).",
         "key-twice": "Egy állapot két doboza ugyanarra reagál: {{keys}}.",
-        "unreachable": "Egy állapot nem érhető el a nyugalomból.",
         "step-needs": "A(z) {{keys}} egyik műveletéből hiányzik, amire szüksége van.",
         "phase-conflict": "Egy állapotba vezető két út után nem ugyanaz a felvétel fut.",
         "exit-twice": "Két doboznak ugyanaz a neve.",

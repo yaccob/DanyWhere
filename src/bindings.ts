@@ -6474,10 +6474,6 @@ export type Lacks =
  */
 { kind: "end-of-recording"; state: number } | 
 /**
- * `action` of the box can't be without `need`, which the box doesn't have.
- */
-{ kind: "step"; action: string; need: string } |
-/**
  * No way leads to rest from `state`.
  */
 { kind: "way-to-rest"; state: number } | 
@@ -6485,6 +6481,11 @@ export type Lacks =
  * `action` needs a recording, and none runs that it could take.
  */
 { kind: "recording"; action: Action } | 
+/**
+ * `action` needs something the box's own steps don't bring, whatever is
+ * recorded, or a recording of the other kind.
+ */
+{ kind: "step"; action: Action; need: Need } | 
 /**
  * Its event can't happen there.
  */
@@ -6952,6 +6953,95 @@ export type ModelVerificationStarted = string
  * The list of speech models changed.
  */
 export type ModelsUpdated = null
+/**
+ * What a step needs and doesn't have. The page is told the action that is
+ * missing by its name in the file, where one is.
+ */
+export type Need = 
+/**
+ * No recording may run (start, start secretly).
+ */
+"no_recording" | 
+/**
+ * A secret recording (reveal).
+ */
+"secret_recording" | 
+/**
+ * A recording, secret or not (discard).
+ */
+"any_recording" | 
+/**
+ * A recording that shows (stop).
+ */
+"shown_recording" | 
+/**
+ * The recording discarded earlier in the exit (pass a key).
+ */
+"discard_recording" | 
+/**
+ * A system that hands a key on (pass a key).
+ */
+"passing_keys" | 
+/**
+ * The recording stopped earlier in the exit (recognize).
+ */
+"stop_recording" | 
+/**
+ * The speech recognized earlier in the exit.
+ */
+"recognize" | 
+/**
+ * The recording was of the text, not of an instruction (go on to the
+ * instruction, post-process without one).
+ */
+"text_recording" | 
+/**
+ * The recording was of a spoken instruction (post-process with it).
+ */
+"instruction_recording" | 
+/**
+ * The text's way not yet left for the instruction (history, insert,
+ * clipboard, post-process).
+ */
+"not_on_to_instruction" | 
+/**
+ * The text inserted in the exit, before or after the step, or on the
+ * clipboard (type a text).
+ */
+"insert" | 
+/**
+ * The text inserted in the exit, before or after the key, and never
+ * on the clipboard (send a key): a key goes only where a text goes in.
+ */
+"insert" | 
+/**
+ * The step once in an exit only.
+ */
+"once" | 
+/**
+ * Insert and clipboard exclude each other.
+ */
+"insert_or_clipboard" | 
+/**
+ * The key it sends or hands on.
+ */
+"key" | 
+/**
+ * The text it types.
+ */
+"text" | 
+/**
+ * An exit that recognizes ends in History (recognize, then history).
+ */
+"history" | 
+/**
+ * A stopped recording is recognized (stop, then recognize).
+ */
+"recognize" | 
+/**
+ * A secret recording shows or goes before it ends.
+ */
+"revealed_or_discarded"
 /**
  * Question 3, without a subscription: what to do next.
  */
@@ -10079,13 +10169,7 @@ export type Told =
 /**
  * Nothing changed.
  */
-{ kind: "unchanged" } | 
-/**
- * The change is in, and with it went these circles, with the exits only
- * they reached, if any, and the exits that can never happen any more (undo
- * brings them back).
- */
-{ kind: "removed_with"; circles: number[]; exits: string[]; by_command: ByCommand }
+{ kind: "unchanged" }
 /**
  * "Hardware Acceleration" on the Debug page: the speech models compute
  * where the engine chooses, or on the CPU. Since the user's 358 b a
@@ -10866,12 +10950,7 @@ states: WorkflowState[];
  * Every way out of a state, in the order the states were found and
  * their circles' exits are listed.
  */
-transitions: WorkflowTransition[]; 
-/**
- * Where a release is missing: no way of the drawing, and nothing is stored
- * for it.
- */
-missing_ends: WorkflowMissingEnd[] }
+transitions: WorkflowTransition[] }
 /**
  * What a change did, for the window: what to tell, and the change that
  * undoes it (handed back as it is, `Edit::Replace`).
@@ -10975,27 +11054,6 @@ export type WorkflowLeftOut =
  */
 { kind: "other"; reason: string }
 /**
- * The place of a release that isn't there, of a key that may be down in a
- * state.
- */
-export type WorkflowMissingEnd = { 
-/**
- * The index of the state it is missing in.
- */
-from: number; 
-/**
- * The key that is down there, as the workflow names it.
- */
-keys: string; 
-/**
- * The main key of `keys`: the key that would go up.
- */
-main_key: string; 
-/**
- * A recording runs there that nothing ends or leads on from.
- */
-without_end: boolean }
-/**
  * What moves a transition.
  */
 export type WorkflowMoves = 
@@ -11043,8 +11101,7 @@ export type WorkflowState = { circle: number;
 number?: number | null; 
 /**
  * The keys down, as the workflow names them, in their order; not those
- * that may be up already, since their release isn't there
- * ([`WorkflowDiagram::missing_ends`]).
+ * that may be up already, since their release isn't there.
  */
 held: string[]; 
 /**
