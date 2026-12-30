@@ -244,7 +244,7 @@ pub fn shadows_beside(
     // A workflow with other circles is a person's, the same one with every
     // library, so its circle holds here too. A key that is down stays until
     // it goes up, as `Following::sync` keeps it.
-    let standing = workflows.standing();
+    let standing = workflows.standing().in_fallback();
     let wanted = desired_at(
         &keys,
         recording,
@@ -388,7 +388,7 @@ pub fn done_in_recording(
         return Does::default();
     }
     let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
-    let standing = workflows.standing();
+    let standing = workflows.standing().in_fallback();
     if let (at, Some(now)) = (standing.at(kept), standing.keys()) {
         let wanted = desired_at(keys, true, service_available, platform, library, kept, at);
         return Does::by_state(&wanted, now);

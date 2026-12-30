@@ -1460,6 +1460,53 @@ fn a_key_of_either_side_and_of_one_side_is_one_key_while_another_app_holds_the_k
     }
 }
 
+/// Named with a side or without, at its press as at its release, a key begins
+/// a dictation and one ends it, also while another app holds the keys: whoever
+/// presses them has no other way out of that recording.
+#[test]
+fn a_dictation_ends_by_a_key_with_its_side_whoever_holds_the_keys() {
+    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    if crate::settings::system_platform() == KeyPlatform::Linux {
+        return;
+    }
+    let factory = factory(platform, library);
+    let known = known(&factory, platform);
+    let sides = ["ctrl", "ctrl_left", "ctrl_right"];
+    let last = Target::New(3);
+    for (at, start) in sides.into_iter().enumerate() {
+        for end in sides {
+            let up = sides[(at + 1) % sides.len()];
+            let (down, ends) = (format!("{start}+f9"), format!("{end}+f8"));
+            let edits = vec![
+                doing(
+                    exit(REST_, On::Press, &down, TWO),
+                    &[Action::StartRecording],
+                ),
+                exit(TWO, On::Release, &format!("{up}+f9"), THREE),
+                ending(THREE, &ends, last, &known.end),
+                exit(last, On::Release, &format!("{up}+f8"), REST_),
+            ];
+            let settings = drawn_on_the_page(&factory, DEFAULT_PROFILE_ID, edits, platform);
+            for (is, mut desk) in [
+                ("locked", Desk::locked(&settings)),
+                ("free", Desk::new(&settings, platform, library)),
+            ] {
+                let what = format!("{is}: {down}, {up}, {ends}");
+                for _ in 0..2 {
+                    desk.tap(&down);
+                    assert!(desk.records(), "{what}");
+                    desk.tap(&ends);
+                    assert!(!desk.records(), "{what}");
+                    assert_eq!(desk.circle(), REST, "{what}");
+                    desk.finish();
+                }
+                assert_eq!(desk.did().len(), 4, "{what}");
+                assert_eq!(desk.reached(), Vec::<String>::new(), "{what}");
+            }
+        }
+    }
+}
+
 /// A hold time in a circle without a recording passes by itself.
 #[test]
 fn a_hold_time_leads_on_from_a_circle_without_a_recording() {
