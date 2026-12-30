@@ -5,7 +5,7 @@
 
   "variables": [
     {"id": "key", "step": 1,       "values": ["up", "down", "held"], "says": "Of each key: up, down, or held (down for longer than the hold time)."},
-    {"id": "recording", "step": 1, "values": ["none", "secret", "text", "instruction"], "says": "Of a state: what it records; secret means that nothing shows. Whether the microphone is open yet or a start still waits says the queue."},
+    {"id": "recording", "step": 1, "values": ["none", "secret", "text", "instruction"], "says": "Of the way taken: what is recorded, changed only by the steps of its exits; secret means that nothing shows. Whether the microphone is open yet or a start still waits says the queue."},
     {"id": "work", "step": 2,      "values": ["nothing", "spoken_text", "spoken_instruction", "text", "text_with_instruction", "checked", "processed", "done", "awaits_instruction", "dropped"], "says": "Of an exit: what its steps have in hand; every exit begins with nothing. processed: the text is post-processed; where an instruction still follows, only with it. done: it is post-processed with its instruction. awaits_instruction: the instruction for the text is being recorded. dropped: the exit dropped a recording."},
     {"id": "saved", "step": 2,     "values": ["no", "yes"], "says": "Of an exit: whether it put its text into History."},
     {"id": "delivered", "step": 2, "values": ["no", "inserted", "clipboard"], "says": "Of an exit: where it put its text."},
@@ -132,7 +132,7 @@
     {"id": "one_exit_per_event", "step": 1,    "level": "error",   "says": "An event has one exit in a state at most."},
     {"id": "event_possible", "step": 1,        "level": "error",   "says": "Every exit can happen: its key is where the event needs it."},
     {"id": "effect_possible", "step": 2,       "level": "error",   "says": "Every step finds what it needs, in its order."},
-    {"id": "one_content_per_state", "step": 1, "level": "error",   "says": "Whichever way leads into a state, the same is recorded and the same keys are down; a key it waits to be held for was not held before."},
+    {"id": "one_content_per_state", "step": 1, "level": "error",   "says": "Whichever way leads into a state, the same keys are down; a key it waits to be held for was not held before. What is recorded belongs to the way: two ways may come with different recordings, and an exit runs on the way on which it finds what it needs."},
     {"id": "rest_is_quiet", "step": 1,         "level": "error",   "says": "An exit leads to rest only where nothing is recorded after it and no key is down."},
     {"id": "name_once", "step": 1,             "level": "error",   "says": "A name belongs to one state, and only that state shows it."},
     {"id": "known", "step": 1,                 "level": "error",   "says": "Every event, command and step stands in this file. An exit with a step of a newer version isn't taken, and the state stays."},

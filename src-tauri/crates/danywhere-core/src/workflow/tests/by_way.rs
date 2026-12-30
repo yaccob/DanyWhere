@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use serde_json::json;
 use sha2::{Digest, Sha256};
 
 use super::exit;
@@ -13,7 +14,10 @@ use crate::workflow::evaluator::{Evaluator, Happening, Place};
 use crate::workflow::kept::make;
 use crate::workflow::keys_at::StatePhase::{self, Idle, Instruction, Text};
 use crate::workflow::model::{Action, On, Step, Workflow};
+use crate::workflow::numbers::drawn::{keep_seen, DRAWN};
 use crate::workflow::runnable::Runnable;
+
+mod review;
 
 const END: &[Action] = &[
     Action::StopRecording,
@@ -104,7 +108,10 @@ fn a_state_with_and_without_a_recording_is_drawn_twice_and_runs_by_its_way() {
         let both = states(&drawn, 4);
         assert!(both.iter().all(|state| state.held.is_empty()));
         let numbers: Vec<u32> = both.iter().map(|state| state.number.unwrap_or(4)).collect();
-        assert!(numbers.contains(&4) && numbers[0] != numbers[1], "{numbers:?}");
+        assert!(
+            numbers.contains(&4) && numbers[0] != numbers[1],
+            "{numbers:?}"
+        );
         // Both have both boxes, and those lead to one state each.
         for box_ in ["4 press f4", "4 press f5"] {
             let ways = drawn.transitions.iter();
@@ -158,6 +165,37 @@ fn a_recording_that_leads_back_into_its_state_ends_there() {
     assert_eq!(place.state, 0);
 }
 
+/// Drawn in another order, each of the two is called as it was, and the file
+/// says which is which only where that is needed.
+#[test]
+fn the_two_states_of_one_circle_keep_their_numbers() {
+    let called = |workflow: &Workflow| {
+        let drawn = diagram(workflow);
+        let called = states(&drawn, 4).into_iter();
+        let mut called: Vec<_> = called
+            .map(|state| (state.phase as u8, state.number))
+            .collect();
+        called.sort_unstable();
+        called
+    };
+    let was = both_ways(START);
+    let mut now = was.clone();
+    now.exits[2..6].rotate_left(2);
+    assert_ne!(
+        called(&now),
+        called(&was),
+        "setup: the other one comes first"
+    );
+    keep_seen(&was, &mut now);
+    assert_eq!(called(&now), called(&was));
+    let notes = now.extra[DRAWN].as_array().unwrap();
+    let said: Vec<_> = notes.iter().map(|note| &note["phase"]).collect();
+    assert_eq!(said.len(), 2);
+    assert!(said.contains(&&json!("idle")) && said.contains(&&json!("text")));
+    let read = Workflow::from_json(&now.to_json()).unwrap();
+    assert_eq!(called(&read), called(&was), "read again");
+}
+
 /// The pictures of the workflows the app makes, but for what is recorded in
 /// each state, as they were before that was drawn.
 #[test]
@@ -179,5 +217,8 @@ fn the_pictures_of_the_apps_own_workflows_stay_as_they_were() {
     }
     let told = told.finalize();
     let told: String = told.iter().map(|byte| format!("{byte:02x}")).collect();
-    assert_eq!(told, "bb538fcb83390c05ed45fc198cef382419aa9e87e2cc04d28e6d8b902ac84b56");
+    assert_eq!(
+        told,
+        "bb538fcb83390c05ed45fc198cef382419aa9e87e2cc04d28e6d8b902ac84b56"
+    );
 }

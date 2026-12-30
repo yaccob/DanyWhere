@@ -18,6 +18,7 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use crate::workflow::diagram::{diagram, WorkflowDiagram, WorkflowState};
+use crate::workflow::keys_at::StatePhase;
 use crate::workflow::model::{Workflow, REST};
 
 /// The field that names the numbers of states the rule would call otherwise.
@@ -29,7 +30,35 @@ struct Noted {
     circle: u32,
     /// The keys down in it, sorted.
     keys: Vec<String>,
+    /// What is recorded in it, only where that tells it from another one of
+    /// its circle with the same keys down.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    phase: Option<StatePhase>,
     number: u32,
+}
+
+impl Noted {
+    /// `number` for `state`, one of `states`.
+    fn of(state: &WorkflowState, states: &[WorkflowState], number: u32) -> Self {
+        let mut others = states.iter().filter(|other| other.phase != state.phase);
+        let alike = others.any(|other| shows_alike(other, state));
+        Self {
+            circle: state.circle,
+            keys: keys_of(state),
+            phase: alike.then_some(state.phase),
+            number,
+        }
+    }
+
+    fn is_for(&self, state: &WorkflowState) -> bool {
+        let phase = self.phase.is_none_or(|phase| phase == state.phase);
+        phase && state.circle == self.circle && keys_of(state) == self.keys
+    }
+}
+
+/// Whether the two are one circle with the same keys down.
+fn shows_alike(a: &WorkflowState, b: &WorkflowState) -> bool {
+    a.circle == b.circle && keys_of(a) == keys_of(b)
 }
 
 fn keys_of(state: &WorkflowState) -> Vec<String> {
@@ -58,10 +87,7 @@ pub(in crate::workflow) fn keep_known(workflow: &mut Workflow) {
         return;
     }
     let states = diagram(workflow).states;
-    known.retain(|note| {
-        let mut states = states.iter();
-        states.any(|state| state.circle == note.circle && keys_of(state) == note.keys)
-    });
+    known.retain(|note| states.iter().any(|state| note.is_for(state)));
     if let Ok(known) = serde_json::to_value(known) {
         workflow.extra.insert(DRAWN.to_string(), known);
     }
@@ -81,10 +107,7 @@ pub(in crate::workflow) fn give(workflow: &Workflow, states: &mut [WorkflowState
         if note.number != note.circle && circles.contains(&note.number) {
             continue;
         }
-        let at = (0..states.len()).find(|&at| {
-            let state = &states[at];
-            numbers[at].is_none() && state.circle == note.circle && keys_of(state) == note.keys
-        });
+        let at = (0..states.len()).find(|&at| numbers[at].is_none() && note.is_for(&states[at]));
         if let Some(at) = at.filter(|_| taken.insert(note.number)) {
             numbers[at] = Some(note.number);
         }
@@ -137,14 +160,17 @@ fn with_ways(picture: WorkflowDiagram) -> Vec<WithWays> {
 
 /// Notes in `now`, made of `was` by a change, the numbers its states had, if
 /// any would be called otherwise. A state is the one of before by its circle
-/// and the keys down in it, of two that show the same by the exits out of it
-/// too, and where the keys are others now by its circle and those exits.
+/// and the keys down in it, of two that show the same by what is recorded and
+/// by the exits out of it too, and where the keys are others now by its circle
+/// and those exits.
 pub(in crate::workflow) fn keep_seen(was: &Workflow, now: &mut Workflow) {
     now.extra.remove(DRAWN);
     let mut before = with_ways(diagram(was));
     let after = with_ways(diagram(now));
     let mut kept: Vec<Option<u32>> = vec![None; after.len()];
-    let ways: [&Alike; 4] = [
+    let ways: [&Alike; 6] = [
+        &|a, b| shows_alike(&a.0, &b.0) && a.0.phase == b.0.phase && a.1 == b.1,
+        &|a, b| shows_alike(&a.0, &b.0) && a.0.phase == b.0.phase,
         &|a, b| keys_of(&a.0) == keys_of(&b.0) && a.1 == b.1,
         &|a, b| keys_of(&a.0) == keys_of(&b.0),
         &|a, b| a.1 == b.1,
@@ -168,23 +194,22 @@ pub(in crate::workflow) fn keep_seen(was: &Workflow, now: &mut Workflow) {
     if states.iter().all(|(state, kept)| number_of(state) == *kept) {
         return;
     }
-    let noted = |(state, number): (&WorkflowState, u32)| Noted {
-        circle: state.circle,
-        keys: keys_of(state),
-        number,
-    };
+    let mut all: Vec<WorkflowState> = after.iter().map(|(state, _)| state.clone()).collect();
+    let noted = |(state, number): (&WorkflowState, u32)| Noted::of(state, &all, number);
     note_in(now, states.into_iter().map(noted).collect());
     // The states that are new too, by the numbers they get beside those: the
     // same picture has the same note, whether it is there anew or again.
-    let mut states: Vec<WorkflowState> = after.iter().map(|(state, _)| state.clone()).collect();
-    give(now, &mut states);
+    give(now, &mut all);
+    let states = all;
     let twice = |circle: u32| {
         let mut there = states.iter().filter(|state| state.circle == circle);
         there.nth(1).is_some()
     };
     let shown = states.iter().map(|state| (state, number_of(state)));
     let shown = shown.filter(|(state, number)| *number != state.circle || twice(state.circle));
-    let note = shown.map(noted).collect();
+    let note = shown
+        .map(|(state, number)| Noted::of(state, &states, number))
+        .collect();
     note_in(now, note);
 }
 

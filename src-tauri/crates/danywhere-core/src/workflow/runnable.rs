@@ -30,7 +30,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use serde::Serialize;
 use specta::Type;
 
-use super::checks::{first_lacking, Need};
+use super::checks::{first_lacking, phase_by_steps, Need};
 use super::down::{named, Down, Held};
 use super::evaluator::Place;
 use super::keys::Keys;
@@ -281,7 +281,8 @@ impl Runnable {
     /// Whether `exit`, one out of the state of `place`, runs there. A place no
     /// way of the workflow leads to (a key more is down, the profile changed) is
     /// asked for by the keys the state has a box for the release of; where that
-    /// is none either, the box runs, so that no dictation loses one.
+    /// is none either, the box runs where its steps lack nothing, so that no
+    /// dictation loses one.
     pub fn runs(&self, place: &Place, exit: &Exit) -> bool {
         if self.not_carried_out.contains(&exit.id) {
             return false;
@@ -301,8 +302,7 @@ impl Runnable {
         let drawn = state.drawn(&down);
         let recorded = |known: &&Known| known.recording == place.recording;
         let by_all = |known: &&Known| recorded(known) && known.down == down;
-        let by_the_drawn =
-            |known: &&Known| recorded(known) && state.drawn(&known.down) == drawn;
+        let by_the_drawn = |known: &&Known| recorded(known) && state.drawn(&known.down) == drawn;
         let began = |known: &&Known| {
             let by_command = known.by_command;
             by_command.is_none_or(|by_command| by_command == place.origin.by_command)
@@ -312,7 +312,7 @@ impl Runnable {
         let found =
             found.or_else(|| state.answers(*at, |known| by_the_drawn(known) && began(known)));
         let found = found.or_else(|| state.answers(*at, by_the_drawn));
-        found.unwrap_or(true)
+        found.unwrap_or_else(|| first_lacking(exit, place.recording.into()).is_none())
     }
 
     /// Whether `exit` runs in some place of its state: not where it lacks
@@ -500,7 +500,7 @@ fn recorded_after(exit: &Exit, from: &Arrival) -> Result<Recording, Lacks> {
         Recording::Text | Recording::Instruction => Recorded::Shown,
     };
     let Some((step, need)) = first_lacking(exit, from.recording.into()) else {
-        return Ok(rules().recorded_after(&exit.steps, from.recording));
+        return Ok(phase_by_steps(exit, from.recording.into()).into());
     };
     Err(Lacks::Step {
         action: exit.steps[step].action.clone(),

@@ -88,6 +88,14 @@ fn an_action_goes_or_moves_where_the_page_says_so_and_nowhere_else() {
             .filter(|problem| !matches!(problem, Problem::PiecesInPart))
             .collect()
     };
+    // A state two ways lead into with different recordings: the page moves no
+    // action that makes one.
+    let parts = |ways: &[String]| {
+        let workflow = workflow(ways);
+        let phases = phases_of(&workflow);
+        let mut states = workflow.circle_numbers().into_iter();
+        states.any(|state| phases.of(state).len() > 1)
+    };
     for case in &moved {
         let name = format!("{:?}: {} {}", case.ways, case.of, case.to);
         assert_eq!(wrong(&case.ways), [], "{name}: before");
@@ -96,7 +104,8 @@ fn an_action_goes_or_moves_where_the_page_says_so_and_nowhere_else() {
             continue;
         };
         let after = wrong(then);
-        assert_eq!(after.is_empty(), case.stands, "{name}: {after:?}");
+        let stands = after.is_empty() && !parts(then);
+        assert_eq!(stands, case.stands, "{name}: {after:?}");
     }
     assert!(moved.len() > 20);
 }

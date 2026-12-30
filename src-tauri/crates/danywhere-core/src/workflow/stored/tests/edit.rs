@@ -882,12 +882,10 @@ fn alike(
     );
     let phases = crate::workflow::checks::phases_of(&lists.workflow);
     let of = |exit: &crate::workflow::Exit| match lists.origins.get(&exit.id) {
-        Some(Origin::Ends(end)) => {
-            Some(crate::workflow::edit::read_as(
-                end,
-                phases[&exit.from] == crate::workflow::Phase::Instruction,
-            ))
-        }
+        Some(Origin::Ends(end)) => Some(crate::workflow::edit::read_as(
+            end,
+            phases[&exit.from] == crate::workflow::Phase::Instruction,
+        )),
         _ => None,
     };
     let own = lists

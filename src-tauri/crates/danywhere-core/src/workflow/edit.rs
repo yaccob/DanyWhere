@@ -616,8 +616,7 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
                 // An exit added like one added like another stands for
                 // that other's entry; like one with an end of its own, it
                 // gets one too.
-                let its_own = !noted_at_all(workflow, like, None)
-                    && own_end::of(liked).is_some();
+                let its_own = !noted_at_all(workflow, like, None) && own_end::of(liked).is_some();
                 let of = liked.extra.get(LIKE).cloned();
                 if !its_own {
                     let of = of.unwrap_or_else(|| Value::String(like.clone()));

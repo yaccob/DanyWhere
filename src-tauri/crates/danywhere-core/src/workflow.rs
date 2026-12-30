@@ -153,8 +153,8 @@ pub mod view;
 mod walk;
 pub(crate) mod without_end;
 
-pub(crate) use checks::{phases_of, Phases};
 pub use checks::{check, errors, CheckContext, Need, Phase, Problem, Severity};
+pub(crate) use checks::{phases_of, Phases};
 pub use circle_now::{CircleChange, WorkflowCircleNow};
 pub use from_lists::{
     for_settings, from_lists, LayerWorkflows, ListProblem, Made, Origin,

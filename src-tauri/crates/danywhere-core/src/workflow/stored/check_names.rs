@@ -359,26 +359,16 @@ pub(crate) fn at_end_in(
 pub fn at_any_end(values: &ProfileValues, by: &MadeBy) -> Option<bool> {
     let made = changed(values, by)?;
     let phases = crate::workflow::checks::phases_of(&made.workflow);
-    Some(
-        made.workflow
-            .exits
-            .iter()
-            .any(|exit| {
-                let mut spoken = phases.spoken(exit.from).into_iter();
-                spoken.any(|spoken| exit_checks(&made, values, exit, spoken))
-            }),
-    )
+    Some(made.workflow.exits.iter().any(|exit| {
+        let mut spoken = phases.spoken(exit.from).into_iter();
+        spoken.any(|spoken| exit_checks(&made, values, exit, spoken))
+    }))
 }
 
 /// Whether a dictation that ends through `exit` of `made`, after a `spoken`
 /// instruction, checks the names: a command's exit as it is carried out, by the
 /// box of a key (`super::no_exit`).
-fn exit_checks(
-    made: &Made,
-    values: &ProfileValues,
-    exit: &Exit,
-    spoken: bool,
-) -> bool {
+fn exit_checks(made: &Made, values: &ProfileValues, exit: &Exit, spoken: bool) -> bool {
     let instead = match made.origins.get(&exit.id) {
         Some(Origin::Ends(end)) if exit.on == On::Command => {
             super::no_exit::steps_for(made, values, end, spoken)
@@ -451,9 +441,7 @@ fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) 
     };
     let by_choice = |end: &EndChoice| {
         let spoken = spoken || matches!(end, EndChoice::Instruction(_));
-        let read = |end: &EndChoice, spoken: bool| {
-            crate::workflow::edit::read_as(end, spoken)
-        };
+        let read = |end: &EndChoice, spoken: bool| crate::workflow::edit::read_as(end, spoken);
         ends_as(&|choice, there| read(choice, there) == read(end, spoken))
     };
     let exits = match end {

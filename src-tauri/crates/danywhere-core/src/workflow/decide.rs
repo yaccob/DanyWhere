@@ -157,9 +157,7 @@ pub fn of_exit(made: &Made, exit: &Exit) -> Result<Vec<Decision>, Unnamed> {
         exit: exit.id.clone(),
     };
     let binding = |first: bool| match origin {
-        Some(Origin::Starts { .. }) if first && exit.from != REST => {
-            Ok(binding_in_state(&exit.id))
-        }
+        Some(Origin::Starts { .. }) if first && exit.from != REST => Ok(binding_in_state(&exit.id)),
         Some(Origin::Starts { binding_id }) => Ok(binding_id.clone()),
         _ => Err(unnamed()),
     };
@@ -184,11 +182,9 @@ pub fn of_exit(made: &Made, exit: &Exit) -> Result<Vec<Decision>, Unnamed> {
             // instruction from its first moment, under the binding the exit
             // stands for, or one named after the exit where it stands for
             // none or leaves another circle than rest.
-            Action::StartInstruction if first => {
-                decisions.push(Decision::StartInstruction {
-                    binding_id: binding(first).unwrap_or_else(|_| own_binding(exit)),
-                })
-            }
+            Action::StartInstruction if first => decisions.push(Decision::StartInstruction {
+                binding_id: binding(first).unwrap_or_else(|_| own_binding(exit)),
+            }),
             // Stopping before the instruction is part of the cut; any other
             // stop ends the recording.
             Action::StartInstruction => match origin {

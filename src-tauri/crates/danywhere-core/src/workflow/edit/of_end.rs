@@ -62,7 +62,9 @@ pub(in crate::workflow) fn as_listed(made: &Made, lists: &Made) -> HashSet<Strin
         let origin = made.origins.get(&exit.id);
         lists.workflow.exits.iter().any(|listed| {
             lists.origins.get(&listed.id) == origin
-                && phases.of(exit.from).ends_with(listed_phases.of(listed.from))
+                && phases
+                    .of(exit.from)
+                    .ends_with(listed_phases.of(listed.from))
                 && listed.steps == exit.steps
                 && listed.pieces == exit.pieces
         })

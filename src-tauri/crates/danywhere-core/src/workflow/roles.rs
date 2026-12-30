@@ -174,9 +174,7 @@ fn releases_while_down<'w>(
             if of_it && exit.on == On::Release {
                 releases.push(exit);
             // While it is down no other combination of its main key goes down.
-            } else if !(of_it && exit.on == On::Press)
-                && next.1 != Phase::Idle
-                && seen.insert(next)
+            } else if !(of_it && exit.on == On::Press) && next.1 != Phase::Idle && seen.insert(next)
             {
                 open.push(next);
             }

@@ -269,6 +269,7 @@ struct EffectRule {
 
 #[derive(Deserialize)]
 struct Case {
+    #[cfg(test)]
     needs: Needs,
     changes: Changes,
     /// The name the files of workflows have for the step in this case,
@@ -460,19 +461,11 @@ impl Rules {
 
     /// What `action` does where the steps before it left `now`; `None`
     /// where it lacks what it needs, or isn't known.
+    #[cfg(test)]
     pub fn step(&self, action: &Action, now: &Now) -> Option<Now> {
         let mut cases = self.cases(action);
         let case = cases.find(|case| case.needs.met(now))?;
         Some(case.changes.of(now))
-    }
-
-    /// What is recorded after `steps` where `recording` ran before; a step
-    /// that lacks what it needs changes nothing.
-    pub fn recorded_after(&self, steps: &[Step], recording: Recording) -> Recording {
-        let after = steps.iter().fold(Now::with(recording), |now, step| {
-            self.step(&step.action, &now).unwrap_or(now)
-        });
-        after.recording
     }
 
     /// Whether `step` is no action, as the steps after it, `rest`, say.

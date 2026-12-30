@@ -7,7 +7,6 @@
 //! the hold time still runs, whether the recording runs free or is held,
 //! and by which key, at once or once the other keys down went up.
 
-
 use super::checks::{phases_of, Phase, Phases};
 use super::keys::same_key;
 use super::model::{Workflow, REST};
@@ -54,12 +53,7 @@ fn no_recording(phases: &Phases, circle: u32) -> bool {
 }
 
 /// Whether the release of `keys` in `circle` ends the recording.
-fn ends_at_release(
-    workflow: &Workflow,
-    phases: &Phases,
-    circle: u32,
-    keys: &str,
-) -> bool {
+fn ends_at_release(workflow: &Workflow, phases: &Phases, circle: u32, keys: &str) -> bool {
     workflow.exits_from(circle).any(|exit| {
         exit.on == super::On::Release
             && no_recording(phases, exit.to)
@@ -73,12 +67,7 @@ fn ends_at_release(
 /// Of `keys` down in `circle`, those whose release ends the recording once
 /// the others went up, one after the other in their order, as far as the
 /// workflow goes on their releases (no hold time passes meanwhile).
-fn holding_at_end(
-    workflow: &Workflow,
-    phases: &Phases,
-    circle: u32,
-    keys: &[&str],
-) -> Vec<String> {
+fn holding_at_end(workflow: &Workflow, phases: &Phases, circle: u32, keys: &[&str]) -> Vec<String> {
     let after_release = |circle: u32, keys: &str| {
         workflow
             .exits_from(circle)

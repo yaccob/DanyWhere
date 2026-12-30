@@ -82,6 +82,18 @@ fn step(action: Action, need: Need, exit: &str, recorded: Recorded) -> Lacks {
 /// Whether the box runs where the keys `down` are, each with whether its hold
 /// time passed.
 fn runs_at(boxes: &[Drawn], name: &str, down: &[(&str, bool)]) -> bool {
+    let from = flow(boxes)
+        .exits
+        .iter()
+        .find(|exit| exit.id == name)
+        .unwrap()
+        .from;
+    let recording = crate::workflow::phases_of(&flow(boxes)).of(from)[0].into();
+    runs_during(boxes, name, down, recording)
+}
+
+/// [`runs_at`] on a way that comes with `recording`.
+fn runs_during(boxes: &[Drawn], name: &str, down: &[(&str, bool)], recording: Recording) -> bool {
     let workflow = flow(boxes);
     let exit = workflow.exits.iter().find(|exit| exit.id == name).unwrap();
     let down = down.iter().map(|(keys, held)| KeyDown {
@@ -94,10 +106,9 @@ fn runs_at(boxes: &[Drawn], name: &str, down: &[(&str, bool)]) -> bool {
         began: false,
         shows: false,
     });
-    let phases = crate::workflow::phases_of(&workflow);
     let place = Place {
         state: exit.from,
-        recording: phases.of(exit.from)[0].into(),
+        recording,
         down: down.collect(),
         ..Place::rest()
     };
@@ -493,6 +504,15 @@ fn a_place_no_way_leads_to_is_asked_for_by_its_drawn_keys_and_else_runs() {
     assert!(!runs_at(&boxes, "1 press f6", &more));
     assert!(!runs_at(&boxes, "1 press f6", &[("f5", true)]));
     assert!(runs_at(&boxes, "1 press f6", &[]));
+    // Nor where nobody comes with that recording: what its steps lack counts.
+    assert!(runs_during(
+        &boxes,
+        "1 press f6",
+        &[],
+        Recording::Instruction
+    ));
+    assert!(!runs_during(&boxes, "1 press f6", &[], Recording::None));
+    assert!(!runs_during(&boxes, "0 press f5", &[], Recording::Text));
 }
 
 // What the run leaves out for good: a box that runs in one place stays, and so
@@ -524,8 +544,8 @@ fn a_way_that_comes_to_no_end_stops_no_other_into_its_state() {
     assert!(runs_at(&boxes, "0 press f5", &[]));
 }
 
-// The way without a recording may take that box, but it isn't there itself:
-// the recording would be cut off by a box that says nothing of it.
+// The way without a recording may take that box; the one with a recording may
+// not, which would be cut off by a box that says nothing of it.
 #[test]
 fn a_box_to_rest_that_ends_no_recording_doesnt_run_during_one() {
     let without = [
@@ -537,18 +557,21 @@ fn a_box_to_rest_that_ends_no_recording_doesnt_run_during_one() {
     let (action, need) = (Action::StopRecording, Need::ShownRecording);
     let recording = step(action, need, "1 press f6", Recorded::OnOtherWays);
     let expected = [
-        lacks("0 press f7", &[], recording),
         lacks("1 press f8", &[], Lacks::EndOfRecording { state: 3 }),
+        lacks("1 press f6", &[], recording),
+        lacks("3 release f8", &["f8"], Lacks::EndOfRecording { state: 3 }),
     ];
     assert_eq!(not_running(&boxes), expected);
-    assert!(!runs_at(&boxes, "1 press f8", &[]));
-    assert!(runs_at(&boxes, "0 press f5", &[]));
-    assert!(runs_at(&boxes, "1 press f6", &[]));
+    let runs =
+        |name| [Recording::None, Recording::Text].map(|at| runs_during(&boxes, name, &[], at));
+    assert_eq!(runs("1 press f8"), [true, false]);
+    assert_eq!(runs("1 press f6"), [false, true]);
+    assert!(runs_at(&boxes, "0 press f5", &[]) && runs_at(&boxes, "0 press f7", &[]));
 }
 
-// Both would end, but a state is recorded in or not: the first in the file runs.
+// Both come to an end, each by the boxes that do something on its way.
 #[test]
-fn a_way_without_a_recording_into_a_state_with_one_doesnt_run() {
+fn a_way_without_a_recording_into_a_state_with_one_runs_beside_it() {
     let other = [
         (0, On::Press, "f7", 1, NOTHING),
         (1, On::Command, "toggle", 0, NOTHING),
@@ -557,7 +580,15 @@ fn a_way_without_a_recording_into_a_state_with_one_doesnt_run() {
     let boxes = [&DICTATION[..], &other].concat();
     let found = not_running(&boxes);
     let ids: Vec<&str> = found.iter().map(|(id, _, _)| id.as_str()).collect();
-    assert!(ids.contains(&"0 press f7"), "{found:?}");
-    assert!(!ids.contains(&"0 press f5"), "{found:?}");
-    assert!(runs_at(&boxes, "1 press f6", &[]));
+    for start in ["0 press f5", "0 press f7"] {
+        assert!(!ids.contains(&start), "{start}: {found:?}");
+    }
+    assert!(runs_during(&boxes, "1 press f6", &[], Recording::Text));
+    assert!(!runs_during(&boxes, "1 press f6", &[], Recording::None));
+    assert!(runs_during(
+        &boxes,
+        "1 command toggle",
+        &[],
+        Recording::None
+    ));
 }

@@ -457,10 +457,7 @@ impl Follow {
                 return press;
             };
             super::Press {
-                mode: mode_of(crate::workflow::drives(
-                    &kept.made.workflow,
-                    exit,
-                )),
+                mode: mode_of(crate::workflow::drives(&kept.made.workflow, exit)),
                 ..press
             }
         }));

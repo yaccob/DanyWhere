@@ -375,18 +375,13 @@ impl ByRules {
     /// key that holds the recording or one held back would be left out.
     /// Cancelled there, the recording leads back to `home`, where `other` is
     /// now, whose keys are down in it as well.
-    fn counterpart(
-        &self,
-        other: &Ready,
-        home: &Place,
-    ) -> Option<(Place, Vec<String>)> {
+    fn counterpart(&self, other: &Ready, home: &Place) -> Option<(Place, Vec<String>)> {
         let mine = &self.place;
         let same = crate::key_sides::same_press;
         let of = |keys: &str| mine.down.iter().find(|down| same(&down.keys, keys));
         let alike = other.places().iter().filter(|place| {
             let mut down = place.down.iter();
-            place.recording == mine.recording
-                && down.all(|down| of(&down.keys).is_some())
+            place.recording == mine.recording && down.all(|down| of(&down.keys).is_some())
         });
         let best = alike.min_by_key(|place| {
             let as_now = place.down.iter();

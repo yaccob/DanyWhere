@@ -369,12 +369,7 @@ fn held_in(workflow: &Workflow, circle: u32) -> impl Iterator<Item = &str> {
 /// Where an end went from a state (`left`), or to another key, whose key
 /// starts or holds a recording too, that key does nothing there again, as the
 /// lists of now draw it.
-fn idle_again(
-    workflow: &mut Workflow,
-    left: &[(u32, String)],
-    phases: &Phases,
-    is: &Listed,
-) {
+fn idle_again(workflow: &mut Workflow, left: &[(u32, String)], phases: &Phases, is: &Listed) {
     for (circle, keys) in left {
         let on = |exit: &Exit, from: u32| {
             exit.from == from

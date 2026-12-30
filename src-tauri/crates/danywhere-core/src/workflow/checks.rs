@@ -65,10 +65,10 @@ use specta::Type;
 
 use super::happening::happening;
 use super::keys::{readable, same_key};
-use super::rules::Recording;
 use super::model::{
     Action, After, Exit, On, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
+use super::rules::Recording;
 use super::walk::Walk;
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
@@ -822,18 +822,34 @@ pub(super) fn first_lacking(exit: &Exit, phase: Phase) -> Option<(usize, Need)> 
 /// steps lacks something then, it doesn't run ([`super::runnable`]); it is
 /// drawn as where none does.
 pub(super) fn phase_after(exit: &Exit, phase: Phase) -> Phase {
-    let all = [phase, Phase::Idle, Phase::Secret, Phase::Text, Phase::Instruction];
-    let mut runs = all.into_iter().filter(|phase| first_lacking(exit, *phase).is_none());
-    let context = CheckContext::new(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-    match exit.to {
-        REST => Phase::Idle,
-        _ => simulate(exit, runs.next().unwrap_or(phase), &context).0,
+    if exit.to == REST {
+        return Phase::Idle;
     }
+    let all = [
+        phase,
+        Phase::Idle,
+        Phase::Secret,
+        Phase::Text,
+        Phase::Instruction,
+    ];
+    let mut runs = all
+        .into_iter()
+        .filter(|phase| first_lacking(exit, *phase).is_none());
+    phase_by_steps(exit, runs.next().unwrap_or(phase))
+}
+
+/// The recording's phase the steps of `exit` leave, also into rest, where none
+/// may run.
+pub(super) fn phase_by_steps(exit: &Exit, phase: Phase) -> Phase {
+    let context = CheckContext::new(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    simulate(exit, phase, &context).0
 }
 
 /// [`phase_after`] for `exits`, taken one after the other.
 pub(crate) fn phase_after_all(exits: &[&Exit], phase: Phase) -> Phase {
-    exits.iter().fold(phase, |phase, exit| phase_after(exit, phase))
+    exits
+        .iter()
+        .fold(phase, |phase, exit| phase_after(exit, phase))
 }
 
 /// What a recording can be in, in each circle reached from rest: the phases
@@ -889,7 +905,10 @@ impl Phases {
 
     /// The circles some way leads to in `phase`.
     pub fn circles(&self, phase: Phase) -> impl Iterator<Item = u32> + '_ {
-        let there = self.0.iter().filter(move |(_, phases)| phases.contains(&phase));
+        let there = self
+            .0
+            .iter()
+            .filter(move |(_, phases)| phases.contains(&phase));
         there.map(|(circle, _)| *circle)
     }
 }
