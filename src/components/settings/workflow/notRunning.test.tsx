@@ -162,6 +162,10 @@ for (const [lack, says] of [
     "“insert” isn’t possible in this place.",
   ],
   [{ kind: "never-happens" }, "The key is already down here."],
+  // What the program can't carry out there, and whatever it may name that this
+  // page doesn't know.
+  [{ kind: "not-carried-out" } as never, "That can’t be done in this state."],
+  [{ kind: "of-a-later-day" } as never, "That can’t be done in this state."],
 ] as [Lacks, string | RegExp][])
   test(`what is missing in a person's words: ${JSON.stringify(lack)}`, async () => {
     await show([lack]);

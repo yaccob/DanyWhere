@@ -326,6 +326,53 @@ fn a_start_that_only_its_hold_time_leads_on_from_doesnt_run() {
     assert_all_run(&both);
 }
 
+// Tapped, f5 drops what it recorded; what held it recorded, nothing ends. A way
+// that drops a recording is no end of it, whoever began it.
+#[test]
+fn a_recording_that_can_only_be_dropped_doesnt_begin() {
+    let held = [
+        (0, On::Press, "f5", 1, START),
+        (1, On::Release, "f5", 0, DISCARD),
+        (1, On::Time, "f5", 3, NOTHING),
+    ];
+    let whole = [&held[..], &[(3, On::Release, "f5", 0, END)]].concat();
+    assert_all_run(&whole);
+    assert!(!runs_at(&held, "0 press f5", &[]));
+    let end = Lacks::EndOfRecording { state: 3 };
+    assert!(not_running(&held).contains(&lacks("0 press f5", &[], end)));
+    let by_command = [
+        (0, On::Command, "toggle", 1, START),
+        (1, On::Command, "cancel", 0, DISCARD),
+    ];
+    assert!(!runs_at(&by_command, "0 command toggle", &[]));
+    // Tapped, f5 records on until f6 ends it: only holding it leads nowhere.
+    let on = [
+        (0, On::Press, "f5", 1, START),
+        (1, On::Release, "f5", 2, NOTHING),
+        (1, On::Time, "f5", 3, NOTHING),
+        (2, On::Press, "f6", 4, END),
+        (4, On::Release, "f6", 0, NOTHING),
+    ];
+    assert!(runs_at(&on, "0 press f5", &[]));
+    assert!(!runs_at(&on, "1 time f5", &[("f5", false)]));
+}
+
+/// F9 leads a running recording on to where a command alone ends it: one a
+/// key began lacks its end there, though one a command began has it.
+#[test]
+fn a_way_on_to_where_a_command_alone_ends_doesnt_run_for_a_key_s_recording() {
+    let on = [
+        (0, On::Command, "toggle", 1, START),
+        (1, On::Press, "f9", 3, NOTHING),
+        (3, On::Command, "toggle", 0, END),
+    ];
+    let boxes = [&DICTATION[..], &on].concat();
+    let end = Lacks::EndOfRecording { state: 3 };
+    assert_eq!(not_running(&boxes), [lacks("1 press f9", &[], end)]);
+    assert!(!runs_at(&boxes, "1 press f9", &[]));
+    assert_all_run(&on);
+}
+
 /// A recording a key holds or a command starts, and that either ends.
 const BY_KEY_OR_COMMAND: [Drawn; 4] = [
     (0, On::Press, "f5", 1, START),

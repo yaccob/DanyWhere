@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Сохранено.",
           "unchanged": "Ничего не изменилось.",
-          "wentWith": "Сохранено. Заодно убрано: {{what}}. «Отменить» вернёт это.",
           "undone": "Отменено.",
           "startedOver": "Исходная схема восстановлена.",
           "templateApplied": "Рабочий процесс создан из шаблона. {{keys}} начинает голосовую инструкцию.",
@@ -3625,6 +3624,7 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "missing": "“{{need}}” is missing.",

@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Guardado.",
           "unchanged": "Nada cambió.",
-          "wentWith": "Guardado. Con ello desapareció: {{what}}. «Deshacer» lo recupera.",
           "undone": "Deshecho.",
           "startedOver": "La imagen inicial ha vuelto.",
           "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",
@@ -3625,6 +3624,7 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "missing": "“{{need}}” is missing.",

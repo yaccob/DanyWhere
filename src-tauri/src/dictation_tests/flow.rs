@@ -1460,9 +1460,14 @@ fn coordinator_taking(
     ensure_profiles(&mut settings);
     let mut keys = settings.clone();
     if way_out {
-        // No end shortcut shares the start shortcut's combination.
+        // No end shortcut shares the start shortcut's combination, and one
+        // is left: a recording no key ends doesn't begin.
         let start = keys.start_keys[0].shortcut.clone();
-        keys.end_keys.retain(|end| end.shortcut != start);
+        for end in &mut keys.end_keys {
+            if end.shortcut == start {
+                end.shortcut = "ctrl+f9".to_string();
+            }
+        }
         (keys.workflow, keys.default_values) = (None, None);
     }
     TranscriptionCoordinator::with_runner(FlowRunner {

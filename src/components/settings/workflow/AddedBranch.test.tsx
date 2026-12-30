@@ -1,6 +1,6 @@
 // DanyWhere: a box added on the page "Workflow" is seen once it is drawn:
 // it, and as far as there is room the state it leads to and what the
-// program's answer has at that state, here a way back
+// program's answer has at that state, here a box back
 // (`testdata/states.json`), lie in the frame beside the field, which stays
 // where it is on the screen, the rest recedes until the next press, and the size
 // the person chose stays. And while a target is chosen in the picture nothing recedes,
@@ -156,8 +156,8 @@ const addState = async () => {
   await settle();
   return { size, lay };
 };
-/** The box ⌃F9 leads through, its state, and the way back, which waits for
- * the key to come up. */
+/** The box ⌃F9 leads through, the box back, and the state between them: what
+ * was added, and no release of the key, which nobody drew. */
 const branch = () => {
   const boxes = [...picture().querySelectorAll("[data-box]")].filter((one) =>
     one.textContent!.includes("⌃F9"),
@@ -184,7 +184,7 @@ for (const [name, size, larger, tells] of [
     expect(scale().toFixed(5)).toBe(before.toFixed(5));
     expect(fieldLies()).toEqual(lay);
     const added = branch();
-    expect(added.length).toBe(4);
+    expect(added.length).toBe(3);
     expect(field() === null).toBe(false);
     const card = fieldLies();
     // Made large, it keeps its size, and the box itself comes first.

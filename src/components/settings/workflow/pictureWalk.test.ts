@@ -323,7 +323,11 @@ const says = (
         },
         os,
       );
+      // From rest, and from each state no box leads to, which is there too.
       const pairs: [number, number][] = [[0, 0]];
+      for (const { number } of before.states)
+        if (number !== 0 && !before.boxes.some(({ to }) => to === number))
+          pairs.push([number, number]);
       for (const [there, now] of pairs)
         for (const one of before.boxes.filter((b) => b.from === there)) {
           const same = after.boxes.find(
@@ -333,7 +337,9 @@ const says = (
           if (same && !pairs.some(([a, b]) => a === to[0] && b === to[1]))
             pairs.push(to);
         }
-      const may = pairs.filter(([a]) => a === gone.from).map(([, b]) => b);
+      const led = pairs.filter(([a]) => a === gone.from).map(([, b]) => b);
+      // A circle no way from rest leads to is the one with its number.
+      const may = led.length ? led : [gone.from];
       const followed = followPicture(before, after);
       const from = before.states.find((s) => s.number === gone.from)!;
       if (!followed.circles.has(from.id)) merged += 1;

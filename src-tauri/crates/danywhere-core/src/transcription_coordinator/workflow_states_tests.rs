@@ -1487,6 +1487,56 @@ fn a_hold_time_leads_on_from_a_circle_without_a_recording() {
     });
 }
 
+/// ⌃F9 leads a running recording on to where a command alone ends it: that
+/// box is there for a dictation a command began, and for one a key began it
+/// isn't, so that its key still ends it.
+#[test]
+fn a_way_on_to_where_a_command_alone_ends_is_a_command_s_alone() {
+    everywhere(|platform, library, name| {
+        if platform == KeyPlatform::Linux {
+            return; // It hears no such key during a recording.
+        }
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        let mut ends = ending(TWO, crate::workflow::TOGGLE, REST_, &known.end);
+        if let Edit::AddExit { on, .. } = &mut ends {
+            *on = On::Command;
+        }
+        let edits = vec![
+            exit(Target::Circle(known.free), On::Press, SWITCH, TWO),
+            ends,
+        ];
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        let stops = |desk: &mut Desk| {
+            let did = desk.did();
+            did.last()
+                .is_some_and(|did| did.starts_with("stop_recording"))
+        };
+        let mut desk = Desk::new(&settings, platform, library);
+        desk.tap(&known.key);
+        let free = desk.in_circle();
+        desk.tap(SWITCH);
+        assert_eq!(desk.in_circle(), free, "{name}: not for a key's");
+        assert_eq!(desk.reached(), [SWITCH], "{name}: the app gets it");
+        desk.tap(&known.key);
+        assert!(
+            stops(&mut desk) && !desk.records(),
+            "{name}: its key ends it"
+        );
+        let mut desk = Desk::new(&settings, platform, library);
+        desk.commanded(crate::workflow::TOGGLE);
+        let free = desk.in_circle();
+        desk.tap(SWITCH);
+        assert_ne!(desk.in_circle(), free, "{name}: for a command's");
+        assert!(desk.records(), "{name}: it goes on");
+        desk.commanded(crate::workflow::TOGGLE);
+        assert!(
+            stops(&mut desk) && !desk.records(),
+            "{name}: the command ends it"
+        );
+    });
+}
+
 // ---- The whole picture --------------------------------------------------------
 
 /// Plays every box of the picture of `settings` in every state it draws, as

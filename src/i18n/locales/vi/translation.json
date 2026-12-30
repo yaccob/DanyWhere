@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Đã lưu.",
           "unchanged": "Không có gì thay đổi.",
-          "wentWith": "Đã lưu. Mất theo: {{what}}. “Hoàn tác” sẽ đưa chúng trở lại.",
           "undone": "Đã hoàn tác.",
           "startedOver": "Sơ đồ ban đầu đã trở lại.",
           "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",
@@ -3625,6 +3624,7 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "missing": "“{{need}}” is missing.",

@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "已儲存。",
           "unchanged": "沒有任何更改。",
-          "wentWith": "已儲存。一併移除：{{what}}。「復原」可以還原。",
           "undone": "已復原。",
           "startedOver": "起始圖已恢復。",
           "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。",
@@ -3625,6 +3624,7 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "missing": "“{{need}}” is missing.",

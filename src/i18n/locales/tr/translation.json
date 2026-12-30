@@ -3184,7 +3184,6 @@
         "told": {
           "changed": "Kaydedildi.",
           "unchanged": "Hiçbir şey değişmedi.",
-          "wentWith": "Kaydedildi. Bununla birlikte gitti: {{what}}. “Geri Al” onları geri getirir.",
           "undone": "Geri alındı.",
           "startedOver": "Başlangıç şeması geri geldi.",
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
@@ -3625,6 +3624,7 @@
         "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "notCarriedOut": "That can’t be done in this state.",
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "missing": "“{{need}}” is missing.",
