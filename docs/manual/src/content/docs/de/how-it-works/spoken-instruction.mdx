@@ -23,16 +23,16 @@ Eine Aufnahme mit Anweisung hat zwei Teile: zuerst die **Textaufnahme**, dann di
 
 3. Sag, was mit dem Text geschehen soll, etwa „übersetze das ins Polnische“.
 
-4. Schließ die Anweisungsaufnahme ab, wie du sonst eine Aufnahme abschließt, zum Beispiel, indem du <kbd>⌃ Leertaste</kbd> noch einmal tippst, oder mit einer eigenen Endtaste. Der Text wird mit deiner Anweisung nachbearbeitet und kommt mit dem an, was die Schritte dieses Endes anhängen.
+4. Schließ die Anweisungsaufnahme ab, wie du sonst eine Aufnahme abschließt, zum Beispiel, indem du <kbd>⌃ Leertaste</kbd> noch einmal tippst, oder mit einer eigenen Endtaste. Der Text wird mit deiner Anweisung nachbearbeitet und kommt mit dem an, was die Aktionen dieses Endes anhängen.
 
 </Steps>
 
-Oder halte die Anweisungstaste, während du die Anweisung sagst, und lass los. Sie schaltet um, sobald du sie drückst, mit demselben Ton. Das Loslassen schließt die Anweisungsaufnahme ab und schickt das Diktat ab, mit den Schritten des Loslassens der Anweisungstaste: Auf dem Mac hängt **⇥** ein Leerzeichen an.
+Oder halte die Anweisungstaste, während du die Anweisung sagst, und lass los. Sie schaltet um, sobald du sie drückst, mit demselben Ton. Das Loslassen schließt die Anweisungsaufnahme ab und schickt das Diktat ab, mit den Aktionen des Loslassens der Anweisungstaste: Auf dem Mac hängt **⇥** ein Leerzeichen an.
 
 <Diagram
   name="spoken-instruction"
   caption="Ein Diktat mit gesprochener Anweisung"
-  alt="Der Weg eines Diktats mit gesprochener Anweisung. Du drückst eine Start- oder Haltetaste, die Aufnahme läuft, und du sprichst den Text. Du drückst eine Anweisungstaste, und das Overlay zeigt Anweisung. Ab dann geschieht zweierlei nebeneinander: Das Sprachmodell transkribiert den Text, und du sprichst die Anweisung. Hast du die Anweisungstaste getippt, tippst du danach eine Endtaste, die das Diktat abschickt; hältst du sie, schickt das Loslassen es ab. Esc bricht alles ab. Das Sprachmodell transkribiert die Anweisung, und die Nachbearbeitung bekommt die aktiven Prompts des Profils und die Anweisung. Ist nach der Taste nichts gesagt, arbeiten die Prompts allein; steht vor ihr kein Text, arbeitet die Anweisung an deinen Bausteinen oder allein. Dann folgt, was die Schritte des Endes anhängen, und der Text wird eingefügt."
+  alt="Der Weg eines Diktats mit gesprochener Anweisung. Du drückst eine Start- oder Haltetaste, die Aufnahme läuft, und du sprichst den Text. Du drückst eine Anweisungstaste, und das Overlay zeigt Anweisung. Ab dann geschieht zweierlei nebeneinander: Das Sprachmodell transkribiert den Text, und du sprichst die Anweisung. Hast du die Anweisungstaste getippt, tippst du danach eine Endtaste, die das Diktat abschickt; hältst du sie, schickt das Loslassen es ab. Esc bricht alles ab. Das Sprachmodell transkribiert die Anweisung, und die Nachbearbeitung bekommt die aktiven Prompts des Profils und die Anweisung. Ist nach der Taste nichts gesagt, arbeiten die Prompts allein; steht vor ihr kein Text, arbeitet die Anweisung an deinen Bausteinen oder allein. Dann folgt, was die Aktionen des Endes anhängen, und der Text wird eingefügt."
 />
 
 DanyWhere wartet mit dem Text nicht auf die Anweisung. Es transkribiert ihn ab dem Moment, in dem die Textaufnahme abgeschlossen ist, sodass er oft schon fertig ist, wenn du die Anweisung gesagt hast. <kbd>Esc</kbd>, auf dem Mac und unter Windows, bricht das ganze Diktat jederzeit ab, Textaufnahme und Anweisungsaufnahme. Drückst du eine Anweisungstaste noch einmal, während du die Anweisung sprichst, geschieht nichts, und du hörst keinen Ton.
@@ -81,8 +81,8 @@ Während du die Anweisung sprichst, zeigt das Overlay **Anweisung** in Orange vo
 Ob ein Diktat nachbearbeitet wird, legst du unter **Nachbearbeitung** fest, über dem Diagramm auf der Seite **Workflow** der Grundeinstellungen, oder in einem Profil:
 
 - **Nie:** Nichts geht an einen Anbieter, und die Anweisungstasten sind nicht belegt. <kbd>⇥</kbd> bleibt ein gewöhnliches Tab, auch während einer Aufnahme.
-- **Auf Wunsch**, die Werkseinstellung: ein Diktat, in dem du eine Anweisungstaste gedrückt hast oder das mit einer Halte- oder Endtaste endet, deren Schritte nachbearbeiten.
-- **Immer:** jedes Diktat, außer sein Ende im Workflow hat den Schritt **nachbearbeiten** nicht, etwa eine Taste, die du ohne ihn hinzugefügt hast. Eine Anweisungstaste fügt eine Anweisung hinzu.
+- **Auf Wunsch**, die Werkseinstellung: ein Diktat, in dem du eine Anweisungstaste gedrückt hast oder das mit einer Halte- oder Endtaste endet, deren Aktionen nachbearbeiten.
+- **Immer:** jedes Diktat, außer sein Ende im Workflow hat die Aktion **nachbearbeiten** nicht, etwa eine Taste, die du ohne sie hinzugefügt hast. Eine Anweisungstaste fügt eine Anweisung hinzu.
 
 Belegt sind die Anweisungstasten auch schon, bevor auf der Seite **Nachbearbeitung** ein Anbieter eingerichtet ist. Bis dahin wird die Transkription so eingefügt, wie sie gehört wurde, ohne die Anweisung, und der Hinweis **Nachbearbeitung nicht eingerichtet** bietet **Einrichten** an; wie du dorthin kommst, zeigt [Nachbearbeitung einrichten](../post-processing/).
 
@@ -92,7 +92,7 @@ Ein Profil fürs Terminal auf **Nie** behält jedes Diktat auf deinem Computer, 
 
 Die Anweisungstasten stehen auf der Seite **Workflow**, unter **Grundeinstellungen › Workflow** oder am eigenen Platz eines Profils: in einer neuen Installation als **⇥ drücken** während einer Aufnahme. Jede Vorlage dort startet außerdem aus der Ruhe mit <kbd>⌃⇧I</kbd> eine gesprochene Anweisung. [Workflow](../workflow/) zeigt, wie du eine hinzufügst oder änderst.
 
-Klick auf den Übergang einer Anweisungstaste, um ihre Taste zu ändern, oder auf den Übergang, der die Anweisung abschickt, um seine Schritte zu ändern. Die Schritte des Loslassens gelten, wenn du die Taste hältst und loslässt. So kann eine Anweisungstaste beim Loslassen ein Leerzeichen anhängen und eine andere Enter drücken, passend für den Chat.
+Klick auf den Übergang einer Anweisungstaste, um ihre Taste zu ändern, oder auf den Übergang, der die Anweisung abschickt, um seine Aktionen zu ändern. Die Aktionen des Loslassens gelten, wenn du die Taste hältst und loslässt. So kann eine Anweisungstaste beim Loslassen ein Leerzeichen anhängen und eine andere Enter drücken, passend für den Chat.
 
 Die Tastenkombination einer Endtaste darf eine Anweisungstaste nicht haben. Die einer Start- oder Haltetaste darf sie haben: Die Taste startet dann eine Aufnahme und schaltet während einer zur Anweisung. Wie die vier Arten von Tasten zusammenspielen, zeigt [Start-, Halte-, Anweisungs- und Endtasten](../start-and-end-shortcuts/).
 

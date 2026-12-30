@@ -56,7 +56,7 @@ You can also work the other way round, one setting at a time. On the pages under
 
 <Screenshot
   name="defaults-with-profiles"
-  alt="The choice Post Processing on the page Workflow of the Defaults: of the three buttons Never, On Request and Always, On Request is chosen, and under them: A dictation goes to the provider when you press an instruction shortcut in it, or when its end in the workflow has the step “post-process”. Below, the profile Terminal with a broken chain and its own three buttons, Never chosen, and a round arrow to reset it."
+  alt="The choice Post Processing on the page Workflow of the Defaults: of the three buttons Never, On Request and Always, On Request is chosen, and under them: A dictation goes to the provider when you press an instruction shortcut in it, or when its end in the workflow has the action “post-process”. Below, the profile Terminal with a broken chain and its own three buttons, Never chosen, and a round arrow to reset it."
   caption="Under the Defaults, each setting shows the profiles that differ."
 />
 
@@ -66,7 +66,7 @@ The pages under **Defaults** always show and change the Defaults, whichever prof
 
 Some settings are lists: Cancel, the **Additional Lists** of words, and the post-processing providers with their models. A profile differs from such a list entry by entry: it changes an entry, adds one, or switches off one of the Defaults' entries. A line under the list marks each of them **own** or **off**, with a round arrow of its own. All other entries keep following the Defaults, including entries you add there later.
 
-The workflow is no list: a profile follows the Defaults' [workflow](../workflow/) as a whole, or has a whole one of its own. On a Mac, a profile for your chats can send each message as you let go of <kbd>⌃ Space</kbd>: on its page **Workflow**, give the transition **release ⌃ Space** the step **press a key** with <kbd>↩</kbd>. From then on the profile has a workflow of its own, and changes to the Defaults' workflow no longer reach it.
+The workflow is no list: a profile follows the Defaults' [workflow](../workflow/) as a whole, or has a whole one of its own. On a Mac, a profile for your chats can send each message as you let go of <kbd>⌃ Space</kbd>: on its page **Workflow**, give the transition **release ⌃ Space** the action **press a key** with <kbd>↩</kbd>. From then on the profile has a workflow of its own, and changes to the Defaults' workflow no longer reach it.
 
 Words and prompts work a little differently. The **Word List** of the Defaults applies in every profile; a profile can replace it as a whole, but usually it adds **Additional Words** in front of it, which only it uses. The prompts belong to all profiles, and which of them are **Active**, in what order, belongs to the profile.
 
@@ -134,7 +134,7 @@ Some settings concern DanyWhere itself rather than a single dictation. They're u
 - **Delete** deletes a profile's settings and its own word lists; the prompts stay. If it's the profile in use, the Defaults are put in use first. You can delete every profile; the Defaults always stay. Afterwards a notice offers **Undo** for ten seconds, on the other pages of the settings too: it brings the profile back with everything that belongs to it, its workflow and apps included, and puts it in use again if it was. If a dictation is running at that moment, the Defaults stay in use, and DanyWhere says so. An app you gave to another profile meanwhile stays there. If you quit DanyWhere within these ten seconds, the profile stays deleted.
 - **Export** saves a profile to a file: every value it dictates with, its active prompts and those one of its shortcuts names, its word lists and its apps. The row of the Defaults has **Export** too; imported, their file becomes a profile.
 - **Import Profile** turns such a file into a new profile, which follows your Defaults wherever its values equal them; what the profile had as its own value stays its own, and what was switched off in it stays off. It isn't put in use, and if its name is taken, it gets a number, such as Chat (2). Its prompts join yours: one with the same name and text as one of yours is reused, any other is added, and none of yours is overwritten. An app that another profile already has stays there.
-- **What the import shows first:** the shortcuts in the file, which of them one of the app's own shortcuts already uses here, and whether the file brings its own workflow, one that was changed in the diagram. That workflow applies after the import. If its steps want more than the profile itself, such as running a program, sending to another provider or sending earlier dictations along, appending a text or pressing a key, each has its own box; without a tick, the step is left out or does what the profile does. A workflow that can't run here isn't used, and the dialog says why; the imported profile then has the workflow its shortcuts make.
+- **What the import shows first:** the shortcuts in the file, which of them one of the app's own shortcuts already uses here, and whether the file brings its own workflow, one that was changed in the diagram. That workflow applies after the import. If its actions want more than the profile itself, such as running a program, sending to another provider or sending earlier dictations along, appending a text or pressing a key, each has its own box; without a tick, the action is left out or does what the profile does. A workflow that can't run here isn't used, and the dialog says why; the imported profile then has the workflow its shortcuts make.
 
 If the profile may post-process, so **Post Processing** isn't **Never**, and its provider has an API key, the export asks for a **Password** and encrypts the key with it. Importing the key needs the same password. Without it, **Import Without Key** brings in everything else, and the profile uses the key already entered on that computer, if there is one.
 
@@ -150,7 +150,7 @@ If the profile may post-process, so **Post Processing** isn't **Never**, and its
 
 4. Open **Profile Settings › Terminal › Workflow** and, under **Post Processing**, click **Never**. Nothing you dictate into the terminal then goes to a provider, and <kbd>⇥</kbd> stays Tab there, even during a recording. **Own value** now appears under the buttons.
 
-5. If you have an end shortcut that presses Enter, such as **Send Enter** on a Mac that used DanyWhere before its simpler shortcuts, open **Profile Settings › Terminal › Workflow**, click that end and take the step **Enter** away with **×**. It then ends a dictation in the terminal without pressing Enter.
+5. If you have an end shortcut that presses Enter, such as **Send Enter** on a Mac that used DanyWhere before its simpler shortcuts, open **Profile Settings › Terminal › Workflow**, click that end and take the action **Enter** away with **×**. It then ends a dictation in the terminal without pressing Enter.
 
 6. Try it: in the terminal, start a dictation, say a command and end it. The overlay names **Terminal**, and the command appears as you said it, waiting for you to run it.
 

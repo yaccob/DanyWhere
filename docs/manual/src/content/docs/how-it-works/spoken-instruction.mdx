@@ -23,16 +23,16 @@ A recording with an instruction has two parts: first the **text recording**, the
 
 3. Say what should happen to the text, such as “translate this into Polish”.
 
-4. Finish the instruction recording as you'd finish any recording, for example with another tap on <kbd>⌃ Space</kbd>, or with an end shortcut of your own. The text is post-processed with your instruction and arrives with what the steps of that end append.
+4. Finish the instruction recording as you'd finish any recording, for example with another tap on <kbd>⌃ Space</kbd>, or with an end shortcut of your own. The text is post-processed with your instruction and arrives with what the actions of that end append.
 
 </Steps>
 
-Or hold the instruction shortcut while you say the instruction, and let go. It switches the moment you press it, with the same sound. Letting go finishes the instruction recording and sends the dictation off, with the steps of the instruction shortcut's release: on a Mac, **⇥** appends a space.
+Or hold the instruction shortcut while you say the instruction, and let go. It switches the moment you press it, with the same sound. Letting go finishes the instruction recording and sends the dictation off, with the actions of the instruction shortcut's release: on a Mac, **⇥** appends a space.
 
 <Diagram
   name="spoken-instruction"
   caption="A dictation with a spoken instruction"
-  alt="The way of a dictation with a spoken instruction. You press a start or hold shortcut, the recording runs, and you speak the text. You press an instruction shortcut, and the overlay shows Instruction. From then on, two things happen side by side: the speech model transcribes the text, and you speak the instruction. If you tapped the instruction shortcut, you then tap an end shortcut, which sends the dictation off; if you hold it, letting go of it sends it off. Esc cancels everything. The speech model transcribes the instruction, and post-processing gets the profile's active prompts and the instruction. With nothing said after the key, the prompts work alone; with no text before it, the instruction works on your pieces, or alone. Then what the end's steps append follows, and the text is inserted."
+  alt="The way of a dictation with a spoken instruction. You press a start or hold shortcut, the recording runs, and you speak the text. You press an instruction shortcut, and the overlay shows Instruction. From then on, two things happen side by side: the speech model transcribes the text, and you speak the instruction. If you tapped the instruction shortcut, you then tap an end shortcut, which sends the dictation off; if you hold it, letting go of it sends it off. Esc cancels everything. The speech model transcribes the instruction, and post-processing gets the profile's active prompts and the instruction. With nothing said after the key, the prompts work alone; with no text before it, the instruction works on your pieces, or alone. Then what the end's actions append follows, and the text is inserted."
 />
 
 DanyWhere doesn't wait for the instruction to transcribe the text. It starts the moment the text recording is finished, so the text is often ready by the time you've said what to do. <kbd>Esc</kbd>, on a Mac and on Windows, cancels the whole dictation at any point, text recording and instruction recording alike. Pressing an instruction shortcut again while you speak the instruction does nothing and plays no sound.
@@ -81,8 +81,8 @@ While you speak the instruction, the overlay shows **Instruction** in orange in 
 Whether a dictation is post-processed is set under **Post Processing**, above the diagram on the page **Workflow** of the Defaults, or in a profile:
 
 - **Never:** nothing goes to a provider, and the instruction shortcuts aren't taken. <kbd>⇥</kbd> stays a plain Tab, even during a recording.
-- **On Request**, the factory setting: a dictation in which you pressed an instruction shortcut, or that ends with a hold or end shortcut whose steps post-process.
-- **Always:** every dictation, except one whose end in the workflow doesn't have the step **post-process**, such as a key you added without it. An instruction shortcut adds an instruction.
+- **On Request**, the factory setting: a dictation in which you pressed an instruction shortcut, or that ends with a hold or end shortcut whose actions post-process.
+- **Always:** every dictation, except one whose end in the workflow doesn't have the action **post-process**, such as a key you added without it. An instruction shortcut adds an instruction.
 
 The instruction shortcuts are taken even before a provider is set up on the page **Post Process**. Until then, the transcription is inserted as it was heard, without the instruction, and the notice **Post-Processing Not Set Up** offers **Set up**; [Setting up post-processing](../post-processing/) shows the way there.
 
@@ -92,7 +92,7 @@ A profile for your terminal set to **Never** keeps every dictation on your compu
 
 The instruction keys stand on the page **Workflow**, under **Defaults › Workflow** or in a profile's own place: in a new installation as **press ⇥** during a recording. Each template there also starts a spoken instruction from rest with <kbd>⌃⇧I</kbd>. [Workflow](../workflow/) shows how to add or change one.
 
-Click a transition of an instruction shortcut to change its key, or the transition that sends the instruction to change its steps. The steps of the release count when you hold the shortcut and let go. So one instruction shortcut can append a space when released and another press Enter, ready for a chat.
+Click a transition of an instruction shortcut to change its key, or the transition that sends the instruction to change its actions. The actions of the release count when you hold the shortcut and let go. So one instruction shortcut can append a space when released and another press Enter, ready for a chat.
 
 An instruction shortcut can't have an end shortcut's combination. It can have a start or hold shortcut's: that key then starts a recording, and during one it switches to the instruction. [Start, hold, instruction and end shortcuts](../start-and-end-shortcuts/) shows how the four kinds of shortcuts work together.
 

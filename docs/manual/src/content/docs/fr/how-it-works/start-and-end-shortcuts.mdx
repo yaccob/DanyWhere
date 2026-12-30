@@ -16,31 +16,31 @@ Avec DanyWhere, vous n'avez pas à décider avant de parler ce que deviendront v
 Sur la page **Flux de travail**, sous **Paramètres de base** et dans chaque profil, le schéma montre ce que fait chaque touche ([Flux de travail](../workflow/)). Les touches d'une dictée sont de quatre sortes :
 
 - Les **raccourcis de début** démarrent un enregistrement par un appui bref. Il continue jusqu'à ce qu'un raccourci de fin le termine.
-- Les **raccourcis de maintien** enregistrent tant que vous les maintenez. Le relâchement termine l'enregistrement avec les étapes de leur boîte.
+- Les **raccourcis de maintien** enregistrent tant que vous les maintenez. Le relâchement termine l'enregistrement avec ses actions.
 - Les **raccourcis d'instruction** font passer un enregistrement en cours du texte à une instruction : ce que vous dites ensuite indique au post-traitement quoi faire du texte, par exemple « traduis ceci en polonais ». [L'instruction orale](../spoken-instruction/) les explique.
-- Les **raccourcis de fin** terminent un enregistrement en cours avec les étapes de leur boîte.
+- Les **raccourcis de fin** terminent un enregistrement en cours avec leurs actions.
 
-Chacun d'eux est une boîte du schéma, et ce qu'il fait, ce sont les étapes de la boîte, comme **achever**, **reconnaître la parole**, **post-traiter**, **insérer**, **ajouter un texte** et **appuyer sur une touche**.
+Chacun d'eux est une transition du schéma, et ce qu'il fait, ce sont ses actions, comme **achever**, **reconnaître la parole**, **post-traiter**, **insérer**, **ajouter un texte** et **appuyer sur une touche**.
 
 DanyWhere prend les raccourcis de début et de maintien en permanence. Les raccourcis d'instruction et de fin, il ne les prend que pendant un enregistrement, comme pour <kbd>Esc</kbd>, et les raccourcis d'instruction seulement tant que **Post-traitement** n'est pas sur **Jamais**. C'est pourquoi <kbd>↩</kbd> peut terminer une dictée et <kbd>⇥</kbd> passer à l'instruction sans vous gêner : le reste du temps, les touches font ce qu'elles font toujours.
 
 ## Ce que fait une combinaison
 
-Ce que fait une combinaison de touches découle des boîtes qu'elle a dans le schéma. La même combinaison peut démarrer un enregistrement au repos et le terminer pendant un enregistrement ; dans un même état, deux boîtes ne peuvent pas avoir la même touche et le même événement.
+Ce que fait une combinaison de touches découle des transitions qu'elle a dans le schéma. La même combinaison peut démarrer un enregistrement au repos et le terminer pendant un enregistrement ; dans un même état, deux transitions ne peuvent pas avoir la même touche et le même événement.
 
 | La combinaison est … | Sans enregistrement | Pendant un enregistrement |
 |---|---|---|
 | un raccourci de début | Un appui bref démarre un enregistrement qui continue. | Elle termine l'enregistrement comme le raccourci de fin de même combinaison, et ne fait rien s'il n'y en a aucun. |
-| un raccourci de maintien | La maintenir enregistre ; le relâchement termine l'enregistrement avec les étapes de sa boîte. Un appui bref agit comme sans DanyWhere sur un Mac avec Accessibilité, et ne fait rien ailleurs. | Comme pour un raccourci de début. |
+| un raccourci de maintien | La maintenir enregistre ; le relâchement termine l'enregistrement avec ses actions. Un appui bref agit comme sans DanyWhere sur un Mac avec Accessibilité, et ne fait rien ailleurs. | Comme pour un raccourci de début. |
 | un raccourci de début et de maintien | Un appui bref démarre un enregistrement qui continue ; la maintenir enregistre jusqu'à ce que vous relâchiez. | Comme pour un raccourci de début. |
 | un raccourci d'instruction | Rien : la touche va à l'app. | Elle passe à l'instruction, sauf si **Post-traitement** est sur **Jamais**. |
-| un raccourci de fin | Rien : la touche va à l'app. | Elle termine l'enregistrement avec les étapes de sa boîte. |
+| un raccourci de fin | Rien : la touche va à l'app. | Elle termine l'enregistrement avec ses actions. |
 
 Un raccourci d'instruction peut avoir la combinaison d'un raccourci de début ou de maintien : sans enregistrement, la touche en démarre un ; pendant un enregistrement, elle passe à l'instruction. Il ne peut pas avoir celle d'un raccourci de fin, car tous deux ne sont pris que pendant un enregistrement.
 
 DanyWhere distingue un appui bref d'un maintien à la durée pendant laquelle vous appuyez sur les touches : moins que la **Durée de maintien (ms)** de la page **Flux de travail** est un appui bref. Sur un Mac avec Accessibilité, un raccourci de maintien qui n'est pas aussi raccourci de début agit comme si DanyWhere n'était pas là tant que la durée de maintien n'est pas atteinte. Appuyez brièvement, et l'app au premier plan reçoit la touche, autant de fois qu'elle se serait répétée ; appuyez entre-temps sur une autre touche, et les deux arrivent dans l'ordre où vous les avez tapées. Ainsi, même la <kbd>barre d'espace</kbd> seule peut être un raccourci de maintien sans qu'une espace manque quand vous écrivez. DanyWhere écoute déjà dès que vous appuyez, sans son ni rien à l'écran, pour ne rien perdre de ce que vous dites ; relâchez avant la durée de maintien, et cet enregistrement est abandonné sans laisser de trace, jamais conservé ni envoyé. Ce n'est qu'ensuite que viennent le son de début, l'overlay et le reste d'un début. Un casque Bluetooth utilisé comme microphone ne s'ouvre qu'alors, sauf si **Microphone toujours actif** est activé, pour que le casque ne passe pas en mode appel à chaque appui. Pendant un enregistrement, la touche y met fin comme avant et n'atteint aucune app.
 
-Ailleurs, un appui bref sur un tel raccourci de maintien abandonne l'enregistrement, si bien qu'une touche pressée par erreur reste sans effet : rien n'est inséré, et rien de lui ne quitte cet ordinateur. Un raccourci de début ou de maintien sans ⌃, ⌥ ou ⌘ (Ctrl, Alt ou Win) n'est pas pris là où la touche serait perdue pour la saisie : sous Linux avec **Raccourcis du système**, sur un Mac sans Accessibilité ou tant que dure Secure Input, et sous Windows et sous Linux avec **Lire le clavier directement**, où la transmission d'un appui bref à l'app n'a pas encore été vérifiée. Sa boîte reste, car les profils voyagent entre ordinateurs ; le schéma la dessine en gris et en pointillés, et la page dit pourquoi et ce qui aide.
+Ailleurs, un appui bref sur un tel raccourci de maintien abandonne l'enregistrement, si bien qu'une touche pressée par erreur reste sans effet : rien n'est inséré, et rien de lui ne quitte cet ordinateur. Un raccourci de début ou de maintien sans ⌃, ⌥ ou ⌘ (Ctrl, Alt ou Win) n'est pas pris là où la touche serait perdue pour la saisie : sous Linux avec **Raccourcis du système**, sur un Mac sans Accessibilité ou tant que dure Secure Input, et sous Windows et sous Linux avec **Lire le clavier directement**, où la transmission d'un appui bref à l'app n'a pas encore été vérifiée. Sa transition reste, car les profils voyagent entre ordinateurs ; le schéma la montre en gris et en pointillés, et la page dit pourquoi et ce qui aide.
 
 Les raccourcis d'instruction connaissent aussi les deux façons. Après un appui bref, un raccourci de fin envoie la dictée ; si vous le maintenez pendant que vous dites l'instruction, son relâchement l'envoie.
 
@@ -49,27 +49,27 @@ Une combinaison maintenue compte comme relâchée dès que vous relâchez sa tou
 <Diagram
   name="how-a-recording-ends"
   caption="Comment se termine un enregistrement"
-  alt="Les façons dont un enregistrement se termine. Pendant qu'il tourne, vous parlez. Vous appuyez brièvement sur un raccourci de fin : l'enregistrement se termine avec les étapes de sa boîte. Vous appuyez brièvement sur un raccourci de début ou de maintien : il se termine comme avec le raccourci de fin de même combinaison, s'il existe. Vous relâchez un raccourci de maintien : il se termine avec les étapes de sa boîte. Vous appuyez sur un raccourci d'instruction, sauf si Post-traitement est sur Jamais, et vous dites l'instruction : après un appui bref, vous appuyez ensuite brièvement sur un raccourci de fin, qui termine l'enregistrement ; s'il est maintenu, vous le relâchez, et l'enregistrement se termine avec les étapes de la boîte du raccourci d'instruction. Vous appuyez sur le Raccourci d'Annulation (Esc), ou vous cliquez sur la croix ✕ sur l'overlay ou sur Annuler dans la barre système : l'enregistrement est annulé. Ensuite, le texte est post-traité si un raccourci d'instruction a été pressé ou si les étapes de la fin post-traitent, ou encore si Post-traitement est sur Toujours, avec les dictées précédentes comme contexte si les étapes de la fin les prennent, et ce qu'ajoutent les étapes suit. Sous Linux, la combinaison propre d'un raccourci de fin n'est pas prise, un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien, et Esc n'annule pas."
+  alt="Les façons dont un enregistrement se termine. Pendant qu'il tourne, vous parlez. Vous appuyez brièvement sur un raccourci de fin : l'enregistrement se termine avec ses actions. Vous appuyez brièvement sur un raccourci de début ou de maintien : il se termine comme avec le raccourci de fin de même combinaison, s'il existe. Vous relâchez un raccourci de maintien : l'enregistrement se termine avec ses actions. Vous appuyez sur un raccourci d'instruction, sauf si Post-traitement est sur Jamais, et vous dites l'instruction : après un appui bref, vous appuyez ensuite brièvement sur un raccourci de fin, qui termine l'enregistrement ; s'il est maintenu, vous le relâchez, et l'enregistrement se termine avec les actions du raccourci d'instruction. Vous appuyez sur le Raccourci d'Annulation (Esc), ou vous cliquez sur la croix ✕ sur l'overlay ou sur Annuler dans la barre système : l'enregistrement est annulé. Ensuite, le texte est post-traité si un raccourci d'instruction a été pressé ou si les actions de la fin post-traitent, ou encore si Post-traitement est sur Toujours, avec les dictées précédentes comme contexte si les actions de la fin les prennent, et ce qu'ajoutent les actions suit. Sous Linux, la combinaison propre d'un raccourci de fin n'est pas prise, un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien, et Esc n'annule pas."
 />
 
 ## Ce que fait une fin
 
-Ce qui suit la fin d'un enregistrement, ce sont les étapes de la boîte qui l'a terminé, dans leur ordre, comme **achever, reconnaître la parole, post-traiter, avec les dictées précédentes, conserver dans l'historique, insérer, espace**. Cliquez sur une boîte de la page **Flux de travail** pour les voir dans le champ qui s'ouvre à côté ; les étapes que toute fin possède, comme **reconnaître la parole**, s'y trouvent sous **Autres réglages pour cette touche…** :
+Ce qui suit la fin d'un enregistrement, ce sont les actions de la transition qui l'a terminé, dans leur ordre, comme **achever, reconnaître la parole, post-traiter, avec les dictées précédentes, conserver dans l'historique, insérer, espace**. Cliquez sur une transition de la page **Flux de travail** pour les voir dans le champ qui s'ouvre à côté ; les actions que toute fin possède, comme **reconnaître la parole**, s'y trouvent sous **Autres réglages pour cette touche…** :
 
 - **achever**, **reconnaître la parole** et **conserver dans l'historique** font partie de chaque fin ; elles restent grises.
-- **post-traiter** : le texte part vers un modèle de langage avant d'entrer, comme après un raccourci d'instruction, sans que vous disiez d'instruction. Après un raccourci d'instruction, l'étape est **post-traiter avec l'instruction**. Une dictée n'est post-traitée par cette étape que tant que **Post-traitement**, au-dessus du schéma, est sur **Sur demande** ; avec **Jamais**, aucune ne l'est, et avec **Toujours**, toutes. D'usine, seule la fin sur la combinaison du raccourci de début l'a.
+- **post-traiter** : le texte part vers un modèle de langage avant d'entrer, comme après un raccourci d'instruction, sans que vous disiez d'instruction. Après un raccourci d'instruction, l'action est **post-traiter avec l'instruction**. Une dictée n'est post-traitée par cette action que tant que **Post-traitement**, au-dessus du schéma, est sur **Sur demande** ; avec **Jamais**, aucune ne l'est, et avec **Toujours**, toutes. D'usine, seule la fin sur la combinaison du raccourci de début l'a.
 - **insérer** met le texte là où se trouve votre curseur, ou **dans le presse-papiers** à la place.
 - **ajouter un texte** : ce qui suit le texte, comme une espace, un saut de ligne ou n'importe quel texte. Il est ajouté quelle que soit la façon dont la dictée arrive.
-- **appuyer sur une touche** : une touche, comme Entrée, envoyée une fois le texte inséré, et après elle une autre si vous ajoutez une deuxième étape.
+- **appuyer sur une touche** : une touche, comme Entrée, envoyée une fois le texte inséré, et après elle une autre si vous ajoutez une deuxième action.
 
-**Ajouter une étape** ajoute une étape qui insère, ajoute du texte ou appuie sur une touche ; les flèches la déplacent, et **×** la retire. Une étape peut travailler avec une valeur à elle : cliquez dessus et, sous **Différer pour**, vous choisissez par exemple un autre prompt pour **post-traiter**, qui s'ajoute aux prompts du profil à la place d'une instruction dite, si bien que des règles comme celle des paragraphes valent toujours ; là où il les contredit, il l'emporte. **Par défaut** reprend la valeur. Les étapes d'une fin valent pour toutes les façons d'y arriver.
+**Ajouter une action** ajoute une action qui insère, ajoute du texte ou appuie sur une touche ; **↑** et **↓** la déplacent, et **×** la retire. Une action peut travailler avec une valeur à elle : cliquez dessus et, sous **Différer pour**, vous choisissez par exemple un autre prompt pour **post-traiter**, qui s'ajoute aux prompts du profil à la place d'une instruction dite, si bien que des règles comme celle des paragraphes valent toujours ; là où il les contredit, il l'emporte. **Par défaut** reprend la valeur. Les actions d'une fin valent pour toutes les façons d'y arriver.
 
-Ce avec quoi une étape travaille là où elle ne dit rien d'autre se trouve sous **Valeurs par défaut du workflow**, qu'ouvre **Valeurs par défaut…** au-dessus du schéma :
+Ce avec quoi une action travaille là où elle ne dit rien d'autre se trouve sous **Valeurs par défaut du workflow**, qu'ouvre **Valeurs par défaut…** au-dessus du schéma :
 
-- **Envoyer le contexte**, sur l'onglet **Post-traitement** : les dictées précédentes de la même fenêtre ou de la même app sont envoyées aussi, pour que le modèle sache de quoi il est question. **Dictées précédentes de**, sous **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, dit laquelle des deux ; par défaut, c'est **la même fenêtre**. Une étape **avec les dictées précédentes** ou **sans les dictées précédentes** en décide pour sa fin. Cela ne compte que si la dictée est post-traitée. Ce que vous avez sélectionné ne part jamais avec ; un texte d'une autre app part comme morceau.
-- **Emporter les morceaux de contexte**, sur l'onglet **Morceaux** : vos morceaux du contexte, listés sous **Paramètres de base › Post-traitement › Morceaux**, sont envoyés quand la dictée est post-traitée. **Emporter les morceaux de texte** dit la même chose de vos morceaux du texte. Sous **Morceaux à cette sortie**, une boîte peut faire autrement.
+- **Envoyer le contexte**, sur l'onglet **Post-traitement** : les dictées précédentes de la même fenêtre ou de la même app sont envoyées aussi, pour que le modèle sache de quoi il est question. **Dictées précédentes de**, sous **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, dit laquelle des deux ; par défaut, c'est **la même fenêtre**. Une action **avec les dictées précédentes** ou **sans les dictées précédentes** en décide pour sa fin. Cela ne compte que si la dictée est post-traitée. Ce que vous avez sélectionné ne part jamais avec ; un texte d'une autre app part comme morceau.
+- **Emporter les morceaux de contexte**, sur l'onglet **Morceaux** : vos morceaux du contexte, listés sous **Paramètres de base › Post-traitement › Morceaux**, sont envoyés quand la dictée est post-traitée. **Emporter les morceaux de texte** dit la même chose de vos morceaux du texte. Sous **Morceaux à cette touche**, une transition peut faire autrement.
 
-C'est **Post-traitement**, au-dessus du schéma de la page **Flux de travail**, qui décide si une dictée est post-traitée, réglé d'usine sur **Sur demande** : une dictée est alors post-traitée quand vous pressez un raccourci d'instruction pendant l'enregistrement, ou quand les étapes de sa fin post-traitent. **Jamais** et **Toujours** décident seuls. [L'instruction orale](../spoken-instruction/) présente les trois choix.
+C'est **Post-traitement**, au-dessus du schéma de la page **Flux de travail**, qui décide si une dictée est post-traitée, réglé d'usine sur **Sur demande** : une dictée est alors post-traitée quand vous pressez un raccourci d'instruction pendant l'enregistrement, ou quand les actions de sa fin post-traitent. **Jamais** décide seul, et **Toujours** aussi, sauf pour une fin du flux de travail sans cette action. [L'instruction orale](../spoken-instruction/) présente les trois choix.
 
 ## Les raccourcis d'une nouvelle installation
 
@@ -84,7 +84,7 @@ Une nouvelle installation a une seule combinaison pour tout. Appuyez brièvement
 | <kbd>⌃ Espace</kbd> maintenue | enregistre jusqu'au relâchement, puis insère tel que vous l'avez dit | une espace |
 | <kbd>⇥</kbd> (Tab) pendant un enregistrement | passe à l'instruction | une espace |
 
-L'espace évite que deux dictées se collent. La fin en appui bref et l'instruction ont l'étape **avec les dictées précédentes**, si bien qu'une dictée post-traitée voit ce que vous avez écrit avant dans la même fenêtre.
+L'espace évite que deux dictées se collent. La fin en appui bref et l'instruction ont l'action **avec les dictées précédentes**, si bien qu'une dictée post-traitée voit ce que vous avez écrit avant dans la même fenêtre.
 
 </TabItem>
 <TabItem label="Windows">
@@ -95,7 +95,7 @@ L'espace évite que deux dictées se collent. La fin en appui bref et l'instruct
 | <kbd>Ctrl+Espace</kbd> maintenue | enregistre jusqu'au relâchement, puis insère tel que vous l'avez dit | rien |
 | <kbd>Tab</kbd> pendant un enregistrement | passe à l'instruction | rien |
 
-Seule l'instruction a l'étape **avec les dictées précédentes**.
+Seule l'instruction a l'action **avec les dictées précédentes**.
 
 </TabItem>
 <TabItem label="Linux">
@@ -124,9 +124,9 @@ Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez dé
 
 ## Ajouter ou modifier une touche
 
-Vous modifiez les touches sur la page **Flux de travail**, sous **Paramètres de base › Flux de travail** ou à la place propre d'un profil. [Flux de travail](../workflow/) montre en entier le schéma et le champ d'une boîte ; voici le chemin court.
+Vous modifiez les touches sur la page **Flux de travail**, sous **Paramètres de base › Flux de travail** ou à la place propre d'un profil. [Flux de travail](../workflow/) montre en entier le schéma et le champ d'une transition ; voici le chemin court.
 
-Pour modifier une touche, cliquez sur sa boîte, puis sur **Changer la touche (appui et relâchement)** dans le champ, et appuyez sur la nouvelle combinaison. Pour en ajouter une, cliquez sur l'état qu'elle doit quitter, par exemple celui d'un enregistrement en cours, puis sur **Ajouter une boîte** : choisissez la touche et ce qui lui arrive, avec **Ajouter une action** ce qu'elle fait, et où elle mène ; **Ajouter** l'enregistre. Le champ s'ouvre ensuite à la nouvelle boîte, avec le même formulaire. Ce que vous modifiez à une boîte ne vaut que pour elle. **Supprimer la boîte** retire une boîte. Un état dont plus aucune touche ne termine l'enregistrement reçoit un triangle d'avertissement.
+Pour modifier une touche, cliquez sur sa transition, puis sur **Changer la touche (appui et relâchement)** dans le champ, et appuyez sur la nouvelle combinaison. Pour en ajouter une, cliquez sur l'état qu'elle doit quitter, par exemple celui d'un enregistrement en cours, puis sur **Ajouter une transition** : choisissez la touche et ce qui lui arrive, avec **Ajouter une action** ce qu'elle fait, et où elle mène ; **Ajouter** l'enregistre. Le champ s'ouvre ensuite à la nouvelle transition, avec le même formulaire. Ce que vous modifiez à une transition ne vaut que pour elle. **Supprimer la transition** la retire. Un état dont plus aucune touche ne termine l'enregistrement reçoit un triangle d'avertissement.
 
 Le **Raccourci d'Annulation**, <kbd>Esc</kbd> d'usine, se trouve dans le coin du schéma : pendant un enregistrement, il l'annule, et rien n'est inséré ni conservé. Vous le changez sous **Paramètres de base › Général**. Linux n'en a pas.
 
@@ -138,11 +138,11 @@ Dans un chat, vous voulez en général dire votre message et qu'il parte, sans p
 
 <Steps>
 
-1. Ouvrez **Paramètres de base › Flux de travail** et cliquez sur l'état d'un enregistrement lancé d'un appui bref, celui auquel mène la boîte **relâcher** de votre touche de début.
+1. Ouvrez **Paramètres de base › Flux de travail** et cliquez sur l'état d'un enregistrement lancé d'un appui bref, celui auquel mène **relâcher** de votre touche de début.
 
 2. Dans le champ qui s'ouvre, cliquez sur **Choisir la touche** et appuyez sur la combinaison avec laquelle vous voulez envoyer, par exemple <kbd>Ctrl+Entrée</kbd> sous Windows ou <kbd>⌘↩</kbd> sur un Mac. Le formulaire contient déjà les actions d'une fin ordinaire : terminer l'enregistrement et insérer le texte. Avec **Ajouter une action**, choisissez **appuyer sur une touche** ; cela appuie sur <kbd>↩</kbd> (Entrée). Pour que le texte soit post-traité avant, ajoutez aussi **post-traiter**. Puis **Ajouter**.
 
-3. Le champ s'ouvre à la nouvelle boîte, avec le même formulaire : modifiez-y ce que vous voulez ; c'est enregistré aussitôt.
+3. Le champ s'ouvre à la nouvelle transition, avec le même formulaire : modifiez-y ce que vous voulez ; c'est enregistré aussitôt.
 
 4. Essayez : dans un chat, dictez votre message et terminez avec la nouvelle combinaison. Le texte apparaît et part.
 
@@ -154,7 +154,7 @@ Ces actions n'appartiennent qu'à cette touche. Ce que vous y changez ne change 
 
 ## Recette : post-traiter avec la touche qui termine
 
-Si vous voulez souvent qu'une dictée soit retravaillée par vos prompts sans rien en dire, donnez à cela une touche propre dont les étapes post-traitent.
+Si vous voulez souvent qu'une dictée soit retravaillée par vos prompts sans rien en dire, donnez à cela une touche propre dont les actions post-traitent.
 
 <Steps>
 
@@ -175,10 +175,10 @@ Une nouvelle installation le propose déjà sur sa combinaison unique : appuyez 
 ## Limites
 
 :::caution[Linux]
-Sous Linux, DanyWhere ne peut pas prendre une combinaison seulement pendant un enregistrement. Il ne prend donc la combinaison propre d'aucun raccourci de fin, et un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien. Sur la page **Flux de travail**, le champ d'une boîte qui termine un enregistrement le dit. Un enregistrement s'y termine quand vous relâchez un raccourci de maintien, ou quand vous appuyez à nouveau brièvement sur un raccourci de début. Pour la recette ci-dessus, donnez donc l'étape **appuyer sur une touche** à la fin sur la combinaison d'un raccourci de début, ou au relâchement d'un raccourci de maintien. Pour une dictée post-traitée d'un seul geste, ajoutez **post-traiter** au relâchement d'un raccourci de maintien : maintenez-le pendant que vous parlez, puis relâchez.
+Sous Linux, DanyWhere ne peut pas prendre une combinaison seulement pendant un enregistrement. Il ne prend donc la combinaison propre d'aucun raccourci de fin, et un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien. Sur la page **Flux de travail**, le champ d'une transition qui termine un enregistrement le dit. Un enregistrement s'y termine quand vous relâchez un raccourci de maintien, ou quand vous appuyez à nouveau brièvement sur un raccourci de début. Pour la recette ci-dessus, donnez donc l'action **appuyer sur une touche** à la fin sur la combinaison d'un raccourci de début, ou au relâchement d'un raccourci de maintien. Pour une dictée post-traitée d'un seul geste, ajoutez **post-traiter** au relâchement d'un raccourci de maintien : maintenez-le pendant que vous parlez, puis relâchez.
 :::
 
-**Sur un Mac sans Accessibilité**, DanyWhere ne peut pas appuyer sur des touches, donc une étape **appuyer sur une touche** n'envoie rien. Les raccourcis d'une nouvelle installation n'appuient sur aucune touche, donc rien ne change pour eux.
+**Sur un Mac sans Accessibilité**, DanyWhere ne peut pas appuyer sur des touches, donc une action **appuyer sur une touche** n'envoie rien. Les raccourcis d'une nouvelle installation n'appuient sur aucune touche, donc rien ne change pour eux.
 
 **macOS utilise lui-même <kbd>⌃ Espace</kbd>** pour changer de source de saisie dès que vous en avez plus d'une. Si vous changez ainsi de disposition de clavier, désactivez ce raccourci dans Réglages Système, sous Clavier › Raccourcis clavier › Sources de saisie, ou donnez d'autres combinaisons à DanyWhere.
 

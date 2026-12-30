@@ -15,7 +15,7 @@ You find the page under **Defaults › Workflow**, and for each profile in its o
 
 ## How to read the diagram
 
-Each circle is a **state**: the circle **0** is rest, where no recording runs, and every other circle has a number of its own. Each box on a line between two circles is a **transition**: it names the **trigger**, which is what you do, and below it the **actions**, which are what happens then. The line leads to the state you are in afterwards.
+The diagram is made of **states** and **transitions**. State **0** is rest, where no recording runs, and every other state has a number of its own. A **transition** leaves a state: it names the **trigger**, which is what you do, and below it the **actions**, which are what happens then. Its line leads to the state you are in afterwards.
 
 The trigger is a key and what happens to it: **press**, **release**, **hold** for the hold time, or **press another key**. The actions stand below it, one per line, such as **start text recording**, **finish text recording**, **post-process** and **insert**. A transition without actions only moves on to the next state.
 
@@ -91,7 +91,7 @@ You change a transition or a state right where it is: click it, and a small fiel
    - **The key:** click **Change Key (Press and Release)** and press the new keys. Its press, its hold time and its release change together. If other transitions still have the old key, the page says so, and **Change There Too** changes it there as well.
    - **What happens to it:** the **Event**. A key you tap has two transitions, one for pressing it and one for letting go, each with its own actions and its own target. What can't happen to the key in this state is grey and says why.
    - **The hold time,** at a transition with **hold**: how long the key has to stay down. **for all** changes it for every such transition, **only here** gives this one a time of its own.
-   - **The actions:** they stand in the field as in the diagram, one per line. **×** takes an action away, the arrows move it. Click an action to see what it does and what you can set for it; **post-process** has its prompt there, and whether earlier dictations go along.
+   - **The actions:** they stand in the field as in the diagram, one per line. **×** takes an action away, **↑** and **↓** move it. Click an action to see what it does and what you can set for it; **post-process** has its prompt there, and whether earlier dictations go along.
    - **Add an action** stands at every transition, also at one that only leads on so far: letting go of a key can start a recording, for example. What can't be there is grey and says why. If the state the transition leads to doesn't fit the new action, nothing changes and the field says why: choose where else it leads first, or press **Add and Lead to a New State**, which leads it to a new, empty state.
    - **press a key** presses one of five keys after the text: <kbd>↩</kbd>, <kbd>⇧↩</kbd>, <kbd>⌃↩</kbd>, <kbd>⌘↩</kbd> (on the Mac only) or <kbd>⇥</kbd>. None is suggested: until you choose one, the line says that the key is missing, and nothing is saved. The list offers no other keys; **append a text** writes a letter.
    - **An action that starts or finishes a recording** decides which states the transition can lead to. If you take one away and the transition leads to a state that doesn't fit then, nothing changes, and the field says why: choose where else it leads first, or press **Remove and Lead to a New State**. If other actions can't be without the one you take away, nothing changes yet: the line names them, and **Remove All 3**, with their number, takes them away together. A grey **×** has its reason beside it. The grey line **Always part of it** names what always goes with finishing a recording and can't be taken away.
@@ -116,7 +116,7 @@ In a state of your own, such as "Dictate", the space bar is to record as long as
 
 </Steps>
 
-The diagram stays where it is while you work: a change neither moves the transition you are at nor changes the size. One transition often stands in several places in the diagram, so after a change everything that changed stays as it is while the rest turns paler, until you click or press a key. When you click a state or a transition, the diagram moves, and gets a little smaller where it must, only if what leads out of it would not be in sight beside the field otherwise. If the field still covers something you want to see, drag it by its title. An arrow at its edge says that it goes on there: scroll in it.
+The diagram stays where it is while you work: a change neither moves the transition you are at nor changes the size. One transition often stands in several places in the diagram, so after a change everything that changed stays as it is while the rest turns paler, until you click or press a key. When you click a state or a transition, the diagram moves, and gets a little smaller where it must, only if what leads out of it would not be in sight beside the field otherwise. If the field still covers something you want to see, drag it by its title. Where its rows fade out at an edge, it goes on there: scroll in it.
 
 Point at a state and a “+” appears. It adds a transition there: a key and what it does. The button **Add a Transition** in the state's field and the key <kbd>N</kbd> in the diagram do the same.
 
