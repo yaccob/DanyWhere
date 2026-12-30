@@ -277,7 +277,8 @@ interface Box extends DrawTransition {
   bh?: number;
 }
 
-/** The states numbered by a walk from rest in the transitions' order. */
+/** The states numbered by a walk from rest in the transitions' order, then
+ * those no way from rest leads to. */
 function topo(g: Graph): number[] {
   const succ = new Map<number, number[]>();
   for (const t of g.trans) {
@@ -286,16 +287,19 @@ function topo(g: Graph): number[] {
       succ.get(t.from)!.push(t.to);
     }
   }
-  const seen = new Set<number>(),
-    post: number[] = [];
-  const dfs = (u: number) => {
-    seen.add(u);
-    for (const v of (succ.get(u) || []).slice().reverse())
-      if (!seen.has(v)) dfs(v);
-    post.push(u);
+  const seen = new Set<number>();
+  const from = (start: number) => {
+    const post: number[] = [];
+    const dfs = (u: number) => {
+      seen.add(u);
+      for (const v of (succ.get(u) || []).slice().reverse())
+        if (!seen.has(v)) dfs(v);
+      post.push(u);
+    };
+    if (!seen.has(start)) dfs(start);
+    return post.reverse();
   };
-  dfs(0);
-  return post.reverse();
+  return g.states.flatMap((_, start) => from(start));
 }
 
 function physical(names: KeyNames, held: string[]): Set<string> {
@@ -646,7 +650,7 @@ function orderStates(g: Merged, startOrder: string[]) {
     for (const b of out.get(u)!)
       if (b.to !== null && !seen.has(b.to)) dfs(b.to);
   };
-  dfs(0);
+  for (const { id } of g.states) if (!seen.has(id)) dfs(id);
   return { order, out };
 }
 
@@ -891,6 +895,9 @@ function elkGraph(
   return { graph, boxes };
 }
 
+/** What leads to every node that no way from another begins at. */
+const BEGIN = "";
+
 /**
  * The start circles in one column, as in the approved picture: each node
  * gets the column of its longest way from rest, counted without the
@@ -898,12 +905,14 @@ function elkGraph(
  * and ELK takes the columns from there. A line never stays in a column:
  * circles have the even ones, boxes the odd. Where the ways from rest run in
  * a circle all the same, the boxes in it that lead no farther from rest
- * don't count either.
+ * don't count either. A circle no way from rest leads to begins in rest's
+ * column.
  */
 function columns(graph: ElkNode) {
   const nodeOf = (port: string) =>
     port[0] === "s" ? port.split("o")[0].split("i")[0] : port.slice(0, -1);
-  const succ = new Map<string, string[]>();
+  const begins: string[] = [];
+  const succ = new Map([[BEGIN, begins]]);
   const into = new Set<string>();
   for (const e of graph.edges!) {
     const u = nodeOf(e.sources[0]),
@@ -916,6 +925,16 @@ function columns(graph: ElkNode) {
   )?.id;
   if (rest === undefined) return;
   const after = (u: string) => succ.get(u) ?? [];
+  const reached = new Set<string>();
+  const follow = (u: string) => {
+    if (reached.has(u)) return;
+    reached.add(u);
+    after(u).forEach(follow);
+  };
+  for (const u of [rest, ...graph.children!.map((n) => n.id)]) {
+    if (!reached.has(u)) begins.push(u);
+    follow(u);
+  }
   const starts = new Set(after(rest).flatMap(after));
   const takeover = new Set<string>();
   for (const c of starts)
@@ -923,9 +942,8 @@ function columns(graph: ElkNode) {
       for (const t of after(box))
         if (starts.has(t)) takeover.add(`${box}>${t}`);
   const depth =
-    depths(graph, rest, succ, takeover) ??
-    depths(graph, rest, succ, waysBack(graph, rest, succ));
-  if (depth === null || graph.children!.some((n) => !depth.has(n.id))) return;
+    depths(graph, succ, takeover) ?? depths(graph, succ, waysBack(graph, succ));
+  if (depth === null) return;
   // Two ways to say it, with the same columns: neither has ELK work them out
   // itself (its network simplex), which took most of a large picture's time.
   if (graph.children!.some((n) => n.labels)) {
@@ -956,11 +974,10 @@ function columns(graph: ElkNode) {
  * where the others run in a circle. */
 function depths(
   graph: ElkNode,
-  rest: string,
   succ: Map<string, string[]>,
   skip: Set<string>,
 ): Map<string, number> | null {
-  const depth = new Map([[rest, 0]]);
+  const depth = new Map([[BEGIN, -1]]);
   let changed = true,
     rounds = 0;
   while (changed) {
@@ -981,11 +998,7 @@ function depths(
 
 /** The ways out of a box that can lead back to it and whose circle is no
  * farther from rest than the box: without them no way runs in a circle. */
-function waysBack(
-  graph: ElkNode,
-  rest: string,
-  succ: Map<string, string[]>,
-): Set<string> {
+function waysBack(graph: ElkNode, succ: Map<string, string[]>): Set<string> {
   const reach = (from: string) => {
     const steps = new Map([[from, 0]]);
     for (const u of steps.keys())
@@ -993,7 +1006,7 @@ function waysBack(
         if (!steps.has(v)) steps.set(v, steps.get(u)! + 1);
     return steps;
   };
-  const far = reach(rest);
+  const far = reach(BEGIN);
   const back = new Set<string>();
   for (const { id } of graph.children!) {
     if (id.startsWith("s")) continue;
