@@ -913,11 +913,11 @@ mod tests {
         let mut edits = vec![Edit::RemoveExit {
             exit: first.unwrap().id,
         }];
-        edits.extend(ends.iter().map(|exit| Edit::SetEvent {
-            exit: exit.id.clone(),
-            on: On::Press,
-            keys: Some("f9".to_string()),
-        }));
+        // Its release too, without which the end wouldn't run.
+        edits.push(Edit::RenameKey {
+            from: "return".to_string(),
+            to: "f9".to_string(),
+        });
         let end = ends
             .iter()
             .find(|exit| crate::workflow::complete::testing::rests(&exits, exit.to))
