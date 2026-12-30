@@ -148,7 +148,7 @@ impl ByRules {
         let Some(own) = self.own.as_mut().filter(|own| own.began.is_none()) else {
             return;
         };
-        if let Some(nr) = self.orders.begins_outside(self.clock.at(self.now_ms)) {
+        if let Some(nr) = self.orders.begins_outside(self.clock.end_of(self.now_ms)) {
             own.began = Some(nr);
             effects.push(Effect::Start {
                 binding_id: own.binding_id.clone(),
@@ -331,7 +331,7 @@ impl ByRules {
                 start: None,
             },
             steps: steps.map(crate::workflow::Step::of).collect(),
-            at: self.clock.at(self.now_ms),
+            at: self.clock.end_of(self.now_ms),
         })
     }
 

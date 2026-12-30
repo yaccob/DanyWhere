@@ -1139,7 +1139,8 @@ fn a_held_key_ends_the_recording_when_the_library_says_it_went_up() {
         "{did:?}"
     );
     if WHO == DecidedBy::Rules {
-        assert_eq!(*locked(&run.ended_at), Some(up));
+        let until = locked(&run.ended_at).expect("it ended");
+        assert!(up <= until && until < up + Duration::from_millis(1));
     }
 }
 

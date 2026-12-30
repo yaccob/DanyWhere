@@ -744,7 +744,7 @@ impl ByRules {
                 },
             };
             actions.steps = acts.iter().map(|act| act.step.clone()).collect();
-            actions.at = self.clock.at(at_ms);
+            actions.at = self.clock.end_of(at_ms);
             self.asked_in = self.ready.clone();
             orders.extend(self.orders.take(actions));
         }

@@ -349,12 +349,6 @@ pub enum Stop {
     Cancelled,
 }
 
-fn let_out_before(part: &Part, ports: &mut dyn PartPorts) {
-    if let Some(until) = part.lets_out {
-        ports.let_out(until);
-    }
-}
-
 /// Runs `plan`'s parts through `ports`, one after the other, as long as
 /// each happened (the module's rule).
 pub fn run(plan: &Plan, ports: &mut dyn PartPorts) -> Ran {
@@ -368,9 +362,19 @@ pub fn run(plan: &Plan, ports: &mut dyn PartPorts) -> Ran {
     };
     let mut text_went = !inserts;
     for (index, part) in plan.parts.iter().enumerate() {
-        if part.text.is_some() {
+        let is_text = part.text.is_some();
+        if !is_text && !into_app && (inserts || part.keys.is_empty()) {
+            continue;
+        }
+        if !is_text && text_went && ports.cancelled() {
+            ran.stopped = Some((index, Stop::Cancelled));
+            break;
+        }
+        if let Some(until) = part.lets_out {
+            ports.let_out(until);
+        }
+        if is_text {
             text_went = true;
-            let_out_before(part, ports);
             match ports.deliver(part) {
                 Went::Elsewhere if inserts => {
                     ran.parts.push(index);
@@ -383,12 +387,7 @@ pub fn run(plan: &Plan, ports: &mut dyn PartPorts) -> Ran {
                     break;
                 }
             }
-        } else if into_app || (!inserts && !part.keys.is_empty()) {
-            if text_went && ports.cancelled() {
-                ran.stopped = Some((index, Stop::Cancelled));
-                break;
-            }
-            let_out_before(part, ports);
+        } else {
             if let Err(error) = ports.append(part) {
                 log::warn!(
                     "A step of the dictation's end failed ({error}); the steps after it don't run"
