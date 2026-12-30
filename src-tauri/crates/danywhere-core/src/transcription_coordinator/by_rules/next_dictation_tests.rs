@@ -19,6 +19,8 @@ const SECRET: &str = "ctrl+f10";
 const END: &str = "ctrl+f6";
 /// The user's, held.
 const USER_S: &str = "ctrl+space";
+/// Ends what that one holds, and holds a recording of its own at rest.
+const RETURN: &str = "return";
 
 /// How long a pass of the shortcuts takes: with the 50 ms before it, the 61 to
 /// 73 ms measured in the app.
@@ -71,6 +73,15 @@ fn workflow(end: &Exit) -> Vec<Edit> {
         },
         ends(at(7), SECRET),
     ]
+}
+
+/// The gaps in which `next` begins a dictation: at once, unless it ends the
+/// one before as long as that isn't over.
+fn gaps(next: &str) -> &'static [u64] {
+    match next {
+        RETURN => &GAPS[2..],
+        _ => &GAPS,
+    }
 }
 
 /// The first dictation, just before the release of the key that ends it: that
@@ -126,7 +137,7 @@ fn each(check: impl Fn(&Desk, &str, &str) -> Vec<String>) {
             // The user's hold keys end a recording as well, and Return types.
             let types = (platform, library) == (KeyPlatform::Macos, LIBRARIES[0]);
             let mut user_s_starts = vec!["ctrl+return"];
-            user_s_starts.extend(types.then_some("return"));
+            user_s_starts.extend(types.then_some(RETURN));
             // Linux registers no key that a recording alone has.
             let mut ends = vec![TAP, HOLD, SECRET];
             ends.extend((platform != KeyPlatform::Linux).then_some(END));
@@ -166,12 +177,17 @@ fn ends_as_it_should(desk: &mut Desk, next: &str, pressed: u64) -> Result<(), St
     desk.until(desk.now + 100);
     if next == TAP {
         if !desk.records() {
-            return Err("a tap runs on".to_string());
+            return Err("a tap ends it".to_string());
         }
         desk.press_after(200, TAP);
         desk.release_after(80, TAP);
         desk.until(desk.now + 100);
     }
+    has_ended(desk)
+}
+
+/// Exactly one ended, and none began.
+fn has_ended(desk: &mut Desk) -> Result<(), String> {
     match (desk.records(), came(desk)) {
         (false, (0, 1)) => Ok(()),
         (true, _) => Err("its release ends nothing".to_string()),
@@ -196,7 +212,7 @@ fn a_key_pressed_after_the_release_that_ends_starts_at_once() {
             }
         };
         let wrong = |gap: u64| after(gap).err().map(|err| format!("{gap} ms: {err}"));
-        GAPS.into_iter().filter_map(wrong).collect()
+        gaps(next).iter().filter_map(|gap| wrong(*gap)).collect()
     });
 }
 
@@ -234,12 +250,12 @@ fn a_key_pressed_before_the_release_that_ends_starts_nothing() {
 #[test]
 fn a_tap_of_a_key_that_begins_secretly_leaves_no_dictation() {
     each(|desk, by, next| {
-        let holds = [SECRET, "return", "ctrl+return"].contains(&next);
+        let holds = [SECRET, RETURN, "ctrl+return"].contains(&next);
         let mut wrong = Vec::new();
-        for gap in GAPS.into_iter().filter(|_| holds) {
+        for gap in gaps(next).iter().filter(|_| holds) {
             let mut desk = about_to_end(desk, by, 200);
             desk.release_after(0, by);
-            desk.press_after(gap, next);
+            desk.press_after(*gap, next);
             desk.release_after(80, next);
             desk.until(desk.now + 500);
             let came = came(&mut desk);
@@ -284,6 +300,9 @@ fn a_key_that_ends_and_bounces_does_nothing_twice() {
 #[test]
 fn a_key_that_bounces_beside_the_next_one_leaves_that_alone() {
     each(|desk, by, next| {
+        if next == RETURN {
+            return Vec::new();
+        }
         let mut desk = about_to_end(desk, by, 200);
         desk.release_after(0, by);
         desk.press_after(4, next);
@@ -296,4 +315,162 @@ fn a_key_that_bounces_beside_the_next_one_leaves_that_alone() {
         };
         went.err().into_iter().collect()
     });
+}
+
+/// A key that does something in the recording does that until the release
+/// counts, as while the key that holds it is down: the user's Return ends it
+/// with Return's end, and held on it begins no dictation. ⌃Return does nothing
+/// there, so it begins the next one at once.
+#[test]
+fn a_key_that_ends_the_recording_ends_it_until_the_release_counts() {
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let settings = the_user_s(factory(platform, library), platform);
+            let desk = Desk::new(&settings, platform, library).by_rules();
+            desk.shared.app().pass_takes_ms = PASS_MS;
+            let name = format!("{} with {}", system_name(platform), library_name(library));
+            let ends = about_to_end(&desk, USER_S, 0);
+            let goes_up = |mut desk: Desk, pressed: u64| {
+                held_until(&mut desk, RETURN, pressed, pressed + 700);
+                desk.release_after(0, RETURN);
+                desk.until(desk.now + 100);
+                assert!(!desk.records(), "{name}");
+                desk.did()
+            };
+            let mut held = ends.clone();
+            held.press_after(0, RETURN);
+            let pressed = held.now;
+            // Linux registers no Return.
+            let is_linux = platform == KeyPlatform::Linux;
+            assert_eq!(held.records(), is_linux, "{name}");
+            held.release_after(20, USER_S);
+            let held = goes_up(held, pressed);
+            assert_eq!(held.len(), 1, "{name}: {held:?}");
+            for gap in [1, 20, 49] {
+                let pressed = |next: &str| {
+                    let mut desk = ends.clone();
+                    desk.release_after(0, USER_S);
+                    desk.press_after(gap, next);
+                    desk
+                };
+                let name = format!("{name}, {gap} ms");
+                let desk = pressed(RETURN);
+                let at = desk.now;
+                assert_eq!(desk.records(), is_linux, "{name}");
+                assert_eq!(goes_up(desk, at), held, "{name}");
+                let mut desk = pressed("ctrl+return");
+                let at = desk.now;
+                assert_eq!(came(&mut desk), (1, 1), "{name}");
+                assert_eq!(ends_as_it_should(&mut desk, "ctrl+return", at), Ok(()));
+            }
+        }
+    }
+}
+
+/// A tap that drops the recording it began loses no dictation that begins
+/// right after it.
+#[test]
+fn a_key_pressed_after_a_tap_that_drops_starts_at_once() {
+    each(|desk, by, next| {
+        let after = |gap: u64| {
+            let mut desk = desk.clone();
+            desk.press_after(100, SECRET);
+            desk.release_after(80, SECRET);
+            desk.press_after(gap, next);
+            let pressed = desk.now;
+            match came(&mut desk) {
+                (2, 0) => ends_as_it_should(&mut desk, next, pressed),
+                came => Err(format!("{came:?} began and ended at the press")),
+            }
+        };
+        let wrong = |gap: u64| after(gap).err().map(|err| format!("{gap} ms: {err}"));
+        let gaps = GAPS.into_iter().filter(|_| by == SECRET);
+        gaps.filter_map(wrong).collect()
+    });
+}
+
+/// While the text of the one before is worked on, the next one begins once it
+/// can, and ends as ever.
+#[test]
+fn a_key_pressed_while_the_text_is_worked_on_starts_once_it_can() {
+    each(|desk, by, next| {
+        let mut ends = about_to_end(desk, by, 200);
+        ends.busy = true;
+        let after = |gap: u64| {
+            let mut desk = ends.clone();
+            desk.release_after(0, by);
+            desk.press_after(gap, next);
+            let pressed = desk.now;
+            if next == TAP {
+                desk.release_after(80, TAP);
+            }
+            held_until(&mut desk, next, pressed, pressed + 300);
+            match came(&mut desk) {
+                (0, 1) if !desk.records() => desk.finish(),
+                came => return Err(format!("{came:?} began and ended before it could")),
+            }
+            match came(&mut desk) {
+                (1, 0) if next == TAP => {
+                    desk.press_after(200, TAP);
+                    desk.release_after(80, TAP);
+                    desk.until(desk.now + 100);
+                    has_ended(&mut desk)
+                }
+                (1, 0) => ends_as_it_should(&mut desk, next, pressed),
+                came => Err(format!("{came:?} began and ended once it could")),
+            }
+        };
+        let wrong = |gap: u64| after(gap).err().map(|err| format!("{gap} ms: {err}"));
+        gaps(next).iter().filter_map(|gap| wrong(*gap)).collect()
+    });
+}
+
+/// Another profile came to the front while the key held the recording, and
+/// knows nothing of that key: the next dictation is that profile's.
+#[test]
+fn the_next_dictation_is_of_the_profile_in_front() {
+    let mut wrong = Vec::new();
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let factory_s = factory(platform, library);
+            let end = known(&factory_s, platform).end;
+            // There the key that starts holds the recording.
+            let held = vec![
+                doing(
+                    exit(REST_, On::Press, TAP, Target::New(0)),
+                    &[Action::StartRecording],
+                ),
+                Edit::AddExit {
+                    from: Target::New(0),
+                    on: On::Release,
+                    keys: Some(TAP.to_string()),
+                    ms: None,
+                    to: REST_,
+                    steps: end.steps.clone(),
+                    like: None,
+                },
+            ];
+            let settings = edited(&factory_s, WORK, held, platform);
+            let settings = edited(&settings, DEFAULT_PROFILE_ID, workflow(&end), platform);
+            let desk = Desk::new(&settings, platform, library).by_rules();
+            desk.shared.app().pass_takes_ms = PASS_MS;
+            for gap in GAPS {
+                let mut desk = about_to_end(&desk, HOLD, 0);
+                desk.profile(Some(WORK));
+                desk.until(desk.now + 200);
+                desk.release_after(0, HOLD);
+                desk.press_after(gap, TAP);
+                let began = came(&mut desk);
+                desk.until(desk.now + 300);
+                desk.release_after(0, TAP);
+                desk.until(desk.now + 100);
+                let ended = came(&mut desk);
+                if (began, ended) != ((1, 1), (0, 1)) || desk.records() {
+                    let name = format!("{} with {}", system_name(platform), library_name(library));
+                    wrong.push(format!("{name}, {gap} ms: {began:?}, {ended:?}"));
+                }
+            }
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new());
 }
