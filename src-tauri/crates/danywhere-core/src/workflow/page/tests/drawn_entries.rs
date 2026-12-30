@@ -10,11 +10,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::taking_away::{Page, DEFAULTS, LIBRARIES, SYSTEMS};
 use super::*;
 use crate::workflow::complete::testing::switched_on;
-use crate::workflow::diagram::{diagram, WorkflowDiagram};
+use crate::workflow::diagram::{diagram, that_happens, WorkflowDiagram};
 use crate::workflow::model::Workflow;
+use crate::workflow::runnable::Lacks;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::Numbers;
-use crate::workflow::view::view;
+use crate::workflow::view::{that_runs, view};
 
 const TEMPLATES: [Option<Template>; 4] = [
     None,
@@ -176,6 +177,75 @@ fn every_box_is_one_entry_and_every_state_a_circle_of_the_file() {
         eprintln!("{all:?}");
         assert!(all.places > 0, "{all:?}");
     });
+}
+
+/// The boxes the picture leaves out, those it shows more than once though they
+/// never happen, and those it doesn't say of that neither a key nor a command
+/// takes them; not a press that does nothing.
+fn astray(page: &Page, platform: KeyPlatform) -> Vec<String> {
+    let shown = view(&page.settings, &DEFAULTS, platform, false).unwrap();
+    let never = |id: &str| {
+        let mut said = shown.not_running.iter();
+        said.any(|one| one.id == id && one.lacks == [Lacks::NeverHappens])
+    };
+    let (_, made) = that_runs(&page.settings, &DEFAULTS, platform).unwrap();
+    let taken = |id: &String, commands: bool| {
+        let ways = that_happens(&made.workflow, commands).transitions;
+        ways.iter().any(|way| way.exit.as_ref() == Some(id))
+    };
+    let is_astray = |exit: &EditableExit| {
+        let ways = shown.diagram.transitions.iter();
+        let times = ways.filter(|way| way.exit.as_ref() == Some(&exit.id));
+        match times.count() {
+            0 => !(exit.on == "press" && exit.from == exit.to && exit.steps == json!([])),
+            _ if taken(&exit.id, false) => false,
+            times => times > 1 || never(&exit.id) == taken(&exit.id, true),
+        }
+    };
+    let exits = page.reads().exits.into_iter();
+    let exits = exits.filter(|exit| exit.on != "command" && is_astray(exit));
+    exits.map(|exit| exit.id).collect()
+}
+
+/// Each entry of the file is a box of the picture, also one that can't happen
+/// any more: after another key for a press that ends a recording or begins one,
+/// that end led into a new state, and the only box into a state deleted (user,
+/// 2026-12-29).
+#[test]
+fn every_entry_is_a_box_whatever_was_changed() {
+    let mut changed = 0;
+    each(|mut page, platform, at| {
+        assert_eq!(astray(&page, platform), Vec::<String>::new(), "{at}");
+        let read = page.reads();
+        let press = |exit: &&EditableExit| exit.on == "press" && exit.from != exit.to;
+        let mut presses = read.exits.iter().filter(press);
+        let end = presses
+            .clone()
+            .find(|exit| exit.phase == "text" && exit.to != 0);
+        let start = presses.find(|exit| exit.from == 0).unwrap();
+        let only = read.exits.iter().find(|exit| {
+            let into = read.exits.iter().filter(|other| other.to == exit.to);
+            exit.to != 0 && into.count() == 1
+        });
+        let key = |exit: &EditableExit| json!({ "op": "change_key", "exits": [exit.id], "keys": "ctrl+f10" });
+        let changes = [
+            Some(key(start)),
+            end.map(key),
+            end.map(|end| json!({ "op": "set_target", "exit": end.id, "to": { "new": 0 } })),
+            only.map(|only| json!({ "op": "remove_exit", "exit": only.id })),
+        ];
+        let was = page.settings.clone();
+        for change in changes.iter().flatten() {
+            page.settings = was.clone();
+            // Linux refuses an end on a key that starts nothing any more.
+            if page.make(change).is_ok() {
+                let left = astray(&page, platform);
+                assert_eq!(left, Vec::<String>::new(), "{at}: {change}");
+                changed += 1;
+            }
+        }
+    });
+    assert!(changed > 60, "{changed}");
 }
 
 /// The same count for a person's own settings file, where the environment names

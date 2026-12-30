@@ -650,6 +650,18 @@ impl Arrivals {
                 }
             }
         }
+        // The picture shows a state nothing leads to with no key down.
+        let come_to: HashSet<u32> = drawn.iter().map(|at| self.all[*at].state).collect();
+        for (at, exit) in boxes.exits.iter().enumerate() {
+            if !come_to.contains(&exit.from) && boxes.out[&exit.from].contains(&at) {
+                found.push(NotRunning {
+                    id: exit.id.clone(),
+                    state: exit.from,
+                    down: Vec::new(),
+                    lacks: vec![Lacks::NeverHappens],
+                });
+            }
+        }
         found
     }
 
