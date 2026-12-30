@@ -34,6 +34,8 @@ Lies es von der Ruhe aus: Tipp <kbd>⌃ Leertaste</kbd>, und die Aufnahme läuft
 
 Mit **Kleiner**, **Größer** und **Auf Breite** über dem Diagramm änderst du seine Größe. Du kannst es auch ziehen, scrollen und mit <kbd>Strg</kbd> und dem Mausrad oder durch Zusammenziehen auf dem Trackpad zoomen.
 
+**Kompakte Darstellung** über dem Diagramm zeigt eine Taste, deren Drücken keine Aktion hat, als einen Übergang: Statt **drücken** und **loslassen** steht dort **tippen**, und wo auch ihre Haltezeit etwas auslöst, daneben **festhalten**. Der Zustand dazwischen ist dann nicht im Bild. Hat er einen Namen oder einen weiteren Übergang, oder fehlt dort noch etwas, bleiben die Übergänge einzeln stehen. Ein Klick auf **tippen** oder **festhalten** öffnet ein Formular, in dem du Taste, Aktionen und Ziel zusammen änderst. Der Workflow selbst bleibt beim Umschalten, wie er ist.
+
 ## Was die Seite außerdem zeigt
 
 **Über dem Diagramm** stehen die Knöpfe für den ganzen Workflow: **Rückgängig**, **Vorlage …**, **Vorgaben …**, **Nachbearbeiten: Auf Wunsch …**, der deine Wahl nennt, und **Finden**. Jeder der letzten vier öffnet ein Fenster über der Seite; du schließt es mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick daneben. Was du darin getippt hast, wird gespeichert.
@@ -126,7 +128,7 @@ Oben im Feld steht, ob eine Änderung für die Grundeinstellungen und alle Profi
 
 Unter **Ereignis** wählst du, was mit der Taste geschieht:
 
-- **tippen** heißt drücken und gleich wieder loslassen. Das legt zwei Übergänge an, einen für das Drücken und einen für das Loslassen, im Formular jeder mit eigenen Aktionen. Danach änderst du jeden für sich.
+- **tippen** heißt drücken und gleich wieder loslassen. Das legt zwei Übergänge an, einen für das Drücken und einen für das Loslassen, im Formular jeder mit eigenen Aktionen. Danach änderst du jeden für sich, in der kompakten Darstellung beide zusammen, solange das Drücken keine Aktion hat.
 - **niederdrücken** ist nur das Drücken, etwa für eine Taste, die aufnimmt, solange du sie hältst. Was beim Loslassen geschieht, ist ein eigener Übergang aus dem Zustand, zu dem das Drücken führt.
 - **festhalten** gibt es für eine Taste, die in diesem Zustand schon unten ist: was geschieht, sobald ihre Haltezeit abgelaufen ist. Um aufzunehmen, solange du eine Taste hältst, die oben ist, nimm **tippen** und füg die Aktion, die die Aufnahme startet, unter **Beim Drücken** hinzu und die, die sie abschließt, unter **Beim Loslassen**.
 - **loslassen** gibt es für eine Taste, die in diesem Zustand schon unten ist. Noch einmal drücken lässt sie sich nicht; zuerst muss sie losgelassen werden. Wählst du so eine Taste, sagt das Formular, dass sie schon unten ist.

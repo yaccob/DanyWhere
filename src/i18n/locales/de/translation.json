@@ -3593,7 +3593,7 @@
           "holdFromUp": "Die Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „{{tap}}“, starte die Aufnahme unter „{{press}}“ und schließ sie unter „{{release}}“ ab.",
           "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
           "holdRecording": "Hier läuft schon eine Aufnahme, beim Festhalten beginnt also keine.",
-          "twoBoxes": "Das sind zwei Übergänge: drücken und loslassen."
+          "twoBoxes": "Ohne „Kompakte Darstellung“ sind das zwei Übergänge: drücken und loslassen."
         },
         "addRelease": "Loslassen dazu anlegen",
         "stillMissing": "Noch zu wählen: {{what}}.",

@@ -34,6 +34,8 @@ Read it from rest: tap <kbd>⌃ Space</kbd>, and the recording keeps running unt
 
 Use **Smaller**, **Larger** and **Fit Width** above the diagram to change its size. You can also drag it, scroll it, and zoom with <kbd>Ctrl</kbd> and the mouse wheel or a pinch.
 
+**Compact View** above the diagram shows a key whose press has no action as one transition: instead of **press** and **release** it says **tap**, and where its hold time triggers something too, **hold** stands beside it. The state in between is then not in the picture. If that state has a name or another transition, or something is still missing there, the transitions stay apart. A click on **tap** or **hold** opens one form in which you change the key, the actions and where it leads together. Switching leaves the workflow itself as it is.
+
 ## What else the page shows
 
 **Above the diagram** stand the buttons for the whole workflow: **Undo**, **Template …**, **Defaults …**, **Post-Process: On Request …**, which names your choice, and **Find**. Each of the last four opens a window over the page; close it with its cross, with <kbd>Esc</kbd> or with a click beside it. What you typed in it is saved.
@@ -126,7 +128,7 @@ At its top the field says whether a change counts for the Defaults and every pro
 
 Under **Event** you choose what happens to the key:
 
-- **tap** means pressing it and letting go at once. That adds two transitions, one for the press and one for the release, each with its own actions in the form. From then on you change each of them on its own.
+- **tap** means pressing it and letting go at once. That adds two transitions, one for the press and one for the release, each with its own actions in the form. From then on you change each of them on its own, in the compact view both together as long as the press has no action.
 - **press down** is the press alone, such as for a key that records while you hold it. What happens when you let go is a transition of its own, from the state the press leads to.
 - **hold** is there for a key that is already down in this state: it means what happens once its hold time is over. To record while you hold a key that is up, take **tap**, add the action that starts the recording under **As the key is pressed** and the one that finishes it under **As the key is let go of**.
 - **let go** is there for a key that is already down in this state. Such a key can't be pressed again; it has to be let go of first. If you choose such a key, the form says that it is down already.

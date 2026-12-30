@@ -3593,7 +3593,7 @@
           "holdFromUp": "The key isn't pressed here yet. To record while you hold it, choose “{{tap}}”, start the recording under “{{press}}” and finish it under “{{release}}”.",
           "holdOver": "The hold time is already over here.",
           "holdRecording": "A recording is already running here, so holding the key starts none.",
-          "twoBoxes": "These are two transitions: press down and let go."
+          "twoBoxes": "Without “Compact View” these are two transitions: press down and let go."
         },
         "addRelease": "Add the Release",
         "stillMissing": "Still to choose: {{what}}.",

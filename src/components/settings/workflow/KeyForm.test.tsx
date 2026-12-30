@@ -438,7 +438,7 @@ describe("a box is one entry", () => {
       expect(screen.getAllByTestId("box-steps").length).toBe(1);
       const tap = await optionNamed(list("Event"), "tap");
       expect(tap.grey).toBe(true);
-      expect(tap.text).toContain("These are two transitions");
+      expect(tap.text).toContain("these are two transitions");
     }
     expect(edits()).toBe(0);
     expect(rawTextIn()).toEqual([]);
@@ -647,7 +647,7 @@ describe("a new box", () => {
     const tap = await optionNamed(list("Event"), "tap");
     expect(tap.grey).toBe(false);
     expect(tap.text).toContain(
-      "These are two transitions: press down and let go.",
+      "Without “Compact View” these are two transitions: press down and let go.",
     );
     await pick(list("Event"), "tap");
     await pick(list("Leads to"), /^rest/);
