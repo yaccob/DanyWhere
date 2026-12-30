@@ -208,7 +208,7 @@ export const BoxField: React.FC<
   /** Whether there is something one needs less often. */
   const hasMore =
     !!exit.entry || exit.end !== null || stepsOf(exit).some(standsInNoBox);
-  const missing = missingOf(box.lacks, { drawn, os, t });
+  const missing = missingOf(box, { drawn, os, t });
   const saidAbove = box.lacks?.some(({ kind }) => kind === "never-happens");
   const notes = [
     ...new Set([
