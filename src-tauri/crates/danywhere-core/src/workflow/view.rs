@@ -409,7 +409,7 @@ pub fn view_by(
     by_rules: bool,
 ) -> Option<WorkflowView> {
     let drawing = Drawing::of(settings, scope, platform, wayland, by_rules)?;
-    let not_running = super::stored::runnable(&drawing.made.workflow);
+    let not_running = super::stored::runnable(&drawing.made);
     let Drawing {
         values,
         made,
