@@ -3152,7 +3152,7 @@
           "time": "für die Haltezeit festhalten"
         },
         "target": "Führt zu",
-        "newTarget": "Wohin der neue Ausgang führt",
+        "newTarget": "Wohin der neue Übergang führt",
         "rest": "Ruhe",
         "stateTo": "Zustand {{n}}",
         "stateFrom": "Zustand {{n}}",
@@ -3212,7 +3212,7 @@
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
         "breaks": {
           "keyTwice": "Nicht gespeichert: Diese Taste würde dann in einem Zustand zwei Dinge tun.",
-          "missingKey": "Nicht gespeichert: Der Ausgang braucht eine Taste.",
+          "missingKey": "Nicht gespeichert: Der Übergang braucht eine Taste.",
           "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen.",
           "checkNamesPlace": "Nicht gespeichert: Namen werden einmal geprüft, direkt nach dem Erkennen.",
           "checkNamesBesidePostProcess": "Nicht gespeichert: Ein Ende mit Nachbearbeitung prüft keine Namen; die Nachbearbeitung bekommt die Wortlisten schon."
@@ -3223,7 +3223,7 @@
         "keyOfShortcut": "Nicht gespeichert: Diese Taste gehört zur Tastenkombination „{{name}}“; ein Druck löste dann beide aus.",
         "keyOfProfileShortcut": "Nicht gespeichert: Im Profil „{{profile}}“, das diesem Workflow folgt, gehört diese Taste zur Tastenkombination „{{name}}“; ein Druck löste dann beide aus.",
         "stepsNotCarriedOut": "Diese Aktionen kann das Ende nicht ausführen. Stoppen, Erkennen und Verlauf bleiben, wie sie sind, und Einfügen, Tippen und Tasten kommen danach.",
-        "msOnlyForTime": "Nur ein Ausgang auf der Haltezeit hat eine eigene Haltezeit.",
+        "msOnlyForTime": "Nur ein Übergang mit „festhalten“ hat eine eigene Haltezeit.",
         "gone": "Dieser Teil des Workflows ist nicht mehr da; die Seite zeigt ihn, wie er jetzt ist.",
         "notEditable": "Dieser Workflow wurde von einem neueren DanyWhere geschrieben oder lässt sich nicht lesen, deshalb kann er hier nicht geändert werden.",
         "entriesNotBack": "„Rückgängig“ konnte die Taste nicht zurückbringen, die die Änderung entfernt hatte.",
@@ -3258,7 +3258,7 @@
           "postProcess": "Womit „nachbearbeiten“ den Text an ein Sprachmodell gibt.",
           "insert": "Wie „einfügen“ den Text in die App vorne bringt.",
           "pieces": "Was mit deinen Bausteinen geschieht, einmal für den ganzen Workflow. Ein Übergang kann abweichen; dann steht es bei ihm.",
-          "time": "Wann aus einem Druck ein Festhalten wird. Ein Ausgang „… festhalten“ kann abweichen."
+          "time": "Wann aus einem Druck ein Festhalten wird. Ein Übergang „… festhalten“ kann abweichen."
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}, {{count}} abweichend",
@@ -3597,7 +3597,7 @@
         "stillMissing": "Noch zu wählen: {{what}}.",
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
-        "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild."
+        "sameEntry": "Derselbe Übergang steht an {{n}} Stellen im Diagramm."
       },
       "undo": {
         "none": "Es gibt nichts rückgängig zu machen.",

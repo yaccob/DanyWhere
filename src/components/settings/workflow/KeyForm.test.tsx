@@ -586,7 +586,7 @@ test("an entry that stands at several places in the picture says so in its field
   expect(field().queryByTestId("box-same-entry") === null).toBe(true);
   await open(several.k);
   expect(field().getByTestId("box-same-entry").textContent).toBe(
-    `The same entry stands in ${n} places in the picture.`,
+    `The same transition stands in ${n} places in the diagram.`,
   );
 });
 
@@ -614,7 +614,7 @@ test("a command from outside into a new state adds that one entry, and the state
   await press(button("Add a Command"));
   await pick(list("Command"), "--toggle-transcription");
   await pick(list("Does"), /^only switch/);
-  await pick(list("Where the new exit leads"), "a new state");
+  await pick(list("Where the new transition leads"), "a new state");
   await press(button("Add"));
   await settle();
   expect(edits()).toBe(1);

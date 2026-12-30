@@ -217,7 +217,7 @@ const chooseThere = async (list: string, option?: RegExp) => {
       .find((one) => !option || option.test(one.textContent ?? ""))!,
   );
 };
-const LEADS = "Where the new exit leads";
+const LEADS = "Where the new transition leads";
 const choose = async (label: string | RegExp, option: string) => {
   await press(screen.getByRole("combobox", { name: label }));
   await press(screen.getByRole("option", { name: option }));

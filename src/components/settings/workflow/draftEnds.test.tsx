@@ -751,7 +751,7 @@ describe("numbers no circle had before", () => {
         .replace(/state \d+/gi, "state");
     await press(
       within(command()).getByRole("combobox", {
-        name: "Where the new exit leads",
+        name: "Where the new transition leads",
       }),
     );
     await press(

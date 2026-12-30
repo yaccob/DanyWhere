@@ -3152,7 +3152,7 @@
           "time": "hold for the hold time"
         },
         "target": "Leads to",
-        "newTarget": "Where the new exit leads",
+        "newTarget": "Where the new transition leads",
         "rest": "rest",
         "stateTo": "state {{n}}",
         "stateFrom": "state {{n}}",
@@ -3212,7 +3212,7 @@
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
         "breaks": {
           "keyTwice": "Not saved: that key would then do two things in one state.",
-          "missingKey": "Not saved: the exit needs a key.",
+          "missingKey": "Not saved: the transition needs a key.",
           "unreadableKey": "Not saved: DanyWhere can't read that key.",
           "checkNamesPlace": "Not saved: names are checked once, right after the text is recognized.",
           "checkNamesBesidePostProcess": "Not saved: an end that post-processes doesn't check the names; post-processing gets the word lists already."
@@ -3223,7 +3223,7 @@
         "keyOfShortcut": "Not saved: that key belongs to the shortcut “{{name}}”; one press would set off both.",
         "keyOfProfileShortcut": "Not saved: in the profile “{{profile}}”, which follows this workflow, that key belongs to the shortcut “{{name}}”; one press would set off both.",
         "stepsNotCarriedOut": "This end can't carry out these actions. Stopping, recognizing and History stay as they are, and inserting, typing and keys come after them.",
-        "msOnlyForTime": "Only an exit on the hold time has a hold time of its own.",
+        "msOnlyForTime": "Only a transition with “hold” has a hold time of its own.",
         "gone": "That part of the workflow isn't there any more; the page shows it as it is now.",
         "notEditable": "This workflow was written by a newer DanyWhere or can't be read, so it can't be changed here.",
         "entriesNotBack": "Undo couldn't bring back the shortcut the change had taken away.",
@@ -3258,7 +3258,7 @@
           "postProcess": "What “post-process” hands the text to a language model with.",
           "insert": "How “insert” puts the text into the app in front.",
           "pieces": "What becomes of your pieces, once for the whole workflow. A transition may differ; it then says so.",
-          "time": "When a press becomes a hold. An exit “… held” may differ."
+          "time": "When a press becomes a hold. A transition “hold …” may differ."
         },
         "tabCount": "{{tab}} ({{count}})",
         "tabDiffering_zero": "{{tab}}, {{count}} different from the factory",
@@ -3597,7 +3597,7 @@
         "stillMissing": "Still to choose: {{what}}.",
         "notSaved": "Not saved yet",
         "savedAtOnce": "Saved. Changes apply at once.",
-        "sameEntry": "The same entry stands in {{n}} places in the picture."
+        "sameEntry": "The same transition stands in {{n}} places in the diagram."
       },
       "undo": {
         "none": "There is nothing to undo.",
