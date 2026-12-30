@@ -41,6 +41,7 @@ fn ended(settings: &AppSettings, end: &EndChoice, spoken: bool) -> DictationSnap
         },
         None,
         spoken,
+        None,
     );
     if spoken {
         snapshot.with_spoken_instruction(false)

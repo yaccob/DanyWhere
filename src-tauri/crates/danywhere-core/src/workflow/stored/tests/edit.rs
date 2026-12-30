@@ -1185,7 +1185,6 @@ fn a_dictation_s_end_reads_the_steps_of_the_workflow_its_recording_kept() {
     let followed = crate::workflow::Followed {
         layer: FOLLOWS.to_string(),
         kept: began.clone(),
-        ended: None,
     };
     let inputs = |settings| crate::dictation_snapshot::SnapshotInputs {
         stored: settings,
@@ -1208,7 +1207,6 @@ fn a_dictation_s_end_reads_the_steps_of_the_workflow_its_recording_kept() {
     let other = crate::workflow::Followed {
         layer: WORK.to_string(),
         kept: began,
-        ended: None,
     };
     let now = crate::dictation_snapshot::build_followed(inputs(&settings), Some(&other));
     assert_eq!(value_of(&now.values, name), value_of(&base, name), "{name}");
@@ -1905,7 +1903,6 @@ fn a_whole_app_shortcut_on_a_key_the_running_recording_s_workflow_kept_is_refuse
             platform,
             library,
         )),
-        ended: None,
     };
     settings.default_values.as_mut().unwrap().start_keys[0].shortcut = "f11".to_string();
     let id = crate::app_keys::APP_BINDINGS[0];

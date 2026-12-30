@@ -49,6 +49,7 @@ pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
         layer_now: None,
         stopped: None,
         kept: Vec::new(),
+        ended: None,
     })
 }
 
@@ -75,6 +76,8 @@ struct AppEffects {
     stopped: Option<u64>,
     /// The keys that go in with the text of the recording stopped next.
     kept: Vec<String>,
+    /// The exit the recording stopped next ends through, in its workflow.
+    ended: Option<(danywhere_core::workflow::Followed, String)>,
 }
 
 /// [`AppEffects::read_keys_and_layer`], for whoever has the app alone.
@@ -162,11 +165,16 @@ impl EffectRunner for AppEffects {
         }
         self.stopped = Some(crate::actions::current_recording_session(&self.app));
         let kept = std::mem::take(&mut self.kept);
-        crate::actions::stop_transcription(&self.app, binding_id, hotkey, kept, end);
+        let ended = self.ended.take();
+        crate::actions::stop_transcription(&self.app, binding_id, hotkey, kept, end, ended);
     }
 
     fn keep_keys(&mut self, keys: Vec<String>) {
         self.kept = keys;
+    }
+
+    fn ended_through(&mut self, followed: danywhere_core::workflow::Followed, exit: String) {
+        self.ended = Some((followed, exit));
     }
 
     fn press_keys(&mut self, keys: Vec<String>) {

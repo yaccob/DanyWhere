@@ -215,7 +215,6 @@ fn kept_by_a_password_field(
     workflows.follow(recording.then(|| danywhere_core::workflow::Followed {
         layer: "default".to_string(),
         kept,
-        ended: None,
     }));
     let mut asked = shadows_in(s, "default", recording, true, workflows);
     asked.retain(|_, one| !heard_under_secure_input(&one.current_binding));
@@ -268,7 +267,6 @@ fn a_key_is_told_as_what_it_does_in_the_dictation_that_runs() {
             workflows.follow(Some(danywhere_core::workflow::Followed {
                 layer: "default".to_string(),
                 kept: kept.clone(),
-                ended: None,
             }));
             let asked = shadows_in(&s, "default", true, true, &workflows);
             let on_j = asked.into_values().filter(|one| one.current_binding == "j");

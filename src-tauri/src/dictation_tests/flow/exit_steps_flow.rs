@@ -75,7 +75,6 @@ pub(super) fn changed_where(
     Followed {
         layer: stored.active_profile_id.clone(),
         kept: Arc::new(kept),
-        ended: None,
     }
 }
 

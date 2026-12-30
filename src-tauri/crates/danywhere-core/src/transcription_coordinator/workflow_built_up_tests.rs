@@ -320,7 +320,6 @@ fn done_at_the_end(
     let followed = Followed {
         layer: DEFAULT_PROFILE_ID.to_string(),
         kept: kept.clone(),
-        ended: ended.map(|exit| exit.id.clone()),
     };
     let snapshot: DictationSnapshot = build_followed_spoken(
         SnapshotInputs {
@@ -337,6 +336,7 @@ fn done_at_the_end(
         },
         Some(&followed),
         spoken,
+        ended.map(|exit| exit.id.as_str()),
     );
     let snapshot = if spoken {
         snapshot.with_spoken_instruction(false)
@@ -1171,7 +1171,10 @@ fn one_way_more_into_a_state_changes_no_end_of_the_others() {
     let mut wrong = Vec::new();
     let mut ways = BTreeSet::new();
     for on in machines() {
-        let settings = entries(on, |id| ["one_end", "one", "post", "say"].contains(&id));
+        // With the keys that start on which Linux has its other end and its
+        // instruction.
+        let ids = ["one_end", "one", "post", "two", "held", "say"];
+        let settings = entries(on, |id| ids.contains(&id));
         let drawn = Drawn::of(&settings, on.0);
         let edit = does(
             HOME,

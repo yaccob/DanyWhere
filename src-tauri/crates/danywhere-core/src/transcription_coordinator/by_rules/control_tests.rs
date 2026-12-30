@@ -21,9 +21,10 @@ struct App {
     /// The recording session, counted by the starts.
     session: u64,
     did: Vec<String>,
-    followed: Option<Followed>,
-    /// The exit named when the last recording stopped.
-    ended: Option<String>,
+    /// The exit told for the next stop.
+    told: Option<(Followed, String)>,
+    /// The one each stop so far was told.
+    ended: Vec<Option<(Followed, String)>>,
 }
 
 impl App {
@@ -41,7 +42,7 @@ impl EffectRunner for App {
         true
     }
     fn stop(&mut self, binding_id: &str, _: &str, end: &EndChoice) {
-        self.ended = self.followed.take().and_then(|followed| followed.ended);
+        self.ended.push(self.told.take());
         self.closes(&format!("stop {binding_id} {end:?}"));
         assert!(!std::mem::take(&mut self.panics), "as asked");
     }
@@ -62,8 +63,8 @@ impl EffectRunner for App {
     fn workflow_layer(&mut self) -> Option<String> {
         Some(self.layer.to_string())
     }
-    fn workflow_followed(&mut self, followed: Option<Followed>) {
-        self.followed = followed;
+    fn ended_through(&mut self, followed: Followed, exit: String) {
+        self.told = Some((followed, exit));
     }
     fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
         self.did.push("cut".to_string());
@@ -105,8 +106,8 @@ impl Thread {
             layer: "default",
             session: 0,
             did: Vec::new(),
-            followed: None,
-            ended: None,
+            told: None,
+            ended: Vec::new(),
         };
         Self {
             control: Control::new(app, PhaseBoard::default()),
@@ -304,19 +305,68 @@ fn a_field_s_end_is_said_as_in_the_profile_the_dictation_began_in() {
     );
 }
 
-/// Two exits of one end may do something else, so a dictation is told which one
-/// it ended through before its recording stops.
+/// Two exits of one end may do something else, so a stop is told which one the
+/// recording ended through, in the workflow that has it: also where the key that
+/// ends it is the first of another profile that came to the front meanwhile.
 #[test]
 fn a_stop_is_told_the_exit_the_recording_ended_through() {
+    for layer in ["default", "other"] {
+        let mut thread = Thread::new();
+        thread.tap();
+        if layer == "other" {
+            thread.control.runner.kept = kept(|settings| settings.hold_keys.clear());
+            thread.control.runner.layer = layer;
+            thread.take(Some(Command::WorkflowChanged));
+        }
+        thread.tap();
+        let app = &thread.control.runner;
+        let [Some((followed, exit))] = &app.ended[..] else {
+            panic!("{layer}: {:?}", app.ended.len());
+        };
+        assert_eq!(followed.layer, layer);
+        assert!(Arc::ptr_eq(&followed.kept, &app.kept), "{layer}");
+        let mut exits = followed.kept.made.workflow.exits.iter();
+        let exit = exits.find(|one| one.id == *exit).expect("a drawn one");
+        let stops =
+            |step: &crate::workflow::Step| step.action == crate::workflow::Action::StopRecording;
+        assert!(exit.steps.iter().any(stops), "{layer}: {exit:?}");
+    }
+}
+
+/// The exit of one dictation is never the next one's: not while the first is
+/// still worked on, not after a cancel, and an end no key makes has none.
+#[test]
+fn an_exit_counts_for_its_own_stop_alone() {
     let mut thread = Thread::new();
+    let no_key = |thread: &mut Thread| thread.take(Some(Command::Finish { end: None }));
+    let closed = |thread: &mut Thread| {
+        thread.control.runner.open = false;
+        thread.take(None);
+    };
     thread.tap();
-    assert_eq!(thread.control.runner.ended, None);
     thread.tap();
+    // Begins as the first one's text is there.
+    thread.tap();
+    thread.worked();
+    no_key(&mut thread);
+    thread.worked();
+    thread.tap();
+    thread.take(Some(Command::Cancel));
+    thread.tap();
+    closed(&mut thread);
+    thread.worked();
+    thread.tap();
+    thread.tap();
+    let drawn = |(followed, exit): &(Followed, String)| {
+        let mut exits = followed.kept.made.workflow.exits.iter();
+        exits.any(|one| one.id == *exit)
+    };
     let app = &thread.control.runner;
-    let ended = app.ended.as_deref().expect("the exit");
-    let mut exits = app.kept.made.workflow.exits.iter();
-    let exit = exits.find(|exit| exit.id == ended).expect("a drawn one");
-    let stops =
-        |step: &crate::workflow::Step| step.action == crate::workflow::Action::StopRecording;
-    assert!(exit.steps.iter().any(stops), "{exit:?}");
+    let by_a_key: Vec<_> = app
+        .ended
+        .iter()
+        .map(|told| told.as_ref().is_some_and(drawn))
+        .collect();
+    assert_eq!(by_a_key, [true, false, false, true], "{:?}", app.did);
+    assert!(app.told.is_none());
 }

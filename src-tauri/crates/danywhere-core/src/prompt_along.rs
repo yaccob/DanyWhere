@@ -308,7 +308,6 @@ fn requests(
     let followed = Followed {
         layer: layer.clone(),
         kept: Arc::clone(&kept),
-        ended: None,
     };
     let standing = Standing {
         placeholders,
@@ -342,6 +341,7 @@ fn requests(
             },
             Some(&followed),
             end.said.is_some(),
+            None,
         );
         let snapshot = match end.said {
             None => snapshot,

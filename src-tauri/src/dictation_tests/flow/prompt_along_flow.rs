@@ -667,7 +667,6 @@ fn snapshot_at(
             case.platform,
             case.stored.keyboard_implementation,
         )),
-        ended: None,
     };
     build_followed_spoken(
         SnapshotInputs {
@@ -687,6 +686,7 @@ fn snapshot_at(
         },
         Some(&followed),
         ended.said.is_some(),
+        None,
     )
 }
 

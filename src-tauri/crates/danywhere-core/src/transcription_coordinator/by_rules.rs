@@ -261,9 +261,8 @@ pub(super) struct ByRules {
     reports: KeyReports,
     orders: Orders,
     runs: Option<Runs>,
-    /// The workflow of the recording that ends now, with the exit it ends
-    /// through, for its stop.
-    ended: Option<Followed>,
+    /// The exit the recording ends through now, in its workflow, for its stop.
+    ended: Option<(Followed, String)>,
     /// Where the run was before the exit that cut the recording to its
     /// instruction: back there where the cut fails.
     before_cut: Option<Place>,
@@ -823,10 +822,7 @@ impl ByRules {
                 })
             }
             Order::End { nr, from, kept, .. } => {
-                self.ended = self.followed().map(|followed| Followed {
-                    ended: Some(from.exit.clone()),
-                    ..followed
-                });
+                self.ended = self.followed().zip(Some(from.exit.clone()));
                 let began = self.runs.take().map(|runs| runs.began);
                 self.at_work = Some(nr);
                 let end = decided(&from)

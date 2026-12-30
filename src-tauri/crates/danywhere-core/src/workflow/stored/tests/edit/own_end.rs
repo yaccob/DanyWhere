@@ -229,7 +229,6 @@ fn history_keeps_the_key_the_box_had_while_the_dictation_was_recorded() {
     let followed = crate::workflow::Followed {
         layer: FOLLOWS.to_string(),
         kept: std::sync::Arc::new(began),
-        ended: None,
     };
     let change = json!({ "op": "change_key", "exits": [exit.id], "keys": "f6" });
     make(&memory, &change).unwrap();

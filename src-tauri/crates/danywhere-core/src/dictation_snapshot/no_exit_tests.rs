@@ -159,6 +159,7 @@ fn ended(stored: &AppSettings, end: EndChoice, spoken: bool) -> DictationSnapsho
         },
         None,
         spoken,
+        None,
     );
     if spoken {
         snapshot.with_spoken_instruction(false)

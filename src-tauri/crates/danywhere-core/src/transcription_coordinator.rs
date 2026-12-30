@@ -1390,6 +1390,11 @@ pub trait EffectRunner: Send + 'static {
     /// recording's text, in their order (`workflow::orders`). A person may
     /// have typed them, so they go into no log.
     fn keep_keys(&mut self, _keys: Vec<String>) {}
+    /// Told right before [`Self::stop`]: the exit that recording ends through,
+    /// in the workflow it is of, which the key that ends it may be the first
+    /// of. Two exits of one end may differ where the text and the spoken
+    /// instruction lead into one circle.
+    fn ended_through(&mut self, _followed: crate::workflow::Followed, _exit: String) {}
     /// Press `keys` in the app in front now; they go into no log either.
     fn press_keys(&mut self, _keys: Vec<String>) {}
     /// Drop the recording of `binding_id`, as a cancel would, without a

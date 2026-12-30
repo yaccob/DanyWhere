@@ -1365,7 +1365,6 @@ fn a_box_taken_down_at_rest_takes_its_key_along_at_once() {
         let followed = Followed {
             layer: "default".to_string(),
             kept: KeptWorkflows::default().of(&whole, platform, library),
-            ended: None,
         };
         pass(wanted(&whole, true, Some(&followed)));
         let meanwhile = pass(wanted(&without, true, Some(&followed)));
@@ -1452,7 +1451,6 @@ fn during_a_recording_the_shortcuts_mean_the_workflow_the_run_kept() {
         let kept_by_run = Followed {
             layer: "default".to_string(),
             kept: began.clone(),
-            ended: None,
         };
         let during = desired_following(
             &after,
@@ -1522,7 +1520,6 @@ fn start_moved_during_a_recording(
     let followed = danywhere_core::workflow::Followed {
         layer: "default".to_string(),
         kept: began,
-        ended: None,
     };
     (before, after, followed)
 }
@@ -1614,7 +1611,6 @@ fn during_a_recording_nobody_changed_the_secure_input_fallback_registers_what_it
     workflows.follow(Some(danywhere_core::workflow::Followed {
         layer: "default".to_string(),
         kept: began,
-        ended: None,
     }));
     let during = shadows_in(&settings, "default", true, true, &workflows);
     assert_eq!(during, before);
@@ -1734,7 +1730,6 @@ fn under_secure_input_a_changed_workflow_registers_its_own_keys() {
             workflows.follow(follows.then(|| Followed {
                 layer: "default".to_string(),
                 kept: kept.clone(),
-                ended: None,
             }));
             let what = format!("{layer}, {front:?}, recording {recording}, follows {follows}");
             let fallback = shadows_in(&now, "default", recording, service, &workflows);

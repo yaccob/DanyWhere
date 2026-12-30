@@ -447,7 +447,7 @@ pub fn build_with(
     inputs: SnapshotInputs<'_>,
     exit: Option<crate::end_steps::ExitSteps>,
 ) -> DictationSnapshot {
-    build_from(inputs, exit, None, false)
+    build_from(inputs, exit, None, false, None)
 }
 
 /// [`build`] for a recording that followed `followed` until its end (the
@@ -459,7 +459,7 @@ pub fn build_followed(
     inputs: SnapshotInputs<'_>,
     followed: Option<&crate::workflow::Followed>,
 ) -> DictationSnapshot {
-    build_from(inputs, None, followed, false)
+    build_from(inputs, None, followed, false, None)
 }
 
 /// [`build_followed`] for a recording that went on to a spoken instruction
@@ -469,13 +469,16 @@ pub fn build_followed(
 /// and its rule for the pieces, where a person changed it
 /// ([`DictationSnapshot::with_spoken_instruction`],
 /// [`DictationSnapshot::as_ordinary_at`]); else, and for a workflow the
-/// lists make, as [`build_followed`].
+/// lists make, as [`build_followed`]. Of two exits of one end the one it
+/// `ended` through counts, where that is told
+/// (`transcription_coordinator::EffectRunner::ended_through`).
 pub fn build_followed_spoken(
     inputs: SnapshotInputs<'_>,
     followed: Option<&crate::workflow::Followed>,
     spoken: bool,
+    ended: Option<&str>,
 ) -> DictationSnapshot {
-    build_from(inputs, None, followed, spoken)
+    build_from(inputs, None, followed, spoken, ended)
 }
 
 fn build_from(
@@ -483,6 +486,7 @@ fn build_from(
     exit: Option<crate::end_steps::ExitSteps>,
     followed: Option<&crate::workflow::Followed>,
     spoken: bool,
+    ended: Option<&str>,
 ) -> DictationSnapshot {
     let own_values = inputs.own_profile.as_ref().map(|profile| &profile.values);
     // The end shortcut it ended with, in the profile it ends with: its
@@ -515,7 +519,6 @@ fn build_from(
     // the recording kept, else in its profile's.
     let changed_for = |choice: &EndChoice, spoken: bool| match kept_here {
         Some(followed) => {
-            let ended = followed.ended.as_deref();
             crate::workflow::stored::end_steps_in(&followed.kept, choice, spoken, ended)
         }
         None => changed_exit(inputs.stored, &layer, choice, spoken),
@@ -564,15 +567,12 @@ fn build_from(
     // dictation's settings (`word_list_check::whom`) reads the answer.
     let step = match kept_here {
         _ if given => None,
-        Some(followed) => {
-            let ended = followed.ended.as_deref();
-            crate::workflow::stored::check_names::at_end_in(
-                &followed.kept,
-                inputs.end,
-                spoken,
-                ended,
-            )
-        }
+        Some(followed) => crate::workflow::stored::check_names::at_end_in(
+            &followed.kept,
+            inputs.end,
+            spoken,
+            ended,
+        ),
         None => names_step(inputs.stored, &layer, End::Choice(inputs.end), spoken),
     };
     let check = crate::word_list_check::names_checked(step, values.word_list_llm_check);

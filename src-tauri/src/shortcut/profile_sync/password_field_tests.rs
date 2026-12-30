@@ -145,7 +145,6 @@ fn lock_in_the_app(
     workflows.follow(now.recording.map(|(profile, _)| Followed {
         layer: LAYERS[profile].to_string(),
         kept: kept[profile].clone(),
-        ended: None,
     }));
     let (settings, layer) = (&profiles[now.profile].0, LAYERS[now.profile]);
     let asked = shadows_in(settings, layer, now.recording.is_some(), true, workflows);

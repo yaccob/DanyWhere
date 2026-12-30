@@ -849,7 +849,6 @@ fn a_recording_that_runs_follows_the_workflow_it_began_with_to_its_end() {
     let followed = Followed {
         layer: "default".to_string(),
         kept: began.clone(),
-        ended: None,
     };
     // … and meanwhile the state before comes back.
     brought_back(&memory, &Scope::Defaults).unwrap();

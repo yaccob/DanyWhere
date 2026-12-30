@@ -1291,7 +1291,8 @@ pub(crate) async fn process_transcription_through(
 /// `end`: reads what `dictation_snapshot::build` needs through `app`. Call it right after
 /// the end chose the dictation's profile again (`app_profiles::choose_at_end`),
 /// which says whether the recording is `transcribed_with_end_values`;
-/// `spoken_instruction`: it went on to one, after a cut or from rest.
+/// `spoken_instruction`: it went on to one, after a cut or from rest;
+/// `ended`: the exit it ended through, in its workflow.
 fn take_dictation_snapshot(
     app: &AppHandle,
     stored: &danywhere_core::settings::AppSettings,
@@ -1299,11 +1300,14 @@ fn take_dictation_snapshot(
     binding_id: &str,
     transcribed_with_end_values: bool,
     spoken_instruction: bool,
+    ended: Option<(danywhere_core::workflow::Followed, String)>,
 ) -> danywhere_core::dictation_snapshot::DictationSnapshot {
     let collection = app.try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
-    // DanyWhere: the workflow the recording followed until this end, which
-    // the coordinator still names while its stop runs (`workflow::Followed`).
-    let followed = crate::shortcut::profile_sync::kept_workflows(app).followed();
+    // DanyWhere: the workflow the recording followed until this end: that of
+    // its exit, else the one the coordinator still names while its stop runs.
+    let (followed, exit) = ended.unzip();
+    let followed =
+        followed.or_else(|| crate::shortcut::profile_sync::kept_workflows(app).followed());
     // DanyWhere: a recording that went on to a spoken instruction ends
     // through an exit out of the instruction's circle, whose values count.
     danywhere_core::dictation_snapshot::build_followed_spoken(
@@ -1334,6 +1338,7 @@ fn take_dictation_snapshot(
         },
         followed.as_ref(),
         spoken_instruction,
+        exit.as_deref(),
     )
 }
 
@@ -1350,6 +1355,7 @@ pub fn stop_transcription(
     shortcut_str: &str,
     kept: Vec<String>,
     end: &danywhere_core::end_keys::EndChoice,
+    ended: Option<(danywhere_core::workflow::Followed, String)>,
 ) {
     // Handy's `TranscribeAction::stop`, left indented as it was so merges
     // from Handy stay small.
@@ -1418,6 +1424,7 @@ pub fn stop_transcription(
             binding_id,
             settled.transcription_differs,
             instruction.is_some(),
+            ended,
         )
         .ended_by(shortcut_str, kept);
         // DanyWhere: with its spoken instruction, after a cut or from rest;
