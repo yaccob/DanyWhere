@@ -91,7 +91,7 @@ You change a transition or a state right where it is: click it, and a small fiel
 1. Click a transition in the diagram, or **Change** in its row of the list.
 2. Change what you want in the field:
    - **The key:** click **Change Key** and press the new keys. That changes this transition alone. In the compact view, the press, the hold time and the release change together at **tap** and **hold**. If a transition before or after it still waits for the old key, the field names it, and a button such as **Use F9 Also at the Transition Still on F8** changes it there as well.
-   - **What happens to it:** the **Event**. A key you tap has two transitions, one for pressing it and one for letting go, each with its own actions and its own target. What can't happen to the key in this state is grey and says why.
+   - **What happens to it:** the **Event**. A key you tap has two transitions, one for pressing it and one for letting go, each with a target of its own. Each can have actions of its own; those you choose for a new **tap** stand at the release. What can't happen to the key in this state is grey and says why.
    - **The hold time,** at a transition with **hold**: how long the key has to stay down. **for all** changes it for every such transition, **only here** gives this one a time of its own.
    - **The actions:** they stand in the field as in the diagram, one per line. **×** takes an action away, **↑** and **↓** move it. Click an action to see what it does and what you can set for it; **post-process** has its prompt there, and whether earlier dictations go along.
    - **Add an action** stands at every transition, also at one that only leads on so far: letting go of a key can start a recording, for example. What can't be there is grey and says why. If the state the transition leads to doesn't fit the new action, the action is saved all the same, and the field says after **Doesn’t run yet:** what is missing. Then choose another state under **Leads to**.
@@ -130,9 +130,9 @@ At its top the field says whether a change counts for the Defaults and every pro
 
 Under **Event** you choose what happens to the key:
 
-- **tap** means pressing it and letting go at once. That adds two transitions, one for the press and one for the release, each with its own actions in the form. From then on you change each of them on its own, in the compact view both together as long as the press has no action.
+- **tap** means pressing it and letting go at once. That adds two transitions, one for the press and one for the release. The form has one list of actions for it: they are carried out as you let go of the key, and the press only leads on. A recording started that way begins as you let go. From then on you change each of the two on its own, in the compact view both together as long as the press has no action.
 - **press down** is the press alone, such as for a key that records while you hold it. What happens when you let go is a transition of its own, from the state the press leads to.
-- **hold** is there for a key that is already down in this state: it means what happens once its hold time is over. To record while you hold a key that is up, take **tap**, add the action that starts the recording under **As the key is pressed** and the one that finishes it under **As the key is let go of**.
+- **hold** is there for a key that is already down in this state: it means what happens once its hold time is over. To record while you hold a key that is up, take **press down** with the action that starts the recording, and lead it to a new state. There click **Add the Release** and choose the action that finishes the recording and where the transition leads. **Add a Transition** gets you there too: choose the same key and **let go** yourself.
 - **let go** is there for a key that is already down in this state. Such a key can't be pressed again; it has to be let go of first. If you choose such a key, the form says that it is down already.
 
 Rest begins only once every key is let go of. If something you chose can't be, the form says why and offers what you can take instead.
