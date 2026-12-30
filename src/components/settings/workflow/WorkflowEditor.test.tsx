@@ -290,7 +290,7 @@ describe("changing the workflow", () => {
     await show({
       editing: {
         ...EDITING,
-        keys_at: [{ circle, phase: "text", down: [down], leads_to_rest: true }],
+        keys_at: [{ circle, phase: "text", down: [down] }],
       },
     });
     // Every box and circle is marked for a click.

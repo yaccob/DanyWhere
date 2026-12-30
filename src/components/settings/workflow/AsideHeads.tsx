@@ -13,7 +13,7 @@ export const AsideHeads: React.FC<{ drawn: Drawn; ids: HeadIds }> = ({
 }) => (
   <svg aria-hidden="true" className="absolute" width={0} height={0}>
     <defs>
-      {(["line", "dead", "missing"] as const).map((kind) => (
+      {(["line", "dead"] as const).map((kind) => (
         <marker
           key={kind}
           id={ids[kind]}

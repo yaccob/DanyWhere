@@ -13,7 +13,6 @@ import type {
   KeysAt,
   Result,
   Told,
-  StateWithoutRest,
   WorkflowEditing,
   WorkflowMoves,
   WorkflowTransition,
@@ -25,7 +24,6 @@ import {
   samePress,
 } from "@/lib/keyPress";
 import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
-import { endsFrom, withoutEndIn } from "./afterEdit";
 import { phaseThrough, stands } from "../boxActions";
 import { onlyWaits, phaseOfCircle, type CirclePhase } from "../circleFacts";
 import { asDrawn, stepsOf } from "../stepsOfExit";
@@ -165,15 +163,6 @@ export const keysAtOf = (
           exit.to,
           phaseThrough(stepsOf(exit), phases.get(circle) ?? "idle"),
         );
-  const toRest = new Set([0]);
-  for (let more = true; more; ) {
-    more = false;
-    for (const { from, to } of editing.exits)
-      if (toRest.has(to) && !toRest.has(from)) {
-        toRest.add(from);
-        more = true;
-      }
-  }
   return editing.circles.map((circle) => {
     const ways = places.filter((place) => place.circle === circle);
     const all = ways.flatMap(({ down }) => down);
@@ -203,7 +192,6 @@ export const keysAtOf = (
       circle,
       phase: phases.get(circle) ?? "idle",
       down,
-      leads_to_rest: toRest.has(circle),
     };
   });
 };
@@ -252,36 +240,6 @@ export const editingOf = ({ exits, names }: Pretended): WorkflowEditing => {
     exits: exits.map((exit) => ({ ...exit, phase: phase.get(exit.from)! })),
     keys_at,
   } as WorkflowEditing;
-};
-
-/** The states drawn, `drawn`, that no key leads back to rest from, each with the
- * nearest where an exit can be added that does: one where no key is down, or
- * one alone that has no release yet. */
-const withoutRest = (
-  drawn: Place[],
-  transitions: WorkflowTransition[],
-): StateWithoutRest[] => {
-  const takesOne = (at: number) => {
-    const [first, ...others] = drawn[at].down;
-    const letGo = ({ from, on, keys }: WorkflowTransition) =>
-      from === at && on === "release" && same(keys, first.keys);
-    return !first || (!others.length && !transitions.some(letGo));
-  };
-  // Those that lead back to rest at all, from rest backwards.
-  const into = grouped(transitions, ({ to }) => to ?? 0);
-  const back = new Set([0]);
-  for (const at of back)
-    for (const { from } of into.get(at) ?? []) back.add(from);
-  return drawn.flatMap(({ circle }, state) => {
-    if (back.has(state)) return [];
-    const reached = new Set([state]);
-    for (const at of reached)
-      for (const { from, to } of transitions)
-        if (from === at) reached.add(to ?? 0);
-    return circle === 0 || reached.has(0)
-      ? []
-      : [{ state, mend: [...reached].find(takesOne) ?? null }];
-  });
 };
 
 /** Whether `circle` has a box for letting go of `keys`. */
@@ -400,13 +358,8 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
       alike.every((other) => other.down.some((key) => key.keys === keys)),
     );
     const { circle } = drawn[at];
-    const loose = [
-      ...new Set(alike.flatMap((place) => place.down.map(({ keys }) => keys))),
-    ];
-    const missing = loose.filter((keys) => !letsGo(exits, circle, keys));
-    return { circle, down, missing };
+    return { circle, down };
   });
-  const editing = editingOf({ exits, names: [] });
   return {
     follows_defaults: false,
     hold_ms: 300,
@@ -418,16 +371,6 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
         main_keys: down.map(({ keys }) => mainName(keys)),
       })),
       transitions,
-      missing_ends: states.flatMap(({ circle, missing }, from) =>
-        missing.map((keys) => ({
-          from,
-          keys,
-          main_key: mainName(keys),
-          without_end:
-            phaseOfCircle(editing, circle) !== "idle" &&
-            !transitions.some((way) => way.from === from),
-        })),
-      ),
     },
     exit_pieces: [],
     hints: [],
@@ -438,13 +381,7 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     left_out: [],
     cancel_keys: "escape",
     keys_unheard: null,
-    without_end: states.flatMap(({ circle }, state) =>
-      phaseOfCircle(editing, circle) === "idle" ||
-      endsFrom(editing.exits, circle)
-        ? []
-        : [{ state, commands: [] }],
-    ),
-    no_way_to_rest: withoutRest(states, transitions),
+    not_running: [],
   } as unknown as WorkflowView;
 };
 
@@ -1108,10 +1045,4 @@ export const toldOf = (
   return isAny(left) || isAny(by_command)
     ? { kind: "removed_with", ...left, by_command }
     : { kind: "changed" };
-};
-
-/** The states of `workflow` no key leads back to rest from. */
-const noWayToRestIn = (workflow: Pretended): number[] => {
-  const { diagram, no_way_to_rest } = viewOf(workflow);
-  return no_way_to_rest.map(({ state }) => diagram.states[state].circle);
 };

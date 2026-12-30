@@ -478,30 +478,10 @@ describe("a new box", () => {
       "Saved. Changes apply at once.",
     ]);
     expect(screen.queryAllByTestId("workflow-add")).toHaveLength(0);
-    expect(says("box-no-end")).toContain("An end is missing in state");
   });
 });
 
 describe("the page", () => {
-  test("names the states no key leads out of, a key's two as one", async () => {
-    // F6 leads into 8, from where nothing goes on.
-    const dead = made([
-      ...WAYS,
-      [2, "press", "f6", 7],
-      [7, "release", "f6", 8],
-    ]);
-    await show(dead);
-    expect(
-      within(screen.getByTestId("workflow-dead-ends")).getByRole("button")
-        .textContent,
-    ).toBe("No key leads back to rest from state 8.");
-    const why = [...picture().querySelectorAll("[data-warning] title")].map(
-      (one) => one.textContent,
-    );
-    expect(why.length).toBeGreaterThan(0);
-    expect(why.every((one) => one?.startsWith("No key leads back"))).toBe(true);
-  });
-
   test("its first sentence is true of a new state too", async () => {
     await show(PLAN);
     expect(document.body.textContent).toContain(

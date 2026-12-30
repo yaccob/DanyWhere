@@ -170,7 +170,6 @@ const Field = ({ start, os }: { start: Shown; os: OSType }) => {
       notesOf={() => []}
       prompts={[]}
       onOpened={setOpened}
-      endless={() => false}
       onAddRelease={() => {}}
       onRemoved={() => {}}
       onUndo={null}

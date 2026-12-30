@@ -73,8 +73,6 @@ export const BoxField: React.FC<
     box: DrawnBox;
     /** What the program says of a box alone. */
     notesOf: (box: DrawnBox) => string[];
-    /** Whether nothing ends what goes on in a state of the picture. */
-    endless: (circle: DrawnCircle) => boolean;
     prompts: { id: string; name: string }[];
     valueWords?: ValueWords;
     opened: Opened;
@@ -98,7 +96,6 @@ export const BoxField: React.FC<
   onTarget,
   onCapturing,
   notesOf,
-  endless,
   prompts,
   valueWords,
   opened,
@@ -235,26 +232,13 @@ export const BoxField: React.FC<
               }}
               onPick={() => onPicking(true)}
             />
-            {after && after.number !== 0 && (
-              <>
-                {endless(after) && (
-                  <p role="status" data-testid="box-no-end">
-                    <WarningSign />{" "}
-                    {t("settings.workflow.form.noEndIn", {
-                      circle: drawnName(after.number, drawn, t, "in"),
-                    })}
-                  </p>
-                )}
-                {!missing.some(
-                  ({ release }) => release?.circle.id === after.id,
-                ) && (
-                  <AddRelease
-                    circle={after}
-                    {...{ editing, os, onAddRelease }}
-                  />
-                )}
-              </>
-            )}
+            {after &&
+              after.number !== 0 &&
+              !missing.some(
+                ({ release }) => release?.circle.id === after.id,
+              ) && (
+                <AddRelease circle={after} {...{ editing, os, onAddRelease }} />
+              )}
           </>
         }
         foot={

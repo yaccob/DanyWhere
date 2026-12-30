@@ -297,7 +297,7 @@ test("a state without a key says so, and adding one shows the form alone", async
   expectSame(screen.queryByTestId("workflow-state-keys"), null);
 });
 
-test("the field opens at its top, at the keys, also where the page asks for a way back to rest", async () => {
+test("the field opens at its top, at the keys", async () => {
   const [view, editing] = [
     structuredClone(OFF.view),
     structuredClone(OFF.editing),
@@ -312,9 +312,6 @@ test("the field opens at its top, at the keys, also where the page asks for a wa
     (one) => one !== back,
   );
   editing.exits = editing.exits.filter(({ id }) => id !== back.exit);
-  view.no_way_to_rest = [
-    { state: from, mend: from },
-  ] as typeof view.no_way_to_rest;
   // The form lies below what one sees of the field.
   withSizes({
     "[data-field-body]": { top: 0, height: 200, clientHeight: 200 },
@@ -332,7 +329,6 @@ test("the field opens at its top, at the keys, also where the page asks for a wa
   try {
     await show({ view, editing });
     await openState(await numberOf("Off"));
-    expect(screen.queryAllByTestId("workflow-without-end").length).toBe(1);
     const body = field().querySelector("[data-field-body]")!;
     expect(body.scrollTop).toBe(0);
   } finally {

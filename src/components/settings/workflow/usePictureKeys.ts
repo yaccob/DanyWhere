@@ -25,7 +25,6 @@ import { says } from "@/lib/windowKeys";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { doingThere, standSentence } from "./pictureSentence";
-import { warningSentence } from "./withoutEnd";
 import {
   circleAt,
   walk,
@@ -158,21 +157,10 @@ export const usePictureKeys = ({
         say("pan", key("shift")),
       ];
 
-  const warning =
-    drawn && view && there
-      ? warningSentence(drawn, view, there, t, !!editing?.editable)
-      : null;
   return {
     onKey,
     sentence: drawn && view ? standSentence(drawn, view, at, os, t) : "",
-    // The warning is seen in the picture, above it and in the field; here it
-    // is for a screen reader alone.
-    doing:
-      drawn && view
-        ? [warning, doingThere(drawn, view, at, os, t)]
-            .filter(Boolean)
-            .join(" ")
-        : "",
+    doing: drawn && view ? doingThere(drawn, view, at, os, t) : "",
     keys: keys.join(" · "),
   };
 };

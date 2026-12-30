@@ -2994,8 +2994,7 @@
         "hold": "{{key}} 길게 누르기",
         "tap": "{{key}} 탭하기",
         "otherKey": "다른 키 누르기",
-        "busy": "다이어그램을 그리는 중 …",
-        "missingEnd": "끝이 없음"
+        "busy": "다이어그램을 그리는 중 …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "이 버전이 이름을 붙일 수 없는 문제가 워크플로에 있습니다({{code}}).",
         "key-twice": "한 상태의 두 상자가 {{keys}}에 반응합니다.",
-        "release-without-press": "한 상자가 그 자리에서 눌려 있지 않은 {{keys}}을(를) 뗍니다.",
-        "time-where-none-runs": "한 상자가 그 자리에서 흐르지 않는 {{keys}}의 시간을 기다립니다.",
-        "no-way-to-rest": "어떤 상태에서 대기로 돌아가는 길이 없습니다.",
         "unreachable": "대기에서 닿을 수 없는 상태가 있습니다.",
         "step-needs": "{{keys}}의 한 동작에 필요한 것이 빠져 있습니다.",
         "phase-conflict": "같은 상태로 들어가는 두 경로 뒤에 같은 녹음이 이어지지 않습니다.",
-        "recording-left-running": "{{keys}}의 한 상자가 녹음이 아직 진행 중인데 대기로 돌아갑니다.",
         "exit-twice": "두 상자의 이름이 같습니다.",
         "missing-key": "키가 지정되지 않은 상자가 있습니다.",
         "unreadable-key": "읽을 수 없는 키가 있습니다.",
@@ -3549,24 +3544,6 @@
         "count_other": "알림 {{count}}개"
       },
       "greyBox": "지금은 어떤 키로도 이곳에 올 수 없습니다. 이 상자는 아무 일도 하지 않습니다.",
-      "deadEnd": {
-        "here": "여기서 대기로 돌아가는 키가 없습니다.",
-        "fix": "대기로 이어지는 키를 추가하세요.",
-        "missing": "{{state}}에서 나가는 키가 없습니다.",
-        "from": "{{state}}에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_zero": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_one": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_two": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_few": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_many": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_other": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "inside": "DanyWhere는 지금 여기에 있습니다: {{state}}. 트레이 메뉴의 ‘{{toRest}}’로 나갈 수 있습니다."
-      },
-      "withoutEnd": {
-        "here": "여기에는 녹음을 끝내는 키가 아직 없습니다. 오버레이와 트레이 메뉴의 ‘{{insert}}’이 녹음을 끝내고 언어 모델 없이 텍스트를 삽입합니다.",
-        "commands": "외부에서는 {{commands}} 명령으로도 끝낼 수 있습니다.",
-        "note": "경고 삼각형이 표시된 상태에서는 녹음을 텍스트와 함께 끝내는 키가 없습니다. 오버레이와 트레이 메뉴의 ‘{{insert}}’으로 끝낼 수 있습니다."
-      },
       "possible": {
         "events": {
           "tap": "탭하기",
@@ -3625,7 +3602,6 @@
           "twoBoxes": "상자 두 개입니다: 누르기와 떼기."
         },
         "addRelease": "떼기 추가",
-        "noEndIn": "{{circle}}에 끝이 없습니다.",
         "stillMissing": "아직 선택할 항목: {{what}}.",
         "notSaved": "아직 저장되지 않음",
         "savedAtOnce": "저장했습니다. 변경 사항은 바로 적용됩니다.",

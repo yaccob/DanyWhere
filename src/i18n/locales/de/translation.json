@@ -2994,8 +2994,7 @@
         "hold": "{{key}} festhalten",
         "tap": "{{key}} antippen",
         "otherKey": "andere Taste drücken",
-        "busy": "Das Diagramm wird gezeichnet …",
-        "missingEnd": "Ende fehlt"
+        "busy": "Das Diagramm wird gezeichnet …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "Der Workflow hat ein Problem, das diese Version nicht benennen kann ({{code}}).",
         "key-twice": "Zwei Kästen eines Zustands reagieren auf {{keys}}.",
-        "release-without-press": "Ein Kasten lässt {{keys}} los, das dort nicht gedrückt ist.",
-        "time-where-none-runs": "Ein Kasten wartet auf die Zeit von {{keys}}, die dort nicht läuft.",
-        "no-way-to-rest": "Von einem Zustand führt kein Weg zurück in die Ruhe.",
         "unreachable": "Ein Zustand ist von der Ruhe aus nicht zu erreichen.",
         "step-needs": "Einer Aktion von {{keys}} fehlt, was sie braucht.",
         "phase-conflict": "Auf zwei Wegen in einen Zustand läuft danach nicht dieselbe Aufnahme.",
-        "recording-left-running": "Ein Kasten von {{keys}} führt in die Ruhe, während die Aufnahme noch läuft.",
         "exit-twice": "Zwei Kästen haben denselben Namen.",
         "missing-key": "Ein Kasten nennt keine Taste.",
         "unreadable-key": "Eine Taste lässt sich nicht lesen.",
@@ -3549,24 +3544,6 @@
         "count_other": "{{count}} Hinweise"
       },
       "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
-      "deadEnd": {
-        "here": "Von hier führt keine Taste zurück in die Ruhe.",
-        "fix": "Füg eine Taste hinzu, die dorthin führt.",
-        "missing": "Es fehlt eine Taste, die aus {{state}} hinausführt.",
-        "from": "Aus {{state}} führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_zero": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_one": "Aus {{count}} Zustand führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_two": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_few": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_many": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "fromSeveral_other": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
-        "inside": "DanyWhere ist gerade hier: {{state}}. „{{toRest}}“ im Tray-Menü bringt dich heraus."
-      },
-      "withoutEnd": {
-        "here": "Hier fehlt noch eine Taste, die die Aufnahme beendet. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
-        "commands": "Von außen beendet sie auch: {{commands}}.",
-        "note": "In den Zuständen mit dem Warndreieck beendet keine Taste die Aufnahme mit Text, nur „{{insert}}“ im Overlay und im Tray-Menü."
-      },
       "possible": {
         "events": {
           "tap": "antippen",
@@ -3625,7 +3602,6 @@
           "twoBoxes": "Das sind zwei Kästen: drücken und loslassen."
         },
         "addRelease": "Loslassen dazu anlegen",
-        "noEndIn": "In {{circle}} fehlt ein Ende.",
         "stillMissing": "Noch zu wählen: {{what}}.",
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
