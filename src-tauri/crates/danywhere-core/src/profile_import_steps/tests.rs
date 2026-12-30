@@ -14,7 +14,7 @@ use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::stored::from_file::WorkflowNotTaken;
 use crate::workflow::stored::{edit_layer, of_layer, settle as settle_layers};
-use crate::workflow::{On, Workflow, REST};
+use crate::workflow::{Made, On, Workflow, REST};
 
 const SCRIPT: &str = "/tmp/from-the-file.sh";
 const HOLD_MS: u64 = 450;
@@ -122,16 +122,7 @@ fn shown(yaml: &str, here: &AppSettings) -> ImportPreview {
 /// Imports `yaml` here with `consent`: the workflow that runs then, which
 /// is the file's by its hold time.
 fn imported(yaml: &str, here: &AppSettings, consent: &ImportConsent) -> Workflow {
-    let app = FakeApp::with(here);
-    let keep = KeyConflictChoice::Keep;
-    let result = profile_transfer::import_stored(&app, yaml, None, keep, consent, 5).unwrap();
-    let id = result.profile.unwrap().id;
-    let settings = app.settings();
-    let values = crate::profiles::values_of(&settings, &id).unwrap();
-    let platform = crate::settings::system_platform();
-    let library = settings.keyboard_implementation;
-    let hold_ms = settings.hold_threshold_ms;
-    let runs = crate::workflow::stored::runs(&values, hold_ms, platform, library).0;
+    let runs = made_by(yaml, here, consent);
     assert_eq!(runs.workflow.hold_ms, HOLD_MS, "the rest of it stays");
     let keys = |keys: &str| {
         runs.workflow
@@ -141,6 +132,20 @@ fn imported(yaml: &str, here: &AppSettings, consent: &ImportConsent) -> Workflow
     };
     assert!(keys("ctrl+f7") && keys("ctrl+f8") && keys("ctrl+f9"));
     runs.workflow
+}
+
+/// Imports `yaml` here with `consent`: the workflow of the profile it makes.
+fn made_by(yaml: &str, here: &AppSettings, consent: &ImportConsent) -> Made {
+    let app = FakeApp::with(here);
+    let keep = KeyConflictChoice::Keep;
+    let result = profile_transfer::import_stored(&app, yaml, None, keep, consent, 5).unwrap();
+    let id = result.profile.unwrap().id;
+    let settings = app.settings();
+    let values = crate::profiles::values_of(&settings, &id).unwrap();
+    let platform = crate::settings::system_platform();
+    let library = settings.keyboard_implementation;
+    let hold_ms = settings.hold_threshold_ms;
+    crate::workflow::stored::runs(&values, hold_ms, platform, library).0
 }
 
 type Change = Box<dyn Fn(&mut Value)>;
