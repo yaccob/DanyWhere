@@ -358,14 +358,14 @@ describe("a box is one entry", () => {
     await settle();
     expect([edits(), mine(), others()]).toEqual([
       1,
-      [`${END} post_process history insert append_typed type_text`],
+      [`${END} post_process history insert type_text append_typed`],
       true,
     ]);
 
     await removes("post-process");
     expect([edits(), mine(), others()]).toEqual([
       2,
-      [`${END} history insert append_typed type_text`],
+      [`${END} history insert type_text append_typed`],
       true,
     ]);
 
@@ -377,7 +377,7 @@ describe("a box is one entry", () => {
     await sends("Tab");
     expect([edits(), mine(), others()]).toEqual([
       3,
-      [`${END} history insert append_typed type_text send_key`],
+      [`${END} history insert type_text send_key append_typed`],
       true,
     ]);
 

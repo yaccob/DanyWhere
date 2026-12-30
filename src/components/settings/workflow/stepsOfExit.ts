@@ -85,13 +85,13 @@ export const placed = (steps: Step[], step: Step): Step[] => {
   return [...steps.slice(0, at + 1), step, ...steps.slice(at + 1)];
 };
 
-/** `steps` with a new one for `action`; the text comes before what is appended
- * to it. */
+/** `steps` with a new one for `action`: at an end before what was typed, as
+ * long as that is the last thing there. */
 export const added = (steps: Step[], action: string): Step[] => {
-  const at = steps.findIndex(delivers);
-  return at >= 0 && (action === "insert" || action === "clipboard")
-    ? [...steps.slice(0, at), newStep(action), ...steps.slice(at)]
-    : placed(steps, newStep(action));
+  const ends = steps.some((step) => step.do === "recognize");
+  const at =
+    ends && steps[steps.length - 1].do === "append_typed" ? -1 : steps.length;
+  return [...placed(steps.slice(0, at), newStep(action)), ...steps.slice(at)];
 };
 
 /** Where each step of `before` stands in `after`, the same end's steps once

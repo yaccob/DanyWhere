@@ -543,6 +543,35 @@ test("an end made here takes along what was typed as the last thing, as the othe
   expect(new Set(last(BY_THE_WAY)("text"))).toEqual(new Set([true]));
 });
 
+test("what is added to an end comes before what was typed, as long as that is the last thing there", () => {
+  const then = (own: string) => (action: string) =>
+    offersAt(
+      editingOf(BY_THE_WAY),
+      { circles: [2], phase: "text" },
+      steps(own),
+      { keys: "f9" },
+    )
+      .find((one) => one.action === action && !one.cannot)
+      ?.effect?.steps.map((step) => step.do)
+      .join(" ");
+  const end = then(`${INSERTS} append_typed`);
+  expect(end("send_key")).toBe(`${INSERTS} send_key append_typed`);
+  expect(end("send_pressed_key")).toBe(`${INSERTS} send_key append_typed`);
+  expect(end("type_text")).toBe(`${INSERTS} type_text append_typed`);
+  const saves = "stop_recording recognize history";
+  expect(then(`${saves} append_typed`)("insert")).toBe(
+    `${INSERTS} append_typed`,
+  );
+  // Moved by hand it stays where it is, and a recording that goes on has the
+  // key after what was typed before it.
+  expect(then(`${INSERTS} append_typed send_key`)("type_text")).toBe(
+    `${INSERTS} append_typed send_key type_text`,
+  );
+  expect(then("append_typed")("send_pressed_key")).toBe(
+    "append_typed send_key",
+  );
+});
+
 test("both are chosen by name, stored at once and change places", async () => {
   await show(BY_THE_WAY);
   await openBox("press F8");

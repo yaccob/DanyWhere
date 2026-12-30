@@ -433,7 +433,7 @@ export const offersAt = (
   } else if (ends) {
     const spoken = now === "idle" && spokenAt(steps, phase);
     // Without the instruction it went on to, a text has no entry yet.
-    const saved = has("history") ? steps : [...steps, { do: "history" }];
+    const saved = has("history") ? steps : added(steps, "history");
     for (const action of [
       CHECK_NAMES,
       POST_PROCESS,
