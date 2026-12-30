@@ -24,6 +24,8 @@
 //!   their cause and by exactly what differs.
 //! - [`faults`]: known faults of the new flow, each a test that fails until it
 //!   is put right.
+//! - [`open_end`]: a recording begun as its key goes up, and one with another
+//!   profile's keys in the middle, end by a key.
 //! - [`places`]: every line of the rules that is about a dictation, and every
 //!   rule of today's flow that has none, with what was played there
 //!   (`side_by_side/places.tsv`).
@@ -59,6 +61,8 @@ mod lost;
 mod meant;
 #[path = "side_by_side/new.rs"]
 mod new;
+#[path = "side_by_side/open_end.rs"]
+mod open_end;
 #[path = "side_by_side/places.rs"]
 mod places;
 #[path = "side_by_side/play.rs"]
