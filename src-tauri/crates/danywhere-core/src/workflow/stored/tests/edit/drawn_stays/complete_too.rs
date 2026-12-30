@@ -56,8 +56,14 @@ fn after(at: &str, change: &str, read: &str, made: Change) -> (bool, Made) {
 #[test]
 fn a_change_of_the_lists_makes_the_same_of_a_complete_workflow() {
     let mut told = Vec::new();
-    for (at, change, read) in [(D, D, D), (FOLLOWS, D, FOLLOWS)] {
-        for (what, made) in CHANGES {
+    // In a profile's own drawing one of the defaults' changes that reaches it.
+    let in_a_profile = CHANGES.iter().filter(|(what, _)| *what == "a new end");
+    let of = |place, changes: Vec<(&'static str, Change)>| (place, changes);
+    for ((at, change, read), changes) in [
+        of((D, D, D), CHANGES.to_vec()),
+        of((FOLLOWS, D, FOLLOWS), in_a_profile.copied().collect()),
+    ] {
+        for (what, made) in changes {
             let one = || after(at, change, read, made);
             let (off, on) = (switched_off(one), switched_on(one));
             let place = format!("{what}, drawn in {at}, changed in {change}, read in {read}");

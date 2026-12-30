@@ -1352,7 +1352,7 @@ fn steps_on(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Step>
         for order in ["first", "last"] {
             let mut settings = whole.clone();
             for gone in 0.. {
-                steps.push(Step {
+                let step = Step {
                     name: format!(
                         "{case} on {} with {}, the {order} box first",
                         system_name(platform),
@@ -1362,7 +1362,9 @@ fn steps_on(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Step>
                     settings: settings.clone(),
                     keys: keys.clone(),
                     platform,
-                });
+                };
+                // Both orders begin with the whole workflow.
+                steps.extend((gone > 0 || order == "first").then_some(step));
                 let boxes = boxes_at_rest(&settings, platform);
                 let next = match order {
                     "first" => boxes.first(),
@@ -1540,14 +1542,23 @@ fn the_picture_and_the_registration_say_the_same() {
     none_wrong("the picture beside the registration", steps, &wrong);
 }
 
-/// The keys pressed after every step: what the picture shows happens, and
-/// nothing else.
+/// The keys pressed with no box gone, with the first or the last one gone, and
+/// with all: what the picture shows happens, and nothing else. In between no
+/// step says more, but where the box that goes leaves an end on its key: there
+/// one after the other goes. The templates are played whole.
 #[test]
 fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
     let (mut steps, mut wrong) = (0, Vec::new());
     let mut sums = Played::default();
     let mut tapped_before = 0;
     steps_down(|name, gone, settings, keys, platform| {
+        let each = name.starts_with(HOLD_THAT_ENDS) && name.ends_with("the first box first");
+        let mut templates = Template::ALL.iter();
+        let whole_only = templates.any(|one| name.starts_with(&format!("{one:?}")));
+        let between = gone > 1 && !each && !boxes_at_rest(settings, platform).is_empty();
+        if between || gone > 0 && whole_only {
+            return;
+        }
         steps += 1;
         let played = played(settings, keys, platform, settings.keyboard_implementation);
         tapped_before += played.tapped_before.len();

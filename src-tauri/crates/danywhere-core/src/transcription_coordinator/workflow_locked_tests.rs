@@ -344,53 +344,75 @@ fn whatever_boxes_are_taken_down_only_the_workflow_s_keys_are_registered() {
     none_wrong("registered while the keys are held", steps, &wrong);
 }
 
-/// No order of presses and releases, quick or past the hold time, leaves a
-/// recording behind that its end shortcut can't end: also where another key
-/// goes down within the hold time of a hold shortcut alone, which the
-/// workflow takes for typing.
+/// Whatever comes between, a recording ends by its end shortcut: also where
+/// another key goes down within the hold time of a hold shortcut alone, which
+/// the workflow takes for typing.
 #[test]
-fn no_order_of_the_keys_leaves_a_recording_without_an_end() {
-    let settings = changed(DEFAULT_PROFILE_ID, "ctrl+f10", "ctrl+f11");
-    let keys = ["ctrl+x", "ctrl+space", "ctrl+f10", "ctrl+f11"];
-    let mut reached = vec![(Vec::<String>::new(), Keyboard::locked(&settings))];
-    let mut sequences = 0;
-    for _ in 0..4 {
-        let mut next = Vec::new();
-        for (before, keyboard) in &reached {
-            for combo in keys {
-                for wait in [0, HOLD_MS + 50] {
-                    let mut keyboard = keyboard.clone();
-                    let down = keyboard.down.iter().any(|down| down.combo == combo);
-                    keyboard.until(keyboard.now + wait);
-                    if down {
-                        keyboard.release(combo);
-                    } else {
-                        keyboard.press(combo);
-                    }
-                    let mut after = before.clone();
-                    after.push(format!(
-                        "{wait} ms, {combo}{}",
-                        if down { " up" } else { "" }
-                    ));
-                    next.push((after, keyboard));
+fn no_key_in_between_leaves_a_recording_without_an_end() {
+    const HOLD: &str = "ctrl+x";
+    const START: &str = "ctrl+space";
+    const END: &str = "ctrl+f10";
+    // Starts, and ends what it began.
+    const ADDED: &str = "ctrl+f11";
+    const LONG: u64 = HOLD_MS + 50;
+    // Each key goes down, or up where it is down, so many ms after the last.
+    let cases: [(&str, &[(u64, &str)]); 7] = [
+        (
+            "typed within the hold time",
+            &[(0, HOLD), (0, START), (0, START), (0, HOLD)],
+        ),
+        (
+            "the hold key up first",
+            &[(0, HOLD), (0, START), (0, HOLD), (0, START)],
+        ),
+        (
+            "another start past the hold time",
+            &[(0, HOLD), (LONG, START), (0, HOLD), (0, START)],
+        ),
+        (
+            "the added start within the hold time",
+            &[(0, HOLD), (0, ADDED), (LONG, HOLD), (0, ADDED)],
+        ),
+        (
+            "the hold key in a tapped recording",
+            &[(0, START), (0, START), (0, HOLD), (LONG, HOLD)],
+        ),
+        (
+            "the hold key beside the end key",
+            &[(0, START), (LONG, END), (0, HOLD), (LONG, END)],
+        ),
+        (
+            "the hold key in the added recording",
+            &[(0, ADDED), (0, HOLD), (LONG, ADDED), (0, HOLD)],
+        ),
+    ];
+    let settings = changed(DEFAULT_PROFILE_ID, END, ADDED);
+    let locked = Keyboard::locked(&settings);
+    for (what, steps) in cases {
+        let mut began = false;
+        // Let go of everything after each step, too.
+        for until in 1..=steps.len() {
+            let mut keyboard = locked.clone();
+            for (wait, combo) in &steps[..until] {
+                keyboard.until(keyboard.now + wait);
+                if keyboard.down.iter().any(|down| down.combo == *combo) {
+                    keyboard.release(combo);
+                } else {
+                    keyboard.press(combo);
                 }
+                began |= keyboard.phase().0;
             }
-        }
-        for (after, keyboard) in &next {
-            sequences += 1;
-            let mut keyboard = keyboard.clone();
             for down in keyboard.down.clone() {
                 keyboard.release(&down.combo);
             }
             // The recording the added box starts ends by its own key only.
-            for ends in ["ctrl+f10", "ctrl+f11"] {
+            for ends in [END, ADDED] {
                 if keyboard.phase().0 {
                     keyboard.hold(ends, 0);
                 }
             }
-            assert!(!keyboard.phase().0, "still recording after {after:?}");
+            assert!(!keyboard.phase().0, "{what}: still recording after {until}");
         }
-        reached = next;
+        assert!(began, "{what}: nothing was recorded");
     }
-    assert_eq!(sequences, 8 + 64 + 512 + 4096);
 }

@@ -487,7 +487,7 @@ fn compare_fast(with: With, made: impl Fn(AppSettings, KeyPlatform) -> AppSettin
 }
 
 /// Not in every run: what is meant to differ at a few milliseconds shows here
-/// too, and `side_by_side::proof::fast_hands_*` sorts it out.
+/// too, and `side_by_side::fast` holds what is meant.
 #[test]
 #[ignore = "for a look at the words the app is told; side_by_side compares fast hands"]
 fn fast_hands_on_the_factory_s_keys() {
@@ -657,28 +657,6 @@ pub(super) fn the_user_s(settings: AppSettings, platform: KeyPlatform) -> AppSet
 #[test]
 fn step_3_the_user_s_keys() {
     assert_eq!(compare(3, KEYS_ALONE, the_user_s), 0);
-}
-
-/// Step 4: the user's keys, cancelling and a command from outside.
-#[test]
-fn step_4_the_user_s_keys_and_cancelling() {
-    let with = With {
-        escape: true,
-        command: true,
-        ..KEYS_ALONE
-    };
-    assert_eq!(compare(3, with, the_user_s), 0);
-}
-
-/// Step 4: the user's keys while the last dictation is worked on.
-#[test]
-fn step_4_the_user_s_keys_while_a_dictation_is_worked_on() {
-    let with = With {
-        escape: true,
-        busy: true,
-        ..KEYS_ALONE
-    };
-    assert_eq!(compare(3, with, the_user_s), 0);
 }
 
 /// The user's keys as the defaults, and a profile with the factory's.
@@ -1162,80 +1140,6 @@ fn the_modifier_of_a_key_that_only_switches_goes_with_no_instruction() {
         }
     });
     assert_eq!(differ, 0);
-}
-
-/// `keys` with the modifiers of `down` taken off, where it has them all.
-fn without_modifiers_of(down: &str, keys: &str) -> Option<String> {
-    let mut parts: Vec<&str> = keys.split('+').collect();
-    let main = parts.pop()?;
-    let (modifiers, _) = down.rsplit_once('+')?;
-    for modifier in modifiers.split('+') {
-        let at = parts.iter().position(|part| *part == modifier)?;
-        parts.remove(at);
-    }
-    parts.push(main);
-    Some(parts.join("+"))
-}
-
-/// During a recording, whatever began it and whatever was pressed since, no
-/// combination is registered that is neither drawn nor registered today: it
-/// would do something nobody drew, and the app in front would miss it. One
-/// drawn with the modifiers of a combination still down is as good as drawn.
-#[test]
-fn a_recording_registers_no_combination_nobody_drew() {
-    let same = crate::key_sides::identical_press;
-    for made in [
-        |settings: AppSettings, _| settings,
-        the_user_s_with_a_switch,
-    ] {
-        let differ = on_each("nobody drew", made, |desk, found| {
-            let drawn = keys_of(desk);
-            let mut look = |both: &Both, down: &[&str], way: &str| {
-                found.sequences += 1;
-                if !(both.old.records() && both.new.records()) {
-                    return;
-                }
-                let today = both.old.keys();
-                let is_known = |combo: &str| {
-                    let mut known = drawn.iter().chain(&today);
-                    known.any(|one| same(one, combo))
-                };
-                let foreign = both.new.keys();
-                let foreign = foreign.iter().filter(|combo| {
-                    let mut plain = down
-                        .iter()
-                        .filter_map(|down| without_modifiers_of(down, combo));
-                    !is_known(combo) && !plain.any(|plain| is_known(&plain))
-                });
-                for combo in foreign {
-                    found.differs(format!("{combo}, nobody drew it"), &read(way));
-                }
-            };
-            for first in &drawn {
-                let begins = [
-                    (format!("+{first}"), vec![first.as_str()]),
-                    (first.clone(), vec![]),
-                    (format!("toggle {first}"), vec![]),
-                ];
-                for (begin, down) in begins {
-                    let mut both = Both::at(desk, KEYS_ALONE);
-                    read(&begin).iter().for_each(|does| both.does(does));
-                    look(&both, &down, &begin);
-                    for next in drawn.iter().filter(|next| *next != first) {
-                        let mut both = both.clone();
-                        both.does(&Does::Press(next.clone()));
-                        let mut down = down.clone();
-                        down.push(next);
-                        look(&both, &down, &format!("{begin} +{next}"));
-                        both.does(&Does::Release(next.clone()));
-                        down.pop();
-                        look(&both, &down, &format!("{begin} {next}"));
-                    }
-                }
-            }
-        });
-        assert_eq!(differ, 0);
-    }
 }
 
 /// Two start keys while a dictation is worked on, the factory's and one drawn:

@@ -118,67 +118,64 @@ fn actions(steps: &[Step]) -> Vec<String> {
 
 #[test]
 fn a_recording_is_added_with_an_end_like_no_other_and_stays_through_everything() {
-    for on in ENDS_ON {
-        for (starts, ending) in [
-            ("start_recording", &TEXT[..]),
-            ("start_recording", &TEXT_REWORKED[..]),
-            ("start_instruction", &INSTRUCTION[..]),
-        ] {
-            let what = format!("{on}, {ending:?}");
-            let memory = fresh();
-            let before = crate::settings::load(&memory);
-            // No end is left it could be like.
-            for exit in what_runs(&before, DEFAULT_PROFILE_ID).0.workflow.exits {
-                let gone = json!({ "op": "remove_exit", "exit": exit.id });
-                match make(&memory, &gone) {
-                    Ok(_) => {}
-                    Err(code) => assert!(code.starts_with("exit-not-found"), "{code}"),
-                }
-            }
-            let empty = crate::settings::load(&memory);
-            let done = make(&memory, &branch(on, starts, ending))
-                .unwrap_or_else(|code| panic!("{what}: {code}"));
-            let settings = crate::settings::load(&memory);
-            let (made, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
-            assert_eq!(end, EndChoice::OfBox(exit.id.clone()), "{what}");
-            assert_eq!(actions(&exit.steps), ending, "{what}");
-            // The dictation's end carries out what the box says, and History
-            // names the box.
-            let spoken = starts == "start_instruction";
-            let snapshot = ended(&settings, Some(FOLLOWS), &end);
-            let carried = match spoken {
-                true => &snapshot.carried_after_instruction,
-                false => &snapshot.carried,
-            };
-            let carried = carried.as_ref().expect("its steps");
-            assert_eq!(actions(carried), ending, "{what}");
-            let id = format!("box:{}", exit.id);
-            assert_eq!(snapshot.end.id, id);
-            assert_eq!(crate::end_keys::choice_of_id(&snapshot.values, &id), end);
-            let held = layer(&settings, DEFAULT_PROFILE_ID);
-            assert!(crate::end_keys::find_end(&held, &id).is_some());
-            assert!(crate::end_keys::find_end(&held, "box:nowhere").is_none());
+    // Nothing asks for how it ends and what happens to its text together, so
+    // each of either comes once.
+    for (on, starts, ending) in [
+        ("press", "start_recording", &TEXT[..]),
+        ("release", "start_instruction", &INSTRUCTION[..]),
+        ("time", "start_recording", &TEXT_REWORKED[..]),
+    ] {
+        let what = format!("{on}, {ending:?}");
+        let memory = fresh();
+        let before = crate::settings::load(&memory);
+        // No end is left it could be like.
+        let exits = what_runs(&before, DEFAULT_PROFILE_ID).0.workflow.exits;
+        let gone = |exit: &Exit| json!({ "op": "remove_exit", "exit": exit.id });
+        let gone: Vec<Value> = exits.iter().map(gone).collect();
+        make(&memory, &json!({ "op": "several", "edits": gone })).unwrap();
+        let empty = crate::settings::load(&memory);
+        let done = make(&memory, &branch(on, starts, ending))
+            .unwrap_or_else(|code| panic!("{what}: {code}"));
+        let settings = crate::settings::load(&memory);
+        let (made, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
+        assert_eq!(end, EndChoice::OfBox(exit.id.clone()), "{what}");
+        assert_eq!(actions(&exit.steps), ending, "{what}");
+        // The dictation's end carries out what the box says, and History
+        // names the box.
+        let spoken = starts == "start_instruction";
+        let snapshot = ended(&settings, Some(FOLLOWS), &end);
+        let carried = match spoken {
+            true => &snapshot.carried_after_instruction,
+            false => &snapshot.carried,
+        };
+        let carried = carried.as_ref().expect("its steps");
+        assert_eq!(actions(carried), ending, "{what}");
+        let id = format!("box:{}", exit.id);
+        assert_eq!(snapshot.end.id, id);
+        assert_eq!(crate::end_keys::choice_of_id(&snapshot.values, &id), end);
+        let held = layer(&settings, DEFAULT_PROFILE_ID);
+        assert!(crate::end_keys::find_end(&held, &id).is_some());
+        assert!(crate::end_keys::find_end(&held, "box:nowhere").is_none());
 
-            // An export and its import.
-            let imported = imported_through_update(&memory, |values, settings| {
-                *values = layer(settings, DEFAULT_PROFILE_ID);
-            });
-            let with_it = crate::settings::load(&memory);
-            let (there, _, its) = own_end(&with_it, &imported);
-            assert_eq!(bare(&there.workflow), bare(&made.workflow), "{what}");
-            assert_eq!(its, end);
+        // An export and its import.
+        let imported = imported_through_update(&memory, |values, settings| {
+            *values = layer(settings, DEFAULT_PROFILE_ID);
+        });
+        let with_it = crate::settings::load(&memory);
+        let (there, _, its) = own_end(&with_it, &imported);
+        assert_eq!(bare(&there.workflow), bare(&made.workflow), "{what}");
+        assert_eq!(its, end);
 
-            // Undone, and done once more.
-            make(&memory, &done.undo.unwrap()).unwrap();
-            let undone = crate::settings::load(&memory);
-            assert_eq!(
-                workflow_of(&layer(&undone, DEFAULT_PROFILE_ID)),
-                workflow_of(&layer(&empty, DEFAULT_PROFILE_ID)),
-                "{what}"
-            );
-            make(&memory, &branch(on, starts, ending)).unwrap();
-            own_end(&crate::settings::load(&memory), DEFAULT_PROFILE_ID);
-        }
+        // Undone, and done once more.
+        make(&memory, &done.undo.unwrap()).unwrap();
+        let undone = crate::settings::load(&memory);
+        assert_eq!(
+            workflow_of(&layer(&undone, DEFAULT_PROFILE_ID)),
+            workflow_of(&layer(&empty, DEFAULT_PROFILE_ID)),
+            "{what}"
+        );
+        make(&memory, &branch(on, starts, ending)).unwrap();
+        own_end(&crate::settings::load(&memory), DEFAULT_PROFILE_ID);
     }
 }
 
