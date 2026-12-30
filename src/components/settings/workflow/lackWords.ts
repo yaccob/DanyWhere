@@ -13,7 +13,6 @@ import {
 } from "@/lib/workflowDiagram/fromView";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import { drawnName } from "./circleNames";
 import { circleNumbered } from "./pictureWalk";
 import { keysAt } from "./possibleHere";
 import {
@@ -63,13 +62,14 @@ const namesOf = (
 
 const FINISH = "stop_recording";
 
-/** What an action lacks at `box`; null where the workflow has no such action. */
+/** What an action lacks in the state named `circle`; null where the workflow has
+ * no such action. */
 export const actionLacks = (
   lack: Extract<Lacks, { kind: "step" }>,
-  box: DrawnBox,
+  circle: string,
   around: Around,
 ): string | null => {
-  const { drawn, editing, t } = around;
+  const { editing, t } = around;
   const exit = exitOf([lack.exit], editing);
   const steps = exit ? stepsOf(exit) : [];
   // Its name in the file, whatever the type calls it.
@@ -82,7 +82,7 @@ export const actionLacks = (
   const action = names[standsInNoBox(steps[at]) && ends >= 0 ? ends : at];
   const say = (name: string, words: Record<string, string> = {}) =>
     t(`${N}.${name}`, {
-      circle: drawnName(box.from, drawn, t, "in"),
+      circle,
       ...Object.fromEntries(
         Object.entries({ action, ...words }).map(([key, word]) => [
           key,

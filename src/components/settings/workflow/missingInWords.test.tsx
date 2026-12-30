@@ -154,7 +154,13 @@ const elsewhere = () =>
 /** As the program sends it, whose type calls the actions otherwise: of the box
  * `w2`, where a recording shows, unless it says otherwise. */
 type Sent =
-  | { kind: "step"; action: string; need: string; recorded?: Recorded }
+  | {
+      kind: "step";
+      action: string;
+      need: string;
+      recorded?: Recorded;
+      exit?: string;
+    }
   | { kind: "end-of-recording"; state: number }
   | { kind: "not-carried-out" };
 const sent = (lacks: Sent) =>
@@ -348,6 +354,39 @@ test("a box that waits for one that runs on another way names it so", async () =
   expect(said()).toBe(
     "Doesn’t run yet: On this way “press F6” in state 1 doesn’t run. “finish text recording” isn’t possible: depending on the way there, no recording runs in state 1.",
   );
+});
+
+test("a command from outside is named with its own state, and only where no box lacks it too", async () => {
+  const why =
+    "“finish text recording” isn’t possible: depending on the way there, no recording runs in state 1.";
+  const shown = async (ways: Way[], exits: string[]) => {
+    await show(
+      made([[0, "press", "f7", 1], [1, "command", "toggle", 0, END], ...ways]),
+      () => ({
+        not_running: [
+          {
+            id: "w1",
+            state: 0,
+            down: [],
+            lacks: exits.map((exit) =>
+              sent({ ...ENDS, recorded: "on_other_ways", exit }),
+            ),
+          },
+        ],
+      }),
+    );
+    await open("box", "press F7");
+  };
+  await shown([], ["w2"]);
+  expect(said()).toBe(
+    `Doesn’t run yet: On this way --toggle-transcription in state 1 doesn’t run. ${why}`,
+  );
+  cleanup();
+  await shown([[1, "release", "f7", 0, END]], ["w2", "w3"]);
+  expect(said()).toBe(
+    `Doesn’t run yet: On this way “release F7” in state 1 doesn’t run. ${why}`,
+  );
+  expect(rawTextIn()).toEqual([]);
 });
 
 test("a key left down at rest is said with the box that leads there", async () => {
