@@ -28,7 +28,7 @@ pub struct OtherKey {
     pub keys: Vec<String>,
     /// Every box on that key, where it is one: with this box's key they all go
     /// together again (`Edit::RenameKey`). None where that one is on a box
-    /// already that belongs to neither.
+    /// already that belongs to neither, or a state would have it twice.
     pub all: Vec<String>,
 }
 
@@ -51,6 +51,7 @@ impl Boxes<'_> {
                 && matches!(on(other), On::Release | On::Time)
                 && self.out[&there].contains(&other)
                 && self.key_of[one].is_some_and(|own| !self.has_release(there, own))
+                && self.key_of[one] != self.key_of[other]
                 && happens(one, None)
                 && !self.key_of[other].is_some_and(|key| happens(one, Some(key)))
         };
@@ -68,8 +69,10 @@ impl Boxes<'_> {
         let told = told.filter(|(_, old)| !old.is_empty()).map(|(at, old)| {
             // Boxes drawn as one get a key together, and are told the same.
             let mut on_own = all().filter(|one| same_key(name(*one), name(at)));
-            let is_one = old.len() == 1 && on_own.all(|one| keys(one) == old);
             let is_old = |one: &usize| old.iter().any(|old| identical_press(name(*one), old));
+            let event = |at: usize| (self.exits[at].from, on(at));
+            let is_twice = |own| all().any(|one| is_old(&one) && event(one) == event(own));
+            let is_one = old.len() == 1 && on_own.all(|one| keys(one) == old && !is_twice(one));
             let (before, next) = next(at);
             OtherKey {
                 id: self.exits[at].id.clone(),
