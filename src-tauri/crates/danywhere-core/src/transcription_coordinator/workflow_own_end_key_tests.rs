@@ -477,26 +477,94 @@ fn it_ends_after_another_app_took_the_keyboard() {
     }
 }
 
-/// The whole picture with such boxes, every box and every other key played:
-/// what isn't grey happens, and nothing else.
-#[test]
-fn the_picture_with_keys_of_its_own_says_what_the_keys_do() {
-    let (mut steps, mut boxes, mut wrong) = (0, 0, Vec::new());
-    let keys: BTreeSet<String> = KEYS.iter().map(|key| key.to_string()).collect();
-    each_drawing(|what, _, settings, platform| {
-        let played = played(settings, &keys, platform, settings.keyboard_implementation);
-        steps += 1;
-        boxes += played.boxes;
-        if !played.wrong.is_empty() {
-            wrong.push(format!(
-                "{what}: {} wrong, first {:?}",
-                played.wrong.len(),
-                &played.wrong[..played.wrong.len().min(2)]
-            ));
+const START: &str = "start_recording";
+const ENTER: &str = "stop_recording as Key(\"enter\")";
+const QUOTE: &str = "stop_recording as Key(\"quote\")";
+
+/// What `keys`, tapped one after the other, do beside `circles` where the
+/// rules decide, with either library on macOS and Windows; Linux hears no such
+/// key during a recording. A whole picture with an end on a key of its own is
+/// played with the others (`every_box_of_the_picture_does_what_it_says_in_every_circle`).
+fn taps_do(circles: &[Circle], keys: &str, expected: &[&str]) {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+        for library in LIBRARIES {
+            let settings = with_circles(&lists(platform, library), circles, platform);
+            let mut keyboard = Keyboard::new(&settings, platform, library);
+            for key in keys.split(' ') {
+                keyboard.press(key);
+                keyboard.release(key);
+            }
+            let on = (system_name(platform), library_name(library));
+            assert_eq!(keyboard.did, expected, "{keys}, {on:?}");
+            assert!(!keyboard.phase().0, "{keys}, {on:?}: a recording runs on");
         }
-    });
-    eprintln!("{boxes} boxes played");
-    none_wrong("the picture with keys of its own", steps, &wrong);
+    }
+}
+
+/// Which end it is like decides what becomes of the text, not its key, and
+/// several keys may stand for one.
+#[test]
+fn an_end_on_a_key_of_its_own_ends_as_the_one_it_is_like() {
+    let enter = Like::End("ctrl+return");
+    let ends = vec![("ctrl+f12", enter), ("ctrl+f10", enter)];
+    let two = [("ctrl+f11", ends)];
+    taps_do(&two, "ctrl+f11 ctrl+f12", &[START, ENTER]);
+    taps_do(&two, "ctrl+f11 ctrl+f10", &[START, ENTER]);
+    let release = [("ctrl+f11", vec![("ctrl+f12", Like::Release("ctrl+x"))])];
+    let held = "stop_recording as Held(\"x\")";
+    taps_do(&release, "ctrl+f11 ctrl+f12", &[START, held]);
+}
+
+/// A key is registered once for all recordings: the one that runs says what
+/// it means.
+#[test]
+fn the_same_key_does_in_each_recording_what_is_drawn_there() {
+    let (enter, quote) = (Like::End("ctrl+return"), Like::End("ctrl+shift+return"));
+    let ends = [
+        ("ctrl+f11", vec![("ctrl+f12", enter)]),
+        ("ctrl+f8", vec![("ctrl+f12", quote)]),
+    ];
+    let both = "ctrl+f11 ctrl+f12 ctrl+f8 ctrl+f12";
+    taps_do(&ends, both, &[START, ENTER, START, QUOTE]);
+    let speaks = [
+        ("ctrl+f11", vec![("ctrl+f12", Like::Instruction)]),
+        ("ctrl+f8", vec![("ctrl+f12", enter)]),
+    ];
+    let spoken = format!("ctrl+f11 ctrl+f12 {SPOKEN_END} ctrl+f8 ctrl+f12");
+    let does = [START, "start_instruction", ENTER, START, ENTER];
+    taps_do(&speaks, &spoken, &does);
+}
+
+/// It is registered in a recording it isn't drawn in too, and must not end
+/// that one.
+#[test]
+fn a_key_of_one_recording_ends_no_other() {
+    let circles = [("ctrl+f11", vec![("ctrl+f12", Like::End("ctrl+return"))])];
+    let keys = "ctrl+space ctrl+f12 ctrl+shift+return";
+    taps_do(&circles, keys, &[START, QUOTE]);
+}
+
+/// A key that starts at rest ends the recording it is drawn in, and starts
+/// none there.
+#[test]
+fn the_start_of_one_recording_may_end_another() {
+    let circles = [
+        ("ctrl+f11", vec![("ctrl+f8", Like::End("ctrl+return"))]),
+        (
+            "ctrl+f8",
+            vec![("ctrl+f11", Like::End("ctrl+shift+return"))],
+        ),
+    ];
+    let keys = "ctrl+f11 ctrl+f8 ctrl+f8 ctrl+f11";
+    taps_do(&circles, keys, &[START, ENTER, START, QUOTE]);
+}
+
+/// A key a person types with, which handy-keys may hold back for a hold, ends
+/// at once, though Tab means a spoken instruction in the recording beside it.
+#[test]
+fn tab_ends_the_recording_it_is_drawn_in() {
+    let circles = [("ctrl+f11", vec![("tab", Like::End("ctrl+return"))])];
+    taps_do(&circles, "ctrl+f11 tab", &[START, ENTER]);
 }
 
 /// The steps the dictation's end carries out are those drawn at the box
