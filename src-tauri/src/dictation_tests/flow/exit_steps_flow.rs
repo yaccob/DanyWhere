@@ -461,42 +461,75 @@ fn a_text_redone_for_another_profile_goes_in_as_that_profile_s_changed_exit_says
     assert_eq!(pasted[0].1, "{Enter}");
 }
 
-// ---- The key of the exit follows the text ------------------------------------
+// ---- The keys of a dictation follow its end's work ---------------------------
+
+/// What left the app at the end of a dictation that puts its text where
+/// `goes` says (`None`: only into History), in order: where its text went and
+/// the keys right after it, or keys on their own.
+fn went_out(
+    goes: Option<Action>,
+    ended_by: &str,
+    kept: &[&str],
+    script: Script,
+) -> Vec<(&'static str, Vec<danywhere_core::append_text::AppendKey>)> {
+    let (url, _requests) = llm_server(vec![]);
+    let kept = kept.iter().map(|key| key.to_string()).collect();
+    let snapshot = ended_through(
+        with_end(post_process_settings(&url), PLAIN, "", false),
+        EndChoice::Key(PLAIN.to_string()),
+        |steps| {
+            steps.retain(|step| step.action != Action::Insert);
+            steps.extend(goes.clone().map(Step::of));
+            let its_key = danywhere_core::workflow::PRESSED_KEY;
+            steps.push(Step::with_key(Action::SendKey, its_key));
+        },
+    );
+    let ports = FakePorts::new(script);
+    finish(&ports, snapshot.ended_by(ended_by, kept));
+    let events = ports.take_events().into_iter();
+    events
+        .filter_map(|event| match event {
+            Event::Paste { append_text, .. } => {
+                let keys = danywhere_core::append_text::for_value(&append_text).keys;
+                Some(("pasted", keys))
+            }
+            Event::LeftOnClipboard(_) => Some(("on the clipboard", Vec::new())),
+            Event::PressKeys(keys) => Some(("pressed", keys)),
+            _ => None,
+        })
+        .collect()
+}
 
 #[test]
-fn the_key_of_the_exit_goes_with_the_paste_and_without_a_text_not_at_all() {
-    use danywhere_core::end_run::key_of;
-    let (url, _requests) = llm_server(vec![]);
-    let played = |ended_by: &str, kept: &[&str], script: Script| -> Vec<_> {
-        let kept = kept.iter().map(|key| key.to_string()).collect();
-        let snapshot = ended_through(
-            with_end(post_process_settings(&url), PLAIN, "", false),
-            EndChoice::Key(PLAIN.to_string()),
-            |steps| {
-                let its_key = danywhere_core::workflow::PRESSED_KEY;
-                steps.push(Step::with_key(Action::SendKey, its_key));
-            },
-        );
-        let ports = FakePorts::new(script);
-        finish(&ports, snapshot.ended_by(ended_by, kept));
-        let pasted = pastes(&ports.take_events()).into_iter();
-        pasted
-            .map(|(_, append)| danywhere_core::append_text::for_value(&append).keys)
-            .collect()
+fn the_keys_of_a_dictation_go_out_once_its_end_is_done_and_without_a_text_not_at_all() {
+    let [f9, tab, space] =
+        ["f9", "tab", "space"].map(|key| danywhere_core::end_run::key_of(key).expect("a key"));
+    let played = |goes: Option<Action>, ended_by: &str, kept: &[&str]| {
+        went_out(goes, ended_by, kept, Script::default())
     };
-    let space = key_of("space").expect("a key");
-    assert_eq!(played("space", &[], Script::default()), [vec![space]]);
-    // Those pressed during the recording come first.
-    let [f9, tab] = ["f9", "tab"].map(|key| key_of(key).expect("a key"));
-    assert_eq!(
-        played("space", &["f9", "tab"], Script::default()),
-        [vec![f9, tab, space]]
-    );
+    let inserts = Some(Action::Insert);
+    let own = played(inserts.clone(), "space", &[]);
+    assert_eq!(own, [("pasted", vec![space])]);
     // A command names no key, and its text goes in all the same.
-    assert_eq!(played("toggle", &[], Script::default()), [vec![]]);
-    let nothing_said = Script {
-        recording: None,
-        ..Script::default()
-    };
-    assert_eq!(played("space", &["f9"], nothing_said), Vec::<Vec<_>>::new());
+    let by_command = played(inserts.clone(), "toggle", &[]);
+    assert_eq!(by_command, [("pasted", vec![])]);
+
+    // Those pressed during the recording come first.
+    let kept = ["f9", "tab"];
+    let all = vec![f9, tab, space];
+    let pasted = played(inserts.clone(), "space", &kept);
+    assert_eq!(pasted, [("pasted", all.clone())]);
+    let copied = played(Some(Action::Clipboard), "space", &kept);
+    let then_pressed = [("on the clipboard", vec![]), ("pressed", all.clone())];
+    assert_eq!(copied, then_pressed);
+    assert_eq!(played(None, "space", &kept), [("pressed", all)]);
+
+    for goes in [inserts, Some(Action::Clipboard), None] {
+        let nothing_said = Script {
+            recording: None,
+            ..Script::default()
+        };
+        let went = went_out(goes.clone(), "space", &kept, nothing_said);
+        assert_eq!(went, [], "{goes:?}");
+    }
 }

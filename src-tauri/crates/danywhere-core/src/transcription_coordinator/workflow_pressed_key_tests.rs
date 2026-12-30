@@ -207,6 +207,30 @@ fn keys_pressed_during_a_recording_go_in_with_its_text() {
     });
 }
 
+/// Its text is still on its way then: the end's own key waits for it with
+/// the ones before (`end_run::plan_after`).
+#[test]
+fn an_end_that_inserts_nothing_presses_no_key_before_its_work_is_done() {
+    let only_history = [Action::StopRecording, Action::Recognize, Action::History];
+    let clipboard = [&only_history[..], &[Action::Clipboard]].concat();
+    for steps in [&only_history[..], &clipboard] {
+        let also = || {
+            vec![
+                sending(exit(THREE, On::Press, "f7", THREE)),
+                sending(doing(exit(THREE, On::Press, "f8", TWO), steps)),
+            ]
+        };
+        at_the_desk(also, |mut desk, name| {
+            for keys in ["f8", "f7", "f8"] {
+                desk.tap(keys);
+            }
+            let kept = r#"keys with the text ["f7"]"#;
+            assert_eq!(with_keys(&mut desk), [kept, "stop"], "{name}: {steps:?}");
+            assert_eq!(desk.shared.app().ended_with, ["f8"], "{name}: {steps:?}");
+        });
+    }
+}
+
 #[test]
 fn where_nothing_is_recorded_the_key_goes_at_once_and_once() {
     at_the_desk(

@@ -368,6 +368,42 @@ fn an_exit_that_neither_inserts_nor_copies_keeps_the_text_in_history() {
     );
 }
 
+/// Pasting turned off says nothing of them: no text goes in either way.
+#[test]
+fn the_keys_of_an_end_that_inserts_nothing_go_out_once_its_work_is_done() {
+    let mut off = with_accessibility();
+    off.paste_method = crate::settings::PasteMethod::None;
+    let kept = ["tab".to_string()];
+    let copies = crate::end_run::with_kept(&[clipboard(), key("Enter")], &kept);
+    let keeps = crate::end_run::with_kept(&[Step::of(Action::History), key("Enter")], &kept);
+    let on_clipboard = r#"leave_on_clipboard "Hello""#;
+    let pressed = ["key_window", "press_keys [Tab, Enter] into the window"];
+    for settings in [with_accessibility(), off] {
+        let ports = Ports::new();
+        let outcome = deliver(&ports, &settings, &copies, "");
+        assert_eq!(ports.calls(), [&[on_clipboard][..], &pressed].concat());
+        assert_eq!(delivered(&outcome), Ok(Delivered::OnClipboard));
+
+        let ports = Ports::new();
+        let outcome = deliver(&ports, &settings, &keeps, "");
+        assert_eq!(ports.calls(), pressed);
+        assert_eq!(delivered(&outcome), Ok(Delivered::KeptInHistory));
+    }
+    // A text that didn't get there, and an Escape once it did.
+    let fails = Ports {
+        clipboard: Err("no clipboard".to_string()),
+        ..Ports::new()
+    };
+    let escape = Ports {
+        cancel_after: Some(1),
+        ..Ports::new()
+    };
+    for ports in [fails, escape] {
+        deliver(&ports, &with_accessibility(), &copies, "");
+        assert_eq!(ports.calls(), [on_clipboard]);
+    }
+}
+
 #[test]
 fn through_the_input_method_with_keys_before_and_after() {
     let ports = Ports::with_input_method(true, inserted());

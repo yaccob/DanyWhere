@@ -122,7 +122,7 @@ fn onto_the_clipboard_at_one_exit_and_not_at_another() {
         Recorder::default(),
     );
     assert_eq!(on_clipboard, ["Clipboard + \" (sent)\""]);
-    assert_eq!(ran.stopped, Some((0, Stop::TextElsewhere)));
+    assert_eq!(ran.stopped, None);
     let (inserted, _) = calls(&[insert(), text(" (sent)")], Recorder::default());
     assert_eq!(inserted, ["Insert + \" (sent)\""]);
     // Its texts around the text, for the clipboard.
@@ -138,7 +138,7 @@ fn a_clipboard_exit_types_nothing_into_the_application() {
     let (calls, ran) = calls(&steps, Recorder::default());
     assert_eq!(calls, ["Clipboard + \"!\""]);
     assert_eq!(ran.parts, [1]);
-    assert_eq!(ran.stopped, Some((1, Stop::TextElsewhere)));
+    assert_eq!(ran.stopped, None);
 }
 
 #[test]
@@ -275,10 +275,15 @@ fn kept_keys_follow_the_text_before_what_the_end_types_and_presses() {
     let steps = with_kept(&[insert(), text("x"), key("Enter")], &kept);
     let own = [insert(), key("tab"), key("space"), text("x"), key("Enter")];
     assert_eq!(steps, own);
-    // Where no text goes in they go nowhere, and the end's own went at once.
-    let copies = [Step::of(Action::Clipboard), key("Enter")];
-    let plan = plan(&with_kept(&copies, &kept)).expect("a plan");
-    assert_eq!(plan.one_part().expect("one part").keys, []);
+    // Where no text goes in, all of them follow the end's work.
+    let all = "append \"{Tab}{Enter}\"";
+    let tab = &kept[..1];
+    let copies = [key("Enter"), Step::of(Action::Clipboard), text("x")];
+    let (copied, _) = calls(&with_kept(&copies, tab), Recorder::default());
+    assert_eq!(copied, ["Clipboard + \"x\"", all]);
+    let keeps = [Step::of(Action::History), key("Enter")];
+    let (stays, _) = calls(&with_kept(&keeps, tab), Recorder::default());
+    assert_eq!(stays, [all]);
 }
 
 // ---- What the delivery refuses itself ------------------------------------
