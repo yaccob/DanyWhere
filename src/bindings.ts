@@ -7100,7 +7100,12 @@ state: number; down: string[];
 /**
  * What is missing for it to run, the nearest to it.
  */
-lacks: Lacks[] }
+lacks: Lacks[]; 
+/**
+ * The boxes it would run with, were they on its key
+ * ([`Runnable::with_other_keys`]).
+ */
+other_key?: OtherKey | null }
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
@@ -7590,6 +7595,26 @@ export type OtherBoxes = {
  * `default` for the defaults, else the profile's id.
  */
 layer: string; changed: number; added: number; gone: number }
+/**
+ * The boxes that belong together with one that doesn't run, but are on another
+ * key.
+ */
+export type OtherKey = { 
+/**
+ * Those no other press needs on the key they are on, by their exits' ids:
+ * further on from a press, and for a release or a hold time the press before
+ * it with what else is on that one's key.
+ */
+boxes: string[]; 
+/**
+ * The key that makes them go together, the one of the box that doesn't run;
+ * none where they are on several, so that nothing says which are meant.
+ */
+keys: string | null; 
+/**
+ * Where there are none: the presses that need them as they are.
+ */
+needed_by: string[] }
 /**
  * Whether the dictation in progress sends context (the speech bubble).
  */

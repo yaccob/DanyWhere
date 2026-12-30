@@ -409,7 +409,9 @@ pub fn view_by(
     by_rules: bool,
 ) -> Option<WorkflowView> {
     let drawing = Drawing::of(settings, scope, platform, wayland, by_rules)?;
-    let not_running = super::stored::runnable(&drawing.made);
+    let runnable = super::stored::runnable(&drawing.made);
+    let as_it_runs = super::complete::as_it_runs(&drawing.made.workflow);
+    let not_running = runnable.with_other_keys(&as_it_runs);
     let Drawing {
         values,
         made,
@@ -542,7 +544,7 @@ pub fn view_by(
         unregistered: unregistered.into_iter().collect(),
         unreached_states,
         unreached_transitions,
-        not_running: not_running.not_running().to_vec(),
+        not_running,
         left_out: left_out
             .iter()
             .map(|problem| WorkflowLeftOut::of(&problem.reason))

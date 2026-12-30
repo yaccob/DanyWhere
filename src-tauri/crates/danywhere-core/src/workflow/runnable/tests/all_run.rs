@@ -47,7 +47,8 @@ impl Seen {
             let (made, _) = what_runs(values, hold, platform, library);
             self.workflows += 1;
             self.boxes += made.workflow.exits.len();
-            for one in Runnable::of(&made.workflow).not_running() {
+            for one in Runnable::of(&made.workflow).with_other_keys(&made.workflow) {
+                assert_eq!(one.other_key, None, "{what} {platform:?}: {}", one.state);
                 if one.lacks == [Lacks::NeverHappens] {
                     self.never += 1;
                     continue;
