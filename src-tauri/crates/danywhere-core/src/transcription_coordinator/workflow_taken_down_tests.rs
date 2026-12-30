@@ -1293,7 +1293,8 @@ struct Step {
 /// checked with the rules of the system the tests run on, and Linux has one
 /// the others haven't (`instruction_keys::check_instruction_keys_on`): there
 /// only its own workflows can be changed, elsewhere those of every system. All
-/// of them on Linux too with `DANYWHERE_EVERY_SYSTEM` set.
+/// of them on Linux too with `DANYWHERE_EVERY_SYSTEM` set, but for the templates
+/// ([`cases`]), which that rule turns down there.
 pub(super) fn systems_changed_here() -> Vec<KeyPlatform> {
     match crate::settings::system_platform() {
         KeyPlatform::Linux if std::env::var_os("DANYWHERE_EVERY_SYSTEM").is_none() => {
