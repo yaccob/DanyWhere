@@ -987,7 +987,10 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
                     keyboard.did,
                     keyboard.phase(),
                     keyboard.now,
-                    here.down.iter().map(|down| (&down.combo, down.since)).collect::<Vec<_>>(),
+                    here.down
+                        .iter()
+                        .map(|down| (&down.combo, down.since))
+                        .collect::<Vec<_>>(),
                 ));
                 continue;
             }

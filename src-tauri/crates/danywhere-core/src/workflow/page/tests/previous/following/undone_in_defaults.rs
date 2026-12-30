@@ -991,7 +991,11 @@ fn a_box_taken_away_in_a_profile_and_brought_back_leaves_its_keys() {
     let (mut tried, mut found) = (0, Vec::new());
     for id in [OTHER, PROFILE, "default"] {
         let page = editing(&settings, &scope_of(id), platform()).unwrap();
-        for exit in page.exits.iter().filter(|exit| exit.on == "press" && exit.from != 0) {
+        for exit in page
+            .exits
+            .iter()
+            .filter(|exit| exit.on == "press" && exit.from != 0)
+        {
             let memory = copy_of(&start);
             let before = held(&memory);
             let change = PlannedChange::EditWorkflow {

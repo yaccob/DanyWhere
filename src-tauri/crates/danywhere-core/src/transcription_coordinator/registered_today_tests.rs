@@ -205,10 +205,6 @@ impl Both {
         }
         down.iter().any(|down| same_main_key(down, keys))
     }
-    /// What each flow carried out.
-    fn did(&self) -> [Vec<String>; 2] {
-        self.desks.clone().map(|mut desk| desk.did())
-    }
 }
 
 /// What a flow came to: what it carried out, what the app in front got, and

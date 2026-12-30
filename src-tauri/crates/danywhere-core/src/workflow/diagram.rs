@@ -739,7 +739,8 @@ pub fn unreached(
     };
     for (run, ways) in runs.iter().zip(&ways) {
         let shown = shown_by.get(&seen(run)).cloned();
-        let shown = shown.unwrap_or_else(|| on_its_own(run).map(|(at, _)| at).into_iter().collect());
+        let shown =
+            shown.unwrap_or_else(|| on_its_own(run).map(|(at, _)| at).into_iter().collect());
         for here in shown {
             let ways = ways.iter().map(|(label, _)| label);
             happens.extend(ways.map(|way| (here, way.on, &*way.keys, way.exit.as_deref())));
