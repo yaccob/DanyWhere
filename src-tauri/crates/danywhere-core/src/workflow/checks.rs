@@ -321,6 +321,7 @@ impl Problem {
             | Self::TimeWhereNoneRuns { .. }
             | Self::Unreachable { .. }
             | Self::StepNeeds { .. }
+            | Self::CheckNamesPlace { .. }
             | Self::PhaseConflict { .. }
             | Self::RecordingLeftRunning { .. } => false,
             _ => self.is_error(),
@@ -798,6 +799,8 @@ pub(super) fn first_lacking(exit: &Exit, phase: Phase) -> Option<(usize, Need)> 
     let (_, problems) = simulate(exit, phase, &context);
     problems.into_iter().find_map(|problem| match problem {
         Problem::StepNeeds { step, need, .. } => Some((step, need)),
+        // Where the recognition isn't right before it.
+        Problem::CheckNamesPlace { step, .. } => Some((step, Need::Recognized)),
         _ => None,
     })
 }

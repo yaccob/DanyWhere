@@ -225,7 +225,7 @@ fn a_start_where_a_recording_runs_doesnt_run() {
 fn an_end_with_an_action_that_lacks_something_doesnt_run_nor_does_its_start() {
     use Action::{History, Insert, PostProcess, Recognize, StopRecording};
     let instruction = &[Action::StartInstruction][..];
-    let cases: [(&[Action], &[Action], Action, Need); 5] = [
+    let cases: [(&[Action], &[Action], Action, Need); 6] = [
         // Taken out of the middle, off the end, and all but the first.
         (
             START,
@@ -240,6 +240,13 @@ fn an_end_with_an_action_that_lacks_something_doesnt_run_nor_does_its_start() {
             Need::History,
         ),
         (START, &[StopRecording], StopRecording, Need::Recognize),
+        // It checks the names right after the recognition and nowhere else.
+        (
+            START,
+            &[StopRecording, Action::CheckNames, History, Insert],
+            Action::CheckNames,
+            Need::Recognized,
+        ),
         // Something the action itself lacks.
         (
             START,
