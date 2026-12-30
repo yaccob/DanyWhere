@@ -378,14 +378,16 @@ fn second_end_gone(settings: &AppSettings) -> PlannedChange {
 }
 
 /// How many boxes a change of the lists changes in a drawing is said before it
-/// is made: as many as are gone once it is stored, those of the end and what
-/// only its key led to.
+/// is made: as many as are gone once it is stored, those of the end alone. The
+/// state its key was let go in stays in the file.
 #[test]
 fn an_end_taken_from_the_lists_says_how_many_boxes_go_with_it() {
     let default = DEFAULT_PROFILE_ID;
     let memory = changed_in(default);
     let settings = crate::settings::load(&memory);
-    let on_f6 = exits_on(&settings, default, "f6");
+    let ends = workflow_of(&layer(&settings, default)).exits.into_iter();
+    let ends = ends.filter(|exit| exit.on == On::Press && exit.keys.as_deref() == Some("f6"));
+    let on_f6: Vec<String> = ends.map(|exit| exit.id).collect();
     assert!(!on_f6.is_empty(), "setup: it has boxes");
     let gone = second_end_gone(&settings);
     let replaced = replaced_by(&settings, None, std::slice::from_ref(&gone), platform());
@@ -405,7 +407,7 @@ fn an_end_taken_from_the_lists_says_how_many_boxes_go_with_it() {
     };
     let (was, is) = (ids(&settings), ids(&crate::settings::load(&memory)));
     let away: Vec<&String> = was.iter().filter(|id| !is.contains(id)).collect();
-    assert!(on_f6.iter().all(|id| away.contains(&id)), "{away:?}");
+    assert_eq!(away, on_f6.iter().collect::<Vec<_>>());
     let [boxes] = &replaced.boxes[..] else {
         panic!("{:?}", replaced.boxes);
     };
