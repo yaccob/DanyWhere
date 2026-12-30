@@ -13,8 +13,8 @@ use crate::append_text::KeyPlatform::Macos;
 use crate::settings::KeyboardImplementation::HandyKeys;
 use crate::workflow::{Action, Exit, On, OTHER_KEY, REST};
 
-/// The user's keys, and ⌃G drawn to start beside them.
-const DRAWN: &str = "byHand.json large, after change 5";
+/// The user's keys, and ⌃G drawn to start and to end beside them.
+const DRAWN: &str = "byHand.json large, after change 6";
 
 /// The moments of the events at which a recording that shows begins.
 fn begins(moments: &[Moment]) -> Vec<usize> {
