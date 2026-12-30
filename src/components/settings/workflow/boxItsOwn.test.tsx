@@ -27,7 +27,6 @@ import { drawnOf, FACTORY, withArea } from "./testdata/factoryWorkflows";
 import {
   editedBy,
   editingOf,
-  foreseenBy,
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
@@ -45,9 +44,6 @@ const show = async (workflow: Pretended) => {
   stored = workflow;
   mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
-  mockCommand("foreseeWorkflowEdit", async (_scope, edit) =>
-    foreseenBy(stored, edit as unknown as WorkflowEdit),
-  );
   mockCommand("checkWorkflowEdit", async (_scope, edit) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
     return typeof next === "string" ? next : null;

@@ -15,7 +15,6 @@ import type {
   Told,
   StateWithoutRest,
   WorkflowEditing,
-  WorkflowForeseen,
   WorkflowMoves,
   WorkflowTransition,
   WorkflowView,
@@ -1163,47 +1162,4 @@ export const staysAfter = (workflow: Pretended, edit: WorkflowEdit) => {
 const noWayToRestIn = (workflow: Pretended): number[] => {
   const { diagram, no_way_to_rest } = viewOf(workflow);
   return no_way_to_rest.map(({ state }) => diagram.states[state].circle);
-};
-
-/** What the program foresees of `edit`: refused with a code, or what goes
- * along and the states it leaves without an end. */
-export const foreseenBy = (
-  workflow: Pretended,
-  edit: WorkflowEdit,
-): Result<WorkflowForeseen, string> => {
-  // Asked which key it is to be, before one is pressed, it goes by any.
-  const asked =
-    edit.op === "change_key" && edit.keys === ""
-      ? { ...edit, keys: freeKey(workflow.exits, null) }
-      : edit;
-  const next = editedBy(workflow, asked);
-  if (typeof next === "string") {
-    const [code, presses] = next.split(":");
-    if (asked === edit || code !== "several-presses")
-      return { status: "error", error: next };
-    const told = { kind: "unchanged" as const };
-    const none = {
-      without_end: [],
-      shared: [],
-      handing_on: 0,
-    };
-    return { status: "ok", data: { told, ...none, pressed_at: +presses } };
-  }
-  const had = withoutEndIn(workflow.exits);
-  const [stuckBefore, stuck] = [workflow, next].map(noWayToRestIn);
-  return {
-    status: "ok",
-    data: {
-      told: toldOf(workflow, next, edit),
-      without_end: withoutEndIn(next.exits)
-        .filter((circle) => !had.includes(circle))
-        .map((circle) => ({ circle, number: null })),
-      shared: [],
-      handing_on: 0,
-      pressed_at: 0,
-      without_rest: stuck
-        .filter((circle) => !stuckBefore.includes(circle))
-        .map((circle) => ({ circle, number: null })),
-    },
-  };
 };

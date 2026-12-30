@@ -16,8 +16,7 @@ use crate::profile_layers::Scope;
 use crate::settings::AppSettings;
 use crate::workflow::complete::whole;
 use crate::workflow::diagram::diagram;
-use crate::workflow::edit::taken_away::only_removes;
-use crate::workflow::edit::{ByCommand, Edit, Told};
+use crate::workflow::edit::{only_removes, ByCommand, Edit, Told};
 use crate::workflow::happening::happening;
 use crate::workflow::model::{Stored, Workflow, REST};
 

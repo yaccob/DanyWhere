@@ -1,42 +1,12 @@
-//! Changing a workflow (W10): operations on the model, each checked by
-//! the workflow's checks ([`super::check`]) before anything is stored,
-//! each giving back what to tell the person ([`Told`]) or why it was
-//! refused ([`Refused`]).
+//! The changes of a workflow (W10): operations on the model ([`Edit`]), what to
+//! tell the person of one ([`Told`]) and why it was refused ([`Refused`]).
+//! [`super::change`] makes them to the box a person changed; here is what each
+//! writes ([`change`]) and what a workflow has to say to be carried out.
 //!
 //! The operations know nothing of a picture: the page "Workflow" calls
 //! them with exit ids, circle numbers and keys as the model has them, and
 //! a later form of the picture (BPMN, a cut-out, circles for the phase
 //! only) calls the same ones.
-//!
-//! - an exit's event and key ([`Edit::SetEvent`]), or one combination in
-//!   every exit that names it ([`Edit::RenameKey`]: a key and its
-//!   modifiers, left and right apart as `key_sides` reads them; the
-//!   commands from outside are exits with [`On::Command`] like any other);
-//! - a box's key ([`Edit::ChangeKey`]): that press alone, with the hold time
-//!   and the release that belong to it ([`key_of_box`]); and, in place of
-//!   that, the combination everywhere it was ([`Edit::RenameInstead`]);
-//! - an exit's steps with their values of their own ([`Edit::SetSteps`])
-//!   and its rule for the pieces ([`Edit::SetPieces`]);
-//! - its target ([`Edit::SetTarget`]);
-//! - an exit added ([`Edit::AddExit`]), also into a new circle
-//!   ([`Target::New`]), which may have no way back to rest yet, and one
-//!   removed ([`Edit::RemoveExit`]), never refused, in any order, the last
-//!   way out of a circle too ([`taken_away`]): a circle that loses its last
-//!   way in goes with every exit that only it reached, and so does what can
-//!   never happen any more ([`Told::RemovedWith`]), and undo
-//!   ([`Edit::Replace`] with the workflow before) brings it back;
-//! - the hold time ([`Edit::SetHoldMs`], [`HOLD_MS_MIN`] to
-//!   [`HOLD_MS_MAX`]) and an exit's own ([`Edit::SetExitMs`]);
-//! - the workflow's two defaults of its own (W11): whether earlier
-//!   dictations go along ([`Edit::SetEarlierDictations`]) and the rule for
-//!   the pieces ([`Edit::SetDefaultPieces`]); the other 44 defaults are the
-//!   layer's values, which the page changes as every page does;
-//! - the name of a circle ([`Edit::SetCircleName`]);
-//! - a state of its own for some of the boxes that lead to one, and any other
-//!   change at that one alone ([`Edit::OwnState`], [`own_state`]);
-//! - what an exit does ([`Edit::SetStepsOfEnd`], [`Edit::SetPiecesOfEnd`]),
-//!   of that one alone: it gets an end of its own where the others of its end
-//!   do something else ([`of_end`]).
 //!
 //! A change is refused where it brings an error the workflow didn't have
 //! (an error it had before stays the person's to mend, and a change that
@@ -65,7 +35,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::checks::{check, CheckContext, Problem};
-use super::complete::changing::{puts_back, InPlace};
+use super::complete::whole;
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
@@ -109,9 +79,8 @@ pub enum Edit {
     },
     /// Every exit whose key is `from` gets `to`.
     RenameKey { from: String, to: String },
-    /// The boxes `exits`, drawn as one, get the key `keys`, with the hold
-    /// times and the releases that belong to their presses; every other box
-    /// on their key stays on it ([`key_of_box`]).
+    /// The boxes `exits`, drawn as one, get the key `keys`; every other box on
+    /// their key stays on it, the release of the old one too.
     ChangeKey { exits: Vec<String>, keys: String },
     /// In place of what an [`Edit::ChangeKey`] just did, which `undo`
     /// ([`Edit::Replace`]) takes back: every exit whose key was `from` gets
@@ -288,162 +257,57 @@ pub struct EditContext<'a> {
     pub lists: &'a Made,
 }
 
-/// What `edit` makes of `workflow`, checked; refused with its reason.
+/// `next`, which the lists of keys make of `workflow`, checked; refused with
+/// its reason where it brings an error `workflow` hadn't.
 ///
-/// The workflow given and the one it gives back name the entry each exit
-/// stands for ([`STANDS_FOR`], [`with_origins`]), so that it stays the
-/// same entry whatever the lists' numbering of their exits is later.
-///
-/// A complete workflow is changed in its older form and completed anew
-/// ([`Older`]): the one place that keeps the circles which wait for a
-/// release to the exits that lead there.
-pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
-    let workflow = &with_origins(workflow, context.lists);
-    if let Edit::RenameInstead { undo, from, to } = edit {
-        return renamed_instead(workflow, undo, (from, to), context);
-    }
-    if let Edit::OwnState { ways, edit } = edit {
-        return own_state::apply(workflow, ways, edit.as_deref(), context);
-    }
-    let edit = &key_of_box::by_its_presses(workflow, edit)?;
-    let shown = drawn::beside_circles(workflow);
-    // A box's key is changed with the releases that belong to it: given a state
-    // of its own that waits, it would have one for each key. One on any other key
-    // has no release yet.
-    let on_a_key = |exits: &[String]| {
-        key_of_box::key_of(workflow, exits).is_some_and(|keys| keys != super::model::OTHER_KEY)
-    };
-    let in_place = match edit {
-        Edit::ChangeKey { exits, .. } if on_a_key(exits) => None,
-        _ => InPlace::of(workflow, edit),
-    };
-    let edit = in_place.as_ref().map_or(edit, |in_place| &in_place.edit);
-    let mut edited = applied(workflow, edit, context, &shown, in_place.as_ref())?;
-    // An undo brings back the numbers of its workflow with it.
-    if edited.told != Told::Unchanged && !puts_back(edit) {
-        drawn::keep_seen(workflow, &mut edited.workflow);
-    }
-    Ok(edited)
-}
-
-/// What `undo` brings back in place of `workflow`, with every exit on the key
-/// `from` on `to`.
-fn renamed_instead(
+/// It names the entry each exit stands for ([`STANDS_FOR`], [`with_origins`]),
+/// so that it stays the same entry whatever the lists' numbering of their exits
+/// is later.
+pub(super) fn made_by_lists(
     workflow: &Workflow,
-    undo: &Edit,
-    (from, to): (&str, &str),
+    next: Workflow,
     context: &EditContext,
-) -> Result<Edited, Refused> {
-    let Edit::Replace { workflow: was, .. } = undo else {
-        return Err(Refused::new("unreadable:undo"));
-    };
-    let was =
-        Workflow::from_json(was).map_err(|reason| Refused::new(format!("unreadable:{reason}")))?;
-    let rename = Edit::RenameKey {
-        from: from.to_string(),
-        to: to.to_string(),
-    };
-    let edited = apply(&super::complete::whole(&was), &rename, context)?;
-    let told = match edited.told {
-        _ if bare(&edited.workflow) == bare(workflow) => Told::Unchanged,
-        Told::Unchanged => Told::Changed,
-        told => told,
-    };
-    Ok(Edited { told, ..edited })
-}
-
-/// [`apply`] to `workflow` as it is; a new circle gets none of the numbers
-/// `taken`. With `in_place` the changed box gets the circle that waits for the
-/// keys it leaves down.
-fn applied(
-    workflow: &Workflow,
-    edit: &Edit,
-    context: &EditContext,
-    taken: &[u32],
-    in_place: Option<&InPlace>,
-) -> Result<Edited, Refused> {
-    let waits = in_place.map_or(&[][..], |in_place| &in_place.waits);
-    let mut changed = workflow.clone();
-    let mut news = News {
-        made: HashMap::new(),
-        taken,
-    };
-    change(&mut changed, edit, &mut news)?;
-    if !puts_back(edit) {
-        of_end::untie(workflow, &mut changed, context.lists);
-    }
-    times_in_range(&[workflow, &context.lists.workflow], &changed)?;
-    if in_place.is_some_and(|in_place| !in_place.give(workflow, &mut changed, taken)) {
-        return Err(Refused::new(super::impossible::REST_WITH_KEY));
-    }
-    // Also a circle without an exit, which only the removed box led to; an undo
-    // takes away what the change brought.
-    let mut before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
-    if !matches!(edit, Edit::Replace { .. }) {
-        before_prune.extend(workflow.circle_numbers());
-    }
-    // Another key for a box takes nothing away, not even what can't come.
-    let (mut pruned_exits, over) = match edit {
-        Edit::ChangeKey { .. } => (Vec::new(), Vec::new()),
-        _ => (
-            prune(&mut changed),
-            taken_away::never_again(workflow, &mut changed, edit, waits, &context.checks),
-        ),
-    };
-    pruned_exits.extend(over);
-    if let Some(in_place) = in_place {
-        in_place.mark(&mut changed);
-        pruned_exits = in_place.told(workflow, pruned_exits);
-    }
-    changed = with_origins(&changed, context.lists);
+) -> Result<Workflow, Refused> {
+    let (checks, lists) = (&context.checks, context.lists);
+    let workflow = &with_origins(workflow, lists);
+    let mut changed = next;
+    times_in_range(&[workflow, &lists.workflow], &changed)?;
+    prune(&mut changed);
+    changed = with_origins(&changed, lists);
     keep_origins_of_its_exits(&mut changed);
-    let back = matches!(edit, Edit::Replace { .. });
-    super::stored::forget_changed(workflow, &mut changed, back);
-    let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
-    let mut pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
-    pruned_circles.retain(|circle| !waits.contains(circle));
-
-    // Rest with a key down is what an end by a press without its circle has.
-    let before = in_place.map_or(workflow, |in_place| &in_place.older);
-    if let Some(impossible) = super::impossible::brought(before, &changed, edit) {
-        return Err(Refused::new(impossible));
+    super::stored::forget_changed(workflow, &mut changed, true);
+    let had: Vec<Problem> = check(workflow, checks);
+    let has = check(&changed, checks);
+    let brought = has.iter().find(|one| one.is_error() && !had.contains(one));
+    if let Some(problem) = brought {
+        return Err(Refused::new(format!("breaks:{}", problem.code())));
     }
-    taken_away::refused_by_the_checks(workflow, &changed, &context.checks)?;
-    if !taken_away::only_removes(edit) {
-        taken_away::refused_for_a_circle_that_waits(workflow, &changed, waits, &context.checks)?;
-    }
-    if let Err(unnamed) = nameable(&changed, context.lists) {
-        if nameable(workflow, context.lists).is_ok() {
+    if let Err(unnamed) = nameable(&changed, lists) {
+        if nameable(workflow, lists).is_ok() {
             return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
         }
     }
-    if let Err(exit) = keys_taken(&changed, context.lists, context.checks.library) {
-        if keys_taken(workflow, context.lists, context.checks.library).is_ok() {
+    if let Err(exit) = keys_taken(&changed, lists, checks.library) {
+        if keys_taken(workflow, lists, checks.library).is_ok() {
             return Err(Refused::new(format!("key-not-taken:{exit}")));
         }
     }
-    let never = context.checks.never_post_processes;
-    if let Err(code) = carried_out(&changed, context.lists, never) {
-        if carried_out(workflow, context.lists, never).is_ok() {
-            let of_command = of_end::refused_for_a_command(workflow, &changed, &code);
-            return Err(Refused::new(of_command.unwrap_or(code)));
+    let never = checks.never_post_processes;
+    if let Err(code) = carried_out(&changed, lists, never) {
+        if carried_out(workflow, lists, never).is_ok() {
+            return Err(Refused::new(code));
         }
     }
-    let told = if changed == *workflow {
-        Told::Unchanged
-    } else if pruned_exits.is_empty() && pruned_circles.is_empty() {
-        Told::Changed
-    } else {
-        Told::RemovedWith {
-            circles: pruned_circles,
-            exits: pruned_exits,
-            by_command: ByCommand::default(),
-        }
-    };
-    Ok(Edited {
-        workflow: changed,
-        told,
-    })
+    Ok(changed)
+}
+
+/// Whether `edit` only takes boxes away.
+pub(super) fn only_removes(edit: &Edit) -> bool {
+    match edit {
+        Edit::RemoveExit { .. } => true,
+        Edit::Several { edits } => edits.iter().all(only_removes),
+        _ => false,
+    }
 }
 
 /// The entries `workflow` notes its exits stand for ([`STANDS_FOR`]), by
@@ -947,11 +811,18 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
             }
         }
         Edit::ChangeKey { exits, keys } => {
-            key_of_box::change(workflow, exits, keys)?;
+            for exit in exits {
+                exit_mut(workflow, exit)?.keys = Some(keys.trim().to_string());
+            }
         }
-        // Carried out as a whole ([`renamed_instead`], [`own_state::apply`]),
-        // never as a part.
-        Edit::RenameInstead { .. } | Edit::OwnState { .. } => {
+        Edit::RenameInstead { undo, from, to } => {
+            change(workflow, undo, news)?;
+            *workflow = whole(workflow);
+            let (from, to) = (from.clone(), to.clone());
+            change(workflow, &Edit::RenameKey { from, to }, news)?;
+        }
+        // Carried out as a whole ([`super::change::apply`]), never as a part.
+        Edit::OwnState { .. } => {
             return Err(Refused::new("unreadable:part"));
         }
         Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
@@ -1148,7 +1019,7 @@ fn hold_ms_in_range(ms: u64) -> Result<(), Refused> {
     }
 }
 
-pub(super) fn exit_mut<'w>(workflow: &'w mut Workflow, id: &str) -> Result<&'w mut Exit, Refused> {
+fn exit_mut<'w>(workflow: &'w mut Workflow, id: &str) -> Result<&'w mut Exit, Refused> {
     workflow
         .exits
         .iter_mut()
@@ -1217,11 +1088,9 @@ pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
     gone
 }
 
-pub(super) mod key_of_box;
 pub mod of_end;
 pub(crate) mod own_end;
 pub(super) mod own_state;
-pub(super) mod taken_away;
 
 #[cfg(test)]
 mod tests;

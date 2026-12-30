@@ -10,7 +10,6 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import type { WorkflowForeseen } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -22,7 +21,6 @@ import { WorkflowSettings } from "./WorkflowSettings";
 import {
   editedBy,
   editingOf,
-  foreseenBy,
   NOTHING_YET,
   viewOf,
 } from "./testdata/pretendCore";
@@ -46,7 +44,7 @@ const adds = (
 });
 
 /** Space held records; let go of it ends that, inserts it and adds a space. */
-const show = async (foreseen: Partial<WorkflowForeseen> = {}) => {
+const show = async () => {
   const workflow = editedBy(NOTHING_YET, {
     op: "several",
     edits: [
@@ -65,10 +63,6 @@ const show = async (foreseen: Partial<WorkflowForeseen> = {}) => {
   mockCommand("getWorkflowView", async () => ok(viewOf(workflow)));
   mockCommand("getWorkflowEditing", async () => editingOf(workflow));
   mockCommand("checkWorkflowEdit", async () => null);
-  mockCommand("foreseeWorkflowEdit", async (_scope, edit) => {
-    const said = foreseenBy(workflow, edit as unknown as WorkflowEdit);
-    return said.status === "ok" ? ok({ ...said.data, ...foreseen }) : said;
-  });
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),
     scope: DEFAULTS_SCOPE,

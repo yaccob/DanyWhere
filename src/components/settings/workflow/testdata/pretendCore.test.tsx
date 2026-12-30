@@ -11,7 +11,6 @@ import { isWaiting, pressesBefore } from "./otherWays";
 import {
   editedBy,
   editingOf,
-  foreseenBy,
   nameOf,
   NOTHING_YET,
   stepTo,
@@ -97,11 +96,6 @@ test("a key may lead to a state nothing leads out of", () => {
     expect(circles).toContain(3);
     expect(next.exits.some(({ from }) => from === 3)).toBe(false);
   }
-  const foreseen = foreseenBy(SHARED, toNothing[1]);
-  expect(foreseen.status === "ok" && foreseen.data.without_end).toEqual([
-    { circle: 1, number: null },
-    { circle: 3, number: null },
-  ]);
 });
 
 // ---- Another key for a box ---------------------------------------------------
@@ -363,11 +357,6 @@ test("with another key a box does what it did, every other one too, and put back
         id,
         workflow.exits,
       ]);
-      // What goes on the way back is the key's own, and nothing to tell of.
-      const foreseen = foreseenBy(there, back);
-      expect(foreseen.status === "ok" && foreseen.data.told).toEqual({
-        kind: "changed",
-      });
     }
   }
 });

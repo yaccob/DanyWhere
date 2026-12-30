@@ -58,16 +58,6 @@ impl WalkState {
             .collect()
     }
 
-    /// What the key `keys` is here, by the keys it names.
-    pub fn key(&self, keys: &str) -> KeyIs {
-        let mut held = self.held.iter();
-        match held.find(|(name, _)| super::keys::same_key(name, keys)) {
-            None => KeyIs::Up,
-            Some((_, false)) => KeyIs::Down,
-            Some((_, true)) => KeyIs::Held,
-        }
-    }
-
     /// The keys down here once the one of that name is `now`.
     fn held_with(&self, name: &str, now: KeyIs) -> BTreeSet<(String, bool)> {
         let others = self.held.iter().filter(|(other, _)| other != name);

@@ -1248,19 +1248,6 @@ async checkWorkflowEdit(scope: Scope, edit: JsonValue) : Promise<string | null> 
     return await TAURI_INVOKE("check_workflow_edit", { scope, edit });
 },
 /**
- * DanyWhere: what `edit_workflow` would leave with `edit`, or the refusal's
- * code; nothing is stored (`danywhere_core::workflow::page::foreseen`). Async
- * and on a thread for blocking work, as `get_workflow_view` is.
- */
-async foreseeWorkflowEdit(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowForeseen, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("foresee_workflow_edit", { scope, edit }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * DanyWhere: the circle without a recording the workflow whose keys apply
  * is in now, for a window that opens (`WorkflowCircleChanged` tells every
  * later change).
@@ -3630,6 +3617,83 @@ workflowCircleChanged: "workflow-circle-changed"
 
 /** user-defined types **/
 
+/**
+ * What an action does; table 1a of the plan of the workflows.
+ */
+export type Action = 
+/**
+ * A1: microphone, overlay, start sound.
+ */
+"StartRecording" | 
+/**
+ * A2: only the microphone, nothing shows yet (a hold shortcut whose
+ * short press reaches the app in front).
+ */
+"StartSecret" | 
+/**
+ * A3: the secret recording shows.
+ */
+"RevealRecording" | 
+/**
+ * A4: the recording goes, nothing recognized, nothing in History.
+ */
+"DiscardRecording" | 
+/**
+ * A5: a key goes to the app in front as if DanyWhere weren't there
+ * (`key`: the combination, or [`OTHER_KEY`] for the one that moved).
+ */
+"PassKey" | 
+/**
+ * A6: the microphone closes.
+ */
+"StopRecording" | 
+/**
+ * A7: speech becomes text.
+ */
+"Recognize" | 
+/**
+ * A8: the text so far is recognized, the recording goes on as the
+ * spoken instruction.
+ */
+"StartInstruction" | 
+/**
+ * A9: the text goes to the language model (`prompt_id`,
+ * `earlier_dictations`).
+ */
+"PostProcess" | 
+/**
+ * A10: the same with the spoken instruction.
+ */
+"PostProcessWithInstruction" | 
+/**
+ * A11: an entry in History.
+ */
+"History" | 
+/**
+ * A12: the text goes into the app in front.
+ */
+"Insert" | 
+/**
+ * A13: the text goes onto the clipboard instead.
+ */
+"Clipboard" | 
+/**
+ * A14: `text` is appended.
+ */
+"TypeText" | 
+/**
+ * A15: `key` is pressed in the app in front (`Enter`, `Shift+Enter`,
+ * as "Append" writes it).
+ */
+"SendKey" | 
+/**
+ * A16: the names of the word lists are checked by a language model in
+ * a dictation that isn't post-processed (`word_list_check`): right
+ * after the recognition, never beside a post-processing step, which
+ * gets the word lists' terms itself. Whether it runs is one rule,
+ * `word_list_check::names_checked`.
+ */
+"CheckNames" | { Unknown: string }
 /**
  * What goes along with a prompt in a profile.
  */
@@ -6488,6 +6552,31 @@ app_name: string | null;
 count: number }
 export type LLMPrompt = { id: string; name: string; prompt: string }
 /**
+ * What a box lacks, with the circle it is missing in.
+ */
+export type Lacks = 
+/**
+ * The release of `keys` in `state`: one of them may go up there and
+ * nothing leads on, or, where that is rest, they would still be down.
+ */
+{ kind: "release"; keys: string[]; state: number } | 
+/**
+ * A recording runs in `state` that no way from there ends.
+ */
+{ kind: "end-of-recording"; state: number } | 
+/**
+ * No way leads to rest from `state`.
+ */
+{ kind: "way-to-rest"; state: number } | 
+/**
+ * `action` needs a recording, and none runs that it could take.
+ */
+{ kind: "recording"; action: Action } | 
+/**
+ * Its event can't happen there.
+ */
+{ kind: "never-happens" }
+/**
  * When Handy's spoken-language detector picks the language for Auto.
  */
 export type LanguageDetectionMode = 
@@ -6987,6 +7076,23 @@ export type NotPostProcessed =
  * (`ServerSide::shut_out`).
  */
 { kind: "shut_out"; server: Recipient }
+/**
+ * A box that doesn't run in one place of the picture.
+ */
+export type NotRunning = { 
+/**
+ * The box, by its exit's id.
+ */
+id: string; 
+/**
+ * The circle it leaves, and the keys down there, as the picture names
+ * them (`WorkflowState::held`).
+ */
+state: number; down: string[]; 
+/**
+ * What is missing for it to run, the nearest to it.
+ */
+lacks: Lacks[] }
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
@@ -9476,14 +9582,6 @@ export type SetupWay =
  */
 { kind: "local_model"; model: string }
 /**
- * A state of the picture as it is, which other boxes lead to as well.
- */
-export type SharedState = { state: StateForeseen; 
-/**
- * How many others there are.
- */
-others: number }
-/**
  * What the editor window holds.
  */
 export type Sheet = { 
@@ -9748,15 +9846,6 @@ export type StartPage =
  * The windows that were open last, the settings at their last page.
  */
 "last_shown"
-/**
- * A state of the picture as it would be.
- */
-export type StateForeseen = { circle: number; 
-/**
- * The number it would be called by, where that isn't its circle's
- * (`WorkflowState::number`).
- */
-number: number | null }
 /**
  * What records in a state.
  */
@@ -10939,39 +11028,6 @@ defaults: WorkflowDefaultsView; factory: WorkflowDefaultsView;
  */
 parameters: ParameterView[] }
 /**
- * What a change would leave.
- */
-export type WorkflowForeseen = { 
-/**
- * What would be told of it: what goes along.
- */
-told: Told; 
-/**
- * The states in which a recording would run that no key ends with its
- * text any more, though one does now, or that aren't there yet.
- */
-without_end: StateForeseen[]; 
-/**
- * The states no key would lead back to rest from any more, though one does
- * now, or that aren't there yet: who comes there can't start a recording.
- */
-without_rest?: StateForeseen[]; 
-/**
- * The states other boxes lead other keys to as well, in which a box's
- * other key would get a release or a hold time of its own beside theirs.
- */
-shared: SharedState[]; 
-/**
- * How many boxes of other keys would hand on a box's other key to the app
- * in front in place of the one it has.
- */
-handing_on: number; 
-/**
- * The hold time or the release whose other key is asked about belongs to
- * as many presses, so it is changed at one of those; 0 where it isn't so.
- */
-pressed_at: number }
-/**
  * A hint of the checks, with the exit and its key where it names one.
  */
 export type WorkflowHint = { 
@@ -11121,43 +11177,6 @@ values: WorkflowStepValue[] }
  */
 export type WorkflowStepValue = { name: string; json: string }
 /**
- * What a box lacks to run at one place of the picture.
- */
-export type Lacks = 
-/**
- * Each of `keys` would still be down at rest: its release is missing in
- * `state`.
- */
-{ kind: "release"; keys: string[]; state: number } | 
-/**
- * The recording would go on at rest.
- */
-{ kind: "end-of-recording"; state: number } | 
-/**
- * No way leads from `state` to rest.
- */
-{ kind: "way-to-rest"; state: number } | 
-/**
- * `action` needs a recording, and none runs here.
- */
-{ kind: "recording"; action: string } | 
-/**
- * It never happens here.
- */
-{ kind: "never-happens" }
-/**
- * A place of the picture where a box doesn't run.
- */
-export type NotRunning = { 
-/**
- * The exit.
- */
-id: string; 
-/**
- * The circle it leaves, and the keys down there.
- */
-state: number; down: string[]; lacks: Lacks[] }
-/**
  * One way out of a state.
  */
 export type WorkflowTransition = { 
@@ -11235,9 +11254,10 @@ unreached_transitions: number[];
  */
 without_end: CircleWithoutEnd[]; 
 /**
- * Where a box doesn't run, and what it lacks.
+ * The boxes that don't run, each where it doesn't, with what it lacks
+ * ([`super::runnable`]).
  */
-not_running?: NotRunning[]; 
+not_running: NotRunning[]; 
 /**
  * The states of [`Self::diagram`] no key that comes to DanyWhere here
  * leads back to rest from, also over others ([`super::dead_ends`]), each

@@ -1,10 +1,9 @@
 //! The page "Workflow" changing a layer's workflow (W10): what it reads of
 //! the stored workflow to offer its changes ([`editing`]), a change as the
-//! window hands it over ([`edit`]) and what it would leave ([`foreseen()`]),
-//! the starting picture ([`start_over`])
-//! and the previous state ([`previous`]). Each only reads and hands on: the operations and
-//! their checks are [`super::edit`], storing them [`super::stored`]; a
-//! later form of the picture calls the same functions.
+//! window hands it over ([`edit`]), the starting picture ([`start_over`])
+//! and the previous state ([`previous`]). Each only reads and hands on: the
+//! operations and their checks are [`super::change`], storing them
+//! [`super::stored`]; a later form of the picture calls the same functions.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -12,8 +11,7 @@ use specta::Type;
 
 use super::checks::Phase;
 use super::complete::changing::puts_back;
-use super::edit::taken_away::only_removes;
-use super::edit::{Edit, Told};
+use super::edit::{only_removes, Edit, Told};
 use super::from_lists::Origin;
 use super::keys_at::{keys_at, KeysAt};
 use super::model::{On, Stored, Workflow};
@@ -527,11 +525,8 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
     Ok(())
 }
 
-mod foreseen;
 mod left_picture;
 pub mod previous;
-
-pub use foreseen::{foreseen, StateForeseen, WorkflowForeseen};
 
 #[cfg(test)]
 mod tests;

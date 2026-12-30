@@ -128,7 +128,7 @@ fn follow_in_workflow(
     if !changed || identical_press(old, new) {
         return Ok(());
     }
-    crate::workflow::stored::edit_layer(
+    crate::workflow::stored::change_layer(
         settings,
         &layer,
         &crate::workflow::edit::Edit::RenameKey {

@@ -875,7 +875,6 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::get_workflow_editing,
             commands::key_lists::edit_workflow,
             commands::key_lists::check_workflow_edit,
-            commands::key_lists::foresee_workflow_edit,
             commands::key_lists::get_workflow_circle_now,
             commands::key_lists::bring_workflow_to_rest,
             commands::key_lists::get_circles_to_number,
