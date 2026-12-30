@@ -17,9 +17,13 @@ use crate::workflow::view::view;
 const MACOS: KeyPlatform = KeyPlatform::Macos;
 const KEY: &str = "ctrl+alt+f9";
 
-/// The factory's workflow, and one with ends on keys of their own.
-fn starts() -> [Page; 2] {
+/// The factory's workflow, and one with ends on keys of their own, which on
+/// Linux can't be made for macOS: a template asks the system the tests run on.
+fn starts() -> Vec<Page> {
     let factory = Page::new(MACOS, HandyKeys);
+    if crate::settings::system_platform() == KeyPlatform::Linux {
+        return vec![factory];
+    }
     let mut template = Page::new(MACOS, HandyKeys);
     apply_template(
         &mut template.settings,
@@ -29,7 +33,7 @@ fn starts() -> [Page; 2] {
     )
     .unwrap();
     stored::settle(&mut template.settings, MACOS, None);
-    [factory, template]
+    vec![factory, template]
 }
 
 fn copy(page: &Page) -> Page {
