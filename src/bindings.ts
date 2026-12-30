@@ -7611,7 +7611,7 @@ keys: string[];
 /**
  * Every box on that key, where it is one: with this box's key they all go
  * together again (`Edit::RenameKey`). None where that one is on a box
- * already that belongs to neither.
+ * already that belongs to neither, or a state would have it twice.
  */
 all: string[] }
 /**
