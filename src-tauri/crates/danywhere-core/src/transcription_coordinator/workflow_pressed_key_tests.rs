@@ -5,8 +5,8 @@
 //! every system with every keyboard library.
 
 use super::workflow_states::{
-    doing, edited, everywhere, exit, exits, factory, known, staying, Desk, REST_, SWITCH, THREE,
-    TWO,
+    doing, drawn_on_the_page, edited, everywhere, exit, exits, factory, known, staying, Desk,
+    REST_, SWITCH, THREE, TWO,
 };
 use crate::append_text::{AppendKey, KeyPlatform};
 use crate::end_run::{key_of, plan_after};
@@ -274,6 +274,38 @@ fn where_nothing_is_recorded_the_key_goes_at_once_and_once() {
             }
         },
     );
+}
+
+/// As the app draws it, which adds nothing: into rest its key would be down
+/// there, whatever is drawn at rest for its release. With the state in between
+/// that the page names it runs.
+#[test]
+fn a_press_from_rest_to_rest_runs_only_with_a_state_in_between() {
+    const KEYS: &str = "ctrl+f7";
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let press = |to| sending(exit(REST_, On::Press, KEYS, to));
+        let release = |from| exit(from, On::Release, KEYS, REST_);
+        for (drawn, runs) in [
+            (vec![press(REST_)], false),
+            (vec![press(REST_), release(REST_)], false),
+            (vec![press(TWO), release(TWO)], true),
+        ] {
+            let settings = factory(platform, library);
+            let settings = drawn_on_the_page(&settings, DEFAULT_PROFILE_ID, drawn, platform);
+            let mut desk = Desk::new(&settings, platform, library);
+            for _ in 0..2 {
+                desk.press(KEYS);
+                desk.until(desk.now + 3_000);
+                let now = runs.then(|| format!("keys now {:?}", [KEYS]));
+                assert_eq!(with_keys(&mut desk), Vec::from_iter(now), "{name}");
+                desk.release(KEYS);
+                assert_eq!(with_keys(&mut desk), Vec::<String>::new(), "{name}");
+            }
+        }
+    });
 }
 
 /// It begins right at the press, and only its text brings the key.
