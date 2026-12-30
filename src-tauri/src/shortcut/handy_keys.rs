@@ -1271,6 +1271,7 @@ mod tests {
             key: key.map(|key| key.parse().unwrap()),
             is_key_down,
             changed_modifier: None,
+            at: std::time::Instant::now(),
         }
     }
 
