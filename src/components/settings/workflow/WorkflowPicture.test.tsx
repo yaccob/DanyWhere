@@ -20,7 +20,7 @@ const drawn = (height: number): Drawn => ({
   lines: [],
   missing: [],
   problems: [],
-  heads: { line: "", dead: "", missing: "" },
+  heads: { line: "", dead: "" },
 });
 
 const frame = () => screen.getByTestId("workflow-picture");

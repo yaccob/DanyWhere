@@ -267,7 +267,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
-    "no_way_to_rest": [],
+    "not_running": [],
     "pieces": {
       "context": {
         "after": "kept",
@@ -286,8 +286,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": [],
-    "without_end": []
+    "unregistered": []
   },
   "editing": {
     "changed": true,
@@ -522,7 +521,6 @@
       {
         "circle": 0,
         "down": [],
-        "leads_to_rest": true,
         "phase": "idle"
       },
       {
@@ -536,13 +534,11 @@
             "pressable": false
           }
         ],
-        "leads_to_rest": true,
         "phase": "idle"
       },
       {
         "circle": 2,
         "down": [],
-        "leads_to_rest": true,
         "phase": "idle"
       },
       {
@@ -556,7 +552,6 @@
             "pressable": false
           }
         ],
-        "leads_to_rest": true,
         "phase": "idle"
       },
       {
@@ -570,13 +565,11 @@
             "pressable": false
           }
         ],
-        "leads_to_rest": true,
         "phase": "idle"
       },
       {
         "circle": 5,
         "down": [],
-        "leads_to_rest": true,
         "phase": "text"
       },
       {
@@ -590,7 +583,6 @@
             "pressable": false
           }
         ],
-        "leads_to_rest": true,
         "phase": "idle"
       },
       {
@@ -604,13 +596,11 @@
             "pressable": false
           }
         ],
-        "leads_to_rest": true,
         "phase": "text"
       },
       {
         "circle": 8,
         "down": [],
-        "leads_to_rest": true,
         "phase": "text"
       },
       {
@@ -624,7 +614,6 @@
             "pressable": false
           }
         ],
-        "leads_to_rest": true,
         "phase": "idle"
       }
     ],

@@ -1,9 +1,7 @@
-// DanyWhere: a recording that a key starts and nothing ends yet (user,
-// 2026-12-29: one box is one entry of the file). Its state stands in the picture
-// once, by the number the file has for it, with one warning triangle, and behind
-// it an empty, dashed place says which end is missing: no box, and a click on it
-// is the button "Add the Release". What the program says of it is held in
-// `page/tests/missing_end.rs`; its side here is `pretendCore.ts`.
+// DanyWhere: the place of a release a box lacks to run (user, 2026-12-29: what is
+// missing is said, and nothing is put in by the program). Which one it is the
+// program says (`WorkflowView.not_running`); the picture shows it as an empty,
+// dashed place at its state, no box, and a click on it begins the box for it.
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import {
   act,
@@ -62,13 +60,23 @@ const STARTS: Parameters<typeof made>[0][number] = [
   1,
   "start_recording",
 ];
-const ENDS = "stop_recording recognize history insert";
-
 let stored = NOTHING_YET;
 const show = async (workflow: Pretended) => {
   setOsType("macos");
   stored = workflow;
-  mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
+  mockCommand("getWorkflowView", async () =>
+    ok({
+      ...viewOf(stored),
+      not_running: [
+        {
+          id: stored.exits[0].id,
+          state: 0,
+          down: [],
+          lacks: [{ kind: "release" as const, keys: ["space"], state: 1 }],
+        },
+      ],
+    }),
+  );
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
   mockCommand("checkWorkflowEdit", async (_scope, edit) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
@@ -100,27 +108,19 @@ const parts = (of: "box" | "state" | "place") =>
 const said = (of: "box" | "state" | "place") => parts(of).map(textOf);
 const marks = () => screen.getByTestId("workflow-marks");
 const areas = () => [...marks().querySelectorAll("[data-missing]")];
-const warned = () => marks().querySelectorAll("[data-warned]").length;
 
-test("the state is there once, by the file's number, with the place of its end", async () => {
+test("the release is shown once, at its state, and is no box", async () => {
   await show(made([STARTS]));
   expect(said("state")).toEqual(["0", "1"]);
-  expect(warned()).toBe(1);
   expect(said("box")).toEqual(["press Space | • start text recording"]);
-  expect(said("place")).toEqual(["Missing end | release Space"]);
+  expect(said("place")).toEqual(["release Space"]);
   expect(areas()).toHaveLength(1);
-  expect(rawTextIn()).toEqual([]);
-});
-
-test("its place is no box: dashed, without a fill, without a way back to rest", async () => {
-  await show(made([STARTS]));
-  const [place] = parts("place");
-  const frame = place.querySelector("rect")!;
+  const frame = parts("place")[0].querySelector("rect")!;
   expect(frame.getAttribute("fill")).toBe("none");
   expect(frame.getAttribute("stroke-dasharray")).toBeTruthy();
-  expect(place.querySelectorAll("circle, line")).toHaveLength(0);
   // The list below the picture has the boxes that are stored, and this is none.
   expect(document.body.textContent).not.toContain("release Space: ");
+  expect(rawTextIn()).toEqual([]);
 });
 
 test("a click on it begins the box for the release, with nothing but its key", async () => {
@@ -138,12 +138,4 @@ test("a click on it begins the box for the release, with nothing but its key", a
     "let go",
   );
   expect(callsOf("editWorkflow")).toHaveLength(0);
-});
-
-test("with the release there it is gone, and the state keeps its number", async () => {
-  await show(made([STARTS, [1, "release", "space", 0, ENDS]]));
-  expect(said("state")).toEqual(["0", "1"]);
-  expect(said("place")).toEqual([]);
-  expect(areas()).toHaveLength(0);
-  expect(warned()).toBe(0);
 });

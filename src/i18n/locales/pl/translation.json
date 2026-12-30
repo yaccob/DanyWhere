@@ -2994,8 +2994,7 @@
         "hold": "przytrzymaj {{key}}",
         "tap": "stuknij {{key}}",
         "otherKey": "naciśnij inny klawisz",
-        "busy": "Rysowanie diagramu …",
-        "missingEnd": "Brak zakończenia"
+        "busy": "Rysowanie diagramu …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "Przepływ pracy ma problem, którego ta wersja nie potrafi nazwać ({{code}}).",
         "key-twice": "Dwa pola jednego stanu reagują na {{keys}}.",
-        "release-without-press": "Pole puszcza {{keys}}, który tam nie jest wciśnięty.",
-        "time-where-none-runs": "Pole czeka na czas dla {{keys}}, który tam nie biegnie.",
-        "no-way-to-rest": "Z jednego stanu żadna droga nie prowadzi z powrotem do spoczynku.",
         "unreachable": "Jednego stanu nie można osiągnąć ze spoczynku.",
         "step-needs": "W akcjau dla {{keys}} brakuje tego, czego potrzebuje.",
         "phase-conflict": "Po dwóch drogach do jednego stanu nie trwa potem to samo nagrywanie.",
-        "recording-left-running": "Pole dla {{keys}} wraca do spoczynku, gdy nagrywanie jeszcze trwa.",
         "exit-twice": "Dwa pola mają tę samą nazwę.",
         "missing-key": "Pole nie wskazuje żadnego klawisza.",
         "unreadable-key": "Klawisza nie można odczytać.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "Dopóki ten stan obowiązuje, „{{keys}}” nie dociera do innych aplikacji.",
         "needsHeld": "W {{circle}} nagrywanie zakłada, że {{keys}} jest przytrzymany.",
         "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",
-        "leadToFree": "Prowadź do {{circle}}",
         "emptyState": "pusty"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "przy puszczeniu klawisza"
         },
         "keyOnlyThese": "Tutaj można naciskać tylko te klawisze. Literę pisze „{{typeText}}”.",
-        "leadToNew": "Prowadź do nowego stanu",
         "textMissing": "Jeszcze nie zapisano: brakuje tekstu.",
         "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
         "alwaysAlong": "Zawsze do tego należy: {{what}}",
-        "moreSettings": "Więcej ustawień tego klawisza…",
-        "othersNeedIt": "Nic nie zmieniono: bez „{{action}}” te akcje nie mogą się wykonać: {{what}}.",
-        "removeAll": "Usuń wszystkie ({{n}})"
+        "moreSettings": "Więcej ustawień tego klawisza…"
       },
       "templates": {
         "heading": "Zacznij od szablonu",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} uwagi"
       },
       "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi.",
-      "deadEnd": {
-        "here": "Stąd żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fix": "Dodaj klawisz, który tam prowadzi.",
-        "missing": "Brakuje klawisza, który stąd wyprowadza: {{state}}.",
-        "from": "Do spoczynku nie prowadzi żaden klawisz stąd: {{state}}.",
-        "fromSeveral_zero": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_one": "Z {{count}} stanu żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_two": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_few": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_many": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_other": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "inside": "DanyWhere jest teraz tutaj: {{state}}. „{{toRest}}” w menu w zasobniku wyprowadzi cię stamtąd."
-      },
-      "withoutEnd": {
-        "here": "Brakuje tu jeszcze klawisza, który kończy nagranie. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
-        "commands": "Z zewnątrz kończy je też: {{commands}}.",
-        "note": "W stanach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
-      },
       "possible": {
         "events": {
           "tap": "stuknięcie",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "To dwa pola: naciśnięcie i puszczenie."
         },
         "addRelease": "Dodaj puszczenie",
-        "noEndIn": "W {{circle}} brakuje zakończenia.",
         "stillMissing": "Do wybrania pozostaje: {{what}}.",
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
@@ -3641,13 +3613,6 @@
         "startedOver": "Cofnięcie nie przywróci przepływu pracy sprzed diagramu początkowego. Potrafi to „{{previous}}” w „{{template}}”."
       },
       "onlyThisKey": {
-        "start": "Start pozostaje na {{keys}}.",
-        "others_zero": "{{keys}} pozostaje w {{count}} innych polach.",
-        "others_one": "{{keys}} pozostaje w {{count}} innym polu.",
-        "others_two": "{{keys}} pozostaje w {{count}} innych polach.",
-        "others_few": "{{keys}} pozostaje w {{count}} innych polach.",
-        "others_many": "{{keys}} pozostaje w {{count}} innych polach.",
-        "others_other": "{{keys}} pozostaje w {{count}} innego pola.",
         "thereToo": "Zmień też tam",
         "there": "Nie zapisano: w tym stanie {{box}} ma już ten klawisz.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "Do {{circle}} prowadzą też inne drogi, razem {{what}}. Nowy klawisz dostaje tam własne puszczenie.",
         "pressedAt": "Ten klawisz jest naciskany w kilku miejscach ({{n}}). Zmień go tam, gdzie jest naciskany."
       },
-      "sharedRelease": {
-        "says": "Przez to puszczenie prowadzą: {{what}}. To, co tu zmienisz, dotyczy wszystkich.",
-        "commands_zero": "{{count}} poleceń z zewnątrz",
-        "commands_one": "{{count}} polecenie z zewnątrz",
-        "commands_two": "{{count}} polecenia z zewnątrz",
-        "commands_few": "{{count}} polecenia z zewnątrz",
-        "commands_many": "{{count}} poleceń z zewnątrz",
-        "commands_other": "{{count}} polecenia z zewnątrz",
-        "own": "Własne puszczenie tylko po {{box}}",
-        "only": "Tylko po {{box}}",
-        "all": "Dla wszystkich: {{what}}",
-        "ask": "Nic jeszcze nie zmieniono: czego ma dotyczyć „{{change}}”?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

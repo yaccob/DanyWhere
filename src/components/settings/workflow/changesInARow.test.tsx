@@ -21,7 +21,6 @@ import {
   NOTHING_YET,
   viewOf,
   type Pretended,
-  staysAfter,
 } from "./testdata/pretendCore";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -56,7 +55,6 @@ const made = (ways: Way[]): Pretended => {
 const ENDS = "stop_recording recognize post_process history insert send_key";
 /** ⌥ Space into state 2; there the space bar tapped starts a recording and,
  * tapped again, ends it. */
-const THERE_TOO = "Change There Too";
 const PLAN = made([
   [0, "press", "alt+space", 1],
   [1, "release", "alt+space", 2],
@@ -91,7 +89,6 @@ const show = async (workflow: Pretended) => {
     return ok({
       told: { kind: "changed" as const },
       undo: { back: was } as never,
-      stays: staysAfter(was, edit as unknown as WorkflowEdit),
     });
   });
   await renderPage(<WorkflowSettings />, {
@@ -274,7 +271,7 @@ test("what a new key is to do at its release is there again with the event it wa
   expect(doesNow()).toBe(ONLY_LEADS);
 });
 
-test("another key goes to the box one clicked alone; the page says where the old one stays, and one press takes it there too", async () => {
+test("another key goes to the box one clicked alone", async () => {
   await show(PLAN);
   await openBox("press Space", 1);
   await press(button(/^Change Key/));
@@ -285,36 +282,10 @@ test("another key goes to the box one clicked alone; the page says where the old
   expect(pressed()).toEqual([1, 1]);
   expect([on("release f8"), on("release space")]).toEqual([1, 1]);
   const said = () => screen.getByTestId("workflow-message").textContent;
-  expect(said()).toBe("Saved. Space stays on 1 other box.");
-  expect(rawTextIn()).toEqual([]);
-  await press(screen.getByRole("button", { name: THERE_TOO }));
-  await settle();
-  expect([...pressed(), on("release space")]).toEqual([2, 0, 0]);
   expect(said()).toBe("Saved.");
-  expect(screen.queryByRole("button", { name: THERE_TOO }) === null).toBe(true);
-  // Each of the two is one step for Undo.
-  await undo();
-  expect(pressed()).toEqual([1, 1]);
+  expect(rawTextIn()).toEqual([]);
   await undo();
   expect(pressed()).toEqual([0, 2]);
-});
-
-test("a key that is nowhere else is said to stay nowhere", async () => {
-  await show(
-    made([
-      [0, "press", "f9", 1],
-      [1, "release", "f9", 2],
-      [2, "press", "f8", 3],
-      [3, "release", "f8", 0],
-    ]),
-  );
-  await openBox("press F9");
-  await press(button(/^Change Key/));
-  await pressKeys("F7");
-  await settle();
-  expect(ways().filter((way) => way.includes("f7")).length).toBe(2);
-  expect(screen.getByTestId("workflow-message").textContent).toBe("Saved.");
-  expect(screen.queryByRole("button", { name: THERE_TOO }) === null).toBe(true);
 });
 
 test("a key held to talk leads where one chose, back to where it was pressed or to rest, and nowhere by itself", async () => {

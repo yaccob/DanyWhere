@@ -2994,8 +2994,7 @@
         "hold": "задръж {{key}}",
         "tap": "натисни кратко {{key}}",
         "otherKey": "натисни друг клавиш",
-        "busy": "Чертая схемата …",
-        "missingEnd": "Липсва край"
+        "busy": "Чертая схемата …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "Работният процес има проблем, който тази версия не може да назове ({{code}}).",
         "key-twice": "Две кутии на едно състояние реагират на {{keys}}.",
-        "release-without-press": "Кутия пуска {{keys}}, който там не е натиснат.",
-        "time-where-none-runs": "Кутия чака времето на {{keys}}, което там не тече.",
-        "no-way-to-rest": "От едно състояние няма път обратно към покой.",
         "unreachable": "Едно състояние не може да бъде достигнато от покой.",
         "step-needs": "На действие на {{keys}} му липсва нужното.",
         "phase-conflict": "По два пътя към едно състояние след това не тече един и същ запис.",
-        "recording-left-running": "Кутия на {{keys}} се връща в покой, докато записът още върви.",
         "exit-twice": "Две кутии имат едно и също име.",
         "missing-key": "Кутия не назовава клавиш.",
         "unreadable-key": "Клавиш не може да се прочете.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "Докато това състояние важи, „{{keys}}“ не стига до другите приложения.",
         "needsHeld": "Тук ({{circle}}) записът предполага, че {{keys}} се задържа.",
         "runsOnFree": "Тук той продължава без задържан клавиш: {{circle}}.",
-        "leadToFree": "Водене насам: {{circle}}",
         "emptyState": "празно"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "при пускане на клавиша"
         },
         "keyOnlyThese": "Тук могат да се натискат само тези клавиши. Буква се пише с „{{typeText}}“.",
-        "leadToNew": "Към ново състояние",
         "textMissing": "Още не е запазено: липсва текстът.",
         "keyMissing": "Още не е запазено: липсва клавишът.",
         "alwaysAlong": "Към това винаги спада: {{what}}",
-        "moreSettings": "Още настройки за този клавиш…",
-        "othersNeedIt": "Няма промяна: Без „{{action}}“ тези действия не могат да се изпълнят: {{what}}.",
-        "removeAll": "Премахване на всички ({{n}})"
+        "moreSettings": "Още настройки за този клавиш…"
       },
       "templates": {
         "heading": "Започване от шаблон",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} бележки"
       },
       "greyBox": "В момента никой клавиш не води дотук: тази кутия не прави нищо.",
-      "deadEnd": {
-        "here": "Оттук никой клавиш не води обратно към покой.",
-        "fix": "Добави клавиш, който води дотам.",
-        "missing": "Липсва клавиш, който води навън от {{state}}.",
-        "from": "Никой клавиш не води обратно към покой от {{state}}.",
-        "fromSeveral_zero": "Никой клавиш не води обратно към покой от {{count}} състояния.",
-        "fromSeveral_one": "Никой клавиш не води обратно към покой от {{count}} състояние.",
-        "fromSeveral_two": "Никой клавиш не води обратно към покой от {{count}} състояния.",
-        "fromSeveral_few": "Никой клавиш не води обратно към покой от {{count}} състояния.",
-        "fromSeveral_many": "Никой клавиш не води обратно към покой от {{count}} състояния.",
-        "fromSeveral_other": "Никой клавиш не води обратно към покой от {{count}} състояния.",
-        "inside": "В момента DanyWhere е тук: {{state}}. „{{toRest}}“ в менюто в системната област те извежда."
-      },
-      "withoutEnd": {
-        "here": "Тук все още липсва клавиш, който завършва записа. „{{insert}}“ в наслагването и в менюто в системната област завършва записа и вмъква текста без езиков модел.",
-        "commands": "Отвън го завършва и: {{commands}}.",
-        "note": "В състоянията с предупредителен триъгълник никой клавиш не завършва записа с текста му. „{{insert}}“ в наслагването и в менюто в системната област го прави."
-      },
       "possible": {
         "events": {
           "tap": "кратко натискане",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "Това са две кутии: натискане и пускане."
         },
         "addRelease": "Добавяне на пускането",
-        "noEndIn": "В {{circle}} липсва край.",
         "stillMissing": "Остава да се избере: {{what}}.",
         "notSaved": "Още не е запазено",
         "savedAtOnce": "Запазено. Промените важат веднага.",
@@ -3641,13 +3613,6 @@
         "startedOver": "Отмяната не може да върне работния процес отпреди началната схема. „{{previous}}“ в „{{template}}“ може."
       },
       "onlyThisKey": {
-        "start": "Началото остава на {{keys}}.",
-        "others_zero": "{{keys}} остава на още {{count}} кутии.",
-        "others_one": "{{keys}} остава на още {{count}} кутия.",
-        "others_two": "{{keys}} остава на още {{count}} кутии.",
-        "others_few": "{{keys}} остава на още {{count}} кутии.",
-        "others_many": "{{keys}} остава на още {{count}} кутии.",
-        "others_other": "{{keys}} остава на още {{count}} кутии.",
         "thereToo": "Промени и там",
         "there": "Не е запазено: в това състояние {{box}} вече има този клавиш.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "И други пътища водят до {{circle}}, общо {{what}}. Там новият клавиш получава собствено пускане.",
         "pressedAt": "Този клавиш се натиска на {{n}} места. Променете го там, където се натиска."
       },
-      "sharedRelease": {
-        "says": "През това отпускане минават {{what}}. Каквото промените тук, важи за всички.",
-        "commands_zero": "{{count}} команди отвън",
-        "commands_one": "{{count}} команда отвън",
-        "commands_two": "{{count}} команди отвън",
-        "commands_few": "{{count}} команди отвън",
-        "commands_many": "{{count}} команди отвън",
-        "commands_other": "{{count}} команди отвън",
-        "own": "Собствено отпускане само след {{box}}",
-        "only": "Само след {{box}}",
-        "all": "За всички: {{what}}",
-        "ask": "Още нищо не е променено: за какво да важи „{{change}}“?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

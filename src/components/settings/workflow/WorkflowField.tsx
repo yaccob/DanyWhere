@@ -9,7 +9,6 @@ import { FloatingMenus } from "../../ui/Dropdown";
 import { MoreRows } from "../../ui/MoreRows";
 import { FIELD_BUTTON } from "./fieldStyle";
 import type { Message } from "./useWorkflowChanges";
-import { ThereToo } from "./WorkflowMessages";
 
 /** What takes the focus as the field opens by keyboard. */
 const FOCUSABLE =
@@ -115,7 +114,7 @@ export const WorkflowField: React.FC<{
       field.current?.focus({ preventScroll: true });
   });
 
-  const lowHides = !message?.refused && !message?.thereToo;
+  const lowHides = !message?.refused;
   return (
     <section
       ref={field}
@@ -206,12 +205,10 @@ export const WorkflowField: React.FC<{
           <p
             role="status"
             data-testid="workflow-message"
-            className={`${message?.refused ? "text-error" : "text-ink-2"} ${lowHides ? "low:sr-only" : message?.thereToo ? "low:min-w-0 low:truncate" : ""}`}
-            title={message?.thereToo && message.text}
+            className={`${message?.refused ? "text-error" : "text-ink-2"} ${lowHides ? "low:sr-only" : ""}`}
           >
             {[message?.text, busy].filter(Boolean).join(" ")}
           </p>
-          <ThereToo message={message} />
         </div>
       )}
     </section>

@@ -39,10 +39,14 @@ const view = (lacks: Lacks[]): WorkflowView => ({
     ? [{ id: START.exit!, state: 0, down: [], lacks }]
     : [],
 });
-const show = async (lacks: Lacks[]) => {
+const show = async (
+  lacks: Lacks[],
+  shown = view(lacks),
+  editing = FIRST.editing,
+) => {
   setOsType("linux");
-  mockCommand("getWorkflowView", async () => ok(view(lacks)));
-  mockCommand("getWorkflowEditing", async () => FIRST.editing);
+  mockCommand("getWorkflowView", async () => ok(shown));
+  mockCommand("getWorkflowEditing", async () => editing);
   await renderPage(<WorkflowSettings />, { settings: settingsWith({}) });
   await screen.findByTestId("workflow-picture", {}, { timeout: 20_000 });
   await settle();
@@ -122,7 +126,16 @@ test("its form says what is missing and draws it only as one presses the button"
 for (const [lack, says] of [
   [
     { kind: "end-of-recording", state: AFTER.circle },
-    "The recording would go on at rest. An action that finishes or discards it is missing.",
+    "No key ends this recording.",
+  ],
+  [
+    // Its own way on, which leaves the recording running.
+    { kind: "end-of-recording", state: 0 },
+    "The recording would go on. An action that finishes or discards it is missing.",
+  ],
+  [
+    { kind: "release", keys: ["f9"], state: 0 },
+    "At rest F9 would still be down. A state with “release F9” is missing before it.",
   ],
   [
     { kind: "way-to-rest", state: AFTER.circle },
@@ -132,9 +145,9 @@ for (const [lack, says] of [
     { kind: "recording", action: "stop_recording" },
     "“finish the text recording” isn’t possible here, since no recording runs.",
   ],
-  [{ kind: "never-happens" }, "It never happens here."],
+  [{ kind: "never-happens" }, "The key is already down here."],
 ] as [Lacks, string | RegExp][])
-  test(`what is missing in a person's words: ${lack.kind}`, async () => {
+  test(`what is missing in a person's words: ${JSON.stringify(lack)}`, async () => {
     await show([lack]);
     await openStopped();
     const text = field()
@@ -143,6 +156,40 @@ for (const [lack, says] of [
       .replace(/“finish[^”]*”/i, "“finish the text recording”");
     if (typeof says === "string") expect(text).toBe(`Doesn’t run yet: ${says}`);
     else expect(text).toMatch(says);
+    // Rest has no place for a release.
+    expect(
+      within(field().getByTestId("box-runs")).queryAllByRole("button"),
+    ).toHaveLength(0);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+for (const [on, to, says] of [
+  ["press", 0, "The key is already down here."],
+  ["release", 0, "The key isn’t down here."],
+  // A state nothing else leads to, which the drawing has no circle for.
+  ["time", 77, "The key’s hold time doesn’t run here."],
+] as const)
+  test(`a box whose event can't happen, which the drawing leaves out, is in the picture: ${on}`, async () => {
+    const [like] = FIRST.editing.exits;
+    const never = { ...like, id: "never", from: AFTER.circle, keys: "f9" };
+    const shown = view([]);
+    shown.not_running = [
+      {
+        id: never.id,
+        state: AFTER.circle,
+        down: AFTER.held,
+        lacks: [{ kind: "never-happens" }],
+      },
+    ];
+    await show([], shown, {
+      ...FIRST.editing,
+      exits: [...FIRST.editing.exits, { ...never, on, to }],
+    });
+    expect(signs()).toHaveLength(1);
+    await openStopped();
+    expect(field().getByTestId("box-runs").textContent!.trim()).toBe(
+      `Doesn’t run yet: ${says}`,
+    );
     expect(rawTextIn()).toEqual([]);
   });
 

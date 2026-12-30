@@ -112,10 +112,9 @@ export interface DrawTransition {
   exit?: string | null;
   /** It begins a recording where none runs, or ends the one that runs. */
   recording?: "begins" | "ends";
-  /** No way out but the place of a release nothing is stored for, drawn empty
-   * and dashed with nothing behind it: `end` where a recording has no end for
-   * want of it, in the warning's colour, else `release`. */
-  missing?: "end" | "release";
+  /** No way out but the place of a release a box lacks and nothing is stored
+   * for: drawn empty and dashed with nothing behind it. */
+  missing?: boolean;
 }
 
 export interface Graph {
@@ -147,8 +146,6 @@ export interface DrawWords {
   /** The label of the cap that stands for any other key; `otherKey`
    * where not given. */
   otherKeyCap?: string;
-  /** What the place of a missing end says above its event. */
-  missing?: string;
   /** A line below the picture, outside the graph; none where empty. */
   footer?: string;
 }
@@ -164,9 +161,6 @@ export interface Palette {
   corner: string;
   mutedFill: string;
   mutedInk: string;
-  /** The edge, the line and the words of the place of a missing end: the
-   * app's error colour (`theme.css`), written out as every colour here. */
-  missing: string;
   /** A key's cap up, down, and held past its hold time, with its ink:
    * the three fills must stay apart in brightness (`levelContrast`). */
   capUp: string;
@@ -191,7 +185,6 @@ export const LIGHT: Palette = {
   corner: "#3b4456",
   mutedFill: "#F1F2F4",
   mutedInk: "#6b7280",
-  missing: "#DC2626",
   capUp: "#FBFBFB",
   capUpInk: "#1E3A44",
   capDown: "#8AA4AE",
@@ -212,7 +205,6 @@ export const DARK: Palette = {
   corner: "#b8bfcc",
   mutedFill: "#24262b",
   mutedInk: "#9095a0",
-  missing: "#F87171",
   capUp: "#e6e8ec",
   capUpInk: "#16181d",
   capDown: "#7D8797",
@@ -691,7 +683,7 @@ function withLines(all: readonly string[]): string[] {
  * is done with below it, else its text on one line, else none. */
 function lowerLines(b: DrawTransition): LowerLine[] {
   const plain = (text: string) => ({ text, indent: 0 });
-  if (b.missing) return b.missing === "end" ? [plain((b as Box).event!)] : [];
+  if (b.missing) return [];
   if (b.actions?.length)
     return b.actions.flatMap((action) => [
       plain(BULLET + action.does),
@@ -700,10 +692,6 @@ function lowerLines(b: DrawTransition): LowerLine[] {
   if (b.steps?.length) return b.steps.map((s) => plain(BULLET + s));
   return b.text ? [plain(b.text)] : [];
 }
-
-/** The line a box begins with: its event, or that an end is missing. */
-const headOf = (b: Box, words?: DrawWords): string =>
-  (b.missing === "end" && words?.missing) || b.event!;
 
 /** The longest line of a circle's name, in characters: a longer name goes on
  * below. */
@@ -819,7 +807,7 @@ function elkGraph(
   boxes.forEach((b, k) => {
     b.k = k;
     const lines = lowerLines(b);
-    let head = fits(widths, headOf(b, words), true),
+    let head = fits(widths, b.event!, true),
       headH = LINE + 8;
     if (look === "caps" && !b.missing) {
       const st = stateOf.get(b.from)!;
@@ -1097,13 +1085,13 @@ export interface DrawnCircle {
   at: DrawnAt;
 }
 
-/** The place of a missing release: no box, nothing is stored for it. */
+/** The place of a release a box lacks: no box, nothing is stored for it. */
 export interface DrawnMissing {
   /** The circle it is missing at, by its number in the picture. */
   from: number;
   /** The key that would go up, as the workflow names it. */
   key: string;
-  /** Its two lines. */
+  /** Its line. */
   text: string;
   /** Its index, as `data-place` names it in a picture drawn with `ids`, and
    * as its line has it. */
@@ -1131,7 +1119,7 @@ export interface Drawn {
   circles: number[];
   /** Every box, by the circle it leaves, in the picture's numbers. */
   boxes: DrawnBox[];
-  /** The places of missing ends, which are none of the boxes. */
+  /** The places of missing releases, which are none of the boxes. */
   missing: DrawnMissing[];
   /** Every circle, by its number. */
   states: DrawnCircle[];
@@ -1139,7 +1127,7 @@ export interface Drawn {
   lines: DrawnLine[];
   /** The colours of the lines' heads, by whether a line ever happens, for a
    * page that draws paler ones. */
-  heads: { line: string; dead: string; missing: string };
+  heads: { line: string; dead: string };
   /** What didn't fit the drawing's rules (none for a good picture). */
   problems: string[];
 }
@@ -1320,9 +1308,7 @@ function render(
     const [stroke, dash, head] =
       box?.dead || stops(box)
         ? [palette.mutedInk, DASHED, "g"]
-        : box?.missing === "end"
-          ? [palette.missing, DASHED, "m"]
-          : [palette.line, box?.missing ? DASHED : "", "a"];
+        : [palette.line, box?.missing ? DASHED : "", "a"];
     parts.push(
       `<path d="${LN.path}" fill="none" stroke="${stroke}" stroke-width="1.2"${dash} marker-end="url(#${head})"/>`,
     );
@@ -1374,13 +1360,10 @@ function render(
       // An empty place is no box: no fill, no line under its first words.
       const empty = !!b.missing;
       const fill = empty ? "none" : grey ? palette.mutedFill : palette.boxFill;
-      const warns = b.missing === "end";
-      const own = warns ? palette.missing : palette.ink;
-      const ink = grey ? palette.mutedInk : own;
+      const ink = grey ? palette.mutedInk : palette.ink;
       const dash = grey || empty ? DASHED : "";
       const placed = empty ? palette.line : palette.boxStroke;
-      const edge = warns ? palette.missing : placed;
-      const stroke = grey ? palette.mutedInk : edge;
+      const stroke = grey ? palette.mutedInk : placed;
       parts.push(
         `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${empty ? ` rx="6"` : ""}${dash}/>`,
       );
@@ -1401,7 +1384,7 @@ function render(
         );
       else
         parts.push(
-          T(x + PAD, y + LINE + 1, headOf(b, words), FS, "bold", "start", ink),
+          T(x + PAD, y + LINE + 1, b.event!, FS, "bold", "start", ink),
         );
       const lines = lowerLines(b);
       if (lines.length) {
@@ -1452,7 +1435,7 @@ function render(
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${f1(W, 0)}" height="${f1(H, 0)}" viewBox="0 0 ${f1(W, 0)} ${f1(H, 0)}" ` +
     `font-family="${FONT}">\n` +
-    `<defs>${arrow("a", palette.line)}${[...boxes.values()].some((b) => b.dead || stops(b)) ? arrow("g", palette.mutedInk) : ""}${[...boxes.values()].some((b) => b.missing && !b.dead) ? arrow("m", palette.missing) : ""}</defs>\n` +
+    `<defs>${arrow("a", palette.line)}${[...boxes.values()].some((b) => b.dead || stops(b)) ? arrow("g", palette.mutedInk) : ""}</defs>\n` +
     `<rect width="100%" height="100%" fill="${palette.background}"/>\n` +
     head.concat(parts).join("\n") +
     "\n</svg>\n";
@@ -1585,7 +1568,6 @@ async function drawLaidOut(
     heads: {
       line: palette.line,
       dead: palette.mutedInk,
-      missing: palette.missing,
     },
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
     missing: boxes
@@ -1593,10 +1575,7 @@ async function drawLaidOut(
       .map((b) => ({
         from: numbered(b.from),
         key: b.key,
-        text:
-          b.missing === "end"
-            ? `${headOf(b, input.words)}: ${b.event!}`
-            : b.event!,
+        text: b.event!,
         k: b.k!,
         at: place(`b${b.k}`, b.bw, b.bh),
       })),

@@ -44,33 +44,7 @@ export const Said: React.FC<{
         {text}
       </p>
     );
-  if (!message?.thereToo) return said;
-  return (
-    <div
-      className={`flex items-baseline gap-x-2 ${onOneLine ? "" : "flex-wrap"}`}
-    >
-      {said}
-      <ThereToo message={message} />
-    </div>
-  );
-};
-
-/** Beside what was said of a box's new key: the way to put the others on it
- * too. A line high, as the text it stands beside. */
-export const ThereToo: React.FC<{ message: Message | null }> = ({
-  message,
-}) => {
-  const { t } = useTranslation();
-  if (!message?.thereToo) return null;
-  return (
-    <button
-      type="button"
-      className="shrink-0 cursor-pointer rounded text-sm font-medium text-text underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
-      onClick={message.thereToo}
-    >
-      {t("settings.workflow.onlyThisKey.thereToo")}
-    </button>
-  );
+  return said;
 };
 
 /** What the program says of the workflow as it is: one straight away,

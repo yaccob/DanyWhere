@@ -306,9 +306,6 @@ describe("a box is one entry", () => {
       "Saved. Changes apply at once.",
       false,
     ]);
-    expect(field().getByTestId("box-no-end").textContent).toContain(
-      "An end is missing in state 4.",
-    );
 
     await press(button("Add the Release"));
     expect(title()).toBe("New box in state 4");
@@ -330,7 +327,6 @@ describe("a box is one entry", () => {
       "4 release space 2 stop_recording recognize post_process history insert";
     expect([mine(), others()]).toEqual([[START, end], true]);
     expect(title()).toBe("“release Space” in state 4");
-    expect(field().queryByTestId("box-no-end") === null).toBe(true);
 
     await press(button("Delete Box"));
     await settle();
@@ -470,19 +466,12 @@ describe("a box is one entry", () => {
   /** What is said below the form of a change. */
   const below = () =>
     field().queryByTestId("workflow-message")?.textContent || null;
-  const notChanged = () => within(field().getByTestId("action-not-changed"));
 
-  test("an action others can't run without stays until the button that says so is pressed, and Undo brings all back", async () => {
+  test("with an action others can't be without they go at once and are told, and Undo brings all back", async () => {
     await show(withF9(steps(ENDS)));
     const before = ways();
     await openBox("press F9");
     await removes("finish text recording");
-    expect(edits()).toBe(0);
-    expect(notChanged().getByRole("status").textContent).toBe(
-      "Not changed: Without “finish text recording”, these actions can't run: “post-process”, “insert”, and “Enter”.",
-    );
-    await press(notChanged().getByRole("button", { name: "Remove All 4" }));
-    await settle();
     expect(edits()).toBe(1);
     expect(ways().filter((way) => !before.includes(way))).toEqual([
       "5 press f9 7",
@@ -492,27 +481,17 @@ describe("a box is one entry", () => {
     );
     await undo();
     expect(ways()).toEqual(before);
-    // One that goes alone goes at once.
+    // One that goes alone goes so.
     await removes("post-process");
     expect(edits()).toBe(3);
     expect(said()).toBe("Saved.");
   });
 
-  test("nothing below the form says “Saved.” while something in it isn't changed or lacks its key", async () => {
+  test("nothing below the form says “Saved.” while something in it lacks its key", async () => {
     await show(withF9(steps(ENDS)));
     await openBox("press F9");
     await removes("post-process");
     expect(below()).toBe("Saved.");
-    await removes("finish text recording");
-    expect(notChanged()).toBeTruthy();
-    expect(below()).toBe(null);
-    await act(async () => {
-      fireEvent.keyDown(window, { key: "Escape" });
-    });
-    await settle();
-    expect(field().queryByTestId("action-not-changed") === null).toBe(true);
-    // Nothing was saved by leaving it.
-    expect(below()).toBe(null);
     await removes("Enter↑");
     expect(edits()).toBe(2);
     expect(below()).toBe("Saved.");
@@ -536,20 +515,6 @@ describe("a box is one entry", () => {
     await add("press a key");
     const row = within(field().getByTestId("action-lacks").closest("li")!);
     expect(row.getByRole("combobox").textContent).toBe("Choose…");
-  });
-
-  test("a text to append stands in single marks where its action stands in quotation marks", async () => {
-    await show(
-      withF9([
-        ...steps("stop_recording recognize history insert"),
-        { do: "type_text", text: "Regards" },
-      ]),
-    );
-    await openBox("press F9");
-    await removes("finish text recording");
-    const why = notChanged().getByRole("status").textContent!;
-    expect(why).toContain("‘Regards’");
-    expect(why).not.toMatch(/“[^”]*“/);
   });
 
   test("once a box is deleted, the form of its state has Undo", async () => {

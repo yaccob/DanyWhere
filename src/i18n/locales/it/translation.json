@@ -2994,8 +2994,7 @@
         "hold": "tieni premuto {{key}}",
         "tap": "tocca {{key}}",
         "otherKey": "premi un altro tasto",
-        "busy": "Disegno del diagramma …",
-        "missingEnd": "Manca la fine"
+        "busy": "Disegno del diagramma …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "Il flusso di lavoro ha un problema che questa versione non sa nominare ({{code}}).",
         "key-twice": "Due riquadri di uno stesso stato reagiscono a {{keys}}.",
-        "release-without-press": "Un riquadro rilascia {{keys}}, che lì non è premuto.",
-        "time-where-none-runs": "Un riquadro attende il tempo di {{keys}}, che lì non scorre.",
-        "no-way-to-rest": "Da uno stato nessun percorso riporta a riposo.",
         "unreachable": "Uno stato non è raggiungibile dal riposo.",
         "step-needs": "A un'azione di {{keys}} manca ciò che gli serve.",
         "phase-conflict": "Due percorsi verso uno stesso stato non lasciano in corso la stessa registrazione.",
-        "recording-left-running": "Un riquadro di {{keys}} torna a riposo mentre la registrazione è ancora in corso.",
         "exit-twice": "Due riquadri hanno lo stesso nome.",
         "missing-key": "Un riquadro non indica alcun tasto.",
         "unreadable-key": "Un tasto non è leggibile.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "Finché vale questo stato, «{{keys}}» non arriva alle altre app.",
         "needsHeld": "La registrazione {{circle}} presuppone che {{keys}} sia tenuto premuto.",
         "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
-        "leadToFree": "Porta {{circle}}",
         "emptyState": "vuoto"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "al rilascio del tasto"
         },
         "keyOnlyThese": "Qui si possono premere solo questi tasti. «{{typeText}}» scrive una lettera.",
-        "leadToNew": "Porta a un nuovo stato",
         "textMissing": "Non ancora salvato: manca il testo.",
         "keyMissing": "Non ancora salvato: manca il tasto.",
         "alwaysAlong": "Ne fa sempre parte: {{what}}",
-        "moreSettings": "Altre impostazioni per questo tasto…",
-        "othersNeedIt": "Nessuna modifica: senza «{{action}}», queste azioni non possono essere eseguite: {{what}}.",
-        "removeAll": "Rimuovi tutte ({{n}})"
+        "moreSettings": "Altre impostazioni per questo tasto…"
       },
       "templates": {
         "heading": "Inizia da un modello",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} avvisi"
       },
       "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla.",
-      "deadEnd": {
-        "here": "Da qui nessun tasto riporta a riposo.",
-        "fix": "Aggiungi un tasto che porti lì.",
-        "missing": "Manca un tasto che porti fuori da {{state}}.",
-        "from": "Nessun tasto riporta a riposo da {{state}}.",
-        "fromSeveral_zero": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_one": "Nessun tasto riporta a riposo da {{count}} stato.",
-        "fromSeveral_two": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_few": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_many": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_other": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "inside": "DanyWhere ora è qui: {{state}}. «{{toRest}}», nel menu dell'area di notifica, ti fa uscire."
-      },
-      "withoutEnd": {
-        "here": "Qui manca ancora un tasto che termini la registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
-        "commands": "Dall'esterno la termina anche: {{commands}}.",
-        "note": "Negli stati contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
-      },
       "possible": {
         "events": {
           "tap": "toccare",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "Sono due riquadri: premere e rilasciare."
         },
         "addRelease": "Aggiungi il rilascio",
-        "noEndIn": "Manca una fine {{circle}}.",
         "stillMissing": "Ancora da scegliere: {{what}}.",
         "notSaved": "Non ancora salvato",
         "savedAtOnce": "Salvato. Le modifiche valgono subito.",
@@ -3641,13 +3613,6 @@
         "startedOver": "Annulla non può riportare il workflow precedente al diagramma iniziale. «{{previous}}» in «{{template}}» sì."
       },
       "onlyThisKey": {
-        "start": "L'avvio resta su {{keys}}.",
-        "others_zero": "{{keys}} resta su altri {{count}} riquadri.",
-        "others_one": "{{keys}} resta su {{count}} altro riquadro.",
-        "others_two": "{{keys}} resta su altri {{count}} riquadri.",
-        "others_few": "{{keys}} resta su altri {{count}} riquadri.",
-        "others_many": "{{keys}} resta su altri {{count}} di riquadri.",
-        "others_other": "{{keys}} resta su altri {{count}} riquadri.",
         "thereToo": "Cambia anche lì",
         "there": "Non salvato: in questo stato {{box}} ha già quel tasto.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "Anche altre vie portano {{circle}}, in tutto {{what}}. Lì il nuovo tasto riceve un rilascio proprio.",
         "pressedAt": "Questo tasto viene premuto in {{n}} punti. Cambialo dove viene premuto."
       },
-      "sharedRelease": {
-        "says": "Attraverso questo rilascio passano {{what}}. Ciò che cambi qui vale per tutti.",
-        "commands_zero": "{{count}} comandi dall'esterno",
-        "commands_one": "{{count}} comando dall'esterno",
-        "commands_two": "{{count}} comandi dall'esterno",
-        "commands_few": "{{count}} comandi dall'esterno",
-        "commands_many": "{{count}} comandi dall'esterno",
-        "commands_other": "{{count}} comandi dall'esterno",
-        "own": "Rilascio proprio solo dopo {{box}}",
-        "only": "Solo dopo {{box}}",
-        "all": "Per tutti: {{what}}",
-        "ask": "Non è ancora cambiato nulla: per che cosa deve valere «{{change}}»?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

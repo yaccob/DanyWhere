@@ -2994,8 +2994,7 @@
         "hold": "استمر في الضغط على {{key}}",
         "tap": "انقر {{key}}",
         "otherKey": "اضغط مفتاحًا آخر",
-        "busy": "جارٍ رسم المخطط …",
-        "missingEnd": "نهاية ناقصة"
+        "busy": "جارٍ رسم المخطط …"
       },
       "steps": {
         "separator": "، ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "في سير العمل مشكلة لا يستطيع هذا الإصدار تسميتها ({{code}}).",
         "key-twice": "مربعان في الحالة نفسها يستجيبان لـ{{keys}}.",
-        "release-without-press": "مربع يحرّر {{keys}} وهو غير مضغوط هناك.",
-        "time-where-none-runs": "مربع ينتظر مهلة {{keys}} وهي لا تجري هناك.",
-        "no-way-to-rest": "لا طريق يعود من إحدى الحالات إلى السكون.",
         "unreachable": "لا يمكن الوصول إلى إحدى الحالات من السكون.",
         "step-needs": "إجراء لـ{{keys}} ينقصه ما يحتاجه.",
         "phase-conflict": "طريقان إلى الحالة نفسها لا يتركان التسجيل نفسه جاريًا.",
-        "recording-left-running": "مربع لـ{{keys}} يعود إلى السكون بينما التسجيل ما زال جاريًا.",
         "exit-twice": "مربعان لهما الاسم نفسه.",
         "missing-key": "مربع لا يحدد أي مفتاح.",
         "unreadable-key": "لا يمكن قراءة مفتاح.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "ما دامت هذه الحالة سارية، لا يصل «{{keys}}» إلى التطبيقات الأخرى.",
         "needsHeld": "في {{circle}} يفترض التسجيل أن {{keys}} مضغوط باستمرار.",
         "runsOnFree": "في {{circle}} يستمر من دون مفتاح مضغوط.",
-        "leadToFree": "التوجيه إلى {{circle}}",
         "emptyState": "فارغة"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "عند تحرير المفتاح"
         },
         "keyOnlyThese": "لا يمكن الضغط هنا إلا على هذه المفاتيح. لكتابة حرف استخدم «{{typeText}}».",
-        "leadToNew": "القيادة إلى حالة جديدة",
         "textMissing": "لم يُحفظ بعد: النص ناقص.",
         "keyMissing": "لم يُحفظ بعد: المفتاح ناقص.",
         "alwaysAlong": "يتبعه دائمًا: {{what}}",
-        "moreSettings": "إعدادات أخرى لهذا المفتاح…",
-        "othersNeedIt": "لم يتغيّر شيء: بدون «{{action}}» لا يمكن تشغيل هذه الإجراءات: {{what}}.",
-        "removeAll": "إزالة الكل ({{n}})"
+        "moreSettings": "إعدادات أخرى لهذا المفتاح…"
       },
       "templates": {
         "heading": "البدء من قالب",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} ملاحظة"
       },
       "greyBox": "لا يوصل إلى هنا أي مفتاح حاليًا: هذا المربع لا يفعل شيئًا.",
-      "deadEnd": {
-        "here": "لا يؤدي أي مفتاح من هنا إلى السكون.",
-        "fix": "أضِف مفتاحًا يقود إليه.",
-        "missing": "ينقص مفتاح يقود إلى الخروج من {{state}}.",
-        "from": "لا يؤدي أي مفتاح من {{state}} إلى السكون.",
-        "fromSeveral_zero": "لا يؤدي أي مفتاح من {{count}} حالة إلى السكون.",
-        "fromSeveral_one": "لا يؤدي أي مفتاح من {{count}} حالة إلى السكون.",
-        "fromSeveral_two": "لا يؤدي أي مفتاح من {{count}} حالة إلى السكون.",
-        "fromSeveral_few": "لا يؤدي أي مفتاح من {{count}} حالات إلى السكون.",
-        "fromSeveral_many": "لا يؤدي أي مفتاح من {{count}} حالة إلى السكون.",
-        "fromSeveral_other": "لا يؤدي أي مفتاح من {{count}} حالة إلى السكون.",
-        "inside": "‏DanyWhere الآن هنا: {{state}}. الأمر «{{toRest}}» في قائمة شريط النظام يُخرجك منها."
-      },
-      "withoutEnd": {
-        "here": "لا يزال ينقص هنا مفتاح يُنهي التسجيل. الأمر «{{insert}}» في التراكب وفي قائمة شريط النظام يُنهي التسجيل ويُدرج النص دون نموذج لغوي.",
-        "commands": "ومن الخارج يُنهيه أيضًا: {{commands}}.",
-        "note": "في الحالات المعلَّمة بمثلث تحذير لا يُنهي أي مفتاح التسجيل مع نصه. الأمر «{{insert}}» في التراكب وفي قائمة شريط النظام يفعل ذلك."
-      },
       "possible": {
         "events": {
           "tap": "نقر",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "هذان مربعان: الضغط والتحرير."
         },
         "addRelease": "إضافة التحرير",
-        "noEndIn": "لا توجد نهاية في {{circle}}.",
         "stillMissing": "ما زال عليك اختيار: {{what}}.",
         "notSaved": "لم يُحفظ بعد",
         "savedAtOnce": "تم الحفظ. تسري التغييرات فورًا.",
@@ -3641,13 +3613,6 @@
         "startedOver": "لا يستطيع التراجع إعادة سير العمل الذي كان قبل المخطط الأولي. أمّا “{{previous}}” ضمن “{{template}}” فيستطيع."
       },
       "onlyThisKey": {
-        "start": "تبقى البداية على {{keys}}.",
-        "others_zero": "لا يبقى {{keys}} في أي مربع آخر ({{count}}).",
-        "others_one": "يبقى {{keys}} في مربع واحد آخر ({{count}}).",
-        "others_two": "يبقى {{keys}} في مربعين آخرين ({{count}}).",
-        "others_few": "يبقى {{keys}} في {{count}} مربعات أخرى.",
-        "others_many": "يبقى {{keys}} في {{count}} مربعًا آخر.",
-        "others_other": "يبقى {{keys}} في {{count}} مربع آخر.",
         "thereToo": "التغيير هناك أيضًا",
         "there": "لم يُحفظ: في هذه الحالة يستخدم {{box}} هذا المفتاح بالفعل.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "تقود طرق أخرى أيضًا إلى {{circle}}، ومجموعها: {{what}}. ويُضاف هناك تحرير خاص بالمفتاح الجديد.",
         "pressedAt": "يُضغط هذا المفتاح في مواضع عدة ({{n}}). غيّره حيث يُضغط."
       },
-      "sharedRelease": {
-        "says": "تمرّ عبر هذا التحرير: {{what}}. ما تغيّره هنا يسري عليها كلها.",
-        "commands_zero": "لا أوامر من الخارج",
-        "commands_one": "أمر واحد من الخارج",
-        "commands_two": "أمران من الخارج",
-        "commands_few": "{{count}} أوامر من الخارج",
-        "commands_many": "{{count}} أمرًا من الخارج",
-        "commands_other": "{{count}} أمر من الخارج",
-        "own": "تحرير خاص بعد {{box}} فقط",
-        "only": "بعد {{box}} فقط",
-        "all": "للكل: {{what}}",
-        "ask": "لم يتغير شيء بعد: على ماذا يسري «{{change}}»؟"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

@@ -25,7 +25,6 @@ import { says } from "@/lib/windowKeys";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { doingThere, standSentence } from "./pictureSentence";
-import { warningSentence } from "./withoutEnd";
 import {
   circleAt,
   walk,
@@ -33,7 +32,6 @@ import {
   type Stand,
   type Step,
 } from "./pictureWalk";
-import { isShared, waysToRelease } from "./sharedWays";
 import { removal, type WorkflowEdit } from "./workflowEdits";
 
 const STEPS: Record<string, Step> = {
@@ -89,18 +87,6 @@ export const usePictureKeys = ({
   const box = boxOf(drawn, at);
   const there = box ? null : circleOf(drawn, at);
 
-  const remove = async (
-    drawn: Drawn,
-    editing: WorkflowEditing,
-    from: Stand,
-    ids: string[],
-  ) => {
-    const edit = removal(ids);
-    const exit = editing.exits.find(({ id }) => ids.includes(id));
-    if (isShared(waysToRelease(drawn, editing, exit))) onOpen(from.at);
-    else await onEdit(edit);
-  };
-
   const onKey = (event: React.KeyboardEvent, marked: boolean): boolean => {
     if (!drawn || !stand || event.shiftKey || keyCaptureRuns()) return false;
     const step = STEPS[event.key];
@@ -137,7 +123,7 @@ export const usePictureKeys = ({
         .filter((id) => box.exits.includes(id));
       // A key going up where nothing waits for it is no exit: its field
       // says so.
-      if (editing && ids.length > 0) void remove(drawn, editing, stand, ids);
+      if (editing && ids.length > 0) void onEdit(removal(ids));
       else onOpen(stand.at);
     }
     return true;
@@ -171,21 +157,10 @@ export const usePictureKeys = ({
         say("pan", key("shift")),
       ];
 
-  const warning =
-    drawn && view && there
-      ? warningSentence(drawn, view, there, t, !!editing?.editable)
-      : null;
   return {
     onKey,
     sentence: drawn && view ? standSentence(drawn, view, at, os, t) : "",
-    // The warning is seen in the picture, above it and in the field; here it
-    // is for a screen reader alone.
-    doing:
-      drawn && view
-        ? [warning, doingThere(drawn, view, at, os, t)]
-            .filter(Boolean)
-            .join(" ")
-        : "",
+    doing: drawn && view ? doingThere(drawn, view, at, os, t) : "",
     keys: keys.join(" · "),
   };
 };

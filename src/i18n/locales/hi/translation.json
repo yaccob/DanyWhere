@@ -2994,8 +2994,7 @@
         "hold": "{{key}} दबाए रखें",
         "tap": "{{key}} टैप करें",
         "otherKey": "कोई दूसरी कुंजी दबाएँ",
-        "busy": "आरेख बना रहे हैं …",
-        "missingEnd": "अंत नहीं है"
+        "busy": "आरेख बना रहे हैं …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "वर्कफ़्लो में एक समस्या है जिसे यह संस्करण नाम नहीं दे सकता ({{code}})।",
         "key-twice": "एक ही स्थिति के दो डिब्बे {{keys}} पर प्रतिक्रिया देते हैं।",
-        "release-without-press": "एक डिब्बा {{keys}} छोड़ता है, जो वहाँ दबी हुई नहीं है।",
-        "time-where-none-runs": "एक डिब्बा {{keys}} के समय की प्रतीक्षा करता है, जो वहाँ नहीं चलता।",
-        "no-way-to-rest": "एक स्थिति से विश्राम पर लौटने का कोई रास्ता नहीं है।",
         "unreachable": "एक स्थिति तक विश्राम से पहुँचा नहीं जा सकता।",
         "step-needs": "{{keys}} की एक कार्रवाई में वह कमी है जो उसे चाहिए।",
         "phase-conflict": "एक ही स्थिति में जाने वाले दो रास्तों के बाद एक ही रिकॉर्डिंग नहीं चलती।",
-        "recording-left-running": "{{keys}} का एक डिब्बा विश्राम पर लौटता है जबकि रिकॉर्डिंग अभी चल रही है।",
         "exit-twice": "दो डिब्बों का नाम एक ही है।",
         "missing-key": "एक डिब्बा कोई कुंजी नहीं बताता।",
         "unreadable-key": "एक कुंजी पढ़ी नहीं जा सकती।",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "जब तक यह स्थिति लागू है, “{{keys}}” दूसरे ऐप तक नहीं पहुँचती।",
         "needsHeld": "{{circle}} में रिकॉर्डिंग मानकर चलती है कि {{keys}} दबाकर रखी गई है।",
         "runsOnFree": "{{circle}} में वह बिना दबी कुंजी के चलती रहती है।",
-        "leadToFree": "{{circle}} पर ले जाएँ",
         "emptyState": "खाली"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "कुंजी छोड़ने पर"
         },
         "keyOnlyThese": "यहाँ केवल ये कुंजियाँ दबाई जा सकती हैं। अक्षर “{{typeText}}” से लिखा जाता है।",
-        "leadToNew": "नई स्थिति पर ले जाएँ",
         "textMissing": "अभी सहेजा नहीं गया: टेक्स्ट बाकी है।",
         "keyMissing": "अभी सहेजा नहीं गया: कुंजी बाकी है।",
         "alwaysAlong": "इसमें हमेशा शामिल है: {{what}}",
-        "moreSettings": "इस कुंजी की और सेटिंग्स…",
-        "othersNeedIt": "कुछ नहीं बदला: “{{action}}” के बिना ये कार्रवाइयाँ नहीं चल सकतीं: {{what}}।",
-        "removeAll": "सभी {{n}} हटाएँ"
+        "moreSettings": "इस कुंजी की और सेटिंग्स…"
       },
       "templates": {
         "heading": "टेम्पलेट से शुरू करें",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} सूचनाएँ"
       },
       "greyBox": "फ़िलहाल कोई कुंजी यहाँ नहीं लाती: यह डिब्बा कुछ नहीं करता।",
-      "deadEnd": {
-        "here": "यहाँ से कोई कुंजी विश्राम पर वापस नहीं ले जाती।",
-        "fix": "वहाँ ले जाने वाली एक कुंजी जोड़ें।",
-        "missing": "{{state}} से बाहर ले जाने वाली कुंजी की कमी है।",
-        "from": "{{state}} से कोई कुंजी विश्राम पर वापस नहीं ले जाती।",
-        "fromSeveral_zero": "{{count}} स्थितियों से कोई कुंजी विश्राम पर वापस नहीं ले जाती।",
-        "fromSeveral_one": "{{count}} स्थिति से कोई कुंजी विश्राम पर वापस नहीं ले जाती।",
-        "fromSeveral_two": "{{count}} स्थितियों से कोई कुंजी विश्राम पर वापस नहीं ले जाती।",
-        "fromSeveral_few": "{{count}} स्थितियों से कोई कुंजी विश्राम पर वापस नहीं ले जाती।",
-        "fromSeveral_many": "{{count}} स्थितियों से कोई कुंजी विश्राम पर वापस नहीं ले जाती।",
-        "fromSeveral_other": "{{count}} स्थितियों से कोई कुंजी विश्राम पर वापस नहीं ले जाती।",
-        "inside": "DanyWhere अभी यहाँ है: {{state}}। ट्रे मेनू में “{{toRest}}” आपको बाहर ले जाता है।"
-      },
-      "withoutEnd": {
-        "here": "यहाँ अभी वह कुंजी नहीं है जो रिकॉर्डिंग समाप्त करे। ओवरले और ट्रे मेनू में “{{insert}}” रिकॉर्डिंग समाप्त करता है और टेक्स्ट को बिना भाषा मॉडल के डालता है।",
-        "commands": "बाहर से यह भी इसे समाप्त करता है: {{commands}}.",
-        "note": "चेतावनी त्रिकोण वाली स्थितियों में कोई कुंजी रिकॉर्डिंग को उसके टेक्स्ट के साथ समाप्त नहीं करती। ओवरले और ट्रे मेनू में “{{insert}}” करता है।"
-      },
       "possible": {
         "events": {
           "tap": "टैप करना",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "ये दो डिब्बे हैं: दबाना और छोड़ना।"
         },
         "addRelease": "छोड़ना जोड़ें",
-        "noEndIn": "{{circle}} में अंत नहीं है।",
         "stillMissing": "अभी चुनना बाकी है: {{what}}।",
         "notSaved": "अभी सहेजा नहीं गया",
         "savedAtOnce": "सहेजा गया। बदलाव तुरंत लागू होते हैं।",
@@ -3641,13 +3613,6 @@
         "startedOver": "शुरुआती आरेख से पहले का वर्कफ़्लो पूर्ववत वापस नहीं ला सकता। “{{template}}” में “{{previous}}” ला सकता है।"
       },
       "onlyThisKey": {
-        "start": "शुरुआत {{keys}} पर ही रहती है।",
-        "others_zero": "{{keys}} {{count}} अन्य डिब्बों पर बनी रहती है।",
-        "others_one": "{{keys}} {{count}} अन्य डिब्बे पर बनी रहती है।",
-        "others_two": "{{keys}} {{count}} अन्य डिब्बों पर बनी रहती है।",
-        "others_few": "{{keys}} {{count}} अन्य डिब्बों पर बनी रहती है।",
-        "others_many": "{{keys}} {{count}} अन्य डिब्बों पर बनी रहती है।",
-        "others_other": "{{keys}} {{count}} अन्य डिब्बों पर बनी रहती है।",
         "thereToo": "वहाँ भी बदलें",
         "there": "सहेजा नहीं गया: इस स्थिति में {{box}} के पास यह कुंजी पहले से है।",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "अन्य रास्ते भी {{circle}} पर ले जाते हैं, कुल {{what}}। वहाँ नई कुंजी के लिए अपना अलग छोड़ना जुड़ जाता है।",
         "pressedAt": "यह कुंजी {{n}} जगहों पर दबाई जाती है। इसे वहीं बदलें जहाँ यह दबाई जाती है।"
       },
-      "sharedRelease": {
-        "says": "इस छोड़ने से {{what}} गुज़रते हैं। यहाँ जो बदलेंगे, वह सब पर लागू होगा।",
-        "commands_zero": "बाहर से {{count}} कमांड",
-        "commands_one": "बाहर से {{count}} कमांड",
-        "commands_two": "बाहर से {{count}} कमांड",
-        "commands_few": "बाहर से {{count}} कमांड",
-        "commands_many": "बाहर से {{count}} कमांड",
-        "commands_other": "बाहर से {{count}} कमांड",
-        "own": "केवल {{box}} के बाद अपना छोड़ना",
-        "only": "केवल {{box}} के बाद",
-        "all": "सभी के लिए: {{what}}",
-        "ask": "अभी कुछ नहीं बदला है: “{{change}}” किस पर लागू हो?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

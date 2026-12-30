@@ -157,10 +157,6 @@ const change = (edit: Record<string, unknown>) => {
         if ((edit.exits as string[]).includes(transition.exit ?? ""))
           transition.keys = edit.keys as string;
       break;
-    case "rename_instead":
-      change(edit.undo as Record<string, unknown>);
-      change({ ...edit, op: "rename_key" });
-      break;
     case "remove_exit":
       view.diagram.transitions = all.filter((t) => t.exit !== edit.exit);
       break;
@@ -168,26 +164,6 @@ const change = (edit: Record<string, unknown>) => {
       view = structuredClone(edit.workflow) as WorkflowView;
       break;
   }
-};
-
-/** Where the key of the box an edit put on another still is, as the program
- * says it: the presses alone, by what they were before. */
-const staysAfter = (
-  edit: Record<string, unknown>,
-  before: WorkflowView,
-  undo: unknown,
-) => {
-  if (edit.op !== "change_key") return undefined;
-  const moved = edit.exits as string[];
-  const all = before.diagram.transitions;
-  const keys = all.find((t) => moved.includes(t.exit ?? ""))!.keys!;
-  const left = all.filter(
-    (t) => t.on === "press" && t.keys === keys && !moved.includes(t.exit ?? ""),
-  );
-  const exits = [...new Set(left.map((t) => t.exit!))];
-  if (!exits.length) return undefined;
-  const there_too = { op: "rename_instead", undo, from: keys, to: edit.keys };
-  return { keys, exits, moved, there_too: there_too as never };
 };
 
 /** The frame's size, and the field's. */
@@ -240,7 +216,6 @@ const show = async (
     return ok({
       told: { kind: "changed" as const },
       undo: undo as never,
-      stays: staysAfter(edit as Record<string, unknown>, before, undo),
     });
   });
   const page = await renderPage(
@@ -1058,7 +1033,7 @@ describe("what stands in the field", () => {
     expect(said()).toBe("Undone.");
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
-    expect(said()).toMatch(/^Saved\. ⌃ Space stays on \d other boxes\.$/);
+    expect(said()).toBe("Saved.");
   });
 
   test("a change of an end reached one way alone says it is saved, no more", async () => {
@@ -1618,86 +1593,9 @@ describe("the picture stays where it is", () => {
     await pressKeys("ControlLeft", "KeyE");
     return before;
   };
-  const thereToo = () =>
-    screen.queryByRole("button", { name: "Change There Too" });
   /** How many boxes press `key`. */
   const pressing = (key: string) =>
     boxes().filter((box) => textsOf(box)[0] === `press ${key}`).length;
-
-  test("a key goes to the box one clicked alone, the page says where the old one stays, and one button takes it there", async () => {
-    await atWork();
-    const had = pressing("⌃ Space");
-    expect(had).toBeGreaterThan(2);
-    await click(tapped());
-    await drawnAgain(await onCtrlE());
-    expect(edits()[0]).toEqual({
-      op: "change_key",
-      exits: [expect.any(String)],
-      keys: "ctrl+e",
-    } as never);
-    expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([1, had - 1]);
-    const said = `Saved. ⌃ Space stays on ${had - 1} other boxes.`;
-    expect(message()).toBe(said);
-    // What is read aloud is that sentence; the button stands beside it.
-    const status = inField().getByTestId("workflow-message");
-    expect([status.role, status.textContent]).toEqual(["status", said]);
-    expect(rawTextIn()).toEqual([]);
-
-    let before = drawing();
-    await press(thereToo()!);
-    await drawnAgain(before);
-    expect(edits()[1].op).toBe("rename_instead");
-    expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([had, 0]);
-    expect(message()).toBe("Saved.");
-    expect(thereToo() === null).toBe(true);
-
-    // Each of the two is one step for Undo.
-    for (const [now, then] of [
-      [1, had - 1],
-      [0, had],
-    ]) {
-      before = drawing();
-      await press(screen.getAllByRole("button", { name: "Undo" })[0]);
-      await drawnAgain(before);
-      expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([now, then]);
-      expect(message()).toBe("Undone.");
-      expect(thereToo() === null).toBe(true);
-    }
-  });
-
-  test("where only the start is left on the key, it says so", async () => {
-    await atWork();
-    const start = view.diagram.transitions.find(
-      (t) => t.from === 0 && t.on === "press" && t.keys === "ctrl+space",
-    )!.exit!;
-    await click(tapped());
-    mockCommand("editWorkflow", async (_scope, edit) => {
-      const before = structuredClone(view);
-      const change_ = edit as Record<string, unknown>;
-      change(change_);
-      const stays = staysAfter(change_, before, null)!;
-      return ok({
-        told: { kind: "changed" as const },
-        undo: { op: "replace", workflow: before, entries: [] } as never,
-        stays: { ...stays, exits: [start] },
-      });
-    });
-    await drawnAgain(await onCtrlE());
-    expect(message()).toBe("Saved. The start stays on ⌃ Space.");
-    expect(thereToo() === null).toBe(false);
-  });
-
-  test("a key no other box is on is said to be nowhere", async () => {
-    await atWork();
-    mockCommand("editWorkflow", async (_scope, edit) => {
-      change(edit as Record<string, unknown>);
-      return ok({ told: { kind: "changed" as const }, undo: null });
-    });
-    await click(tapped());
-    await drawnAgain(await onCtrlE());
-    expect(message()).toBe("Saved.");
-    expect(thereToo() === null).toBe(true);
-  });
 
   test("a key another box of the state is on is refused with that box's name", async () => {
     await atWork();
@@ -1711,65 +1609,10 @@ describe("the picture stays where it is", () => {
     expect(message()).toMatch(
       /^Not saved: in this state, “press ⇥[^“”]*” in state \d+ already has that key\.$/,
     );
-    expect(thereToo() === null).toBe(true);
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("on Linux, where an end is heard on a start's key alone, all boxes go together or none", async () => {
-    await atWork();
-    await click(tapped());
-    refuses = "end-not-on-linux:ctrl+e";
-    await onCtrlE();
-    expect(message()).toContain("Not saved: on Linux");
-    refuses = null;
-    const before = drawing();
-    await press(thereToo()!);
-    await drawnAgain(before);
-    expect(edits()[1]).toEqual({
-      op: "rename_key",
-      from: "ctrl+space",
-      to: "ctrl+e",
-    } as never);
-    expect(pressing("⌃ Space")).toBe(0);
-  });
-
-  test("the button stands only where the program would put every box on the key, and is asked about as it would be made", async () => {
-    await atWork();
-    let answer: (code: string | null) => void = () => {};
-    mockCommand(
-      "checkWorkflowEdit",
-      () =>
-        new Promise<string | null>((resolve) => {
-          answer = resolve;
-        }),
-    );
-    await click(tapped());
-    await drawnAgain(await onCtrlE());
-    const said = message();
-    expect(said).toMatch(/^Saved\. ⌃ Space stays on \d+ other boxes\.$/);
-    expect(thereToo() === null).toBe(true);
-    const [[, asked]] = callsOf("checkWorkflowEdit");
-    expect((asked as { op: string }).op).toBe("rename_instead");
-    await act(async () => answer("key-still-down:ctrl+e"));
-    expect([message(), thereToo()?.textContent]).toEqual([said, undefined]);
-    expect(rawTextIn()).toEqual([]);
-  });
-
-  test("on Linux too, the button stands only where the program would take the key everywhere", async () => {
-    await atWork();
-    await click(tapped());
-    refuses = "end-not-on-linux:ctrl+e";
-    mockCommand("checkWorkflowEdit", async () => "key-still-down:ctrl+e");
-    await onCtrlE();
-    await settle();
-    expect(message()).toContain("Not saved: on Linux");
-    expect(callsOf("checkWorkflowEdit").map(([, edit]) => edit)).toEqual([
-      { op: "rename_key", from: "ctrl+space", to: "ctrl+e" },
-    ]);
-    expect(thereToo() === null).toBe(true);
-  });
-
-  test("a profile whose own workflow gets the key too is named before anything is stored, at the box and there too", async () => {
+  test("a profile whose own workflow gets the key too is named before anything is stored, at the box", async () => {
     await atWork();
     const had = pressing("⌃ Space");
     mockCommand("getWorkflowsReplacedBy", async () => ({
@@ -1787,37 +1630,17 @@ describe("the picture stays where it is", () => {
     await answer(false);
     expect([edits().length, pressing("⌃ Space")]).toEqual([0, had]);
 
-    let before = await onCtrlE();
+    const before = await onCtrlE();
     await answer(true);
     await drawnAgain(before);
     expect(pressing("⌃E")).toBe(1);
 
-    // A no leaves the button for another time.
-    const said = message();
-    await press(thereToo()!);
-    expect(question()?.keys).toEqual([WORK]);
-    await answer(false);
-    expect([edits().length, message(), thereToo() === null]).toEqual([
-      1,
-      said,
-      false,
-    ]);
-    before = drawing();
-    await press(thereToo()!);
-    await answer(true);
-    await drawnAgain(before);
-    expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([had, 0]);
-
-    // Each step is taken back with the profile as it was before, whose own
+    // It is taken back with the profile as it was before, whose own
     // boxes on the new key an undo of the workflow alone would take along.
     mockCommand("undoWorkflowTemplate", async () => ok(null));
-    for (const steps of [1, 2]) {
-      await press(screen.getAllByRole("button", { name: "Undo" })[0]);
-      expect(callsOf("undoWorkflowTemplate")).toEqual(
-        Array.from({ length: steps }, () => [LAYERS]),
-      );
-    }
-    expect(edits().length).toBe(2);
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
+    expect(callsOf("undoWorkflowTemplate")).toEqual([[LAYERS]]);
+    expect(edits().length).toBe(1);
   });
 
   test("a long answer takes the place of the sentence above the diagram, whole and in its height, so it moves nothing", async () => {

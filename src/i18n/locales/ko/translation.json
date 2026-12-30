@@ -2994,8 +2994,7 @@
         "hold": "{{key}} 길게 누르기",
         "tap": "{{key}} 탭하기",
         "otherKey": "다른 키 누르기",
-        "busy": "다이어그램을 그리는 중 …",
-        "missingEnd": "끝이 없음"
+        "busy": "다이어그램을 그리는 중 …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "이 버전이 이름을 붙일 수 없는 문제가 워크플로에 있습니다({{code}}).",
         "key-twice": "한 상태의 두 상자가 {{keys}}에 반응합니다.",
-        "release-without-press": "한 상자가 그 자리에서 눌려 있지 않은 {{keys}}을(를) 뗍니다.",
-        "time-where-none-runs": "한 상자가 그 자리에서 흐르지 않는 {{keys}}의 시간을 기다립니다.",
-        "no-way-to-rest": "어떤 상태에서 대기로 돌아가는 길이 없습니다.",
         "unreachable": "대기에서 닿을 수 없는 상태가 있습니다.",
         "step-needs": "{{keys}}의 한 동작에 필요한 것이 빠져 있습니다.",
         "phase-conflict": "같은 상태로 들어가는 두 경로 뒤에 같은 녹음이 이어지지 않습니다.",
-        "recording-left-running": "{{keys}}의 한 상자가 녹음이 아직 진행 중인데 대기로 돌아갑니다.",
         "exit-twice": "두 상자의 이름이 같습니다.",
         "missing-key": "키가 지정되지 않은 상자가 있습니다.",
         "unreadable-key": "읽을 수 없는 키가 있습니다.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "이 상태인 동안에는 “{{keys}}”이(가) 다른 앱에 전달되지 않습니다.",
         "needsHeld": "{{circle}}의 녹음은 {{keys}}을(를) 누르고 있는 것을 전제로 합니다.",
         "runsOnFree": "{{circle}}에서는 키를 누르고 있지 않아도 녹음이 계속됩니다.",
-        "leadToFree": "{{circle}}(으)로 연결",
         "emptyState": "비어 있음"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "키를 뗄 때"
         },
         "keyOnlyThese": "여기서는 이 키들만 누를 수 있습니다. 글자는 “{{typeText}}”로 씁니다.",
-        "leadToNew": "새 상태로 잇기",
         "textMissing": "아직 저장되지 않았습니다. 텍스트가 없습니다.",
         "keyMissing": "아직 저장되지 않았습니다. 키가 없습니다.",
         "alwaysAlong": "항상 포함됨: {{what}}",
-        "moreSettings": "이 키의 추가 설정…",
-        "othersNeedIt": "변경하지 않았습니다. “{{action}}” 없이는 다음 동작을 실행할 수 없습니다: {{what}}.",
-        "removeAll": "{{n}}개 모두 제거"
+        "moreSettings": "이 키의 추가 설정…"
       },
       "templates": {
         "heading": "템플릿으로 시작",
@@ -3553,24 +3544,6 @@
         "count_other": "알림 {{count}}개"
       },
       "greyBox": "지금은 어떤 키로도 이곳에 올 수 없습니다. 이 상자는 아무 일도 하지 않습니다.",
-      "deadEnd": {
-        "here": "여기서 대기로 돌아가는 키가 없습니다.",
-        "fix": "대기로 이어지는 키를 추가하세요.",
-        "missing": "{{state}}에서 나가는 키가 없습니다.",
-        "from": "{{state}}에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_zero": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_one": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_two": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_few": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_many": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "fromSeveral_other": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
-        "inside": "DanyWhere는 지금 여기에 있습니다: {{state}}. 트레이 메뉴의 ‘{{toRest}}’로 나갈 수 있습니다."
-      },
-      "withoutEnd": {
-        "here": "여기에는 녹음을 끝내는 키가 아직 없습니다. 오버레이와 트레이 메뉴의 ‘{{insert}}’이 녹음을 끝내고 언어 모델 없이 텍스트를 삽입합니다.",
-        "commands": "외부에서는 {{commands}} 명령으로도 끝낼 수 있습니다.",
-        "note": "경고 삼각형이 표시된 상태에서는 녹음을 텍스트와 함께 끝내는 키가 없습니다. 오버레이와 트레이 메뉴의 ‘{{insert}}’으로 끝낼 수 있습니다."
-      },
       "possible": {
         "events": {
           "tap": "탭하기",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "상자 두 개입니다: 누르기와 떼기."
         },
         "addRelease": "떼기 추가",
-        "noEndIn": "{{circle}}에 끝이 없습니다.",
         "stillMissing": "아직 선택할 항목: {{what}}.",
         "notSaved": "아직 저장되지 않음",
         "savedAtOnce": "저장했습니다. 변경 사항은 바로 적용됩니다.",
@@ -3641,13 +3613,6 @@
         "startedOver": "처음 다이어그램으로 돌아가기 전의 워크플로는 실행 취소로 되돌릴 수 없습니다. “{{template}}”의 “{{previous}}”로는 되돌릴 수 있습니다."
       },
       "onlyThisKey": {
-        "start": "시작은 계속 {{keys}}입니다.",
-        "others_zero": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
-        "others_one": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
-        "others_two": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
-        "others_few": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
-        "others_many": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
-        "others_other": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
         "thereToo": "거기도 바꾸기",
         "there": "저장하지 않음: 이 상태에서는 {{box}}에서 이미 그 키를 씁니다.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "다른 경로도 {{circle}}(으)로 이어집니다(모두 {{what}}). 그곳에 새 키만의 떼기가 추가됩니다.",
         "pressedAt": "이 키는 {{n}}곳에서 누릅니다. 누르는 곳에서 변경하세요."
       },
-      "sharedRelease": {
-        "says": "{{what}}가 이 키 떼기를 거칩니다. 여기서 바꾸면 모두에 적용됩니다.",
-        "commands_zero": "외부 명령 {{count}}개",
-        "commands_one": "외부 명령 {{count}}개",
-        "commands_two": "외부 명령 {{count}}개",
-        "commands_few": "외부 명령 {{count}}개",
-        "commands_many": "외부 명령 {{count}}개",
-        "commands_other": "외부 명령 {{count}}개",
-        "own": "{{box}} 뒤에만 별도의 키 떼기",
-        "only": "{{box}} 뒤에만",
-        "all": "모두: {{what}}",
-        "ask": "아직 바뀌지 않았습니다. “{{change}}”을(를) 어디에 적용할까요?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

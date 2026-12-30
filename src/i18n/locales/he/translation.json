@@ -2994,8 +2994,7 @@
         "hold": "החזקה של {{key}}",
         "tap": "הקשה על {{key}}",
         "otherKey": "לחיצה על מקש אחר",
-        "busy": "מצייר את התרשים …",
-        "missingEnd": "חסר סיום"
+        "busy": "מצייר את התרשים …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "יש בתהליך העבודה בעיה שהגרסה הזו לא יכולה לתת לה שם ({{code}}).",
         "key-twice": "שתי תיבות של אותו מצב מגיבות ל-{{keys}}.",
-        "release-without-press": "תיבה משחררת את {{keys}}, שלא לחוץ שם.",
-        "time-where-none-runs": "תיבה ממתינה לזמן של {{keys}}, שלא רץ שם.",
-        "no-way-to-rest": "ממצב אחד אין דרך חזרה למנוחה.",
         "unreachable": "אי אפשר להגיע למצב אחד ממנוחה.",
         "step-needs": "לפעולה של {{keys}} חסר מה שהיא צריכה.",
         "phase-conflict": "שתי דרכים לאותו מצב אינן משאירות את אותה הקלטה פועלת.",
-        "recording-left-running": "תיבה של {{keys}} חוזרת למנוחה בזמן שההקלטה עדיין פועלת.",
         "exit-twice": "לשתי תיבות יש אותו שם.",
         "missing-key": "תיבה לא מציינת מקש.",
         "unreadable-key": "אי אפשר לקרוא מקש.",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "כל עוד המצב הזה חל, „{{keys}}” לא מגיע ליישומים אחרים.",
         "needsHeld": "ב{{circle}} ההקלטה מניחה ש-{{keys}} מוחזק לחוץ.",
         "runsOnFree": "ב{{circle}} היא ממשיכה בלי מקש לחוץ.",
-        "leadToFree": "להוביל אל {{circle}}",
         "emptyState": "ריק"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "בשחרור המקש"
         },
         "keyOnlyThese": "אפשר ללחוץ כאן רק על המקשים האלה. „{{typeText}}” כותב אות.",
-        "leadToNew": "הובלה למצב חדש",
         "textMissing": "עדיין לא נשמר: חסר הטקסט.",
         "keyMissing": "עדיין לא נשמר: חסר המקש.",
         "alwaysAlong": "תמיד חלק מזה: {{what}}",
-        "moreSettings": "הגדרות נוספות למקש הזה…",
-        "othersNeedIt": "לא השתנה דבר: בלי „{{action}}” הפעולות האלה לא יכולות לרוץ: {{what}}.",
-        "removeAll": "הסרת כולן ({{n}})"
+        "moreSettings": "הגדרות נוספות למקש הזה…"
       },
       "templates": {
         "heading": "התחלה מתבנית",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} הערות"
       },
       "greyBox": "כרגע אף מקש לא מוביל לכאן: התיבה הזו לא עושה דבר.",
-      "deadEnd": {
-        "here": "אף מקש אינו מוביל מכאן חזרה למנוחה.",
-        "fix": "נא להוסיף מקש שמוביל לשם.",
-        "missing": "חסר מקש שמוביל אל מחוץ ל{{state}}.",
-        "from": "אף מקש אינו מוביל חזרה למנוחה מתוך {{state}}.",
-        "fromSeveral_zero": "אף מקש אינו מוביל חזרה למנוחה מתוך {{count}} מצבים.",
-        "fromSeveral_one": "אף מקש אינו מוביל חזרה למנוחה ממצב {{count}}.",
-        "fromSeveral_two": "אף מקש אינו מוביל חזרה למנוחה מתוך {{count}} מצבים.",
-        "fromSeveral_few": "אף מקש אינו מוביל חזרה למנוחה מתוך {{count}} מצבים.",
-        "fromSeveral_many": "אף מקש אינו מוביל חזרה למנוחה מתוך {{count}} מצבים.",
-        "fromSeveral_other": "אף מקש אינו מוביל חזרה למנוחה מתוך {{count}} מצבים.",
-        "inside": "DanyWhere נמצא כאן כרגע: {{state}}. \"{{toRest}}\" בתפריט מגש המערכת מוציא משם."
-      },
-      "withoutEnd": {
-        "here": "כאן עדיין חסר מקש שמסיים את ההקלטה. \"{{insert}}\" בשכבת המשוב ובתפריט מגש המערכת מסיים את ההקלטה ומוסיף את הטקסט בלי מודל שפה.",
-        "commands": "מבחוץ מסיים אותה גם: {{commands}}.",
-        "note": "במצבים המסומנים במשולש אזהרה אף מקש אינו מסיים את ההקלטה עם הטקסט שלה. \"{{insert}}\" בשכבת המשוב ובתפריט מגש המערכת כן."
-      },
       "possible": {
         "events": {
           "tap": "הקשה",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "אלה שתי תיבות: לחיצה ושחרור."
         },
         "addRelease": "הוספת השחרור",
-        "noEndIn": "חסר סיום ב{{circle}}.",
         "stillMissing": "נותר לבחור: {{what}}.",
         "notSaved": "עדיין לא נשמר",
         "savedAtOnce": "נשמר. שינויים חלים מיד.",
@@ -3641,13 +3613,6 @@
         "startedOver": "ביטול לא יכול להחזיר את זרימת העבודה שלפני התרשים ההתחלתי. “{{previous}}” תחת “{{template}}” כן."
       },
       "onlyThisKey": {
-        "start": "ההתחלה נשארת על {{keys}}.",
-        "others_zero": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
-        "others_one": "{{keys}} נשאר בתיבה אחת אחרת ({{count}}).",
-        "others_two": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
-        "others_few": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
-        "others_many": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
-        "others_other": "{{keys}} נשאר ב-{{count}} תיבות אחרות.",
         "thereToo": "לשנות גם שם",
         "there": "לא נשמר: במצב הזה המקש כבר שייך אל {{box}}.",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "גם דרכים אחרות מובילות אל {{circle}}, בסך הכול {{what}}. שם נוסף שחרור משלו למקש החדש.",
         "pressedAt": "המקש הזה נלחץ ב-{{n}} מקומות. יש לשנות אותו במקום שבו הוא נלחץ."
       },
-      "sharedRelease": {
-        "says": "{{what}} עוברות דרך השחרור הזה. מה שמשנים כאן חל על כולן.",
-        "commands_zero": "אין פקודות מבחוץ",
-        "commands_one": "פקודה אחת מבחוץ",
-        "commands_two": "שתי פקודות מבחוץ",
-        "commands_few": "{{count}} פקודות מבחוץ",
-        "commands_many": "{{count}} פקודות מבחוץ",
-        "commands_other": "{{count}} פקודות מבחוץ",
-        "own": "שחרור נפרד רק אחרי {{box}}",
-        "only": "רק אחרי {{box}}",
-        "all": "לכולן: {{what}}",
-        "ask": "עדיין לא השתנה דבר: על מה יחול „{{change}}”?"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },

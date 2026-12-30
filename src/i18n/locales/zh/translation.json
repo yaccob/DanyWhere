@@ -2994,8 +2994,7 @@
         "hold": "按住 {{key}}",
         "tap": "轻按 {{key}}",
         "otherKey": "按下另一个键",
-        "busy": "正在绘制图表 …",
-        "missingEnd": "缺少结束"
+        "busy": "正在绘制图表 …"
       },
       "steps": {
         "separator": "、",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "工作流存在一个此版本无法命名的问题（{{code}}）。",
         "key-twice": "同一个状态的两个方框对 {{keys}} 都有反应。",
-        "release-without-press": "有个方框松开了 {{keys}}，但它在那里并未按下。",
-        "time-where-none-runs": "有个方框在等待 {{keys}} 的时间，但那里并没有计时。",
-        "no-way-to-rest": "有个状态没有任何路径可回到空闲。",
         "unreachable": "有个状态无法从空闲到达。",
         "step-needs": "{{keys}} 的某个操作缺少所需内容。",
         "phase-conflict": "经两条路径进入同一个状态后，正在进行的录音并不相同。",
-        "recording-left-running": "{{keys}} 的某个方框在录音仍在进行时回到了空闲。",
         "exit-twice": "有两个方框同名。",
         "missing-key": "有个方框没有指定按键。",
         "unreadable-key": "有个按键无法读取。",
@@ -3216,7 +3211,6 @@
         "takesFromTyping": "此状态生效期间，“{{keys}}”不会传到其他应用。",
         "needsHeld": "在{{circle}}中，录音以按住 {{keys}} 为前提。",
         "runsOnFree": "在{{circle}}中，无需按住按键录音也会继续。",
-        "leadToFree": "通向{{circle}}",
         "emptyState": "空"
       },
       "refused": {
@@ -3436,13 +3430,10 @@
           "release": "松开按键时"
         },
         "keyOnlyThese": "这里只能按这些键。要写字母，请用“{{typeText}}”。",
-        "leadToNew": "通向新状态",
         "textMissing": "尚未保存：缺少文本。",
         "keyMissing": "尚未保存：缺少按键。",
         "alwaysAlong": "始终包括：{{what}}",
-        "moreSettings": "此按键的更多设置…",
-        "othersNeedIt": "未更改：没有“{{action}}”，这些操作无法运行：{{what}}。",
-        "removeAll": "移除全部 {{n}} 个"
+        "moreSettings": "此按键的更多设置…"
       },
       "templates": {
         "heading": "从模板开始",
@@ -3553,24 +3544,6 @@
         "count_other": "{{count}} 条提示"
       },
       "greyBox": "目前没有任何按键通向这里。这个方框不起作用。",
-      "deadEnd": {
-        "here": "从这里没有按键能回到空闲。",
-        "fix": "添加一个通往空闲的按键。",
-        "missing": "缺少一个离开{{state}}的按键。",
-        "from": "从{{state}}没有按键能回到空闲。",
-        "fromSeveral_zero": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_one": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_two": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_few": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_many": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_other": "从 {{count}} 个状态没有按键能回到空闲。",
-        "inside": "DanyWhere 目前在这里：{{state}}。托盘菜单中的“{{toRest}}”可带你离开。"
-      },
-      "withoutEnd": {
-        "here": "这里还缺少一个结束录音的按键。悬浮窗和托盘菜单中的“{{insert}}”会结束录音，并在不使用语言模型的情况下插入文本。",
-        "commands": "来自外部的 {{commands}} 也能结束录音。",
-        "note": "在标有警告三角的状态中，没有按键能结束录音并保留文本。悬浮窗和托盘菜单中的“{{insert}}”可以。"
-      },
       "possible": {
         "events": {
           "tap": "轻按",
@@ -3629,7 +3602,6 @@
           "twoBoxes": "这是两个方框:按下和松开。"
         },
         "addRelease": "添加松开时的方框",
-        "noEndIn": "{{circle}} 中缺少结束。",
         "stillMissing": "还需选择:{{what}}。",
         "notSaved": "尚未保存",
         "savedAtOnce": "已保存。更改立即生效。",
@@ -3641,13 +3613,6 @@
         "startedOver": "撤销无法恢复初始图之前的工作流。“{{template}}”中的“{{previous}}”可以恢复。"
       },
       "onlyThisKey": {
-        "start": "开始仍使用 {{keys}}。",
-        "others_zero": "另外 {{count}} 个方框仍使用 {{keys}}。",
-        "others_one": "另外 {{count}} 个方框仍使用 {{keys}}。",
-        "others_two": "另外 {{count}} 个方框仍使用 {{keys}}。",
-        "others_few": "另外 {{count}} 个方框仍使用 {{keys}}。",
-        "others_many": "另外 {{count}} 个方框仍使用 {{keys}}。",
-        "others_other": "另外 {{count}} 个方框仍使用 {{keys}}。",
         "thereToo": "那里也更改",
         "there": "未保存：在此状态中，{{box}} 已使用该按键。",
         "inProfiles": {
@@ -3657,28 +3622,21 @@
         "shared": "其他路径也通向{{circle}}，共 {{what}}。那里会为新按键另加一个松开。",
         "pressedAt": "这个按键在 {{n}} 处被按下。请在按下的地方更改。"
       },
-      "sharedRelease": {
-        "says": "有 {{what}}经过这个松开动作。在这里的更改对全部生效。",
-        "commands_zero": "{{count}} 个来自外部的命令",
-        "commands_one": "{{count}} 个来自外部的命令",
-        "commands_two": "{{count}} 个来自外部的命令",
-        "commands_few": "{{count}} 个来自外部的命令",
-        "commands_many": "{{count}} 个来自外部的命令",
-        "commands_other": "{{count}} 个来自外部的命令",
-        "own": "仅在{{box}}之后使用单独的松开动作",
-        "only": "仅在{{box}}之后",
-        "all": "对全部：{{what}}",
-        "ask": "尚未更改：“{{change}}”要对哪些生效？"
-      },
       "notRunning": {
         "runs": "Runs.",
         "says": "Doesn’t run yet: {{why}}",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "noKeyEnds": "No key ends this recording.",
+        "endOfRecording": "The recording would go on. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here."
+        "never": {
+          "press": "The key is already down here.",
+          "release": "The key isn’t down here.",
+          "time": "The key’s hold time doesn’t run here."
+        }
       }
     }
   },
