@@ -323,7 +323,11 @@ const says = (
         },
         os,
       );
+      // From rest, and from each state no box leads to, which is there too.
       const pairs: [number, number][] = [[0, 0]];
+      for (const { number } of before.states)
+        if (number !== 0 && !before.boxes.some(({ to }) => to === number))
+          pairs.push([number, number]);
       for (const [there, now] of pairs)
         for (const one of before.boxes.filter((b) => b.from === there)) {
           const same = after.boxes.find(
