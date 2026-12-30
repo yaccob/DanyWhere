@@ -168,7 +168,6 @@ fn a_recording_begun_at_a_release_ends_by_a_key_and_the_next_one_begins() {
 /// The key goes up while another profile's keys apply: nothing begins there,
 /// and back in front the workflow is as if that recording had been cancelled.
 #[test]
-#[ignore = "the workflow waits on for that release, and no key does anything until it is led back to rest"]
 fn a_release_that_would_begin_one_while_another_profile_applies_leaves_no_key_dead() {
     let mut wrong = Vec::new();
     for platform in SYSTEMS {

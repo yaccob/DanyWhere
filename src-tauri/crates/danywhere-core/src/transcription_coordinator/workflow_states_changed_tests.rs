@@ -342,7 +342,6 @@ fn a_recording_ends_whatever_changes_for_long() {
 /// The profile in front gets a workflow of its own: the one it shared until
 /// then stays in its circle for whoever follows it still.
 #[test]
-#[ignore = "that one begins at rest as well"]
 fn a_shared_workflow_keeps_its_circle_when_the_profile_in_front_gets_its_own() {
     everywhere(|platform, library, name| {
         let settings = factory(platform, library);
@@ -358,6 +357,69 @@ fn a_shared_workflow_keeps_its_circle_when_the_profile_in_front_gets_its_own() {
         assert_eq!(desk.circle(), REST, "{name}: its own");
         desk.profile(None);
         assert_eq!(desk.circle(), two, "{name}: back");
+    });
+}
+
+/// The same where nobody asked for the keys of the one that follows it still
+/// since the start, and where the change is made during a recording.
+#[test]
+fn a_shared_workflow_keeps_its_circle_for_a_profile_never_in_front() {
+    everywhere(|platform, library, name| {
+        for records in [false, true] {
+            let name = format!("{name}, records {records}");
+            let settings = factory(platform, library);
+            let known = known(&settings, platform);
+            let edits = staying(&known, &known.key, &known.key);
+            let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+            let mut desk = Desk::new(&settings, platform, library);
+            desk.profile(Some(WORK));
+            desk.tap(SWITCH);
+            let two = desk.circle();
+            assert_ne!(two, REST, "{name}");
+            if records {
+                desk.tap(&known.key);
+                assert!(desk.records(), "{name}");
+            }
+            let own = vec![Edit::SetHoldMs { ms: 700 }];
+            desk.change(edited(&settings, WORK, own, platform));
+            if records {
+                desk.tap(&known.key);
+                desk.finish();
+                assert!(!desk.records(), "{name}");
+            }
+            desk.profile(None);
+            assert_eq!(desk.circle(), two, "{name}");
+            desk.profile(Some(WORK));
+            assert_eq!(desk.circle(), REST, "{name}: its own");
+        }
+    });
+}
+
+/// The workflow itself is changed, for everybody who follows it: it begins at
+/// rest, and so does the one before once the change is undone. Undone where
+/// only the profile in front had left it, it is where it stayed.
+#[test]
+fn a_change_undone_begins_at_rest_unless_somebody_followed_the_one_before() {
+    everywhere(|platform, library, name| {
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        let edits = staying(&known, &known.key, &known.key);
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        for (layer, stays) in [(DEFAULT_PROFILE_ID, false), (WORK, true)] {
+            let name = format!("{name}, changed in {layer}");
+            let mut desk = Desk::new(&settings, platform, library);
+            desk.tap(SWITCH);
+            let two = desk.circle();
+            desk.profile(Some(WORK));
+            let slower = vec![Edit::SetHoldMs { ms: 700 }];
+            desk.change(edited(&settings, layer, slower, platform));
+            assert_eq!(desk.circle(), REST, "{name}");
+            desk.change(settings.clone());
+            let then = if stays { two } else { REST };
+            assert_eq!(desk.circle(), then, "{name}: undone");
+            desk.profile(None);
+            assert_eq!(desk.circle(), then, "{name}: for the defaults");
+        }
     });
 }
 

@@ -315,3 +315,55 @@ mod let_go;
 
 #[path = "workflow_elsewhere_tests.rs"]
 mod elsewhere;
+
+/// A key goes up while another profile applies, where its own workflow would
+/// begin a recording with that, or would have by its hold time: nothing
+/// begins, and that workflow is in the circle the key was pressed in, where
+/// the key does what it did before.
+#[test]
+fn a_key_let_go_of_elsewhere_leaves_its_workflow_in_the_circle_it_was_in() {
+    const KEY: &str = "ctrl+f8";
+    const FOUR: Target = Target::New(3);
+    everywhere(|platform, library, name| {
+        for held in [false, true] {
+            let name = format!("{name}, held {held}");
+            let settings = factory(platform, library);
+            let known = known(&settings, platform);
+            let begins = if held { On::Time } else { On::Release };
+            let mut edits = vec![
+                exit(REST_, On::Press, SWITCH, TWO),
+                exit(TWO, On::Press, SWITCH, REST_),
+                exit(TWO, On::Press, KEY, THREE),
+                doing(exit(THREE, begins, KEY, FOUR), &[Action::StartRecording]),
+                ending(FOUR, &known.key, TWO, &known.end),
+            ];
+            if held {
+                edits.push(letting_go(FOUR, KEY, TWO, &known.end));
+                edits.push(exit(THREE, On::Release, KEY, TWO));
+            }
+            let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+            let own = vec![Edit::SetHoldMs { ms: 700 }];
+            let settings = edited(&settings, WORK, own, platform);
+            let mut desk = Desk::new(&settings, platform, library);
+            desk.tap(SWITCH);
+            let two = desk.circle();
+            desk.did();
+            desk.press(KEY);
+            desk.profile(Some(WORK));
+            desk.until(desk.now + 3 * HOLD_MS);
+            desk.release(KEY);
+            desk.until(desk.now + 1_000);
+            assert_eq!(desk.did(), [""; 0], "{name}: nothing begins");
+            desk.profile(None);
+            assert_eq!(desk.circle(), two, "{name}: back");
+            desk.press(KEY);
+            if held {
+                desk.until(desk.now + 3 * HOLD_MS);
+            } else {
+                desk.release(KEY);
+                desk.until(desk.now + 1_000);
+            }
+            assert!(desk.records(), "{name}: the key begins one");
+        }
+    });
+}
