@@ -29,9 +29,9 @@
 //!                   permissions are there, which a start leaves to the
 //!                   page where macOS doesn't grant the microphone
 //!   defaults        answers the defaults' values, the hold time and
-//!                   whether the workflow that applies holds back what is
-//!                   typed as JSON (`values`, `hold_threshold_ms`,
-//!                   `forward_typed_keys`)
+//!                   whether keys typed during a dictation can be held
+//!                   back here as JSON (`values`, `hold_threshold_ms`,
+//!                   `typed_keys`)
 //!   set <field> <json>  `set_profile_value` in the defaults, as a
 //!                   settings page changes a value
 //!   keys            answers what the shortcut backend registered now
@@ -64,8 +64,6 @@
 //!                   the phase they were typed in
 //!   paste memory|system  a dictation's paste noted in the state instead
 //!                   of sent (`memory`), or sent again
-//!   forward_typed_keys on|off  every end of every workflow appends what
-//!                   was typed, or none; answers whether it can work here
 //!
 //! and, for the window's way through a replaced package's restart that
 //! doesn't come (`scripts/` has no runner of it; the run on a Mac with a
@@ -236,7 +234,6 @@ pub(crate) enum Command {
     Type { keys: usize },
     EndTyping { combination: String, keys: usize },
     PasteInMemory(bool),
-    ForwardTypedKeys(bool),
     WindowShow,
     RestartWindow,
 }
@@ -270,8 +267,6 @@ pub(crate) fn parse(text: &str) -> Result<Command, String> {
         }),
         ["paste", "memory"] => Ok(Command::PasteInMemory(true)),
         ["paste", "system"] => Ok(Command::PasteInMemory(false)),
-        ["forward_typed_keys", "on"] => Ok(Command::ForwardTypedKeys(true)),
-        ["forward_typed_keys", "off"] => Ok(Command::ForwardTypedKeys(false)),
         ["key", edge @ ("down" | "up"), combination] => Ok(Command::Key {
             combination: (*combination).to_string(),
             down: *edge == "down",
@@ -476,11 +471,10 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
             .map(|()| "shortcuts initialized".into()),
         Command::Defaults => {
             let settings = crate::settings_store::get_settings(app);
+            let typed_keys = crate::commands::text_output::get_typed_keys_availability(app.clone());
             Ok(json!({
                 "hold_threshold_ms": settings.hold_threshold_ms,
-                "forward_typed_keys": crate::coordinator_effects::keys_now(app)
-                    .workflow
-                    .is_some_and(|kept| kept.holds_typed()),
+                "typed_keys": tauri::async_runtime::block_on(typed_keys),
                 "values": danywhere_core::profiles::default_values(&settings),
             })
             .to_string())
@@ -542,17 +536,6 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
         }
         Command::PasteInMemory(in_memory) => {
             crate::shortcut::door::set_paste_in_memory(app, in_memory)
-        }
-        Command::ForwardTypedKeys(on) => {
-            let platform = danywhere_core::append_text::KeyPlatform::current();
-            crate::settings_store::update_settings(app, |settings| {
-                danywhere_core::workflow::stored::at_every_end(settings, on, platform);
-                Ok(())
-            })?;
-            let availability = tauri::async_runtime::block_on(
-                crate::commands::text_output::get_typed_keys_availability(app.clone()),
-            );
-            Ok(json!({ "on": on, "availability": availability }).to_string())
         }
         Command::Load(when) => {
             // The same command the window calls.
@@ -794,14 +777,6 @@ mod tests {
         );
         assert_eq!(parse("paste memory"), Ok(Command::PasteInMemory(true)));
         assert_eq!(parse("paste system"), Ok(Command::PasteInMemory(false)));
-        assert_eq!(
-            parse("forward_typed_keys on"),
-            Ok(Command::ForwardTypedKeys(true))
-        );
-        assert_eq!(
-            parse("forward_typed_keys off"),
-            Ok(Command::ForwardTypedKeys(false))
-        );
     }
 
     #[test]
@@ -837,8 +812,6 @@ mod tests {
             "end_released_in_processing",
             "paste",
             "paste clipboard",
-            "forward_typed_keys",
-            "forward_typed_keys yes",
         ] {
             assert!(parse(text).is_err(), "{text:?} was taken");
         }

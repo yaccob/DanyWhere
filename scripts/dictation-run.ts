@@ -76,8 +76,9 @@
 //                      where the release still came later, the case tries
 //                      again with a dictation of its own, ATTEMPTS at most
 //   7 forward_typed_keys
-//                      "Forward Typed Keys" switched on (macOS only; skipped
-//                      where it can't work): two keys typed during the
+//                      what is typed meanwhile, which every end appends out
+//                      of the box (macOS only; skipped where typed keys
+//                      can't be held): two keys typed during the
 //                      recording, the end on an end key of the run's own
 //                      that appends a text (END_KEYS), three keys typed
 //                      right after its press; then a second dictation with
@@ -932,8 +933,6 @@ async function main(options: Options): Promise<boolean> {
     );
     const asked = JSON.parse(String((await door.must("defaults")).answer));
     const defaults = asked.values;
-    // On out of the box in newer apps; an app from before doesn't say.
-    const forwardAtStart = asked.forward_typed_keys === true;
     const start = String(defaults.start_keys?.[0]?.shortcut ?? "");
     if (!start) throw new Failed("the defaults have no start shortcut");
     const holds = withHoldAlone(defaults.hold_keys ?? [], ALONE_KEYS);
@@ -949,7 +948,6 @@ async function main(options: Options): Promise<boolean> {
       `- start combination ${startKey.combination} (registered as ${startKey.id}), hold shortcut alone ${alone.combination} (${alone.id}), hold time ${threshold} ms`,
       `- registered at rest: ${(await keys(door)).map((k) => `${k.id} (${k.combination})`).join(", ")}`,
       `- audio ${basename(options.audio)}, ${audioMs} ms; model ${options.modelId}`,
-      `- the workflows ${forwardAtStart ? "append" : "do not append"} what is typed meanwhile, for every case but forward_typed_keys, where every end does; then as before`,
     );
     const logFile = () =>
       logDir && existsSync(logDir)
@@ -1112,18 +1110,13 @@ async function main(options: Options): Promise<boolean> {
             break;
           }
           case "forward_typed_keys": {
-            const switched = JSON.parse(
-              String((await door.must("forward_typed_keys on")).answer),
-            ) as { availability: string };
+            if (asked.typed_keys !== "available") {
+              skipped = `typed keys can't be held here (${asked.typed_keys})`;
+              expected = null;
+              break;
+            }
             try {
-              if (switched.availability !== "available") {
-                skipped = `typed keys can't be held here (${switched.availability})`;
-                expected = null;
-                break;
-              }
-              notes.push(
-                `forward_typed_keys on (${switched.availability}); pastes noted by the door, not sent`,
-              );
+              notes.push("pastes noted by the door, not sent");
               await door.must("paste memory");
               await door.must(
                 `set end_keys ${JSON.stringify(withRunEnd(defaults.end_keys ?? []))}`,
@@ -1183,9 +1176,6 @@ async function main(options: Options): Promise<boolean> {
             } finally {
               // The cases after it run as before.
               await door.ask("paste system");
-              await door.ask(
-                `forward_typed_keys ${forwardAtStart ? "on" : "off"}`,
-              );
               await door.ask(
                 `set end_keys ${JSON.stringify(defaults.end_keys ?? [])}`,
               );

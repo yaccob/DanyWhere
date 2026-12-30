@@ -507,19 +507,18 @@ let losesEnd = process.env.STAND_IN_LOSES_FIRST_END === "1";
 // The end's release of the first try comes after Processing, as on a fast
 // computer, when the test asks for it.
 let missesProcessing = process.env.STAND_IN_MISSES_PROCESSING === "1";
-// "Forward Typed Keys": its sluice as the app works it, and when the test
+// What is typed meanwhile: the sluice as the app works it, and when the test
 // asks for it, as an app that lets everything out before the text.
-// On out of the box, as the app's factory settings have it now.
-let forward = settings.forward_typed_keys ?? true, pasteInMemory = false, heldKeys = 0;
+let pasteInMemory = false, heldKeys = 0;
 let ends = [];
 const outBeforeText = process.env.STAND_IN_OUT_BEFORE_TEXT === "1";
 // The order before the rule of 2026-12-18, when the test asks for it: every key let out
 // between the text and the end key's appended text.
 const keysBeforeAppend = process.env.STAND_IN_KEYS_BEFORE_APPEND === "1";
 const said = (text) => line("sluice", { said: text });
-const startRecording = () => { recording = true; if (forward) { said("close"); heldKeys = 0; } };
+const startRecording = () => { recording = true; said("close"); heldKeys = 0; };
 const stopRecording = () => { recording = false; };
-const cancelRecording = () => { recording = false; if (forward) { said("out " + heldKeys + " all"); heldKeys = 0; } };
+const cancelRecording = () => { recording = false; said("out " + heldKeys + " all"); heldKeys = 0; };
 let pressedAt = 0;
 const registered = () => {
   if (!shortcuts) return [];
@@ -540,16 +539,14 @@ const staleAfterProcessing = process.env.STAND_IN_STALE_RELEASE === "1";
 let stale = false;
 const PROCESSING_MS = ${PROCESSING_MS};
 const dictate = (append) => { processing++; setTimeout(() => {
-  if (forward) {
-    if (outBeforeText) { said("out " + heldKeys + " all"); heldKeys = 0; }
-    if (pasteInMemory && !keysBeforeAppend) line("paste", { part: "text", chars: 40, append_chars: append ? 3 : 0 });
-    if (pasteInMemory && keysBeforeAppend) {
-      line("paste", { part: "text", chars: 40, append_chars: 0 });
-      said("out " + heldKeys + " all"); heldKeys = 0;
-      if (append) line("paste", { part: "append", chars: 3 });
-    }
-    if (heldKeys > 0 || !keysBeforeAppend) { said("out " + heldKeys + " all"); heldKeys = 0; }
+  if (outBeforeText) { said("out " + heldKeys + " all"); heldKeys = 0; }
+  if (pasteInMemory && !keysBeforeAppend) line("paste", { part: "text", chars: 40, append_chars: append ? 3 : 0 });
+  if (pasteInMemory && keysBeforeAppend) {
+    line("paste", { part: "text", chars: 40, append_chars: 0 });
+    said("out " + heldKeys + " all"); heldKeys = 0;
+    if (append) line("paste", { part: "append", chars: 3 });
   }
+  if (heldKeys > 0 || !keysBeforeAppend) { said("out " + heldKeys + " all"); heldKeys = 0; }
   const id = db.query("SELECT count(*) AS n FROM transcription_history").get().n + 1;
   db.run("INSERT INTO transcription_history (file_name, timestamp, title, transcription_text, delivered) VALUES (?, ?, '', ?, ?)",
     ["handy-" + id + ".opus", Date.now(), ${JSON.stringify(SAID)}, '{"way":"none"}']);
@@ -595,9 +592,8 @@ const look = async () => {
     if (text === "shortcuts") { shortcuts = true; answer = "ok"; }
     else if (text === "phase") answer = JSON.stringify({ idle: phase() === "Idle", phase: phase() });
     else if (text === "cancel") { cancelRecording(); log("INFO", "cancelled"); answer = "cancel sent"; }
-    else if (text === "forward_typed_keys on" || text === "forward_typed_keys off") { forward = words[1] === "on"; line("setting", { forward_typed_keys: forward }); answer = JSON.stringify({ on: forward, availability: "available" }); }
     else if (words[0] === "paste") { pasteInMemory = words[1] === "memory"; answer = "pastes"; }
-    else if (words[0] === "type") { const n = Number(words[1]); if (forward && (recording || processing)) heldKeys += n; said("typed " + n + (forward && (recording || processing) ? " held" : " passed")); answer = "typed"; }
+    else if (words[0] === "type") { const n = Number(words[1]); if (recording || processing) heldKeys += n; said("typed " + n + (recording || processing ? " held" : " passed")); answer = "typed"; }
     else if (words[0] === "set" && words[1] === "end_keys") { ends = JSON.parse(text.slice("set end_keys".length)); answer = "set"; }
     else if (words[0] === "end_typing") {
       const end = ends.find((e) => e.shortcut === words[1]);
@@ -616,7 +612,7 @@ const look = async () => {
         answer = JSON.stringify({ pressed: "ok", released: "ok", phase: phaseNow, processing: phaseNow.startsWith("Processing") });
       }
     }
-    else if (text === "defaults") answer = JSON.stringify({ hold_threshold_ms: 300, forward_typed_keys: forward, values: { start_keys: [{ id: "start", shortcut: "ctrl+space" }], hold_keys: holds } });
+    else if (text === "defaults") answer = JSON.stringify({ hold_threshold_ms: 300, typed_keys: "available", values: { start_keys: [{ id: "start", shortcut: "ctrl+space" }], hold_keys: holds } });
     else if (words[0] === "set" && words[1] === "hold_keys") { holds = JSON.parse(text.slice("set hold_keys".length)); answer = "set"; }
     else if (text === "keys") answer = JSON.stringify(registered());
     else if (words[0] === "key") { ({ ok, answer } = keyEdge(words[2], words[1] === "down")); }
@@ -773,18 +769,6 @@ try {
     typed.sluice.map((one) => forwardOrder(one.seen)),
     FORWARD_EXPECTED.map((one) => one.expected),
   );
-  // The cases ran with "Forward Typed Keys" on, as it comes now,
-  // and the case of its own put it back as it found it, not off.
-  assert.ok(
-    report.head.some((h: string) => h.includes("Forward Typed Keys on")),
-    JSON.stringify(report.head),
-  );
-  const settingLines = readFileSync(join(out, "door", "state.jsonl"), "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => JSON.parse(l))
-    .filter((l) => l.kind === "setting");
-  assert.equal(settingLines.at(-1)?.forward_typed_keys, true);
   // The settings file the run wrote: the onboarding done, the model chosen,
   // nothing that looks for updates.
   const settings = JSON.parse(
