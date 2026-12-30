@@ -16,7 +16,7 @@
 //!   one (`side_by_side/*.txt`), a paragraph per sequence.
 //! - [`reached`]: sequences that lead to the lines of today's flow no other
 //!   reaches, found with `scripts/flow-coverage.ts`.
-//! - [`lost`]: the new flow alone, held to rules with the cases at
+//! - [`fast`], [`lost`]: the new flow alone, held to rules with the cases at
 //!   their edges, each saying what comes of a dictation ([`came`]).
 //! - [`always`]: what holds at the end of every step of every sequence,
 //!   whichever flow plays it.
@@ -58,6 +58,8 @@ mod dictations;
 mod exact;
 #[path = "side_by_side/exact_tests.rs"]
 mod exact_tests;
+#[path = "side_by_side/fast.rs"]
+mod fast;
 #[path = "side_by_side/faults.rs"]
 mod faults;
 #[path = "side_by_side/files.rs"]

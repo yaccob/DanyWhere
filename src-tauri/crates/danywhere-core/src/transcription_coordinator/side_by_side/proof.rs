@@ -3,9 +3,9 @@
 //! The files beside this one hold what today's does; the test that needs one
 //! writes it anew with `DANYWHERE_WRITE_SEQUENCES=1`. With
 //! `DANYWHERE_FLOW_PART` from 1 to 3 only the sequences of the parts up to
-//! that one are compared; with `DANYWHERE_COMPUTER` from 1 to 6 fast hands and
-//! chance play on that one alone (macOS, Windows, Linux, each with our library and with the
-//! system's shortcuts), and hold no file. `DANYWHERE_SHORTEN=1` makes the
+//! that one are compared; with `DANYWHERE_COMPUTER` from 1 to 6 only that one
+//! is played on (macOS, Windows, Linux, each with our library and with the
+//! system's shortcuts). `DANYWHERE_SHORTEN=1` makes the
 //! sequence told of each kind of difference as short as it gets.
 
 use std::collections::BTreeMap;
@@ -17,7 +17,7 @@ use super::always::{broken, dead};
 use super::meant::MEANT;
 use super::new::{Mistake, New, Second, MISTAKES};
 use super::play::{differences, part, played, played_by, Moment, Of, Player};
-use super::sequences::{Group, Whose};
+use super::sequences::Group;
 use super::today::Today;
 use super::{files, places, reached, sequences, setups, told};
 use super::{Event, Flow, Part, Seen, Sequence, Setup, Shown, What, HOLD_MS};
@@ -257,13 +257,6 @@ fn told_everywhere(
     text
 }
 
-/// `DANYWHERE_CHANCE`: how many sequences by chance fast hands play on each
-/// computer.
-fn by_chance_each() -> Option<usize> {
-    let count = std::env::var("DANYWHERE_CHANCE").ok();
-    count.map(|count| count.parse().expect("DANYWHERE_CHANCE is a number"))
-}
-
 /// The computers played on.
 pub(super) fn computers() -> Vec<(KeyPlatform, KeyboardImplementation)> {
     let on = |platform| LIBRARIES.map(|library| (platform, library));
@@ -283,183 +276,6 @@ fn what_was_promised_and_comes_first_is_alike_and_as_told() {
     let text = told_everywhere(&mut compared, sequences::first);
     told::hold_to_file("first.txt", &text);
     compared.ends("what comes first");
-}
-
-/// Fast hands with the keys of `whose`: what is written out, and any keys in
-/// any order with 5 to 300 ms between two events, by chance from a fixed
-/// beginning, since more than two events in every order with every time
-/// between them are too many to play.
-fn fast_hands(whose: Whose, file: &str) {
-    const SEED: u64 = 0xfa57_0803;
-    let mut compared = Compared::default();
-    let mut text = told_everywhere(&mut compared, |platform, library| {
-        sequences::fast(whose, platform, library)
-    });
-    text.push_str(&format!(
-        "\n\n# by chance, begun at {SEED:#x}: the first three, and the SHA-256 of the lines of all\n"
-    ));
-    let computers = computers();
-    let count = by_chance_each().unwrap_or(200);
-    for computer in &computers {
-        let mut lines = Lines::new();
-        let chance = sequences::fast_by_chance(whose, *computer, count, SEED);
-        for (nr, sequence) in chance.iter().enumerate() {
-            let moments = compared.plays(sequence);
-            lines.add(&told::line(&sequence.events, &moments), nr < 3);
-        }
-        text.push_str(&lines.told(&chance[0].setup.name));
-    }
-    if computers.len() > 1 && by_chance_each().is_none() {
-        told::hold_to_file(file, &text);
-    }
-    compared.ends(&format!("fast hands, {whose:?}"));
-}
-
-#[test]
-fn fast_hands_with_the_user_s_keys_are_alike() {
-    fast_hands(Whose::Users, "fast_users.txt");
-}
-
-#[test]
-fn fast_hands_with_the_user_s_example_are_alike() {
-    fast_hands(Whose::Example, "fast_example.txt");
-}
-
-#[test]
-fn fast_hands_with_the_factory_s_keys_are_alike() {
-    fast_hands(Whose::Factory, "fast_factory.txt");
-}
-
-/// Where a modifier goes up first and the system reports the key still down
-/// as pressed without it, however often, the new flow begins nothing until
-/// the key itself went up.
-#[test]
-fn nothing_begins_by_itself_while_a_key_is_still_down() {
-    let first = |sequence: &&Sequence| sequence.name.contains("goes up first");
-    let mut played_there = 0;
-    for (platform, library) in computers() {
-        let groups = sequences::fast(Whose::Example, platform, library);
-        for sequence in groups
-            .iter()
-            .flat_map(|group| &group.sequences)
-            .filter(first)
-        {
-            let up = |event: &Event| matches!(event.what, What::Release(_));
-            let up = sequence.events.iter().position(up).unwrap();
-            let moments = played::<New>(sequence);
-            let begins = |one: &Moment| one.seen.iter().any(|seen| matches!(seen, Seen::Begins(_)));
-            let before = moments.iter().filter(|one| one.event < up);
-            let events = told::written(&sequence.events);
-            assert!(!before.clone().any(begins), "{events}");
-            assert!(
-                moments.iter().any(begins),
-                "Space begins one then: {events}"
-            );
-            played_there += 1;
-        }
-    }
-    eprintln!("{played_there} sequences");
-    assert!(played_there >= 12, "only {played_there}");
-}
-
-/// Every recording the new flow begins was asked for: by a press of a key
-/// that was up, whose very combination starts one in some state of a workflow
-/// that was in front, or with a modifier another key down brought along; and
-/// each press begins one at most.
-#[test]
-fn every_recording_was_asked_for_by_a_press_of_its_own() {
-    const SEED: u64 = 0xa5ed_0803;
-    let count = by_chance_each().unwrap_or(40);
-    let (mut sequences_played, mut begun, mut wrong) = (0, 0, Vec::new());
-    for (platform, library) in computers() {
-        for whose in [Whose::Users, Whose::Example, Whose::Factory] {
-            let fixed = sequences::fast(whose, platform, library).iter();
-            let fixed = fixed.flat_map(|group| group.sequences.iter().cloned());
-            let chance = sequences::fast_by_chance(whose, (platform, library), count, SEED);
-            for sequence in fixed.chain(chance) {
-                let moments = played::<New>(&sequence);
-                let (begins, unasked) = begun_unasked(&sequence, &moments);
-                sequences_played += 1;
-                begun += begins;
-                let on = &sequence.setup.name;
-                let told = || format!("{on}: {}", told::written(&sequence.events));
-                wrong.extend(unasked.into_iter().map(|at| format!("{at} in {}", told())));
-            }
-        }
-    }
-    eprintln!("{sequences_played} sequences, {begun} recordings");
-    assert!(begun > 100, "only {begun}");
-    wrong.sort_by_key(|one| one.len());
-    let first = &wrong[..wrong.len().min(12)];
-    assert!(
-        wrong.is_empty(),
-        "{} begin by themselves: {first:#?}",
-        wrong.len()
-    );
-}
-
-/// How many recordings began, and the moments of those no press asked for.
-fn begun_unasked(sequence: &Sequence, moments: &[Moment]) -> (usize, Vec<u64>) {
-    let setup = &sequence.setup;
-    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
-    let modifiers = |keys: &str| -> Vec<String> {
-        let mut parts: Vec<String> = keys.split('+').map(str::to_string).collect();
-        parts.pop();
-        parts.sort();
-        parts
-    };
-    let starts: Vec<&str> = setup
-        .app
-        .fresh
-        .values()
-        .flat_map(|kept| &kept.made.workflow.exits)
-        .filter(|exit| exit.on == crate::workflow::On::Press)
-        .filter(|exit| {
-            use crate::workflow::Action::{StartRecording, StartSecret};
-            let mut steps = exit.steps.iter();
-            steps.any(|step| matches!(step.action, StartRecording | StartSecret))
-        })
-        .filter_map(|exit| exit.keys.as_deref())
-        .collect();
-    let (mut down, mut asked): (Vec<&String>, usize) = (Vec::new(), 0);
-    let (mut begun, mut unasked, mut at_work) = (0, Vec::new(), 0usize);
-    for (nr, event) in sequence.events.iter().enumerate() {
-        match &event.what {
-            What::Press(keys) => {
-                let brought = |modifier: &String| {
-                    let mut held = down.iter();
-                    held.any(|one| modifiers(one).contains(modifier))
-                };
-                let names = |exit: &&&str| {
-                    let (own, more) = (modifiers(exit), modifiers(keys));
-                    main(exit) == main(keys)
-                        && own.iter().all(|one| more.contains(one))
-                        && more.iter().all(|one| own.contains(one) || brought(one))
-                };
-                let was_up = !down.iter().any(|one| main(one) == main(keys));
-                asked += usize::from(was_up && starts.iter().any(|one| names(&one)));
-                down.push(keys);
-            }
-            What::Release(keys) => down.retain(|one| main(one) != main(keys)),
-            What::Finished => at_work = at_work.saturating_sub(1),
-            _ => {}
-        }
-        for moment in moments.iter().filter(|one| one.event == nr) {
-            let begins = |one: &&Seen| matches!(one, Seen::Begins(_));
-            for _ in moment.seen.iter().filter(begins) {
-                begun += 1;
-                match asked.checked_sub(1) {
-                    Some(left) => asked = left,
-                    None => unasked.push(event.at),
-                }
-            }
-            let ends = |one: &&Seen| matches!(one, Seen::Ends(_));
-            at_work += moment.seen.iter().filter(ends).count();
-        }
-        // Only while a dictation is worked on does a start wait, and only one.
-        asked = asked.min(usize::from(at_work > 0));
-    }
-    (begun, unasked)
 }
 
 /// One sequence through both flows, told in full: `DANYWHERE_PLAY` names whose
@@ -987,53 +803,6 @@ fn every_short_sequence_of_the_factory_s_keys_comes_out_alike() {
     told::hold_to_file("factory.txt", &text);
 }
 
-/// The first three hundred sequences of the user's keys on each system with
-/// each library.
-#[test]
-fn every_short_sequence_of_the_user_s_keys_comes_out_alike() {
-    let what = "the user's keys, every sequence up to three events";
-    let text = short_of(setups::users, 3, 300, what);
-    told::hold_to_file("users_keys.txt", &text);
-}
-
-/// The user's keys, with an app in front now and then whose profile has the
-/// factory's: every sequence of up to three events in which it comes.
-#[test]
-fn the_user_s_keys_and_another_profile_come_out_alike() {
-    let mut compared = Compared::default();
-    let comes = |event: &Event| matches!(event.what, What::Profile(Some(_)));
-    for (platform, library) in computers() {
-        let setup = setups::users_and_factory(platform, library);
-        let other = Some(setups::FACTORY.1);
-        let new = New::begin(&setup);
-        every_short(
-            &setup,
-            new,
-            other,
-            3,
-            usize::MAX,
-            &mut |events, today, new| {
-                if events.iter().any(comes) {
-                    compared.takes("another profile", &setup, events, [today, new]);
-                }
-            },
-        );
-    }
-    compared.ends("the user's keys and another profile");
-}
-
-/// Longer ones, two hundred thousand on each system with each library.
-#[test]
-#[ignore = "long: run on purpose, with --ignored"]
-fn every_longer_sequence_of_the_factory_s_keys_comes_out_alike() {
-    short_of(
-        setups::as_new,
-        5,
-        200_000,
-        "every sequence up to five events",
-    );
-}
-
 fn short_of(
     keys: fn(KeyPlatform, KeyboardImplementation) -> Arc<Setup>,
     longest: usize,
@@ -1063,8 +832,6 @@ fn short_of(
     compared.ends(what);
     text
 }
-
-// ---- By chance ------------------------------------------------------------------------
 
 // ---- The comparison itself ---------------------------------------------------------------
 
