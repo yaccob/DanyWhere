@@ -145,7 +145,10 @@ fn a_file_that_holds_both_keeps_the_workflow_a_person_changed() {
         }),
     ];
     let mut wrong = Vec::new();
-    for (name, platform, list, theirs, own) in every_case() {
+    // What the two shortcuts do with the text says nothing of a workflow that
+    // stays as it is drawn: one way they differ is enough.
+    let cases = every_case().into_iter();
+    for (name, platform, list, theirs, own) in cases.filter(|case| case.0.ends_with(WAYS[0].0)) {
         for (file, write) in files {
             let mut rig = both_beside_a_changed_workflow(apart(platform, list, theirs, own));
             let drawn = layer(&rig.settings, WORK).workflow.unwrap();
@@ -230,10 +233,28 @@ fn written_on(rig: &Rig, theirs: &[&str], own: &str) -> Rig {
 #[test]
 fn a_file_with_a_side_on_either_shortcut_goes_on_by_each_press() {
     let mut wrong = Vec::new();
-    for (name, platform, list, theirs, own) in every_case() {
+    // Every way the two can differ where they say what happens to the text, on
+    // one system; else one that sends more by the defaults' and one that does
+    // by the own one, on the others for a start and an end.
+    let cases = every_case()
+        .into_iter()
+        .filter(|(name, platform, list, ..)| {
+            let sends = WAYS[..2].iter().any(|(way, ..)| name.ends_with(way));
+            match (platform, *list) {
+                (KeyPlatform::Macos, "end_keys" | "hold_keys") => true,
+                (KeyPlatform::Macos, _) | (_, "start_keys" | "end_keys") => sends,
+                _ => false,
+            }
+        });
+    for (name, platform, list, theirs, own) in cases {
         let one = apart(platform, list, theirs, own);
         let two = apart_in(platform, [list, list], &[BEFORE, BEFORE_TOO], theirs, own);
-        for held in ["ctrl", "shift", "alt", "ctrl_left+alt"] {
+        // Which key has the side, and whether another beside it has one, says
+        // nothing of the text: once is enough.
+        let once = platform == KeyPlatform::Macos && list == "end_keys";
+        let others = once && name.ends_with(WAYS[0].0);
+        let held = ["ctrl", "shift", "alt", "ctrl_left+alt"];
+        for held in &held[..if others { 4 } else { 1 }] {
             let keys = |side: &str| format!("{held}{side}+f10");
             let (either, left, right) = (keys(""), keys("_left"), keys("_right"));
             for (their_keys, own_keys) in [

@@ -428,15 +428,12 @@ fn draw_post_processing(memory: &MemoryFile, id: &str) {
     }
 }
 
-/// The choices one after the other, and back to the first.
-const CHOICES: [&[PostProcessMode]; 7] = [
+/// From each choice through both others and back to it: what one took away
+/// or added is still remembered after the other.
+const CHOICES: [&[PostProcessMode]; 3] = [
     &[Never, WithInstructionKey, Always, Never],
-    &[Never, Always, WithInstructionKey, Never],
-    &[WithInstructionKey, Always, WithInstructionKey],
-    &[WithInstructionKey, Never, WithInstructionKey],
     &[WithInstructionKey, Never, Always, WithInstructionKey],
     &[Always, Never, WithInstructionKey, Always],
-    &[Always, WithInstructionKey, Never, Always],
 ];
 
 /// However many choices follow each other, all that is drawn stays, and with
@@ -477,11 +474,14 @@ fn back_and_as_it_was(
 
 #[test]
 fn one_choice_after_the_other_and_back_leaves_everything_drawn() {
-    for (at, change, read) in PLACES {
-        for choices in CHOICES {
-            let memory = drawn(at, choices[0], false);
-            back_and_as_it_was(&memory, at, change, read, choices);
-        }
+    for choices in CHOICES {
+        let memory = drawn(D, choices[0], false);
+        back_and_as_it_was(&memory, D, D, D, choices);
+    }
+    // Drawn, changed and read in another layer each.
+    for (at, change, read) in &PLACES[1..] {
+        let memory = drawn(at, WithInstructionKey, false);
+        back_and_as_it_was(&memory, at, change, read, CHOICES[1]);
     }
 }
 

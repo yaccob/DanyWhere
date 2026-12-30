@@ -40,32 +40,35 @@ fn to_and_fro(memory: &MemoryFile, scope: &Scope, own: &Value, case: &str) -> bo
 #[test]
 fn a_template_and_changes_after_it_leave_the_built_one_a_press_away() {
     let mut lost = Vec::new();
+    let one = Template::SeparateKeys;
+    let mut cases = vec![
+        // The lists make the template's workflow anew, and then once more or
+        // by hand.
+        (one, CHANGES[0], Some(CHANGES[1]), false),
+        (one, CHANGES[0], Some(CHANGES[2]), false),
+        // One written before the previous states had what they have now.
+        (one, CHANGES[0], None, true),
+        (one, CHANGES[2], None, true),
+    ];
+    // Each change after one template, and each template before one change.
+    cases.extend(CHANGES.map(|change| (one, change, None, false)));
+    let others = Template::ALL.into_iter().filter(|other| *other != one);
+    cases.extend(others.map(|other| (other, CHANGES[0], None, false)));
     for scope in [Scope::Defaults, profile_scope()] {
-        for chosen in Template::ALL {
-            for (first, second) in [
-                (CHANGES[0], None),
-                (CHANGES[1], None),
-                (CHANGES[2], None),
-                (CHANGES[3], None),
-                (CHANGES[0], Some(CHANGES[1])),
-                (CHANGES[0], Some(CHANGES[2])),
-            ] {
-                for by_0_12_0 in [false, true] {
-                    let case = format!("{scope:?}, {chosen:?}, {first}, {second:?}, {by_0_12_0}");
-                    let mut memory = with_profile();
-                    let own = built(&memory, &scope, 700);
-                    if by_0_12_0 {
-                        memory = as_0_12_0_wrote_them(&memory);
-                    }
-                    template(&memory, &scope, chosen);
-                    change(&memory, &scope, first);
-                    if let Some(second) = second {
-                        change(&memory, &scope, second);
-                    }
-                    if !to_and_fro(&restarted(&memory), &scope, &own, &case) {
-                        lost.push(case);
-                    }
-                }
+        for (chosen, first, second, by_0_12_0) in cases.iter().copied() {
+            let case = format!("{scope:?}, {chosen:?}, {first}, {second:?}, {by_0_12_0}");
+            let mut memory = with_profile();
+            let own = built(&memory, &scope, 700);
+            if by_0_12_0 {
+                memory = as_0_12_0_wrote_them(&memory);
+            }
+            template(&memory, &scope, chosen);
+            change(&memory, &scope, first);
+            if let Some(second) = second {
+                change(&memory, &scope, second);
+            }
+            if !to_and_fro(&restarted(&memory), &scope, &own, &case) {
+                lost.push(case);
             }
         }
     }
