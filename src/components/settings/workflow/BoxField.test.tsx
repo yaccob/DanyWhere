@@ -125,6 +125,8 @@ const Field = ({
   };
   return (
     <BoxField
+      otherKey={undefined}
+      onOpen={() => {}}
       notesOf={() => []}
       box={box}
       editing={{

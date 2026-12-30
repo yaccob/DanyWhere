@@ -398,16 +398,28 @@ function namedStates(
 }
 
 /** The releases boxes lack to run, each once, at the state of the picture it
- * is missing in; none at rest, where every key is up. */
+ * is missing in; none at rest, where every key is up, nor where a box waits
+ * that only has to get the key (`NotRunning.other_key`). */
 function releasesLacked(view: WorkflowView): { from: number; keys: string }[] {
+  const { states, transitions } = view.diagram;
+  const waits = (state: number, keys: string) =>
+    view.not_running.some(
+      ({ other_key: other }) =>
+        other?.keys === keys &&
+        transitions.some(
+          ({ exit, from }) =>
+            states[from].circle === state && other.boxes.includes(exit ?? ""),
+        ),
+    );
   const found = new Map<string, { from: number; keys: string }>();
   for (const { lacks } of view.not_running)
     for (const lack of lacks) {
       if (lack.kind !== "release" || lack.state === 0) continue;
-      const from = withFewestDown(view.diagram.states, lack.state);
+      const from = withFewestDown(states, lack.state);
       if (from < 0) continue;
       for (const keys of lack.keys)
-        found.set(`${from} ${keys}`, { from, keys });
+        if (!waits(lack.state, keys))
+          found.set(`${from} ${keys}`, { from, keys });
     }
   return [...found.values()];
 }

@@ -10,7 +10,12 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import type { Lacks, WorkflowEditing, WorkflowView } from "@/bindings";
+import type {
+  Lacks,
+  OtherKey,
+  WorkflowEditing,
+  WorkflowView,
+} from "@/bindings";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
@@ -292,4 +297,83 @@ test("what stands above the diagram keeps its height while a field is open", () 
     else
       delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
   }
+});
+
+/** Other boxes of the picture, each on an entry of its own. */
+const OTHERS = [
+  ...new Set(transitions.slice(1).flatMap(({ exit }) => exit ?? [])),
+];
+/** The start, which lacks its release, with what the program says beside it. */
+const withOther = (other: Partial<OtherKey>, lacks = [RELEASE]) => {
+  const shown = view(lacks);
+  const other_key = { boxes: [], keys: null, needed_by: [], ...other };
+  shown.not_running[0].other_key = other_key;
+  return show(lacks, shown);
+};
+const runs = () => within(field().getByTestId("box-runs"));
+const buttons = () =>
+  runs()
+    .getAllByRole("button")
+    .map((button) => button.textContent!);
+
+test("the boxes on another key are named, and one press gives them the key", async () => {
+  const boxes = OTHERS.slice(0, 3);
+  mockCommand("editWorkflow", async () =>
+    ok({ told: { kind: "changed" as const }, undo: null }),
+  );
+  await withOther({ boxes, keys: START.keys });
+  await openStopped();
+  const named = buttons();
+  expect(named.slice(0, 3).every((name) => /^“.+” in /.test(name))).toBe(true);
+  expect(named[3]).toBe("Use the Same Key at the 3 Boxes after It");
+  expect(runs().getByRole("status").textContent).toContain(
+    "Still on another key: “",
+  );
+  expect(rawTextIn()).toEqual([]);
+  expect(callsOf("editWorkflow")).toEqual([]);
+  await press(runs().getByRole("button", { name: named[3] }));
+  await settle();
+  expect(callsOf("editWorkflow").map(([, edit]) => edit)).toEqual([
+    { op: "change_key", exits: boxes, keys: START.keys },
+  ]);
+});
+
+test("a name opens its box", async () => {
+  await withOther({ boxes: [OTHERS[0]], keys: START.keys });
+  await openStopped();
+  const [name, button] = buttons();
+  expect(button).toBe("Use the Same Key at the Box after It");
+  await press(runs().getByRole("button", { name }));
+  await settle();
+  expect(screen.getByTestId("workflow-field").textContent).toContain(name);
+  expect(runs().getByRole("status").textContent).not.toContain("another key");
+});
+
+test("where a release waits for the key, no second one is offered", async () => {
+  const waiting = transitions.find(({ from }) => from === START.to)!.exit!;
+  await withOther({ boxes: [waiting], keys: START.keys });
+  expect(marks().querySelectorAll("[data-missing]")).toHaveLength(0);
+  await openStopped();
+  expect(
+    field().queryAllByRole("button", { name: /Add the Release/ }),
+  ).toHaveLength(0);
+  cleanup();
+  // On several keys nothing says which: it is named, and the release offered.
+  await withOther({ boxes: [waiting] });
+  expect(marks().querySelectorAll("[data-missing]")).toHaveLength(1);
+  await openStopped();
+  expect(buttons()).toEqual([
+    expect.stringMatching(/^“.+” in /),
+    "Add the Release",
+  ]);
+});
+
+test("a release others need is said to be needed, five of them by name", async () => {
+  await withOther({ needed_by: OTHERS.slice(0, 8) });
+  await openStopped();
+  expect(runs().getByRole("status").textContent).toMatch(
+    /The release is still needed by: “.+ and 3 more$/,
+  );
+  expect(buttons()).toHaveLength(6);
+  expect(buttons()[5]).toBe("Add the Release");
 });

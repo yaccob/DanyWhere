@@ -3636,6 +3636,15 @@
           "press": "Die Taste ist hier schon gedrückt.",
           "release": "Die Taste ist hier nicht gedrückt.",
           "time": "Die Haltezeit der Taste läuft hier nicht."
+        },
+        "otherKey": "Noch auf einer anderen Taste:",
+        "neededBy": "Das Loslassen brauchen noch:",
+        "more": "und {{n}} weitere",
+        "sameKey": {
+          "after": "Dieselbe Taste am Kasten dahinter einsetzen",
+          "allAfter": "Dieselbe Taste an den {{n}} Kästen dahinter einsetzen",
+          "before": "Dieselbe Taste am Kasten davor einsetzen",
+          "allOthers": "Dieselbe Taste an den {{n}} anderen Kästen einsetzen"
         }
       }
     }

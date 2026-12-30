@@ -87,7 +87,8 @@ export const CircleField: React.FC<
     <div className="space-y-2" data-testid="workflow-circle">
       {!adding && (
         <AddRelease
-          {...{ circle, editing }}
+          circle={circle}
+          drawn={props.drawn}
           os={props.os}
           onAddRelease={(_, keys) => onAdd({ keys })}
         />
