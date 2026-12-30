@@ -141,7 +141,7 @@ fn all_chords() -> impl Iterator<Item = Chord> {
     PASTES
         .iter()
         .map(|method| Chord::paste(method).unwrap())
-        .chain(OWN_KEYS.map(Chord::of))
+        .chain(OWN_KEYS.map(|key| Chord::of(key).unwrap()))
 }
 
 #[test]
