@@ -8,7 +8,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use super::checks::{phase_after, phase_after_all, Phase};
+use super::checks::{phase_after, phase_after_all, phase_by_steps, Phase};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use super::run::{step, Event, Position};
@@ -31,6 +31,14 @@ pub struct EndOf {
     pub text: Option<String>,
     /// The keys pressed after it, in their order.
     pub keys: Vec<String>,
+}
+
+/// Whether `exit` ends a dictation: it stops the recording and none runs on
+/// after it, as one does that goes on to the spoken instruction.
+pub fn ends_a_recording(exit: &Exit) -> bool {
+    let mut steps = exit.steps.iter();
+    steps.any(|step| step.action == Action::StopRecording)
+        && phase_by_steps(exit, Phase::Text) == Phase::Idle
 }
 
 /// What `exit` of `workflow` does with the text, where it ends a recording

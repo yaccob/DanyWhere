@@ -6,6 +6,7 @@ use super::*;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::change::apply;
 use crate::workflow::edit::EditContext;
+use crate::workflow::ends::ends_a_recording;
 use crate::workflow::{check, errors, from_lists, CheckContext, Problem, REST};
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
@@ -198,6 +199,50 @@ fn every_template_is_a_workflow_that_runs_on_every_system_and_library() {
                     Some(&Action::StartInstruction)
                 );
             }
+        }
+    }
+}
+
+/// Every end the lists make, in the factory's lists and in every template's,
+/// appends what was typed meanwhile, as its last step; its delivery stays the
+/// one part it was without it, so an ordinary dictation inserts at once.
+#[test]
+fn every_end_appends_what_was_typed_last_and_stays_one_part() {
+    let last = Some(Action::AppendTyped);
+    for template in Template::ALL {
+        for platform in SYSTEMS {
+            let values = values_of(template, platform);
+            let library = KeyboardImplementation::HandyKeys;
+            let made = from_lists(&values, 300, platform, library);
+            let context = EditContext {
+                checks: CheckContext::new(platform, library),
+                lists: &made,
+            };
+            let extra = template.extra(&made).unwrap();
+            let whole = apply(&made.workflow, &extra, &context).unwrap().workflow;
+            let ends = whole.exits.iter().filter(|exit| ends_a_recording(exit));
+            let mut count = 0;
+            for exit in ends {
+                count += 1;
+                let at = format!("{template:?} {platform:?} {}", exit.id);
+                let (step, before) = exit.steps.split_last().unwrap();
+                assert_eq!(Some(step.action.clone()), last, "{at}");
+                assert!(before
+                    .iter()
+                    .all(|step| Some(&step.action) != last.as_ref()));
+                let plan = crate::end_run::plan(&exit.steps).unwrap();
+                assert!(plan.one_part().is_some(), "{at}");
+                assert_eq!(crate::end_run::plan(before).unwrap(), plan, "{at}");
+            }
+            assert!(count > 3, "{template:?} {platform:?}: {count} ends");
+            let others = whole.exits.iter().filter(|exit| !ends_a_recording(exit));
+            let steps = others.flat_map(|exit| &exit.steps);
+            assert_eq!(
+                steps
+                    .filter(|step| Some(&step.action) == last.as_ref())
+                    .count(),
+                0
+            );
         }
     }
 }

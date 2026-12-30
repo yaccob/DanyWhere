@@ -9,7 +9,8 @@
 //! `post_processes` and `prompt_id`), so a store is read as before and
 //! nothing migrates. This is the one place that reads an end's steps from
 //! them, in today's order: stop, recognize, post-process, History, insert,
-//! the appended text, the key presses ([`steps_of`], [`delivery_steps`]).
+//! the appended text, the key presses, everything typed meanwhile
+//! ([`steps_of`], [`delivery_steps`]).
 //! `workflow::from_lists` builds a workflow's exits with it, and the
 //! dictation's flow delivers by it, step after step
 //! (`end_run::plan`), so a freer order a workflow holds runs as it
@@ -174,9 +175,21 @@ impl ExitSteps {
     }
 }
 
+/// Has `steps`, an end's, append everything typed meanwhile
+/// ([`Action::AppendTyped`]), where `on`, or not. Where they don't yet, it
+/// comes last, after what the end itself types and presses.
+pub fn append_typed(steps: &mut Vec<Step>, on: bool) {
+    let appends = |step: &Step| step.action == Action::AppendTyped;
+    if !on {
+        steps.retain(|step| !appends(step));
+    } else if !steps.iter().any(appends) {
+        steps.push(Step::of(Action::AppendTyped));
+    }
+}
+
 /// The steps that take `end`'s text where it goes, once it is recognized
 /// and post-processed: insert, the appended text, the key presses, with the
-/// key names of `platform`.
+/// key names of `platform`, and what was typed meanwhile.
 pub fn delivery_steps(end: &EndKey, platform: KeyPlatform) -> Vec<Step> {
     let mut steps = vec![Step::of(Action::Insert)];
     let append = crate::append_text::for_value(&end.append_text);
@@ -186,6 +199,7 @@ pub fn delivery_steps(end: &EndKey, platform: KeyPlatform) -> Vec<Step> {
     for key in append.keys {
         steps.push(Step::with_key(Action::SendKey, &key.name(platform)));
     }
+    append_typed(&mut steps, true);
     steps
 }
 
@@ -335,7 +349,10 @@ mod tests {
             .0
             .iter()
             .filter_map(|step| match &step.action {
-                Action::StopRecording | Action::Recognize | Action::History => None,
+                Action::StopRecording
+                | Action::Recognize
+                | Action::History
+                | Action::AppendTyped => None,
                 Action::PostProcess => Some(match &step.prompt_id {
                     Some(id) => format!("post_process:{id}"),
                     None => "post_process".to_string(),
@@ -415,7 +432,8 @@ mod tests {
                 Action::PostProcess,
                 Action::History,
                 Action::Insert,
-                Action::SendKey
+                Action::SendKey,
+                Action::AppendTyped
             ]
         );
         assert_eq!(pieces, None);
