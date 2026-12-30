@@ -272,15 +272,6 @@ impl Keyboard {
         self.state.offering.stands
     }
 
-    /// "Insert" is clicked.
-    pub(super) fn inserts(&mut self, offer: u32) {
-        if self.at_the_desk(|desk| desk.command(Command::InsertRecording { turn: offer })) {
-            return;
-        }
-        let effect = self.state.on_insert_recording(offer);
-        self.took(effect);
-    }
-
     pub(super) fn hears(&self, combo: &str) -> Option<ShortcutBinding> {
         if let Some(desk) = &self.desk {
             return desk.hears(combo);
@@ -1617,8 +1608,7 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
                     &kept,
                 );
                 let ends = !settings.end_keys.is_empty();
-                let holds =
-                    |id: &str| settings.hold_keys.iter().any(|hold| id.ends_with(&hold.id));
+                let holds = |id: &str| settings.hold_keys.iter().any(|hold| id.ends_with(&hold.id));
                 let starting: BTreeMap<String, ShortcutBinding> = starting
                     .into_iter()
                     .filter(|binding| ends || holds(&binding.id))

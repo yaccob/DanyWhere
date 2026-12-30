@@ -36,7 +36,7 @@ fn out_of_it(desk: &mut Desk, name: &str) {
 }
 
 #[test]
-fn out_of_a_state_without_a_box_the_tray_s_line_leads_to_rest() {
+fn no_key_leads_into_a_state_without_a_box() {
     everywhere(|platform, library, name| {
         if library == KeyboardImplementation::None {
             return;
@@ -57,7 +57,10 @@ fn out_of_a_state_without_a_box_the_tray_s_line_leads_to_rest() {
             &mut settings,
             platform,
             json!({ "op": "several", "edits": [
-                press(rest.clone(), "ctrl+f9", state.clone()), press(state, "ctrl+f8", rest),
+                press(rest.clone(), "ctrl+f9", state.clone()),
+                press(state, "ctrl+f8", json!({ "new": 1 })),
+                { "op": "add_exit", "from": { "new": 1 }, "on": "release", "keys": "ctrl+f8", "to": rest,
+                  "steps": [], "like": null },
             ] }),
         );
         let back = exits(&settings, platform)
@@ -76,25 +79,9 @@ fn out_of_a_state_without_a_box_the_tray_s_line_leads_to_rest() {
         );
         desk.change(settings.clone());
         assert_eq!(desk.circle(), REST, "{name}");
-        let at_rest = desk.keys();
+        assert!(!desk.keys().contains(&"ctrl+f9".to_string()), "{name}");
         desk.tap("ctrl+f9");
-        assert_eq!(desk.circle(), back.from, "{name}");
-        assert_eq!(
-            desk.keys(),
-            Vec::<String>::new(),
-            "{name}: no key of its own"
-        );
-        desk.did();
-        desk.tap(&start);
-        assert_eq!(desk.did(), Vec::<String>::new(), "{name}: nothing starts");
-        desk.escape();
-        assert_eq!(
-            desk.circle(),
-            back.from,
-            "{name}: Escape is the app's in front"
-        );
-        out_of_it(&mut desk, name);
-        assert_eq!(desk.keys(), at_rest, "{name}");
+        assert_eq!(desk.circle(), REST, "{name}");
         desk.did();
         desk.tap(&start);
         let did = desk.did();
@@ -178,6 +165,6 @@ fn whatever_boxes_are_left_nobody_stays_where_no_key_leads_on() {
                 out_of_it(&mut fresh, &name);
             }
         }
-        assert!(dead > 0, "{name}: some ended in a state");
+        assert_eq!(dead, 0, "{name}: no key leads where none leads on");
     });
 }
