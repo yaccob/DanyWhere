@@ -440,3 +440,18 @@ fn probe_the_delivery_that_waited_first_takes_the_turn_first() {
         "of 60 times, the delivery that began to wait later took the turn first"
     );
 }
+
+// ---- Any key ----------------------------------------------------------------
+
+#[test]
+fn any_key_follows_the_text() {
+    for name in ["space", "shift+f9"] {
+        let plan = plan(&[insert(), key(name)]).expect(name);
+        let part = plan.one_part().expect("one part");
+        assert_eq!(part.keys.len(), 1, "{name}");
+        // The platform reads the very key out of the value it gets.
+        let read = crate::append_text::for_value(&part.value(MAC));
+        assert_eq!(read, part.append(), "{name}");
+        assert_eq!(part.recorded().keys, [], "{name}");
+    }
+}

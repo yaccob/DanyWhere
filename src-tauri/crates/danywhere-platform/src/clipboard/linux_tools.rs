@@ -192,16 +192,18 @@ impl Chord {
             })
     }
 
-    /// DanyWhere's own key press `key` after a text (`append_text`).
-    pub(crate) fn of(key: AppendKey) -> Chord {
+    /// DanyWhere's own key press `key` after a text (`append_text`); none for
+    /// one the tools don't send.
+    pub(crate) fn of(key: AppendKey) -> Option<Chord> {
         let (modifiers, key): (&'static [Modifier], ChordKey) = match key {
             AppendKey::Enter => (&[], ChordKey::Return),
             AppendKey::Tab => (&[], ChordKey::Tab),
             AppendKey::ShiftEnter => (&[Modifier::Shift], ChordKey::Return),
             AppendKey::CtrlEnter => (&[Modifier::Ctrl], ChordKey::Return),
             AppendKey::CmdEnter => (&[Modifier::Super], ChordKey::Return),
+            AppendKey::Other(_) => return None,
         };
-        Chord { modifiers, key }
+        Some(Chord { modifiers, key })
     }
 }
 
@@ -1265,7 +1267,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         ];
         for (key, args) in wtype {
             let args = [*args, &["-p", "VoidSymbol"]].concat();
-            assert_eq!(wtype_args(Chord::of(*key)), args, "wtype {key:?}");
+            assert_eq!(wtype_args(Chord::of(*key).unwrap()), args, "wtype {key:?}");
         }
         let dotool = [
             (Enter, "key enter\n"),
@@ -1275,7 +1277,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             (CmdEnter, "key super+enter\n"),
         ];
         for (key, line) in dotool {
-            assert_eq!(dotool_line(Chord::of(key)), line, "dotool {key:?}");
+            assert_eq!(dotool_line(Chord::of(key).unwrap()), line, "dotool {key:?}");
         }
         let raw: &[(AppendKey, &[&str])] = &[
             (Enter, &["key", "28:1", "28:0"]),
@@ -1286,7 +1288,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         ];
         for (key, args) in raw {
             assert_eq!(
-                ydotool_args(Chord::of(*key), YdotoolKeySyntax::RawKeycodes).unwrap(),
+                ydotool_args(Chord::of(*key).unwrap(), YdotoolKeySyntax::RawKeycodes).unwrap(),
                 *args,
                 "ydotool 1.x {key:?}"
             );
@@ -1299,13 +1301,13 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         ];
         for (key, chord) in symbolic {
             assert_eq!(
-                ydotool_args(Chord::of(key), YdotoolKeySyntax::Symbolic).unwrap(),
+                ydotool_args(Chord::of(key).unwrap(), YdotoolKeySyntax::Symbolic).unwrap(),
                 ["key", chord],
                 "ydotool 0.1.x {key:?}"
             );
         }
         // No name for Super that 0.1.x surely knows: the next way sends it.
-        assert!(ydotool_args(Chord::of(CmdEnter), YdotoolKeySyntax::Symbolic).is_err());
+        assert!(ydotool_args(Chord::of(CmdEnter).unwrap(), YdotoolKeySyntax::Symbolic).is_err());
         // xdotool's keysyms; a key of DanyWhere's own clears no modifier,
         // it waited for them to go up (`own_keys`).
         let xdotool = [
@@ -1317,7 +1319,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         ];
         for (key, chord) in xdotool {
             assert_eq!(
-                xdotool_args(Chord::of(key), false),
+                xdotool_args(Chord::of(key).unwrap(), false),
                 ["key", chord],
                 "xdotool {key:?}"
             );
@@ -1430,11 +1432,11 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             Modifiers::CTRL_LEFT | Modifiers::SHIFT_LEFT
         );
         assert_eq!(
-            Chord::of(AppendKey::CmdEnter).held_modifiers(),
+            Chord::of(AppendKey::CmdEnter).unwrap().held_modifiers(),
             Modifiers::CMD_LEFT
         );
         assert_eq!(
-            Chord::of(AppendKey::Enter).held_modifiers(),
+            Chord::of(AppendKey::Enter).unwrap().held_modifiers(),
             Modifiers::empty()
         );
     }
@@ -1442,7 +1444,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
     #[test]
     fn letting_go_of_a_chord_on_ydotoold_presses_nothing() {
         assert_eq!(
-            ydotool_release_args(Chord::of(AppendKey::CtrlEnter)),
+            ydotool_release_args(Chord::of(AppendKey::CtrlEnter).unwrap()),
             ["key", "28:0", "29:0"]
         );
         assert_eq!(
@@ -1517,7 +1519,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
                     std::io::Write::write_all(&mut log, b"enigo\n").unwrap();
                     Ok(())
                 }
-                tool => tools.send_chord(tool, Chord::of(key), false),
+                tool => tools.send_chord(tool, Chord::of(key).unwrap(), false),
             });
             (sent, started.elapsed())
         }

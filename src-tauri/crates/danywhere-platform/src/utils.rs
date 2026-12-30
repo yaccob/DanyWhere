@@ -171,14 +171,8 @@ unsafe fn process_integrity_level(
     Ok(*GetSidSubAuthority(sid, count.saturating_sub(1)))
 }
 
-/// Check if using the Wayland display server protocol
 #[cfg(target_os = "linux")]
-pub fn is_wayland() -> bool {
-    std::env::var("WAYLAND_DISPLAY").is_ok()
-        || std::env::var("XDG_SESSION_TYPE")
-            .map(|v| v.to_lowercase() == "wayland")
-            .unwrap_or(false)
-}
+pub use danywhere_core::env_vars::is_wayland;
 
 /// Check if running on KDE Plasma desktop environment
 #[cfg(target_os = "linux")]

@@ -283,8 +283,8 @@ pub enum Action {
     Clipboard,
     /// A14: `text` is appended.
     TypeText,
-    /// A15: `key` is pressed in the app in front (`Enter`, `Shift+Enter`,
-    /// as "Append" writes it).
+    /// A15: `key` is pressed in the app in front, in the names of the exits'
+    /// keys or those "Append" writes (`Shift+Enter`).
     SendKey,
     /// A16: the names of the word lists are checked by a language model in
     /// a dictation that isn't post-processed (`word_list_check`): right

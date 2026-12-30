@@ -85,6 +85,13 @@ impl Part {
         }
     }
 
+    /// The part as History keeps it, whose window knows the named keys only.
+    pub fn recorded(&self) -> Self {
+        let mut part = self.clone();
+        part.keys.retain(|key| !matches!(key, AppendKey::Other(_)));
+        part
+    }
+
     fn is_empty(&self) -> bool {
         self.text.is_none() && self.typed.is_empty() && self.keys.is_empty()
     }
@@ -157,14 +164,9 @@ pub enum Refused {
     TwoDeliveries,
 }
 
-/// The key `name` stands for (`Enter`, `Shift+Enter`, `Cmd+Enter`, as
-/// "Append" writes it).
+/// The key `name` stands for, in the names of the exits' keys.
 fn key_of(name: &str) -> Option<AppendKey> {
-    let read = crate::append_text::for_value(&format!("{{{}}}", name.trim()));
-    match (read.text.is_empty(), read.keys.as_slice()) {
-        (true, [key]) => Some(*key),
-        _ => None,
-    }
+    AppendKey::sent_as(name, KeyPlatform::current(), crate::env_vars::is_wayland())
 }
 
 /// The parts of `steps`, an exit's steps; the steps that don't deliver

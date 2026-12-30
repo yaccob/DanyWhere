@@ -40,6 +40,8 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::key_combo::key_codes::{one_side, pressed_for};
+use crate::key_combo::Hotkey;
 use crate::settings::{AutoSubmitKey, PasteMethod};
 
 /// Whether `a` and `b` are the same text, at compile time.
@@ -138,9 +140,37 @@ pub enum AppendKey {
     /// only a stored value can hold it.
     CmdEnter,
     CtrlEnter,
+    /// Any other key, which only a workflow's step names (`Action::SendKey`):
+    /// no field, no window and no entry of History holds it.
+    #[serde(skip)]
+    Other(Hotkey),
 }
 
+/// What the name between braces of an [`AppendKey::Other`] begins with, so
+/// that a text such as `{f5}` stays a text.
+const OTHER: &str = "key:";
+
 impl AppendKey {
+    /// The key press `keys`, as a workflow's exit writes its own; none where
+    /// DanyWhere can't send it on `platform`. Under Wayland that is each one
+    /// but those named above, which the desktop's tools send.
+    pub fn sent_as(keys: &str, platform: KeyPlatform, wayland: bool) -> Option<Self> {
+        let mut keys: Hotkey = keys.parse().ok()?;
+        keys.modifiers = one_side(keys.modifiers);
+        let named = [
+            Self::Enter,
+            Self::Tab,
+            Self::ShiftEnter,
+            Self::CmdEnter,
+            Self::CtrlEnter,
+        ];
+        let named = named
+            .into_iter()
+            .find(|key| crate::own_keys::combination_of(*key) == keys);
+        let can_be_sent = !wayland && pressed_for(&keys, platform).is_some();
+        named.or(can_be_sent.then_some(Self::Other(keys)))
+    }
+
     /// The key press as `platform` writes it in the stored value, without
     /// the braces.
     pub fn name(self, platform: KeyPlatform) -> String {
@@ -150,6 +180,10 @@ impl AppendKey {
             Self::ShiftEnter => "Shift+Enter".to_string(),
             Self::CmdEnter => format!("{}+Enter", platform.meta_name()),
             Self::CtrlEnter => "Ctrl+Enter".to_string(),
+            Self::Other(keys) => {
+                let macos = platform == KeyPlatform::Macos;
+                format!("{OTHER}{}", keys.to_handy_string_for(macos))
+            }
         }
     }
 }
@@ -402,6 +436,9 @@ fn name_parts(name: &str) -> (Option<String>, String) {
 /// The key press named between braces, by any system's names. Case and
 /// spaces don't count; `Control` is Ctrl everywhere.
 fn key_of(name: &str) -> Option<AppendKey> {
+    if let Some(keys) = name.strip_prefix(OTHER) {
+        return keys.parse().ok().map(AppendKey::Other);
+    }
     let (modifier, base) = name_parts(name);
     let enter = matches!(base.as_str(), "enter" | "return");
     match modifier.as_deref() {
@@ -607,6 +644,32 @@ mod tests {
             KeyPlatform::current(),
             KeyPlatform::named(std::env::consts::OS)
         );
+    }
+
+    /// The names the exits of a workflow write, on each system.
+    #[test]
+    fn a_step_sends_any_key_and_a_named_one_stays_what_it_was() {
+        let sent = |keys: &str, platform| AppendKey::sent_as(keys, platform, false);
+        for platform in ALL {
+            assert_eq!(sent("Enter", platform), Some(AppendKey::Enter));
+            assert_eq!(sent("shift+return", platform), Some(AppendKey::ShiftEnter));
+            for keys in ["space", "f9", "\\", "ctrl+shift_right+k"] {
+                let key = sent(keys, platform).expect(keys);
+                let read = for_value(&compose("a{b}", &[key], platform));
+                assert_eq!((read.text.as_str(), read.keys), ("a{b}", vec![key]));
+            }
+            assert_eq!(sent("other", platform), None);
+        }
+        assert_eq!(sent("pause", MAC), None);
+        assert_eq!(for_value("{f9}").keys, []);
+    }
+
+    /// Its tools don't send the others yet.
+    #[test]
+    fn under_wayland_only_the_named_keys_are_sent() {
+        let sent = |keys: &str| AppendKey::sent_as(keys, LINUX, true);
+        assert_eq!(sent("Tab"), Some(AppendKey::Tab));
+        assert_eq!(sent("space"), None);
     }
 
     fn text(text: &str) -> AppendPart {

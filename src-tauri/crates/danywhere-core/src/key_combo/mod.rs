@@ -43,6 +43,7 @@ use std::fmt;
 pub mod accelerator;
 mod hotkey;
 mod key;
+pub mod key_codes;
 pub mod key_labels;
 pub mod mac_names;
 mod modifiers;

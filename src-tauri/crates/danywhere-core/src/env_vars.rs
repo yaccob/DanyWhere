@@ -44,6 +44,14 @@ pub fn env_var(name: &str) -> Option<String> {
     env_var_os(name).and_then(|value| value.into_string().ok())
 }
 
+/// Whether the desktop speaks Wayland, which only Linux knows.
+pub fn is_wayland() -> bool {
+    std::env::var("WAYLAND_DISPLAY").is_ok()
+        || std::env::var("XDG_SESSION_TYPE")
+            .map(|v| v.to_lowercase() == "wayland")
+            .unwrap_or(false)
+}
+
 /// Whether `value` is a truthy flag (e.g. "1", "true", "yes", "on").
 /// "0", "false", "no", "off" and the empty string are falsy
 /// (case-insensitive), and so is no value.

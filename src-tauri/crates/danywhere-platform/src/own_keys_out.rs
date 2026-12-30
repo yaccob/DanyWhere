@@ -39,7 +39,11 @@
 
 use std::time::Duration;
 
-use danywhere_core::append_text::AppendKey;
+use danywhere_core::append_text::{AppendKey, KeyPlatform};
+use danywhere_core::key_combo::{
+    key_codes::{pressed_for, Code},
+    Hotkey,
+};
 use danywhere_core::own_keys::{
     FrontWindow, KeySender, KeyWay, OwnKeys, Pace, Place, Reach, ShortcutsOnKey, StayPut, Unsent,
     Why,
@@ -226,7 +230,10 @@ fn press_through(
     ) -> Result<(), crate::clipboard::linux_tools::WayFailure>,
     mut enigo: impl FnMut(AppendKey) -> Result<(), String>,
 ) -> Result<(), String> {
-    let chord = crate::clipboard::linux_tools::Chord::of(key);
+    // The tools send the named keys alone.
+    let Some(chord) = crate::clipboard::linux_tools::Chord::of(key) else {
+        return enigo(key);
+    };
     crate::clipboard::linux_tools::send_through(ways, |way| match way {
         KeyWay::Enigo => enigo(key).map_err(Into::into),
         tool_way => tool(tool_way, chord),
@@ -414,6 +421,7 @@ fn press(enigo: &mut Enigo, key: AppendKey) -> Result<(), String> {
         AppendKey::ShiftEnter => (Some(Key::Shift), Key::Return),
         AppendKey::CtrlEnter => (Some(Key::Control), Key::Return),
         AppendKey::CmdEnter => (Some(Key::Meta), Key::Return),
+        AppendKey::Other(keys) => return press_codes(enigo, &keys),
     };
     if let Some(modifier) = modifier {
         enigo
@@ -434,6 +442,29 @@ fn press(enigo: &mut Enigo, key: AppendKey) -> Result<(), String> {
             .map_err(|e| format!("Failed to release {modifier:?}: {e}"))?;
     }
     tapped
+}
+
+/// Presses and releases `keys` by its codes on this system, its modifiers
+/// around the key. What went down goes up again, also where a later one fails.
+fn press_codes(enigo: &mut Enigo, keys: &Hotkey) -> Result<(), String> {
+    let codes = pressed_for(keys, KeyPlatform::current()).ok_or("this system has no such key")?;
+    let mut send = |code: &Code, direction| {
+        match *code {
+            Code::Virtual(key) => enigo.key(Key::Other(u32::from(key)), direction),
+            Code::Place(place) => enigo.raw(place, direction),
+        }
+        .map_err(|e| format!("Failed to {direction:?} a key: {e}"))
+    };
+    let mut down = 0;
+    let mut sent = Ok(());
+    while sent.is_ok() && down < codes.len() {
+        sent = send(&codes[down], Direction::Press);
+        down += usize::from(sent.is_ok());
+    }
+    for code in codes[..down].iter().rev() {
+        sent = sent.and(send(code, Direction::Release));
+    }
+    sent
 }
 
 /// Whether a modifier key (Shift, Control, Option or Alt, Command or the
@@ -632,6 +663,69 @@ pub(crate) mod tests {
             .map(|entry| entry.path().join(&commit[..7]))
             .find(|path| path.is_dir())
             .unwrap_or_else(|| panic!("no checkout of handy-keys {commit} in {checkouts:?}"))
+    }
+
+    /// The codes DanyWhere presses a key by are those handy-keys reads it
+    /// from, on every system: what was pressed is what goes out.
+    #[test]
+    fn a_pressed_key_goes_out_by_the_code_handy_keys_reads_it_from() {
+        use danywhere_core::key_combo::key_codes::{codes_of, KEYS_WITH_CODES};
+        let platform = pinned_handy_keys().join("src/platform");
+        let read =
+            |file: &str| std::fs::read_to_string(platform.join(file)).expect("handy-keys' codes");
+        let (macos, windows) = (read("macos/keycode.rs"), read("windows/keycode.rs"));
+        let linux = read("linux/keycode.rs");
+        let named = |source: &str, name: &str| -> u16 {
+            let from = source
+                .split(&format!("pub const {name}: "))
+                .nth(1)
+                .unwrap_or_else(|| panic!("handy-keys' {name}"));
+            let value = from.split(['=', ';']).nth(1).expect("a value").trim();
+            u16::from_str_radix(value.trim_start_matches("0x"), 16).expect("a code")
+        };
+        // The pattern before `=> Some(Key::<key>)`, wherever it stands.
+        let patterns = |source: &str, key: danywhere_core::key_combo::Key| -> Vec<String> {
+            let arrow = format!("=> Some(Key::{key:?})");
+            source
+                .lines()
+                .filter_map(|line| line.split_once(&arrow))
+                .map(|(pattern, _)| pattern.trim().to_string())
+                .collect()
+        };
+        for key in KEYS_WITH_CODES {
+            let codes = codes_of(*key).expect("its codes");
+            let on_macos: Vec<u16> = patterns(&macos, *key)
+                .iter()
+                .map(|pattern| named(&macos, pattern.trim_start_matches("keycodes::")))
+                .collect();
+            assert_eq!(codes.macos, on_macos.first().copied(), "{key:?} on macOS");
+            let on_windows = patterns(&windows, *key);
+            match codes.windows {
+                Some(Code::Place(place)) => {
+                    let pattern = on_windows.iter().find(|one| one.starts_with("sc::"));
+                    let pattern = pattern.unwrap_or_else(|| panic!("{key:?} by its place"));
+                    assert_eq!(place, named(&windows, &pattern[4..]), "{key:?}");
+                }
+                Some(Code::Virtual(code)) => assert!(
+                    on_windows.iter().any(|pattern| {
+                        let name = pattern.split(' ').next().unwrap_or_default();
+                        match name.strip_prefix("vk::") {
+                            Some(name) => named(&windows, name) == code,
+                            None => {
+                                u16::from_str_radix(name.trim_start_matches("0x"), 16) == Ok(code)
+                            }
+                        }
+                    }),
+                    "{key:?} on Windows: {on_windows:?}"
+                ),
+                None => assert!(on_windows.is_empty(), "{key:?} on Windows"),
+            }
+            assert_eq!(
+                codes.linux.is_some(),
+                !patterns(&linux, *key).is_empty(),
+                "{key:?} on Linux"
+            );
+        }
     }
 
     /// The value of `const <name>: <type> = <value>;` in `file`, with or
@@ -1008,7 +1102,7 @@ pub(crate) mod tests {
 
         #[test]
         fn each_desktop_sends_the_key_with_the_tool_it_needs() {
-            let enter = Chord::of(AppendKey::Enter);
+            let enter = Chord::of(AppendKey::Enter).unwrap();
             for (desktop, first) in [
                 (SWAY, Wtype),
                 (GNOME, Dotool),
@@ -1029,7 +1123,10 @@ pub(crate) mod tests {
                 );
                 assert_eq!(
                     asked,
-                    [Asked::Tool(Ydotool, Chord::of(AppendKey::ShiftEnter))],
+                    [Asked::Tool(
+                        Ydotool,
+                        Chord::of(AppendKey::ShiftEnter).unwrap()
+                    )],
                     "{desktop:?}"
                 );
             }
@@ -1037,7 +1134,7 @@ pub(crate) mod tests {
 
         #[test]
         fn a_failing_tool_hands_the_key_to_the_next_way() {
-            let tab = Chord::of(AppendKey::Tab);
+            let tab = Chord::of(AppendKey::Tab).unwrap();
             let (asked, result) = press_with(&ways_on(SWAY, every_tool), AppendKey::Tab, &[Wtype]);
             assert_eq!(result, Ok(()));
             assert_eq!(asked, [Asked::Tool(Wtype, tab), Asked::Tool(Dotool, tab)]);

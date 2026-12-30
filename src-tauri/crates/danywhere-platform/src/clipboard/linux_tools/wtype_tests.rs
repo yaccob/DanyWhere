@@ -303,7 +303,7 @@ mod gtk3 {
     #[ignore = "needs a Wayland compositor with a keyboard, wtype, wl-copy and GTK 3 for python3"]
     fn enter_after_a_text_sends_a_one_line_field() {
         let field = Field::open("line");
-        send(Chord::of(AppendKey::Enter));
+        send(Chord::of(AppendKey::Enter).unwrap());
         field.settled_text();
         assert_eq!(field.all("activate").len(), 1, "Enter as a key");
         type_with_wtype(&Tools::system(), "-Hallo\n").unwrap();

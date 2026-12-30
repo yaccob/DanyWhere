@@ -525,7 +525,9 @@ fn every_key_a_sends_reaches_the_application_and_b_goes_on() {
         ])
         .collect();
     for system in SYSTEMS {
-        for &(key, combination, shortcut) in &cases {
+        let space = AppendKey::sent_as("space", system.1, false).unwrap();
+        let space = (space, "space", Shortcut::End);
+        for &(key, combination, shortcut) in cases.iter().chain([&space]) {
             let own = OwnKeys::new();
             let run = b_records_while_a_goes_in(shortcut, combination);
             let desktop = Desktop::new(system, &run, &own, &[(shortcut, combination)]);

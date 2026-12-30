@@ -221,7 +221,7 @@ pub(super) fn deliver_by_steps<P: Deliver + Session>(
         None => run(),
     };
     let record_append = if let Some(part) = plan.one_part() {
-        value_of(part, stored)
+        value_of(&part.recorded(), stored)
     } else if matches!(ran.stopped, Some((_, Stop::TextElsewhere))) {
         // Elsewhere the texts after it went with the text, no key.
         plan.after_text()
@@ -234,7 +234,7 @@ pub(super) fn deliver_by_steps<P: Deliver + Session>(
             .enumerate()
             .skip_while(|(_, part)| part.text.is_none())
             .filter(|(index, _)| ran.parts.contains(index))
-            .map(|(_, part)| part.value(KeyPlatform::current()))
+            .map(|(_, part)| part.recorded().value(KeyPlatform::current()))
             .collect()
     };
     let (delivered, app_to_restart) = adapter.delivered.unwrap_or_else(|| {

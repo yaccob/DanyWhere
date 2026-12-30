@@ -509,3 +509,14 @@ fn a_question_before_the_notice_is_raised_keeps_it_owed() {
     assert!(!own.went_out(), "keys that go out don't end it unseen");
     assert!(own.overlay_free(false), "shown once the overlay is free");
 }
+
+/// The key that ended a dictation is still down as the same one follows the
+/// text.
+#[test]
+fn the_real_key_going_up_after_ours_went_out_is_the_persons() {
+    let (own, t0) = (OwnKeys::new(), Instant::now());
+    let space = AppendKey::sent_as("space", KeyPlatform::Linux, false).unwrap();
+    assert_eq!(own.heard("space", Edge::Down, t0), Heard::Persons);
+    own.sending(space).went_out(t0 + ms(30));
+    assert_eq!(own.heard("space", Edge::Up, t0 + ms(60)), Heard::Persons);
+}

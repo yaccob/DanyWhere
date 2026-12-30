@@ -27,6 +27,7 @@ use crate::append_text::{self, AppendKey};
 use crate::end_keys::{self, EndChoice};
 use crate::end_run::{self, Goes};
 use crate::key_combo::{Hotkey, Key, Modifiers};
+use crate::own_keys::combination_of;
 use crate::settings::{AppSettings, ShortcutBinding};
 use crate::workflow::Kept;
 
@@ -77,7 +78,10 @@ pub struct CaughtEnd {
 /// test stand shows that an application hands ⌘↩, ⌃↩ and ⌃⇥ to an input
 /// method at all (Cocoa may take them as key equivalents first).
 pub fn catch_key(combination: &str) -> Option<CatchKey> {
-    let hotkey = combination.trim().parse::<Hotkey>().ok()?;
+    caught_as(combination.trim().parse().ok()?)
+}
+
+fn caught_as(hotkey: Hotkey) -> Option<CatchKey> {
     if hotkey
         .modifiers
         .intersects(Modifiers::FN | Modifiers::CTRL | Modifiers::CMD)
@@ -96,24 +100,15 @@ pub fn catch_key(combination: &str) -> Option<CatchKey> {
     Some(CatchKey { code, mods })
 }
 
-/// The key the "Append" key press `key` is, as the input method sees it.
-fn of_append(key: AppendKey) -> CatchKey {
-    let (code, mods) = match key {
-        AppendKey::Enter => (RETURN_CODE, 0),
-        AppendKey::Tab => (TAB_CODE, 0),
-        AppendKey::ShiftEnter => (RETURN_CODE, SHIFT),
-        AppendKey::CmdEnter => (RETURN_CODE, COMMAND),
-        AppendKey::CtrlEnter => (RETURN_CODE, CONTROL),
-    };
-    CatchKey { code, mods }
-}
-
 /// Whether `keys`, those that follow the text of an end pressed with
 /// `combination`, are exactly that combination: then the input method lets
 /// the person's own press through instead.
 fn is_own_key(combination: &str, keys: &[AppendKey]) -> bool {
     match keys {
-        [key] => catch_key(combination) == Some(of_append(*key)),
+        [key] => {
+            let caught = catch_key(combination);
+            caught.is_some() && caught == caught_as(combination_of(*key))
+        }
         _ => false,
     }
 }
