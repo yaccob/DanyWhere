@@ -33,28 +33,9 @@ pub(super) struct Way {
 }
 
 /// The workflows of `rules_cases.json` with a recording that begins secretly
-/// and that letting go of its key doesn't end: the page took none while
-/// today's flow decided, which records the text at once and hands the key that
-/// ends it to the app in front. What the new one does with them is held to the
-/// rules alone ([`ways_without_a_way_back`]).
+/// and that letting go of its key doesn't end: today's flow has none, and in
+/// the new one such a recording doesn't begin (`workflow::runnable`).
 const WITHOUT_A_WAY_BACK: [&str; 2] = ["secret-without-release", "secret-and-another-key"];
-
-/// The ways of [`WITHOUT_A_WAY_BACK`], on macOS.
-pub(super) fn ways_without_a_way_back() -> Vec<Way> {
-    let rules: Value = serde_json::from_str(RULES).unwrap();
-    let mut ways = Vec::new();
-    let mut left_out = Vec::new();
-    for case in rules["cases"].as_array().unwrap() {
-        let name = case["workflow"].as_str().unwrap();
-        if WITHOUT_A_WAY_BACK.contains(&name) {
-            let boxes: Vec<Exit> = serde_json::from_value(case["exits"].clone()).unwrap();
-            let setup = of_boxes(name, KeyPlatform::Macos, HandyKeys, &boxes);
-            ways.extend(ways_in(case, &setup.unwrap(), &mut left_out));
-        }
-    }
-    assert!(left_out.is_empty(), "{left_out:?}");
-    ways
-}
 
 /// Every way of `rules_cases.json`, on macOS, which its workflows are of;
 /// and those nothing can be played of, each with the reason: today no message
