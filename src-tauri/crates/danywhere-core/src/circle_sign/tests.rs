@@ -27,10 +27,10 @@ fn tray_of(sign: &CircleSign, platform: KeyPlatform) -> TrayCircle {
 }
 
 /// What a person sees and hears: the overlay's text, and the notifications.
-struct Screen {
+pub(crate) struct Screen {
     on: Cell<bool>,
     tray: bool,
-    taken: Cell<bool>,
+    pub(crate) taken: Cell<bool>,
     /// A short message has it, such as another profile's name.
     message: Cell<bool>,
     /// The overlay takes the keyboard while it shows.
@@ -58,7 +58,7 @@ impl Screen {
         }
     }
 
-    fn says(&self) -> Option<CircleSign> {
+    pub(crate) fn says(&self) -> Option<CircleSign> {
         self.overlay.borrow().clone()
     }
 
@@ -68,7 +68,7 @@ impl Screen {
     }
 
     /// A recording begins: its own overlay takes the place of the text.
-    fn recording_begins(&self) {
+    pub(crate) fn recording_begins(&self) {
         self.taken.set(true);
         self.overlay.replace(None);
     }
@@ -120,8 +120,8 @@ impl CircleSurface for Screen {
 
 /// The app between the coordinator and the screen: the circle told last,
 /// as `app_ports::workflow_circle` keeps it.
-struct App {
-    screen: Screen,
+pub(crate) struct App {
+    pub(crate) screen: Screen,
     teller: CircleTeller,
     numbers: CircleNumbers,
     told: RefCell<Option<Stand>>,
@@ -130,7 +130,7 @@ struct App {
 impl App {
     /// Started, with the default's workflow at rest told, as the first pass
     /// of the shortcuts does.
-    fn new(on: bool, tray: bool) -> Self {
+    pub(crate) fn new(on: bool, tray: bool) -> Self {
         let app = Self::starting(on, tray);
         app.goes_to(at_rest(), CircleChange::Switched);
         app
@@ -158,7 +158,7 @@ impl App {
         self.stands(now, false, Some(why));
     }
 
-    fn stands(&self, now: WorkflowCircleNow, passes: bool, why: Option<CircleChange>) {
+    pub(crate) fn stands(&self, now: WorkflowCircleNow, passes: bool, why: Option<CircleChange>) {
         let before = self.told.take();
         let (stand, why) = Stand::after(before.as_ref(), now, passes, why);
         self.told.replace(Some(stand.clone()));
@@ -178,7 +178,7 @@ impl App {
     }
 
     /// Every time the overlay counts is up.
-    fn time_passes(&self) {
+    pub(crate) fn time_passes(&self) {
         let says = self.screen.says();
         let is_over = says.is_some_and(|sign| self.screen.shown_for(&sign).is_some());
         if self.screen.message.replace(false) || is_over {
@@ -208,7 +208,7 @@ impl App {
         }
     }
 
-    fn overlay_hidden(&self) {
+    pub(crate) fn overlay_hidden(&self) {
         self.screen.taken.set(false);
         self.free();
     }
@@ -341,15 +341,15 @@ fn a_short_message_takes_its_place_only_for_its_time() {
 }
 
 #[test]
-fn a_state_a_key_holds_brings_nothing_onto_the_overlay() {
+fn a_state_a_key_holds_is_not_said_itself() {
     let held = || in_circle("default", 9, Some("Held"));
-    // Out of rest and back.
+    // Out of rest and back, which is said as any way to rest.
     let app = App::new(true, false);
     app.holds(held());
     assert_eq!(app.screen.says(), None);
     app.switches(at_rest());
-    assert_eq!(app.screen.says(), None);
-    assert_eq!(app.screen.shown.get(), 0);
+    assert_eq!(app.screen.says(), Some(CircleSign::Rest));
+    assert_eq!(app.screen.shown.get(), 1);
     // Out of a state and back: its name stays all the while.
     app.switches(english_state());
     app.holds(held());
@@ -363,11 +363,22 @@ fn a_state_a_key_holds_brings_nothing_onto_the_overlay() {
     app.holds(held());
     app.switches(at_rest());
     assert_eq!(app.screen.says(), Some(CircleSign::Rest));
-    // Nor does a notification say it.
+    // The notification says the same.
     let off = App::new(false, false);
     off.holds(held());
-    off.switches(at_rest());
     assert!(off.screen.notified.borrow().is_empty());
+    off.switches(at_rest());
+    assert_eq!(*off.screen.notified.borrow(), [CircleSign::Rest]);
+}
+
+/// A key goes up at rest though its release leads out of there: it is over
+/// unheard, and nothing led to rest.
+#[test]
+fn rest_that_was_there_all_the_while_is_not_said() {
+    let app = App::new(true, true);
+    app.stands(at_rest(), true, None);
+    app.stands(at_rest(), false, None);
+    assert_eq!(app.screen.shown.get(), 0);
 }
 
 #[test]
@@ -598,7 +609,7 @@ fn another_profiles_workflow_shows_the_state_it_is_in() {
         assert_eq!(app.screen.says(), None, "held: {passes}");
     }
     app.switches(WorkflowCircleNow::at_rest("mail"));
-    assert_eq!(app.screen.says(), None, "nothing was said before");
+    assert_eq!(app.screen.says(), Some(CircleSign::Rest), "the key went up");
 }
 
 #[test]

@@ -18,7 +18,7 @@
 //!   said for that time only, and once.
 //! - **A state that is over as soon as a key goes up** ([`Kept::passes`]) is
 //!   none for the overlay and the tray: the one before stays
-//!   ([`Stand::settled`]).
+//!   ([`Stand::settled`]). That rest applies again is said after it, too.
 //! - **The tray** ([`tray_circle`]) has it as long as it applies, above the
 //!   line that brings the workflow back to rest, which stands there wherever
 //!   the workflow isn't at rest (`tray_menu::to_rest`).
@@ -26,7 +26,7 @@
 //!   notification says it instead.
 
 use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -228,6 +228,9 @@ pub struct Stand {
     /// where that passes, where it was before, and rest where another
     /// workflow applies since.
     pub settled: WorkflowCircleNow,
+    /// Whether that is to be said: it is elsewhere than before, or something
+    /// led to rest, though only a state that passed lay between.
+    pub is_news: bool,
 }
 
 impl Stand {
@@ -245,10 +248,13 @@ impl Stand {
             Some(before) if why != Some(CircleChange::Workflow) => before.settled.clone(),
             _ => WorkflowCircleNow::at_rest(&now.layer),
         };
+        let is_elsewhere = before.is_some_and(|before| before.settled != settled);
+        let is_news = is_elsewhere || why.is_some() && now.circle == REST;
         let stand = Self {
             now,
             passes,
             settled,
+            is_news,
         };
         (stand, why)
     }
@@ -280,15 +286,10 @@ pub trait CircleSurface {
 
 /// What the overlay says of the workflow's state. One per app.
 #[derive(Debug, Default)]
-pub struct CircleTeller(Mutex<Said>);
-
-#[derive(Debug, Default)]
-struct Said {
+pub struct CircleTeller {
     /// The overlay couldn't say yet what it says for a time only: that rest
     /// applies again, or any state where it takes the keyboard.
-    owes: bool,
-    /// [`Stand::settled`] as told last; none is rest.
-    settled: Option<WorkflowCircleNow>,
+    owes: Mutex<bool>,
 }
 
 impl CircleTeller {
@@ -302,7 +303,6 @@ impl CircleTeller {
         why: Option<CircleChange>,
     ) {
         if why == Some(CircleChange::Workflow) {
-            self.settles(&stand.settled);
             self.owe(false);
             let says = !stand.passes && Self::stands(surface, sign) && surface.overlay_shows();
             if says && !surface.overlay_taken() && surface.overlay_gives_way() {
@@ -318,8 +318,7 @@ impl CircleTeller {
         if stand.passes {
             return;
         }
-        let is_back = !self.settles(&stand.settled);
-        if is_back && !self.said().owes {
+        if !stand.is_news {
             // Only a state that passed lay between, so it was said already.
             self.overlay_free(surface, stand, sign);
         } else if !surface.overlay_shows() {
@@ -373,26 +372,13 @@ impl CircleTeller {
         }
     }
 
-    /// Never held while `surface` is called: a hide asks again at once.
-    fn said(&self) -> MutexGuard<'_, Said> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    /// Notes whether a word is still to be said; what was noted before.
+    /// Notes whether a word is still to be said; what was noted before. Never
+    /// held while a surface is called: a hide asks again at once.
     fn owe(&self, owes: bool) -> bool {
-        std::mem::replace(&mut self.said().owes, owes)
-    }
-
-    /// Notes where the workflow is for a person ([`Stand::settled`]); whether
-    /// it was elsewhere before.
-    fn settles(&self, settled: &WorkflowCircleNow) -> bool {
-        let before = self.said().settled.replace(settled.clone());
-        match before {
-            Some(before) => before != *settled,
-            None => settled.circle != REST,
-        }
+        let mut owed = self.owes.lock().unwrap_or_else(PoisonError::into_inner);
+        std::mem::replace(&mut *owed, owes)
     }
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

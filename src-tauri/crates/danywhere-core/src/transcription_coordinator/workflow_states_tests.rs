@@ -1761,3 +1761,5 @@ mod kept;
 mod remembered;
 #[path = "workflow_states_secure_input_tests.rs"]
 mod secure_input;
+#[path = "workflow_states_sign_tests.rs"]
+mod sign;
