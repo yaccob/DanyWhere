@@ -4998,14 +4998,6 @@
   "template-separate_keys-linux": {
     "cancel_keys": "escape",
     "diagram": {
-      "missing_ends": [
-        {
-          "from": 2,
-          "keys": "ctrl+alt+space",
-          "main_key": "space",
-          "without_end": false
-        }
-      ],
       "states": [
         { "circle": 0, "held": [], "main_keys": [] },
         {
@@ -5545,32 +5537,6 @@
   "template-separate_keys-macos": {
     "cancel_keys": "escape",
     "diagram": {
-      "missing_ends": [
-        {
-          "from": 2,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "without_end": false
-        },
-        {
-          "from": 6,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "without_end": false
-        },
-        {
-          "from": 11,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "without_end": false
-        },
-        {
-          "from": 12,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "without_end": false
-        }
-      ],
       "states": [
         { "circle": 0, "held": [], "main_keys": [] },
         { "circle": 2, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
@@ -6557,32 +6523,6 @@
   "template-separate_keys-windows": {
     "cancel_keys": "escape",
     "diagram": {
-      "missing_ends": [
-        {
-          "from": 2,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "without_end": false
-        },
-        {
-          "from": 7,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "without_end": false
-        },
-        {
-          "from": 13,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "without_end": false
-        },
-        {
-          "from": 14,
-          "keys": "ctrl+space",
-          "main_key": "space",
-          "without_end": false
-        }
-      ],
       "states": [
         { "circle": 0, "held": [], "main_keys": [] },
         { "circle": 2, "held": ["ctrl+shift+space"], "main_keys": ["space"] },
