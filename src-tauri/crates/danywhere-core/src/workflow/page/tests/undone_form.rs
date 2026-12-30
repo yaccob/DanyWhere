@@ -101,7 +101,7 @@ fn both_forms_of_a_workflow_in_the_file_are_read_alike_whichever_run_decides() {
                         .into_iter()
                         .map(|way| (way.from, way.on, way.keys, way.to, way.steps))
                         .collect();
-                    (ways, view.hints, view.without_end, view.unregistered)
+                    (ways, view.hints, view.not_running, view.unregistered)
                 };
                 assert_eq!(
                     shown(&complete),

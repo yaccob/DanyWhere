@@ -82,11 +82,9 @@ fn a_state_without_an_end_is_there_once_and_keeps_its_number() {
             let missing = (vec![state], vec![KEY.to_string()]);
             assert_eq!(of_circle(&started.diagram, state), missing, "{at}");
             assert!(started.diagram.missing_ends[0].without_end, "{at}");
-            let warned = started.without_end.iter();
-            let warned: Vec<u32> = warned
-                .map(|end| started.diagram.states[end.state as usize].circle)
-                .collect();
-            assert_eq!(warned, [state], "{at}");
+            let press = exit_on(&page, "press", KEY).id;
+            let waits: Vec<_> = started.not_running.iter().map(|one| &one.id).collect();
+            assert_eq!(waits, [&press], "{at}");
             keeps(&first, &called(&started.diagram), &at);
 
             // The release is added: the place is filled.

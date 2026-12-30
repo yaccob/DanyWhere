@@ -96,7 +96,8 @@ fn a_workflow_with_an_error_leaves_no_key_dead() {
 /// moved to F9 during a recording (Linux registers nothing then).
 #[test]
 fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
-    use danywhere_core::workflow::edit::{apply, nameable, Edit, EditContext};
+    use danywhere_core::workflow::change::apply;
+    use danywhere_core::workflow::edit::{nameable, Edit, EditContext};
     use danywhere_core::workflow::{Action, CheckContext, On, Origin, REST};
     let s = get_default_settings();
     for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
@@ -175,7 +176,8 @@ fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
 /// rest and during a recording, as a start shortcut of the lists is.
 #[test]
 fn a_start_added_at_rest_is_registered_at_rest_and_during_a_recording() {
-    use danywhere_core::workflow::edit::{apply, nameable, Edit, EditContext, Target};
+    use danywhere_core::workflow::change::apply;
+    use danywhere_core::workflow::edit::{nameable, Edit, EditContext, Target};
     use danywhere_core::workflow::{Action, CheckContext, On, Step, REST};
     let s = get_default_settings();
     for (platform, added) in [

@@ -14,10 +14,18 @@ fn changed_in(id: &str) -> MemoryFile {
     change_stored(
         &memory,
         id,
-        Edit::SetEvent {
-            exit: end.id,
-            on: On::Press,
-            keys: Some("f5".to_string()),
+        Edit::Several {
+            edits: vec![
+                Edit::SetEvent {
+                    exit: end.id.clone(),
+                    on: On::Press,
+                    keys: Some("f5".to_string()),
+                },
+                Edit::SetTarget {
+                    exit: end.id,
+                    to: crate::workflow::edit::Target::Circle(crate::workflow::REST),
+                },
+            ],
         },
     );
     assert!(!note(&crate::settings::load(&memory), id).lossless);

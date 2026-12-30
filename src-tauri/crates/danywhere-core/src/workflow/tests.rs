@@ -6,7 +6,6 @@ pub(crate) mod by_hand;
 mod by_state;
 mod checks;
 mod commands;
-mod dead_ends;
 mod decide;
 mod diagram;
 mod drawn_templates;

@@ -871,8 +871,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         unregistered,
         unreached_states,
         unreached_transitions,
-        without_end,
-        no_way_to_rest,
+        not_running,
         ..
     } = view;
     let grey = |transition: &WorkflowTransition| {
@@ -1063,9 +1062,9 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
             ));
         }
     }
+    // That a box doesn't run, or that a key isn't heard here.
+    let warned = !not_running.is_empty() || !unregistered.is_empty();
     for state in never_ending(&arrivals, &ways) {
-        let warned = without_end.iter().any(|one| one.state == state)
-            || no_way_to_rest.iter().any(|one| one.state == state);
         if !warned {
             let WorkflowState { circle, held, .. } = &diagram.states[state as usize];
             out.wrong.push(format!(

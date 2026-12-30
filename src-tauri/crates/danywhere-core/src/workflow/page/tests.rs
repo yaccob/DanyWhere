@@ -66,7 +66,6 @@ fn edit_anywhere(
             });
             Ok(WorkflowEdited {
                 told: done.told,
-                stays: KeyStays::after(&edit, done.stays, undo.as_ref()),
                 undo,
             })
         }
@@ -469,7 +468,6 @@ mod beside;
 mod defaults;
 mod drawn_entries;
 mod editor_review;
-mod foreseen;
 mod missing_end;
 mod no_library;
 mod numbers;

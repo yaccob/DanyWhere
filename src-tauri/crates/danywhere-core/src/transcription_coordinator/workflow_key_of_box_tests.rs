@@ -182,9 +182,8 @@ fn an_end_on_another_key_ends_and_the_start_stays_where_it_was() {
             let before = at.settings.clone();
             let free = at.free("ctrl+space");
             let end = at.exit(free, "press", "ctrl+space");
-            let done = at.put(&end, new);
+            at.put(&end, new);
             let name = format!("{}, {new}", at.name);
-            assert!(done.stays.is_some(), "{name}");
             let starts = at.exits();
             let starts = starts.iter().filter(|exit| exit.from == REST);
             let starts = starts.filter(|exit| exit.on == "press");

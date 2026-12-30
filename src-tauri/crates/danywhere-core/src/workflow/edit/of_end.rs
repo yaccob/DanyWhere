@@ -62,26 +62,12 @@ fn saying_otherwise<'a>(before: &'a Workflow, now: &'a Workflow) -> impl Iterato
     })
 }
 
-/// `command-actions:<exit>` instead of `code`, an `end-steps-differ`, where the
-/// change was of what a command from outside does: it ends a recording by the
-/// entry of the lists it shares with others, so its box alone can't say
-/// anything else ([`untie`]).
-pub(super) fn refused_for_a_command(
-    before: &Workflow,
-    now: &Workflow,
-    code: &str,
-) -> Option<String> {
-    let command = saying_otherwise(before, now).find(|exit| exit.on == On::Command)?;
-    code.starts_with("end-steps-differ:")
-        .then(|| format!("command-actions:{}", command.id))
-}
-
 /// Gives each box of `now` whose steps or pieces differ from those it had in
 /// `before`, or that is new there, an end of its own where the others of its
 /// end say something else, or where it ends no recording any more: its note
 /// ([`super::STANDS_FOR`]) and the box it is like ([`super::LIKE`]) go, for it
 /// alone. A command from outside has no end of its own, so its box stays with
-/// the others ([`refused_for_a_command`]).
+/// the others.
 pub(in crate::workflow) fn untie(before: &Workflow, now: &mut Workflow, lists: &Made) {
     let changed: Vec<String> = saying_otherwise(before, now)
         .filter(|exit| exit.on != On::Command)

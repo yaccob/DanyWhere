@@ -35,7 +35,7 @@ use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
 use crate::workflow::checks::CheckContext;
 use crate::workflow::complete::changing::Older;
 use crate::workflow::complete::whole;
-use crate::workflow::edit::{apply, bare, Edit, EditContext, Edited, Told};
+use crate::workflow::edit::{bare, made_by_lists, EditContext};
 use crate::workflow::from_lists::Made;
 use crate::workflow::model::{On, Stored, Workflow, OTHER_KEY};
 
@@ -292,15 +292,12 @@ impl Change {
         let Stored::Known(workflow) = Stored::read(stored) else {
             return Stays::Another;
         };
-        // Changed as on the page (`edit::apply`): without the circles that
+        // Without the circles that
         // wait for a release, which are made for what leads to rest then.
         let workflow = whole(&workflow);
-        let older = Older::beside_lists(&workflow);
+        let older = Older::of(&workflow);
         let complete = |next: Workflow| match &older {
-            Some(older) => {
-                let (workflow, told) = (next, Told::Changed);
-                older.completed(Edited { workflow, told }).workflow
-            }
+            Some(older) => older.completed(&next),
             None => next,
         };
         let workflow = older.as_ref().map_or(&workflow, |older| &older.workflow);
@@ -430,15 +427,7 @@ impl Change {
         }
         let mut checks = CheckContext::new(self.platform, self.is.library);
         checks.never_post_processes = never_post_processes(now);
-        let edit = Edit::Replace {
-            workflow: next.to_json(),
-            entries: Vec::new(),
-            follows: false,
-            noted: Default::default(),
-        };
-        apply(&body(workflow), &edit, &EditContext { checks, lists })
-            .ok()
-            .map(|edited| edited.workflow)
+        made_by_lists(&body(workflow), next, &EditContext { checks, lists }).ok()
     }
 }
 

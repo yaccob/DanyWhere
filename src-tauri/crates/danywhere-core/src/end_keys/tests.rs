@@ -5,32 +5,6 @@ use super::*;
 use crate::settings::get_default_settings;
 use crate::start_keys::{KeyList, StartKey, HOLD_DIRECT_ID, HOLD_POST_ID};
 
-#[test]
-fn storing_end_keys_refuses_to_leave_none_and_keeps_the_old_list() {
-    // The macOS ends of variant b on every system: a new installation has
-    // a single factory end.
-    let mut settings = crate::settings::get_default_settings_for(&crate::settings::SystemFacts {
-        platform: Some(KeyPlatform::Macos),
-        ..crate::settings::SystemFacts::default()
-    });
-    settings.end_keys = variant_b_end_keys_on(KeyPlatform::Macos, &FactoryEndNames::default());
-    settings.hold_keys = crate::start_keys::variant_b_hold_keys_on(KeyPlatform::Macos);
-    let before = settings.end_keys.clone();
-    assert!(before.len() > 1, "{before:?}");
-    assert_eq!(
-        set_end_keys(&mut settings, Vec::new(), KeyPlatform::Macos),
-        Err("end-key-last".to_string())
-    );
-    assert_eq!(settings.end_keys, before);
-    let mut fewer = before.clone();
-    fewer.truncate(fewer.len() - 1);
-    assert_eq!(
-        set_end_keys(&mut settings, fewer.clone(), KeyPlatform::Macos),
-        Ok(())
-    );
-    assert_eq!(settings.end_keys, fewer);
-}
-
 fn end(id: &str, name: &str, shortcut: &str, append: &str, ctx: bool) -> EndKey {
     EndKey {
         id: id.to_string(),

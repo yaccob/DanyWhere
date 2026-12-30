@@ -12,17 +12,18 @@
 //! Refused is what can't be read in one way alone, and what the app can't carry
 //! out ([`refused`]): with it nothing of the file would run once it is read.
 //!
-//! The lists of keys and the templates change a workflow by
-//! [`super::edit::apply`].
+//! What a template adds is built by it, with the releases
+//! (`stored::edit_layer`); what the lists of keys make of a workflow is checked
+//! by [`super::edit::made_by_lists`].
 
 use std::collections::HashMap;
 
 use super::checks::{check, Problem};
 use super::complete::changing::puts_back;
-use super::complete::{circles_of, whole, COMPLETE};
+use super::complete::{circles_of, COMPLETE};
 use super::edit::{
-    self, carried_out, exit_mut, keep_origins_of_its_exits, keys_taken, nameable, of_end,
-    own_state, times_in_range, with_origins, Edit, EditContext, Edited, News, Refused, Told,
+    self, carried_out, keep_origins_of_its_exits, keys_taken, nameable, of_end, times_in_range,
+    with_origins, Edit, EditContext, Edited, News, Refused, Told,
 };
 use super::from_lists::Made;
 use super::model::Workflow;
@@ -33,24 +34,13 @@ use super::stored::{forget_changed, what_runs};
 /// the lists each box stands for ([`with_origins`]).
 pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
     let workflow = &with_origins(workflow, context.lists);
-    if let Edit::OwnState { ways, edit } = edit {
-        // The state for these ways is drawn first, then changed as any other.
-        let (apart, own) = own_state::split(workflow, ways, context.lists)?;
-        let at_it = edit.iter().map(|edit| match &own {
-            Some(own) => own.at_its_copies(edit),
-            None => (**edit).clone(),
-        });
-        let edits = at_it.collect();
-        let edited = apply(&apart, &Edit::Several { edits }, context)?;
-        return Ok(told(workflow, edited.workflow));
-    }
     let taken = drawn::beside_circles(workflow);
     let mut news = News {
         made: HashMap::new(),
         taken: &taken,
     };
     let mut changed = workflow.clone();
-    write(&mut changed, edit, &mut news)?;
+    edit::change(&mut changed, edit, &mut news)?;
     let back = puts_back(edit);
     if !back {
         of_end::untie(workflow, &mut changed, context.lists);
@@ -77,27 +67,6 @@ fn told(workflow: &Workflow, changed: Workflow) -> Edited {
     Edited {
         workflow: changed,
         told,
-    }
-}
-
-/// Writes `edit` into `workflow`, unchecked.
-fn write(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), Refused> {
-    match edit {
-        Edit::Several { edits } => edits
-            .iter()
-            .try_for_each(|edit| write(workflow, edit, news)),
-        // The key of these boxes alone: the release of the old one stays.
-        Edit::ChangeKey { exits, keys } => exits.iter().try_for_each(|exit| {
-            exit_mut(workflow, exit)?.keys = Some(keys.trim().to_string());
-            Ok(())
-        }),
-        Edit::RenameInstead { undo, from, to } => {
-            write(workflow, undo, news)?;
-            *workflow = whole(workflow);
-            let (from, to) = (from.clone(), to.clone());
-            edit::change(workflow, &Edit::RenameKey { from, to }, news)
-        }
-        edit => edit::change(workflow, edit, news),
     }
 }
 

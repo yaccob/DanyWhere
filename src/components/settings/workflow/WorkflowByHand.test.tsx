@@ -136,19 +136,6 @@ const open = async (name: string) => {
       parameters: hands.parameters!,
     };
   });
-  // What a change takes along the page says once it is made; here the program
-  // foresees nothing beside it.
-  mockCommand("foreseeWorkflowEdit", async () =>
-    ok({
-      told: { kind: "changed" as const },
-      stays: [],
-      stays_to: [],
-      without_end: [],
-      shared: [],
-      handing_on: 0,
-      pressed_at: 0,
-    }),
-  );
   mockCommand("editWorkflow", async (_scope, edit) => answer(edit));
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),

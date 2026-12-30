@@ -30,7 +30,6 @@ import { drawnOf, FACTORY, TWO_STARTS } from "./testdata/factoryWorkflows";
 import {
   editedBy,
   editingOf,
-  foreseenBy,
   NOTHING_YET,
   toldOf,
   viewOf,
@@ -112,9 +111,6 @@ const show = async (workflow: Pretended) => {
     return typeof next === "string" ? next : null;
   });
   mockCommand("appendKeyOptions", async () => ["enter", "tab"]);
-  mockCommand("foreseeWorkflowEdit", async (_scope, edit) =>
-    foreseenBy(stored, edit as unknown as WorkflowEdit),
-  );
   mockCommand("editWorkflow", async (_scope, edit) => {
     const was = stored;
     const { back } = edit as { back?: Pretended };
