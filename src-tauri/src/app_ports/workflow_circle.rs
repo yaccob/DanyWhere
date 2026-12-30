@@ -22,7 +22,7 @@ use danywhere_core::transcription_coordinator::{
     DictationPhase, Standing, TranscriptionCoordinator,
 };
 use danywhere_core::tray_i18n::get_tray_translations;
-use danywhere_core::workflow::{CircleChange, WorkflowCircleNow};
+use danywhere_core::workflow::WorkflowCircleNow;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::NotificationExt;
 
@@ -37,12 +37,12 @@ pub(crate) struct Told(Mutex<Option<(Stand, Standing)>>);
 pub(crate) fn now(app: &AppHandle) -> WorkflowCircleNow {
     let settings = crate::settings_store::get_settings(app);
     let (now, layer, _) = super::held_key::keys_and_layer(app, &settings);
-    of(app, &now, &layer).0.now
+    of(app, &now, &layer).0
 }
 
-/// The circle the workflow of `keys`, those of `layer`, is in, and the
-/// coordinator's word it goes by.
-fn of(app: &AppHandle, keys: &AppSettings, layer: &str) -> (Stand, Standing) {
+/// The circle the workflow of `keys`, those of `layer`, is in, whether it
+/// passes (`Kept::passes`), and the coordinator's word it goes by.
+fn of(app: &AppHandle, keys: &AppSettings, layer: &str) -> (WorkflowCircleNow, bool, Standing) {
     let workflows = crate::shortcut::profile_sync::kept_workflows(app);
     let (_, kept) = crate::shortcut::profile_sync::keys_meant(
         keys,
@@ -52,11 +52,9 @@ fn of(app: &AppHandle, keys: &AppSettings, layer: &str) -> (Stand, Standing) {
     );
     let standing = workflows.standing();
     let circle = standing.circle_of(&kept);
-    let stand = Stand {
-        now: WorkflowCircleNow::of(layer, &kept, circle),
-        passes: kept.passes(circle, &standing.held),
-    };
-    (stand, standing)
+    let now = WorkflowCircleNow::of(layer, &kept, circle);
+    let passes = kept.passes(circle, &standing.held);
+    (now, passes, standing)
 }
 
 /// Tells the windows and the tray where another circle applies than told
@@ -65,31 +63,35 @@ pub(crate) fn tell(app: &AppHandle, keys: &AppSettings, layer: &str) {
     let Some(told) = app.try_state::<Told>() else {
         return;
     };
-    let (stand, standing) = of(app, keys, layer);
-    let now = stand.now.clone();
-    let before = told
-        .0
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .replace((stand.clone(), standing.clone()));
-    // Where the coordinator said nothing new, another workflow applies.
-    let why = match &before {
-        Some((_, said)) if *said == standing => None,
-        _ => standing.why,
+    let (now, passes, standing) = of(app, keys, layer);
+    let (before, stand, why) = {
+        let mut told = told.0.lock().unwrap_or_else(PoisonError::into_inner);
+        // Where the coordinator said nothing new, another workflow applies.
+        let said = match &*told {
+            Some((_, said)) if *said == standing => None,
+            _ => standing.why,
+        };
+        let before = told.take().map(|(before, _)| before);
+        let (stand, why) = Stand::after(before.as_ref(), now.clone(), passes, said);
+        *told = Some((stand.clone(), standing));
+        (before, stand, why)
     };
-    let passed = before.as_ref().is_some_and(|(before, _)| before.passes);
-    let before = before.map(|(before, _)| before.now);
-    if before.as_ref() != Some(&now) {
+    if before.as_ref().map(|before| &before.now) != Some(&now) {
         if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
             coordinator.workflow_changed();
         }
     }
-    let why = CircleChange::between(before.as_ref(), &now, why);
     if let Some(why) = why {
         app.put(WorkflowCircleChanged { now, why });
+    }
+    let (settled, passed) = match &before {
+        Some(before) => (before.settled != stand.settled, before.passes),
+        None => (false, false),
+    };
+    if why.is_some() || settled {
         crate::tray::sync_tray(app);
     }
-    if why.is_some() || passed != stand.passes {
+    if why.is_some() || passed != passes {
         on_main(app, move |app, teller| {
             let surface = Surface {
                 app,
@@ -119,9 +121,10 @@ fn sign_of(app: &AppHandle, now: &WorkflowCircleNow) -> CircleSign {
     }
 }
 
-/// The state told last, as the tray names it.
+/// The state the tray names, by the overlay's rule: one that a key which is
+/// down ends is none (`Stand::settled`).
 pub(crate) fn sign_told(app: &AppHandle) -> CircleSign {
-    told(app).map_or(CircleSign::Rest, |now| sign_of(app, &now))
+    stand_told(app).map_or(CircleSign::Rest, |stand| sign_of(app, &stand.settled))
 }
 
 /// The overlay was hidden (`overlay::hide_recording_overlay`), or a dictation
@@ -200,6 +203,10 @@ impl CircleSurface for Surface<'_> {
 
     fn overlay_gives_way(&self) -> bool {
         super::dictation_state(self.app).notice_return().is_free()
+    }
+
+    fn overlay_takes_the_keyboard(&self) -> bool {
+        super::context_keys::overlay_takes_the_keyboard()
     }
 
     fn say_on_overlay(&self, sign: &CircleSign) {

@@ -13,8 +13,12 @@
 //!   no dictation and no message has the overlay, also where another workflow
 //!   applies since the application in front changed. That rest applies again
 //!   it says for [`SHOWN_FOR`], where a key, a dictation's end or the way back
-//!   to rest led there. A state that is over as soon as a key goes up
-//!   ([`Kept::passes`]) changes nothing there.
+//!   to rest led there. Where it takes the keyboard from the application in
+//!   front while it shows (`overlay_look::takes_the_keyboard`), each state is
+//!   said for that time only, and once.
+//! - **A state that is over as soon as a key goes up** ([`Kept::passes`]) is
+//!   none for the overlay and the tray: the one before stays
+//!   ([`Stand::settled`]).
 //! - **The tray** ([`tray_circle`]) has it as long as it applies, above the
 //!   line that brings the workflow back to rest, which stands there wherever
 //!   the workflow isn't at rest (`tray_menu::to_rest`).
@@ -32,7 +36,8 @@ use crate::append_text::KeyPlatform;
 use crate::tray_i18n::TrayStrings;
 use crate::workflow::{CircleChange, Kept, WorkflowCircleNow, REST};
 
-/// How long the overlay says that rest applies again.
+/// How long the overlay says that rest applies again, and any state where it
+/// takes the keyboard while it shows.
 pub const SHOWN_FOR: Duration = Duration::from_secs(3);
 
 /// How many characters of the name stand beside the tray's icon, the "…"
@@ -84,9 +89,10 @@ impl CircleSign {
     }
 
     /// How long the overlay shows it, unless something else shows before;
-    /// `None` as long as it applies.
-    pub fn shown_for(&self) -> Option<Duration> {
-        (*self == Self::Rest).then_some(SHOWN_FOR)
+    /// `None` as long as it applies. Where the overlay `takes_the_keyboard`
+    /// ([`CircleSurface::overlay_takes_the_keyboard`]) nothing stands there.
+    pub fn shown_for(&self, takes_the_keyboard: bool) -> Option<Duration> {
+        (takes_the_keyboard || *self == Self::Rest).then_some(SHOWN_FOR)
     }
 
     /// With the word that says what a person's name is of: "State: English".
@@ -218,6 +224,34 @@ pub struct Stand {
     pub now: WorkflowCircleNow,
     /// Whether that is over with a key that is down ([`Kept::passes`]).
     pub passes: bool,
+    /// Where it is for a person, on the overlay and in the tray: `now`, but
+    /// where that passes, where it was before, and rest where another
+    /// workflow applies since.
+    pub settled: WorkflowCircleNow,
+}
+
+impl Stand {
+    /// The workflow is in `now` after `before`, the one told last, and why:
+    /// `said` is the coordinator's word ([`CircleChange::between`]).
+    pub fn after(
+        before: Option<&Self>,
+        now: WorkflowCircleNow,
+        passes: bool,
+        said: Option<CircleChange>,
+    ) -> (Self, Option<CircleChange>) {
+        let why = CircleChange::between(before.map(|before| &before.now), &now, said);
+        let settled = match before {
+            _ if !passes => now.clone(),
+            Some(before) if why != Some(CircleChange::Workflow) => before.settled.clone(),
+            _ => WorkflowCircleNow::at_rest(&now.layer),
+        };
+        let stand = Self {
+            now,
+            passes,
+            settled,
+        };
+        (stand, why)
+    }
 }
 
 /// The overlay and the notification, as the teller needs them.
@@ -229,6 +263,9 @@ pub trait CircleSurface {
     fn overlay_taken(&self) -> bool;
     /// Nothing shows on the overlay, or only a state that stands there.
     fn overlay_gives_way(&self) -> bool;
+    /// The overlay takes the keyboard from the application in front while it
+    /// shows (`overlay_look::takes_the_keyboard`).
+    fn overlay_takes_the_keyboard(&self) -> bool;
     /// Says it on the overlay for its time ([`CircleSign::shown_for`]), in the
     /// place of what it said before.
     fn say_on_overlay(&self, sign: &CircleSign);
@@ -247,9 +284,10 @@ pub struct CircleTeller(Mutex<Said>);
 
 #[derive(Debug, Default)]
 struct Said {
-    /// Rest applies again, and the overlay couldn't say it yet.
-    owes_rest: bool,
-    /// The circle told last that wasn't over with a key; none is rest.
+    /// The overlay couldn't say yet what it says for a time only: that rest
+    /// applies again, or any state where it takes the keyboard.
+    owes: bool,
+    /// [`Stand::settled`] as told last; none is rest.
     settled: Option<WorkflowCircleNow>,
 }
 
@@ -264,12 +302,10 @@ impl CircleTeller {
         why: Option<CircleChange>,
     ) {
         if why == Some(CircleChange::Workflow) {
-            let rest = WorkflowCircleNow::at_rest(&stand.now.layer);
-            self.settles(if stand.passes { &rest } else { &stand.now });
-            self.owe_rest(false);
-            let stands = !stand.passes && *sign != CircleSign::Rest;
-            let says = stands && surface.overlay_shows() && !surface.overlay_taken();
-            if says && surface.overlay_gives_way() {
+            self.settles(&stand.settled);
+            self.owe(false);
+            let says = !stand.passes && Self::stands(surface, sign) && surface.overlay_shows();
+            if says && !surface.overlay_taken() && surface.overlay_gives_way() {
                 surface.say_on_overlay(sign);
             } else {
                 // A message there, such as the profile's name, has its time:
@@ -282,33 +318,39 @@ impl CircleTeller {
         if stand.passes {
             return;
         }
-        let is_back = !self.settles(&stand.now);
-        if is_back && !self.said().owes_rest {
+        let is_back = !self.settles(&stand.settled);
+        if is_back && !self.said().owes {
             // Only a state that passed lay between, so it was said already.
             self.overlay_free(surface, stand, sign);
         } else if !surface.overlay_shows() {
-            self.owe_rest(false);
+            self.owe(false);
             surface.take_off_overlay();
             surface.notify_without_tray(sign);
         } else if surface.overlay_taken() {
-            self.owe_rest(*sign == CircleSign::Rest);
+            self.owe(!Self::stands(surface, sign));
             // By a dictation that shows nothing, the state before may stand.
             surface.take_off_overlay();
         } else {
-            self.owe_rest(false);
+            self.owe(false);
             surface.say_on_overlay(sign);
         }
     }
 
+    /// Whether `sign` stands on the overlay as long as it applies.
+    fn stands(surface: &impl CircleSurface, sign: &CircleSign) -> bool {
+        sign.shown_for(surface.overlay_takes_the_keyboard())
+            .is_none()
+    }
+
     /// The overlay may be free (it was hidden, or a dictation is over): the
-    /// state that applies by now (`sign`) comes back, and that rest applies
-    /// again is said where it couldn't be meanwhile.
+    /// state that applies by now (`sign`) comes back where it stands there,
+    /// and one with a time of its own is said where it couldn't be meanwhile.
     pub fn overlay_free(&self, surface: &impl CircleSurface, stand: &Stand, sign: &CircleSign) {
         if stand.passes || surface.overlay_taken() || !surface.overlay_gives_way() {
             return;
         }
-        let owes_rest = self.owe_rest(false);
-        if (owes_rest || *sign != CircleSign::Rest) && surface.overlay_shows() {
+        let owes = self.owe(false);
+        if (owes || Self::stands(surface, sign)) && surface.overlay_shows() {
             surface.say_on_overlay(sign);
         }
     }
@@ -336,19 +378,18 @@ impl CircleTeller {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Notes whether the word on rest is still to be said; what was noted
-    /// before.
-    fn owe_rest(&self, owes: bool) -> bool {
-        std::mem::replace(&mut self.said().owes_rest, owes)
+    /// Notes whether a word is still to be said; what was noted before.
+    fn owe(&self, owes: bool) -> bool {
+        std::mem::replace(&mut self.said().owes, owes)
     }
 
-    /// Notes that the workflow is in `now`, over with no key; whether it was
-    /// in another before.
-    fn settles(&self, now: &WorkflowCircleNow) -> bool {
-        let before = self.said().settled.replace(now.clone());
+    /// Notes where the workflow is for a person ([`Stand::settled`]); whether
+    /// it was elsewhere before.
+    fn settles(&self, settled: &WorkflowCircleNow) -> bool {
+        let before = self.said().settled.replace(settled.clone());
         match before {
-            Some(before) => before != *now,
-            None => now.circle != REST,
+            Some(before) => before != *settled,
+            None => settled.circle != REST,
         }
     }
 }

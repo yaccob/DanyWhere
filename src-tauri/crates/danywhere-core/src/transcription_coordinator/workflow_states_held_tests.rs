@@ -121,6 +121,28 @@ fn a_state_passes_only_while_the_key_that_ends_it_is_down() {
     });
 }
 
+/// A state made to complete a workflow, which only waits for the keys an end
+/// left down, needs no rule of its own: it passes by those keys, and is over
+/// for whoever asks once they are up.
+#[test]
+fn a_state_that_only_waits_passes_by_the_keys_down_alone() {
+    let asked = std::cell::Cell::new(0);
+    everywhere(|platform, library, name| {
+        let settings = factory(platform, library);
+        let kept = KeptWorkflows::new().of(&settings, platform, library);
+        let circles = kept.made.workflow.circle_numbers();
+        for circle in circles.into_iter().filter(|one| kept.only_waits(*one)) {
+            let mut out = kept.made.workflow.exits_from(circle);
+            let ends = out.find(|exit| exit.on == On::Release && exit.to != circle);
+            let keys = ends.and_then(|exit| exit.keys.clone()).expect("a release");
+            assert!(kept.passes(circle, &[keys]), "{name}, {circle}");
+            assert!(!kept.passes(circle, &[]), "{name}, {circle}: all up");
+            asked.set(asked.get() + 1);
+        }
+    });
+    assert!(asked.get() > 0, "no workflow has such a state");
+}
+
 /// The key that ended a dictation is still down when the profile changes to
 /// one that has no such key: once it went up it is typed there again, and
 /// back in the first profile it ends the next dictation at once.

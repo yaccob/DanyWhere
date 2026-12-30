@@ -307,18 +307,18 @@ impl Kept {
         self.waits.contains(&circle)
     }
 
-    /// Whether `circle` is over as soon as a key goes up, with the keys `held`
-    /// down: it only waits ([`Self::only_waits`]), or a person drew that the
-    /// release of one of them leads out of it. The overlay says nothing of it.
+    /// Whether `circle` is over as soon as a key goes up: the release of one
+    /// of the keys `held`, which are down, leads out of it, as a person drew it
+    /// or where it [`Self::only_waits`]. The overlay and the tray say nothing
+    /// of it.
     pub fn passes(&self, circle: u32, held: &[String]) -> bool {
         let is_down = |keys: &str| held.iter().any(|down| same_key(down, keys));
         let mut out = self.made.workflow.exits_from(circle);
-        self.only_waits(circle)
-            || out.any(|exit| {
-                exit.on == super::On::Release
-                    && exit.to != circle
-                    && exit.keys.as_deref().is_some_and(is_down)
-            })
+        out.any(|exit| {
+            exit.on == super::On::Release
+                && exit.to != circle
+                && exit.keys.as_deref().is_some_and(is_down)
+        })
     }
 
     /// Whether it has another circle without a recording than rest: a key

@@ -27,7 +27,8 @@ pub fn show(app_handle: &AppHandle, sign: &CircleSign) {
         OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst),
         Ordering::SeqCst,
     );
-    match sign.shown_for() {
+    let takes_the_keyboard = crate::app_ports::context_keys::overlay_takes_the_keyboard();
+    match sign.shown_for(takes_the_keyboard) {
         Some(duration) => super::hide_unless_newer(app_handle, duration),
         None => crate::app_ports::dictation_state(app_handle)
             .notice_return()
