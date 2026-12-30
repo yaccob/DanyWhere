@@ -776,7 +776,7 @@ xattr 1.6.1  (MIT OR Apache-2.0)  [L259]
 xkbcommon 0.9.0  (MIT)  [L307]
 xkeysym 0.2.1  (MIT OR Apache-2.0 OR Zlib)  [L308]
 yoke 0.8.1  (Unicode-3.0)  [L122]
-zbus 5.19.1  (MIT)  [L309]
+zbus 5.19.2  (MIT)  [L309]
 zbus_names 4.3.5  (MIT)  [L309]
 zcheapstr 1.4.0  (MIT)  [L310]
 zerocopy 0.8.39  (BSD-2-Clause OR Apache-2.0 OR MIT)  [L311]
@@ -788,8 +788,8 @@ zip 9.9.0  (MIT)  [L268]
 zmij 1.0.21  (MIT)  [L1]
 zune-core 0.4.12  (MIT OR Apache-2.0 OR Zlib)  [L313]
 zune-jpeg 0.4.21  (MIT OR Apache-2.0 OR Zlib)  [L314]
-zvariant 5.15.1  (MIT)  [L309]
-zvariant_utils 4.2.0  (MIT)  [L1]
+zvariant 5.15.2  (MIT)  [L309]
+zvariant_utils 4.2.1  (MIT)  [L1]
 
 ================================================================================
 2. JAVASCRIPT PACKAGES IN THE INTERFACE
@@ -1736,7 +1736,7 @@ linuxdeploy and linuxdeploy-plugin-gtk as the CI downloads them (continuous, mas
 
 --------------------------------------------------------------------------------
 [L1] MIT License
-Used by: adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.102, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-signal 0.2.13, async-task 4.7.1, atomic-waker 1.1.2, blocking 1.6.2, concurrent-queue 2.5.0, endi 1.1.1, erased-serde 0.4.9, evdev 0.13.2, event-listener 5.4.1, event-listener-strategy 0.5.4, fastrand 2.3.0, futures-lite 2.6.1, itoa 1.0.17, linux-raw-sys 0.11.0, once_cell 1.21.3, ordered-stream 0.2.0, parking 2.2.1, pathdiff 0.2.3, pin-project-lite 0.2.16, piper 0.2.4, polling 3.11.0, portable-atomic 1.13.1, proc-macro2 1.0.106, quote 1.0.44, rtrb 0.4.0, rustix 1.1.3, semver 1.0.28, serde 1.0.228, serde-saphyr 2.1.1, serde-untagged 0.1.9, serde_core 1.0.228, serde_json 1.0.157, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.24, utf-8 0.7.6, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.21, zvariant_utils 4.2.0
+Used by: adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.102, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-signal 0.2.13, async-task 4.7.1, atomic-waker 1.1.2, blocking 1.6.2, concurrent-queue 2.5.0, endi 1.1.1, erased-serde 0.4.9, evdev 0.13.2, event-listener 5.4.1, event-listener-strategy 0.5.4, fastrand 2.3.0, futures-lite 2.6.1, itoa 1.0.17, linux-raw-sys 0.11.0, once_cell 1.21.3, ordered-stream 0.2.0, parking 2.2.1, pathdiff 0.2.3, pin-project-lite 0.2.16, piper 0.2.4, polling 3.11.0, portable-atomic 1.13.1, proc-macro2 1.0.106, quote 1.0.44, rtrb 0.4.0, rustix 1.1.3, semver 1.0.28, serde 1.0.228, serde-saphyr 2.1.1, serde-untagged 0.1.9, serde_core 1.0.228, serde_json 1.0.157, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.24, utf-8 0.7.6, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.21, zvariant_utils 4.2.1
 --------------------------------------------------------------------------------
 
 Permission is hereby granted, free of charge, to any
@@ -12723,7 +12723,7 @@ SOFTWARE.
 
 --------------------------------------------------------------------------------
 [L309] MIT License
-Used by: zbus 5.19.1, zbus_names 4.3.5, zvariant 5.15.1
+Used by: zbus 5.19.2, zbus_names 4.3.5, zvariant 5.15.2
 --------------------------------------------------------------------------------
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
