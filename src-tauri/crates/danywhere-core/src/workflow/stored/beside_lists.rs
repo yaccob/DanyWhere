@@ -30,6 +30,7 @@ use super::{
 };
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
+use crate::profile_layers::had_off;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
 use crate::workflow::change::refused;
@@ -181,9 +182,13 @@ fn only_followed(then: &Profile, is: &Profile) -> bool {
     then.own.contains(mode) == is.own.contains(mode)
         && (!is.own.contains(mode) || was[mode] == now[mode])
         && LISTS.iter().all(|list| {
-            // What it had switched off may be gone from the defaults.
+            // What it had switched off may be gone from the defaults, or be
+            // there again.
+            let had = off(then, list);
             own(then, list) == own(is, list)
-                && off(is, list).is_subset(&off(then, list))
+                && off(is, list)
+                    .iter()
+                    .all(|id| had.contains(id) || had_off(then, list, id))
                 && own(is, list)
                     .iter()
                     .all(|id| entry(&was, list, id) == entry(&now, list, id))
