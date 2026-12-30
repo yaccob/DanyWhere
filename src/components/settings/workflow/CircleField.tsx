@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { Button } from "../../ui/Button";
 import { AddRelease } from "./AddRelease";
-import { BackToRest } from "./BackToRest";
 import { BoxesToState } from "./BoxesToState";
 import { CircleCommands, type CommandRow } from "./CircleCommands";
 import { CircleNameField } from "./CircleNameField";
@@ -19,8 +18,7 @@ import { WarningSign } from "./WarningSign";
 const NOTHING = () => {};
 
 /**
- * DanyWhere: what the field at a circle holds: that no key ends a recording
- * there with its text, where none does, and then one `FieldSection` each: the
+ * DanyWhere: what the field at a circle holds: one `FieldSection` each: the
  * keys it has (`KeysOfState`; not while one is being added), its name (rest has none of its own; opened to add an exit the field holds no
  * renaming), the button for a new box from it, whose form then takes its place
  * (`StateExitField`), how the state goes (`BoxesToState`; first of all where
@@ -29,11 +27,6 @@ const NOTHING = () => {};
  */
 export const CircleField: React.FC<
   NewExitProps & {
-    /** What the page warns of here (`warningSentence`); null: nothing. */
-    warning: string | null;
-    /** The workflow is in this state and no key leads out of it: the way back
-     * to rest stands here. */
-    stuck: boolean;
     /** Opened to add an exit: the form for it has the focus. */
     adding: boolean;
     /** That exit is the release of a key (`StateExitField`). */
@@ -52,8 +45,6 @@ export const CircleField: React.FC<
     onUndo: (() => void) | null;
   }
 > = ({
-  warning,
-  stuck,
   adding,
   releasing = null,
   onAdd,
@@ -94,11 +85,6 @@ export const CircleField: React.FC<
   );
   return (
     <div className="space-y-2" data-testid="workflow-circle">
-      {warning && (
-        <p data-testid="workflow-without-end">
-          <WarningSign /> {warning}
-        </p>
-      )}
       {!adding && (
         <AddRelease
           {...{ circle, editing }}
@@ -106,7 +92,6 @@ export const CircleField: React.FC<
           onAddRelease={(_, keys) => onAdd({ keys })}
         />
       )}
-      {stuck && <BackToRest />}
       {bare && goes}
       {!adding && (
         <KeysOfState

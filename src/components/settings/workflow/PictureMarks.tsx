@@ -2,8 +2,7 @@ import React from "react";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { placesOf } from "./entryPlaces";
 import { atOf, type Chosen } from "./followPicture";
-import { signAtBox } from "./notRunning";
-import { warningPlaces } from "./withoutEnd";
+import { signsOf } from "./notRunning";
 
 /** How far each frame lies outside its box or circle, and how thick it is,
  * in the window's pixels whatever the picture's size. */
@@ -45,38 +44,23 @@ interface Props {
   chosen: Chosen | null;
   /** Where the keyboard stands, in the picture or in the list below it. */
   stand?: Chosen | null;
-  /** The circles the page warns of, by their ids: each has a warning
-   * triangle (`withoutEnd.ts`). */
-  warned?: ReadonlySet<number>;
-  /** Why, by their ids: said as the pointer is on the triangle. */
-  why?: ReadonlyMap<number, string>;
-  /** What the boxes that don't run lack, by their index: each has the
-   * triangle too (`notRunning.ts`). */
+  /** What the boxes that don't run lack, by their index: each has a
+   * warning triangle (`notRunning.ts`). */
   stopped?: ReadonlyMap<number, string>;
 }
-
-const NONE: ReadonlySet<number> = new Set();
 
 /** The triangle, in a square of 16. */
 const TRIANGLE = "M8 1.5 15 14H1Z";
 const laidAt = ({ x, y, width }: DrawnAt) =>
   `translate(${x} ${y}) scale(${width / 16})`;
 
-/** The warning triangle at a circle, beside its number (`warningPlace`), or
- * on the corner of a box that doesn't run (`signAtBox`):
+/** The warning triangle on the corner of a box that doesn't run (`signsOf`):
  * told by its shape and its exclamation mark, not by its colour alone. What
- * it says stands in the circle's field, in the list, above the diagram and in
- * the sentence of where the keyboard stands. */
-const Warning: React.FC<{ id: number; at: DrawnAt; box?: boolean }> = ({
-  id,
-  at,
-  box = false,
-}) => {
+ * it says stands in the box's field, in the list and in the sentence of where
+ * the keyboard stands. */
+const Warning: React.FC<{ id: number; at: DrawnAt }> = ({ id, at }) => {
   return (
-    <g
-      {...(box ? { "data-stopped": id } : { "data-warned": id })}
-      transform={laidAt(at)}
-    >
+    <g data-stopped={id} transform={laidAt(at)}>
       <path
         d={TRIANGLE}
         className="fill-warning stroke-background"
@@ -98,21 +82,12 @@ const Warning: React.FC<{ id: number; at: DrawnAt; box?: boolean }> = ({
 /**
  * DanyWhere: what lies over the diagram and never in it: the places one can
  * click, which are never seen, a frame around the chosen box or circle, a
- * warning triangle at each circle no key leads out of with the text or back to rest,
+ * warning triangle at each box that doesn't run,
  * and a frame around the part where the keyboard stands. What the pointer is
  * on or the last change changed gets none: it stays as it is while the rest recedes (`restAside.ts`).
  */
 export const PictureMarks: React.FC<Props> = React.memo(
-  ({
-    drawn,
-    scale,
-    takes,
-    chosen,
-    stand = null,
-    warned = NONE,
-    why,
-    stopped,
-  }) => {
+  ({ drawn, scale, takes, chosen, stand = null, stopped }) => {
     const line = (width: number) => ({
       fill: "none",
       strokeWidth: width,
@@ -146,10 +121,7 @@ export const PictureMarks: React.FC<Props> = React.memo(
       })),
     ];
     const stands = atOf(drawn, stand);
-    const places = warningPlaces(drawn, warned);
-    const signs = drawn.boxes.flatMap(({ k, at, lacks }) =>
-      lacks?.length ? [[k, signAtBox(at)] as const] : [],
-    );
+    const signs = signsOf(drawn);
     return (
       <svg
         aria-hidden="true"
@@ -187,22 +159,8 @@ export const PictureMarks: React.FC<Props> = React.memo(
               <title>{text}</title>
             </Shape>
           ))}
-        {/* A click on a triangle is one on its circle, over whatever box or
-            circle it reaches; as wide as it is seen, with its edge. */}
-        {takes !== "none" &&
-          [...places].map(([id, at]) => (
-            <path
-              key={`w${id}`}
-              d={TRIANGLE}
-              transform={laidAt(at)}
-              className={hit}
-              strokeWidth={1.4}
-              data-state={id}
-              data-warning=""
-            >
-              <title>{why?.get(id)}</title>
-            </path>
-          ))}
+        {/* A click on a triangle is one on its box; as wide as it is seen,
+            with its edge. */}
         {takes === "all" &&
           signs.map(([k, at]) => (
             <path
@@ -261,11 +219,8 @@ export const PictureMarks: React.FC<Props> = React.memo(
               ),
           )}
           {/* Above the frames, which would cut it. */}
-          {[...places].map(([id, at]) => (
-            <Warning key={`w${id}`} id={id} at={at} />
-          ))}
           {signs.map(([k, at]) => (
-            <Warning key={`n${k}`} id={k} at={at} box />
+            <Warning key={`n${k}`} id={k} at={at} />
           ))}
         </g>
       </svg>

@@ -134,12 +134,18 @@ export const notRunningSentence = (
  * it reaches no further into the box than the room beside its words. */
 const SIGN = 16;
 
-export const signAtBox = ({ x, y, width }: DrawnAt): DrawnAt => ({
+const signAtBox = ({ x, y, width }: DrawnAt): DrawnAt => ({
   x: x + width - SIGN / 2,
   y: y - SIGN / 2,
   width: SIGN,
   height: SIGN,
 });
+
+/** The triangle of each box that doesn't run, by its index. */
+export const signsOf = (drawn: Drawn): (readonly [number, DrawnAt])[] =>
+  drawn.boxes.flatMap(({ k, at, lacks }) =>
+    lacks?.length ? [[k, signAtBox(at)] as const] : [],
+  );
 
 /**
  * `view` with the boxes among `exits` whose event can't happen where they stand.

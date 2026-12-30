@@ -83,16 +83,6 @@ const WORKFLOW = made(
   ],
 );
 
-/** What the page is shown of `workflow`: from "Dead" no key leads back to rest,
- * and an exit can be added there. */
-const shown = (workflow: Pretended) => {
-  const view = viewOf(workflow);
-  const state = view.diagram.states.findIndex(({ circle }) => circle === 5);
-  if (state !== -1 && !workflow.exits.some(({ from }) => from === 5))
-    view.no_way_to_rest = [{ state, mend: state }];
-  return view;
-};
-
 const WORK = "work";
 /** The page of the defaults, or of the profile it is turned to. */
 let turnTo: (scope: Scope) => void = () => {};
@@ -117,7 +107,7 @@ const show = async () => {
   stored = WORKFLOW;
   refuses = null;
   held = null;
-  mockCommand("getWorkflowView", async () => ok(shown(stored)));
+  mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
   mockCommand("checkWorkflowEdit", async (_scope, edit) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
@@ -291,7 +281,7 @@ describe("a form that waits for “Add”", () => {
     expect([inField(), above()]).toEqual([null, null]);
   });
 
-  test("where no key leads back to rest none is begun by itself, so a change of that field is said in it", async () => {
+  test("where nothing leads out none is begun by itself, so a change of that field is said in it", async () => {
     await show();
     await openState("Dead");
     await rename("End");

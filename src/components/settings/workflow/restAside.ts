@@ -1,15 +1,14 @@
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { allLines, type Ways } from "./belongingLines";
 
-/** The ids of the paler heads, for a line that happens, one that never does
- * and the one up to a missing end (`AsideHeads`). */
+/** The ids of the paler heads, for a line that happens and one that never does
+ * (`AsideHeads`). */
 export type HeadIds = Record<keyof Drawn["heads"], string>;
 
 /** Which of them a line's own head is, by the drawer's name for it. */
 const KINDS: Record<string, keyof HeadIds> = {
   "url(#a)": "line",
   "url(#g)": "dead",
-  "url(#m)": "missing",
 };
 
 /** Marks a part of the picture that recedes; `App.css` draws it paler. */

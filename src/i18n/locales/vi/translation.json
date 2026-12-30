@@ -2994,8 +2994,7 @@
         "hold": "giữ {{key}}",
         "tap": "nhấn nhanh {{key}}",
         "otherKey": "nhấn phím khác",
-        "busy": "Đang vẽ sơ đồ …",
-        "missingEnd": "Thiếu phần kết thúc"
+        "busy": "Đang vẽ sơ đồ …"
       },
       "steps": {
         "separator": ", ",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "Quy trình có một vấn đề mà phiên bản này không gọi tên được ({{code}}).",
         "key-twice": "Hai ô của cùng một trạng thái phản ứng với {{keys}}.",
-        "release-without-press": "Một ô nhả {{keys}}, vốn không được nhấn ở đó.",
-        "time-where-none-runs": "Một ô chờ thời gian của {{keys}}, vốn không chạy ở đó.",
-        "no-way-to-rest": "Từ một trạng thái không có đường nào trở về nghỉ.",
         "unreachable": "Không thể đến một trạng thái từ trạng thái nghỉ.",
         "step-needs": "Một hành động của {{keys}} thiếu thứ nó cần.",
         "phase-conflict": "Sau hai đường vào cùng một trạng thái, bản ghi âm đang chạy không giống nhau.",
-        "recording-left-running": "Một ô của {{keys}} trở về nghỉ trong khi bản ghi âm vẫn đang chạy.",
         "exit-twice": "Hai ô có cùng tên.",
         "missing-key": "Một ô không nêu phím nào.",
         "unreadable-key": "Không đọc được một phím.",
@@ -3549,24 +3544,6 @@
         "count_other": "{{count}} lưu ý"
       },
       "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả.",
-      "deadEnd": {
-        "here": "Từ đây không phím nào đưa về nghỉ.",
-        "fix": "Hãy thêm một phím dẫn tới đó.",
-        "missing": "Thiếu một phím dẫn ra khỏi {{state}}.",
-        "from": "Từ {{state}} không phím nào đưa về nghỉ.",
-        "fromSeveral_zero": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_one": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_two": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_few": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_many": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "fromSeveral_other": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
-        "inside": "DanyWhere đang ở đây: {{state}}. “{{toRest}}” trong menu khay hệ thống đưa bạn ra ngoài."
-      },
-      "withoutEnd": {
-        "here": "Ở đây vẫn còn thiếu một phím kết thúc ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
-        "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",
-        "note": "Ở các trạng thái có tam giác cảnh báo, không phím nào kết thúc ghi âm kèm văn bản. “{{insert}}” trên lớp phủ và trong menu khay hệ thống thì có."
-      },
       "possible": {
         "events": {
           "tap": "nhấn nhanh",
@@ -3625,7 +3602,6 @@
           "twoBoxes": "Đây là hai ô: nhấn và nhả."
         },
         "addRelease": "Thêm lúc nhả phím",
-        "noEndIn": "Thiếu phần kết thúc trong {{circle}}.",
         "stillMissing": "Còn phải chọn: {{what}}.",
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",

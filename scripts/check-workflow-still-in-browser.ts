@@ -56,7 +56,7 @@ const [BEFORE, AFTER, , , LOWER, LOWER_AFTER] = JSON.parse(
 ) as State[];
 
 const HINT: WorkflowHint = {
-  code: "no-way-to-rest",
+  code: "unreachable",
   command: null,
   error: false,
   exit: null,

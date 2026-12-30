@@ -2994,8 +2994,7 @@
         "hold": "{{key}} を押し続ける",
         "tap": "{{key}} をタップする",
         "otherKey": "別のキーを押す",
-        "busy": "図を描画中 …",
-        "missingEnd": "終わりがありません"
+        "busy": "図を描画中 …"
       },
       "steps": {
         "separator": "、",
@@ -3106,13 +3105,9 @@
       "hints": {
         "other": "このバージョンでは名前を特定できない問題がワークフローにあります（{{code}}）。",
         "key-twice": "同じ状態の2つの四角が {{keys}} に反応します。",
-        "release-without-press": "ある四角が、そこでは押されていない {{keys}} を離します。",
-        "time-where-none-runs": "ある四角が、そこでは進まない {{keys}} の時間を待っています。",
-        "no-way-to-rest": "ある状態から待機に戻る経路がありません。",
         "unreachable": "待機から到達できない状態があります。",
         "step-needs": "{{keys}} のアクションに必要なものが足りません。",
         "phase-conflict": "同じ状態へ入る2つの経路で、そのあと続く録音が異なります。",
-        "recording-left-running": "{{keys}} の四角が、録音がまだ続いているのに待機に戻ります。",
         "exit-twice": "2つの四角が同じ名前です。",
         "missing-key": "キーが指定されていない四角があります。",
         "unreadable-key": "読み取れないキーがあります。",
@@ -3549,24 +3544,6 @@
         "count_other": "お知らせ {{count}} 件"
       },
       "greyBox": "今はどのキーを押してもここには進みません。この四角は何もしません。",
-      "deadEnd": {
-        "here": "ここから待機に戻るキーはありません。",
-        "fix": "待機に至るキーを追加してください。",
-        "missing": "{{state}} から出るキーがありません。",
-        "from": "{{state}} から待機に戻るキーはありません。",
-        "fromSeveral_zero": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_one": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_two": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_few": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_many": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_other": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "inside": "DanyWhere は現在この状態です：{{state}}。トレイメニューの「{{toRest}}」で抜け出せます。"
-      },
-      "withoutEnd": {
-        "here": "ここには録音を終えるキーがまだありません。オーバーレイとトレイメニューの「{{insert}}」で録音を終え、言語モデルを使わずにテキストを挿入できます。",
-        "commands": "外部からは {{commands}} でも終えられます。",
-        "note": "警告の三角が付いた状態では、録音をテキスト付きで終えるキーがありません。オーバーレイとトレイメニューの「{{insert}}」で終えられます。"
-      },
       "possible": {
         "events": {
           "tap": "タップする",
@@ -3625,7 +3602,6 @@
           "twoBoxes": "四角は2つになります: 押すと離す。"
         },
         "addRelease": "離したときを追加",
-        "noEndIn": "{{circle}}に終わりがありません。",
         "stillMissing": "まだ選んでいないもの: {{what}}。",
         "notSaved": "まだ保存されていません",
         "savedAtOnce": "保存しました。変更はすぐに反映されます。",
