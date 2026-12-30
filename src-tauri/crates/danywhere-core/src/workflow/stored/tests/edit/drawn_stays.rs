@@ -499,7 +499,8 @@ fn a_large_drawn_workflow_is_as_it_was_after_every_choice() {
 fn a_change_of_the_diagram_between_two_choices_loses_nothing_drawn_before() {
     let memory = drawn(D, WithInstructionKey, false);
     draw_post_processing(&memory, D);
-    let before = runs_drawn(&memory, D);
+    let boxes = || workflow_of(&layer(&crate::settings::load(&memory), D)).exits;
+    let before = boxes();
     set_mode(&memory, D, Always).unwrap();
     let renamed = |from: &str, to: &str| Edit::RenameKey {
         from: from.to_string(),
@@ -509,8 +510,7 @@ fn a_change_of_the_diagram_between_two_choices_loses_nothing_drawn_before() {
     set_mode(&memory, D, Never).unwrap();
     change_stored(&memory, D, renamed("f11", "f9"));
     set_mode(&memory, D, WithInstructionKey).unwrap();
-    let told = differs(&before, &runs_drawn(&memory, D));
-    assert!(told.changed.is_empty() && told.added.is_empty() && told.removed.is_empty());
+    assert_eq!(boxes(), before);
 }
 
 /// What the person draws after a choice is theirs: the choice of before

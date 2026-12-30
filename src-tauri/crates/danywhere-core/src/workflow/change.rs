@@ -13,8 +13,8 @@
 //! out ([`refused`]): with it nothing of the file would run once it is read.
 //!
 //! What a template adds is built by it, with the releases
-//! (`stored::edit_layer`); what the lists of keys make of a workflow is checked
-//! by [`super::edit::made_by_lists`].
+//! (`stored::edit_layer`); what the lists of keys change in a workflow is
+//! refused by the same rule.
 
 use std::collections::HashMap;
 
@@ -64,7 +64,7 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
         still_waiting(workflow, &mut changed);
         drawn::keep_seen(workflow, &mut changed);
     }
-    refused(workflow, &changed, context)?;
+    refused((workflow, context), (&changed, context))?;
     Ok(told(workflow, changed))
 }
 
@@ -109,15 +109,17 @@ fn still_waiting(before: &Workflow, changed: &mut Workflow) {
 
 /// Refuses `changed`, made of `workflow`, where it can't be read in one way
 /// alone or the app can't carry it out, by the code the page has a sentence for.
-/// What was so before stays the person's to mend.
-fn refused(workflow: &Workflow, changed: &Workflow, context: &EditContext) -> Result<(), Refused> {
-    let (checks, lists) = (&context.checks, context.lists);
-    times_in_range(&[workflow, &lists.workflow], changed)?;
-    let unreadable = |workflow: &Workflow| -> Vec<Problem> {
-        let found = check(workflow, checks).into_iter();
+/// What was so before stays the person's to mend. Each beside its own lists.
+pub(super) fn refused(
+    (workflow, then): (&Workflow, &EditContext),
+    (changed, now): (&Workflow, &EditContext),
+) -> Result<(), Refused> {
+    times_in_range(&[workflow, &now.lists.workflow], changed)?;
+    let unreadable = |workflow: &Workflow, context: &EditContext| -> Vec<Problem> {
+        let found = check(workflow, &context.checks).into_iter();
         found.filter(Problem::stops_all).collect()
     };
-    let (had, has) = (unreadable(workflow), unreadable(changed));
+    let (had, has) = (unreadable(workflow, then), unreadable(changed, now));
     let brought = has.iter().filter(|problem| !had.contains(problem));
     let mut codes: Vec<&str> = brought.map(Problem::code).collect();
     codes.dedup();
@@ -125,30 +127,35 @@ fn refused(workflow: &Workflow, changed: &Workflow, context: &EditContext) -> Re
         return Err(Refused::new(format!("breaks:{}", codes.join(","))));
     }
     // What a box that doesn't run says nobody has to carry out.
-    let running = |workflow: &Workflow| {
+    let running = |workflow: &Workflow, context: &EditContext| {
         let workflow = workflow.clone();
         let (made, _) = what_runs(Made {
             workflow,
-            ..lists.clone()
+            ..context.lists.clone()
         });
         made.workflow
     };
-    let (was, is) = (running(workflow), running(changed));
-    let refusals: [&dyn Fn(&Workflow) -> Option<String>; 3] = [
-        &|workflow| {
-            let unnamed = nameable(workflow, lists).err()?;
+    let (was, is) = (running(workflow, then), running(changed, now));
+    type Refusal<'a> = &'a dyn Fn(&Workflow, &EditContext) -> Option<String>;
+    let refusals: [Refusal; 3] = [
+        &|workflow, context| {
+            let unnamed = nameable(workflow, context.lists).err()?;
             Some(format!("unnamed:{}", unnamed.exit))
         },
-        &|workflow| {
-            let exit = keys_taken(workflow, lists, checks.library).err()?;
+        &|workflow, context| {
+            let exit = keys_taken(workflow, context.lists, context.checks.library).err()?;
             Some(format!("key-not-taken:{exit}"))
         },
-        &|workflow| carried_out(workflow, lists, checks.never_post_processes).err(),
+        &|workflow, context| {
+            carried_out(workflow, context.lists, context.checks.never_post_processes).err()
+        },
     ];
-    let mut brought = refusals.iter().filter_map(|refusal| match refusal(&was) {
-        None => refusal(&is),
-        Some(_) => None,
-    });
+    let mut brought = refusals
+        .iter()
+        .filter_map(|refusal| match refusal(&was, then) {
+            None => refusal(&is, now),
+            Some(_) => None,
+        });
     brought
         .next()
         .map_or(Ok(()), |code| Err(Refused::new(code)))

@@ -546,7 +546,7 @@ fn random_workflows_are_complete_afterwards_or_as_they_were() {
         let old = random(&mut numbers);
         let new = complete(&old);
         let name = format!("case {case}: {:?}", told(&old));
-        if completed(&old).is_err() {
+        if completed(&old, |_| true).is_err() {
             stayed += 1;
             assert_eq!(new, old, "{name}");
             continue;
