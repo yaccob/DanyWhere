@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "tombol lain",
     "space": "Spasi",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "tahan {{key}}",
         "tap": "ketuk {{key}}",
         "otherKey": "tekan tombol lain",
-        "otherKeyCap": "tombol lain",
         "busy": "Menggambar diagram …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "teruskan tombolnya",
         "passBothKeys": "teruskan kedua tombolnya",
         "pressedKey": "tombol yang ditekan",
-        "pressedKeyHere": "tombol yang ditekan (di sini {{key}})",
         "finishText": "selesaikan rekaman teks",
         "startInstruction": "mulai rekaman instruksi",
         "finishInstruction": "selesaikan rekaman instruksi",

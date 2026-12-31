@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "másik billentyű",
     "space": "Szóköz",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "{{key}} nyomva tartása",
         "tap": "koppintás: {{key}}",
         "otherKey": "másik billentyű lenyomása",
-        "otherKeyCap": "másik billentyű",
         "busy": "Az ábra rajzolása …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "a billentyű átengedése",
         "passBothKeys": "mindkét billentyű átengedése",
         "pressedKey": "a lenyomott billentyű",
-        "pressedKeyHere": "a lenyomott billentyű (itt {{key}})",
         "finishText": "a szövegfelvétel lezárása",
         "startInstruction": "utasításfelvétel indítása",
         "finishInstruction": "az utasításfelvétel lezárása",

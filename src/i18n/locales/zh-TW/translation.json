@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "另一個鍵",
     "space": "空白鍵",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "按住 {{key}}",
         "tap": "輕按 {{key}}",
         "otherKey": "按下另一個鍵",
-        "otherKeyCap": "另一個鍵",
         "busy": "正在繪製圖表 …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "放行該按鍵",
         "passBothKeys": "放行兩個按鍵",
         "pressedKey": "按下的按鍵",
-        "pressedKeyHere": "按下的按鍵（此處為 {{key}}）",
         "finishText": "完成文字錄音",
         "startInstruction": "開始指令錄音",
         "finishInstruction": "完成指令錄音",

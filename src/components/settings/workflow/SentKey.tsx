@@ -3,12 +3,9 @@ import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
 import { KeyedText } from "@/components/shared/KeyedText";
 import { samePress } from "@/lib/keyPress";
-import type { OSType } from "@/lib/utils/keyboard";
-import {
-  PRESSED_KEY,
-  sentKey,
-  sentKeyed,
-} from "@/lib/workflowDiagram/fromView";
+import { marked } from "@/lib/keyedText";
+import { spokenKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { PRESSED_KEY } from "@/lib/workflowDiagram/fromView";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { FormRow } from "./FormRow";
@@ -59,6 +56,7 @@ export const SentKey: React.FC<{
     if (!samePress(key, stored)) onChange(inList(key) ?? key);
   };
   const label = t("settings.workflow.possible.whichKey");
+  const pressed = t("settings.workflow.steps.pressedKey");
   const record = t("settings.workflow.edit.chooseKey");
   const ofAction = (value: string) =>
     t(`${B}.ownValue`, { name: t(`${B}.actions.send_key`), value });
@@ -70,8 +68,19 @@ export const SentKey: React.FC<{
           compact
           options={all.map((value) => ({
             value,
-            label: <KeyedText text={sentKeyed(value, own, t)} />,
-            text: sentKey(value, own, os, t),
+            label: (
+              <KeyedText
+                text={
+                  value !== PRESSED_KEY
+                    ? marked(value)
+                    : `${pressed} ${own && marked(own)}`
+                }
+              />
+            ),
+            text:
+              value === PRESSED_KEY
+                ? pressed
+                : spokenKeyCombination(value, os, t),
           }))}
           selectedValue={inList(stored) ?? (stored || null)}
           onSelect={choose}

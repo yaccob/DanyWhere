@@ -66,7 +66,7 @@ const withPart = (drawn: Drawn, fits: (parts: string[]) => boolean) => [
     .map(({ id }) => `circle-${id}`),
   ...drawn.boxes
     .filter((box) => !box.other)
-    .filter((box) => fits(partsOf(box.key)) || fits(partsOf(box.names)))
+    .filter((box) => fits(partsOf(box.key)))
     .map(({ k }) => `box-${k}`),
 ];
 /** The boxes that say `text` of what they do. */
@@ -323,7 +323,7 @@ test("the keys pressed leave the boxes that one press of them moves, on either s
         const expected = drawn.boxes
           .filter((box) => !box.other)
           .filter((box) =>
-            [box.key, box.names].some(
+            [box.key].some(
               (own) =>
                 partsOf(own).join() === partsOf(pressed).join() &&
                 (!side(own) || !side(pressed) || side(own) === side(pressed)),

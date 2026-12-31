@@ -253,7 +253,7 @@
 path[data-aside],
 line[data-aside],
 circle[data-aside],
-g[data-aside] > :is(rect, line, circle) {
+g[data-aside] > :is(rect, line, circle, path) {
   fill-opacity: var(--aside);
   stroke-opacity: var(--aside);
 }
@@ -264,15 +264,17 @@ g[data-aside] > :first-child:not([stroke-dasharray]) ~ text {
 }
 /* A key's cap is paler still, with nothing of its drop under it, and its
    letters are written as all words are, whichever the cap's own ink: they are
-   read on a cap that is up and on one that is held alike. */
+   read on a cap that is up and on one that is held alike. A dashed one has grey
+   letters, which are pale already. */
 g[data-aside] > rect[data-cap] {
   fill-opacity: calc(var(--aside) / 2);
 }
 g[data-aside] > rect[data-drop] {
   fill-opacity: 0;
 }
-g[data-aside] > rect[data-cap] + text {
+g[data-aside] > rect[data-cap]:not([stroke-dasharray]) + text {
   fill: var(--color-text);
+  fill-opacity: 0.7;
 }
 
 /* The setting the search led to (hooks/useFoundSetting.ts), for a moment. An

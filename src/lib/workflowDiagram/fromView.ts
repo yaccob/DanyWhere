@@ -23,7 +23,7 @@ import type {
   WorkflowView,
 } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
-import { either, marked } from "@/lib/keyedText";
+import { either, marked, unmarked } from "@/lib/keyedText";
 import {
   formatKeyCombination,
   modifierNames,
@@ -102,38 +102,8 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
       tap: t("settings.workflow.possible.events.tap"),
     },
     otherKey: t("settings.workflow.drawing.otherKey"),
-    otherKeyCap: t("settings.workflow.drawing.otherKeyCap"),
   };
 }
-
-/** The key a step presses, at a box on the key `own`, as the box names it:
- * Enter and Tab by their names, as in the approved drawing. */
-export function sentKey(
-  key: string,
-  own: string | null,
-  os: OSType,
-  t: T,
-): string {
-  if (key === PRESSED_KEY)
-    return own
-      ? t("settings.workflow.steps.pressedKeyHere", {
-          key: formatKeyCombination(own, os, t),
-        })
-      : t("settings.workflow.steps.pressedKey");
-  const [, mods, main] = /^(?:(.+)\+)?(Enter|Tab)$/i.exec(key) ?? [];
-  if (!main) return formatKeyCombination(key, os, t);
-  if (!mods) return main;
-  const held = formatKeyCombination(mods.toLowerCase(), os, t);
-  return os === "macos" ? `${held}${main}` : `${held}+${main}`;
-}
-
-/** The same with the key marked, for where it is drawn as caps, those of the
- * box's own after the words. */
-export const sentKeyed = (key: string, own: string | null, t: T): string => {
-  if (key !== PRESSED_KEY) return marked(key);
-  const pressed = t("settings.workflow.steps.pressedKey");
-  return own ? `${pressed} ${marked(own)}` : pressed;
-};
 
 /** What an action does that presses `key`, with that key marked: behind the
  * action's name, whatever the order of the words. */
@@ -315,7 +285,7 @@ export function actionsOfSteps(
       case "type_text":
         return step.text ? typed(step.text, t) : null;
       case "send_key":
-        return step.key ? sentKey(step.key, own, os, t) : null;
+        return step.key ? pressing(step.key, own, t) : null;
       case "append_typed":
         return t("settings.workflow.box.actions.append_typed");
       case "check_names":
@@ -356,10 +326,9 @@ export function actionsOfSteps(
     phase = PHASE_AFTER[step.action] ?? phase;
     if (does !== null)
       return {
-        does,
+        does: unmarked(does, (keys) => formatKeyCombination(keys, os, t)),
         with: along,
-        ...(step.key &&
-          step.action === "send_key" && { says: pressing(step.key, own, t) }),
+        ...(step.action === "send_key" && { says: does }),
       };
     // Its name, where the box says something of it all the same.
     return along.length

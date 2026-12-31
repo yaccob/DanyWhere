@@ -196,7 +196,7 @@ export const neverHappens = (box: DrawnBox, around: Around): string => {
     t(`${N}.never.${name}`, words);
   const exit = exitOf(box.exits, editing);
   const keys = exit?.keys ?? box.key;
-  const key = formatKeyCombination(box.names || keys, os, t);
+  const key = formatKeyCombination(keys, os, t);
   // Once it is pressed, it is let go of or held for sure.
   const { press } = entriesOf(around.drawn, box, editing.exits);
   if (box.on === "press" || press) return never("press", { key });

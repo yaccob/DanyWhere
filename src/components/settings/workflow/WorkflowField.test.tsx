@@ -1836,8 +1836,8 @@ describe("the picture stays where it is", () => {
     await drawnAgain(before);
     await mouse.cameAgain();
 
-    const added = boxOf("press G");
-    expect(field()!.getAttribute("aria-label")).toContain("“press G”");
+    const added = boxOf("press ⌃G");
+    expect(field()!.getAttribute("aria-label")).toContain("“press ⌃G”");
     expect(visibleText(screen.getByTestId("workflow-kept"))).toContain("Saved");
     expect(fieldLies()).toEqual(lay);
     expect(scale().toFixed(5)).toBe(size.toFixed(5));

@@ -509,12 +509,6 @@ for (const [look, palette] of [
   }
 }
 // What the style sheet draws them with.
-assert.match(
-  css,
-  /rect\[data-cap\] \{\s*fill-opacity: calc\(var\(--aside\) \/ 2\);/,
-);
-assert.match(css, /rect\[data-drop\] \{\s*fill-opacity: 0;/);
-assert.match(css, /rect\[data-cap\] \+ text \{\s*fill: var\(--color-text\);/);
 assert.match(css, new RegExp(`text \\{\\s*fill-opacity: ${WORDS_KEEP};`));
 
 console.log(`lines that belong to a part: ${lines} lines, ok`);

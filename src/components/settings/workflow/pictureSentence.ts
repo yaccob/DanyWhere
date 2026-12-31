@@ -4,24 +4,15 @@
  * apart comes first, and the keys are written in words.
  */
 import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
-import {
-  phaseShown,
-  PRESSED_KEY,
-  sentKey,
-  type T,
-} from "@/lib/workflowDiagram/fromView";
-import {
-  spokenKeyCombination,
-  spokenSymbols,
-  type OSType,
-} from "@/lib/utils/keyboard";
-import { either } from "@/lib/keyedText";
+import { phaseShown, type T } from "@/lib/workflowDiagram/fromView";
+import { spokenKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { either, unmarked } from "@/lib/keyedText";
 import { mainKeyOf } from "@/lib/keyPress";
 import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { keyWayOf, landingOf, landsIn } from "./landing";
 import { boxesFrom } from "./pictureWalk";
-import { wayDoes, wayEvent } from "./wayWords";
+import { actionsInWords, wayDoes, wayEvent } from "./wayWords";
 
 const upper = (text: string) =>
   text.charAt(0).toLocaleUpperCase() + text.slice(1);
@@ -43,20 +34,15 @@ const leadsSentence = (to: number | null, drawn: Drawn, t: T): string =>
  * but lead on) and where it leads. */
 const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
   const event = wayEvent({ first: box }, os, t, spokenKeyCombination);
-  // A key a step sends is named by its symbols; a text it types stays.
-  const ownKey = sentKey(PRESSED_KEY, box.own ?? null, os, t);
-  const isKey = (line: string) =>
-    line === ownKey || /^[⌃⌥⌘⇧⇥↩⌫⌦↖↘⇞⇟⇪]/u.test(line);
   return {
     event: box.lacks?.length
       ? `${event} ${t("settings.workflow.notRunning.short")}`
       : box.muted
         ? `${event} ${t("settings.workflow.list.notHere")}`
         : event,
-    does: (box.steps.length ? box.steps : [box.text])
-      .filter(Boolean)
-      .map((line) => (isKey(line) ? spokenSymbols(line, t) : line))
-      .join(t("settings.workflow.steps.separator")),
+    does: unmarked(actionsInWords(box.actions, t, true), (keys) =>
+      spokenKeyCombination(keys, os, t),
+    ),
     leads: landsIn(landingOf(drawn, box), drawn, t, (to) =>
       leadsSentence(to, drawn, t),
     ),

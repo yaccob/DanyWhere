@@ -59,7 +59,7 @@ const said = (b: DrawnBox) =>
   JSON.stringify([
     b.from,
     b.event,
-    b.caps.map((c) => [c.label, c.level, c.moved]),
+    b.caps.map((c) => [c.label, c.level]),
     b.steps,
     b.to,
   ]);
@@ -98,12 +98,11 @@ assert.deepEqual(
   ),
   [22, 23, 38, 39],
 );
-// In 15, ⇥ still down is on the box of the release of ⌃ Leertaste, and
-// ⌃ is down beside it, no longer held (`levels.test.ts`).
+// In 15, ⇥ is still down as ⌃ Leertaste goes up, and isn't on that box.
 const in15 = own.find((b) => b.from === 15 && b.to === 24)!;
 assert.deepEqual(
   in15.caps.map((c) => `${c.label}:${c.level}`),
-  ["⌃:down", "Leertaste:up", "⇥:down"],
+  ["⌃:up", "Leertaste:up"],
 );
 
 // A circle asked for that the graph doesn't have, or a way in that isn't

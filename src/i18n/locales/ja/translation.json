@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "別のキー",
     "space": "スペース",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "{{key}} を押し続ける",
         "tap": "{{key}} をタップする",
         "otherKey": "別のキーを押す",
-        "otherKeyCap": "別のキー",
         "busy": "図を描画中 …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "キーを通す",
         "passBothKeys": "両方のキーを通す",
         "pressedKey": "押したキー",
-        "pressedKeyHere": "押したキー（ここでは {{key}}）",
         "finishText": "テキスト録音を完了",
         "startInstruction": "指示録音を開始",
         "finishInstruction": "指示録音を完了",

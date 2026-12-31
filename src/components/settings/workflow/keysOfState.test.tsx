@@ -316,7 +316,7 @@ test("two keys never stand there under one name, also where the diagram shows on
     expect(unseen).toContain("Saved, but not shown in the diagram.");
     // Each says of itself which it is, for a screen reader too.
     await press(button("Change “press ⇧F6” in state 1"));
-    expect(title()).toBe("“press F6” in state 1");
+    expect(title()).toBe("“press ⇧F6” in state 1");
   }
   localStorage.clear();
 });

@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "другая клавиша",
     "space": "Пробел",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "удерживать {{key}}",
         "tap": "коротко нажать {{key}}",
         "otherKey": "нажать другую клавишу",
-        "otherKeyCap": "другая клавиша",
         "busy": "Рисую схему …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "пропустить клавишу",
         "passBothKeys": "пропустить обе клавиши",
         "pressedKey": "нажатая клавиша",
-        "pressedKeyHere": "нажатая клавиша (здесь {{key}})",
         "finishText": "завершить запись текста",
         "startInstruction": "начать запись инструкции",
         "finishInstruction": "завершить запись инструкции",

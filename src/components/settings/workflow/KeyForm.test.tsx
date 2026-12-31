@@ -707,9 +707,9 @@ describe("a new box", () => {
     const now = (...all: string[]) =>
       expect(doesNow()).toBe(["finish text recording", ...all].join(", "));
     now("insert", key);
-    await press(button(`Move “Enter” up`));
+    await press(button(`Move “${key}” up`));
     now(key, "insert");
-    await press(button(`Move “Enter” down`));
+    await press(button(`Move “${key}” down`));
     now("insert", key);
     await press(button("Move “insert” down"));
     now(key, "insert");

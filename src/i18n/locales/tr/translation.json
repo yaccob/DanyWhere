@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "başka bir tuş",
     "space": "Boşluk",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "{{key}} tuşunu basılı tut",
         "tap": "{{key}} tuşuna dokun",
         "otherKey": "başka bir tuşa bas",
-        "otherKeyCap": "başka bir tuş",
         "busy": "Şema çiziliyor …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "tuşu geçir",
         "passBothKeys": "iki tuşu da geçir",
         "pressedKey": "basılan tuş",
-        "pressedKeyHere": "basılan tuş (burada {{key}})",
         "finishText": "metin kaydını tamamla",
         "startInstruction": "talimat kaydını başlat",
         "finishInstruction": "talimat kaydını tamamla",

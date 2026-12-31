@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "مفتاح آخر",
     "space": "مسافة",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "استمر في الضغط على {{key}}",
         "tap": "انقر {{key}}",
         "otherKey": "اضغط مفتاحًا آخر",
-        "otherKeyCap": "مفتاح آخر",
         "busy": "جارٍ رسم المخطط …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "تمرير المفتاح",
         "passBothKeys": "تمرير المفتاحين",
         "pressedKey": "المفتاح المضغوط",
-        "pressedKeyHere": "المفتاح المضغوط (هنا {{key}})",
         "finishText": "إتمام تسجيل النص",
         "startInstruction": "بدء تسجيل التعليمات",
         "finishInstruction": "إتمام تسجيل التعليمات",

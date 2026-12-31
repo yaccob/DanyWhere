@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "inny klawisz",
     "space": "Spacja",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "przytrzymaj {{key}}",
         "tap": "stuknij {{key}}",
         "otherKey": "naciśnij inny klawisz",
-        "otherKeyCap": "inny klawisz",
         "busy": "Rysowanie diagramu …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "przepuść klawisz",
         "passBothKeys": "przepuść oba klawisze",
         "pressedKey": "naciśnięty klawisz",
-        "pressedKeyHere": "naciśnięty klawisz (tu {{key}})",
         "finishText": "zakończ nagrywanie tekstu",
         "startInstruction": "rozpocznij nagrywanie instrukcji",
         "finishInstruction": "zakończ nagrywanie instrukcji",

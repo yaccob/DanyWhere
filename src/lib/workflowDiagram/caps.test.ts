@@ -1,6 +1,6 @@
-// A box names its event with keycaps: every key down before it and the
-// key it presses, light when up, dark when down, darker when held past
-// its hold time; the levels stay apart without colour vision.
+// A box names its event with keycaps: exactly the combination stored at it, up
+// light, down dark, held past its hold time darker still; the levels stay apart
+// without colour vision.
 // Run with: bun src/lib/workflowDiagram/caps.test.ts
 import assert from "node:assert/strict";
 import ELK from "elkjs/lib/elk.bundled.js";
@@ -44,7 +44,7 @@ const graph: Graph = {
     t(1, "press", "⌃⇥", 3, "instruct"),
     t(1, "release", "⌃ Leertaste", null, "tapped"),
     t(2, "release", "⌃ Leertaste", null, "held"),
-    t(2, "press", "x", null, "other", true),
+    t(2, "press", "eine andere Taste", null, "other", true),
     t(3, "release", "⌃⇥", 1, "back"),
     t(3, "release", "⌃ Leertaste", 4, "tab alone"),
     t(4, "release", "⌃⇥", null, "end"),
@@ -54,7 +54,7 @@ const graph: Graph = {
 const input = (over: Partial<DrawInput> = {}): DrawInput => ({
   graph,
   names: DRAWING_KEYS,
-  words: { ...DRAWING_WORDS, otherKeyCap: "…" },
+  words: DRAWING_WORDS,
   widths,
   startOrder: ["⌃ Leertaste"],
   ...over,
@@ -70,53 +70,67 @@ const byEvent = (event: string, from?: number) => {
     (b) => b.event === event && (from === undefined || b.from === from),
   );
   assert.equal(found.length, 1, `one box "${event}" from ${from}`);
-  return found[0].caps
-    .map((c) => `${c.label}:${c.level}${c.moved ? "*" : ""}`)
-    .join(" ");
+  return found[0].caps.map((c) => `${c.label}:${c.level}`).join(" ");
 };
 
-// From rest both keys go down, both moved.
-assert.equal(byEvent("⌃ Leertaste drücken"), "⌃:down* Leertaste:down*");
-// The hold time: both keys darker, no key moved, and a clock beside them.
+assert.equal(byEvent("⌃ Leertaste drücken"), "⌃:down Leertaste:down");
 assert.equal(byEvent("⌃ Leertaste festhalten"), "⌃:held Leertaste:held");
 assert.equal((drawn.svg.match(/data-clock="1"/g) ?? []).length, 1);
-// ⇥ beside ⌃ Leertaste: ⌃ was down already, ⇥ goes down.
-assert.equal(byEvent("⇥ drücken"), "⌃:down Leertaste:down ⇥:down*");
-
-// A partial release is two branches: in each only the released key is up.
-const fromBoth = drawn.boxes.find((b) => b.event === "⇥ drücken")!.to!;
-assert.equal(byEvent("⇥ loslassen", fromBoth), "⌃:down Leertaste:down ⇥:up*");
-assert.equal(
-  byEvent("Leertaste loslassen", fromBoth),
-  "⌃:down Leertaste:up* ⇥:down",
-);
-
-// Held long, the keys stay darker in what follows: another key beside
-// them, and their release.
+// What is down there already doesn't stand beside it.
+assert.equal(byEvent("⌃⇥ drücken"), "⌃:down ⇥:down");
+const fromBoth = drawn.boxes.find((b) => b.event === "⌃⇥ drücken")!.to!;
+assert.equal(byEvent("⌃⇥ loslassen", fromBoth), "⌃:up ⇥:up");
 const long = drawn.boxes.find((b) => b.event === "⌃ Leertaste festhalten")!.to!;
-assert.equal(
-  byEvent("andere Taste drücken", long),
-  "⌃:held Leertaste:held …:down*",
-);
-assert.equal(byEvent("⌃ Leertaste loslassen", long), "⌃:up* Leertaste:up*");
+assert.equal(byEvent("⌃ Leertaste loslassen", long), "⌃:up Leertaste:up");
+// Any other key is a cap too.
+assert.equal(byEvent("andere Taste drücken", long), "andere Taste:down");
 
-// Each cap is in the picture with its level, the moved ones marked.
+// ⌃ Leertaste and Leertaste out of a state in which ⌃ is down are two, and look
+// it: with ⌃ beside the one that doesn't need it they were drawn alike.
+const beside = await draw(
+  input({
+    graph: {
+      states: [{ held: [] }, { held: ["⌃"] }],
+      trans: [
+        t(0, "press", "⌃", 1, "down"),
+        t(1, "press", "⌃ Leertaste", null, "with"),
+        t(1, "press", "Leertaste", null, "without"),
+      ],
+    },
+  }),
+  new ELK(),
+);
+assert.deepEqual(
+  beside.boxes
+    .slice(1)
+    .map(({ caps, event }) => [caps.map((c) => c.label).join(" "), event])
+    .sort(),
+  [
+    ["Leertaste", "Leertaste drücken"],
+    ["⌃ Leertaste", "⌃ Leertaste drücken"],
+  ],
+);
+
+// Each cap is in the picture with its level.
 const levels = (svg: string) =>
   [...svg.matchAll(/data-cap="(up|down|held)"/g)].map((m) => m[1]);
 const all = drawn.boxes.flatMap((b) => b.caps);
 assert.equal(levels(drawn.svg).length, all.length);
-assert.equal(
-  (drawn.svg.match(/data-moved="1"/g) ?? []).length,
-  all.filter((c) => c.moved).length,
-);
 // the picture draws the boxes in its own order; compare as multisets
 assert.deepEqual(levels(drawn.svg).sort(), all.map((c) => c.level).sort());
 
 // The caps are named as the system names keys: Windows in English.
 const windows: KeyNames = {
   ...DRAWING_KEYS,
-  cap: (k) =>
-    ({ "⌃": "Ctrl", "⇧": "Shift", Leertaste: "Space", "⇥": "Tab" })[k] ?? k,
+  name: (mods, main) =>
+    [...mods, main]
+      .filter(Boolean)
+      .map(
+        (k) =>
+          ({ "⌃": "Ctrl", "⇧": "Shift", Leertaste: "Space", "⇥": "Tab" })[k] ??
+          k,
+      )
+      .join("+"),
 };
 const pc = await draw(input({ names: windows }), new ELK());
 assert.ok(pc.svg.includes(">Ctrl</text>"));
@@ -175,7 +189,7 @@ const capsAt = (event: string) =>
     .join(" ");
 assert.equal(capsAt("⌃ Leertaste tippen"), "⌃:up Leertaste:up");
 assert.equal(capsAt("⌃ Leertaste festhalten"), "⌃:held Leertaste:held");
-assert.equal(capsAt("⌃ tippen"), "⌃:up ⇥:down");
+assert.equal(capsAt("⌃⇥ tippen"), "⌃:up ⇥:up");
 assert.equal(shown(compact.svg).filter((s) => s === "tippen").length, 2);
 assert.equal((compact.svg.match(/data-clock="1"/g) ?? []).length, 1);
 

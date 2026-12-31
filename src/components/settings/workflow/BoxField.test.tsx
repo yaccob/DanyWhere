@@ -123,7 +123,6 @@ const Field = ({
     exits: [exit.id],
     on: "press",
     key: "ctrl+space",
-    names: "ctrl+space",
     other: false,
     at: { x: 0, y: 0, width: 10, height: 10 },
   };

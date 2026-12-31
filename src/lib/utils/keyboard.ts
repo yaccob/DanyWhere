@@ -240,6 +240,7 @@ export type KeyNameT = (
 export const ENGLISH_KEY_NAMES: Record<string, string> = {
   ctrl: "Ctrl",
   shift: "Shift",
+  other: "another key",
   space: "Space",
   enter: "Enter",
   backspace: "Backspace",
@@ -347,6 +348,8 @@ const MAC_KEYS: Record<string, string> = {
 
 // Texts (`keyNames.*`) for keys whose name is a word.
 const NAMED_KEYS: Record<string, string> = {
+  // Any key a state of the workflow has no transition for.
+  other: "other",
   space: "space",
   return: "enter",
   enter: "enter",

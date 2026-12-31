@@ -15,83 +15,33 @@
  * as the palette's fills keep their contrast (`levelContrast`).
  */
 import { keyedParts } from "@/lib/keyedText";
-import type { DrawTransition, DrawWords, KeyNames, Palette } from "./draw";
+import type { KeyNames, Moves, Palette } from "./draw";
 import { esc, f1, fits, type Widths } from "./svgText";
 
 /** How far down a key is after a box's event. */
 export type CapLevel = "up" | "down" | "held";
 
+export const LEVELS: Record<Moves, CapLevel> = {
+  press: "down",
+  release: "up",
+  tap: "up",
+  time: "held",
+};
+
 export interface Cap {
   label: string;
   level: CapLevel;
-  /** The key the event moves. */
-  moved: boolean;
 }
 
-/** The keys of the combinations in `held`, modifiers first in the
- * system's order, then the other keys in the order they were pressed. */
-export function keysOf(names: KeyNames, held: string[]): string[] {
-  const mods = new Set<string>(),
-    mains: string[] = [];
-  for (const c of held) {
-    const { mods: m, main } = names.parts(c);
-    m.forEach((x) => mods.add(x));
-    if (main && !mains.includes(main)) mains.push(main);
-  }
-  return [...names.modOrder.filter((m) => mods.has(m)), ...mains];
-}
-
-const isModifier = (names: KeyNames, k: string) => names.modOrder.includes(k);
-
-/** A single key's label on its cap. */
-export function capLabel(names: KeyNames, k: string): string {
-  if (names.cap) return names.cap(k);
-  return isModifier(names, k) ? names.name([k], "") : names.name([], k);
-}
-
-/**
- * The caps of a box: the keys down before it and the key it is on, each
- * at its level after it, the level it has in every box out of the circle
- * the box leads to until an event changes it (`levels.test.ts`). `long`
- * are the combinations whose hold time had run out before the event;
- * `moves` the keys the event moves.
- */
-export function capsOf(
-  names: KeyNames,
-  words: DrawWords,
-  b: DrawTransition,
-  held: string[],
-  long: string[],
-  moves: Set<string>,
-): Cap[] {
-  // A combination stays held past its hold time only while all its keys
-  // stay down: a key it shares with one still running is merely down
-  // once the other key went up, as in every box out of the next circle.
-  const longAfter =
-    b.on === "release"
-      ? long.filter((c) => !keysOf(names, [c]).some((k) => moves.has(k)))
-      : long;
-  const longKeys = new Set(
-    keysOf(names, b.on === "time" ? [...longAfter, b.key] : longAfter),
-  );
-  const levelOf = (k: string): CapLevel => {
-    if ((b.on === "release" || b.on === "tap") && moves.has(k)) return "up";
-    return longKeys.has(k) ? "held" : "down";
-  };
-  // In the compact picture the key of a tap or a hold goes down with it.
-  const keys = keysOf(names, b.other ? held : [...held, b.key]);
-  const caps: Cap[] = keys.map((k) => ({
-    label: capLabel(names, k),
-    level: levelOf(k),
-    moved: b.on !== "time" && moves.has(k),
-  }));
-  if (b.other)
-    caps.push({
-      label: words.otherKeyCap ?? words.otherKey,
-      level: "down",
-      moved: true,
-    });
-  return caps;
+/** The caps of a combination, the modifiers first in the system's order. */
+export function capsOf(names: KeyNames, combo: string, level: CapLevel): Cap[] {
+  const { mods, main } = names.parts(combo);
+  return [
+    ...names.modOrder
+      .filter((mod) => mods.includes(mod))
+      .map((mod) => names.name([mod], "")),
+    ...(main ? [names.name([], main)] : []),
+  ].map((label) => ({ label, level }));
 }
 
 const CAP_H = 20,
@@ -111,7 +61,7 @@ export const capFoot = (cap: Cap) => capTop(cap) + 14;
 export const PART_GAP = 6;
 
 /** In a row of caps the clock of a hold time that ran out. */
-export const CLOCK: Cap = { label: "", level: "held", moved: false };
+export const CLOCK: Cap = { label: "", level: "held" };
 
 /** What a line consists of: words, and rows of caps. */
 export type LinePart = string | Cap[];
@@ -121,13 +71,7 @@ export const lineParts = (names: KeyNames, text: string): LinePart[] =>
   keyedParts(text)
     .map(
       (part, at): LinePart =>
-        at % 2
-          ? keysOf(names, [part]).map((k) => ({
-              label: capLabel(names, k),
-              level: "up",
-              moved: false,
-            }))
-          : part.trimEnd(),
+        at % 2 ? capsOf(names, part, "up") : part.trimEnd(),
     )
     .filter((part) => part.length > 0);
 
@@ -160,26 +104,28 @@ export function drawCaps(
   const out: string[] = [];
   let cx = x;
   const dash = muted ? ` stroke-dasharray="3 2"` : "";
+  const edge = muted ? palette.mutedInk : palette.capEdge;
   for (const c of caps) {
     const w = capWidth(widths, c);
     if (c === CLOCK) {
       const [mx, my] = [cx + CLOCK_R, y + CAP_TOP + CAP_DROP + CAP_H / 2];
-      const line = `fill="none" stroke="${palette.capEdge}" stroke-width="1.5"`;
+      const line = `fill="none" stroke="${edge}" stroke-width="1.5"`;
       out.push(
-        `<g data-clock="1"><circle cx="${f1(mx)}" cy="${f1(my)}" r="${CLOCK_R}" ${line}/>` +
-          `<path d="M${f1(mx)},${f1(my - 4)} L${f1(mx)},${f1(my)} L${f1(mx + 3)},${f1(my)}" ${line}/></g>`,
+        `<circle data-clock="1" cx="${f1(mx)}" cy="${f1(my)}" r="${CLOCK_R}" ${line}/>` +
+          `<path d="M${f1(mx)},${f1(my - 4)} L${f1(mx)},${f1(my)} L${f1(mx + 3)},${f1(my)}" ${line}/>`,
       );
       continue;
     }
-    const [fill, ink] = COLOURS[c.level].map((name) => palette[name]);
+    const [fill, ink] = muted
+      ? [palette.mutedFill, palette.mutedInk]
+      : COLOURS[c.level].map((name) => palette[name]);
     const top = y + capTop(c);
-    const sw = c.moved ? 2 : 1;
     if (c.level === "up")
       out.push(
-        `<rect data-drop="1" x="${f1(cx)}" y="${f1(top + CAP_DROP)}" width="${f1(w)}" height="${CAP_H}" rx="4" fill="${palette.capEdge}"/>`,
+        `<rect data-drop="1" x="${f1(cx)}" y="${f1(top + CAP_DROP)}" width="${f1(w)}" height="${CAP_H}" rx="4" fill="${edge}"/>`,
       );
     out.push(
-      `<rect data-cap="${c.level}"${c.moved ? ' data-moved="1"' : ""} x="${f1(cx)}" y="${f1(top)}" width="${f1(w)}" height="${CAP_H}" rx="4" fill="${fill}" stroke="${palette.capEdge}" stroke-width="${sw}"${dash}/>`,
+      `<rect data-cap="${c.level}" x="${f1(cx)}" y="${f1(top)}" width="${f1(w)}" height="${CAP_H}" rx="4" fill="${fill}" stroke="${edge}" stroke-width="1"${dash}/>`,
     );
     out.push(
       `<text x="${f1(cx + w / 2)}" y="${f1(y + capFoot(c))}" font-size="12" font-weight="bold" text-anchor="middle" fill="${ink}">${esc(c.label)}</text>`,

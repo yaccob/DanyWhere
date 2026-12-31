@@ -421,7 +421,7 @@ const inGerman = await drawView(
     .map((box) =>
       standSentence(drawn, { kind: "box", k: box.k }, "macos", english),
     )
-    .filter((text) => text.includes("the pressed key (here "));
+    .filter((text) => text.includes("append the pressed key: "));
   assert.ok(said.length > 0);
   for (const text of said) assert.doesNotMatch(text, /[⌃⌥⌘⇧⇥↩⌫]/u);
 }

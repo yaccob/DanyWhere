@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "다른 키",
     "space": "스페이스",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "{{key}} 길게 누르기",
         "tap": "{{key}} 탭하기",
         "otherKey": "다른 키 누르기",
-        "otherKeyCap": "다른 키",
         "busy": "다이어그램을 그리는 중 …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "키 통과시키기",
         "passBothKeys": "두 키 모두 통과시키기",
         "pressedKey": "누른 키",
-        "pressedKeyHere": "누른 키 (여기서는 {{key}})",
         "finishText": "텍스트 녹음 완료",
         "startInstruction": "지시 녹음 시작",
         "finishInstruction": "지시 녹음 완료",

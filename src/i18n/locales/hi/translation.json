@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "कोई दूसरी कुंजी",
     "space": "स्पेस",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "{{key}} दबाए रखें",
         "tap": "{{key}} टैप करें",
         "otherKey": "कोई दूसरी कुंजी दबाएँ",
-        "otherKeyCap": "कोई दूसरी कुंजी",
         "busy": "आरेख बना रहे हैं …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "कुंजी को जाने दें",
         "passBothKeys": "दोनों कुंजियों को जाने दें",
         "pressedKey": "दबाई गई कुंजी",
-        "pressedKeyHere": "दबाई गई कुंजी (यहाँ {{key}})",
         "finishText": "टेक्स्ट रिकॉर्डिंग पूरी करें",
         "startInstruction": "निर्देश रिकॉर्डिंग शुरू करें",
         "finishInstruction": "निर्देश रिकॉर्डिंग पूरी करें",

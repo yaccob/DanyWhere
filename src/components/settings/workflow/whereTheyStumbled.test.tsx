@@ -293,6 +293,7 @@ describe("“press a key”", () => {
   ];
 
   const callsIt = (key: string) => [
+    // The list has the keys, the other two what the action does.
     `the pressed key ${key}`,
     `append the pressed key: ${key}`,
     `append the pressed key: ${key}`,

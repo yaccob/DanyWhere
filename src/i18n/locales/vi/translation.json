@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "phím khác",
     "space": "Phím cách",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "giữ {{key}}",
         "tap": "nhấn nhanh {{key}}",
         "otherKey": "nhấn phím khác",
-        "otherKeyCap": "phím khác",
         "busy": "Đang vẽ sơ đồ …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "cho phím đi qua",
         "passBothKeys": "cho cả hai phím đi qua",
         "pressedKey": "phím được nhấn",
-        "pressedKeyHere": "phím được nhấn (ở đây là {{key}})",
         "finishText": "hoàn tất ghi âm văn bản",
         "startInstruction": "bắt đầu ghi âm chỉ dẫn",
         "finishInstruction": "hoàn tất ghi âm chỉ dẫn",

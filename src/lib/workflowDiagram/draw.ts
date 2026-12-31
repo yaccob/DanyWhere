@@ -21,7 +21,7 @@ import {
   capsOf,
   CLOCK,
   drawCaps,
-  keysOf,
+  LEVELS,
   lineParts,
   PART_GAP,
   partWidth,
@@ -183,9 +183,6 @@ export interface KeyNames {
   modOrder: string[];
   /** The name of `mods` with `main` ("" for modifiers alone). */
   name(mods: string[], main: string): string;
-  /** One key's label on its cap (a modifier or a main key); the name of
-   * the key alone where not given. */
-  cap?(key: string): string;
 }
 
 export interface DrawWords {
@@ -203,9 +200,6 @@ export interface DrawWords {
   /** What happens to the key without its name, beside its caps. */
   moves: Record<Moves, string>;
   otherKey: string;
-  /** The label of the cap that stands for any other key; `otherKey`
-   * where not given. */
-  otherKeyCap?: string;
   /** A line below the picture, outside the graph; none where empty. */
   footer?: string;
 }
@@ -320,8 +314,6 @@ interface Box extends DrawTransition {
   exits?: string[];
   id?: number;
   event?: string;
-  /** The combination the event names. */
-  names?: string;
   caps?: Cap[];
   lines?: BoxLine[];
   /** How many of them name its event. */
@@ -356,147 +348,25 @@ function topo(g: Graph): number[] {
   return g.states.flatMap((_, start) => from(start));
 }
 
-function physical(names: KeyNames, held: string[]): Set<string> {
-  const k = new Set<string>();
-  for (const c of held) {
-    const { mods, main } = names.parts(c);
-    mods.forEach((x) => k.add(x));
-    k.add(main);
-  }
-  return k;
-}
-
-/** The keys of `whole` a name of `moved` lists. */
-function namedKeys(
-  names: KeyNames,
-  moved: Set<string>,
-  whole: string,
-): ReturnType<KeyNames["parts"]> {
-  const { mods, main } = names.parts(whole);
-  const all = new Set([...mods, main]);
-  if (moved.size === all.size && [...moved].every((x) => all.has(x)))
-    return { mods, main };
-  return {
-    mods: names.modOrder.filter((c) => moved.has(c)),
-    main: moved.has(main) ? main : "",
-  };
-}
-
-export function moving(
-  names: KeyNames,
-  on: Moves,
-  t: string,
-  held: string[],
-): Set<string> {
-  const { mods, main } = names.parts(t);
-  if (on === "press" || on === "tap") {
-    const k = physical(names, held);
-    return new Set([...mods, main].filter((x) => !k.has(x)));
-  }
-  // modifiers going up while their combination stays down
-  if (!held.includes(t)) return new Set([...mods, main].filter((x) => x));
-  const others = physical(
-    names,
-    held.filter((c) => c !== t),
+/** A box's event in words. */
+function eventOf(names: KeyNames, words: DrawWords, b: DrawTransition): string {
+  const name = words.either(
+    combosOf(b).map((key) => {
+      const { mods, main } = names.parts(key);
+      return names.name(mods, main);
+    }),
   );
-  return new Set([...physical(names, [t])].filter((x) => !others.has(x)));
-}
-
-/**
- * A box's event in words, on the combinations `named`. As the approved drawing
- * does, a key names only what moves: the modifiers already down are left out. A
- * hold time names its whole combination. Where leaving keys out would give two
- * boxes of one circle the same words (⇧↩ while ⇧ is down beside ↩), or where any
- * of several combinations does it, each is named whole.
- */
-function eventOf(words: DrawWords, b: DrawTransition, named: string[]): string {
-  const name = words.either(named);
   if (b.on === "time") return words.hold(name);
   if (b.on === "tap") return words.tap(name);
   if (b.other) return words.otherKey;
   return b.on === "press" ? words.press(name) : words.release(name);
 }
 
-/** The keys a box's event names. */
-const keysNamed = (
-  names: KeyNames,
-  b: DrawTransition,
-  held: string[],
-  whole: boolean,
-) =>
-  whole || b.on === "time" || b.other
-    ? names.parts(b.key)
-    : namedKeys(names, moving(names, b.on, b.key, held), b.key);
-
-/** Each box's event; where two different events of one circle would read
- * alike, those name their whole keys. */
-function nameEvents(
-  names: KeyNames,
-  words: DrawWords,
-  boxes: Box[],
-  held: Map<number, string[]>,
-) {
-  const name = (b: Box, whole: boolean) => {
-    const down = held.get(b.from)!;
-    const each = combosOf(b).map((key) =>
-      keysNamed(names, { ...b, key }, down, whole || !!b.more),
-    );
-    b.event = eventOf(
-      words,
-      b,
-      each.map(({ mods, main }) => names.name(mods, main)),
-    );
-    b.names = [...each[0].mods, each[0].main].filter((x) => x).join("+");
-  };
-  for (const b of boxes) name(b, false);
-  const alike = new Map<string, Box[]>();
-  for (const b of boxes) {
-    const at = key([b.from, b.event!]);
-    alike.set(at, [...(alike.get(at) ?? []), b]);
-  }
-  for (const group of alike.values()) {
-    const events = new Set(group.map((b) => key([b.on, b.key, b.other])));
-    if (events.size < 2) continue;
-    for (const b of group) name(b, true);
-  }
-}
-
-/**
- * The combinations whose hold time ran out in each state: one a time
- * transition led there with, kept while all its keys stay down.
- */
-function longOf(graph: Graph, names: KeyNames): Map<number, string[]> {
-  const long = new Map<number, Set<string>>([[0, new Set()]]);
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (const t of graph.trans) {
-      const from = long.get(t.from);
-      if (!from || t.to === null) continue;
-      let next = [...from];
-      if (t.on === "time") next.push(t.key);
-      if (t.on === "release") {
-        const gone = moving(names, "release", t.key, graph.states[t.from].held);
-        next = next.filter((c) => !keysOf(names, [c]).some((k) => gone.has(k)));
-      }
-      const to = long.get(t.to) ?? new Set<string>();
-      for (const c of next)
-        if (!to.has(c)) {
-          to.add(c);
-          changed = true;
-        }
-      long.set(t.to, to);
-    }
-  }
-  return new Map([...long].map(([s, l]) => [s, [...l]]));
-}
-
 export interface Merged {
-  /** Each state with the combinations down and those of them whose hold
-   * time ran out (`long`). */
+  /** Each state with the combinations down. */
   states: {
     id: number;
     held: string[];
-    long: string[];
     number?: number;
     name?: string;
     oneOf?: string[][];
@@ -519,11 +389,9 @@ export function mergedGraph(
 ): Merged {
   const order = topo(graph);
   const ids = new Map(order.map((s, i) => [s, i]));
-  const longs = longOf(graph, names);
   const allStates = order.map((s) => ({
     id: ids.get(s)!,
     held: graph.states[s].held.slice(),
-    long: longs.get(s) ?? [],
     number: graph.states[s].number,
     name: graph.states[s].name,
     oneOf: graph.states[s].oneOf,
@@ -675,8 +543,7 @@ export function mergedGraph(
       if (into && exit && !(into.exits ??= []).includes(exit))
         into.exits.push(exit);
   }
-  const held = new Map(keep.map((s) => [s.id, s.held]));
-  nameEvents(names, words, boxes, held);
+  for (const b of boxes) b.event = eventOf(names, words, b);
   return { states: keep, boxes };
 }
 
@@ -873,18 +740,15 @@ function elkGraph(
   }
   boxes.forEach((b, k) => {
     b.k = k;
-    const st = stateOf.get(b.from)!;
     // One row for each combination, and once beside them, in the middle, what
     // happens to it.
-    const rows = combosOf(b).map((key): BoxLine => {
-      const moves =
-        b.on === "time" || b.other
-          ? new Set<string>()
-          : moving(names, b.on, key, st.held);
-      const row = capsOf(names, words, { ...b, key }, st.held, st.long, moves);
-      const muted = b.stopped?.some(({ keys }) => keys === key);
-      return { parts: [row], indent: 0, muted };
-    });
+    const rows = combosOf(b).map(
+      (key): BoxLine => ({
+        parts: [capsOf(names, key, LEVELS[b.on])],
+        indent: 0,
+        muted: b.stopped?.some(({ keys }) => keys === key),
+      }),
+    );
     b.caps = rows.flatMap(({ parts }) => parts[0] as Cap[]);
     const happens: BoxLine = {
       parts: [...(b.on === "time" ? [[CLOCK]] : []), words.moves[b.on]],
@@ -1133,14 +997,12 @@ export interface DrawnBox {
   /** The key that moves and how, as the workflow names them. */
   on: Moves;
   key: string;
-  /** The combination its event names, of its key only what moves; and
-   * whether it stands for any other key. */
-  names: string;
   /** The other combinations it is on, and those that don't work, as the graph
    * has them (`DrawTransition`), and its own key. */
   more?: string[];
   stopped?: DrawTransition["stopped"];
   own?: string | null;
+  /** It stands for any other key. */
   other: boolean;
   recording?: "begins" | "ends";
   /** Where its frame lies, without the ball of a way back to rest. */
@@ -1405,9 +1267,7 @@ function render(
     if (ids) {
       const place = boxes.get(Number(nid.slice(1)))?.missing ? "place" : "box";
       parts.push(
-        nid.startsWith("s")
-          ? `<g data-state="${nid.slice(1)}">`
-          : `<g data-${place}="${nid.slice(1)}" aria-label="${esc(boxes.get(Number(nid.slice(1)))!.event!)}">`,
+        `<g data-${nid.startsWith("s") ? "state" : place}="${nid.slice(1)}">`,
       );
     }
     if (nid.startsWith("s")) {
@@ -1527,7 +1387,7 @@ export interface DrawInput {
   /** The keys whose boxes go first out of a circle, in this order. */
   startOrder: string[];
   palette?: Palette;
-  /** Marks each box (`data-box`, with its event in words) and circle
+  /** Marks each box (`data-box`) and circle
    * (`data-state`) in the SVG, for a page that changes the workflow; the picture is otherwise the
    * same. */
   ids?: boolean;
@@ -1678,7 +1538,6 @@ async function drawLaidOut(
         ...(b.tap && { tap: true }),
         on: b.on,
         key: b.key,
-        names: b.names!,
         ...(b.more && { more: b.more }),
         ...(b.stopped && { stopped: b.stopped }),
         own: b.own,

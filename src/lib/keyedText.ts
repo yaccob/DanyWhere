@@ -12,6 +12,15 @@ export const keyedParts = (text: string): string[] =>
   text.split(/\uE000(.*?)\uE001/u);
 export const combosIn = (part: string): string[] => part.split("\uE002");
 
+/** `text` with the names of its marked keys, as `named` writes them. */
+export const unmarked = (
+  text: string,
+  named: (keys: string) => string,
+): string =>
+  keyedParts(text)
+    .map((part, at) => (at % 2 ? either(combosIn(part).map(named)) : part))
+    .join("");
+
 /** Several names, any of which is meant, in the language of the page. */
 export const either = (names: readonly string[]): string =>
   names.length === 1

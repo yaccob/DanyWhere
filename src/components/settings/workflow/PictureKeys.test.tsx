@@ -411,11 +411,10 @@ test("a box added opens its field, from which Escape leads to it", async () => {
   await drawnAgain(before);
   await waitFor(() => screen.getByTestId("workflow-box"));
   expect(inField()).toBe(true);
-  // Control is held in that circle already.
-  expect(sentence()).toStartWith("Press G: ");
+  expect(sentence()).toStartWith("Press Control+G: ");
   await key("Escape");
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("Press G: ");
+  expect(sentence()).toStartWith("Press Control+G: ");
 });
 
 test("taken back while its field is open, a box takes the field along: the keyboard is in the picture again", async () => {
@@ -744,7 +743,12 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   expect(onNow()).toBe("Change Key: ⌃ Space");
   // Of the two choices the one that holds is the stop, as in any window;
   // what is typed in the number replaces it.
-  expect(await tabs(3)).toEqual(["Event", "Hold time (ms)", "for all"]);
+  expect(await tabs(4)).toEqual([
+    "+ Key",
+    "Event",
+    "Hold time (ms)",
+    "for all",
+  ]);
   expect((await tabs(20)).slice(-6)).toEqual([
     "Add an action",
     "Leads to",

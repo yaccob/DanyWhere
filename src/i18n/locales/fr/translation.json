@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Maj",
+    "other": "une autre touche",
     "space": "Espace",
     "enter": "Entrée",
     "backspace": "Retour arrière",
@@ -2982,7 +2983,6 @@
         "hold": "maintenir {{key}}",
         "tap": "appuyer brièvement sur {{key}}",
         "otherKey": "appuyer sur une autre touche",
-        "otherKeyCap": "une autre touche",
         "busy": "Dessin du schéma …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "laisser passer la touche",
         "passBothKeys": "laisser passer les deux touches",
         "pressedKey": "la touche enfoncée",
-        "pressedKeyHere": "la touche enfoncée (ici {{key}})",
         "finishText": "achever l'enregistrement du texte",
         "startInstruction": "démarrer l'enregistrement de l'instruction",
         "finishInstruction": "achever l'enregistrement de l'instruction",

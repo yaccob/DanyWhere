@@ -18,6 +18,7 @@ import {
   stepActions,
 } from "@/lib/workflowDiagram/fromView";
 import { binding, settingsWith } from "@/test/fixtures";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { drawnTexts } from "@/test/drawnTexts";
 import { mockCommand, callsOf, err, ok } from "@/test/bindings-mock";
 import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
@@ -78,8 +79,8 @@ const pictureSvg = () =>
 
 /** What moves at each box, in words. */
 const events = () =>
-  [...pictureSvg().querySelectorAll("[data-box]")].map((box) =>
-    box.getAttribute("aria-label"),
+  [...pictureSvg().querySelectorAll("[data-box]")].map(
+    (box) => drawnTexts(box)[0].textContent,
   );
 
 /** Whether some box draws these steps one under the other, each after its
@@ -803,30 +804,25 @@ describe("every layer of every kept settings file", () => {
     }
   }, 120_000);
 
-  test("no two boxes of one circle carry the same words for their key", () => {
-    for (const lang of ["en", "de"]) {
-      const t = i18n.getFixedT(lang);
-      for (const name of Object.keys(VIEWS))
-        for (const os of ["macos", "windows", "linux"] as const) {
-          const view = viewOf(name);
-          const merged = mergedGraph(
-            graphOf(view, os, t),
-            keyNames(os, t),
-            drawWords(view, os, t),
-          );
-          const alike: string[] = [];
-          const seen = new Map<string, string>();
-          for (const box of merged.boxes) {
-            const words = `${box.from}: ${box.event}`;
-            const what = `${box.on} ${box.key} ${box.other}`;
-            if (seen.has(words) && seen.get(words) !== what)
-              alike.push(`${words} (${seen.get(words)} / ${what})`);
-            seen.set(words, what);
-          }
-          expect([lang, name, os, alike]).toEqual([lang, name, os, []]);
+  test("no two boxes of one circle look the same: their caps and the word beside them", async () => {
+    const t = i18n.getFixedT("en");
+    for (const name of Object.keys(VIEWS))
+      for (const os of ["macos", "windows"] as const) {
+        const { boxes } = await drawView(viewOf(name), os, t);
+        const alike: string[] = [];
+        const seen = new Map<string, string>();
+        for (const box of boxes) {
+          const caps = box.caps.map(({ label }) => label).join(" ");
+          const looks = `${box.from}: ${box.on} ${caps}`;
+          if (seen.has(looks) && seen.get(looks) !== box.key)
+            alike.push(`${looks} (${seen.get(looks)} / ${box.key})`);
+          seen.set(looks, box.key);
+          // The words of the title, the list and "Find" are the same keys.
+          expect(box.event).toContain(formatKeyCombination(box.key, os, t));
         }
-    }
-  });
+        expect([name, os, alike]).toEqual([name, os, []]);
+      }
+  }, 240_000);
 
   test("waits for the drawing", async () => {
     await show(viewOf("factory-windows"));

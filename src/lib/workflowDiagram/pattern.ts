@@ -7,7 +7,7 @@
  * unfolds a workflow in the program instead.
  */
 import {
-  keyCombinationLabels,
+  formatKeyCombination,
   type KeyNameT,
   type OSType,
 } from "../utils/keyboard";
@@ -67,15 +67,21 @@ const STORED: Record<string, string> = {
   "⎋": "escape",
   Leertaste: "space",
   Space: "space",
+  [OTHER]: "other",
 };
 
-/** A pattern's keys with each cap named as the app's shortcut fields name
- * it on `os` in the language of `t` (⌃ or Ctrl, Leertaste or Space). */
+/** A pattern's keys named as the app's shortcut fields name them on `os` in the
+ * language of `t` (⌃ or Ctrl, Leertaste or Space). */
 export function patternKeysOn(os: OSType, t: KeyNameT): KeyNames {
+  const stored = (k: string) => STORED[k] ?? k.toLowerCase();
   return {
     ...PATTERN_KEYS,
-    cap: (k) =>
-      keyCombinationLabels(STORED[k] ?? k.toLowerCase(), os, t)[0] ?? k,
+    name: (mods, main) =>
+      formatKeyCombination(
+        [...mods, main].filter(Boolean).map(stored).join("+"),
+        os,
+        t,
+      ),
   };
 }
 

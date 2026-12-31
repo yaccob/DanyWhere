@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "अर्को कुञ्जी",
     "space": "स्पेस",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "{{key}} थिचिराख्नुहोस्",
         "tap": "{{key}} ट्याप गर्नुहोस्",
         "otherKey": "अर्को कुञ्जी थिच्नुहोस्",
-        "otherKeyCap": "अर्को कुञ्जी",
         "busy": "रेखाचित्र बनाउँदै …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "कुञ्जी जान दिनुहोस्",
         "passBothKeys": "दुवै कुञ्जी जान दिनुहोस्",
         "pressedKey": "थिचिएको कुञ्जी",
-        "pressedKeyHere": "थिचिएको कुञ्जी (यहाँ {{key}})",
         "finishText": "पाठ रेकर्डिङ पूरा गर्नुहोस्",
         "startInstruction": "निर्देशन रेकर्डिङ सुरु गर्नुहोस्",
         "finishInstruction": "निर्देशन रेकर्डिङ पूरा गर्नुहोस्",

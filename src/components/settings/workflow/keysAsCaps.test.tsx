@@ -18,7 +18,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { mockCommand, ok } from "@/test/bindings-mock";
-import { saidText } from "@/test/drawnTexts";
+import { drawnTexts, saidText } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -98,12 +98,16 @@ const open = async (part: string) => {
   });
   await settle();
 };
-const openEnd = () => open('svg [aria-label="press ⇧↩"] rect');
+const end = () =>
+  [...screen.getByTestId("workflow-svg").querySelectorAll("[data-box]")].find(
+    (box) => drawnTexts(box)[0].textContent === "press ⇧↩",
+  )!;
+const openEnd = () =>
+  open(`svg [data-box="${end().getAttribute("data-box")}"] rect`);
 
-test("the picture draws every key as caps, each box's event in words beside it for a reader", () => {
+test("the picture draws every key as caps", () => {
   const svg = screen.getByTestId("workflow-svg");
-  const end = svg.querySelector('[aria-label="press ⇧↩"]')!;
-  const caps = [...end.querySelectorAll("[data-cap] + text")].map(
+  const caps = [...end().querySelectorAll("[data-cap] + text")].map(
     (text) => text.textContent,
   );
   // The event's, those of the pressed key and those of ⌘↩.
@@ -127,7 +131,7 @@ test("the form at a box: its title, its key, its actions and the keys to choose 
   expect(line(pressed)).toBe("• append the pressed key: [⇧↩]");
   expect(line(sent)).toBe("• press a key: [⌘↩]");
   // A sentence keeps the name.
-  within(sent).getByRole("button", { name: "Remove “⌘Enter”" });
+  within(sent).getByRole("button", { name: "Remove “press a key: ⌘↩”" });
 
   await press(sent.querySelector("button")!);
   const list = within(sent).getByRole("combobox");

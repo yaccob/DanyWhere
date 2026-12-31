@@ -7,7 +7,12 @@ import type { EditableExit } from "@/bindings";
 import { either, marked } from "@/lib/keyedText";
 import { keysOfExit } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import type { DrawAction, Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import {
+  combosOf,
+  type DrawAction,
+  type Drawn,
+  type DrawnBox,
+} from "@/lib/workflowDiagram/draw";
 import { oneTapOf, type KeyWay } from "./landing";
 import { inOneLine, OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
 
@@ -36,10 +41,10 @@ export const wayEvent = (
   t: T,
   named: Naming = formatKeyCombination,
 ): string =>
-  first.other
+  first.other && named !== marked
     ? first.event
     : t(`settings.workflow.drawing.${tap ? "tap" : EVENTS[first.on]}`, {
-        key: keyWords([first.names, ...(first.more ?? [])], os, t, named),
+        key: keyWords(combosOf(first), os, t, named),
       });
 
 /** What moves at `box` as its field names it: the tap it is a half of, where
@@ -60,7 +65,7 @@ export const exitEvent = (
   t: T,
   named: Naming = formatKeyCombination,
 ): string =>
-  exit.on === "press" && exit.keys === OTHER_KEY
+  exit.on === "press" && exit.keys === OTHER_KEY && named !== marked
     ? t("settings.workflow.drawing.otherKey")
     : t(`settings.workflow.drawing.${EVENTS[exit.on]}`, {
         key: keyWords(keysOfExit(exit), os, t, named),

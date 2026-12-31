@@ -5,15 +5,22 @@
  * the drawing's own German words, its order of keys out of a circle and the
  * excerpt of the partial release.
  */
-import type { DrawWords } from "../draw";
+import type { DrawWords, KeyNames } from "../draw";
+import { OTHER, PATTERN_KEYS } from "../pattern";
 
 export {
   numbersOf,
-  PATTERN_KEYS as DRAWING_KEYS,
   patternGraph as drawingGraph,
   withSteps,
   type Pattern as DrawingModel,
 } from "../pattern";
+
+/** The pattern's keys, any other one by the name the app has for it. */
+export const DRAWING_KEYS: KeyNames = {
+  ...PATTERN_KEYS,
+  name: (mods, main) =>
+    PATTERN_KEYS.name(mods, main === OTHER ? "andere Taste" : main),
+};
 
 export const DRAWING_WORDS: DrawWords = {
   title: "Workflow",
@@ -30,7 +37,6 @@ export const DRAWING_WORDS: DrawWords = {
     tap: "tippen",
   },
   otherKey: "andere Taste drücken",
-  otherKeyCap: "andere Taste",
   footer:
     "Tasten für die ganze App, in jedem Kreis: ⌃⇧C Zum Kontext · " +
     "⌃⇧V Letzte Transkription einfügen · ⌃⇧L Profil wechseln · " +

@@ -88,7 +88,6 @@ export const WORDS: Record<"de" | "en", DrawWords> = {
       tap: "tippen",
     },
     otherKey: "andere Taste drücken",
-    otherKeyCap: "andere Taste",
   },
   en: {
     title: "Workflow",
@@ -100,7 +99,6 @@ export const WORDS: Record<"de" | "en", DrawWords> = {
     either: listed("en"),
     moves: { press: "press", release: "release", time: "hold", tap: "tap" },
     otherKey: "press any other key",
-    otherKeyCap: "any other key",
   },
 };
 

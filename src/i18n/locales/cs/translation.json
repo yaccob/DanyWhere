@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "jiná klávesa",
     "space": "Mezerník",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "podržet {{key}}",
         "tap": "klepnout na {{key}}",
         "otherKey": "stisknout jinou klávesu",
-        "otherKeyCap": "jiná klávesa",
         "busy": "Kreslím diagram …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "klávesu propustit",
         "passBothKeys": "obě klávesy propustit",
         "pressedKey": "stisknutá klávesa",
-        "pressedKeyHere": "stisknutá klávesa (zde {{key}})",
         "finishText": "dokončit nahrávání textu",
         "startInstruction": "spustit nahrávání pokynu",
         "finishInstruction": "dokončit nahrávání pokynu",

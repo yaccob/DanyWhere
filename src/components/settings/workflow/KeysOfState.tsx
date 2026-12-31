@@ -5,7 +5,7 @@ import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { KeyedText } from "@/components/shared/KeyedText";
 import { marked } from "@/lib/keyedText";
 import type { Scope } from "@/lib/profileScope";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import {
   actionsOfSteps,
@@ -64,9 +64,7 @@ const notDrawn = (
  * state after it, and where more can happen while it is down, the way to that
  * state stands in its place. Moments without an action have no line. Keys
  * that are stored but have no box in the picture stand here too, with their
- * removal, which no box offers and which names first what goes with it. A box
- * names of its key only what moves; where one of these stands beside it under
- * that very name, its row names the whole key, so no two rows read alike.
+ * removal, which no box offers and which names first what goes with it.
  */
 export const KeysOfState: React.FC<Props> = ({
   circle,
@@ -84,16 +82,6 @@ export const KeysOfState: React.FC<Props> = ({
     keyWayOf(drawn, box),
   );
   const unseen = notDrawn(circle, drawn, editing);
-  const nameOf = (keys: string) => formatKeyCombination(keys, os, t);
-  const taken = new Set(unseen.map(({ keys }) => nameOf(keys ?? "")));
-  const eventOf = (way: KeyWay, named = formatKeyCombination): string => {
-    const { key, names } = way.first;
-    const first = {
-      ...way.first,
-      names: taken.has(nameOf(names)) ? key : names,
-    };
-    return wayEvent({ ...way, first }, os, t, named);
-  };
   return (
     <FieldSection title={t(`${K}.title`)} testId="workflow-state-keys">
       {ways.length + unseen.length === 0 && (
@@ -104,8 +92,8 @@ export const KeysOfState: React.FC<Props> = ({
           <KeyRow
             key={way.first.k}
             way={way}
-            event={eventOf(way)}
-            shown={eventOf(way, marked)}
+            event={wayEvent(way, os, t)}
+            shown={wayEvent(way, os, t, marked)}
             drawn={drawn}
             editing={editing}
             scope={scope}

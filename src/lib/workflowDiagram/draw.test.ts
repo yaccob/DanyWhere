@@ -31,15 +31,22 @@ const input = {
   startOrder: DRAWING_START,
 };
 const drawn = await draw(input, new ELK());
-// Each box reads as the model writes it, a hold time "‹key› festhalten".
+// Each box names the whole combination the model has at it.
+const MOVES = {
+  druecken: "drücken",
+  loslassen: "loslassen",
+  zeit: "festhalten",
+};
 const words = (l: { from: number; event: string; text: string }[]) =>
   l.map((b) => `${b.from}|${b.event}|${b.text}`).sort();
 assert.deepEqual(
   words(drawn.boxes),
   words(
-    model.kanten.map((e) => ({
+    model.kanten.map((e, i) => ({
       from: e.von,
-      event: e.ereignis ?? "",
+      event: input.graph.trans[i].other
+        ? "andere Taste drücken"
+        : `${input.graph.trans[i].key} ${MOVES[e.art]}`,
       text: e.kurz,
     })),
   ),

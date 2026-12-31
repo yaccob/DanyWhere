@@ -332,7 +332,7 @@ test("a new one is added on several keys at once, and its release has one place 
     .getByTestId("workflow-svg")
     .querySelectorAll("[data-place]");
   expect(places).toHaveLength(1);
-  expect(places[0].getAttribute("aria-label")).toBe("release ↩ or Space");
+  expect(drawnTexts(places[0])[0].textContent).toBe("release ↩ or Space");
   await press(button("Add the Release"));
   expect(rows().map((row) => row.replace(/^.*?(?=↩|Space)/, ""))).toEqual([
     "↩×",

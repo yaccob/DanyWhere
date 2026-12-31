@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Maj",
+    "other": "una altra tecla",
     "space": "Espai",
     "enter": "Retorn",
     "backspace": "Retrocés",
@@ -2982,7 +2983,6 @@
         "hold": "mantén premut {{key}}",
         "tap": "toca {{key}}",
         "otherKey": "prem una altra tecla",
-        "otherKeyCap": "una altra tecla",
         "busy": "Dibuixant el diagrama …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "deixa passar la tecla",
         "passBothKeys": "deixa passar les dues tecles",
         "pressedKey": "la tecla premuda",
-        "pressedKeyHere": "la tecla premuda (aquí {{key}})",
         "finishText": "completa l'enregistrament del text",
         "startInstruction": "inicia l'enregistrament de la instrucció",
         "finishInstruction": "completa l'enregistrament de la instrucció",

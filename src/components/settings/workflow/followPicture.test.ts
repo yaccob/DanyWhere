@@ -53,7 +53,6 @@ const picture = (
       from,
       on,
       key,
-      names: key,
       other: false,
       to,
       text,

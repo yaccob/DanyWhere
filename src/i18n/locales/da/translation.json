@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Skift",
+    "other": "en anden tast",
     "space": "Mellemrum",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "hold {{key}} nede",
         "tap": "tryk kort på {{key}}",
         "otherKey": "tryk på en anden tast",
-        "otherKeyCap": "en anden tast",
         "busy": "Tegner diagrammet …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "lad tasten passere",
         "passBothKeys": "lad begge taster passere",
         "pressedKey": "den trykkede tast",
-        "pressedKeyHere": "den trykkede tast (her {{key}})",
         "finishText": "afslut tekstoptagelsen",
         "startInstruction": "start instruktionsoptagelsen",
         "finishInstruction": "afslut instruktionsoptagelsen",

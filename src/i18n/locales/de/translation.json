@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Strg",
     "shift": "Umschalt",
+    "other": "andere Taste",
     "space": "Leertaste",
     "enter": "Eingabe",
     "backspace": "Rücktaste",
@@ -2982,7 +2983,6 @@
         "hold": "{{key}} festhalten",
         "tap": "{{key}} tippen",
         "otherKey": "andere Taste drücken",
-        "otherKeyCap": "andere Taste",
         "busy": "Das Diagramm wird gezeichnet …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "Taste durchlassen",
         "passBothKeys": "beide Tasten durchlassen",
         "pressedKey": "die gedrückte Taste",
-        "pressedKeyHere": "die gedrückte Taste (hier {{key}})",
         "finishText": "Textaufnahme abschließen",
         "startInstruction": "Anweisungsaufnahme starten",
         "finishInstruction": "Anweisungsaufnahme abschließen",

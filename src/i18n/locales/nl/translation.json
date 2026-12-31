@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "een andere toets",
     "space": "Spatie",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "{{key}} ingedrukt houden",
         "tap": "{{key}} tikken",
         "otherKey": "een andere toets indrukken",
-        "otherKeyCap": "een andere toets",
         "busy": "Diagram tekenen …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "toets doorlaten",
         "passBothKeys": "beide toetsen doorlaten",
         "pressedKey": "de ingedrukte toets",
-        "pressedKeyHere": "de ingedrukte toets (hier {{key}})",
         "finishText": "tekstopname afronden",
         "startInstruction": "instructieopname starten",
         "finishInstruction": "instructieopname afronden",

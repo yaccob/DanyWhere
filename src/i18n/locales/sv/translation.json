@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Skift",
+    "other": "en annan tangent",
     "space": "Blanksteg",
     "enter": "Enter",
     "backspace": "Backspace",
@@ -2982,7 +2983,6 @@
         "hold": "håll ned {{key}}",
         "tap": "tryck kort på {{key}}",
         "otherKey": "tryck på en annan tangent",
-        "otherKeyCap": "en annan tangent",
         "busy": "Ritar diagrammet …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "släpp igenom tangenten",
         "passBothKeys": "släpp igenom båda tangenterna",
         "pressedKey": "den nedtryckta tangenten",
-        "pressedKeyHere": "den nedtryckta tangenten (här {{key}})",
         "finishText": "slutför textinspelningen",
         "startInstruction": "starta instruktionsinspelningen",
         "finishInstruction": "slutför instruktionsinspelningen",

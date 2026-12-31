@@ -647,6 +647,7 @@
   "keyNames": {
     "ctrl": "Ctrl",
     "shift": "Shift",
+    "other": "druga tipka",
     "space": "Preslednica",
     "enter": "Enter",
     "backspace": "Vračalka",
@@ -2982,7 +2983,6 @@
         "hold": "pridrži {{key}}",
         "tap": "na kratko pritisni {{key}}",
         "otherKey": "pritisni drugo tipko",
-        "otherKeyCap": "druga tipka",
         "busy": "Rišem diagram …"
       },
       "steps": {
@@ -2995,7 +2995,6 @@
         "passKey": "spusti tipko skozi",
         "passBothKeys": "spusti obe tipki skozi",
         "pressedKey": "pritisnjena tipka",
-        "pressedKeyHere": "pritisnjena tipka (tu {{key}})",
         "finishText": "dokončaj snemanje besedila",
         "startInstruction": "začni snemanje navodila",
         "finishInstruction": "dokončaj snemanje navodila",
