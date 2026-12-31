@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} indica un prompt che non esiste più; la dettatura viene post-elaborata senza.",
         "not-on-this-system": "{{keys}} non è registrata su questo computer.",
         "end-not-on-linux": "Su Linux {{keys}} non termina mai la registrazione qui: durante una registrazione DanyWhere sente lì solo i tasti che ne avviano anche una. Usa lo stesso tasto per avviare e terminare.",
+        "release-drops": "«rilascia {{keys}}» scarta la registrazione, anche dopo una pressione prolungata.",
         "insert-before-post-process": "{{keys}} inserisce il testo prima della post-elaborazione.",
         "instruction-as-dictation": "{{keys}} avvia un'istruzione parlata, ma questo profilo non fa mai la post-elaborazione: registra una normale dettatura.",
         "instruction-as-dictation-in-defaults": "{{keys}} avvia un'istruzione parlata, ma la post-elaborazione è disattivata nelle impostazioni di base: viene registrata una normale dettatura.",

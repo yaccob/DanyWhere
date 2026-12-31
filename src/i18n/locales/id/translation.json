@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} menyebut prompt yang sudah tidak ada; dikte dipascaproses tanpanya.",
         "not-on-this-system": "{{keys}} tidak terdaftar di komputer ini.",
         "end-not-on-linux": "Di Linux, {{keys}} tidak pernah mengakhiri rekaman di sini: selama rekaman, DanyWhere di sana hanya mendengar tombol yang juga memulai rekaman. Pakai tombol yang sama untuk memulai dan mengakhiri.",
+        "release-drops": "“lepas {{keys}}” membuang rekaman, bahkan setelah ditahan lama.",
         "insert-before-post-process": "{{keys}} menyisipkan teks sebelum dipascaproses.",
         "instruction-as-dictation": "{{keys}} memulai instruksi lisan, tetapi profil ini tidak pernah melakukan pascaproses: ia merekam dikte biasa.",
         "instruction-as-dictation-in-defaults": "{{keys}} memulai instruksi lisan, tetapi pascaproses dimatikan di pengaturan dasar: yang direkam adalah dikte biasa.",

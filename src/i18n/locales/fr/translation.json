@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} nomme un prompt qui n'existe plus ; la dictée est post-traitée sans lui.",
         "not-on-this-system": "{{keys}} n'est pas enregistrée sur cet ordinateur.",
         "end-not-on-linux": "Sous Linux, {{keys}} ne termine jamais l'enregistrement ici : pendant un enregistrement, DanyWhere n'y entend que les touches qui en démarrent aussi un. Utilisez la même touche pour démarrer et terminer.",
+        "release-drops": "« relâcher {{keys}} » écarte l'enregistrement, même après un appui prolongé.",
         "insert-before-post-process": "{{keys}} insère le texte avant son post-traitement.",
         "instruction-as-dictation": "{{keys}} lance une instruction parlée, mais ce profil ne fait jamais de post-traitement : il enregistre une dictée ordinaire.",
         "instruction-as-dictation-in-defaults": "{{keys}} lance une instruction parlée, mais le post-traitement est désactivé dans les paramètres de base : une dictée ordinaire est enregistrée.",

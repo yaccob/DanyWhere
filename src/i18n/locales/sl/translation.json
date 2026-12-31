@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} navaja prompt, ki ga ni več; narekovanje se naknadno obdela brez njega.",
         "not-on-this-system": "{{keys}} ni registrirana v tem računalniku.",
         "end-not-on-linux": "V Linuxu {{keys}} tukaj nikoli ne konča snemanja: med snemanjem DanyWhere tam sliši le tipke, ki snemanje tudi začnejo. Za začetek in konec uporabi isto tipko.",
+        "release-drops": "»spusti {{keys}}« zavrže posnetek, tudi po dolgem držanju.",
         "insert-before-post-process": "{{keys}} vstavi besedilo, preden je naknadno obdelano.",
         "instruction-as-dictation": "{{keys}} začne izgovorjeno navodilo, vendar ta profil nikoli ne izvaja naknadne obdelave: posname običajen narek.",
         "instruction-as-dictation-in-defaults": "{{keys}} začne izgovorjeno navodilo, vendar je naknadna obdelava v osnovnih nastavitvah izklopljena: posname se običajen narek.",

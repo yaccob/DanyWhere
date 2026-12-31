@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} noemt een prompt die er niet meer is; het dictaat wordt zonder naverwerkt.",
         "not-on-this-system": "{{keys}} is op deze computer niet geregistreerd.",
         "end-not-on-linux": "Op Linux beëindigt {{keys}} de opname hier nooit: tijdens een opname hoort DanyWhere daar alleen toetsen die er ook een starten. Gebruik dezelfde toets om te starten en te beëindigen.",
+        "release-drops": "„{{keys}} loslaten” verwerpt de opname, ook na lang ingedrukt houden.",
         "insert-before-post-process": "{{keys}} voegt de tekst in voordat die is naverwerkt.",
         "instruction-as-dictation": "{{keys}} start een gesproken instructie, maar dit profiel doet nooit nabewerking: het neemt een gewoon dictaat op.",
         "instruction-as-dictation-in-defaults": "{{keys}} start een gesproken instructie, maar naverwerking staat uit in de basisinstellingen: er wordt een gewoon dictaat opgenomen.",

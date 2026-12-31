@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} olyan promptot nevez meg, amely már nincs meg; a diktálást enélkül dolgozza fel utólag.",
         "not-on-this-system": "{{keys}} nincs regisztrálva ezen a számítógépen.",
         "end-not-on-linux": "Linuxon a(z) {{keys}} itt sosem fejezi be a felvételt: felvétel közben a DanyWhere ott csak azokat a billentyűket hallja, amelyek indítanak is egyet. Használd ugyanazt a billentyűt az indításhoz és a befejezéshez.",
+        "release-drops": "„{{keys}} felengedése” elveti a felvételt, hosszú nyomva tartás után is.",
         "insert-before-post-process": "{{keys}} beszúrja a szöveget az utófeldolgozása előtt.",
         "instruction-as-dictation": "{{keys}} kimondott utasítást indít, de ez a profil soha nem végez utófeldolgozást: szokásos diktálást rögzít.",
         "instruction-as-dictation-in-defaults": "{{keys}} kimondott utasítást indít, de az utófeldolgozás ki van kapcsolva az alapbeállításokban: szokásos diktálás készül.",

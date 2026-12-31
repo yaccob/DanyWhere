@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}}, artık var olmayan bir prompt belirtiyor; dikte onsuz son işlenir.",
         "not-on-this-system": "{{keys}} bu bilgisayarda kayıtlı değil.",
         "end-not-on-linux": "Linux'ta {{keys}} kaydı burada hiçbir zaman bitirmez: kayıt sırasında DanyWhere orada yalnızca kayıt da başlatan tuşları duyar. Başlatmak ve bitirmek için aynı tuşu kullan.",
+        "release-drops": "“{{keys}} tuşunu bırak” kaydı atar, uzun süre basılı tutulsa bile.",
         "insert-before-post-process": "{{keys}}, metni son işlenmeden önce ekliyor.",
         "instruction-as-dictation": "{{keys}} sözlü bir talimat başlatır, ancak bu profil hiçbir zaman son işleme yapmaz: sıradan bir dikte kaydeder.",
         "instruction-as-dictation-in-defaults": "{{keys}} sözlü bir talimat başlatır, ancak son işleme temel ayarlarda kapalı: sıradan bir dikte kaydedilir.",

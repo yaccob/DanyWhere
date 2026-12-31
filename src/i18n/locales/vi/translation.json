@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} nêu một prompt không còn nữa; lần đọc chính tả được xử lý sau mà không có nó.",
         "not-on-this-system": "{{keys}} chưa được đăng ký trên máy tính này.",
         "end-not-on-linux": "Trên Linux, {{keys}} không bao giờ kết thúc bản ghi ở đây: trong lúc ghi âm, DanyWhere ở đó chỉ nghe các phím cũng dùng để bắt đầu ghi. Hãy dùng cùng một phím để bắt đầu và kết thúc.",
+        "release-drops": "“nhả {{keys}}” bỏ bản ghi âm, ngay cả sau khi giữ lâu.",
         "insert-before-post-process": "{{keys}} chèn văn bản trước khi nó được xử lý sau.",
         "instruction-as-dictation": "{{keys}} bắt đầu một chỉ dẫn bằng lời nói, nhưng hồ sơ này không bao giờ xử lý sau: nó ghi một bản đọc chính tả thông thường.",
         "instruction-as-dictation-in-defaults": "{{keys}} bắt đầu một chỉ dẫn bằng lời nói, nhưng xử lý sau đang tắt trong cài đặt cơ bản: một bản đọc chính tả thông thường được ghi lại.",

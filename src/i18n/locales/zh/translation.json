@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} 指向一个已不存在的提示词；听写将不使用它进行后处理。",
         "not-on-this-system": "{{keys}} 未在这台电脑上注册。",
         "end-not-on-linux": "在 Linux 上，{{keys}} 在这里永远不会结束录音：录音期间，DanyWhere 只响应同时用来开始录音的按键。请用同一个按键开始和结束。",
+        "release-drops": "即使按住很久，“松开 {{keys}}”也会舍弃录音。",
         "insert-before-post-process": "{{keys}} 会在后处理之前插入文本。",
         "instruction-as-dictation": "{{keys}} 开始一条口述指令，但此配置文件从不进行后处理：它会录制一段普通的听写。",
         "instruction-as-dictation-in-defaults": "{{keys}} 开始一条口述指令，但基本设置中的后处理已关闭：会录制一段普通的听写。",

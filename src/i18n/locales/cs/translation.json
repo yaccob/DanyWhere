@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} uvádí prompt, který už neexistuje; diktát se následně zpracuje bez něj.",
         "not-on-this-system": "{{keys}} není na tomto počítači registrována.",
         "end-not-on-linux": "V Linuxu {{keys}} nahrávání tady nikdy neukončí: během nahrávání tam DanyWhere slyší jen klávesy, které nahrávání také spouštějí. Použij ke spuštění i ukončení stejnou klávesu.",
+        "release-drops": "„pustit {{keys}}“ zahodí nahrávání, i po dlouhém podržení.",
         "insert-before-post-process": "{{keys}} vkládá text dřív, než se následně zpracuje.",
         "instruction-as-dictation": "{{keys}} spouští mluvený pokyn, ale tento profil nikdy nedělá následné zpracování: nahraje běžný diktát.",
         "instruction-as-dictation-in-defaults": "{{keys}} spouští mluvený pokyn, ale následné zpracování je v základním nastavení vypnuté: nahraje se běžný diktát.",

@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} wskazuje prompt, którego już nie ma; dyktando jest przetwarzane końcowo bez niego.",
         "not-on-this-system": "{{keys}} nie jest zarejestrowany na tym komputerze.",
         "end-not-on-linux": "W Linuksie {{keys}} nigdy nie kończy tu nagrania: podczas nagrywania DanyWhere słyszy tam tylko klawisze, które także je rozpoczynają. Użyj tego samego klawisza do rozpoczęcia i zakończenia.",
+        "release-drops": "„puść {{keys}}” odrzuca nagranie, nawet po długim przytrzymaniu.",
         "insert-before-post-process": "{{keys}} wstawia tekst przed przetworzeniem końcowym.",
         "instruction-as-dictation": "{{keys}} rozpoczyna polecenie głosowe, ale ten profil nigdy nie wykonuje przetwarzania końcowego: nagrywa zwykłe dyktowanie.",
         "instruction-as-dictation-in-defaults": "{{keys}} rozpoczyna polecenie głosowe, ale przetwarzanie końcowe jest wyłączone w ustawieniach podstawowych: nagrywane jest zwykłe dyktowanie.",

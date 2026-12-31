@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} indica um prompt que já não existe; o ditado é pós-processado sem ele.",
         "not-on-this-system": "{{keys}} não está registrada neste computador.",
         "end-not-on-linux": "No Linux, {{keys}} nunca termina a gravação aqui: durante uma gravação, o DanyWhere só ouve lá as teclas que também iniciam uma. Use a mesma tecla para iniciar e terminar.",
+        "release-drops": "“soltar {{keys}}” descarta a gravação, mesmo depois de muito tempo pressionada.",
         "insert-before-post-process": "{{keys}} insere o texto antes de ele ser pós-processado.",
         "instruction-as-dictation": "{{keys}} inicia uma instrução falada, mas este perfil nunca faz pós-processamento: grava um ditado comum.",
         "instruction-as-dictation-in-defaults": "{{keys}} inicia uma instrução falada, mas o pós-processamento está desativado nas configurações básicas: é gravado um ditado comum.",

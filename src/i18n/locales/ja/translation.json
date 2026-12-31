@@ -3106,6 +3106,7 @@
         "unknown-prompt": "{{keys}} は存在しないプロンプトを指しています。音声入力はそれなしで後処理されます。",
         "not-on-this-system": "{{keys}} はこの PC に登録されていません。",
         "end-not-on-linux": "Linuxでは、{{keys}} を押してもここで録音は終了しません。録音中、DanyWhereは録音の開始にも使うキーにしか反応しません。開始と終了に同じキーを使ってください。",
+        "release-drops": "長く押し続けたあとでも、「{{keys}} を離す」で録音が破棄されます。",
         "insert-before-post-process": "{{keys}} は後処理の前にテキストを挿入します。",
         "instruction-as-dictation": "{{keys}} は音声指示を開始しますが、このプロファイルは後処理を行いません。通常の音声入力として録音します。",
         "instruction-as-dictation-in-defaults": "{{keys}} は音声指示を開始しますが、基本設定では後処理がオフです。通常の音声入力として録音します。",
