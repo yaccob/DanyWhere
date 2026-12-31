@@ -759,6 +759,8 @@ fn a_key_that_is_down_stays_held_back_in_a_profile_without_it() {
         let taken_off = |id: &str, keys: &str| format!("handy_keys: unregister {id} {keys}");
         assert_eq!(pass(name, "f9", &[]), [registered(name, "f9")]);
         assert_eq!(pass(name, "f9", &["f9"]), Vec::<String>::new());
+        // In a profile that has it under another name.
+        assert_eq!(pass("workflow:w3", "f9", &["f9"]), Vec::<String>::new());
         let while_down = pass(there, "space", &["f9"]);
         let of_f9 = while_down.iter().filter(|line| line.contains("f9"));
         assert_eq!(of_f9.count(), 0, "{while_down:?}");
