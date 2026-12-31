@@ -15,7 +15,7 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::transcription_coordinator::Command;
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::orders::KeptKeys;
-use crate::workflow::{Action, On, Step as WorkflowStep, PRESSED_KEY};
+use crate::workflow::{Action, On, Step as WorkflowStep, OTHER_KEY, PRESSED_KEY};
 
 /// In the state [`SWITCH`] leads to, `start` begins a dictation and `end` ends
 /// it: its text goes in, and the key of that exit follows.
@@ -676,4 +676,164 @@ fn a_key_let_go_of_during_a_recording_goes_in_as_it_was_pressed() {
         let kept = r#"keys with the text ["shift+return"]"#;
         assert_eq!(with_keys(&mut desk), [kept, "stop"], "{name}");
     });
+}
+
+// ---- At any other key --------------------------------------------------------
+
+/// A key that holds a recording, held back from the app in front where the
+/// system can: on macOS, by handy-keys.
+const HOLD: &str = "alt+space";
+
+/// Any other key does `steps`, and presses itself where `sends`.
+fn on_any_other(from: Target, to: Target, steps: &[WorkflowStep], sends: bool) -> Edit {
+    let mut other = exit(from, On::Press, OTHER_KEY, to);
+    if let Edit::AddExit { steps: does, .. } = &mut other {
+        *does = steps.to_vec();
+    }
+    match sends {
+        true => sending(other),
+        false => other,
+    }
+}
+
+const ENDS: [Action; 4] = [
+    Action::StopRecording,
+    Action::Recognize,
+    Action::History,
+    Action::Insert,
+];
+
+/// No shortcut takes such a key, so it reaches the app in front by itself, and
+/// what holds the first one back only says that this one was a tap.
+#[test]
+fn a_key_that_makes_the_one_held_back_a_tap_arrives_once() {
+    let at = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let handed_on = [HOLD, OTHER_KEY].map(|key| WorkflowStep::with_key(Action::PassKey, key));
+    let drops = [WorkflowStep::of(Action::DiscardRecording)];
+    for (passes, sends) in [(false, false), (false, true), (true, false), (true, true)] {
+        let steps = match passes {
+            true => [&drops[..], &handed_on].concat(),
+            false => drops.to_vec(),
+        };
+        let boxes = vec![
+            doing(exit(REST_, On::Press, HOLD, TWO), &[Action::StartSecret]),
+            doing(exit(TWO, On::Time, HOLD, THREE), &[Action::RevealRecording]),
+            doing(
+                exit(TWO, On::Release, HOLD, REST_),
+                &[Action::DiscardRecording],
+            ),
+            on_any_other(TWO, REST_, &steps, sends),
+            doing(exit(THREE, On::Release, HOLD, REST_), &ENDS),
+        ];
+        let settings = drawn_on_the_page(&factory(at.0, at.1), DEFAULT_PROFILE_ID, boxes, at.0);
+        let mut desk = Desk::new(&settings, at.0, at.1);
+        for keys in ["g", "shift+g", "ctrl+f8", "return"] {
+            let what = format!("{keys}, handed on: {passes}, pressed: {sends}");
+            desk.press(HOLD);
+            assert_eq!(desk.did(), ["start_secret"], "{what}");
+            desk.press(keys);
+            desk.release(HOLD);
+            desk.release(keys);
+            desk.until(desk.now + 3_000);
+            assert_eq!(desk.did(), ["discard_recording"], "{what}");
+            assert_eq!(desk.reached(), [HOLD, keys], "{what}");
+        }
+        // Held, it records as ever.
+        desk.press(HOLD);
+        desk.until(desk.now + 1_000);
+        assert_eq!(desk.did(), ["start_secret", "reveal_recording"]);
+        desk.release(HOLD);
+        assert_eq!(with_keys(&mut desk), ["stop"]);
+    }
+}
+
+/// While a key holds a recording the shortcuts of rest stay registered, so the
+/// app in front gets none of them unless the workflow presses it.
+#[test]
+fn another_shortcut_pressed_at_any_other_key_goes_in_with_the_text_once() {
+    const FN: &str = "ctrl+fn+f5";
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let fn_is_heard =
+            library == KeyboardImplementation::HandyKeys && platform != KeyPlatform::Windows;
+        for sends in [false, true] {
+            let boxes = vec![
+                doing(exit(REST_, On::Press, HOLD, TWO), &[Action::StartRecording]),
+                on_any_other(TWO, TWO, &[], sends),
+                doing(exit(TWO, On::Release, HOLD, REST_), &ENDS),
+                stays(STAYS),
+                stays("ctrl+shift+f7"),
+                // Not on every system a key that can be sent.
+                doing(exit(REST_, On::Press, FN, THREE), &[Action::StartRecording]),
+                doing(exit(THREE, On::Release, FN, REST_), &ENDS),
+            ];
+            let settings = factory(platform, library);
+            let settings = drawn_on_the_page(&settings, DEFAULT_PROFILE_ID, boxes, platform);
+            for keys in ["g", "shift+g", STAYS, "ctrl+shift+f7", FN] {
+                let what = format!("{name}, {keys}, pressed: {sends}");
+                let mut desk = Desk::new(&settings, platform, library);
+                desk.press(HOLD);
+                desk.until(desk.now + 1_000);
+                let is_taken = desk.hears(keys).is_some();
+                assert_eq!(
+                    is_taken,
+                    keys.contains("ctrl") && (keys != FN || fn_is_heard),
+                    "{what}"
+                );
+                desk.tap(keys);
+                assert_eq!(desk.reached().is_empty(), is_taken, "{what}");
+                desk.release(HOLD);
+                // One nobody can send here doesn't keep the text from going in.
+                let kept = (sends && is_taken && key_of(keys).is_some())
+                    .then(|| format!("keys with the text {:?}", [keys]));
+                let did: Vec<String> = kept.into_iter().chain(["stop".to_string()]).collect();
+                assert_eq!(with_keys(&mut desk), did, "{what}");
+            }
+        }
+    });
+}
+
+/// A shortcut that has an exit of its own where any other key leads does what
+/// it does there, and nothing presses it besides.
+#[test]
+fn a_shortcut_with_an_exit_where_any_other_key_leads_is_not_pressed_besides() {
+    const STARTS: &str = "ctrl+f9";
+    let at = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let handed_on = [HOLD, OTHER_KEY].map(|key| WorkflowStep::with_key(Action::PassKey, key));
+    let steps = [
+        &[WorkflowStep::of(Action::DiscardRecording)],
+        &handed_on[..],
+    ]
+    .concat();
+    for sends in [false, true] {
+        let boxes = vec![
+            doing(exit(REST_, On::Press, HOLD, TWO), &[Action::StartSecret]),
+            doing(exit(TWO, On::Time, HOLD, THREE), &[Action::RevealRecording]),
+            doing(
+                exit(TWO, On::Release, HOLD, REST_),
+                &[Action::DiscardRecording],
+            ),
+            on_any_other(TWO, REST_, &steps, sends),
+            doing(exit(THREE, On::Release, HOLD, REST_), &ENDS),
+            stays(STAYS),
+            doing(
+                exit(REST_, On::Press, STARTS, THREE),
+                &[Action::StartRecording],
+            ),
+            doing(exit(THREE, On::Release, STARTS, REST_), &ENDS),
+        ];
+        let settings = drawn_on_the_page(&factory(at.0, at.1), DEFAULT_PROFILE_ID, boxes, at.0);
+        let pressed_there = sent(STAYS);
+        for (keys, does) in [(STAYS, pressed_there.as_str()), (STARTS, "start_recording")] {
+            let what = format!("{keys}, pressed: {sends}");
+            let mut desk = Desk::new(&settings, at.0, at.1);
+            desk.press(HOLD);
+            assert_eq!(desk.did(), ["start_secret"], "{what}");
+            desk.press(keys);
+            assert_eq!(desk.did(), ["discard_recording", does], "{what}");
+            assert_eq!(desk.reached(), [HOLD], "{what}");
+        }
+    }
 }

@@ -366,7 +366,7 @@ describe("“press a key”", () => {
     ).toHaveLength(1);
   });
 
-  test("a hold time has the key that is held; any other key is none of the box's own", async () => {
+  test("a hold time has the key that is held; at any other key it is whichever it was, named by none", async () => {
     await show(
       made([
         ...WAYS.filter(([from]) => from < 5),
@@ -384,7 +384,15 @@ describe("“press a key”", () => {
       return labelOf(options()[0]);
     };
     expect(await first("hold Space")).toBe("the pressed key Space");
-    expect(await first("press another key")).toBe("↩");
+    expect((await first("press another key")).trim()).toBe("the pressed key");
+    await press(options()[0]);
+    await settle();
+    expect(ways()).toContain(`5 press other 0 ${OWN}`);
+    await press(actionButton(/^• append the pressed key$/));
+    expect(which().textContent!.trim()).toBe("the pressed key");
+    expect(picture().textContent).toContain("append the pressed key");
+    expect(picture().textContent).not.toContain("append the pressed key:");
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("so it does in a new box, which waits for the key and then goes in with it", async () => {

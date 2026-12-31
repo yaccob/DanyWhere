@@ -854,8 +854,10 @@ fn a_key_no_action_can_press_here_is_stored_and_its_box_says_which_and_why() {
         ("Hyper+Q", "f5", not_sent("Hyper+Q", "not_here")),
         // Its own: the same keys, named as the trigger has them.
         (PRESSED_KEY, "shift", not_sent("shift", "modifiers_alone")),
-        // No one key.
-        (PRESSED_KEY, "other", as_it_stands),
+        // Whichever that one was.
+        (PRESSED_KEY, "other", None),
+        // No key.
+        ("other", "f5", as_it_stands),
     ];
     for (key, own, lacks) in cases {
         let mut workflow = made.workflow.clone();
