@@ -544,13 +544,16 @@ describe("a new box", () => {
     expect(said()).toBe(
       "Doesn’t run yet: The recording would go on. “finish text recording” or “discard text recording” is missing.",
     );
-    await pick(action(), /^finish text recording, insert$/);
+    await pick(
+      action(),
+      /^finish text recording, insert, append everything pressed so far$/,
+    );
     expect(said()).toBe("Runs.");
     await openBox("press F9");
     expect(said()).toBe("Runs.");
     expect(ways()).toEqual([
       "0 press f9 1 start_recording",
-      "1 release f9 0 stop_recording recognize history insert",
+      "1 release f9 0 stop_recording recognize history insert append_typed",
     ]);
     expect(rawTextIn()).toEqual([]);
   });
