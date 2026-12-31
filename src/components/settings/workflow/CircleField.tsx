@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { Button } from "../../ui/Button";
 import { AddRelease } from "./AddRelease";
-import { BoxesToState } from "./BoxesToState";
 import { CircleCommands, type CommandRow } from "./CircleCommands";
 import { CircleNameField } from "./CircleNameField";
 import { FieldSection } from "./FieldSection";
@@ -54,9 +53,8 @@ const DrawnElsewhere: React.FC<
  * (`StoppedElsewhere`), the keys it has (`KeysOfState`; both not while one is
  * being added), its name (rest has none of its own; opened to add an exit the
  * field holds no renaming), the button for a new box from it, whose form then takes its place
- * (`StateExitField`), how the state goes (`BoxesToState`; first of all where
- * no key is left in it), and last the
- * commands from outside (`CircleCommands`).
+ * (`StateExitField`), and last the commands from outside (`CircleCommands`).
+ * A state is deleted with the last transition that leads to it (`removal`).
  */
 export const CircleField: React.FC<
   NewExitProps & {
@@ -109,19 +107,6 @@ export const CircleField: React.FC<
   });
   const { t } = useTranslation();
   const { circle, editing } = props;
-  // With no key left in it, that it goes is likelier than that it gets one.
-  const bare =
-    !adding && !editing.exits.some(({ from }) => circle.circles.includes(from));
-  const goes = circle.number !== 0 && !adding && (
-    <BoxesToState
-      circle={circle}
-      drawn={props.drawn}
-      editing={editing}
-      scope={props.scope}
-      os={props.os}
-      onOpen={onOpen}
-    />
-  );
   return (
     <div className="space-y-2" data-testid="workflow-circle">
       <DrawnElsewhere circle={circle} drawn={props.drawn} os={props.os} />
@@ -144,7 +129,6 @@ export const CircleField: React.FC<
           onAddRelease={(_, keys) => onAdd({ keys })}
         />
       )}
-      {bare && goes}
       {!adding && (
         <KeysOfState
           circle={circle}
@@ -198,7 +182,6 @@ export const CircleField: React.FC<
           )}
         </div>
       )}
-      {!bare && goes}
       <CircleCommands
         {...props}
         {...pickingFor("command")}

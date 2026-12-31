@@ -17,6 +17,7 @@ import { placesOf } from "./entryPlaces";
 import { ExitPieces } from "./ExitPieces";
 import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
+import { GoesAlong } from "./GoesAlong";
 import { HoldTime } from "./HoldTime";
 import { KeyForm } from "./KeyForm";
 import { entriesOf } from "./landing";
@@ -172,8 +173,9 @@ export const BoxField: React.FC<
     void onEdit(edit).then((done) => {
       if (done) onOpened({ ...opened, steps: [] });
     });
+  const { edit: removed, ...along } = removal(editing, idsOf(going));
   const remove = async () => {
-    if (await onEdit(removal(idsOf(going)))) onRemoved();
+    if (await onEdit(removed)) onRemoved();
   };
   const stepsProps = {
     runs,
@@ -317,7 +319,10 @@ export const BoxField: React.FC<
                 )}
               </FieldSection>
             )}
-            <RemoveBox onRemove={() => void remove()}>
+            <RemoveBox
+              says={<GoesAlong {...along} drawn={drawn} />}
+              onRemove={() => void remove()}
+            >
               <Button
                 variant="secondary"
                 size="sm"

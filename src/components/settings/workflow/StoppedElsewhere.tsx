@@ -1,8 +1,7 @@
 /**
  * DanyWhere: first in the form of a state, the boxes elsewhere in the picture
  * that don't run for want of something in it, and after "Delete Box" those that
- * stopped by it, also where nothing leads to them any more
- * (`stoppedElsewhere`). Each is a way to its box, before the sentence that
+ * stopped by it (`stoppedElsewhere`). Each is a way to its box, before the sentence that
  * stands there too. The state's own boxes say it at their rows (`KeysOfState`).
  */
 import React from "react";

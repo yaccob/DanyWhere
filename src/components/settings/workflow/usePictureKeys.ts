@@ -121,7 +121,7 @@ export const usePictureKeys = ({
       const ids = going.map(({ id }) => id);
       // A key going up where nothing waits for it is no exit: its field
       // says so.
-      if (editing && ids.length > 0) void onEdit(removal(ids));
+      if (editing && ids.length > 0) void onEdit(removal(editing, ids).edit);
       else onOpen(stand.at);
     }
     return true;

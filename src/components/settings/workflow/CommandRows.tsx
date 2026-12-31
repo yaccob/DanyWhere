@@ -8,11 +8,13 @@ import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { canBeLedTo } from "./circleFacts";
 import { circleName } from "./circleNames";
+import { GoesAlong } from "./GoesAlong";
 import { commandAt, notRunningSentence, type LacksAt } from "./notRunning";
 import { WarningSign } from "./WarningSign";
 import {
   COMMANDS,
   commandAsTyped,
+  removal,
   several,
   type WorkflowEdit,
 } from "./workflowEdits";
@@ -98,6 +100,10 @@ export const CommandRows: React.FC<
         );
         const command = commandAsTyped(first.keys ?? "");
         const circle = circleName(first.from, drawn, t, "in");
+        const { edit: removed, ...along } = removal(
+          editing,
+          alike.map(({ id }) => id),
+        );
         const forAll = (edit: (exit: string) => WorkflowEdit) =>
           void onEdit(several(alike.map((exit) => edit(exit.id))));
         return (
@@ -146,10 +152,11 @@ export const CommandRows: React.FC<
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => forAll((exit) => ({ op: "remove_exit", exit }))}
+              onClick={() => void onEdit(removed)}
             >
               {t("settings.workflow.edit.removeCommand", { command })}
             </Button>
+            <GoesAlong {...along} drawn={drawn} />
             {[...new Set(says)].map((why) => (
               <p key={why} className="w-full" data-testid="command-not-running">
                 <WarningSign /> {why}

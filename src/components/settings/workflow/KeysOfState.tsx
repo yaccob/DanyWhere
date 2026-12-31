@@ -15,6 +15,7 @@ import { Button } from "../../ui/Button";
 import { drawnName } from "./circleNames";
 import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
+import { GoesAlong } from "./GoesAlong";
 import { keyWayOf, type KeyWay } from "./landing";
 import { notRunningSentence } from "./notRunning";
 import { boxesFrom, circleNumbered } from "./pictureWalk";
@@ -197,7 +198,7 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
 }) => {
   const { t } = useTranslation();
   const event = exitEvent(exit, os, t);
-  const edit = removal([exit.id]);
+  const { edit, ...along } = removal(editing, [exit.id]);
   const does = t("settings.workflow.box.removeStep", { step: event });
   const actions = actionsOfSteps(
     stepsOf(exit).map(asDrawn),
@@ -235,6 +236,7 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
       >
         {does}
       </Button>
+      <GoesAlong {...along} drawn={drawn} />
     </li>
   );
 };
