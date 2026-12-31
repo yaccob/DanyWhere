@@ -81,6 +81,12 @@ pub trait KeySender {
 /// The shortcuts registered now, as a key of DanyWhere's meets them on the
 /// way of [`Reach::Taken`].
 pub trait StepAside {
+    /// Whether the person holds `key` down now, and the shortcuts' library
+    /// knows it as held.
+    fn held(&mut self, key: AppendKey) -> bool {
+        let _ = key;
+        false
+    }
     /// Takes off every shortcut registered now that would hear `key`, for
     /// the moment of the key: whether one did (it stood in the key's way);
     /// an error where that can't be done now.

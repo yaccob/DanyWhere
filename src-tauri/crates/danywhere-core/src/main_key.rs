@@ -49,6 +49,16 @@ pub trait KeyState: Send + Sync {
     fn down(&self, key: Key) -> Option<bool>;
 }
 
+/// When the library that registers the shortcuts reports a combination
+/// released.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reported {
+    /// As soon as one of its keys goes up: macOS's system shortcuts.
+    WithItsFirstKey,
+    /// Once its main key is up: X11's grabs, Tauri's shortcuts on Windows.
+    WithItsMainKey,
+}
+
 /// What hands a release on, with the moment it counts as happened.
 pub type Release = Box<dyn FnOnce(Instant) + Send>;
 
@@ -67,6 +77,7 @@ pub const RELEASES_HANDED_WITHIN: Duration = Duration::from_millis(200);
 #[derive(Clone)]
 pub struct MainKeyReleases {
     keys: Option<Arc<dyn KeyState>>,
+    reported: Reported,
     waiting: Arc<(Mutex<Waiting>, Condvar)>,
     /// Tests look themselves ([`MainKeyReleases::look`]); no thread does.
     by_hand: bool,
@@ -113,10 +124,17 @@ impl MainKeyReleases {
     pub fn new(keys: Option<Arc<dyn KeyState>>) -> Self {
         Self {
             keys,
+            reported: Reported::WithItsFirstKey,
             waiting: Arc::default(),
             by_hand: false,
             handed_within: RELEASES_HANDED_WITHIN,
         }
+    }
+
+    /// The same for a library that reports a release as `reported` says;
+    /// else with the first key that goes up.
+    pub fn reported(self, reported: Reported) -> Self {
+        Self { reported, ..self }
     }
 
     /// [`MainKeyReleases::new`] without a thread: the caller looks.
@@ -308,6 +326,14 @@ impl MainKeyReleases {
         if start {
             self.watch();
         }
+    }
+
+    /// The shortcut on `combination` is about to be registered.
+    pub fn registers(&self, _combination: &str) {}
+
+    /// Whether the person holds a main key that `is_it` names.
+    pub fn holds(&self, _is_it: impl Fn(Key) -> bool) -> bool {
+        false
     }
 
     /// The shortcut on `combination` was let go of: the backend reports

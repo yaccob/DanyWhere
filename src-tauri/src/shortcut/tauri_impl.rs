@@ -9,6 +9,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use danywhere_core::key_combo::accelerator::{accelerator, cannot_take};
+use danywhere_core::main_key::MainKeyReleases;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 use danywhere_platform::hotkey_time;
 
@@ -179,20 +180,32 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
         }
     };
 
-    app.global_shortcut().unregister(shortcut).map_err(|e| {
+    let releases = app.try_state::<MainKeyReleases>();
+    unregistering(releases.as_deref(), &binding.current_binding, || {
+        app.global_shortcut().unregister(shortcut)
+    })
+    .map_err(|e| {
         let error_msg = format!(
             "Failed to unregister shortcut '{}': {}",
             binding.current_binding, e
         );
         error!("unregister_tauri_shortcut error: {}", error_msg);
         error_msg
-    })?;
-    // DanyWhere: nothing more is reported of a press of it, so its main
-    // key no longer belongs to it (`main_key`).
-    if let Some(releases) = app.try_state::<danywhere_core::main_key::MainKeyReleases>() {
-        releases.let_go(&binding.current_binding);
-    }
+    })
+}
 
+/// DanyWhere: takes the shortcut on `combination` off with `unregister`, which
+/// then reports nothing more of a press of it, so its main key no longer
+/// belongs to it (`main_key`).
+pub(crate) fn unregistering<E>(
+    releases: Option<&MainKeyReleases>,
+    combination: &str,
+    unregister: impl FnOnce() -> Result<(), E>,
+) -> Result<(), E> {
+    unregister()?;
+    if let Some(releases) = releases {
+        releases.let_go(combination);
+    }
     Ok(())
 }
 
@@ -479,10 +492,18 @@ pub(crate) mod tests {
     /// `xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored`.
     #[cfg(target_os = "linux")]
     pub(crate) mod on_x11 {
+        use std::cell::Cell;
+        use std::sync::{Arc, Mutex};
         use std::time::{Duration, Instant};
 
+        use danywhere_core::append_text::{AppendKey, KeyPlatform};
+        use danywhere_core::key_combo::keys_here::KeysHere;
+        use danywhere_core::main_key::{MainKeyReleases, Release, Reported};
+        use danywhere_core::own_keys::{
+            held_down, FrontWindow, KeySender, OwnKeys, Pace, Reach, StepAside,
+        };
         use global_hotkey::hotkey::{Code, HotKey};
-        use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager};
+        use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
         use x11rb::connection::Connection;
         use x11rb::protocol::xproto::{
             ConnectionExt as _, CreateWindowAux, EventMask, InputFocus, Window, WindowClass,
@@ -500,10 +521,22 @@ pub(crate) mod tests {
             root: Window,
             window: Window,
             pub(crate) enter: u8,
+            held: Cell<Option<u8>>,
+        }
+
+        /// A test that fails leaves no key down for the next.
+        impl Drop for Window1 {
+            fn drop(&mut self) {
+                if let Some(code) = self.held.take() {
+                    self.let_go(code);
+                }
+            }
         }
 
         impl Window1 {
             pub(crate) fn open() -> Self {
+                // What a test before left in the one receiver.
+                while GlobalHotKeyEvent::receiver().try_recv().is_ok() {}
                 let (conn, screen) = RustConnection::connect(None).expect("an X server (DISPLAY)");
                 let root = conn.setup().roots[screen].root;
                 let window = conn.generate_id().unwrap();
@@ -538,6 +571,7 @@ pub(crate) mod tests {
                     root,
                     window,
                     enter,
+                    held: Cell::new(None),
                 }
             }
 
@@ -548,9 +582,23 @@ pub(crate) mod tests {
 
             /// Presses and releases the key `code` through XTest.
             pub(crate) fn press(&self, code: u8) {
-                for kind in [KEY_PRESS_EVENT, KEY_RELEASE_EVENT] {
+                self.send(&[KEY_PRESS_EVENT, KEY_RELEASE_EVENT], code);
+            }
+
+            /// Presses the key `code` and holds it: the server repeats it.
+            fn hold(&self, code: u8) {
+                self.held.set(Some(code));
+                self.send(&[KEY_PRESS_EVENT], code);
+            }
+
+            fn let_go(&self, code: u8) {
+                self.send(&[KEY_RELEASE_EVENT], code);
+            }
+
+            fn send(&self, kinds: &[u8], code: u8) {
+                for kind in kinds {
                     self.conn
-                        .xtest_fake_input(kind, code, CURRENT_TIME, self.root, 0, 0, 0)
+                        .xtest_fake_input(*kind, code, CURRENT_TIME, self.root, 0, 0, 0)
                         .unwrap();
                 }
                 // Handled by the server once this answer is back.
@@ -559,11 +607,16 @@ pub(crate) mod tests {
 
             /// Whether the window heard an Enter within `time`.
             pub(crate) fn heard_enter(&self, time: Duration) -> bool {
+                self.heard(self.enter, time)
+            }
+
+            /// Whether the window heard the key `code` within `time`.
+            fn heard(&self, code: u8, time: Duration) -> bool {
                 let until = Instant::now() + time;
                 while Instant::now() < until {
                     match self.conn.poll_for_event().unwrap() {
                         Some(Event::KeyPress(press))
-                            if press.event == self.window && press.detail == self.enter =>
+                            if press.event == self.window && press.detail == code =>
                         {
                             return true
                         }
@@ -644,7 +697,8 @@ pub(crate) mod tests {
         }
 
         /// Each name the field may store for a key takes that very key on the
-        /// keyboard the X server has, whichever layout that is. Set another
+        /// keyboard the X server has, and that key is the one read for it,
+        /// whichever layout that is. Set another
         /// one before (`setxkbmap de`) to try it.
         #[test]
         #[ignore = "needs an X server"]
@@ -652,25 +706,194 @@ pub(crate) mod tests {
             use danywhere_core::append_text::KeyPlatform;
             use danywhere_core::key_combo::accelerator::accelerator;
             use danywhere_core::key_combo::pressed_keys::{names, x_key_code};
+            use danywhere_core::key_combo::Hotkey;
 
             let app = Window1::open();
             let manager = GlobalHotKeyManager::new().unwrap();
             let names = names(KeyPlatform::Linux, &danywhere_platform::keymap::XKeymap);
             assert!(names.len() > 40, "no keyboard: {names:?}");
-            let mut wrong = Vec::new();
+            let keys = danywhere_platform::key_state::key_state();
+            let (mut wrong, mut unread) = (Vec::new(), Vec::new());
             for (place, names) in &names {
                 for name in names {
                     let hotkey: HotKey = accelerator(name).parse().unwrap();
                     manager.register(hotkey).unwrap();
-                    app.press(x_key_code(place).unwrap());
+                    let key = name.parse::<Hotkey>().unwrap().key.unwrap();
+                    let is_down = || keys.as_ref().and_then(|keys| keys.down(key));
+                    let code = x_key_code(place).unwrap();
+                    app.hold(code);
+                    let held = is_down();
+                    app.let_go(code);
                     if !shortcut_heard(Duration::from_secs(1)) {
                         wrong.push(format!("{name} at {place}"));
+                    }
+                    if (held, is_down()) != (Some(true), Some(false)) {
+                        unread.push(format!("{name} at {place}"));
                     }
                     manager.unregister(hotkey).unwrap();
                 }
             }
             super::super::let_go(|| manager.unregister(HotKey::new(None, Code::Enter)));
             assert!(wrong.is_empty(), "other keys: {}", wrong.join(", "));
+            assert!(unread.is_empty(), "not read: {}", unread.join(", "));
+        }
+
+        /// F9 as a shortcut, registered and heard of as the app does.
+        struct F9Shortcut {
+            manager: GlobalHotKeyManager,
+            releases: MainKeyReleases,
+            told: Arc<Mutex<Vec<&'static str>>>,
+        }
+
+        impl F9Shortcut {
+            fn new() -> Self {
+                let keys = danywhere_platform::key_state::key_state();
+                Self {
+                    manager: GlobalHotKeyManager::new().unwrap(),
+                    releases: MainKeyReleases::new(keys).reported(Reported::WithItsMainKey),
+                    told: Arc::default(),
+                }
+            }
+
+            fn hotkey() -> HotKey {
+                HotKey::new(None, Code::F9)
+            }
+
+            /// `register_shortcut`.
+            fn register(&self) {
+                self.releases.registers("f9");
+                self.manager.register(Self::hotkey()).unwrap();
+            }
+
+            /// `unregister_shortcut`, and the system lets go.
+            fn unregister(&self) {
+                let off = || self.manager.unregister(Self::hotkey());
+                super::super::unregistering(Some(&self.releases), "f9", off).unwrap();
+                super::super::let_go(off);
+            }
+
+            /// What the workflow was told of F9 once `time` passed
+            /// (`handler::handle_shortcut_event`).
+            fn told_after(&self, time: Duration) -> Vec<&'static str> {
+                let until = Instant::now() + time;
+                while let Some(left) = until.checked_duration_since(Instant::now()) {
+                    let Ok(event) = GlobalHotKeyEvent::receiver().recv_timeout(left) else {
+                        continue;
+                    };
+                    let told = self.told.clone();
+                    let up: Release = Box::new(move |_| told.lock().unwrap().push("up"));
+                    if event.state == HotKeyState::Released {
+                        self.releases.released("f9", Instant::now(), up);
+                    } else if self.releases.pressed("f9", Instant::now(), up) {
+                        self.told.lock().unwrap().push("down");
+                    }
+                }
+                self.told.lock().unwrap().clone()
+            }
+        }
+
+        const MOMENT: Duration = Duration::from_millis(300);
+
+        /// The person holds F9 in the application in front; only then it
+        /// becomes a shortcut, and X11 hands its next repeat to the shortcut.
+        #[test]
+        #[ignore = "needs an X server"]
+        fn a_key_down_as_its_shortcut_is_registered_presses_nothing_until_the_next_press() {
+            let app = Window1::open();
+            let f9 = app.code_of(0xffc6);
+            let shortcut = F9Shortcut::new();
+            app.hold(f9);
+            for _ in 0..3 {
+                let time = Duration::from_secs(2);
+                assert!(app.heard(f9, time), "the server repeats it");
+            }
+            shortcut.register();
+            assert_eq!(shortcut.told_after(2 * MOMENT), [""; 0], "held on");
+            app.let_go(f9);
+            assert_eq!(shortcut.told_after(MOMENT), [""; 0], "up");
+            app.press(f9);
+            assert_eq!(shortcut.told_after(MOMENT), ["down", "up"], "a press");
+        }
+
+        /// DanyWhere at the X server: it presses F9 itself.
+        struct Ours<'a> {
+            app: &'a Window1,
+            shortcut: &'a F9Shortcut,
+            code: u8,
+            /// The person lets go of F9 after this many pauses.
+            pauses: &'a Cell<usize>,
+        }
+
+        impl KeySender for Ours<'_> {
+            fn reach(&mut self) -> Reach {
+                Reach::Taken
+            }
+            fn keys_here(&mut self) -> KeysHere {
+                KeysHere::by_place(KeyPlatform::Linux)
+            }
+            fn front_window(&mut self) -> Option<FrontWindow> {
+                Some(FrontWindow::named("chat"))
+            }
+            fn can_mark(&mut self) -> bool {
+                false
+            }
+            fn press(&mut self, _key: AppendKey, _marked: bool) -> Result<(), String> {
+                self.app.press(self.code);
+                Ok(())
+            }
+            fn modifiers_held(&mut self) -> bool {
+                false
+            }
+            fn held_modifiers_join(&mut self) -> bool {
+                true
+            }
+            fn pause(&mut self, time: Duration) {
+                self.shortcut.told_after(time);
+                if self.pauses.replace(self.pauses.get().saturating_sub(1)) == 1 {
+                    self.app.let_go(self.code);
+                }
+            }
+        }
+
+        impl StepAside for Ours<'_> {
+            fn held(&mut self, key: AppendKey) -> bool {
+                let here = self.keys_here();
+                held_down(&self.shortcut.releases, key, &here)
+            }
+            fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
+                self.shortcut.unregister();
+                Ok(true)
+            }
+            fn put_back(&mut self) {}
+        }
+
+        /// F9 ends the recording, and the workflow presses F9 after the text,
+        /// while the person still holds it. While a shortcut's key is down, X11
+        /// hands every key to the shortcut's program, also ours.
+        #[test]
+        #[ignore = "needs an X server"]
+        fn our_key_reaches_the_window_though_the_person_still_held_it() {
+            let app = Window1::open();
+            let f9 = app.code_of(0xffc6);
+            let shortcut = F9Shortcut::new();
+            shortcut.register();
+            app.hold(f9);
+            assert_eq!(shortcut.told_after(MOMENT), ["down"]);
+            let pauses = Cell::new(50);
+            let ours = || Ours {
+                app: &app,
+                shortcut: &shortcut,
+                code: f9,
+                pauses: &pauses,
+            };
+            let key = AppendKey::sent_as("f9", KeyPlatform::Linux, false).unwrap();
+            let chat = Some(FrontWindow::named("chat"));
+            let sent = OwnKeys::new().send(&[key], chat, &mut ours(), &mut ours(), Pace::WORKER);
+            assert_eq!(sent, Ok(()));
+            assert!(app.heard(f9, MOMENT), "ours reaches the window");
+            assert!(!app.heard(f9, MOMENT), "once, and no repeat");
+            app.let_go(f9);
+            assert_eq!(shortcut.told_after(MOMENT), ["down", "up"]);
         }
     }
 }

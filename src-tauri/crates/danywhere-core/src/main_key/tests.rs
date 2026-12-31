@@ -722,3 +722,148 @@ fn a_release_that_breaks_off_on_the_thread_leaves_the_next_one_looked_after() {
     let (name, _) = rx.recv_timeout(Duration::from_secs(5)).expect("handed on");
     assert_eq!(name, "ctrl+return");
 }
+
+// A key that is down as its shortcut comes or goes stays the same press.
+
+/// [`gate`] over a library that reports a release as `reported` says.
+fn gate_of(keys: &Arc<FakeKeys>, reported: Reported) -> MainKeyReleases {
+    gate(keys).reported(reported)
+}
+
+const BOTH: [Reported; 2] = [Reported::WithItsFirstKey, Reported::WithItsMainKey];
+
+/// F9 is held in the app in front and only then becomes a shortcut: its next
+/// repeat, which X11's grab reports as a press, starts nothing.
+#[test]
+fn a_key_down_as_its_shortcut_is_registered_counts_from_its_next_press() {
+    for reported in BOTH {
+        let keys = Arc::new(FakeKeys::default());
+        let gate = gate_of(&keys, reported);
+        let (tx, rx) = mpsc::channel();
+        let t0 = Instant::now();
+        keys.press(Key::F9);
+        gate.registers("f9");
+        assert!(!gate.pressed("f9", t0 + ms(30), telling(&tx, "repeat")));
+        assert!(gate.look(t0 + ms(1_000)), "{reported:?}: still the same");
+        assert!(!gate.pressed("ctrl+f9", t0 + ms(1_010), telling(&tx, "repeat")));
+        keys.lift(Key::F9);
+        gate.released("f9", t0 + ms(2_000), telling(&tx, "repeat's"));
+        gate.released("ctrl+f9", t0 + ms(2_000), telling(&tx, "repeat's"));
+        gate.look(t0 + ms(2_010));
+        assert!(arrived(&rx).is_empty(), "{reported:?}: it ends nothing");
+
+        keys.press(Key::F9);
+        assert!(gate.pressed("f9", t0 + ms(2_100), telling(&tx, "pressed")));
+        keys.lift(Key::F9);
+        gate.released("f9", t0 + ms(2_200), telling(&tx, "f9"));
+        assert_eq!(
+            arrived(&rx),
+            vec![("f9".to_string(), t0 + ms(2_200))],
+            "{reported:?}"
+        );
+    }
+}
+
+/// Let go before a repeat reported anything: the library says nothing of
+/// that, and the key is read.
+#[test]
+fn a_key_let_go_of_before_its_first_repeat_counts_from_its_next_press_too() {
+    for reported in BOTH {
+        let keys = Arc::new(FakeKeys::default());
+        let gate = gate_of(&keys, reported);
+        let (tx, _rx) = mpsc::channel();
+        let t0 = Instant::now();
+        keys.press(Key::F9);
+        gate.registers("f9");
+        keys.lift(Key::F9);
+        assert!(!gate.look(t0 + ms(50)), "{reported:?}: nothing to look for");
+        keys.press(Key::F9);
+        assert!(
+            gate.pressed("f9", t0 + ms(100), telling(&tx, "pressed")),
+            "{reported:?}"
+        );
+    }
+}
+
+#[test]
+fn a_key_that_is_up_or_cannot_be_read_as_its_shortcut_is_registered_counts_at_once() {
+    let t0 = Instant::now();
+    let (tx, _rx) = mpsc::channel();
+    let keys = Arc::new(FakeKeys::default());
+    keys.press(Key::F8);
+    let up = gate_of(&keys, Reported::WithItsMainKey);
+    up.registers("f9");
+    assert!(up.pressed("f9", t0, telling(&tx, "pressed")), "F8 is down");
+
+    keys.press(Key::F9);
+    keys.lose(Key::F9);
+    let unread = gate_of(&keys, Reported::WithItsMainKey);
+    let none = MainKeyReleases::by_hand(None);
+    for gate in [unread, none] {
+        gate.registers("f9");
+        gate.registers("ctrl+shift");
+        assert!(gate.pressed("f9", t0, telling(&tx, "pressed")));
+        assert!(gate.pressed("ctrl+shift", t0, telling(&tx, "pressed")));
+    }
+}
+
+/// F9 is taken off while it is down and registered again: the press before
+/// goes on, and ends once.
+#[test]
+fn a_shortcut_that_comes_back_while_its_key_is_down_goes_on_with_its_press() {
+    for reported in BOTH {
+        let keys = Arc::new(FakeKeys::default());
+        let gate = gate_of(&keys, reported);
+        let (tx, rx) = mpsc::channel();
+        let t0 = Instant::now();
+        keys.press(Key::F9);
+        assert!(gate.pressed("f9", t0, telling(&tx, "the press's")));
+        gate.ends_with_its_key("f9");
+        gate.let_go("f9");
+        gate.registers("f9");
+        assert!(!gate.pressed("f9", t0 + ms(100), telling(&tx, "repeat")));
+        assert!(gate.look(t0 + ms(200)));
+        assert!(arrived(&rx).is_empty(), "{reported:?}: still held");
+        keys.lift(Key::F9);
+        gate.released("f9", t0 + ms(300), telling(&tx, "repeat's"));
+        gate.look(t0 + ms(300));
+        let ends = vec![("the press's".to_string(), t0 + ms(300))];
+        assert_eq!(arrived(&rx), ends, "{reported:?}");
+        assert!(!gate.look(t0 + ms(400)));
+    }
+}
+
+/// X11's library hears of the keys every 50 ms: at the report of a release the
+/// key may be down again.
+#[test]
+fn a_quick_second_press_counts_where_a_release_comes_with_the_main_key() {
+    let keys = Arc::new(FakeKeys::default());
+    let gate = gate_of(&keys, Reported::WithItsMainKey);
+    let (tx, rx) = mpsc::channel();
+    let t0 = Instant::now();
+    keys.press(Key::F9);
+    assert!(gate.pressed("f9", t0, telling(&tx, "pressed")));
+    gate.released("f9", t0 + ms(20), telling(&tx, "first"));
+    assert_eq!(arrived(&rx), vec![("first".to_string(), t0 + ms(20))]);
+    assert!(gate.pressed("f9", t0 + ms(40), telling(&tx, "pressed")));
+}
+
+#[test]
+fn a_main_key_is_held_while_it_is_down_since_a_press_or_before_its_shortcut() {
+    let keys = Arc::new(FakeKeys::default());
+    let gate = gate_of(&keys, Reported::WithItsMainKey);
+    let (tx, _rx) = mpsc::channel();
+    let holds = |key: Key| gate.holds(|main| main == key);
+    keys.press(Key::F8);
+    assert!(!holds(Key::F8), "no shortcut's key");
+    gate.registers("f8");
+    keys.press(Key::F9);
+    assert!(gate.pressed("ctrl+f9", Instant::now(), telling(&tx, "pressed")));
+    assert_eq!((holds(Key::F8), holds(Key::F9)), (true, true));
+    assert!(!holds(Key::F10));
+    // Up, though the library hasn't said so yet.
+    keys.lift(Key::F9);
+    assert_eq!((holds(Key::F8), holds(Key::F9)), (true, false));
+    keys.lose(Key::F8);
+    assert!(!holds(Key::F8), "nobody can say");
+}

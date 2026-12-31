@@ -1278,6 +1278,8 @@ mod by_rules_tests;
 #[cfg(test)]
 mod circle_tests;
 #[cfg(test)]
+mod held_key_tests;
+#[cfg(test)]
 mod password_field_tests;
 #[cfg(test)]
 mod tests;

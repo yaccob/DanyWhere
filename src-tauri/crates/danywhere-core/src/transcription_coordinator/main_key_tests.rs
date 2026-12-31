@@ -15,7 +15,7 @@
 
 use super::*;
 use crate::key_combo::{Hotkey, Key, Modifiers};
-use crate::main_key::{KeyState, MainKeyReleases};
+use crate::main_key::{KeyState, MainKeyReleases, Reported};
 use std::collections::HashSet;
 use std::sync::{mpsc, Arc, Mutex};
 
@@ -46,7 +46,7 @@ struct System {
     /// The shortcut handler sends the reports through [`MainKeyReleases`]
     /// (Tauri's shortcuts).
     gate: bool,
-    /// Whether the gate can read the keys' state (`KeyState`: macOS only).
+    /// Whether the gate can read the keys' state (`KeyState`).
     reads_keys: bool,
 }
 
@@ -82,7 +82,7 @@ const SYSTEMS: [System; 6] = [
         library: false,
         tap_through: false,
         gate: true,
-        reads_keys: false,
+        reads_keys: true,
     },
     System {
         name: "Linux X11 (Tauri's shortcuts)",
@@ -90,7 +90,7 @@ const SYSTEMS: [System; 6] = [
         library: false,
         tap_through: false,
         gate: true,
-        reads_keys: false,
+        reads_keys: true,
     },
     System {
         name: "Linux (handy-keys)",
@@ -216,7 +216,10 @@ impl Run {
             modifiers: Modifiers::empty(),
             bound,
             pressed: HashSet::new(),
-            gate: MainKeyReleases::by_hand(keys),
+            gate: MainKeyReleases::by_hand(keys).reported(match system.reports {
+                Reports::WhenItStopsMatching => Reported::WithItsFirstKey,
+                Reports::WithItsMainKey => Reported::WithItsMainKey,
+            }),
             released,
             tell,
             state: CoordinatorState::new(),

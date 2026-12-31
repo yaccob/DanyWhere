@@ -139,6 +139,7 @@ use std::time::{Duration, Instant};
 use crate::append_text::{AppendKey, KeyPlatform};
 use crate::key_combo::keys_here::KeysHere;
 use crate::key_combo::{Hotkey, Key, Modifiers};
+use crate::main_key::MainKeyReleases;
 use crate::notices::{self, NoticeSource, NoticeStoreHost};
 use crate::settings::KeyboardImplementation;
 
@@ -814,6 +815,15 @@ pub fn heard_by(combination: &str, key: AppendKey, here: &KeysHere) -> bool {
     combination
         .parse::<Hotkey>()
         .is_ok_and(|bound| heard_as(&bound, &combination_of(key), here))
+}
+
+/// Whether the person holds the main key of DanyWhere's `key` on the keyboard
+/// `here`, as far as `held` knows ([`StepAside::held`]).
+pub fn held_down(held: &MainKeyReleases, key: AppendKey, here: &KeysHere) -> bool {
+    let Some(ours) = combination_of(key).key else {
+        return false;
+    };
+    held.holds(|theirs| here.same_key(theirs, ours))
 }
 
 /// Whether a shortcut whose combination is `bound` hears the key press

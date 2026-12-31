@@ -21,6 +21,7 @@ enum Call {
     AskReach,
     Pause(Duration),
     TakeOff(AppendKey),
+    Key,
     TakeOffModifiers(crate::key_combo::Modifiers),
     Press(AppendKey, bool),
     PutBack,
@@ -68,6 +69,8 @@ struct Script {
     calls: Rc<RefCell<Vec<Call>>>,
     /// `modifiers_held` says yes this many times.
     held: Rc<RefCell<usize>>,
+    /// The person holds the very key that is to go out for this many pauses.
+    key_held: Rc<RefCell<usize>>,
     reaches: Turns<Reach>,
     windows: Turns<Option<FrontWindow>>,
     no_mark: bool,
@@ -87,6 +90,7 @@ impl Default for Script {
         Self {
             calls: Rc::default(),
             held: Rc::default(),
+            key_held: Rc::default(),
             reaches: Turns::of(&[Reach::Taken]),
             windows: Turns::of(&[chat()]),
             no_mark: false,
@@ -158,6 +162,8 @@ impl KeySender for Script {
     }
     fn pause(&mut self, time: Duration) {
         self.note(Pause(time));
+        let mut held = self.key_held.borrow_mut();
+        *held = held.saturating_sub(1);
     }
 }
 
@@ -165,6 +171,13 @@ impl KeySender for Script {
 struct Aside(Script);
 
 impl StepAside for Aside {
+    fn held(&mut self, _key: AppendKey) -> bool {
+        let held = *self.0.key_held.borrow() > 0;
+        if held {
+            self.0.note(Key);
+        }
+        held
+    }
     fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
         self.0.note(TakeOff(key));
         if self.0.take_off_fails {
@@ -225,6 +238,84 @@ fn a_taken_key_has_its_shortcuts_step_aside_for_the_moment_of_the_key() {
             PutBack,
         ]
     );
+}
+
+/// Longer than any wait for a modifier key: it goes out right after.
+#[test]
+fn a_key_the_person_holds_waits_until_it_is_up_however_long() {
+    let script = Script::default();
+    let pauses = 5_000;
+    *script.key_held.borrow_mut() = pauses;
+    let own = OwnKeys::new();
+    let sent = send_with(&script, &own, &[AppendKey::Enter], Reach::Taken);
+    assert_eq!(sent, Ok(()));
+    let calls = script.calls();
+    let waited = calls.iter().filter(|call| **call == Key).count();
+    assert_eq!(waited, pauses);
+    let after = calls.iter().rposition(|call| *call == Key).unwrap();
+    assert_eq!(
+        calls[after + 1..],
+        [
+            Pause(MODIFIER_POLL),
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Enter),
+            Window,
+            Press(AppendKey::Enter, true),
+            Pause(PACE.settle),
+            PutBack,
+        ]
+    );
+}
+
+/// Pressed again while a modifier was waited for.
+#[test]
+fn a_key_pressed_again_during_the_wait_for_a_modifier_is_waited_for_too() {
+    struct Again(Script);
+    impl StepAside for Again {
+        fn held(&mut self, _key: AppendKey) -> bool {
+            // Down from the look at the modifiers on, for one pause.
+            let calls = self.0.calls();
+            matches!(calls.as_slice(), [.., Modifiers])
+                && calls.iter().filter(|call| **call == Modifiers).count() == 2
+        }
+        fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
+            Aside(self.0.clone()).take_off(key)
+        }
+        fn put_back(&mut self) {}
+    }
+    let script = Script::default().held_for(1);
+    let own = OwnKeys::new();
+    let (mut sender, mut aside) = (script.clone(), Again(script.clone()));
+    let sent = own.send(&[AppendKey::Enter], chat(), &mut sender, &mut aside, PACE);
+    assert_eq!(sent, Ok(()));
+    let poll = Pause(MODIFIER_POLL);
+    assert_eq!(
+        script.calls()[..6],
+        [
+            Modifiers,
+            poll.clone(),
+            Modifiers,
+            poll,
+            Modifiers,
+            AskReach
+        ]
+    );
+}
+
+#[test]
+fn a_key_that_waited_for_the_person_goes_only_into_the_same_window() {
+    for (after, sent) in [
+        (chat(), Ok(())),
+        (mail(), Err(Why::WindowChanged)),
+        (None, Err(Why::WindowChanged)),
+    ] {
+        let script = Script::default().windows(&[chat(), after]);
+        *script.key_held.borrow_mut() = 1;
+        let own = OwnKeys::new();
+        let went = send_with(&script, &own, &[AppendKey::Enter], Reach::Taken);
+        assert_eq!(went.map_err(|unsent| unsent.why), sent);
+    }
 }
 
 #[test]
