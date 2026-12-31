@@ -884,9 +884,10 @@ fn a_workflow_is_built_up_from_nothing() {
         let drawn = Drawn::of(&first, platform);
         let mut empty = first.clone();
         let mut undo = None;
-        for exit in plain(&first).exits.into_iter().map(|exit| exit.id) {
-            let (next, back) =
-                changed(&empty, &Edit::RemoveExit { exit }, platform).expect("it goes");
+        // What only a box taken away led to goes along with it.
+        while let Some(exit) = plain(&empty).exits.into_iter().next() {
+            let remove = Edit::RemoveExit { exit: exit.id };
+            let (next, back) = changed(&empty, &remove, platform).expect("it goes");
             empty = next;
             undo = Some(back);
         }
