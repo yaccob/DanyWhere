@@ -7,6 +7,7 @@ use crate::workflow::model::{On, Step};
 use crate::workflow::tests::exit;
 
 mod all_run;
+mod at_rest;
 mod held;
 mod other_key;
 

@@ -252,60 +252,234 @@ fn an_end_that_inserts_nothing_presses_no_key_before_its_work_is_done() {
     }
 }
 
-#[test]
-fn where_nothing_is_recorded_the_key_goes_at_once_and_once() {
-    at_the_desk(
-        || {
-            vec![
-                sending(exit(TWO, On::Press, "f7", TWO)),
-                sending(exit(REST_, On::Press, "ctrl+f7", REST_)),
-            ]
-        },
-        |mut desk, name| {
-            for (place, keys) in [("in a state of its own", "f7"), ("at rest", "ctrl+f7")] {
-                desk.press(keys);
-                desk.until(desk.now + 3_000);
-                let now = format!("keys now {:?}", [keys]);
-                assert_eq!(with_keys(&mut desk), [now], "{name}: {place}");
-                desk.release(keys);
-                assert_eq!(with_keys(&mut desk), Vec::<String>::new(), "{name}");
-                assert!(!desk.records(), "{name}: {place}");
-                desk.tap(SWITCH);
-            }
-        },
-    );
-}
+/// The key whose press stays at rest in the tests from here on, and another.
+const STAYS: &str = "ctrl+f7";
+const ANOTHER: &str = "ctrl+f8";
 
-/// As the app draws it, which adds nothing: into rest its key would be down
-/// there, whatever is drawn at rest for its release. With the state in between
-/// that the page names it runs.
-#[test]
-fn a_press_from_rest_to_rest_runs_only_with_a_state_in_between() {
-    const KEYS: &str = "ctrl+f7";
+/// A desk at rest with nothing but `boxes` drawn beside the factory's workflow,
+/// as the app draws them, on every system with every library.
+fn at_rest_with(boxes: impl Fn() -> Vec<Edit>, check: impl Fn(Desk, &str)) {
     everywhere(|platform, library, name| {
         if library == KeyboardImplementation::None {
             return;
         }
-        let press = |to| sending(exit(REST_, On::Press, KEYS, to));
-        let release = |from| exit(from, On::Release, KEYS, REST_);
-        for (drawn, runs) in [
-            (vec![press(REST_)], false),
-            (vec![press(REST_), release(REST_)], false),
-            (vec![press(TWO), release(TWO)], true),
+        let settings = factory(platform, library);
+        let settings = drawn_on_the_page(&settings, DEFAULT_PROFILE_ID, boxes(), platform);
+        check(Desk::new(&settings, platform, library), name);
+    });
+}
+
+/// `keys` sends its key at rest and stays there.
+fn stays(keys: &str) -> Edit {
+    sending(exit(REST_, On::Press, keys, REST_))
+}
+
+fn sent(keys: &str) -> String {
+    format!("keys now {:?}", [keys])
+}
+
+#[test]
+fn where_nothing_is_recorded_the_key_goes_at_once_and_once() {
+    // [`SWITCH`] leads to a state of its own and, once it is up again, back.
+    let boxes = || {
+        vec![
+            exit(REST_, On::Press, SWITCH, TWO),
+            exit(TWO, On::Press, SWITCH, THREE),
+            exit(THREE, On::Release, SWITCH, REST_),
+            sending(exit(TWO, On::Press, "f7", TWO)),
+            stays(STAYS),
+        ]
+    };
+    at_rest_with(boxes, |mut desk, name| {
+        for (place, keys) in [
+            ("at rest", STAYS),
+            ("in a state of its own", "f7"),
+            ("at rest again", STAYS),
         ] {
-            let settings = factory(platform, library);
-            let settings = drawn_on_the_page(&settings, DEFAULT_PROFILE_ID, drawn, platform);
-            let mut desk = Desk::new(&settings, platform, library);
-            for _ in 0..2 {
-                desk.press(KEYS);
-                desk.until(desk.now + 3_000);
-                let now = runs.then(|| format!("keys now {:?}", [KEYS]));
-                assert_eq!(with_keys(&mut desk), Vec::from_iter(now), "{name}");
-                desk.release(KEYS);
-                assert_eq!(with_keys(&mut desk), Vec::<String>::new(), "{name}");
-            }
+            desk.press(keys);
+            desk.until(desk.now + 3_000);
+            assert_eq!(with_keys(&mut desk), [sent(keys)], "{name}: {place}");
+            desk.release(keys);
+            assert_eq!(with_keys(&mut desk), Vec::<String>::new(), "{name}");
+            assert!(!desk.records(), "{name}: {place}");
+            desk.tap(SWITCH);
         }
     });
+}
+
+/// Its own key doesn't count as down there, so it needs no state in between, and
+/// one that is drawn changes nothing, nor does a box for its release at rest.
+#[test]
+fn a_press_from_rest_to_rest_sends_its_key_once_each_time() {
+    let release = |from| exit(from, On::Release, STAYS, REST_);
+    let in_between = || vec![sending(exit(REST_, On::Press, STAYS, TWO)), release(TWO)];
+    let drawn: [&dyn Fn() -> Vec<Edit>; 3] = [
+        &|| vec![stays(STAYS)],
+        &|| vec![stays(STAYS), release(REST_)],
+        &in_between,
+    ];
+    for (nr, boxes) in drawn.into_iter().enumerate() {
+        at_rest_with(boxes, |mut desk, name| {
+            for time in ["first", "second", "third"] {
+                desk.press(STAYS);
+                desk.until(desk.now + 3_000);
+                assert_eq!(with_keys(&mut desk), [sent(STAYS)], "{name}, {nr}: {time}");
+                desk.release(STAYS);
+                desk.until(desk.now + 1_000);
+                assert_eq!(with_keys(&mut desk), Vec::<String>::new(), "{name}, {nr}");
+            }
+            assert_eq!(desk.reached(), Vec::<String>::new(), "{name}, {nr}");
+        });
+    }
+}
+
+/// However long it is held and however late the system begins to repeat it, which
+/// macOS can be set to do after 1.8 s. The libraries leave repeats out before
+/// that; here they come all the same, while no dictation is worked on.
+#[test]
+fn a_key_held_that_stays_at_rest_is_sent_once() {
+    let boxes = || vec![stays(STAYS)];
+    for repeats_after in [200, 500, 1_000, 1_800] {
+        at_rest_with(boxes, |mut desk, name| {
+            let what = format!("{name}, repeated after {repeats_after} ms");
+            for time in ["first", "second"] {
+                desk.press(STAYS);
+                desk.until(desk.now + repeats_after);
+                for _ in 0..80 {
+                    desk.comes_again(STAYS);
+                    desk.until(desk.now + 40);
+                }
+                assert_eq!(with_keys(&mut desk), [sent(STAYS)], "{what}: {time}");
+                desk.release(STAYS);
+                desk.until(desk.now + 1_000);
+                assert_eq!(with_keys(&mut desk), Vec::<String>::new(), "{what}: {time}");
+            }
+        });
+    }
+}
+
+/// Whichever of the two goes up first.
+#[test]
+fn another_key_is_sent_while_the_first_is_still_down() {
+    let release = || exit(REST_, On::Release, STAYS, REST_);
+    for released in [false, true] {
+        let boxes = || {
+            let more = released.then(release);
+            [stays(STAYS), stays(ANOTHER)]
+                .into_iter()
+                .chain(more)
+                .collect()
+        };
+        at_rest_with(boxes, |mut desk, name| {
+            for up in [[STAYS, ANOTHER], [ANOTHER, STAYS]] {
+                desk.press(STAYS);
+                desk.press(ANOTHER);
+                desk.until(desk.now + 1_000);
+                let both = [sent(STAYS), sent(ANOTHER)];
+                assert_eq!(with_keys(&mut desk), both, "{name}, {up:?} go up");
+                desk.release(up[0]);
+                // The one that went up is pressed again beside the other.
+                desk.tap(up[0]);
+                desk.release(up[1]);
+                desk.until(desk.now + 1_000);
+                assert_eq!(with_keys(&mut desk), [sent(up[0])], "{name}, {up:?} go up");
+            }
+        });
+    }
+}
+
+/// A dictation begins and ends while the key is still down, and it goes up in
+/// the middle or after it.
+#[test]
+fn a_dictation_goes_on_beside_a_key_that_stays_at_rest() {
+    for goes_up_during in [true, false] {
+        let boxes = || {
+            let start = exit(REST_, On::Press, ANOTHER, TWO);
+            vec![
+                stays(STAYS),
+                doing(start, &[Action::StartRecording]),
+                doing(
+                    exit(TWO, On::Release, ANOTHER, REST_),
+                    &[
+                        Action::StopRecording,
+                        Action::Recognize,
+                        Action::History,
+                        Action::Insert,
+                    ],
+                ),
+            ]
+        };
+        at_rest_with(boxes, |mut desk, name| {
+            let what = format!("{name}, up during it: {goes_up_during}");
+            desk.press(STAYS);
+            desk.press(ANOTHER);
+            assert!(desk.records(), "{what}");
+            desk.until(desk.now + 1_000);
+            if goes_up_during {
+                desk.release(STAYS);
+                assert!(desk.records(), "{what}");
+            }
+            desk.release(ANOTHER);
+            assert!(!desk.records(), "{what}");
+            desk.finish();
+            if !goes_up_during {
+                desk.release(STAYS);
+            }
+            desk.until(desk.now + 1_000);
+            assert_eq!(
+                with_keys(&mut desk),
+                [sent(STAYS), "stop".to_string()],
+                "{what}"
+            );
+            desk.tap(STAYS);
+            assert_eq!(with_keys(&mut desk), [sent(STAYS)], "{what}: at rest again");
+        });
+    }
+}
+
+/// Nothing would end what it records, so it doesn't run and its key belongs to
+/// the app in front.
+#[test]
+fn a_press_from_rest_to_rest_that_records_begins_nothing() {
+    let records = || {
+        doing(
+            exit(REST_, On::Press, STAYS, REST_),
+            &[Action::StartRecording],
+        )
+    };
+    at_rest_with(
+        || vec![records()],
+        |mut desk, name| {
+            desk.press(STAYS);
+            desk.until(desk.now + 3_000);
+            assert!(!desk.records(), "{name}");
+            desk.release(STAYS);
+            desk.until(desk.now + 1_000);
+            assert!(!desk.records(), "{name}");
+            assert_eq!(desk.did(), Vec::<String>::new(), "{name}");
+            assert_eq!(desk.reached(), [STAYS], "{name}");
+        },
+    );
+}
+
+/// F9 isn't down at rest, so what is drawn there for its release or its hold time
+/// never comes: a recording it began would run on with nothing to end it.
+#[test]
+fn what_waits_at_rest_for_a_key_that_stays_there_begins_nothing() {
+    for on in [On::Release, On::Time] {
+        let boxes = || {
+            let waits = exit(REST_, on.clone(), STAYS, TWO);
+            vec![stays(STAYS), doing(waits, &[Action::StartRecording])]
+        };
+        at_rest_with(boxes, |mut desk, name| {
+            desk.press(STAYS);
+            desk.until(desk.now + 3_000);
+            desk.release(STAYS);
+            desk.until(desk.now + 1_000);
+            assert!(!desk.records(), "{name}, {on:?}");
+            assert_eq!(desk.did(), [sent(STAYS)], "{name}, {on:?}");
+        });
+    }
 }
 
 /// It begins right at the press, and only its text brings the key.

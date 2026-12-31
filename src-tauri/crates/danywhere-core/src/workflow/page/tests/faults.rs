@@ -335,6 +335,83 @@ fn two_boxes_on_one_key_in_one_state_stop_alone() {
     });
 }
 
+/// A press of [`START`] that stays at rest and sends that key.
+fn stays_at_rest(id: &str) -> Value {
+    json!({ "id": id, "from": REST, "on": "press", "keys": START, "to": REST,
+        "steps": [{ "do": "send_key", "key": "pressed" }] })
+}
+
+/// A file may have a press that stays at rest beside a start on its key. The
+/// one that leads somewhere is the one meant: the dictation begins, and the
+/// others say why they don't run.
+#[test]
+fn beside_a_start_on_its_key_a_press_that_stays_at_rest_stops_alone() {
+    each(|mut drawn, name| {
+        drawn.page.made(dictation(START, END, &ENDS));
+        let before = drawn.registered();
+        let cases: [(&[&str], &[&str]); 4] = [
+            (&["x90"], &[]),
+            (&[], &["x90"]),
+            (&["x90", "x91"], &[]),
+            (&["x90"], &["x91"]),
+        ];
+        for (first, last) in cases {
+            let what = format!("{name}, {first:?} before it, {last:?} after it");
+            let mut drawn = Drawn::new(drawn.platform, drawn.library);
+            drawn.page.made(dictation(START, END, &ENDS));
+            drawn.in_its_boxes(|exits| {
+                let there = std::mem::take(exits);
+                exits.extend(first.iter().map(|id| stays_at_rest(id)));
+                exits.extend(there);
+                exits.extend(last.iter().map(|id| stays_at_rest(id)));
+            });
+            drawn.is_what_runs(&what);
+            let told: Vec<String> = drawn.not_running().into_iter().map(|(id, _)| id).collect();
+            assert_eq!(told, [first, last].concat(), "{what}");
+            for id in &told {
+                assert_eq!(drawn.fault(id).as_deref(), Some("key-twice"), "{what}");
+            }
+            assert_eq!(drawn.registered(), before, "{what}");
+        }
+    });
+}
+
+/// Of two starts on one key neither is the one meant, whatever else is on it.
+#[test]
+fn a_press_that_stays_at_rest_lets_no_second_start_on_its_key_run() {
+    each(|mut drawn, name| {
+        drawn.page.made(dictation(START, END, &ENDS));
+        let start = drawn.id("press", START);
+        drawn.in_its_boxes(|exits| {
+            let mut second = exits.iter().find(|exit| exit["id"] == *start).cloned();
+            second.as_mut().unwrap()["id"] = json!("x91");
+            exits.push(stays_at_rest("x90"));
+            exits.extend(second);
+        });
+        for id in [&start, "x90", "x91"] {
+            assert_eq!(drawn.fault(id).as_deref(), Some("key-twice"), "{name}");
+        }
+        assert!(!drawn.registered()[0].contains(START), "{name}");
+    });
+}
+
+/// Where the start doesn't run by itself, the other is alone on the key.
+#[test]
+fn a_press_that_stays_at_rest_runs_beside_a_start_that_doesnt() {
+    each(|mut drawn, name| {
+        drawn.page.made(dictation(START, END, &ENDS));
+        let start = drawn.id("press", START);
+        drawn.in_the_file(&start, |exit| exit["steps"] = json!([{ "do": "dance" }]));
+        drawn.in_its_boxes(|exits| exits.push(stays_at_rest("x90")));
+        let told = drawn.not_running().into_iter().map(|(id, _)| id);
+        assert!(
+            !told.collect::<Vec<_>>().contains(&"x90".to_string()),
+            "{name}"
+        );
+        assert!(drawn.registered()[0].contains(START), "{name}");
+    });
+}
+
 /// Tauri's shortcuts take no side of a modifier.
 #[test]
 fn a_key_the_keyboard_library_doesnt_take_is_stored_and_its_box_says_so() {
