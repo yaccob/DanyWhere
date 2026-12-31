@@ -782,7 +782,8 @@ pub(super) fn is_on(exit: &Exit, keys: &str) -> bool {
 
 /// Gives the boxes `exits` other keys by `change`, also where one of them lets
 /// one it had through, and where any other box does once none waits for it any
-/// more: there the first of the new ones, which stands for all of its box
+/// more: there the new one. A key only taken away changes no other box, and one
+/// of these lets the first through then, which stands for all of its keys
 /// (`Trigger::key_of`).
 fn change_keys(
     workflow: &mut Workflow,
@@ -793,15 +794,18 @@ fn change_keys(
         let keys = exit.triggers().filter_map(|key| key.keys);
         keys.map(str::to_string).collect()
     };
-    let (mut had, mut to) = (Vec::new(), None);
+    let (mut had, mut new, mut to) = (Vec::new(), None, None);
     for exit in exits {
         let exit = exit_mut(workflow, exit)?;
         had.extend(keys_of(exit));
         change(exit);
-        to = keys_of(exit).into_iter().next();
+        let now = keys_of(exit);
+        new = now.iter().find(|key| !had.contains(key)).cloned();
+        to = new.clone().or(now.into_iter().next());
     }
     let waits = |key: &String| workflow.exits.iter().any(|exit| is_on(exit, key));
-    let gone: Vec<String> = had.iter().filter(|key| !waits(key)).cloned().collect();
+    let gone = had.iter().filter(|key| new.is_some() && !waits(key));
+    let gone: Vec<String> = gone.cloned().collect();
     for exit in &mut workflow.exits {
         let old = if exits.contains(&exit.id) {
             &had

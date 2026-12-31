@@ -165,6 +165,29 @@ fn a_key_that_another_transition_of_the_state_has_is_refused_by_its_name() {
     changed(&workflow, set("other", &["f7", "shift+return"])).unwrap();
 }
 
+/// A hold time lets the key through that a box before waits for. Taken from that
+/// box, the key is still what is let through; put in another one's place, that
+/// one is.
+#[test]
+fn a_key_taken_away_changes_no_other_transition() {
+    let mut workflow = ends(&["return", "f7"], &["return", "f7"]);
+    let passes = vec![Step::with_key(Action::PassKey, "f7")];
+    let other = exit("passes", 2, On::Press, Some("f1"), 2, passes);
+    workflow.exits.push(other);
+    let both = |keys: &[&str]| Edit::Several {
+        edits: vec![set("down", keys), set("end", keys)],
+    };
+    let passed = |workflow: &Workflow| {
+        let mut exits = workflow.exits.iter();
+        let exit = exits.find(|exit| exit.id == "passes").unwrap();
+        exit.steps[0].key.clone().unwrap()
+    };
+    let less = changed(&workflow, both(&["return"])).unwrap();
+    assert_eq!(passed(&less), "f7");
+    let another = changed(&workflow, both(&["return", "f9"])).unwrap();
+    assert_eq!(passed(&another), "f9");
+}
+
 /// A key gets the name it has now wherever a stored workflow names it.
 #[test]
 fn a_key_renamed_in_a_file_is_renamed_among_the_further_ones_too() {

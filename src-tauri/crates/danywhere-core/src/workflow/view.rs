@@ -300,9 +300,8 @@ fn as_drawn(
         let is_one_for_all = |state: &&WorkflowState| {
             let mut one_of = state.one_of.iter();
             (state.circle, state.phase) == (one.state, one.phase)
-                && !state.one_of.is_empty()
                 && state.held.iter().all(is_down)
-                && one_of.all(|keys| keys.iter().any(|combo| is_down(&combo.keys)))
+                && one_of.any(|keys| keys.iter().any(|combo| is_down(&combo.keys)))
         };
         let state = diagram.states.iter().find(is_one_for_all);
         let down = state.map_or(&one.down, |state| &state.held).clone();

@@ -99,9 +99,9 @@ pub struct WorkflowState {
     /// workflow, since a combination ends with its main key. A key of
     /// modifiers only (⌥ right, Fn) is its own main key.
     pub main_keys: Vec<String>,
-    /// Beside `held` exactly one key of each of these is down, the one that led
-    /// there: the state is one for all keys of a transition. Left out where
-    /// there is none.
+    /// The keys of each transition with several that leads there: beside `held`
+    /// the one of them that did is down. One whose release isn't there is left
+    /// out, and so is the field where there is no such transition.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub one_of: Vec<Vec<WorkflowCombo>>,
 }
@@ -618,7 +618,7 @@ fn one_of(labels: &[&Label], is_down: impl Fn(&String) -> bool) -> Vec<Vec<Workf
     for label in presses {
         let down = label.combos().filter(|combo| is_down(&combo.keys));
         let down: Vec<WorkflowCombo> = down.collect();
-        if down.len() > 1 && !found.contains(&down) {
+        if label.keys.len() > 1 && !down.is_empty() && !found.contains(&down) {
             found.push(down);
         }
     }

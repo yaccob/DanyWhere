@@ -619,3 +619,44 @@ fn a_start_of_the_lists_takes_a_second_key_and_keeps_it() {
         begins(&changed, [NEW, SECOND]);
     });
 }
+
+/// What doesn't run stands at a place the picture shows, or it would show no
+/// sign: where one of several keys alone has its release, and where two lists
+/// lead into one state.
+#[test]
+fn what_does_not_run_stands_where_the_picture_shows_it() {
+    // A hold time for a key that never comes there says something of the state.
+    let nobody_holds = || exit(DOWN, On::Time, "f1", TWO);
+    let one_release = || {
+        let mut edits = example(&["return", "f5"], &["return"]);
+        edits.push(nobody_holds());
+        edits
+    };
+    let two_lists = || {
+        let mut edits = example(&ENDS, &ENDS);
+        let start = exit(TWO, On::Press, "f7", Target::New(5));
+        edits.push(doing(start, &[Action::StartRecording]));
+        edits.push(exit(Target::New(5), On::Release, "f7", Target::New(6)));
+        let press = exit(Target::New(6), On::Press, "return", DOWN);
+        edits.extend(on_any(press, &ENDS[..2]));
+        edits.push(nobody_holds());
+        edits
+    };
+    let drawn: [(&dyn Fn() -> Vec<Edit>, &[&[&str]]); 2] = [
+        (&one_release, &[&["return"]]),
+        (&two_lists, &[&ENDS, &ENDS[..2]]),
+    ];
+    for (edits, one_of) in drawn {
+        desks(edits, |_, view, name| {
+            let state = state_of_the_keys(view);
+            let mut states = view.diagram.states.iter();
+            let shown = states.find(|shown| shown.circle == state).expect("a state");
+            let lists = shown.one_of.iter();
+            let lists = lists.map(|of| of.iter().map(|combo| &*combo.keys).collect::<Vec<_>>());
+            assert_eq!(lists.collect::<Vec<_>>(), one_of, "{name}");
+            let there = view.not_running.iter().filter(|one| one.state == state);
+            let down: Vec<_> = there.map(|one| (&one.keys, &one.down)).collect();
+            assert_eq!(down, [(&None, &shown.held)], "{name}");
+        });
+    }
+}
