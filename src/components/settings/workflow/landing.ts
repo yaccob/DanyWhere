@@ -104,11 +104,12 @@ export const oneTapOf = (
 /** The entries of the file behind `box`, for those that change it: `own` do
  * what it does and lead where it leads. A tap or a hold of the compact picture
  * begins with `press`, which does nothing; its key is that of all in `onKey`,
- * a hold beside a tap among them, and with it go all in `going`: those no
- * other tap or hold needs. */
+ * a hold beside a tap among them, since it begins with the same press, but never
+ * another press that leads to the same release; and with it go all in `going`:
+ * those no other tap or hold needs. */
 export const entriesOf = (
   drawn: Drawn,
-  box: DrawnBox,
+  box: Pick<DrawnBox, "exits">,
   exits: readonly EditableExit[],
 ) => {
   const all = exits.filter(({ id }) => box.exits.includes(id));
@@ -126,7 +127,9 @@ export const entriesOf = (
   return {
     own,
     press: presses[0],
-    onKey: exits.filter((exit) => beside.some((one) => has(one, [exit]))),
+    onKey: exits.filter((exit) =>
+      beside.some((one) => has(one, presses) && has(one, [exit])),
+    ),
     going: alone.length > 0 ? alone : own,
   };
 };
