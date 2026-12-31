@@ -1000,22 +1000,46 @@ fn undone_in_the_profile(memory: &MemoryFile) {
     }
 }
 
-#[test]
-fn an_undo_in_a_profile_leaves_its_instruction_shortcut_on_after_a_template_of_the_defaults() {
-    // The template's choice when a dictation is post-processed gives the
-    // shortcut something to do, which the profile's drawing doesn't have.
+/// A profile with a workflow a person drew that says what its lists do, and
+/// `template` in the defaults since.
+fn drawn_beside(template: Template) -> MemoryFile {
     let memory = with_profile();
     let lists = defaults_hold(&memory);
     hold_ms(&memory, &profile_scope(), 900);
     hold_ms(&memory, &profile_scope(), lists);
-    let template = PlannedChange::ApplyTemplate {
-        scope: Scope::Defaults,
-        template: Template::OneKeyAsSpoken,
-    };
-    made(&memory, template).unwrap();
-    let listed = &held(&memory)[PROFILE].rest["values"]["instruction_keys"];
-    assert_eq!(listed.as_array().map(Vec::len), Some(1));
-    undone_in_the_profile(&memory);
+    let scope = Scope::Defaults;
+    made(&memory, PlannedChange::ApplyTemplate { scope, template }).unwrap();
+    memory
+}
+
+#[test]
+fn an_undo_in_a_profile_leaves_its_instruction_shortcut_on_after_a_template_of_the_defaults() {
+    // The template's choice when a dictation is post-processed gives the
+    // shortcut something to do, which the profile's drawing doesn't have.
+    for template in Template::ALL {
+        let memory = drawn_beside(template);
+        let listed = &held(&memory)[PROFILE].rest["values"]["instruction_keys"];
+        assert_eq!(listed.as_array().map(Vec::len), Some(1));
+        undone_in_the_profile(&memory);
+    }
+}
+
+#[test]
+fn a_drawn_workflow_stays_the_person_s_after_an_undo_though_the_lists_say_it() {
+    // One of the lists would go by the new hold time.
+    for template in Template::ALL {
+        let memory = drawn_beside(template);
+        let was = page_of(&memory, &profile_scope()).hold_ms;
+        let done = hold_ms(&memory, &profile_scope(), 700);
+        edited(&memory, &profile_scope(), done.undo.unwrap());
+        crate::settings::update(&memory, |settings| {
+            settings.hold_threshold_ms = 650;
+            Ok(())
+        })
+        .unwrap();
+        let is = page_of(&memory, &profile_scope()).hold_ms;
+        assert_eq!(is, was, "{template:?}");
+    }
 }
 
 #[test]

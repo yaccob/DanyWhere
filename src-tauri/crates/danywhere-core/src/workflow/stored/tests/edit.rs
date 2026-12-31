@@ -442,7 +442,6 @@ fn a_layer_that_isnt_there_or_a_workflow_that_cant_run_is_not_changed() {
 fn undo_puts_the_workflow_before_back_and_the_lists_with_it() {
     let mut settings = three_profiles();
     let before = layer(&settings, DEFAULT_PROFILE_ID);
-    let earlier = body(&workflow_of(&before));
     let combo = start_combo(&settings, DEFAULT_PROFILE_ID);
     edit_layer(
         &mut settings,
@@ -458,7 +457,8 @@ fn undo_puts_the_workflow_before_back_and_the_lists_with_it() {
         &mut settings,
         DEFAULT_PROFILE_ID,
         &Edit::Replace {
-            workflow: earlier.to_json(),
+            // As the change's answer has it, with where each exit comes from.
+            workflow: before.workflow.clone().unwrap(),
             entries: vec![],
             follows: false,
             noted: Default::default(),

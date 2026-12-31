@@ -34,7 +34,7 @@ pub fn at_every_end(settings: &mut AppSettings, on: bool, platform: KeyPlatform)
         let workflow = at_the_ends(before.clone(), on);
         if workflow != before {
             // Refused only for a layer that isn't there.
-            let _ = store_edited(settings, &id, &workflow, false, platform);
+            let _ = store_edited(settings, &id, &workflow, None, platform);
         }
     }
 }

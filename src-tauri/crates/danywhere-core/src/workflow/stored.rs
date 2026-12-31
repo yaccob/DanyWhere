@@ -1244,7 +1244,7 @@ fn layer_changed_by(
 ) -> Result<Done, Refused> {
     let mut next = settings.clone();
     let nothing_noted = NotedInProfiles::new();
-    let (put_back, followed, noted) = match edit {
+    let (entries, followed, noted) = match edit {
         Edit::Replace {
             entries,
             follows,
@@ -1253,7 +1253,7 @@ fn layer_changed_by(
         } => (entries.as_slice(), *follows, noted),
         _ => (&[][..], false, &nothing_noted),
     };
-    put_entries_back(&mut next, id, put_back)?;
+    put_entries_back(&mut next, id, entries)?;
     let theirs = followed.then(|| theirs_again(&next, id)).flatten();
     let edit = theirs.as_ref().unwrap_or(edit);
     let values = layer_values(&next, id)?;
@@ -1261,10 +1261,10 @@ fn layer_changed_by(
     let stored = stored.map(|stored| check_names::moved_in(stored, values.word_list_llm_check));
     // As the file has it, for the undo; the change is made to the complete one.
     let as_stored = match stored.as_ref().map(Stored::read) {
-        Some(Stored::Known(workflow)) => body(&workflow),
+        Some(Stored::Known(workflow)) => workflow,
         _ => return Err(Refused::new("not-editable")),
     };
-    let workflow = whole(&as_stored);
+    let workflow = whole(&body(&as_stored));
     let making = Making::of(&next, platform);
     let lists = lists_beside(
         values.workflow.as_ref(),
@@ -1278,21 +1278,22 @@ fn layer_changed_by(
         values.post_process_mode == crate::settings::PostProcessMode::Never;
     // A whole workflow put back, by an undo, is read by the lists it was
     // changed with; the one there now may be read by others.
-    let put_back_by = match edit {
-        Edit::Replace { workflow, .. } => Workflow::from_json(workflow)
-            .ok()
-            .filter(|workflow| noted_origins(workflow).is_some())
-            .map(|workflow| {
-                lists_read_by(
-                    &body(&workflow),
-                    &values,
-                    making.hold_ms,
-                    platform,
-                    making.library,
-                )
-            }),
+    let put_back = match edit {
+        Edit::Replace { workflow, .. } => Some(workflow),
         _ => None,
     };
+    let put_back_by = put_back
+        .and_then(|workflow| Workflow::from_json(workflow).ok())
+        .filter(|workflow| noted_origins(workflow).is_some())
+        .map(|workflow| {
+            lists_read_by(
+                &body(&workflow),
+                &values,
+                making.hold_ms,
+                platform,
+                making.library,
+            )
+        });
     let edited = apply(
         &workflow,
         edit,
@@ -1302,7 +1303,7 @@ fn layer_changed_by(
         },
     )?;
     keys_beside_layers(&next, id, &workflow, &edited.workflow)?;
-    if edited.told == Told::Unchanged && put_back.is_empty() && theirs.is_none() {
+    if edited.told == Told::Unchanged && entries.is_empty() && theirs.is_none() {
         return Ok(Done {
             told: Told::Unchanged,
             undo: None,
@@ -1314,7 +1315,7 @@ fn layer_changed_by(
         // the defaults' would stay as it is once theirs changes.
         Some(profile) if theirs.is_some() => couple(profile),
         _ => {
-            store_edited(&mut next, id, &edited.workflow, puts_back(edit), platform)?;
+            store_edited(&mut next, id, &edited.workflow, put_back, platform)?;
         }
     }
     let follows = !holds_own(settings, id);
@@ -1572,26 +1573,27 @@ fn put_entries_back(
 /// end or instruction shortcut removed), with those lists written along
 /// (plan 2d), so an older app and the registration of the keys work with
 /// them; else as it is, the lists staying at the last state they could
-/// say, and a profile holding it as its own. An undo (`put_back`) never writes
-/// them: it gave them back what the change took ([`put_entries_back`]).
-/// Returns whether the lists say all of it.
+/// say, and a profile holding it as its own. What an undo puts back (`put_back`)
+/// stays one a person changed where it was, and is never written into the lists,
+/// which have what the change took again. Returns whether they say all of it.
 pub fn store_edited(
     settings: &mut AppSettings,
     id: &str,
     workflow: &Workflow,
-    put_back: bool,
+    put_back: Option<&Value>,
     platform: KeyPlatform,
 ) -> Result<bool, Refused> {
     let making = Making::of(settings, platform);
     let values = layer_values(settings, id)?;
     let made = lists_make(&values, making.hold_ms, platform, making.library);
     let more = told_by_lists::remembers(workflow);
-    let lossless = if !more && same_shape(workflow, &made.workflow) {
+    let theirs = !more && put_back.is_none_or(lossless);
+    let lossless = if theirs && same_shape(workflow, &made.workflow) {
         let (hold_ms, library) = (making.hold_ms, making.library);
         let made = lists_make_after(&values, hold_ms, platform, library, Some(workflow));
         put_as_lists_say(settings, id, &made, &making)?;
         true
-    } else if let Some(next) = (!more && !put_back)
+    } else if let Some(next) = (!more && put_back.is_none())
         .then(|| written_back(settings, id, workflow, &made, platform))
         .flatten()
     {
