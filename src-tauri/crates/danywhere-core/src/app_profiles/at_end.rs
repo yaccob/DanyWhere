@@ -74,11 +74,13 @@ fn key_followed(
     own: Option<&DictationProfile>,
     end: &EndChoice,
 ) -> EndChoice {
+    // With the workflow a profile that follows the defaults' stores no copy of.
     let values_of = |profile: Option<&DictationProfile>| {
-        profile.map_or_else(
+        let values = profile.map_or_else(
             || ProfileValues::from_settings(stored),
             |profile| profile.values.clone(),
-        )
+        );
+        crate::workflow::stored::followed(stored, values)
     };
     let own = values_of(own);
     let began = match followed(&values_of(start), &own, end) {
