@@ -675,6 +675,71 @@ fn a_hold_writes_out_what_was_held(who: DecidedBy) {
     );
 }
 
+/// Space and Return, held back both, Return pressed before Space is up: the
+/// library says that Space was a tap behind the press that made it one.
+fn return_over_space(typing: &mut Typing) {
+    let (space, enter) = ("hold_key:hold_space", "hold_key:hold_return");
+    typing.report(space, "space", TapThroughPhase::Pressed);
+    typing.wait_for_the_press();
+    typing.report(enter, "return", TapThroughPhase::Pressed);
+    typing.report(space, "space", TapThroughPhase::Tapped);
+}
+
+#[test]
+fn two_keys_typed_over_each_other_leave_no_line() {
+    let mut typing = Typing::new(DecidedBy::Rules, users_keys(), KeyPlatform::Macos);
+    for _ in 0..3 {
+        return_over_space(&mut typing);
+        typing.report("hold_key:hold_return", "return", TapThroughPhase::Tapped);
+    }
+    typing.settle();
+    let lines = typing.lines();
+    assert!(lines.is_empty(), "{lines:#?}");
+}
+
+#[test]
+fn a_dictation_that_begins_over_a_typed_key_has_its_lines_and_none_of_that_key() {
+    let shown = |locked| {
+        Told::Phase(DictationPhase::Recording {
+            locked,
+            shown: true,
+        })
+    };
+    // Held back itself, and shown once held.
+    let mut held = Typing::new(DecidedBy::Rules, users_keys(), KeyPlatform::Macos);
+    return_over_space(&mut held);
+    held.report("hold_key:hold_return", "return", TapThroughPhase::Held);
+    held.wait_for(shown(false));
+    // Not held back: it shows with its press.
+    let mut values = users_keys();
+    values.start_keys[0].shortcut = "f5".to_string();
+    let mut started = Typing::new(DecidedBy::Rules, values, KeyPlatform::Macos);
+    started.report("hold_key:hold_space", "space", TapThroughPhase::Pressed);
+    started.wait_for_the_press();
+    let (hold, now) = (Duration::from_millis(300), Instant::now());
+    let binding = "start_key:start";
+    started
+        .coordinator
+        .send_input(binding, "f5", true, hold, now);
+    started.report("hold_key:hold_space", "space", TapThroughPhase::Tapped);
+    started.wait_for(shown(true));
+    let begins = [
+        (
+            held,
+            "Secret start for 'hold_key:hold_return': microphone open",
+        ),
+        (started, "-> Recording { locked: true, shown: true }"),
+    ];
+    for (mut typing, begins) in begins {
+        typing.coordinator.cancel();
+        typing.wait_for(Told::Phase(DictationPhase::Idle));
+        let lines = typing.lines();
+        let has = |text: &str| lines.iter().any(|(_, line)| line.contains(text));
+        assert!(has(begins), "{begins}: {lines:#?}");
+        assert!(!has("space"), "{lines:#?}");
+    }
+}
+
 #[test]
 fn a_warning_or_an_error_is_never_held() {
     begin();

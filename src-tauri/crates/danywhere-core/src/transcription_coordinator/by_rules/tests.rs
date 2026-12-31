@@ -27,6 +27,8 @@ mod next_dictation;
 mod plain_cases;
 #[path = "told_tests.rs"]
 pub(super) mod told;
+#[path = "two_starts_tests.rs"]
+mod two_starts;
 
 impl Desk {
     /// The same desk, still at rest, where the run by the rules decides, with

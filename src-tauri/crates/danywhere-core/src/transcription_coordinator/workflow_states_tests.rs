@@ -51,6 +51,10 @@ impl Shared {
     pub(super) fn did(&self, what: String) {
         self.app().does(&what);
         self.app().did.push(what.clone());
+        if what == "discard_recording" {
+            let mut app = self.app();
+            app.told.now += app.discard_takes_ms;
+        }
         self.breaks_at(&what);
     }
     /// Panics where a test says so, once.
@@ -294,6 +298,7 @@ impl Desk {
             Err(_) => self.recovers(),
             Ok(()) => {}
         }
+        self.now = self.now.max(self.shared.app().told.now);
         // A pass of the shortcuts that finds another workflow's keys to apply
         // than the run's says so (`profile_sync::tell_the_rules`), as once the
         // held key went; a run that stays in its own for now asks for no other.
@@ -404,7 +409,11 @@ impl Desk {
         });
         if phase == TapThroughPhase::Tapped {
             if self.tells_passes {
-                self.shared.app().did.push("pass_key".to_string());
+                // Right after the recording is dropped, whatever the press that
+                // made it a tap begins.
+                let did = &mut self.shared.app().did;
+                let at = did.iter().rposition(|did| did == "discard_recording");
+                did.insert(at.map_or(did.len(), |at| at + 1), "pass_key".to_string());
             }
             self.reached.push(combo.to_string());
         }
@@ -450,24 +459,35 @@ impl Desk {
         self.press_after(if self.fast { 0 } else { 40 }, combo);
     }
 
-    pub(super) fn press_after(&mut self, ms: u64, combo: &str) {
-        self.until(self.now + ms);
-        // Another key hands a held-back press to the app in front.
-        if let Some(back) = self.held_back.take() {
+    /// Another key went down: the library hands `back`, a press it held back, to
+    /// the app in front and says that it was a tap.
+    fn hands_on(&mut self, back: Option<String>) {
+        if let Some(back) = back {
             self.tap_through(&back, TapThroughPhase::Tapped);
             let mut down = self.down.iter_mut();
             if let Some(down) = down.find(|down| down.combo == back) {
                 down.handed_on = true;
             }
         }
-        let only_in = {
-            let mut app = self.shared.app();
-            (!app.kept().has_states()).then(|| app.layer_name())
-        };
+    }
+
+    pub(super) fn press_after(&mut self, ms: u64, combo: &str) {
+        self.until(self.now + ms);
+        // What the press comes under is what is registered as the key goes down.
         let binding = self.hears(combo);
         let held_back_for = binding.as_ref();
         let held_back_for = held_back_for.and_then(|one| self.shared.app().holds_back(one));
         let anew = binding.as_ref().map_or(0, |one| self.anew(one));
+        // Where the rules decide, the shortcut whose press made the key held back a
+        // tap is told before that (`shortcut::handy_keys::made_it_a_tap`).
+        let mut back = self.held_back.take();
+        if self.control.is_none() || binding.is_none() {
+            self.hands_on(back.take());
+        }
+        let only_in = {
+            let mut app = self.shared.app();
+            (!app.kept().has_states()).then(|| app.layer_name())
+        };
         self.down.push(Down {
             anew,
             held_back_for,
@@ -493,6 +513,7 @@ impl Desk {
         } else {
             self.edge(&binding, combo, true);
         }
+        self.hands_on(back);
     }
 
     pub(super) fn release(&mut self, combo: &str) {
@@ -528,7 +549,8 @@ impl Desk {
             let done = self.down[at].handed_on;
             let fine = there || ended || done || self.may_be_taken_off;
             assert!(fine, "{combo} was taken off while down");
-            if !there {
+            // Of one handed on it says nothing more.
+            if !there || done {
                 self.down.remove(at);
                 // Nor does it judge a press of one that is gone any more.
                 self.held_back.take_if(|back| back == combo);

@@ -73,6 +73,8 @@ pub struct App {
     /// heard only by what is registered as it goes down.
     pub pass_takes_ms: u64,
     under_way: Option<(u64, Wanted)>,
+    /// How long the thread that hears the keys closes a microphone.
+    pub discard_takes_ms: u64,
     /// Asked for while that one was under way.
     once_more: bool,
     pub recording: bool,
@@ -134,6 +136,7 @@ impl App {
             anew: BTreeMap::new(),
             pass_takes_ms: 0,
             under_way: None,
+            discard_takes_ms: 0,
             once_more: false,
             recording: false,
             by_rules,

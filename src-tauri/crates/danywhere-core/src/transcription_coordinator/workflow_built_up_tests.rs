@@ -195,8 +195,7 @@ fn as_drawn(looks: &mut Looks, name: &str, shown: &Shown, keys: &[&str], on: Mac
         wrong.push("read again, the settings are others".to_string());
     }
     let keys: BTreeSet<String> = keys.iter().map(|keys| keys.to_string()).collect();
-    let mut played = played_in(shown, &keys);
-    played.wrong.append(&mut played.tapped_before);
+    let played = played_in(shown, &keys);
     looks.boxes += played.boxes;
     looks.grey += played.grey;
     wrong.extend(played.wrong);

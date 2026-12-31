@@ -619,8 +619,6 @@ pub(super) struct Played {
     pub(super) grey: usize,
     /// The boxes no way leads to that passes no grey one.
     out_of_reach: usize,
-    /// The boxes [`tapped_before_it`].
-    pub(super) tapped_before: Vec<String>,
     /// Each difference: the picture, the keyboard.
     pub(super) wrong: Vec<String>,
 }
@@ -636,40 +634,6 @@ pub(super) fn named(diagram: &WorkflowDiagram, transition: &WorkflowTransition) 
         "circle {} with {:?} down: {:?} {}",
         state.circle, state.held, transition.on, transition.keys
     )
-}
-
-/// The one known exception to "a box does what it says": the picture shows a
-/// box the run doesn't reach there. On macOS handy-keys holds the key of a
-/// secret recording back; as another key goes down it hands that press to the
-/// app in front and says that it was a tap, so the run is at rest when the
-/// press of the other key comes. Where that one has no box at rest any more,
-/// its box beside the key held back begins nothing, though it is drawn.
-/// `here` is the keyboard before the press of `transition`, `after` after it.
-fn tapped_before_it(
-    here: &Keyboard,
-    after: &Keyboard,
-    transition: &WorkflowTransition,
-    says: &[String],
-) -> bool {
-    let keys = &transition.keys;
-    let mut at_rest = here.kept.made.workflow.exits_from(REST);
-    let same = |of: &str| crate::key_sides::same_press(of, keys);
-    let held_back = here.down.last().zip(here.desk.as_ref());
-    let held_back = held_back.is_some_and(|(down, desk)| {
-        let ms = |one: &ShortcutBinding| desk.shared.app().holds_back(one);
-        let ms = down.binding.as_ref().and_then(ms);
-        ms.is_some_and(|ms| after.now < down.since + ms)
-    });
-    (here.platform, here.library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys)
-        && (transition.on, here.phase()) == (WorkflowMoves::Press, (true, false))
-        && keys != OTHER_KEY
-        && held_back
-        && !at_rest.any(|exit| exit.on == On::Press && exit.keys.as_deref().is_some_and(same))
-        && matches!(says, [dropped, passed, starts]
-            if dropped == "discard_recording" && passed == "pass_key" && starts.starts_with("start_"))
-        && after.did == says[..2]
-        && after.reached.contains(keys)
-        && after.desk.as_ref().and_then(|desk| desk.in_circle()) == Some(REST)
 }
 
 /// The states of the picture a command from outside leads to at rest, by
@@ -901,7 +865,6 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
     let mut queue: VecDeque<Arrival> = arrivals.keys().cloned().collect();
     let mut ways: BTreeMap<Arrival, BTreeSet<Arrival>> = BTreeMap::new();
     let mut done: BTreeSet<usize> = BTreeSet::new();
-    let mut not_come_to: BTreeSet<u32> = BTreeSet::new();
     while let Some(arrival) = queue.pop_front() {
         let mut here = arrivals[&arrival].clone();
         let (state, loose) = &arrival;
@@ -993,11 +956,6 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
                 .iter()
                 .any(|step| step.action == "pass_key" && step.key.as_deref() == Some(OTHER_KEY));
             let passed_on = keyboard.reached.iter().any(|key| key == ANOTHER_KEY);
-            if tapped_before_it(&here, &keyboard, transition, &does) {
-                out.tapped_before.push(name);
-                not_come_to.insert(transition.to.unwrap_or(0));
-                continue;
-            }
             if keyboard.did != does || keyboard.phase() != leads || passes_on && !passed_on {
                 out.wrong.push(format!(
                     "{name} says {does:?} and a recording {leads:?}, but did {:?} and it is {:?}, \
@@ -1108,9 +1066,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
     // What no key leads to is grey, circles and boxes, and nothing else. Not a
     // state that waits for a release before rest and that a command from
     // outside leads to while the key is down: none of the keys played gives one.
-    // Nor one that only a box [`tapped_before_it`] leads to.
-    let mut by_command = waiting_after_commands(&start.kept.made.workflow, diagram);
-    by_command.extend(led_on_from(not_come_to, diagram));
+    let by_command = waiting_after_commands(&start.kept.made.workflow, diagram);
     let unsure = |state: &u32| by_command.contains(state) && !reached.contains(state);
     for index in (0..diagram.states.len() as u32).filter(|index| !unsure(index)) {
         let out_of_reach = unreached_states.contains(&index) || says_so(index);
@@ -1550,7 +1506,6 @@ fn the_picture_and_the_registration_say_the_same() {
 fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
     let (mut steps, mut wrong) = (0, Vec::new());
     let mut sums = Played::default();
-    let mut tapped_before = 0;
     steps_down(|name, gone, settings, keys, platform| {
         let each = name.starts_with(HOLD_THAT_ENDS) && name.ends_with("the first box first");
         let mut templates = Template::ALL.iter();
@@ -1561,7 +1516,6 @@ fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
         }
         steps += 1;
         let played = played(settings, keys, platform, settings.keyboard_implementation);
-        tapped_before += played.tapped_before.len();
         sums.boxes += played.boxes;
         sums.grey += played.grey;
         sums.out_of_reach += played.out_of_reach;
@@ -1575,7 +1529,7 @@ fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
         }
     });
     eprintln!(
-        "{} boxes played, {} grey, {} out of reach, {tapped_before} after a tap, {} differences",
+        "{} boxes played, {} grey, {} out of reach, {} differences",
         sums.boxes,
         sums.grey,
         sums.out_of_reach,
@@ -1584,10 +1538,10 @@ fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
     none_wrong("the keys beside the picture", steps, &wrong);
 }
 
-/// What the picture shows for [`tapped_before_it`]: a start that has a box
-/// beside a key held back begins there without one at rest too.
+/// A start that has a box beside a key held back begins there without one at
+/// rest too, though handy-keys says that the first key was a tap before it says
+/// which key made it one.
 #[test]
-#[ignore = "handy-keys says that the key held back was a tap before the press comes"]
 fn a_start_beside_a_key_held_back_needs_no_box_at_rest() {
     let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
     let mut all = cases(platform, library).into_iter();
