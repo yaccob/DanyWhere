@@ -986,7 +986,8 @@ fn the_next_dictation_starts_at_once_in_a_state_entered_with_and_without_a_recor
 }
 
 /// Another profile came to the front while the key held the recording, and
-/// knows nothing of that key: the next dictation is that profile's.
+/// knows nothing of that key: that stays registered as it is until it is up,
+/// also where it is held back, and the next dictation is that profile's.
 #[test]
 fn the_next_dictation_is_of_the_profile_in_front() {
     let mut wrong = Vec::new();
@@ -1014,11 +1015,27 @@ fn the_next_dictation_is_of_the_profile_in_front() {
             let settings = edited(&settings, DEFAULT_PROFILE_ID, workflow(&end), platform);
             let desk = Desk::new(&settings, platform, library).by_rules();
             desk.shared.app().pass_takes_ms = PASS_MS;
-            for gap in GAPS {
-                let mut desk = about_to_end(&desk, HOLD, 0);
+            let name = format!("{} with {}", system_name(platform), library_name(library));
+            let cases = [HOLD, SECRET]
+                .into_iter()
+                .flat_map(|by| GAPS.map(|gap| (by, gap)));
+            for (by, gap) in cases {
+                let mut desk = about_to_end(&desk, by, 0);
+                // How often the key was registered under the name it has.
+                let registered = |desk: &Desk| {
+                    let app = desk.shared.app();
+                    let mut all = app.registered.values();
+                    let one = all.find(|one| one.current_binding == by)?;
+                    app.anew.get(&one.id).copied()
+                };
+                let was = registered(&desk);
                 desk.profile(Some(WORK));
                 desk.until(desk.now + 200);
-                desk.release_after(0, HOLD);
+                if registered(&desk) != was {
+                    wrong.push(format!("{name}, {gap} ms: {by} is registered anew"));
+                    continue;
+                }
+                desk.release_after(0, by);
                 desk.press_after(gap, TAP);
                 let began = came(&mut desk);
                 desk.until(desk.now + 300);
@@ -1026,8 +1043,7 @@ fn the_next_dictation_is_of_the_profile_in_front() {
                 desk.until(desk.now + 100);
                 let ended = came(&mut desk);
                 if (began, ended) != ((1, 1), (0, 1)) || desk.records() {
-                    let name = format!("{} with {}", system_name(platform), library_name(library));
-                    wrong.push(format!("{name}, {gap} ms: {began:?}, {ended:?}"));
+                    wrong.push(format!("{name}, {gap} ms after {by}: {began:?}, {ended:?}"));
                 }
             }
         }

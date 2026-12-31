@@ -3,13 +3,19 @@
 //! around that release, and once its dictation is worked through a key
 //! begins the next one.
 
-use super::super::workflow_proof::SYSTEMS;
-use super::super::workflow_states::known;
+use std::sync::Arc;
+
+use super::super::workflow_proof::{LIBRARIES, SYSTEMS};
+use super::super::workflow_states::{doing, edited, exit, factory, known, REST_, WORK};
 use super::new::New;
 use super::play::Player;
 use super::setups::OTHER_KEYS;
-use super::{setups, Event, Flow, Seen, Setup, What};
-use crate::settings::KeyboardImplementation::HandyKeys;
+use super::{setups, Event, Flow, Seen, Setup, Shown, What};
+use crate::append_text::KeyPlatform;
+use crate::profiles::DEFAULT_PROFILE_ID;
+use crate::settings::KeyboardImplementation::{self, HandyKeys};
+use crate::workflow::edit::{Edit, Target};
+use crate::workflow::{stored, Action, On, Step, REST};
 
 const START: &str = "ctrl+f8";
 
@@ -220,6 +226,174 @@ fn another_profile_in_the_middle_of_a_dictation_loses_no_text() {
                 }
                 if !comes {
                     wrong.push(what);
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// How the profile that comes to the front is made: the first key of
+/// [`hold_keys`] holds the dictation before, the second one the next.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Next {
+    /// By a workflow of its own, in which the first key begins nothing.
+    Own,
+    /// By one in which that one holds a dictation too.
+    KnowsBoth,
+    /// By the lists of its keys, without the first one.
+    ByLists,
+}
+
+/// The two keys: where a key can be held back, one a person types with.
+fn hold_keys(platform: KeyPlatform, library: KeyboardImplementation) -> [&'static str; 2] {
+    match (platform, library) {
+        (KeyPlatform::Macos, HandyKeys) => ["f9", "space"],
+        _ => ["ctrl+f9", "ctrl+f3"],
+    }
+}
+
+/// Drawn on the page: `keys` hold a dictation that shows after their hold
+/// time, in the new states `first` and the one after it.
+fn holds(keys: &str, first: u32, ends: &[Step]) -> Vec<Edit> {
+    let (hidden, shown) = (Target::New(first), Target::New(first + 1));
+    let goes_up = |from: Target, steps: Vec<Step>| Edit::AddExit {
+        from,
+        on: On::Release,
+        keys: Some(keys.to_string()),
+        ms: None,
+        to: REST_,
+        steps,
+        like: None,
+    };
+    let drops = vec![
+        Step::of(Action::DiscardRecording),
+        Step::with_key(Action::PassKey, keys),
+    ];
+    vec![
+        doing(exit(REST_, On::Press, keys, hidden), &[Action::StartSecret]),
+        doing(
+            exit(hidden, On::Time, keys, shown),
+            &[Action::RevealRecording],
+        ),
+        goes_up(hidden, drops),
+        goes_up(shown, ends.to_vec()),
+    ]
+}
+
+/// The defaults hold with the first key, the profile [`WORK`] as `next` says.
+fn two_that_hold(platform: KeyPlatform, library: KeyboardImplementation, next: Next) -> Arc<Setup> {
+    let [first, second] = hold_keys(platform, library);
+    let mut settings = factory(platform, library);
+    let ends = known(&settings, platform).end.steps;
+    if next == Next::ByLists {
+        let mut profiles = settings.profiles.iter_mut();
+        let values = &mut profiles.find(|one| one.id == WORK).unwrap().values;
+        values.start_keys.clear();
+        values.end_keys.clear();
+        values.instruction_keys.clear();
+        values.hold_keys.truncate(1);
+        values.hold_keys[0].shortcut = second.to_string();
+        values.workflow = None;
+        stored::settle(&mut settings, platform, None);
+    } else {
+        // It follows the defaults' workflow until then.
+        let drawn = super::super::workflow_states::exits(&settings, platform);
+        let starts = drawn.into_iter().filter(|exit| exit.from == REST);
+        let mut edits: Vec<Edit> = starts
+            .map(|exit| Edit::RemoveExit { exit: exit.id })
+            .collect();
+        edits.extend(holds(second, 0, &ends));
+        if next == Next::KnowsBoth {
+            edits.extend(holds(first, 2, &ends));
+        }
+        settings = edited(&settings, WORK, edits, platform);
+    }
+    let edits = holds(first, 0, &ends);
+    let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+    setups::setup(format!("{next:?}"), platform, library, settings)
+}
+
+/// What is wrong with the dictation `keys` hold from `pressed` on for 3 s,
+/// after `events`: it begins as they go down, shows by their hold time, runs
+/// as long as they are down and ends as they go up.
+fn wrong_with_the_next(
+    setup: &Setup,
+    events: &[(u64, What)],
+    keys: &str,
+    pressed: u64,
+) -> Option<String> {
+    let mut player = Player::new(New::begin(setup), true);
+    for (at, what) in events.iter().cloned() {
+        player.event(&Event { at, what });
+    }
+    player.until(pressed);
+    let before = player.moments.len();
+    if records(&mut player) {
+        return Some("the one before still runs".to_string());
+    }
+    // How many began and how many ended since.
+    let came = |player: &Player<New>| {
+        let new = player.moments[before..].iter();
+        let seen: Vec<&Seen> = new.flat_map(|moment| &moment.seen).collect();
+        let begins = seen.iter().filter(|one| matches!(one, Seen::Begins(_)));
+        let ends = seen.iter().filter(|one| matches!(one, Seen::Ends(_)));
+        [begins.count(), ends.count()]
+    };
+    let up = pressed + 3_000;
+    player.event(&Event {
+        at: pressed,
+        what: press(keys),
+    });
+    player.until(pressed + 1_000);
+    let shows = player.flow.stands().shown == Shown::Records;
+    // The first thing noted since is of the press itself.
+    let at_once = player.moments[before..]
+        .iter()
+        .find(|moment| !moment.later)
+        .is_some_and(|moment| matches!(moment.seen[..], [Seen::Begins(_), ..]));
+    player.until(up);
+    let while_down = came(&player);
+    player.event(&Event {
+        at: up,
+        what: release(keys),
+    });
+    player.until(up + 1_000);
+    let went = (at_once, shows, while_down, came(&player));
+    let is_over = !records(&mut player);
+    (went != (true, true, [1, 0], [1, 1]) || !is_over).then(|| format!("{went:?}, over {is_over}"))
+}
+
+/// Another profile comes to the front in the middle of a dictation a key
+/// holds: that ends as its key goes up, and the next one, held with another
+/// key of that profile, begins as that goes down and ends as it goes up. So
+/// it does where the profile came at rest.
+#[test]
+fn the_dictation_held_after_another_profile_came_to_the_front_begins_at_its_press() {
+    let mut wrong = Vec::new();
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let [first, second] = hold_keys(platform, library);
+            for next in [Next::Own, Next::KnowsBoth, Next::ByLists] {
+                let setup = two_that_hold(platform, library, next);
+                let comes = What::Profile(Some(WORK));
+                let held = |comes_at: u64| {
+                    vec![
+                        (0, press(first)),
+                        (comes_at, comes.clone()),
+                        (2_000, release(first)),
+                    ]
+                };
+                for (when, events, over) in [
+                    ("held", held(1_000), 2_000),
+                    ("before its hold time", held(100), 2_000),
+                    ("at rest", vec![(0, comes.clone())], 0),
+                ] {
+                    for gap in [70, 1_200] {
+                        let found = wrong_with_the_next(&setup, &events, second, over + gap);
+                        let name = &setup.name;
+                        wrong.extend(found.map(|one| format!("{name}, {when}, {gap} ms: {one}")));
+                    }
                 }
             }
         }

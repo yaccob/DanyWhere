@@ -728,6 +728,52 @@ fn a_hold_key_that_is_down_is_not_registered_anew_as_the_profile_changes() {
     }
 }
 
+/// Another profile comes to the front while a key held back holds a
+/// recording, and has no such key, or another one under the same name: the key
+/// stays registered as it is until it is up, since registered anew it would
+/// lose what its press was.
+#[test]
+fn a_key_that_is_down_stays_held_back_in_a_profile_without_it() {
+    for (name, there) in [
+        ("workflow:w1", "workflow:w2"),
+        ("workflow:w1", "workflow:w1"),
+    ] {
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log);
+        let mut following = Following::new();
+        let mut seen = 0;
+        let mut pass = |id: &str, keys: &str, held: &[&str]| {
+            following.sync(&backend, || Target {
+                how: Hows::from([(id.to_string(), How::HeldBack(200))]),
+                held: held.iter().map(|keys| keys.to_string()).collect(),
+                ..target(&[(id, keys)])
+            });
+            let lines = log.lines();
+            let new = lines[seen..].to_vec();
+            seen = lines.len();
+            new
+        };
+        let registered = |id: &str, keys: &str| {
+            format!("handy_keys: register {id} {keys}, held back for 200 ms")
+        };
+        let taken_off = |id: &str, keys: &str| format!("handy_keys: unregister {id} {keys}");
+        assert_eq!(pass(name, "f9", &[]), [registered(name, "f9")]);
+        assert_eq!(pass(name, "f9", &["f9"]), Vec::<String>::new());
+        let while_down = pass(there, "space", &["f9"]);
+        let of_f9 = while_down.iter().filter(|line| line.contains("f9"));
+        assert_eq!(of_f9.count(), 0, "{while_down:?}");
+        let once_up = pass(there, "space", &[]);
+        assert!(once_up.contains(&taken_off(name, "f9")), "{once_up:?}");
+        let all = [while_down, once_up].concat();
+        let space = registered(there, "space");
+        assert_eq!(
+            all.iter().filter(|line| **line == space).count(),
+            1,
+            "{all:?}"
+        );
+    }
+}
+
 #[test]
 fn a_refused_registration_is_reported_and_a_refused_unregistration_forgotten() {
     let log = CallLog::default();
