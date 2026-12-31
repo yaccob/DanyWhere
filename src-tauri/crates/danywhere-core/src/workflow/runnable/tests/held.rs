@@ -98,6 +98,64 @@ fn a_held_key_that_no_way_brings_the_text_of_begins_nothing() {
     }
 }
 
+/// Letting go of F5 has dropped it by then: no way leads to its text, and the
+/// press lacks `lacks`.
+fn assert_begins_nothing(boxes: &[Drawn], lacks: Lacks) {
+    assert!(!runs_at(boxes, "0 press f5", &[]), "the press runs");
+    let found = Runnable::of(&flow(boxes));
+    assert_eq!(lacked(&found, "0 press f5"), [lacks]);
+    assert!(found.only_drops.is_empty(), "nothing begins");
+}
+
+// Half drawn: F6 ends it, but F5 is still down then, and its release leads to a
+// state nothing leads out of. With F5 up F6 would do.
+#[test]
+fn an_end_that_runs_only_once_the_release_has_dropped_it_is_no_way() {
+    let boxes = [
+        (0, On::Press, "f5", 1, START),
+        (1, On::Release, "f5", 0, DISCARD),
+        (1, On::Press, "f6", 2, END),
+        (2, On::Release, "f6", 0, NOTHING),
+        (2, On::Release, "f5", 4, NOTHING),
+    ];
+    assert_begins_nothing(&boxes, down_at_rest("f5", "2 release f6"));
+}
+
+// F5 can go down once more only after it went up.
+#[test]
+fn an_end_on_the_key_whose_release_drops_the_recording_is_no_way() {
+    let drops = [(1, On::Release, "f5", 0, DISCARD)];
+    assert_begins_nothing(&[&AGAIN[..], &drops].concat(), no_end(1, &[]));
+}
+
+/// F5 begins a recording, and pressed once more it ends it.
+const AGAIN: [Drawn; 3] = [
+    (0, On::Press, "f5", 1, START),
+    (1, On::Press, "f5", 2, END),
+    (2, On::Release, "f5", 0, NOTHING),
+];
+
+// The release would drop it, but where it leads nothing goes on: it doesn't run,
+// F5 goes up, and pressed once more it brings the text, as if no release were
+// drawn. That nothing goes on there may show late: F7 leads on from there, and
+// only its own release is missing.
+#[test]
+fn a_dropping_release_that_turns_out_not_to_run_stops_no_start() {
+    let late = [
+        (3, On::Press, "f7", 4, NOTHING),
+        (4, On::Time, "f7", 5, NOTHING),
+        (5, On::Release, "f7", 0, NOTHING),
+    ];
+    assert_all_run_and_drop(&AGAIN, &[]);
+    for beyond in [&[][..], &late] {
+        let drops = [(1, On::Release, "f5", 3, DISCARD)];
+        let boxes = [&AGAIN[..], &drops, beyond].concat();
+        assert!(!runs_at(&boxes, "1 release f5", &[("f5", false)]));
+        assert!(runs_at(&boxes, "0 press f5", &[]), "{}", beyond.len());
+        assert!(runs_at(&boxes, "1 press f5", &[]), "{}", beyond.len());
+    }
+}
+
 // Drawn or not, a release that doesn't run is none, whatever is wrong with it:
 // the hold time that leads to it doesn't run, and the press does as long as F6
 // ends what it records. What is missing is said of the release.
