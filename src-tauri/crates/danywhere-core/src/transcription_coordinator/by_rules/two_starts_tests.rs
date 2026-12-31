@@ -545,3 +545,33 @@ fn a_recording_another_key_goes_on_with_outlasts_the_tap() {
         assert_eq!(first_for(&mut desk, 80), DROPS, "{name}");
     }
 }
+
+/// An update's install holds starts off: the second key's is told once that key is
+/// a hold, though the first one was a tap only after its press. A typed one never is.
+#[test]
+fn a_start_held_off_over_a_typed_key_is_told_once_it_is_a_hold() {
+    let settings = settings(KeyPlatform::Macos, LIBRARIES[0]);
+    let told = |desk: &Desk| -> Vec<String> {
+        let words = desk.shared.app().told.words.clone().into_iter();
+        let held = words.filter_map(|(_, word)| match word {
+            told::Word::StartHeld(binding) => Some(binding),
+            _ => None,
+        });
+        held.collect()
+    };
+    let both_down = || {
+        let mut desk = holding_back(&settings);
+        desk.board.hold_starts_if_idle();
+        desk.press_after(100, FIRST);
+        desk.press_after(60, AT_REST);
+        assert!(told(&desk).is_empty());
+        desk
+    };
+    let mut held = both_down();
+    held.until(held.now + HOLD_MS + 1);
+    assert_eq!(told(&held), ["hold_key:at_rest"]);
+    let mut typed = both_down();
+    typed.release_after(60, AT_REST);
+    typed.until(typed.now + 1_000);
+    assert!(told(&typed).is_empty());
+}
