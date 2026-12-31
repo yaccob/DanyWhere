@@ -3158,9 +3158,6 @@
         "picking": "Fes clic en l'estat on ha de portar; l'estat 0 és el repòs.",
         "add": "Afegeix una transició",
         "addFrom": "Transició nova des de {{circle}}",
-        "removeState": "Elimina l'estat",
-        "removeStateHow": "Un estat desapareix quan ja no s'hi pot arribar des del repòs. Porten aquí:",
-        "showBox": "Mostra: {{box}}",
         "addConfirm": "Afegeix",
         "does": "Fa",
         "command": "Ordre",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Suprimeix la transició",
+        "removesAlso": "suprimeix també {{what}}",
+        "states_zero": "{{count}} estats",
+        "states_one": "{{count}} estat",
+        "states_two": "{{count}} estats",
+        "states_few": "{{count}} estats",
+        "states_many": "{{count}} estats",
+        "states_other": "{{count}} estats",
         "cannot": {
           "alreadyDown": "{{keys}} aquí ja està premuda.",
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",

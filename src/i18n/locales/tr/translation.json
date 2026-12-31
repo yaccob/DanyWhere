@@ -3158,9 +3158,6 @@
         "picking": "Çıkacağı duruma tıkla; durum 0 beklemedir.",
         "add": "Geçiş Ekle",
         "addFrom": "{{circle}} yeni geçiş",
-        "removeState": "Durumu Kaldır",
-        "removeStateHow": "Bir durum, beklemeden artık ona ulaşılamadığında kaybolur. Buraya götürenler:",
-        "showBox": "Göster: {{box}}",
         "addConfirm": "Ekle",
         "does": "Yapar",
         "command": "Komut",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Geçişi Sil",
+        "removesAlso": "şunlar da silinir: {{what}}",
+        "states_zero": "{{count}} durum",
+        "states_one": "{{count}} durum",
+        "states_two": "{{count}} durum",
+        "states_few": "{{count}} durum",
+        "states_many": "{{count}} durum",
+        "states_other": "{{count}} durum",
         "cannot": {
           "alreadyDown": "{{keys}} burada zaten basılı.",
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",

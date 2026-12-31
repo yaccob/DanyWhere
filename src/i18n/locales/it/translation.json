@@ -3158,9 +3158,6 @@
         "picking": "Clicca lo stato a cui deve portare; lo stato 0 è il riposo.",
         "add": "Aggiungi una transizione",
         "addFrom": "Nuova transizione {{circle}}",
-        "removeState": "Rimuovi stato",
-        "removeStateHow": "Uno stato scompare quando non lo si può più raggiungere dal riposo. Conducono qui:",
-        "showBox": "Mostra: {{box}}",
         "addConfirm": "Aggiungi",
         "does": "Fa",
         "command": "Comando",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Elimina transizione",
+        "removesAlso": "elimina anche {{what}}",
+        "states_zero": "{{count}} stati",
+        "states_one": "{{count}} stato",
+        "states_two": "{{count}} stati",
+        "states_few": "{{count}} stati",
+        "states_many": "{{count}} stati",
+        "states_other": "{{count}} stati",
         "cannot": {
           "alreadyDown": "{{keys}} è già premuto qui.",
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",

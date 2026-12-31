@@ -3158,9 +3158,6 @@
         "picking": "Kliknij stan, do którego ma prowadzić; stan 0 to spoczynek.",
         "add": "Dodaj przejście",
         "addFrom": "Nowe przejście w {{circle}}",
-        "removeState": "Usuń stan",
-        "removeStateHow": "Stan znika, gdy ze stanu spoczynku nie da się już do niego dojść. Tu prowadzą:",
-        "showBox": "Pokaż: {{box}}",
         "addConfirm": "Dodaj",
         "does": "Robi",
         "command": "Polecenie",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Usuń przejście",
+        "removesAlso": "usuwa też {{what}}",
+        "states_zero": "{{count}} stanów",
+        "states_one": "{{count}} stan",
+        "states_two": "{{count}} stany",
+        "states_few": "{{count}} stany",
+        "states_many": "{{count}} stanów",
+        "states_other": "{{count}} stanu",
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",

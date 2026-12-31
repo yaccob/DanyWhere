@@ -3158,9 +3158,6 @@
         "picking": "点击它要通向的状态；状态 0 是空闲。",
         "add": "添加转换",
         "addFrom": "从 {{circle}} 出发的新转换",
-        "removeState": "移除状态",
-        "removeStateHow": "一旦无法再从空闲到达某个状态，它就会消失。通向这里的有：",
-        "showBox": "显示：{{box}}",
         "addConfirm": "添加",
         "does": "执行",
         "command": "命令",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "删除转换",
+        "removesAlso": "还将删除：{{what}}",
+        "states_zero": "{{count}} 个状态",
+        "states_one": "{{count}} 个状态",
+        "states_two": "{{count}} 个状态",
+        "states_few": "{{count}} 个状态",
+        "states_many": "{{count}} 个状态",
+        "states_other": "{{count}} 个状态",
         "cannot": {
           "alreadyDown": "{{keys}} 在这里已经按下。",
           "isUp": "按键在这里没有按下。必须先按下它。",

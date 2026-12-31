@@ -3158,9 +3158,6 @@
         "picking": "Kattints arra az állapotra, ahová vezetnie kell; a 0. állapot a nyugalom.",
         "add": "Átmenet hozzáadása",
         "addFrom": "Új átmenet {{circle}}",
-        "removeState": "Állapot eltávolítása",
-        "removeStateHow": "Egy állapot eltűnik, amint nyugalomból már nem lehet eljutni hozzá. Ide vezetnek:",
-        "showBox": "Megjelenítés: {{box}}",
         "addConfirm": "Hozzáadás",
         "does": "Mit tesz",
         "command": "Parancs",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Átmenet törlése",
+        "removesAlso": "törlődik még: {{what}}",
+        "states_zero": "{{count}} állapot",
+        "states_one": "{{count}} állapot",
+        "states_two": "{{count}} állapot",
+        "states_few": "{{count}} állapot",
+        "states_many": "{{count}} állapot",
+        "states_other": "{{count}} állapot",
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
           "isUp": "A billentyű itt nincs lenyomva. Előbb le kell nyomni.",

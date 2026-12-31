@@ -3158,9 +3158,6 @@
         "picking": "이어질 상태를 클릭하세요. 상태 0은 대기입니다.",
         "add": "전환 추가",
         "addFrom": "{{circle}}에서 나가는 새 전환",
-        "removeState": "상태 제거",
-        "removeStateHow": "상태는 대기에서 더 이상 갈 수 없게 되면 사라집니다. 여기로 이어지는 전환:",
-        "showBox": "보기: {{box}}",
         "addConfirm": "추가",
         "does": "하는 일",
         "command": "명령",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "전환 삭제",
+        "removesAlso": "{{what}}도 삭제합니다",
+        "states_zero": "상태 {{count}}개",
+        "states_one": "상태 {{count}}개",
+        "states_two": "상태 {{count}}개",
+        "states_few": "상태 {{count}}개",
+        "states_many": "상태 {{count}}개",
+        "states_other": "상태 {{count}}개",
         "cannot": {
           "alreadyDown": "여기서는 {{keys}}이(가) 이미 눌려 있습니다.",
           "isUp": "여기서는 키가 눌려 있지 않습니다. 먼저 눌러야 합니다.",

@@ -3158,9 +3158,6 @@
         "picking": "Klik på den tilstand, den skal føre til; tilstand 0 er hvile.",
         "add": "Tilføj en overgang",
         "addFrom": "Ny overgang fra {{circle}}",
-        "removeState": "Fjern tilstand",
-        "removeStateHow": "En tilstand forsvinder, så snart man ikke længere kan nå den fra hvile. Hertil fører:",
-        "showBox": "Vis: {{box}}",
         "addConfirm": "Tilføj",
         "does": "Gør",
         "command": "Kommando",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Slet overgang",
+        "removesAlso": "sletter også {{what}}",
+        "states_zero": "{{count}} tilstande",
+        "states_one": "{{count}} tilstand",
+        "states_two": "{{count}} tilstande",
+        "states_few": "{{count}} tilstande",
+        "states_many": "{{count}} tilstande",
+        "states_other": "{{count}} tilstande",
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",

@@ -3158,9 +3158,6 @@
         "picking": "לחץ על המצב שאליו הוא צריך להוביל; מצב 0 הוא מנוחה.",
         "add": "הוספת מעבר",
         "addFrom": "מעבר חדש מ{{circle}}",
-        "removeState": "הסרת המצב",
-        "removeStateHow": "מצב נעלם ברגע שכבר אי אפשר להגיע אליו ממצב המנוחה. לכאן מובילים:",
-        "showBox": "הצגה: {{box}}",
         "addConfirm": "הוספה",
         "does": "עושה",
         "command": "פקודה",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "מחיקת המעבר",
+        "removesAlso": "יימחקו גם: {{what}}",
+        "states_zero": "{{count}} מצבים",
+        "states_one": "{{count}} מצב",
+        "states_two": "{{count}} מצבים",
+        "states_few": "{{count}} מצבים",
+        "states_many": "{{count}} מצבים",
+        "states_other": "{{count}} מצבים",
         "cannot": {
           "alreadyDown": "{{keys}} כבר לחוץ כאן.",
           "isUp": "המקש לא לחוץ כאן. קודם צריך ללחוץ עליו.",

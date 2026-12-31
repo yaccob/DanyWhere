@@ -3158,9 +3158,6 @@
         "picking": "點一下它要通向的狀態；狀態 0 是閒置。",
         "add": "新增轉換",
         "addFrom": "從{{circle}}出發的新轉換",
-        "removeState": "移除狀態",
-        "removeStateHow": "一旦無法再從閒置到達某個狀態，它就會消失。通向這裡的有：",
-        "showBox": "顯示：{{box}}",
         "addConfirm": "新增",
         "does": "執行",
         "command": "指令",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "刪除轉換",
+        "removesAlso": "還將刪除：{{what}}",
+        "states_zero": "{{count}} 個狀態",
+        "states_one": "{{count}} 個狀態",
+        "states_two": "{{count}} 個狀態",
+        "states_few": "{{count}} 個狀態",
+        "states_many": "{{count}} 個狀態",
+        "states_other": "{{count}} 個狀態",
         "cannot": {
           "alreadyDown": "{{keys}} 在這裡已經按下。",
           "isUp": "按鍵在這裡沒有按下。必須先按下它。",

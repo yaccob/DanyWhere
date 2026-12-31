@@ -3158,9 +3158,6 @@
         "picking": "Klicka på tillståndet den ska leda till; tillstånd 0 är vila.",
         "add": "Lägg till en övergång",
         "addFrom": "Ny övergång från {{circle}}",
-        "removeState": "Ta bort tillstånd",
-        "removeStateHow": "Ett tillstånd försvinner när det inte längre går att nå från vila. Hit leder:",
-        "showBox": "Visa: {{box}}",
         "addConfirm": "Lägg till",
         "does": "Gör",
         "command": "Kommando",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Radera övergång",
+        "removesAlso": "raderar även {{what}}",
+        "states_zero": "{{count}} tillstånd",
+        "states_one": "{{count}} tillstånd",
+        "states_two": "{{count}} tillstånd",
+        "states_few": "{{count}} tillstånd",
+        "states_many": "{{count}} tillstånd",
+        "states_other": "{{count}} tillstånd",
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",

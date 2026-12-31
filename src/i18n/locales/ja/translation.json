@@ -3158,9 +3158,6 @@
         "picking": "行き先にする状態をクリックしてください。状態 0 は待機です。",
         "add": "遷移を追加",
         "addFrom": "{{circle}}からの新しい遷移",
-        "removeState": "状態を削除",
-        "removeStateHow": "状態は、待機からそこへ進めなくなると消えます。ここへ進む遷移：",
-        "showBox": "表示：{{box}}",
         "addConfirm": "追加",
         "does": "動作",
         "command": "コマンド",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "遷移を削除",
+        "removesAlso": "{{what}}も削除します",
+        "states_zero": "状態 {{count}} 件",
+        "states_one": "状態 {{count}} 件",
+        "states_two": "状態 {{count}} 件",
+        "states_few": "状態 {{count}} 件",
+        "states_many": "状態 {{count}} 件",
+        "states_other": "状態 {{count}} 件",
         "cannot": {
           "alreadyDown": "ここでは {{keys}} はすでに押されています。",
           "isUp": "ここではキーは押されていません。先に押す必要があります。",

@@ -3158,9 +3158,6 @@
         "picking": "Haz clic en el estado al que debe llevar; el estado 0 es el reposo.",
         "add": "Añadir una transición",
         "addFrom": "Transición nueva desde {{circle}}",
-        "removeState": "Quitar estado",
-        "removeStateHow": "Un estado desaparece cuando ya no se puede llegar a él desde el reposo. Llevan aquí:",
-        "showBox": "Mostrar: {{box}}",
         "addConfirm": "Añadir",
         "does": "Hace",
         "command": "Comando",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Eliminar transición",
+        "removesAlso": "elimina también {{what}}",
+        "states_zero": "{{count}} estados",
+        "states_one": "{{count}} estado",
+        "states_two": "{{count}} estados",
+        "states_few": "{{count}} estados",
+        "states_many": "{{count}} estados",
+        "states_other": "{{count}} estados",
         "cannot": {
           "alreadyDown": "{{keys}} ya está pulsada aquí.",
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",

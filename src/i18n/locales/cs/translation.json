@@ -3158,9 +3158,6 @@
         "picking": "Klikni na stav, do kterého má vést; stav 0 je klid.",
         "add": "Přidat přechod",
         "addFrom": "Nový přechod {{circle}}",
-        "removeState": "Odebrat stav",
-        "removeStateHow": "Stav zmizí, jakmile se k němu z klidu už nedá dostat. Sem vedou:",
-        "showBox": "Zobrazit: {{box}}",
         "addConfirm": "Přidat",
         "does": "Provede",
         "command": "Příkaz",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Smazat přechod",
+        "removesAlso": "smaže také {{what}}",
+        "states_zero": "{{count}} stavů",
+        "states_one": "{{count}} stav",
+        "states_two": "{{count}} stavy",
+        "states_few": "{{count}} stavy",
+        "states_many": "{{count}} stavu",
+        "states_other": "{{count}} stavů",
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",

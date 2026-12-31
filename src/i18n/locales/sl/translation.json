@@ -3158,9 +3158,6 @@
         "picking": "Klikni stanje, kamor naj vodi; stanje 0 je mirovanje.",
         "add": "Dodaj prehod",
         "addFrom": "Nov prehod v {{circle}}",
-        "removeState": "Odstrani stanje",
-        "removeStateHow": "Stanje izgine, ko iz mirovanja do njega ni več mogoče priti. Sem vodijo:",
-        "showBox": "Pokaži: {{box}}",
         "addConfirm": "Dodaj",
         "does": "Izvede",
         "command": "Ukaz",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Izbriši prehod",
+        "removesAlso": "izbrisano bo tudi: {{what}}",
+        "states_zero": "{{count}} stanj",
+        "states_one": "{{count}} stanje",
+        "states_two": "{{count}} stanji",
+        "states_few": "{{count}} stanja",
+        "states_many": "{{count}} stanj",
+        "states_other": "{{count}} stanj",
         "cannot": {
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",

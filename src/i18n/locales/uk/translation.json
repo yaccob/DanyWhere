@@ -3158,9 +3158,6 @@
         "picking": "Клацни стан, до якого він має вести; стан 0 — спокій.",
         "add": "Додати перехід",
         "addFrom": "Новий перехід у {{circle}}",
-        "removeState": "Вилучити стан",
-        "removeStateHow": "Стан зникає, коли зі спокою до нього більше не можна дістатися. Сюди ведуть:",
-        "showBox": "Показати: {{box}}",
         "addConfirm": "Додати",
         "does": "Виконує",
         "command": "Команда",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Видалити перехід",
+        "removesAlso": "видаляє також {{what}}",
+        "states_zero": "{{count}} станів",
+        "states_one": "{{count}} стан",
+        "states_two": "{{count}} стани",
+        "states_few": "{{count}} стани",
+        "states_many": "{{count}} станів",
+        "states_other": "{{count}} стану",
         "cannot": {
           "alreadyDown": "{{keys}} тут уже натиснута.",
           "isUp": "Клавіша тут не натиснута. Спершу її треба натиснути.",

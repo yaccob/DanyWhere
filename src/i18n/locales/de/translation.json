@@ -3158,9 +3158,6 @@
         "picking": "Klick auf den Zustand, zu dem es führen soll; Zustand 0 ist die Ruhe.",
         "add": "Übergang hinzufügen",
         "addFrom": "Neuer Übergang aus {{circle}}",
-        "removeState": "Zustand entfernen",
-        "removeStateHow": "Ein Zustand verschwindet, sobald du von der Ruhe aus nicht mehr zu ihm kommst. Hierher führen:",
-        "showBox": "Zeigen: {{box}}",
         "addConfirm": "Hinzufügen",
         "does": "Bewirkt",
         "command": "Befehl",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Übergang löschen",
+        "removesAlso": "löscht auch {{what}}",
+        "states_zero": "{{count}} Zustände",
+        "states_one": "{{count}} Zustand",
+        "states_two": "{{count}} Zustände",
+        "states_few": "{{count}} Zustände",
+        "states_many": "{{count}} Zustände",
+        "states_other": "{{count}} Zustände",
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",

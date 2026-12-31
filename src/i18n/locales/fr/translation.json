@@ -3158,9 +3158,6 @@
         "picking": "Cliquez sur l'état où elle doit mener ; l'état 0 est le repos.",
         "add": "Ajouter une transition",
         "addFrom": "Nouvelle transition depuis {{circle}}",
-        "removeState": "Supprimer l'état",
-        "removeStateHow": "Un état disparaît dès qu'on ne peut plus y arriver depuis le repos. Mènent ici :",
-        "showBox": "Afficher : {{box}}",
         "addConfirm": "Ajouter",
         "does": "Fait",
         "command": "Commande",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Supprimer la transition",
+        "removesAlso": "supprime aussi {{what}}",
+        "states_zero": "{{count}} états",
+        "states_one": "{{count}} état",
+        "states_two": "{{count}} états",
+        "states_few": "{{count}} états",
+        "states_many": "{{count}} états",
+        "states_other": "{{count}} états",
         "cannot": {
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",

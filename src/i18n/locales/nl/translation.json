@@ -3158,9 +3158,6 @@
         "picking": "Klik op de toestand waar het heen moet leiden; toestand 0 is rust.",
         "add": "Overgang toevoegen",
         "addFrom": "Nieuwe overgang vanuit {{circle}}",
-        "removeState": "Toestand verwijderen",
-        "removeStateHow": "Een toestand verdwijnt zodra je er vanuit rust niet meer kunt komen. Hierheen leiden:",
-        "showBox": "Tonen: {{box}}",
         "addConfirm": "Toevoegen",
         "does": "Doet",
         "command": "Opdracht",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Overgang verwijderen",
+        "removesAlso": "verwijdert ook {{what}}",
+        "states_zero": "{{count}} toestanden",
+        "states_one": "{{count}} toestand",
+        "states_two": "{{count}} toestanden",
+        "states_few": "{{count}} toestanden",
+        "states_many": "{{count}} toestanden",
+        "states_other": "{{count}} toestanden",
         "cannot": {
           "alreadyDown": "{{keys}} is hier al ingedrukt.",
           "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",

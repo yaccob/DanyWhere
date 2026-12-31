@@ -3158,9 +3158,6 @@
         "picking": "Klik keadaan tujuannya; keadaan 0 adalah diam.",
         "add": "Tambah Transisi",
         "addFrom": "Transisi baru dari {{circle}}",
-        "removeState": "Hapus Keadaan",
-        "removeStateHow": "Sebuah keadaan hilang begitu tidak bisa lagi dicapai dari keadaan diam. Yang menuju ke sini:",
-        "showBox": "Tampilkan: {{box}}",
         "addConfirm": "Tambah",
         "does": "Melakukan",
         "command": "Perintah",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Hapus Transisi",
+        "removesAlso": "juga menghapus {{what}}",
+        "states_zero": "{{count}} keadaan",
+        "states_one": "{{count}} keadaan",
+        "states_two": "{{count}} keadaan",
+        "states_few": "{{count}} keadaan",
+        "states_many": "{{count}} keadaan",
+        "states_other": "{{count}} keadaan",
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",

@@ -3158,9 +3158,6 @@
         "picking": "Click the state it should lead to; state 0 is rest.",
         "add": "Add a Transition",
         "addFrom": "New transition from {{circle}}",
-        "removeState": "Remove State",
-        "removeStateHow": "A state goes once you can no longer get to it from rest. These lead here:",
-        "showBox": "Show: {{box}}",
         "addConfirm": "Add",
         "does": "Does",
         "command": "Command",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Delete Transition",
+        "removesAlso": "also deletes {{what}}",
+        "states_zero": "{{count}} states",
+        "states_one": "{{count}} state",
+        "states_two": "{{count}} states",
+        "states_few": "{{count}} states",
+        "states_many": "{{count}} states",
+        "states_other": "{{count}} states",
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
           "isUp": "The key isn't pressed here. It has to be pressed first.",

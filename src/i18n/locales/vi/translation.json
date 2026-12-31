@@ -3158,9 +3158,6 @@
         "picking": "Nhấp vào trạng thái mà nó sẽ dẫn đến; trạng thái 0 là nghỉ.",
         "add": "Thêm chuyển tiếp",
         "addFrom": "Chuyển tiếp mới từ {{circle}}",
-        "removeState": "Xóa trạng thái",
-        "removeStateHow": "Một trạng thái biến mất khi không còn đến được nó từ trạng thái nghỉ. Dẫn đến đây:",
-        "showBox": "Hiện: {{box}}",
         "addConfirm": "Thêm",
         "does": "Làm",
         "command": "Lệnh",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Xóa chuyển tiếp",
+        "removesAlso": "cũng xóa {{what}}",
+        "states_zero": "{{count}} trạng thái",
+        "states_one": "{{count}} trạng thái",
+        "states_two": "{{count}} trạng thái",
+        "states_few": "{{count}} trạng thái",
+        "states_many": "{{count}} trạng thái",
+        "states_other": "{{count}} trạng thái",
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
           "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",

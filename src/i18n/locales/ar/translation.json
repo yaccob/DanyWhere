@@ -3158,9 +3158,6 @@
         "picking": "انقر على الحالة التي يجب أن يقود إليها؛ الحالة 0 هي السكون.",
         "add": "إضافة انتقال",
         "addFrom": "انتقال جديد من {{circle}}",
-        "removeState": "إزالة الحالة",
-        "removeStateHow": "تختفي الحالة عندما لا يعود بالإمكان الوصول إليها من السكون. ما يؤدي إلى هنا:",
-        "showBox": "عرض: {{box}}",
         "addConfirm": "إضافة",
         "does": "يفعل",
         "command": "الأمر",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "حذف الانتقال",
+        "removesAlso": "يُحذف أيضًا: {{what}}",
+        "states_zero": "{{count}} حالة",
+        "states_one": "{{count}} حالة",
+        "states_two": "{{count}} حالتان",
+        "states_few": "{{count}} حالات",
+        "states_many": "{{count}} حالة",
+        "states_other": "{{count}} حالة",
         "cannot": {
           "alreadyDown": "المفتاح {{keys}} مضغوط هنا أصلًا.",
           "isUp": "المفتاح غير مضغوط هنا. يجب ضغطه أولًا.",

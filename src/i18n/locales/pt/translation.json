@@ -3158,9 +3158,6 @@
         "picking": "Clique no estado para onde ela deve levar; o estado 0 é o repouso.",
         "add": "Adicionar uma transição",
         "addFrom": "Nova transição {{circle}}",
-        "removeState": "Remover estado",
-        "removeStateHow": "Um estado some quando não dá mais para chegar a ele a partir do repouso. Levam até aqui:",
-        "showBox": "Mostrar: {{box}}",
         "addConfirm": "Adicionar",
         "does": "Faz",
         "command": "Comando",
@@ -3568,6 +3565,13 @@
       },
       "form": {
         "removeBox": "Excluir transição",
+        "removesAlso": "exclui também {{what}}",
+        "states_zero": "{{count}} estados",
+        "states_one": "{{count}} estado",
+        "states_two": "{{count}} estados",
+        "states_few": "{{count}} estados",
+        "states_many": "{{count}} estados",
+        "states_other": "{{count}} estados",
         "cannot": {
           "alreadyDown": "{{keys}} já está pressionada aqui.",
           "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",
