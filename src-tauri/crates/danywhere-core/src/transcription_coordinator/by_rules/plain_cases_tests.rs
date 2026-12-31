@@ -1007,3 +1007,40 @@ fn a_workflow_changed_during_a_dictation_applies_after_it_from_rest_on() {
         }
     });
 }
+
+/// Two profiles whose workflows are drawn alike, each with ids of its own: the
+/// one that comes to the front in the middle of a dictation is followed by its
+/// own, though the other one's was used before.
+#[test]
+fn a_dictation_follows_the_profile_in_front_and_none_that_is_drawn_alike() {
+    everywhere(|platform, library, name| {
+        let mut settings = factory(platform, library);
+        settings.profiles.clear();
+        for id in ["second", "third"] {
+            let own_ids = |values: &mut ProfileValues| {
+                for key in &mut values.hold_keys {
+                    key.id = format!("{}_{id}", key.id);
+                }
+            };
+            let profile = crate::profiles::profile_for_test(&settings, id, id, own_ids);
+            settings.profiles.push(profile);
+        }
+        stored::settle(&mut settings, platform, None);
+        let longer = vec![Edit::SetHoldMs { ms: 350 }];
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, longer, platform);
+        let mut desk = Desk::new(&settings, platform, library);
+        let hold = settings.hold_keys[0].shortcut.clone();
+        desk.profile(Some("second"));
+        dictates(&mut desk, &known(&settings, platform).key, name);
+        desk.profile(None);
+        desk.press(&hold);
+        desk.until(desk.now + 2 * 350);
+        assert!(desk.records(), "{name}");
+        desk.profile(Some("third"));
+        desk.release_after(0, &hold);
+        let followed = desk.shared.app().followed.clone().expect("it records");
+        let id = followed.kept.values.hold_keys[0].id.clone();
+        assert_eq!(followed.layer, "third", "{name}");
+        assert!(id.ends_with("_third"), "{name}: {id}");
+    });
+}
