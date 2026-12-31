@@ -149,14 +149,15 @@ export const BoxField: React.FC<
 
   /** The one whose key moves first. */
   const first = press ?? exit;
+  /** Its combinations, any of which does it. */
+  const all = keysOfExit(first);
   // At rest a letter alone could never be typed again; a hold time and a
   // release change the press they belong to, which may be one there.
   const atRest =
     first.on === "press"
       ? first.from === 0
       : editing.exits.some(
-          (one) =>
-            one.from === 0 && shareMainKey(keysOfExit(one), keysOfExit(exit)),
+          (one) => one.from === 0 && shareMainKey(keysOfExit(one), all),
         );
   const on = press && exit.on === "release" ? "tap" : (exit.on as FormEvent);
   const runs = phaseAt(drawn, box.from);
@@ -208,8 +209,6 @@ export const BoxField: React.FC<
     !!exit.entry || exit.end !== null || stepsOf(exit).some(standsInNoBox);
   const around = { drawn, editing, scope, os, t, language: i18n.language };
   const missing = missingOf(box, around);
-  /** Its combinations, any of which does it. */
-  const all = keysOfExit(first);
   /** Gives it the combinations `next`, one of `all` changed, gone or added: at
    * each half of a tap or a hold, which are shown as one. */
   const setKeys = (next: string[]) => {
@@ -218,7 +217,7 @@ export const BoxField: React.FC<
       exit: one.id,
       keys: keysNow(one, next, all, onKey, editing.exits),
     }));
-    void onEdit(several(halves.filter(({ keys }) => keys.length > 0)));
+    void onEdit(several(halves));
   };
   /** What each of several lacks, and what they all do. */
   const stopped = stoppedKeys(box, around);

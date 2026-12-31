@@ -163,12 +163,12 @@ export const keysNow = (
       identicalPress(one, key) ||
       (shareMainKey([one], [key]) && !isAmong(had, one));
     const at = all.findIndex(isFor);
-    const isChanged =
-      at >= 0 && next.length === all.length && !isAmong(all, next[at]);
-    return [
-      ...(at < 0 || pressed.some(isFor) ? [key] : []),
-      ...(isChanged ? [next[at]] : []),
-    ];
+    if (at < 0) return key;
+    const isChanged = next.length === all.length && !isAmong(all, next[at]);
+    const instead = isChanged ? [next[at]] : [];
+    // The one in its place is no reason to keep it.
+    const reasons = pressed.filter((one) => !instead.includes(one));
+    return reasons.some(isFor) ? [key, ...instead] : instead;
   });
   return [...now, ...next.filter((key) => !shareMainKey(now, [key]))];
 };

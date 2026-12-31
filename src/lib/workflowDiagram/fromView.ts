@@ -421,20 +421,23 @@ function namedStates(
 export const keysMissed = (lack: Lacks): readonly string[] =>
   lack.kind === "release" || lack.kind === "end-of-recording" ? lack.keys : [];
 
-/** `keys` as the presses of `ways` have them: together those any of which one
- * press is on. */
+/** `keys`, down in the state `at`, as the presses of `ways` have them, those that
+ * lead there before all others: together those any of which one press is on. */
 export const pressedTogether = (
   keys: readonly string[],
-  ways: readonly Pick<DrawTransition, "on" | "key" | "more">[],
+  at: number | null,
+  ways: readonly Pick<DrawTransition, "on" | "key" | "more" | "to">[],
 ): string[][] => {
   if (keys.length === 0) return [];
-  const together = ways
-    .filter(({ on }) => on !== "release")
-    .map((way) => keys.filter((key) => combosOf(way).includes(key)))
-    .sort((a, b) => b.length - a.length)
-    .find((those) => those.includes(keys[0])) ?? [keys[0]];
-  const isLeft = (key: string) => !together.includes(key);
-  return [together, ...pressedTogether(keys.filter(isLeft), ways)];
+  const [together = [keys[0]]] = [true, false].flatMap((isInto) =>
+    ways
+      .filter(({ on, to }) => on !== "release" && (to === at) === isInto)
+      .map((way) => combosOf(way).filter((key) => keys.includes(key)))
+      .filter((those) => those.includes(keys[0]))
+      .sort((a, b) => b.length - a.length),
+  );
+  const left = keys.filter((key) => !together.includes(key));
+  return [together, ...pressedTogether(left, at, ways)];
 };
 
 /** Every state from `first` on, the nearest first. */
@@ -746,9 +749,8 @@ export function graphOf(
   // which one press is on.
   const all = missed.flat();
   const places = [...new Set(all.map(({ from }) => from))].flatMap((from) => {
-    const there = all.filter((one) => one.from === from);
-    const keys = [...new Set(there.map(({ keys }) => keys))];
-    return pressedTogether(keys, lined).map(
+    const keys = all.flatMap((one) => (one.from === from ? one.keys : []));
+    return pressedTogether(keys, from, lined).map(
       ([key, ...more]): LinedTransition => ({
         from,
         on: "release",

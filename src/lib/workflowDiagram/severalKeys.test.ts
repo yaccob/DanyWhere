@@ -333,6 +333,54 @@ assert.deepEqual(headOf(none.svg, none.missing[0], "place").rows, [
   "Space",
 ]);
 
+// Two presses of one key each lead there, and only elsewhere one press is on
+// both: that says nothing of this state. Of a key pressed on the way there it
+// does.
+const placesAt = async (last: WorkflowTransition[], keys: string[]) => {
+  const { missing } = await draw(
+    viewOf(
+      [state(0, "idle"), ...[1, 2, 3].map((circle) => state(circle, "text"))],
+      [
+        way(0, "press", ["f9"], 1, ...START),
+        ...last,
+        way(1, "press", ["f1"], null, { action: "discard_recording" }),
+      ],
+      {
+        not_running: last.map(({ exit }) => ({
+          id: exit!,
+          state: Number(exit!.split(" ")[0]),
+          down: [],
+          phase: "text",
+          lacks: keys.map((key) => ({
+            kind: "release",
+            keys: [key],
+            state: 3,
+          })),
+        })),
+      },
+    ),
+  );
+  return missing.map(({ key, more = [] }) => [key, ...more]);
+};
+assert.deepEqual(
+  await placesAt(
+    [
+      way(1, "press", ["return", "space"], 2),
+      way(2, "press", ["return"], 3),
+      way(2, "press", ["space"], 3),
+    ],
+    ["return", "space"],
+  ),
+  [["return"], ["space"]],
+);
+assert.deepEqual(
+  await placesAt(
+    [way(1, "press", ["return", "space"], 2), way(2, "press", ["f5"], 3)],
+    ["return", "space"],
+  ),
+  [["return", "space"]],
+);
+
 // A release that names its key alone, of one pressed with another, presses
 // that; come to with two of them, neither is named.
 const own = async (held: string[], oneOf?: string[]) => {

@@ -669,3 +669,46 @@ test("the release of the main key alone takes a key that is missing there, whate
   await settle();
   expect(keysOn(3, "release")).toEqual(["return space"]);
 });
+
+test("in the compact diagram a key with a modifier more takes the place of the one before at both halves", async () => {
+  const TAPPED: Way[] = [
+    ...HIS.slice(0, 2),
+    [2, "press", "return", 3],
+    [3, "release", "return", 0, ENDS],
+    [3, "time", "return", 4],
+  ];
+  await show(TAPPED, { compact: true });
+  await open("tap ↩");
+  const both = () => [
+    keysOn(2, "press"),
+    keysOn(3, "release"),
+    keysOn(3, "time"),
+  ];
+  await press(button("Change Key: ↩"));
+  await pressKeys("ShiftLeft", "Enter");
+  await settle();
+  expect(both()).toEqual([["shift+enter"], ["shift+enter"], ["shift+enter"]]);
+  await press(button("Change Key: ⇧↩"));
+  await pressKeys("F9");
+  await settle();
+  expect(both()).toEqual([["f9"], ["f9"], ["f9"]]);
+});
+
+test("a key still down at rest is named once, however often the program does", async () => {
+  const ways: Way[] = [...HIS.slice(0, 2), [2, "press", "f7 f8", 0, ENDS]];
+  const [, , end] = made(ways).exits;
+  const lacks = [["f7"], ["f7", "f8"]].map((keys) => ({
+    kind: "down-at-rest" as const,
+    keys,
+    exit: end.id,
+  }));
+  await show(ways, {
+    more: {
+      not_running: [{ id: end.id, state: 2, down: [], phase: "text", lacks }],
+    },
+  });
+  await open("press F7 or F8");
+  expect(field().getByTestId("box-runs").textContent).toContain(
+    "At rest F7 or F8 would still be down.",
+  );
+});

@@ -315,7 +315,7 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
         const down = said.flatMap((one) =>
           one.kind === lack.kind && one.exit === lack.exit ? one.keys : [],
         );
-        return pressedTogether(down, drawn.boxes).map((keys) =>
+        return pressedTogether(down, null, drawn.boxes).map((keys) =>
           atItsBox(ofLack(lack), box, around, () =>
             t(`${N}.releaseAtRest`, releaseOf(...keys)),
           ),
