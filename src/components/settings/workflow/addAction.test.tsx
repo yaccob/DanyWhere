@@ -28,7 +28,14 @@ import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
-import { BESIDE, effectsOf, offersAt, stands, SWITCH } from "./boxActions";
+import {
+  BESIDE,
+  effectsOf,
+  endingsOf,
+  offersAt,
+  stands,
+  SWITCH,
+} from "./boxActions";
 import { several, type WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
@@ -570,6 +577,45 @@ test("what is added to an end comes before what was typed, as long as that is th
   expect(then("append_typed")("send_pressed_key")).toBe(
     "append_typed send_key",
   );
+});
+
+test("in a transition that goes on to the instruction a key comes after what was typed before it: the recording goes on", () => {
+  const goesOn = "stop_recording recognize start_instruction append_typed";
+  const offers = offersAt(
+    editingOf(BY_THE_WAY),
+    { circles: [2], phase: "text" },
+    steps(goesOn),
+    { keys: "f9" },
+  );
+  for (const action of ["send_key", "send_pressed_key"])
+    expect([
+      action,
+      offers
+        .find((one) => one.action === action)
+        ?.effect?.steps.map((step) => step.do)
+        .join(" "),
+    ]).toEqual([action, `${goesOn} send_key`]);
+});
+
+test("a first end appends what was typed where the workflow only goes on to an instruction, as the program has it", () => {
+  const goesOn = (does: string) =>
+    made([
+      [0, "press", "f9", 1, "start_recording"],
+      [1, "release", "f9", 2],
+      [
+        2,
+        "press",
+        "f8",
+        3,
+        `stop_recording recognize start_instruction${does}`,
+      ],
+      [3, "release", "f8", 4],
+    ]);
+  for (const workflow of [goesOn(""), goesOn(" append_typed")])
+    for (const phase of ["text", "instruction"] as const)
+      for (const { steps: does } of endingsOf(editingOf(workflow), phase))
+        if (!does.some((step) => step.do === "start_instruction"))
+          expect(does[does.length - 1].do).toBe("append_typed");
 });
 
 test("both are chosen by name, stored at once and change places", async () => {

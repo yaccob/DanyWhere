@@ -4,12 +4,14 @@
 //! neither side has a rule of its own. The second half of the table is of an
 //! action a box has: the workflow once it is gone, or applies at another moment
 //! of its key, as the page makes it, and what it would be where the page says
-//! that something in between doesn't fit it.
+//! that something in between doesn't fit it. The last rows say which steps end
+//! a recording.
 
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::*;
+use crate::workflow::ends::ends_a_recording;
 use crate::workflow::model::Step;
 
 #[derive(Deserialize)]
@@ -33,11 +35,19 @@ struct Moved {
     then: Option<Vec<String>>,
 }
 
+/// Whether a transition that does `steps` ends a recording.
+#[derive(Deserialize)]
+struct Ends {
+    steps: String,
+    ends: bool,
+}
+
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum Row {
     Has(Case),
     Moved(Moved),
+    Ends(Ends),
 }
 
 fn rows() -> Vec<Row> {
@@ -78,7 +88,7 @@ fn an_action_goes_or_moves_where_the_page_says_so_and_nowhere_else() {
         .iter()
         .filter_map(|row| match row {
             Row::Moved(moved) => Some(moved),
-            Row::Has(_) => None,
+            Row::Has(_) | Row::Ends(_) => None,
         })
         .collect();
     let wrong = |ways: &[String]| -> Vec<Problem> {
@@ -132,13 +142,41 @@ fn step(name: &str) -> Step {
     serde_json::from_value(value).expect("a step")
 }
 
+/// A transition that does `steps`.
+fn exit(steps: &str) -> Exit {
+    Exit {
+        id: "x".to_string(),
+        from: 1,
+        on: On::Press,
+        keys: Some("f8".to_string()),
+        ms: None,
+        to: 2,
+        steps: steps.split(' ').map(step).collect(),
+        pieces: None,
+        extra: Default::default(),
+    }
+}
+
+#[test]
+fn what_ends_a_recording_is_the_same_on_the_page() {
+    let mut read = 0;
+    for row in rows() {
+        let Row::Ends(Ends { steps, ends }) = row else {
+            continue;
+        };
+        read += 1;
+        assert_eq!(ends_a_recording(&exit(&steps)), ends, "{steps}");
+    }
+    assert!(read > 10);
+}
+
 #[test]
 fn the_checks_take_what_the_page_offers_and_nothing_else_of_the_table() {
     let cases: Vec<Case> = rows()
         .into_iter()
         .filter_map(|row| match row {
             Row::Has(case) => Some(case),
-            Row::Moved(_) => None,
+            Row::Moved(_) | Row::Ends(_) => None,
         })
         .collect();
     let context = context();
@@ -146,17 +184,7 @@ fn the_checks_take_what_the_page_offers_and_nothing_else_of_the_table() {
         .iter()
         .filter_map(|case| {
             let phase = phase(&case.phase);
-            let exit = Exit {
-                id: "x".to_string(),
-                from: 1,
-                on: On::Press,
-                keys: Some("f8".to_string()),
-                ms: None,
-                to: 2,
-                steps: case.steps.split(' ').map(step).collect(),
-                pieces: None,
-                extra: Default::default(),
-            };
+            let exit = exit(&case.steps);
             let (runs, lacks) = simulate(&exit, phase, &context);
             let there = case
                 .stands

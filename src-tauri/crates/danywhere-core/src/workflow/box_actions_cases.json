@@ -4486,5 +4486,65 @@
       "1 press f9 3: discard_recording pass_key",
       "3 release f9 0:"
     ]
+  },
+  {
+    "steps": "stop_recording recognize history insert append_typed",
+    "ends": true
+  },
+  {
+    "steps": "stop_recording recognize history insert send_key append_typed",
+    "ends": true
+  },
+  {
+    "steps": "stop_recording recognize history append_typed",
+    "ends": true
+  },
+  {
+    "steps": "stop_recording recognize check_names history clipboard",
+    "ends": true
+  },
+  {
+    "steps": "stop_recording recognize post_process_with_instruction history insert",
+    "ends": true
+  },
+  {
+    "steps": "reveal_recording stop_recording recognize history insert",
+    "ends": true
+  },
+  {
+    "steps": "send_key stop_recording recognize history insert",
+    "ends": true
+  },
+  {
+    "steps": "stop_recording",
+    "ends": true
+  },
+  {
+    "steps": "stop_recording recognize start_instruction",
+    "ends": false
+  },
+  {
+    "steps": "stop_recording recognize start_instruction append_typed",
+    "ends": false
+  },
+  {
+    "steps": "stop_recording recognize post_process start_instruction",
+    "ends": false
+  },
+  {
+    "steps": "discard_recording",
+    "ends": false
+  },
+  {
+    "steps": "recognize history insert",
+    "ends": false
+  },
+  {
+    "steps": "start_recording",
+    "ends": false
+  },
+  {
+    "steps": "append_typed send_key",
+    "ends": false
   }
 ]

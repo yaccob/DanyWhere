@@ -16,8 +16,8 @@ import { STEP as CHECK_NAMES } from "@/lib/checkNames";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import type { CirclePhase, Here } from "./circleFacts";
 import {
-  added,
   DELIVERING,
+  newStep,
   placed,
   POST_PROCESS,
   PRESSED,
@@ -116,6 +116,23 @@ export const phaseThrough = (
         ? "idle"
         : (to as CirclePhase);
   }, from);
+
+/** Whether a transition that does `steps` ends a recording, as the program has it
+ * (`ends_a_recording`): it stops one, and none runs on after it, as one does
+ * that goes on to the instruction. */
+export const endsARecording = (steps: readonly Step[]): boolean =>
+  steps.some((step) => step.do === "stop_recording") &&
+  phaseThrough(steps, "text") === "idle";
+
+/** `steps` with a new one for `action`: at an end before what was typed, as
+ * long as that is the last thing there. */
+const added = (steps: Step[], action: string): Step[] => {
+  const at =
+    endsARecording(steps) && steps[steps.length - 1].do === "append_typed"
+      ? -1
+      : steps.length;
+  return [...placed(steps.slice(0, at), newStep(action)), ...steps.slice(at)];
+};
 
 /** Whether a key can be let through where `phase` runs: only that of a
  * recording started ahead is held back until then. */
@@ -238,10 +255,8 @@ const ownSteps = (
   of: typeof ALSO,
   phase: CirclePhase,
 ): Step[][] => {
-  const all = exits.flatMap(stepsOf);
-  const appends =
-    !all.every(isNotTyped) ||
-    all.every(({ do: does }) => does !== "stop_recording");
+  const all = exits.map(stepsOf);
+  const appends = !all.flat().every(isNotTyped) || !all.some(endsARecording);
   return (of[phase] ?? []).map((steps) =>
     appends ? steps : steps.filter(isNotTyped),
   );
@@ -404,9 +419,9 @@ export const offersAt = (
   const starts =
     !has("stop_recording") &&
     ["start_recording", "start_instruction", "start_secret"].some(has);
-  const cuts = has("stop_recording") && has("start_instruction");
+  const ends = endsARecording(steps);
+  const cuts = has("stop_recording") && !ends;
   const drops = has("discard_recording");
-  const ends = has("recognize") && !cuts;
   const now = phaseThrough(steps, phase);
 
   // What was typed before the recording has long reached the app.

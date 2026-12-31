@@ -58,7 +58,7 @@ export const moved = (steps: Step[], at: number, by: number): Step[] => {
 
 /** A step new on the page, as the file writes it: which text or which key the
  * person says, and none is proposed (`lacks`). */
-const newStep = (action: string): Step =>
+export const newStep = (action: string): Step =>
   action === "type_text"
     ? { do: action, text: "" }
     : action === "send_key"
@@ -83,15 +83,6 @@ export const placed = (steps: Step[], step: Step): Step[] => {
   if (!step.do.startsWith(POST_PROCESS)) return [...steps, step];
   const at = steps.findIndex((step) => step.do === "recognize");
   return [...steps.slice(0, at + 1), step, ...steps.slice(at + 1)];
-};
-
-/** `steps` with a new one for `action`: at an end before what was typed, as
- * long as that is the last thing there. */
-export const added = (steps: Step[], action: string): Step[] => {
-  const ends = steps.some((step) => step.do === "recognize");
-  const at =
-    ends && steps[steps.length - 1].do === "append_typed" ? -1 : steps.length;
-  return [...placed(steps.slice(0, at), newStep(action)), ...steps.slice(at)];
 };
 
 /** Where each step of `before` stands in `after`, the same end's steps once

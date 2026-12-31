@@ -9,6 +9,7 @@ import { useSettingJump } from "../profiles/scope/settingJumpStore";
 import { Dropdown } from "../../ui/Dropdown";
 import {
   BESIDE,
+  endsARecording,
   insteadAt,
   offersAt,
   phaseThrough,
@@ -56,7 +57,7 @@ const useOffered = (
     false,
     { editing, drawn, os, t, prompts },
   );
-  const more = steps.some((step) => step.do === "recognize");
+  const more = endsARecording(steps);
   const valueOf = ({ action, effect }: Offer) => effect?.id ?? `no ${action}`;
   const options = offers.map((offer) => {
     const value = valueOf(offer);
