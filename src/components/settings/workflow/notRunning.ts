@@ -46,13 +46,15 @@ const faultSentence = (
   { editing, scope, os, t }: Around,
 ): string => {
   if (code === "post-process-never") return neverPostProcesses(scope, t);
-  const keys = editing.exits.find(({ id }) => id === exit)?.keys ?? null;
+  const own = editing.exits.find(({ id }) => id === exit);
+  const keys = own?.keys ?? null;
+  const isCommand = own?.on === "command";
   const hint = {
     code: SAID_AS[code] ?? code,
     error: true,
     exit,
-    keys,
-    command: null,
+    keys: isCommand ? null : keys,
+    command: isCommand ? keys : null,
   };
   return hintSentence(hint, os, t, scope.kind === "defaults");
 };

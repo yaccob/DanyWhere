@@ -684,6 +684,18 @@ describe("a command that doesn't run", () => {
     expect(why("workflow-commands")).toEqual([NEVER]);
     expect(rawTextIn()).toEqual([]);
   });
+
+  test("for a fault of its own is called as one types it, not as a key", async () => {
+    await show(atFault("c1", "check-names-place"), [
+      FINISH("c1", one, "toggle"),
+    ]);
+    await drawnThere();
+    await clickCircle("1");
+    await openRow();
+    expect(why("workflow-commands")).toEqual([
+      "Doesn’t run yet: --toggle-transcription checks the names elsewhere than right after the text is recognized.",
+    ]);
+  });
 });
 
 describe("circles the picture doesn't show", () => {
