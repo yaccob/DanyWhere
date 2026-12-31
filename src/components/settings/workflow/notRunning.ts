@@ -270,7 +270,7 @@ const leavesRunning = (
 
 /** What `box` lacks, one for each key whose release is missing. */
 export const missingOf = (box: Stopped, around: Around): Missing[] => {
-  const { drawn, editing, os, t, language } = around;
+  const { drawn, os, t, language } = around;
   const notCarriedOut = (circle: string): string =>
     t(`${N}.notCarriedOut`, { circle });
   const releaseOf = (keys: string) => {
@@ -333,14 +333,6 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
           text: t(`${N}.noKeyEnds`, { circle }),
           releases: releasesOf(lack, box, around),
         };
-      }
-      case "only-drops": {
-        const keys = editing.exits.find(({ id }) => id === lack.exit)?.keys;
-        // Its box runs: what it says is of the key that is held.
-        const { at, text } = atItsBox(ofLack(lack), box, around, (circle) =>
-          t(`${N}.onlyDrops`, { ...releaseOf(keys ?? ""), circle }),
-        );
-        return { text: at?.why ?? text, releases: [] };
       }
       case "never-happens": {
         // A command from outside always can.

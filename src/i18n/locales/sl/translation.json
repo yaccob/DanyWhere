@@ -3610,7 +3610,6 @@
         "noKeyEnds": "V {{circle}} nobena tipka ne konča snemanja.",
         "endOfRecording": "Snemanje bi se nadaljevalo. Manjka »{{finish}}« ali »{{discard}}«.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "»{{release}}« zavrže posnetek v {{circle}}, ne glede na to, kako dolgo je {{key}} pridržana.",
         "noRecording": "»{{action}}« ni mogoče, ker v {{circle}} ne teče nobeno snemanje.",
         "notAlwaysRecording": "»{{action}}« ni mogoče: odvisno od poti v {{circle}} ne teče nobeno snemanje.",
         "recordsAlready": "»{{action}}« ni mogoče, ker v {{circle}} snemanje že teče.",

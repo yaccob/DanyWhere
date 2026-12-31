@@ -128,6 +128,10 @@ pub enum WorkflowLeftOut {
 /// (`Lacks::Fault`), a hint at one the lists make.
 pub const END_NOT_ON_LINUX: &str = "end-not-on-linux";
 
+/// The code of a release that drops what its key recorded, however long that was
+/// held ([`super::runnable::Runnable::only_drops`]): a hint, since it runs.
+pub const RELEASE_DROPS: &str = "release-drops";
+
 /// A hint of the checks, with the exit and its key where it names one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct WorkflowHint {
@@ -507,17 +511,17 @@ pub fn view_by(
         }
     }
     // Each box says it, also where several circles end by the same key.
-    hints.extend(
-        ends_never_heard
-            .into_iter()
-            .map(|(exit, keys)| WorkflowHint {
-                code: END_NOT_ON_LINUX.to_string(),
-                error: false,
-                exit: Some(exit),
-                keys: Some(keys),
-                command: None,
-            }),
-    );
+    let ends = ends_never_heard.into_iter();
+    let ends = ends.map(|(exit, keys)| (END_NOT_ON_LINUX, exit, Some(keys)));
+    let drops = runnable.only_drops.iter();
+    let drops = drops.map(|exit| (RELEASE_DROPS, exit.clone(), named_by(exit).0));
+    hints.extend(ends.chain(drops).map(|(code, exit, keys)| WorkflowHint {
+        code: code.to_string(),
+        error: false,
+        exit: Some(exit),
+        keys,
+        command: None,
+    }));
     let defaults = workflow.default_pieces();
     let exit_pieces = workflow
         .exits

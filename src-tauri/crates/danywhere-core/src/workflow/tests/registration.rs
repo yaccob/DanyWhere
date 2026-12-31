@@ -216,7 +216,6 @@ fn moved_by(
     let made = super::super::edit::named(
         &edited.workflow,
         &CheckContext::new(platform, library),
-        library,
         |_| lists.clone(),
     );
     assert!(made.not_carried_out.is_empty(), "it runs");
@@ -447,12 +446,9 @@ fn with_own_start(platform: KeyPlatform, keys: &str) -> (ProfileValues, Made, St
     )
     .expect("the start is taken")
     .workflow;
-    let made = named(
-        &edited,
-        &CheckContext::new(platform, library),
-        library,
-        |_| lists.clone(),
-    );
+    let made = named(&edited, &CheckContext::new(platform, library), |_| {
+        lists.clone()
+    });
     assert!(made.not_carried_out.is_empty(), "it runs");
     let start = made
         .workflow

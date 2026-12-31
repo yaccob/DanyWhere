@@ -1,5 +1,5 @@
 //! A key held for its recording may drop it going up, as long as another way
-//! brings the text; a release that doesn't run is none.
+//! brings the text, and the page is told; a release that doesn't run is none.
 
 use super::*;
 
@@ -34,9 +34,16 @@ fn lacked(found: &Runnable, id: &str) -> Vec<Lacks> {
     first.unwrap_or_default()
 }
 
+/// Every box of `boxes` runs, and those named `drops` drop what their key
+/// recorded, however long it was held.
+fn assert_all_run_and_drop(boxes: &[Drawn], drops: &[&str]) {
+    assert_all_run(boxes);
+    assert_eq!(Runnable::of(&flow(boxes)).only_drops, drops);
+}
+
 #[test]
 fn a_short_press_drops_what_a_long_one_ends() {
-    assert_all_run(&HELD);
+    assert_all_run_and_drop(&HELD, &[]);
 }
 
 // Held to speak, F6 brings the text, and letting go of F5 drops it: with no hold
@@ -44,21 +51,21 @@ fn a_short_press_drops_what_a_long_one_ends() {
 #[test]
 fn a_held_key_that_drops_going_up_records_where_another_key_ends() {
     let boxes = without(&HELD, &["1 time f5", "3 release f5", "3 press f6"]);
-    assert_all_run(&boxes);
+    assert_all_run_and_drop(&boxes, &["1 release f5"]);
     let reveals = [&[Action::RevealRecording][..], END].concat();
     let mut secret = boxes.clone();
     secret[0].4 = &[Action::StartSecret];
     secret[2].4 = &reveals;
-    assert_all_run(&secret);
+    assert_all_run_and_drop(&secret, &["1 release f5"]);
     let mut boxes = without(&HELD, &["3 release f5"]);
     boxes.push((3, On::Release, "f5", 0, DISCARD));
-    assert_all_run(&boxes);
+    assert_all_run_and_drop(&boxes, &["3 release f5"]);
 }
 
 // F8 leads to where letting go of F5 drops nothing more, and F6 ends it there.
 #[test]
 fn a_held_key_that_drops_going_up_records_where_another_key_leads_on_to_an_end() {
-    assert_all_run(&[
+    let boxes = [
         (0, On::Press, "f5", 1, START),
         (1, On::Release, "f5", 0, DISCARD),
         (1, On::Press, "f8", 2, NOTHING),
@@ -68,7 +75,8 @@ fn a_held_key_that_drops_going_up_records_where_another_key_leads_on_to_an_end()
         (4, On::Release, "f8", 5, NOTHING),
         (5, On::Press, "f6", 6, END),
         (6, On::Release, "f6", 0, NOTHING),
-    ]);
+    ];
+    assert_all_run_and_drop(&boxes, &["1 release f5"]);
 }
 
 // Every way drops it: that is none to its text.
@@ -86,6 +94,7 @@ fn a_held_key_that_no_way_brings_the_text_of_begins_nothing() {
         assert!(!runs_at(&boxes, "0 press f5", &[]));
         let found = Runnable::of(&flow(&boxes));
         assert_eq!(lacked(&found, "0 press f5"), [no_end(state, &[])]);
+        assert!(found.only_drops.is_empty(), "nothing begins");
     }
 }
 
@@ -120,12 +129,14 @@ fn a_release_that_doesnt_run_counts_as_one_that_isnt_there() {
         ] {
             let stopped = is_stopped.then(|| (end.to_string(), lacks.clone()));
             let stopped: Stopped = stopped.into_iter().collect();
-            let found = Runnable::but(&flow(boxes), &stopped, &|_| true);
+            let found = Runnable::but(&flow(boxes), &stopped);
             // What the press lacks where nothing else ends is the same.
             let of_press = [lacks.clone()];
             let of_press = &of_press[..usize::from(!others.is_empty())];
             assert_eq!(lacked(&found, "0 press f5"), of_press, "{others:?}");
             assert_eq!(lacked(&found, "1 time f5"), [lacks], "{others:?}");
+            let drops = &["1 release f5"][..usize::from(others.is_empty())];
+            assert_eq!(found.only_drops, drops, "{others:?}");
         }
     }
 }
@@ -140,6 +151,6 @@ fn a_key_pressed_to_drop_the_recording_drops_it_going_up() {
             (5, On::Release, key, 0, DISCARD),
             (5, On::Press, "f8", 1, NOTHING),
         ];
-        assert_all_run(&[&DICTATION[..], &tap].concat());
+        assert_all_run_and_drop(&[&DICTATION[..], &tap].concat(), &[]);
     }
 }

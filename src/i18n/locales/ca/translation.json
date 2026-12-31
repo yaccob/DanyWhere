@@ -3610,7 +3610,6 @@
         "noKeyEnds": "A {{circle}} cap tecla no acaba l'enregistrament.",
         "endOfRecording": "L'enregistrament continuaria. Falta «{{finish}}» o «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "A {{circle}} «{{release}}» descarta l'enregistrament, per molt de temps que es mantingui premuda {{key}}.",
         "noRecording": "«{{action}}» no és possible, perquè a {{circle}} no hi ha cap enregistrament en marxa.",
         "notAlwaysRecording": "«{{action}}» no és possible: segons el camí fins aquí, a {{circle}} no hi ha cap enregistrament en marxa.",
         "recordsAlready": "«{{action}}» no és possible, perquè a {{circle}} ja hi ha un enregistrament en marxa.",

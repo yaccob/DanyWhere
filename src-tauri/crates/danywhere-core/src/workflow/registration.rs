@@ -56,7 +56,7 @@ use super::keys::{kinds, readable, same_key, with_held_modifiers as is_with};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
-use crate::key_combo::registration::{key_registration, KeyRegistration};
+use crate::key_combo::registration::key_registration;
 use crate::key_combo::{Hotkey, Modifiers};
 use crate::key_sides::identical_press;
 use crate::profiles::ProfileValues;
@@ -86,18 +86,6 @@ fn holds(workflow: &Workflow, exit: &Exit) -> bool {
                     .as_deref()
                     .is_some_and(|other| same_key(other, keys))
         })
-}
-
-/// Whether the press of `keys` can begin a recording that nothing shows: where
-/// `library` holds the key back from the app in front until it is let go of or
-/// was held long enough. Where it can't, a start drawn as secret shows at once.
-pub(super) fn can_be_secret(
-    keys: &str,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-) -> bool {
-    let id = crate::start_keys::hold_binding_id("workflow");
-    key_registration(&id, keys, platform, library) == KeyRegistration::TapThrough
 }
 
 /// Whether rest's press `exit` is registered on `platform` with `library`,

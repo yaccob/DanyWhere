@@ -68,10 +68,6 @@ fn workflow_sent_by(held: EndChoice) -> Arc<Kept> {
         workflow,
         left_out: Vec::new(),
         not_carried_out: Default::default(),
-        registered_by: (
-            crate::append_text::KeyPlatform::Macos,
-            crate::settings::KeyboardImplementation::HandyKeys,
-        ),
         origins: [
             ("i1", starts.clone()),
             ("c1", starts),
@@ -511,10 +507,6 @@ fn with_own_start() -> (Arc<Kept>, EndChoice) {
         workflow: edited,
         left_out: Vec::new(),
         not_carried_out: Default::default(),
-        registered_by: (
-            crate::append_text::KeyPlatform::Macos,
-            crate::settings::KeyboardImplementation::HandyKeys,
-        ),
     };
     (Arc::new(Kept::of(made, true, values, None)), end)
 }

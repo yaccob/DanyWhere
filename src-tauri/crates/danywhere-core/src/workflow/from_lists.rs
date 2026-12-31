@@ -117,10 +117,6 @@ pub struct Made {
     /// The exits a person drew that don't run as they stand
     /// (`edit::named`). The lists make none.
     pub not_carried_out: Stopped,
-    /// The system and the keyboard library that registers its keys: they say
-    /// whether a press can begin a recording secretly
-    /// (`registration::can_be_secret`).
-    pub registered_by: (KeyPlatform, KeyboardImplementation),
 }
 
 #[cfg(test)]
@@ -188,7 +184,6 @@ pub fn from_lists(
         left_out,
         origins,
         not_carried_out: Stopped::new(),
-        registered_by: (platform, library),
     }
 }
 

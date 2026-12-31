@@ -3610,7 +3610,6 @@
         "noKeyEnds": "لا يوجد مفتاح ينهي التسجيل في {{circle}}.",
         "endOfRecording": "سيستمر التسجيل. ينقص «{{finish}}» أو «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "«{{release}}» يحذف التسجيل في {{circle}}، مهما طال الضغط على {{key}}.",
         "noRecording": "«{{action}}» غير ممكن، لأنه لا يجري أي تسجيل في {{circle}}.",
         "notAlwaysRecording": "«{{action}}» غير ممكن: بحسب الطريق إلى هناك، لا يجري أي تسجيل في {{circle}}.",
         "recordsAlready": "«{{action}}» غير ممكن، لأن تسجيلًا يجري بالفعل في {{circle}}.",

@@ -588,7 +588,14 @@ test("a state is not named where the release of the key down there ends the reco
   ]);
 });
 
-test("a start whose key only drops what it recorded says so, and not that this box doesn’t run", async () => {
+test("a release that drops what its key recorded runs, with a hint that it does", async () => {
+  const hint = {
+    code: "release-drops",
+    error: false,
+    exit: "w2",
+    keys: "f5",
+    command: null,
+  };
   await show(
     made([
       [0, "press", "f5", 1, "start_recording"],
@@ -596,14 +603,16 @@ test("a start whose key only drops what it recorded says so, and not that this b
       [1, "press", "f6", 2, END],
       [2, "release", "f6", 0],
     ]),
-    lacking({ kind: "only-drops", exit: "w2" }, ["w1"]),
+    () => ({ hints: [hint] }),
   );
-  await open("box", "press F5");
-  expect(said()).toBe(
-    "Doesn’t run yet: “release F5” discards the recording in state 1, however long F5 is held.",
-  );
-  await open("box", "release F5");
-  expect(said()).toBe("Runs.");
+  for (const box of ["press F5", "release F5"]) {
+    await open("box", box);
+    expect(said()).toBe("Runs.");
+    const words = screen.getByTestId("workflow-box").textContent ?? "";
+    const hinted =
+      "“release F5” discards the recording, even after a long hold.";
+    expect([box, words.includes(hinted)]).toEqual([box, box === "release F5"]);
+  }
   expect(rawTextIn()).toEqual([]);
 });
 

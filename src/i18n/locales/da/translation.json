@@ -3610,7 +3610,6 @@
         "noKeyEnds": "Ingen tast afslutter optagelsen i {{circle}}.",
         "endOfRecording": "Optagelsen ville fortsætte. »{{finish}}« eller »{{discard}}« mangler.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "»{{release}}« kasserer optagelsen i {{circle}}, uanset hvor længe {{key}} holdes nede.",
         "noRecording": "»{{action}}« er ikke muligt, da der ikke kører nogen optagelse i {{circle}}.",
         "notAlwaysRecording": "»{{action}}« er ikke muligt: Afhængigt af vejen derhen kører der ingen optagelse i {{circle}}.",
         "recordsAlready": "»{{action}}« er ikke muligt, da der allerede kører en optagelse i {{circle}}.",

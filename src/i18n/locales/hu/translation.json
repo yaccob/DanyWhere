@@ -3610,7 +3610,6 @@
         "noKeyEnds": "Egyetlen billentyű sem fejezi be a felvételt {{circle}}.",
         "endOfRecording": "A felvétel tovább futna. Hiányzik ez: „{{finish}}” vagy „{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "„{{release}}” elveti a felvételt {{circle}}, bármilyen hosszan van is lenyomva {{key}}.",
         "noRecording": "„{{action}}” nem lehetséges, mert {{circle}} nem fut felvétel.",
         "notAlwaysRecording": "„{{action}}” nem lehetséges: az odavezető úttól függően {{circle}} nem fut felvétel.",
         "recordsAlready": "„{{action}}” nem lehetséges, mert {{circle}} már fut egy felvétel.",

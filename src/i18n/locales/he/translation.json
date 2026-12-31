@@ -3610,7 +3610,6 @@
         "noKeyEnds": "אף מקש לא מסיים את ההקלטה ב{{circle}}.",
         "endOfRecording": "ההקלטה הייתה ממשיכה. חסר “{{finish}}” או “{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "„{{release}}” משליך את ההקלטה ב{{circle}}, לא משנה כמה זמן {{key}} מוחזק.",
         "noRecording": "“{{action}}” אינו אפשרי, כי ב{{circle}} לא פועלת הקלטה.",
         "notAlwaysRecording": "“{{action}}” אינו אפשרי: בהתאם לדרך לשם, ב{{circle}} לא פועלת הקלטה.",
         "recordsAlready": "“{{action}}” אינו אפשרי, כי ב{{circle}} כבר פועלת הקלטה.",

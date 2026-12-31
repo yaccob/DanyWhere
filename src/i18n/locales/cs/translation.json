@@ -3610,7 +3610,6 @@
         "noKeyEnds": "Žádná klávesa neukončí nahrávání {{circle}}.",
         "endOfRecording": "Nahrávání by běželo dál. Chybí „{{finish}}“ nebo „{{discard}}“.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "„{{release}}“ zahodí nahrávání {{circle}}, ať je {{key}} podržena jakkoli dlouho.",
         "noRecording": "„{{action}}“ nejde, protože {{circle}} neběží žádné nahrávání.",
         "notAlwaysRecording": "„{{action}}“ nejde: podle toho, kudy se tam přijde, {{circle}} neběží žádné nahrávání.",
         "recordsAlready": "„{{action}}“ nejde, protože {{circle}} už nahrávání běží.",

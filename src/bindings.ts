@@ -6489,11 +6489,6 @@ export type Lacks =
  */
 { kind: "way-to-rest"; state: number } | 
 /**
- * `exit`, the release of the key that began the recording, drops it, and
- * that key's hold time leads nowhere before.
- */
-{ kind: "only-drops"; exit: string } | 
-/**
  * `action` of `exit` needs something that neither what is recorded there
  * nor the steps before it bring.
  */

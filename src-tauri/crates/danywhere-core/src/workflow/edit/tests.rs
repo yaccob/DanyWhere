@@ -70,7 +70,7 @@ fn passes(workflow: &Workflow, checks: &CheckContext) {
 
 /// What is wrong with the boxes of `edited` themselves, by their ids.
 fn faults_of(edited: &Edited, lists: &Made, checks: &CheckContext) -> HashMap<String, String> {
-    let named = named(&edited.workflow, checks, checks.library, |_| lists.clone());
+    let named = named(&edited.workflow, checks, |_| lists.clone());
     let faults = named.not_carried_out.into_values();
     let faults = faults.filter_map(|lacks| match lacks {
         Lacks::Fault { exit, code } => Some((exit, code)),
@@ -333,12 +333,8 @@ fn an_exits_steps_change_with_values_of_their_own_and_an_unknown_one_is_refused(
         .expect("an end keeps an entry");
     late.insert(history + 1, post.clone());
     let runs = |edited: &Edited| {
-        let (runs, _) = crate::workflow::stored::what_runs(named(
-            &edited.workflow,
-            &checks,
-            checks.library,
-            |_| made.clone(),
-        ));
+        let (runs, _) =
+            crate::workflow::stored::what_runs(named(&edited.workflow, &checks, |_| made.clone()));
         runs.workflow.exits.iter().any(|exit| exit.id == end.id)
     };
     let kept = run(
@@ -507,7 +503,7 @@ fn a_press_into_a_new_circle_is_continued_later_and_goes_in_with_a_way_back_too(
     // The end added like the factory's end ends as it does.
     let origins = origins_of(&edited.workflow, &made);
     assert_eq!(origins.get(&added[1].id), made.origins.get(&end.id));
-    let named = named(&edited.workflow, &checks, checks.library, |_| made.clone());
+    let named = named(&edited.workflow, &checks, |_| made.clone());
     assert_eq!(named.stopped(), HashSet::new());
 }
 

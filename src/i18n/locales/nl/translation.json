@@ -3610,7 +3610,6 @@
         "noKeyEnds": "Geen toets beëindigt de opname in {{circle}}.",
         "endOfRecording": "De opname zou doorlopen. „{{finish}}” of „{{discard}}” ontbreekt.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "„{{release}}” verwerpt de opname in {{circle}}, hoe lang {{key}} ook ingedrukt blijft.",
         "noRecording": "„{{action}}” kan niet, want in {{circle}} loopt geen opname.",
         "notAlwaysRecording": "„{{action}}” kan niet: afhankelijk van de weg erheen loopt in {{circle}} geen opname.",
         "recordsAlready": "„{{action}}” kan niet, want in {{circle}} loopt al een opname.",

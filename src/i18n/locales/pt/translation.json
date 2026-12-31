@@ -3610,7 +3610,6 @@
         "noKeyEnds": "Nenhuma tecla termina a gravação {{circle}}.",
         "endOfRecording": "A gravação continuaria. Falta “{{finish}}” ou “{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "“{{release}}” descarta a gravação {{circle}}, não importa por quanto tempo {{key}} fique pressionada.",
         "noRecording": "“{{action}}” não é possível, porque não há gravação em andamento {{circle}}.",
         "notAlwaysRecording": "“{{action}}” não é possível: dependendo do caminho até lá, não há gravação em andamento {{circle}}.",
         "recordsAlready": "“{{action}}” não é possível, porque já há uma gravação em andamento {{circle}}.",

@@ -3610,7 +3610,6 @@
         "noKeyEnds": "Không phím nào kết thúc bản ghi âm trong {{circle}}.",
         "endOfRecording": "Bản ghi âm sẽ tiếp tục chạy. Còn thiếu “{{finish}}” hoặc “{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "“{{release}}” bỏ bản ghi âm trong {{circle}}, dù giữ {{key}} bao lâu.",
         "noRecording": "Không thể “{{action}}”, vì trong {{circle}} không có bản ghi âm nào đang chạy.",
         "notAlwaysRecording": "Không thể “{{action}}”: tùy đường đến đó, trong {{circle}} có thể không có bản ghi âm nào đang chạy.",
         "recordsAlready": "Không thể “{{action}}”, vì trong {{circle}} đã có bản ghi âm đang chạy.",

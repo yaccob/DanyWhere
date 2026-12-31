@@ -43,7 +43,6 @@ use super::runnable::{stays_at_rest, Lacks, Stopped};
 use super::stored::NotedInProfiles;
 use super::view::END_NOT_ON_LINUX;
 use crate::key_sides::identical_press;
-use crate::settings::KeyboardImplementation;
 
 /// The shortest hold time the page takes.
 pub const HOLD_MS_MIN: u64 = 50;
@@ -380,8 +379,7 @@ fn starts_openly(steps: &[Step]) -> bool {
     )
 }
 
-/// `workflow`, read in `context` where `library` registers its keys (another
-/// than the one in use while it stands in for that), with the entries its exits stand for in the
+/// `workflow`, read in `context`, with the entries its exits stand for in the
 /// lists `read_by` gives for what of it runs, and with those of its boxes that
 /// don't run as they stand ([`Made::not_carried_out`]): they are stored and
 /// drawn, and every other box runs. First what is wrong with a box by itself
@@ -393,7 +391,6 @@ fn starts_openly(steps: &[Step]) -> bool {
 pub fn named(
     workflow: &Workflow,
     context: &CheckContext,
-    library: KeyboardImplementation,
     read_by: impl Fn(&Workflow) -> Made,
 ) -> Made {
     let faults = faults(workflow, context).into_iter();
@@ -404,7 +401,6 @@ pub fn named(
         not_carried_out: faults
             .map(|(exit, code)| (exit.clone(), fault(&exit, code)))
             .collect(),
-        registered_by: (context.platform, library),
     };
     let (mut running, _) = super::stored::what_runs(made.clone());
     let lists = read_by(&running.workflow);

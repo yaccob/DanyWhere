@@ -3610,7 +3610,6 @@
         "noKeyEnds": "{{circle}} hiçbir tuş kaydı bitirmiyor.",
         "endOfRecording": "Kayıt sürmeye devam ederdi. “{{finish}}” ya da “{{discard}}” eksik.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
-        "onlyDrops": "{{circle}} “{{release}}” kaydı atar, {{key}} ne kadar uzun basılı tutulursa tutulsun.",
         "noRecording": "“{{action}}” olamaz, çünkü {{circle}} kayıt sürmüyor.",
         "notAlwaysRecording": "“{{action}}” olamaz: oraya gelinen yola göre {{circle}} kayıt sürmüyor.",
         "recordsAlready": "“{{action}}” olamaz, çünkü {{circle}} zaten bir kayıt sürüyor.",

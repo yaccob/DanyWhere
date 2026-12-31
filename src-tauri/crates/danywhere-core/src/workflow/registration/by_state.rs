@@ -366,8 +366,10 @@ impl KeyNow {
     }
 
     fn how(&self, platform: KeyPlatform, library: KeyboardImplementation) -> How {
-        let can = |_: &u64| super::can_be_secret(&self.combo, platform, library);
-        match self.secret_ms.filter(can) {
+        use crate::key_combo::registration::KeyRegistration::TapThrough;
+        let id = crate::start_keys::hold_binding_id("workflow");
+        let can = || key_registration(&id, &self.combo, platform, library) == TapThrough;
+        match self.secret_ms.filter(|_| can()) {
             Some(ms) => How::HeldBack(ms),
             None => How::AtOnce,
         }
