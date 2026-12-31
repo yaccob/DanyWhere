@@ -166,8 +166,8 @@ fn a_way_to_rest_that_leaves_the_recording_running() {
 fn a_press_without_a_key() {
     let problems = problems_with(|w| w.exits.push(exit("x6", 2, On::Press, None, 2, vec![])));
     assert_eq!(
-        problems,
-        vec![Problem::MissingKey {
+        errors(&problems),
+        [&Problem::MissingKey {
             exit: "x6".to_string()
         }]
     );
@@ -489,11 +489,12 @@ fn a_key_that_doesn_t_read_as_a_combination() {
             w.exits
                 .push(exit("x6", 2, on.clone(), Some(keys), 2, vec![]))
         });
+        let unreadable = Problem::UnreadableKey {
+            exit: "x6".to_string(),
+        };
         assert_eq!(
-            problems,
-            vec![Problem::UnreadableKey {
-                exit: "x6".to_string()
-            }],
+            errors(&problems).first(),
+            Some(&&unreadable),
             "{on:?} {keys}"
         );
     }

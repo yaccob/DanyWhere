@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "未儲存：該按鍵會在一個狀態中做兩件事。",
           "missingKey": "未儲存：轉換需要一個按鍵。",
-          "unreadableKey": "未儲存：DanyWhere 無法讀取該按鍵。",
-          "checkNamesPlace": "未儲存：名稱只檢查一次，就在辨識文字之後。",
-          "checkNamesBesidePostProcess": "未儲存：帶後處理的結束不檢查名稱；後處理已經會收到詞彙表。"
+          "unreadableKey": "未儲存：DanyWhere 無法讀取該按鍵。"
         },
         "unnamed": "未儲存：開始、切開或結束錄音的按鍵必須執行現有某個按鍵所做的事（請在「執行」下選擇）。",
-        "keyNotTaken": "未儲存：目前使用的鍵盤函式庫無法在這台電腦上註冊該按鍵。",
-        "endNotOnLinux": "未儲存：在 Linux 上，{{keys}} 永遠不會結束錄音，因為錄音期間 DanyWhere 只會回應同時用來開始錄音的按鍵。請用同一個按鍵開始和結束。",
         "keyOfShortcut": "未儲存：該按鍵屬於快速鍵「{{name}}」，按一下會同時觸發兩者。",
         "keyOfProfileShortcut": "未儲存：在遵循此工作流程的設定檔「{{profile}}」中，該按鍵屬於快速鍵「{{name}}」；按一次會同時觸發兩者。",
         "stepsNotCarriedOut": "此結束無法執行這些動作。停止、辨識和歷史記錄保持不變，插入、輸入和按鍵在它們之後。",

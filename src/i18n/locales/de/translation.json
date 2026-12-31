@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Nicht gespeichert: Diese Taste würde dann in einem Zustand zwei Dinge tun.",
           "missingKey": "Nicht gespeichert: Der Übergang braucht eine Taste.",
-          "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen.",
-          "checkNamesPlace": "Nicht gespeichert: Namen werden einmal geprüft, direkt nach dem Erkennen.",
-          "checkNamesBesidePostProcess": "Nicht gespeichert: Ein Ende mit Nachbearbeitung prüft keine Namen; die Nachbearbeitung bekommt die Wortlisten schon."
+          "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen."
         },
         "unnamed": "Nicht gespeichert: Eine Taste, die eine Aufnahme startet, schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut (wähle es unter „Bewirkt“).",
-        "keyNotTaken": "Nicht gespeichert: Die verwendete Tastatur-Implementierung kann diese Taste auf diesem Computer nicht anmelden.",
-        "endNotOnLinux": "Nicht gespeichert: Unter Linux würde {{keys}} die Aufnahme nie beenden, denn DanyWhere hört dort während einer Aufnahme nur Tasten, die auch eine starten. Nimm dieselbe Taste zum Starten und Beenden.",
         "keyOfShortcut": "Nicht gespeichert: Diese Taste gehört zur Tastenkombination „{{name}}“; ein Druck löste dann beide aus.",
         "keyOfProfileShortcut": "Nicht gespeichert: Im Profil „{{profile}}“, das diesem Workflow folgt, gehört diese Taste zur Tastenkombination „{{name}}“; ein Druck löste dann beide aus.",
         "stepsNotCarriedOut": "Diese Aktionen kann das Ende nicht ausführen. Stoppen, Erkennen und Verlauf bleiben, wie sie sind, und Einfügen, Tippen und Tasten kommen danach.",

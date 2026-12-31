@@ -15,6 +15,7 @@ import type {
 import { releasesLacked } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { phaseThrough } from "./boxActions";
+import { neverPostProcesses } from "./cannotWords";
 import type { CirclePhase } from "./circleFacts";
 import { circleName, drawnName, exitName, type NameAfter } from "./circleNames";
 import {
@@ -26,8 +27,35 @@ import {
 import { entriesOf } from "./landing";
 import { circleNumbered, phaseAt, placesWhere } from "./pictureWalk";
 import { stepsOf } from "./stepsOfExit";
+import { hintSentence } from "./workflowSentences";
 
 const N = "settings.workflow.notRunning";
+
+/** The codes that say no more than the sentence of a hint there is already. */
+const SAID_AS: Record<string, string> = {
+  "key-not-taken": "not-on-this-system",
+  "unknown-step-value": "unknown-step",
+  "step-value-not-of-action": "unknown-step",
+  "step-value-of-wrong-kind": "unknown-step",
+};
+
+/** What is wrong with an exit itself, by the program's code: a hint's
+ * sentence. */
+const faultSentence = (
+  { code, exit }: Extract<Lacks, { kind: "fault" }>,
+  { editing, scope, os, t }: Around,
+): string => {
+  if (code === "post-process-never") return neverPostProcesses(scope, t);
+  const keys = editing.exits.find(({ id }) => id === exit)?.keys ?? null;
+  const hint = {
+    code: SAID_AS[code] ?? code,
+    error: true,
+    exit,
+    keys,
+    command: null,
+  };
+  return hintSentence(hint, os, t, scope.kind === "defaults");
+};
 
 /** One thing a box lacks. */
 export interface Missing {
@@ -294,6 +322,10 @@ export const missingOf = (box: DrawnBox, around: Around): Missing[] => {
         const circle = drawnName(box.from, drawn, t, "to");
         return { text: t(`${N}.never.nobodyComes`, { circle }), releases: [] };
       }
+      case "fault":
+        return atItsBox(ofLack(lack), box, around, () =>
+          faultSentence(lack, around),
+        );
       // What the program can't carry out there (`not-carried-out`), and any
       // reason this page has no words of its own for.
       default:

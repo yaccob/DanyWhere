@@ -27,6 +27,13 @@ impl Page {
         crate::workflow::complete::whole(&stored)
     }
 
+    /// Whether something is wrong with a box itself.
+    fn has_a_fault(&self) -> bool {
+        let view = view(&self.settings, &self.scope, self.platform, false).unwrap();
+        let mut lacks = view.not_running.iter().flat_map(|one| &one.lacks);
+        lacks.any(|lacks| matches!(lacks, Lacks::Fault { .. }))
+    }
+
     pub(super) fn copy(&self) -> Page {
         Page {
             settings: self.settings.clone(),
@@ -102,9 +109,10 @@ fn workflows(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(Str
     for case in cases["cases"].as_array().unwrap() {
         if let Some(exits) = case.get("exits") {
             let mut page = page();
-            // Some do what no page can make: ends in the lists' form without
-            // their entry, or an instruction where nothing post-processes.
-            if page.put(exits).is_ok() {
+            // Some have boxes that never run here: ends in the lists' form
+            // without their entry, or an instruction where nothing
+            // post-processes.
+            if page.put(exits).is_ok() && !page.has_a_fault() {
                 found.push((case["workflow"].as_str().unwrap().to_string(), page));
             }
         }

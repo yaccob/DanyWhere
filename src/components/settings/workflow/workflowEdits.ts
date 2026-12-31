@@ -6,7 +6,6 @@
  */
 import type { Told } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { LayerName } from "@/lib/shortcutRefusal";
 import { storeLayerName } from "../end-keys/keyRefLabel";
 
@@ -71,21 +70,17 @@ export const commandAsTyped = (command: string): string =>
  * what can't be read one way only. What a box lacks to run turns none down. */
 const BREAKS = new Set(["key-twice", "missing-key", "unreadable-key"]);
 
-/** A refusal's kind in the locale files' form: `key-not-taken` →
- * `keyNotTaken`. */
+/** A refusal's kind in the locale files' form: `not-editable` →
+ * `notEditable`. */
 const camel = (kind: string) =>
   kind.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 
 /** The sentence for a refusal's code (`edit.rs`, `stored.rs`), under
  * `settings.workflow.refused`: by its kind, the code's part before `:`;
- * a profile a code names after `@` by `layerName`, an exit by `named`.
- * `inDefaults`: the change
- * was one of the defaults, so the sentence speaks of no profile. */
+ * a profile a code names after `@` by `layerName`, an exit by `named`. */
 export const refusalSentence = (
   code: string,
   t: T,
-  inDefaults: boolean,
-  os: OSType,
   layerName: LayerName = storeLayerName(t),
   named: (ids: string[]) => string[] = () => [],
 ): string => {
@@ -123,11 +118,6 @@ export const refusalSentence = (
     }
     case "several-presses":
       return t("settings.workflow.onlyThisKey.pressedAt", { n: rest });
-    case "end-not-on-linux":
-      // The core says it on Linux alone, so the key is written as there.
-      return r("endNotOnLinux", {
-        keys: formatKeyCombination(rest, "linux", t),
-      });
     case "exit-not-found":
     case "circle-not-found":
     case "key-not-found":
@@ -137,8 +127,6 @@ export const refusalSentence = (
       return r("keyWithoutInsert", {
         insert: t("settings.workflow.box.actions.insert"),
       });
-    case "post-process-never":
-      return r(inDefaults ? "postProcessNeverInDefaults" : "postProcessNever");
     default:
       return t(`settings.workflow.refused.${camel(kind)}`, {
         defaultValue: other(),

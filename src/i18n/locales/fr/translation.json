@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Non enregistré : cette touche ferait alors deux choses dans un état.",
           "missingKey": "Non enregistré : la transition a besoin d'une touche.",
-          "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche.",
-          "checkNamesPlace": "Non enregistré : les noms sont vérifiés une fois, juste après la reconnaissance du texte.",
-          "checkNamesBesidePostProcess": "Non enregistré : une fin avec post-traitement ne vérifie pas les noms ; le post-traitement reçoit déjà les listes de mots."
+          "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche."
         },
         "unnamed": "Non enregistré : une touche qui démarre, coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes (choisissez-la sous « Fait »).",
-        "keyNotTaken": "Non enregistré : la gestion du clavier utilisée ne peut pas enregistrer cette touche sur cet ordinateur.",
-        "endNotOnLinux": "Non enregistré : sous Linux, {{keys}} ne terminerait jamais l'enregistrement, car DanyWhere n'y entend pendant un enregistrement que les touches qui en démarrent aussi un. Utilisez la même touche pour démarrer et terminer.",
         "keyOfShortcut": "Non enregistré : cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
         "keyOfProfileShortcut": "Non enregistré : dans le profil « {{profile}} », qui suit ce flux de travail, cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
         "stepsNotCarriedOut": "Cette fin ne peut pas exécuter ces actions. L'arrêt, la reconnaissance et l'historique restent tels quels, et l'insertion, la saisie et les touches viennent après.",

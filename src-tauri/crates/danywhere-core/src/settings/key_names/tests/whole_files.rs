@@ -3,8 +3,10 @@
 //! of the versions before, which hold no older name.
 
 use super::*;
+use crate::key_sides::identical_press;
 use crate::settings::migrations::loaded_keeping;
 use crate::workflow::numbers_of_the_picture;
+use crate::workflow::registration::library_takes;
 use crate::workflow::stored::{changed_that_runs, followed, of_layer};
 
 const HOME: &str = "profile_1795300000002";
@@ -203,8 +205,22 @@ fn changed_by_a_person(
     platform: KeyPlatform,
     (there, back): (String, String),
 ) -> bool {
+    // The window records none the library in use doesn't take, nor, by an older
+    // name, one that can't be read: such a box doesn't run.
+    let library = settings.keyboard_implementation;
+    let recorded = |keys: &String| keys.parse::<Hotkey>().is_ok() && library_takes(keys, library);
+    if ![&there, &back].into_iter().all(recorded) {
+        return false;
+    }
     let stored = of_layer(settings, layer).expect("a workflow");
     let exits = Workflow::from_json(stored).unwrap().exits;
+    // Nor is it one another box at rest is on, by the older names too, which
+    // may call two keys alike: neither box runs then.
+    let at_rest = exits.iter().filter(|exit| exit.from == REST);
+    let mut keys_at_rest = at_rest.filter_map(|exit| exit.keys.as_deref());
+    if keys_at_rest.any(|keys| identical_press(keys, &there)) {
+        return false;
+    }
     let mut ends = exits.iter().filter(|exit| {
         exit.from != REST
             && exit.on == On::Press

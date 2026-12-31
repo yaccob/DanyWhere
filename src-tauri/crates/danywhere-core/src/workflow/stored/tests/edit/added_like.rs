@@ -179,8 +179,9 @@ fn a_second_end_key_keeps_the_pieces_back_as_the_first_one_does() {
     assert_eq!(new.unwrap().pieces, finish.pieces);
 }
 
-/// What is wrong with the keys drawn at rest: each has to be registered
-/// once, under the binding its box starts, and to be drawn as heard. Only a
+/// What is wrong with the keys drawn at rest whose boxes run (two on one key
+/// don't): each has to be registered once, under the binding its box starts, and
+/// to be drawn as heard. Only a
 /// second key that records secretly like a hold shortcut, whose binding the
 /// first one has, is drawn grey and takes nothing.
 fn wrong_at_rest(settings: &AppSettings) -> Vec<String> {
@@ -188,6 +189,7 @@ fn wrong_at_rest(settings: &AppSettings) -> Vec<String> {
     if source != Source::Stored {
         return Vec::new();
     }
+    let (made, _) = crate::workflow::stored::what_runs(made);
     let values = layer(settings, DEFAULT_PROFILE_ID);
     let starting = crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
     let registered = crate::workflow::registration::at_rest_of(starting, &values, &made);

@@ -1,11 +1,12 @@
 //! An end on a key DanyWhere never registers on Linux, since it registers
-//! none for a recording only: the page refuses to bring one there, by name,
-//! and one that is there already stays as it is and says so at its box. The
-//! system goes in as a value, so each test holds wherever it runs.
+//! none for a recording only: it is stored as it is drawn, doesn't run
+//! there and says so at its box. The system goes in as a value, so each test
+//! holds wherever it runs.
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
-use crate::workflow::view::{view, WorkflowHint, END_NOT_ON_LINUX};
+use crate::workflow::runnable::{Lacks, NotRunning};
+use crate::workflow::view::{view, END_NOT_ON_LINUX};
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 const LIBRARIES: [KeyboardImplementation; 3] = [
@@ -16,7 +17,6 @@ const LIBRARIES: [KeyboardImplementation; 3] = [
 const DEFAULTS: Scope = Scope::Defaults;
 const START: &str = "ctrl+f11";
 const END: &str = "ctrl+f12";
-const REFUSED: &str = "end-not-on-linux:ctrl+f12";
 
 /// A new installation on `platform` with `library`.
 fn installed(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
@@ -77,22 +77,31 @@ fn circle(settings: &AppSettings, platform: KeyPlatform, start: &str, end: &str)
     ])
 }
 
-/// What the page says of ends that never end a recording here: the boxes'
-/// keys.
+/// What the page says of ends that never end a recording here, at a box a
+/// person drew or, where the lists made it, in a hint: the boxes' keys.
 fn said(settings: &AppSettings, platform: KeyPlatform) -> Vec<String> {
     let shown = view(settings, &DEFAULTS, platform, false).unwrap();
-    let ours = |hint: &&WorkflowHint| hint.code == END_NOT_ON_LINUX;
-    let hints = shown.hints.iter().filter(ours);
-    hints
-        .map(|hint| {
-            let exit = hint.exit.as_ref().unwrap();
-            assert!(!hint.error);
-            let at = shown.diagram.transitions.iter();
-            let at = at.filter(|one| one.exit.as_ref() == Some(exit)).count();
-            assert!(at > 0, "{exit} stands in the picture");
-            hint.keys.clone().unwrap()
+    let hints = shown.hints.iter();
+    let hints = hints.filter(|hint| hint.code == END_NOT_ON_LINUX);
+    let hints = hints.filter_map(|hint| hint.exit.clone());
+    let its_own = |one: &&NotRunning| {
+        let mut lacks = one.lacks.iter();
+        lacks.any(|lacks| {
+            matches!(lacks, Lacks::Fault { exit, code } if *exit == one.id && code == END_NOT_ON_LINUX)
         })
-        .collect()
+    };
+    let boxes = shown.not_running.iter().filter(its_own);
+    let mut said: Vec<String> = boxes.map(|one| one.id.clone()).collect();
+    said.dedup();
+    said.extend(hints);
+    let exits = editing(settings, &DEFAULTS, platform).unwrap().exits;
+    let keys_of = |id: &String| {
+        let at = shown.diagram.transitions.iter();
+        assert!(at.clone().any(|one| one.exit.as_ref() == Some(id)), "{id}");
+        let exit = exits.iter().find(|exit| exit.id == *id).unwrap();
+        exit.keys.clone().unwrap()
+    };
+    said.iter().map(keys_of).collect()
 }
 
 /// `settings` with `change` as another computer's page brought it: stored,
@@ -110,20 +119,20 @@ fn json_of(settings: &AppSettings) -> Value {
 }
 
 #[test]
-fn a_new_circle_with_an_end_key_of_its_own_is_refused_on_linux_alone() {
+fn a_new_circle_with_an_end_key_of_its_own_says_so_on_linux_alone() {
     each(&SYSTEMS, |platform, library| {
         let mut settings = installed(platform, library);
-        let before = json_of(&settings);
         let drawn = circle(&settings, platform, START, END);
         let done = edit(&mut settings, &DEFAULTS, &drawn, platform);
         let what = format!("{platform:?} {library:?}");
-        if platform == KeyPlatform::Linux {
-            assert_eq!(done.unwrap_err(), REFUSED, "{what}");
-            assert_eq!(json_of(&settings), before, "{what}: nothing changed");
-        } else {
-            assert_eq!(done.unwrap().told, Told::Changed, "{what}");
-            assert_eq!(said(&settings, platform), Vec::<String>::new(), "{what}");
-        }
+        assert_eq!(done.unwrap().told, Told::Changed, "{what}");
+        let expected: &[&str] = match (platform, library) {
+            // That no key is heard is said of all of them.
+            (_, KeyboardImplementation::None) => &[],
+            (KeyPlatform::Linux, _) => &[END],
+            _ => &[],
+        };
+        assert_eq!(said(&settings, platform), expected, "{what}");
     });
 }
 
@@ -152,7 +161,7 @@ fn the_same_key_to_start_and_to_end_is_taken_on_every_system() {
 }
 
 #[test]
-fn every_way_to_such_an_end_is_refused_on_linux() {
+fn every_way_to_such_an_end_is_stored_and_says_so_on_linux() {
     each(&[KeyPlatform::Linux], |platform, library| {
         let mut settings = installed(platform, library);
         let drawn = circle(&settings, platform, START, START);
@@ -166,11 +175,11 @@ fn every_way_to_such_an_end_is_refused_on_linux() {
         let there = json!({ "circle": end.from });
         let set = |exit: &EditableExit, keys: &str| json!({ "op": "set_event", "exit": exit.id, "on": "press", "keys": keys });
         let like = end_of(&settings, platform);
-        for (what, change, code) in [
+        for (what, change, keys) in [
             (
                 "one more end",
                 add(there.clone(), "press", END, rest(), Some(end)),
-                REFUSED,
+                END,
             ),
             (
                 "one more end of the lists'",
@@ -181,13 +190,13 @@ fn every_way_to_such_an_end_is_refused_on_linux() {
                     rest(),
                     Some(&like),
                 ),
-                REFUSED,
+                END,
             ),
-            ("the end's key changed", set(end, END), REFUSED),
+            ("the end's key changed", set(end, END), END),
             (
                 "the start's key changed, the end's left",
                 set(start, END),
-                "end-not-on-linux:ctrl+f11",
+                START,
             ),
             (
                 "a key pressed there that ends going up",
@@ -195,14 +204,17 @@ fn every_way_to_such_an_end_is_refused_on_linux() {
                     add(there.clone(), "press", END, new(0), None),
                     add(new(0), "release", END, rest(), Some(end)),
                 ]),
-                REFUSED,
+                END,
             ),
         ] {
             let mut settings = settings.clone();
-            let before = json_of(&settings);
-            let refused = edit(&mut settings, &DEFAULTS, &change, platform);
-            assert_eq!(refused.unwrap_err(), code, "{library:?}: {what}");
-            assert_eq!(json_of(&settings), before, "{library:?}: {what}");
+            edit(&mut settings, &DEFAULTS, &change, platform).unwrap();
+            let said = said(&settings, platform);
+            match library {
+                // Its boxes may lack something else, which is said then.
+                KeyboardImplementation::None => assert!(said.iter().all(|one| one == keys)),
+                _ => assert_eq!(said, [keys], "{library:?}: {what}"),
+            }
         }
     });
 }
@@ -238,8 +250,8 @@ fn beside_a_state_such_an_end_works_and_is_taken_on_linux() {
     });
 }
 
-/// A workflow from another computer: on Linux it is stored and runs as it
-/// was, each of its boxes on such a key says so, and it can be changed
+/// A workflow from another computer: on Linux it is stored as it was, each of
+/// its boxes on such a key says so, and it can be changed
 /// otherwise, undone and put right.
 #[test]
 fn a_stored_end_on_such_a_key_stays_and_its_box_says_so() {
@@ -265,8 +277,6 @@ fn a_stored_end_on_such_a_key_stays_and_its_box_says_so() {
         let second = circle(&read, linux, "ctrl+f10", END);
         let two = brought(&read, &second, linux);
         assert_eq!(said(&two, linux), [END, END], "{library:?}");
-        let refused = edit(&mut read.clone(), &DEFAULTS, &second, linux);
-        assert_eq!(refused.unwrap_err(), REFUSED, "{library:?}");
 
         // Another change goes in, and leaves the box.
         let mut changed = read.clone();

@@ -121,9 +121,8 @@ fn another_model_of_the_profiles_provider_needs_consent() {
     }
 }
 
-/// Right behind the recognition a box could send the text, so a workflow with
-/// such a box isn't taken; behind History no dictation ends by it, so it is
-/// taken and that box doesn't run.
+/// Such a box doesn't run, but would once the person has the profile
+/// post-process: a workflow with one isn't taken, wherever the step stands.
 #[test]
 fn a_profile_that_never_post_processes_gets_no_step_that_does_unasked() {
     use PostProcessMode::{Never, WithInstructionKey};
@@ -148,7 +147,7 @@ fn a_profile_that_never_post_processes_gets_no_step_that_does_unasked() {
     ];
     assert_eq!(
         taken_and_sends,
-        [(true, true), (false, false), (true, false)]
+        [(true, true), (false, false), (false, false)]
     );
 }
 

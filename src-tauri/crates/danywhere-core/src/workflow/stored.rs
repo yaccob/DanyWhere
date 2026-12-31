@@ -60,13 +60,11 @@
 //!   the newest back ([`previous`](previous()), [`restore`]).
 //!
 //! What runs is the stored workflow ([`runs`]): one the lists say all of
-//! where it is what they make, one they can't say where no check finds an
-//! error in it and each exit that starts, cuts or ends a recording stands
-//! for an entry of the lists (by its id, or the exit it was added like) or
-//! starts at rest under a binding of its own ([`super::edit::named`]);
-//! else the lists' workflow runs, and the log says why. An exit with a
-//! step this version doesn't know is an error of the checks
-//! (`Problem::UnknownStep`): such a workflow never runs.
+//! where it is what they make, one they can't say wherever it notes what its
+//! exits stand for; else the lists' workflow runs, and the log says why. A box
+//! that can't run as it stands, since it has a step this version doesn't know or
+//! starts, cuts or ends a recording and stands for nothing, doesn't
+//! ([`super::edit::named`]), and every other one does.
 //!
 //! A workflow of an older file is completed as it is read
 //! ([`super::complete`]): here ([`completed`], [`edit_layer`]) and where it is
@@ -1855,6 +1853,7 @@ pub use previous::{
     keep_built, note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous,
     StateBefore, STATES_KEPT,
 };
+pub(super) use runs::runs_while;
 pub use runs::{
     changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_by_key,
     lists_beside, lists_read_by, runnable, runs, what_runs, Source,

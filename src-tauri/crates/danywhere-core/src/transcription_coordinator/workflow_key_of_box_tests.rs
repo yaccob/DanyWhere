@@ -6,7 +6,7 @@
 use serde_json::{json, Value};
 
 use super::workflow_proof::{library_name, system_name};
-use super::workflow_states::{factory, Desk, WORK};
+use super::workflow_states::{a_key_ends_it, factory, Desk, WORK};
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
@@ -171,27 +171,25 @@ fn a_key_other_boxes_have_already_is_taken_and_given_back_alone() {
     });
 }
 
-/// On Linux no key is registered for a recording alone: an end can't go to a
-/// key that isn't one at rest, nor stay on one that no longer is. Either is
-/// refused, and the key goes to the new one at every box at once.
+/// On Linux no key is registered for a recording alone: with an end on a key
+/// that isn't one at rest, or the start gone from the key its end stays on, only
+/// a recording begins that another key ends. The key at every box makes it whole
+/// again.
 #[test]
-fn on_linux_a_box_that_would_leave_an_end_unheard_is_refused_and_every_box_goes() {
+fn on_linux_no_recording_begins_that_no_key_ends_until_every_box_goes() {
     on_each(&[KeyPlatform::Linux], None, |at| {
         let (old, new) = ("ctrl+alt+space", "ctrl+f9");
         let free = at.free(old);
-        let refused = |at: &At, exit: &EditableExit| at.try_put(exit, new).err();
-        let end = at.exit(free, "press", old);
-        let start = at.exit(REST, "press", old);
-        let of_the_end = refused(at, &end);
-        assert_eq!(
-            of_the_end.as_deref(),
-            Some("end-not-on-linux:ctrl+f9"),
-            "{}",
-            at.name
-        );
-        let of_the_start = refused(at, &start);
-        let unheard = format!("end-not-on-linux:{old}");
-        assert_eq!(of_the_start, Some(unheard), "{}", at.name);
+        for (exit, start) in [
+            (at.exit(free, "press", old), old),
+            (at.exit(REST, "press", old), new),
+        ] {
+            let done = at.put(&exit, new);
+            let mut desk = at.desk();
+            desk.tap(start);
+            assert!(a_key_ends_it(&desk), "{}: {start}", at.name);
+            at.settings = at.try_make(&done.undo.unwrap()).unwrap().0;
+        }
 
         let rename = json!({ "op": "rename_key", "from": old, "to": new });
         at.settings = at.try_make(&rename).unwrap().0;

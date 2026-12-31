@@ -5,7 +5,7 @@ use super::{beside_lists_of, body, checksum, from_lists_of, lists_make, lossless
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
-use crate::workflow::checks::{self, check, CheckContext};
+use crate::workflow::checks::{self, CheckContext};
 use crate::workflow::complete::{as_it_runs, is_marked, whole};
 use crate::workflow::edit::{self, noted_origins};
 use crate::workflow::from_lists::{from_lists, Made, Origin};
@@ -31,21 +31,34 @@ pub enum Source {
 ///   very values, this system and this library, and is what they make in
 ///   this build, whatever its circles' numbers (else it is stale, and [`super::settle`] makes it anew).
 /// - One they can't say (a person changed it, W10) runs where it was
-///   changed beside these lists ([`beside_lists_of`]), it can be read
-///   ([`checks::Problem::stops_all`]) and the app can carry out every exit
-///   that runs ([`edit::nameable`]). It is given as it is drawn; a box that
-///   doesn't run ([`runnable`]) keeps nothing else from running. It runs with whichever library and on whichever system
+///   changed beside these lists ([`beside_lists_of`]) and says what its exits
+///   stand for. It is given as it is drawn; a box that doesn't run
+///   ([`runnable`]), whatever is wrong with it, keeps nothing else from
+///   running. It runs with whichever library and on whichever system
 ///   it is read: the fallback while another app holds the keys (macOS
-///   Secure Input) reads it with Tauri's library, a switch of the library
-///   or the settings of another computer with theirs. A key that library
-///   doesn't take isn't registered (`registration::library_takes`), and the
-///   picture draws its box grey; the lists never step in for it, since they
+///   Secure Input) reads it with Tauri's library ([`runs_while`]), a switch of
+///   the library or the settings of another computer with theirs. A key the
+///   library in use doesn't take isn't registered (`registration::library_takes`), and its
+///   box doesn't run and says so; the lists never step in for it, since they
 ///   still have the keys the person took away.
 pub fn runs(
     values: &ProfileValues,
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
+) -> (Made, Source) {
+    runs_while(values, hold_ms, platform, library, library)
+}
+
+/// [`runs`] as `library` registers it while the settings have `in_use`: which
+/// keys can be registered says the one in use, so that a changed workflow stays
+/// the same one while the fallback holds its keys (macOS Secure Input).
+pub fn runs_while(
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    in_use: KeyboardImplementation,
 ) -> (Made, Source) {
     let made = lists_make(values, hold_ms, platform, library);
     let Some(stored) = &values.workflow else {
@@ -70,13 +83,10 @@ pub fn runs(
         log::info!("The stored workflow is not what the lists make in this build; the lists' runs");
         return (made, Source::Lists);
     }
-    match runs_as_stored(&workflow, values, hold_ms, platform, library) {
+    match runs_as_stored(&workflow, values, hold_ms, platform, library, in_use) {
         Ok(own) => (own, Source::Stored),
         Err(why) => {
-            log::warn!(
-                "The stored workflow doesn't run, the lists' does: {}",
-                why.log
-            );
+            log::warn!("The stored workflow doesn't run, the lists' does: {why}");
             (made, Source::Lists)
         }
     }
@@ -89,7 +99,7 @@ pub fn runs(
 pub fn runnable(made: &Made) -> Runnable {
     let whole = as_it_runs(&made.workflow);
     match is_marked(&whole) {
-        true => Runnable::where_carried_out(&whole, &made.not_carried_out),
+        true => Runnable::but(&whole, &made.not_carried_out),
         false => Runnable::all_but(&made.not_carried_out),
     }
 }
@@ -106,12 +116,9 @@ pub fn what_runs(mut made: Made) -> (Made, Runnable) {
     (made, runnable)
 }
 
-/// Why a workflow a person changed doesn't run.
-struct NotRun {
-    /// The code the page has a sentence for.
-    code: String,
-    log: String,
-}
+/// Why a workflow that doesn't say what its exits stand for doesn't run, by the
+/// code the page has a sentence for.
+const STANDS_FOR_NOTHING: &str = "previous-stands-for-nothing";
 
 /// `workflow`, one a person changed beside the lists of `values`, with the
 /// entries its exits stand for ([`lists_read_by`]), where it runs
@@ -122,38 +129,17 @@ fn runs_as_stored(
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
-) -> Result<Made, NotRun> {
+    in_use: KeyboardImplementation,
+) -> Result<Made, &'static str> {
     if noted_origins(workflow).is_none() {
-        return Err(NotRun {
-            code: "previous-stands-for-nothing".to_string(),
-            log: "it doesn't say what its exits stand for".to_string(),
-        });
+        return Err(STANDS_FOR_NOTHING);
     }
-    let mut context = CheckContext::new(platform, library);
+    let mut context = CheckContext::new(platform, in_use);
     context.never_post_processes =
         values.post_process_mode == crate::settings::PostProcessMode::Never;
-    let problems = check(workflow, &context);
-    let unread = problems.iter().filter(|problem| problem.stops_all());
-    let found: Vec<&str> = unread.map(|problem| problem.code()).collect();
-    if !found.is_empty() {
-        return Err(NotRun {
-            code: format!("breaks:{}", found.join(",")),
-            log: format!("it has errors: {found:?}"),
-        });
-    }
-    let made = edit::named(workflow, |running| {
+    Ok(edit::named(workflow, &context, |running| {
         lists_read_by(running, values, hold_ms, platform, library)
-    });
-    if context.never_post_processes && edit::first_post_processing(workflow).is_some() {
-        let (running, _) = what_runs(made.clone());
-        if let Some(exit) = edit::first_post_processing(&running.workflow) {
-            return Err(NotRun {
-                code: format!("post-process-never:{}", exit.id),
-                log: "it post-processes in a profile that never does".to_string(),
-            });
-        }
-    }
-    Ok(made)
+    }))
 }
 
 /// Why the workflow `values` hold, one a person changed, doesn't run for
@@ -171,8 +157,9 @@ pub fn why_not(
     let Ok(workflow) = Workflow::from_json(stored) else {
         return Some("previous-of-a-newer-version".to_string());
     };
-    match runs_as_stored(&whole(&body(&workflow)), values, hold_ms, platform, library) {
-        Err(why) => Some(why.code),
+    let workflow = whole(&body(&workflow));
+    match runs_as_stored(&workflow, values, hold_ms, platform, library, library) {
+        Err(why) => Some(why.to_string()),
         Ok(_) => Some("previous-comes-back-otherwise".to_string()),
     }
 }

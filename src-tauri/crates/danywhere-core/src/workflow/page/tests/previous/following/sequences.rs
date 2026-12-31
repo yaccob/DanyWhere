@@ -228,7 +228,7 @@ impl Model {
         let (left, now) = (undo.left, self.stands(id));
         if left.0 != now.0 || !same(&left.1, &now.1) {
             let done = crate::settings::update_made(&self.memory, MadeBy::TakenBack, |settings| {
-                edit_anywhere(settings, &scope_of(id), &undo.edit).map(|_| ())
+                edit(settings, &scope_of(id), &undo.edit, platform()).map(|_| ())
             });
             assert_eq!(done.err().as_deref(), Some("changed-since"), "{step}");
             self.undos.remove(id);

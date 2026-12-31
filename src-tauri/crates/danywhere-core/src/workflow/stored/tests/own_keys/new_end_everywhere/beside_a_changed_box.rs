@@ -285,8 +285,13 @@ fn one_box_and_then_the_new_end(rig: &Rig, id: &str, asks: bool, name: &str) -> 
                 steps: as_carried_out(&changed.steps).to_vec(),
                 pieces: changed.pieces.clone(),
             };
+            // On Linux one whose key begins nothing doesn't run.
+            let (running, _) = crate::workflow::stored::what_runs(rig.runs(id));
+            let mut running = running.workflow.exits.iter();
+            let runs = running.any(|exit| exit.id == one.id);
+            assert!(runs || rig.platform == KeyPlatform::Linux, "{name}");
             assert!(
-                does.as_ref() == Some(&drawn),
+                !runs || does.as_ref() == Some(&drawn),
                 "{name}: the changed box does {does:?}"
             );
 

@@ -9,21 +9,23 @@
 //! A box that ends a recording and does something else now stands for itself
 //! ([`of_end::untie`]); every other note of the file stays as it is.
 //!
-//! Refused is what can't be read in one way alone, and what the app can't carry
-//! out ([`refused`]): with it nothing of the file would run once it is read.
+//! Refused is only what can't be read in one way alone ([`refused`]). Every other
+//! box is stored, also one that can't run as it stands: it alone doesn't
+//! ([`edit::named`]) and says why.
 //!
 //! What a template adds is built by it, with the releases
-//! (`stored::edit_layer`); what the lists of keys change in a workflow is
-//! refused by the same rule.
+//! (`stored::edit_layer`). What the lists of keys would change in a workflow so
+//! that a box of it can't run any more isn't made ([`brings_a_fault`]): nobody
+//! drew that.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
-use super::checks::{check, same_event, Problem};
+use super::checks::{faults, keys_twice, same_event, unclear, Problem};
 use super::complete::changing::puts_back;
 use super::complete::{circles_of, COMPLETE};
 use super::edit::{
-    self, first_post_processing, keep_origins_of_its_exits, keys_taken, of_end, times_in_range,
-    with_origins, Edit, EditContext, Edited, News, Refused, Told,
+    self, keep_origins_of_its_exits, of_end, times_in_range, with_origins, Edit, EditContext,
+    Edited, News, Refused, Told,
 };
 use super::from_lists::Made;
 use super::model::{Exit, On, Workflow};
@@ -55,7 +57,11 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
         still_waiting(workflow, &mut changed);
         drawn::keep_seen(workflow, &mut changed);
     }
-    refused((workflow, context), (&changed, context))?;
+    times_in_range(&[workflow, &context.lists.workflow], &changed)?;
+    // What is put back was there before.
+    if !back {
+        refused(workflow, &changed, context)?;
+    }
     Ok(told(workflow, changed))
 }
 
@@ -117,56 +123,53 @@ fn still_waiting(before: &Workflow, changed: &mut Workflow) {
     changed.extra.insert(COMPLETE.to_string(), waiting.into());
 }
 
-/// Why a workflow can't be carried out, by its code; `None` where it can.
-type Refusal<'a> = &'a dyn Fn(&Workflow, &EditContext) -> Option<String>;
+/// Refuses `changed`, made of `workflow`, where it says something that can't be
+/// read in one way alone ([`unclear`]) and that `workflow` doesn't say of the same
+/// box, by the code the page has a sentence for: `key-in-state:<exit>` names the
+/// exit that has the key there already.
+fn refused(workflow: &Workflow, changed: &Workflow, context: &EditContext) -> Result<(), Refused> {
+    let had = unclear(workflow, &context.checks);
+    let mut brought = unclear(changed, &context.checks);
+    let same = |now: &Problem, had: &Problem| match now {
+        Problem::KeyTwice { .. } => now == had,
+        _ => (now.code(), now.exit()) == (had.code(), had.exit()),
+    };
+    brought.retain(|now| !had.iter().any(|had| same(now, had)));
+    let Some(first) = brought.first() else {
+        return Ok(());
+    };
+    let Problem::KeyTwice { exits, .. } = first else {
+        return Err(Refused::new(format!("breaks:{}", first.code())));
+    };
+    let was_there = |id: &&String| {
+        let before = workflow.exits.iter().find(|exit| exit.id == **id);
+        before.is_some_and(|before| {
+            let mut now = changed.exits.iter();
+            now.any(|now| now.id == before.id && now.from == before.from && same_event(now, before))
+        })
+    };
+    let there = exits.iter().find(was_there).unwrap_or(&exits[0]);
+    Err(Refused::new(format!("key-in-state:{there}")))
+}
 
-/// Refuses `changed`, made of `workflow`, where it can't be read in one way
-/// alone or the app can't carry it out, by the code the page has a sentence for.
-/// What was so before stays the person's to mend. Each beside its own lists.
-pub(super) fn refused(
+/// Whether `changed`, made of `workflow` by a change of the lists, has a box at
+/// fault by itself that would run otherwise ([`faults`]), or two on one key: such
+/// a change can't be said in the drawing. What was so before stays the person's
+/// to mend. Each beside its own lists.
+pub(super) fn brings_a_fault(
     (workflow, then): (&Workflow, &EditContext),
     (changed, now): (&Workflow, &EditContext),
-) -> Result<(), Refused> {
-    times_in_range(&[workflow, &now.lists.workflow], changed)?;
-    let unreadable = |workflow: &Workflow, context: &EditContext| -> Vec<Problem> {
-        let found = check(workflow, &context.checks).into_iter();
-        found.filter(Problem::stops_all).collect()
-    };
-    let (had, has) = (unreadable(workflow, then), unreadable(changed, now));
-    let brought = has.iter().filter(|problem| !had.contains(problem));
-    let mut codes: Vec<&str> = brought.map(Problem::code).collect();
-    codes.dedup();
-    if !codes.is_empty() {
-        return Err(Refused::new(format!("breaks:{}", codes.join(","))));
-    }
-    // What a box that doesn't run says nobody has to carry out.
-    let running = |workflow: &Workflow, context: &EditContext| {
+) -> bool {
+    let at_fault = |workflow: &Workflow, context: &EditContext| -> HashSet<String> {
         let workflow = workflow.clone();
-        let (made, _) = what_runs(Made {
+        let (Made { workflow, .. }, _) = what_runs(Made {
             workflow,
             ..context.lists.clone()
         });
-        made.workflow
+        let twice = keys_twice(&workflow).into_iter();
+        let twice = twice.filter_map(|problem| problem.exit().map(str::to_string));
+        let faults = faults(&workflow, &context.checks).into_keys();
+        faults.chain(twice).collect()
     };
-    let (was, is) = (running(workflow, then), running(changed, now));
-    let refusals: [Refusal; 2] = [
-        &|workflow, context| {
-            let exit = keys_taken(workflow, context.lists, context.checks.library).err()?;
-            Some(format!("key-not-taken:{exit}"))
-        },
-        &|workflow, context| {
-            let never = context.checks.never_post_processes;
-            let exit = first_post_processing(workflow).filter(|_| never)?;
-            Some(format!("post-process-never:{}", exit.id))
-        },
-    ];
-    let mut brought = refusals
-        .iter()
-        .filter_map(|refusal| match refusal(&was, then) {
-            None => refusal(&is, now),
-            Some(_) => None,
-        });
-    brought
-        .next()
-        .map_or(Ok(()), |code| Err(Refused::new(code)))
+    !at_fault(changed, now).is_subset(&at_fault(workflow, then))
 }

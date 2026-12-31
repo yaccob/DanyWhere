@@ -119,9 +119,7 @@ export const StateExitField: React.FC<
   const code = useRefusal(scope, edit);
   const why: Impossible | null = impossible(editing, circle, form);
   const refused =
-    why === null && code !== null
-      ? refusalSentence(code, t, scope.kind === "defaults", os)
-      : null;
+    why === null && code !== null ? refusalSentence(code, t) : null;
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, called);
   const events = eventsForNew(downHere, keys, runs);

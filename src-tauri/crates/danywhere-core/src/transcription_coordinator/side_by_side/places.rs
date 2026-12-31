@@ -100,7 +100,7 @@ const OF_THE_RULES: &[Played] = &[
     Played("rest", as_new, TAP, AsPlayed),
     Played("outside/own_recording", users, "0 field's button, 1000 press ctrl+space, 1060 release ctrl+space, 1500 press return, 1560 release return, 2000 finished", Otherwise("only a dictation key that ends too ends it, not one that only starts")),
     Played("outside/quiet_time", as_new, "0 press $key, 60 release $key, 150 press $key, 210 release $key, 1000 finished", AsPlayed),
-    Played("older_files/with_an_error", with_an_error, "0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 press $key, 1060 release $key, 1500 finished", Otherwise("with a step of a newer version the workflow the lists make runs already")),
+    Played("older_files/with_an_error", with_an_error, "0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 press $key, 1060 release $key, 1500 finished", AsPlayed),
     Played("tells/shown", f9_and_t, "0 press ctrl+f9, 60 release ctrl+f9, 500 press t, 560 release t, 1000 press t, 1060 release t, 1500 finished", AsPlayed),
 ];
 

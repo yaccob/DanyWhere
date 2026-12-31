@@ -138,7 +138,7 @@ fn change(memory: &MemoryFile, id: &str, changed: Changed) -> Value {
 fn take_back(memory: &MemoryFile, id: &str, undo: &Value) -> Result<(), String> {
     let edit = undo.get("op").is_some();
     crate::settings::update_made(memory, MadeBy::TakenBack, |settings| match edit {
-        true => edit_anywhere(settings, &scope_of(id), undo).map(|_| ()),
+        true => crate::workflow::page::edit(settings, &scope_of(id), undo, platform()).map(|_| ()),
         false => undo_template(settings, undo),
     })
     .map(|_| ())

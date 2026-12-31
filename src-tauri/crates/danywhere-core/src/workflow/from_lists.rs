@@ -43,13 +43,14 @@
 //! same, as today's registration does: the one registered first keeps the
 //! combination, the other is left out, and [`Made::left_out`] says why.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::fmt;
 
 use super::keys::can_press;
 use super::model::{
     Action, Exit, On, PiecesOverride, Step, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
+use super::runnable::Stopped;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::{EndChoice, EndKey};
 use crate::key_combo::registration::key_registration;
@@ -113,9 +114,17 @@ pub struct Made {
     /// instruction (the commands from outside among them); an exit that
     /// only locks, shows, discards or waits stands for nothing.
     pub origins: HashMap<String, Origin>,
-    /// The exits a person drew that the app can't carry out, by their ids:
-    /// they don't run (`edit::named`). The lists make none.
-    pub not_carried_out: HashSet<String>,
+    /// The exits a person drew that don't run as they stand
+    /// (`edit::named`). The lists make none.
+    pub not_carried_out: Stopped,
+}
+
+#[cfg(test)]
+impl Made {
+    /// The exits of [`Self::not_carried_out`].
+    pub fn stopped(&self) -> std::collections::HashSet<String> {
+        self.not_carried_out.keys().cloned().collect()
+    }
 }
 
 /// The workflows of the defaults and of each profile.
@@ -174,7 +183,7 @@ pub fn from_lists(
         workflow,
         left_out,
         origins,
-        not_carried_out: HashSet::new(),
+        not_carried_out: Stopped::new(),
     }
 }
 

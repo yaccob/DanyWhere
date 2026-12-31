@@ -36,7 +36,7 @@ fn undone(memory: &MemoryFile, first: First, undo: &Value) -> Result<(), String>
     let whole = matches!(first, First::Template | First::PreviousState);
     crate::settings::update_made(memory, MadeBy::TakenBack, |settings| match whole {
         true => undo_template(settings, undo).map(drop),
-        false => edit_anywhere(settings, &scope, undo).map(drop),
+        false => crate::workflow::page::edit(settings, &scope, undo, platform()).map(drop),
     })
     .map(drop)
 }

@@ -1,8 +1,10 @@
 //! The workflow a profile's file brings along (`profile_transfer`): the
 //! imported profile runs the one a person changed there, so that it does
-//! here what the exported one did. It comes in as a change on the page
-//! does: what the page would refuse isn't taken. What its steps may do is
-//! decided before (`profile_import_steps`).
+//! here what the exported one did. It comes in as it is drawn, also with a box
+//! that doesn't run; one with something only another version knows, or that
+//! post-processes where the profile never does, isn't taken, since it would run
+//! unasked with that version or that choice. What its steps may do is decided
+//! before (`profile_import_steps`).
 
 use serde_json::Value;
 
@@ -11,7 +13,8 @@ use super::{
     runs, shortcuts_beside, stored_form, switch_own, Making,
 };
 use crate::append_text::KeyPlatform;
-use crate::settings::AppSettings;
+use crate::settings::{AppSettings, PostProcessMode};
+use crate::workflow::checks::{faults, CheckContext, POST_PROCESS_NEVER};
 use crate::workflow::complete::{circles_of, COMPLETE};
 use crate::workflow::edit::of_end::{ended_as, ENDED_AS};
 use crate::workflow::edit::{HOLD_MS_MAX, HOLD_MS_MIN, LIKE, STANDS_FOR};
@@ -27,7 +30,8 @@ pub enum WorkflowNotTaken {
     /// One of its keys is that of a whole app's shortcut here or of the
     /// profile's own cancel: the keys and that shortcut's binding id.
     KeyTaken { keys: String, binding: String },
-    /// It doesn't run here ([`runs::why_not`]); the code is for the log.
+    /// It doesn't run here ([`runs::why_not`]), or has a box that would run
+    /// unasked later; the code is for the log.
     DoesNotRun { code: String },
 }
 
@@ -102,6 +106,13 @@ pub fn take(
                 keys: keys.to_string(),
                 binding: binding.to_string(),
             });
+        }
+        let mut context = CheckContext::new(platform, making.library);
+        context.never_post_processes = values.post_process_mode == PostProcessMode::Never;
+        let later = |code: &&str| code.starts_with("unknown-") || *code == POST_PROCESS_NEVER;
+        if let Some(code) = faults(&workflow, &context).into_values().find(later) {
+            let code = code.to_string();
+            return Err(WorkflowNotTaken::DoesNotRun { code });
         }
         let ours = changed_form(&workflow, &making.changed_checksum(&values), &values);
         values.workflow = Some(ours.clone());

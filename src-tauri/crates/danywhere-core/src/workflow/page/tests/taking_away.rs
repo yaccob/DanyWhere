@@ -134,6 +134,7 @@ impl Page {
             Lacks::DownAtRest { .. }
             | Lacks::Step { .. }
             | Lacks::NotCarriedOut { .. }
+            | Lacks::Fault { .. }
             | Lacks::NeverHappens
             | Lacks::NobodyComes => false,
         })
@@ -497,6 +498,9 @@ fn a_key_given_to_two_boxes_of_a_state_takes_none_of_them_away() {
                 .iter()
                 .find(|exit| exit.from == 0 && exit.on == "press")
                 .unwrap();
+            let on_it = |exit: &&EditableExit| exit.keys.as_deref() == Some("ctrl+alt+f9");
+            let has_it = exits.iter().find(|exit| exit.from == 0 && on_it(exit));
+            let there = format!("key-in-state:{}", has_it.unwrap().id);
             for change in [
                 json!({ "op": "set_event", "exit": start.id, "on": "press", "keys": "ctrl+alt+f9" }),
                 json!({ "op": "rename_key", "from": start.keys, "to": "ctrl+alt+f9" }),
@@ -504,7 +508,7 @@ fn a_key_given_to_two_boxes_of_a_state_takes_none_of_them_away() {
                 let refused = page.make(&change);
                 assert_eq!(
                     refused.map(|done| done.told),
-                    Err("breaks:key-twice".to_string()),
+                    Err(there.clone()),
                     "{platform:?} {library:?}: {change}"
                 );
                 assert_eq!(page.holds(), before);

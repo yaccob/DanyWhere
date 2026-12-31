@@ -2,8 +2,10 @@
 //! changes a workflow will refuse or point out, and what the core will
 //! check when it reads one. The page says a problem in the person's
 //! language by its code ([`Problem::code`]) and what the problem names. A
-//! problem is an error, and the workflow doesn't run, or a hint, and it
-//! runs all the same ([`Problem::severity`]).
+//! problem is an error, and a box doesn't run for it ([`super::runnable`]; every
+//! other one does), or a hint, and it runs all the same
+//! ([`Problem::severity`]). What is wrong with a box by itself, whatever leads
+//! to it, says [`faults`].
 //!
 //! Errors:
 //! - no event twice in a circle ([`Problem::KeyTwice`]);
@@ -243,7 +245,7 @@ pub enum Problem {
 /// How much a problem weighs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Severity {
-    /// The workflow doesn't run.
+    /// A box doesn't run for it.
     Error,
     /// It runs all the same; the page points it out.
     Hint,
@@ -281,7 +283,7 @@ impl Problem {
         }
     }
 
-    /// Whether the workflow runs with it.
+    /// Whether every box runs with it.
     pub fn severity(&self) -> Severity {
         match self {
             // A key that can't go on to the app in front here (the system
@@ -300,27 +302,88 @@ impl Problem {
         }
     }
 
-    /// Whether it is an error: the workflow doesn't run.
+    /// Whether it is an error: a box doesn't run for it.
     pub fn is_error(&self) -> bool {
         self.severity() == Severity::Error
     }
 }
 
 impl Problem {
-    /// Whether nothing of the workflow runs with it: what the file says can't
-    /// be read for sure. With any other error it runs without the boxes that
-    /// can't ([`super::runnable`]).
-    pub fn stops_all(&self) -> bool {
+    /// The exit it names, if any; of two the first.
+    pub(super) fn exit(&self) -> Option<&str> {
         match self {
-            Self::ReleaseWithoutPress { .. }
-            | Self::TimeWhereNoneRuns { .. }
-            | Self::Unreachable { .. }
-            | Self::StepNeeds { .. }
-            | Self::CheckNamesPlace { .. }
-            | Self::RecordingLeftRunning { .. } => false,
-            _ => self.is_error(),
+            Self::ReleaseWithoutPress { exit }
+            | Self::TimeWhereNoneRuns { exit }
+            | Self::StepNeeds { exit, .. }
+            | Self::RecordingLeftRunning { exit }
+            | Self::ExitTwice { exit }
+            | Self::MissingKey { exit }
+            | Self::UnreadableKey { exit }
+            | Self::UnknownCommand { exit }
+            | Self::UnknownEvent { exit }
+            | Self::UnknownStep { exit, .. }
+            | Self::StepValue { exit, .. }
+            | Self::UnknownPrompt { exit, .. }
+            | Self::NotOnThisSystem { exit }
+            | Self::InsertBeforePostProcess { exit, .. }
+            | Self::InstructionAsDictation { exit }
+            | Self::CheckNamesPlace { exit, .. }
+            | Self::CheckNamesBesidePostProcess { exit, .. } => Some(exit),
+            Self::UnknownPieceRule { exit } => exit.as_deref(),
+            Self::KeyTwice { exits, .. } => Some(&exits[0]),
+            Self::Unreachable { .. } | Self::PiecesInPart => None,
         }
     }
+}
+
+/// The code of a press the keyboard library doesn't take
+/// (`registration::library_takes`): it never comes.
+pub(super) const KEY_NOT_TAKEN: &str = "key-not-taken";
+/// The code of a box that post-processes in a profile that never does.
+pub(super) const POST_PROCESS_NEVER: &str = "post-process-never";
+
+/// What is wrong with the boxes of `workflow` in `context` by themselves,
+/// whatever leads to them, by their exits' ids: the code of a problem, or one of
+/// those above. Such a box doesn't run, or never comes to it.
+pub(super) fn faults(workflow: &Workflow, context: &CheckContext) -> HashMap<String, &'static str> {
+    let mut faults = HashMap::new();
+    let mut problems = form(workflow, context);
+    // Whatever is recorded, its place is right after the recognition.
+    let beside = |problem: &Problem| matches!(problem, Problem::CheckNamesBesidePostProcess { .. });
+    let steps = workflow.exits.iter();
+    let steps = steps.flat_map(|exit| simulate(exit, Phase::Text, context).1);
+    problems.extend(steps.filter(beside));
+    for problem in problems.iter().filter(|one| one.is_error()) {
+        if let Some(exit) = problem.exit() {
+            faults.entry(exit.to_string()).or_insert(problem.code());
+        }
+    }
+    // Without a library no key comes at all, whichever it is.
+    let takes = |keys: &str| {
+        context.library == KeyboardImplementation::None
+            || super::registration::library_takes(keys, context.library)
+    };
+    for exit in &workflow.exits {
+        let keys = exit.keys.as_deref();
+        let keys = keys.filter(|keys| exit.on == On::Press && *keys != OTHER_KEY);
+        let fault = if !keys.is_none_or(takes) {
+            KEY_NOT_TAKEN
+        } else if context.never_post_processes && post_processes(exit) {
+            POST_PROCESS_NEVER
+        } else if takes_an_unknown_rule(workflow, exit) {
+            Problem::UnknownPieceRule { exit: None }.code()
+        } else {
+            continue;
+        };
+        faults.entry(exit.id.clone()).or_insert(fault);
+    }
+    faults
+}
+
+/// Whether a step of `exit` sends the text to a language model.
+fn post_processes(exit: &Exit) -> bool {
+    let mut steps = exit.steps.iter();
+    steps.any(|step| super::step_values::post_processes(&step.action))
 }
 
 /// The errors among `problems`.
@@ -331,12 +394,18 @@ pub fn errors(problems: &[Problem]) -> Vec<&Problem> {
         .collect()
 }
 
+/// What of `workflow` can't be read in one way alone: what isn't there or this
+/// version doesn't know ([`form`]), and two exits on one event.
+pub(super) fn unclear(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
+    let mut problems = form(workflow, context);
+    problems.retain(Problem::is_error);
+    problems.extend(keys_twice(workflow));
+    problems
+}
+
 /// Every problem of `workflow` in `context`; empty when it passes.
 pub fn check(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
     let mut problems = form(workflow, context);
-    if problems.iter().any(Problem::is_error) {
-        return problems;
-    }
     problems.extend(keys_twice(workflow));
     problems.extend(followed(workflow));
     problems.extend(phases(workflow, context));
@@ -364,6 +433,17 @@ fn not_here(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
 
 fn unknown_after(after: &After) -> bool {
     matches!(after, After::Unknown(_))
+}
+
+/// Whether `exit` ends a recording, or begins a spoken instruction, by a rule
+/// for the pieces of the workflow's defaults that this version doesn't know.
+fn takes_an_unknown_rule(workflow: &Workflow, exit: &Exit) -> bool {
+    let takes =
+        |action: &Action| matches!(action, Action::StopRecording | Action::StartInstruction);
+    let pieces = workflow.pieces_of(exit);
+    let rules = [pieces.text, pieces.context];
+    exit.steps.iter().any(|step| takes(&step.action))
+        && rules.iter().any(|rule| unknown_after(&rule.after))
 }
 
 /// The form: each exit's id once, keys where an event needs one and
@@ -470,7 +550,7 @@ pub(super) fn same_event(a: &Exit, b: &Exit) -> bool {
     }
 }
 
-fn keys_twice(workflow: &Workflow) -> Vec<Problem> {
+pub(super) fn keys_twice(workflow: &Workflow) -> Vec<Problem> {
     let mut problems = Vec::new();
     for nr in workflow.circle_numbers() {
         let exits: Vec<&Exit> = workflow.exits_from(nr).collect();
@@ -761,12 +841,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                         exit: exit.id.clone(),
                         step: index,
                     });
-                } else if exit.steps.iter().any(|step| {
-                    matches!(
-                        step.action,
-                        Action::PostProcess | Action::PostProcessWithInstruction
-                    )
-                }) {
+                } else if post_processes(exit) {
                     problems.push(Problem::CheckNamesBesidePostProcess {
                         exit: exit.id.clone(),
                         step: index,

@@ -16,6 +16,7 @@ use super::checks::{check, CheckContext, Need, Problem};
 use super::diagram::{diagram, taps, unreached, Unreached, WorkflowDiagram, WorkflowTap};
 use super::from_lists::Made;
 use super::model::{After, Exit, On, PieceRule, Pieces, Workflow, OTHER_KEY};
+use super::runnable::Lacks;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::profiles::ProfileValues;
@@ -122,9 +123,9 @@ pub enum WorkflowLeftOut {
     Other { reason: String },
 }
 
-/// The hint's code of an end whose key could never end a recording on Linux
-/// (`registration::ends_never_heard`); the refusal of one is named alike
-/// (`page::edit`).
+/// The code of an end whose key could never end a recording on Linux
+/// (`registration::ends_never_heard`): what a person's box lacks to run
+/// (`Lacks::Fault`), a hint at one the lists make.
 pub const END_NOT_ON_LINUX: &str = "end-not-on-linux";
 
 /// A hint of the checks, with the exit and its key where it names one.
@@ -219,32 +220,6 @@ fn values_of(settings: &AppSettings, scope: &Scope) -> Option<ProfileValues> {
             .iter()
             .find(|profile| &profile.id == id)
             .map(|profile| profile.values.clone()),
-    }
-}
-
-/// The exit a problem names, if any.
-fn exit_of(problem: &Problem) -> Option<&str> {
-    match problem {
-        Problem::ReleaseWithoutPress { exit }
-        | Problem::TimeWhereNoneRuns { exit }
-        | Problem::StepNeeds { exit, .. }
-        | Problem::RecordingLeftRunning { exit }
-        | Problem::ExitTwice { exit }
-        | Problem::MissingKey { exit }
-        | Problem::UnreadableKey { exit }
-        | Problem::UnknownCommand { exit }
-        | Problem::UnknownEvent { exit }
-        | Problem::UnknownStep { exit, .. }
-        | Problem::StepValue { exit, .. }
-        | Problem::UnknownPrompt { exit, .. }
-        | Problem::NotOnThisSystem { exit }
-        | Problem::InsertBeforePostProcess { exit, .. }
-        | Problem::InstructionAsDictation { exit }
-        | Problem::CheckNamesPlace { exit, .. }
-        | Problem::CheckNamesBesidePostProcess { exit, .. } => Some(exit),
-        Problem::UnknownPieceRule { exit } => exit.as_deref(),
-        Problem::KeyTwice { exits, .. } => Some(&exits[0]),
-        Problem::Unreachable { .. } | Problem::PiecesInPart => None,
     }
 }
 
@@ -418,6 +393,16 @@ pub fn view_by(
 ) -> Option<WorkflowView> {
     let drawing = Drawing::of(settings, scope, platform, wayland, by_rules)?;
     let runnable = super::stored::runnable(&drawing.made);
+    // The boxes of the picture that say themselves what is wrong with them.
+    let drawn = drawing.diagram.transitions.iter();
+    let drawn: HashSet<&str> = drawn.filter_map(|way| way.exit.as_deref()).collect();
+    let lacks = runnable.not_running().iter().flat_map(|one| &one.lacks);
+    let says_so: HashSet<String> = lacks
+        .filter_map(|lacks| match lacks {
+            Lacks::Fault { exit, .. } if drawn.contains(&**exit) => Some(exit.clone()),
+            _ => None,
+        })
+        .collect();
     let Drawing {
         values,
         made,
@@ -436,6 +421,7 @@ pub fn view_by(
         Some(_) => Vec::new(),
         None => super::registration::ends_never_heard(&made, platform, drawn_with)
             .into_iter()
+            .filter(|(exit, _)| !says_so.contains(*exit))
             .map(|(exit, keys)| (exit.to_string(), keys.to_string()))
             .collect(),
     };
@@ -487,18 +473,21 @@ pub fn view_by(
     let mut hints: Vec<WorkflowHint> = Vec::new();
     for problem in &problems {
         // A box that doesn't run says so itself, with what it lacks.
-        let shown_otherwise = matches!(
-            problem,
-            Problem::NotOnThisSystem { .. }
-                | Problem::ReleaseWithoutPress { .. }
-                | Problem::TimeWhereNoneRuns { .. }
-                | Problem::RecordingLeftRunning { .. }
-                | Problem::Unreachable { .. }
-        );
+        let at_the_box =
+            problem.is_error() && problem.exit().is_some_and(|exit| says_so.contains(exit));
+        let shown_otherwise = at_the_box
+            || matches!(
+                problem,
+                Problem::NotOnThisSystem { .. }
+                    | Problem::ReleaseWithoutPress { .. }
+                    | Problem::TimeWhereNoneRuns { .. }
+                    | Problem::RecordingLeftRunning { .. }
+                    | Problem::Unreachable { .. }
+            );
         if shown_otherwise || hands_on_for_another_key(&workflow, problem) {
             continue;
         }
-        let exit = exit_of(problem).map(str::to_string);
+        let exit = problem.exit().map(str::to_string);
         let (keys, command) = exit.as_deref().map(named_by).unwrap_or_default();
         let hint = WorkflowHint {
             code: problem.code().to_string(),

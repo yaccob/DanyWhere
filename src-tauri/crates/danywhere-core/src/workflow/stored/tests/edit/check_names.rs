@@ -282,10 +282,10 @@ fn the_check_added_to_an_end_runs_and_elsewhere_stops_it() {
     assert!(!runnable(&made).runs_somewhere(kept));
 
     let mut settings = three_profiles();
-    // Beside a post-processing step: refused.
+    // Beside a post-processing step: kept, and that end doesn't run.
     let mut beside = with_check_at(&exit, Action::Recognize);
     beside.insert(3, Step::of(Action::PostProcess));
-    let refused = edit_layer(
+    edit_layer(
         &mut settings,
         DEFAULT_PROFILE_ID,
         &Edit::SetSteps {
@@ -294,12 +294,14 @@ fn the_check_added_to_an_end_runs_and_elsewhere_stops_it() {
         },
         platform(),
     )
-    .unwrap_err();
-    assert!(
-        refused.code.contains("check-names-beside-post-process"),
-        "{}",
-        refused.code
-    );
+    .unwrap();
+    let (made, source) = what_runs(&settings, DEFAULT_PROFILE_ID);
+    assert_eq!(source, Source::Stored);
+    let runnable = runnable(&made);
+    let mut told = runnable.not_running().iter();
+    let told = told.find(|one| one.id == exit.id).unwrap();
+    let (code, exit) = ("check-names-beside-post-process".to_string(), exit.id);
+    assert_eq!(told.lacks, [Lacks::Fault { exit, code }]);
 }
 
 /// The defaults' workflow a person changed before there was the step.

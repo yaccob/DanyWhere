@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Nie zapisano: ten klawisz robiłby wtedy dwie rzeczy w jednym stanie.",
           "missingKey": "Nie zapisano: przejście potrzebuje klawisza.",
-          "unreadableKey": "Nie zapisano: DanyWhere nie może odczytać tego klawisza.",
-          "checkNamesPlace": "Nie zapisano: nazwy sprawdza się raz, zaraz po rozpoznaniu tekstu.",
-          "checkNamesBesidePostProcess": "Nie zapisano: zakończenie z przetwarzaniem końcowym nie sprawdza nazw; przetwarzanie końcowe już dostaje listy słów."
+          "unreadableKey": "Nie zapisano: DanyWhere nie może odczytać tego klawisza."
         },
         "unnamed": "Nie zapisano: klawisz, który rozpoczyna, przerywa lub kończy nagranie, musi robić to, co jeden z istniejących klawiszy (wybierz go w polu „Robi”).",
-        "keyNotTaken": "Nie zapisano: używana biblioteka klawiatury nie może zarejestrować tego klawisza na tym komputerze.",
-        "endNotOnLinux": "Nie zapisano: w Linuksie {{keys}} nigdy nie zakończy nagrania, bo podczas nagrywania DanyWhere słyszy tam tylko klawisze, które także je rozpoczynają. Użyj tego samego klawisza do rozpoczęcia i zakończenia.",
         "keyOfShortcut": "Nie zapisano: ten klawisz należy do skrótu „{{name}}”; jedno naciśnięcie uruchomiłoby oba.",
         "keyOfProfileShortcut": "Nie zapisano: w profilu „{{profile}}”, który podąża za tym przepływem pracy, ten klawisz należy do skrótu „{{name}}”; jedno naciśnięcie uruchomiłoby oba.",
         "stepsNotCarriedOut": "To zakończenie nie może wykonać tych akcji. Zatrzymanie, rozpoznawanie i historia pozostają bez zmian, a wstawianie, pisanie i klawisze następują po nich.",

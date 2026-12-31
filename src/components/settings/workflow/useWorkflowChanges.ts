@@ -244,14 +244,7 @@ export const useWorkflowChanges = ({
         if (answer.status === "error") {
           refuse();
           if (from === "undo" && overtaken(answer.error, made)) return false;
-          const says = refusalSentence(
-            answer.error,
-            t,
-            of.kind === "defaults",
-            os,
-            undefined,
-            named,
-          );
+          const says = refusalSentence(answer.error, t, undefined, named);
           say(says, true, made);
           return false;
         }
@@ -522,7 +515,7 @@ export const useWorkflowChanges = ({
     try {
       const answer = await commands.startWorkflowOver(of);
       if (answer.status === "error") {
-        say(refusalSentence(answer.error, t, of.kind === "defaults", os), true);
+        say(refusalSentence(answer.error, t), true);
         return false;
       }
       sayWhoHolds(beside);

@@ -336,7 +336,7 @@ describe("the form of the release left without adding", () => {
     await pressAdded();
     await releaseBegun();
     await releaseFilledIn();
-    instead = () => err("key-not-taken");
+    instead = () => err("key-of-shortcut:cancel:e4");
     await press(button("Add"));
     await settled();
     expect(title()).toContain("New transition from state");
@@ -431,12 +431,12 @@ describe("why “Add” can't be pressed", () => {
     expect(foot()).toContain(
       "F7 already has a transition for that in this state.",
     );
-    mockCommand("checkWorkflowEdit", async () => "key-not-taken");
+    mockCommand("checkWorkflowEdit", async () => "key-of-shortcut:cancel:e4");
     await press(form().getByRole("button", { name: /^Change Key: / }));
     await pressKeys("F8");
     await settle();
     expect(isGrey()).toBe(true);
-    expect(foot()).toContain("can't register that key on this computer");
+    expect(foot()).toContain("belongs to the shortcut “Cancel Shortcut”");
     mockCommand("checkWorkflowEdit", async () => null);
     await press(form().getByRole("button", { name: /^Change Key: / }));
     await pressKeys("F9");

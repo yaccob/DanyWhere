@@ -438,14 +438,15 @@ export const WorkflowSettings: React.FC = () => {
   const { language } = i18n;
   const stopped = useMemo(() => {
     if (!drawn || !editingShown) return new Map<number, string>();
-    const around = { drawn, editing: editingShown, os, t, language };
+    const scope: Scope = JSON.parse(scopeKey);
+    const around = { drawn, editing: editingShown, scope, os, t, language };
     return new Map(
       drawn.boxes.flatMap((box) => {
         const says = notRunningSentence(box, around);
         return says ? [[box.k, says] as const] : [];
       }),
     );
-  }, [drawn, editingShown, os, t, language]);
+  }, [drawn, editingShown, scopeKey, os, t, language]);
   // With the field goes the choice of a target: closed, opened at another
   // part, its part gone, the page turned to another profile or left; and with
   // its part what was begun in it. One the picture doesn't show for now, as it

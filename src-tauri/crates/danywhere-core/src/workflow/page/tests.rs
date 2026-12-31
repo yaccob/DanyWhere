@@ -55,37 +55,10 @@ fn page_of(memory: &MemoryFile, scope: &Scope) -> WorkflowEditing {
     editing(&crate::settings::load(memory), scope, platform()).unwrap()
 }
 
-/// [`edit`] as the tests here make their changes. What they say of an end on
-/// a key of its own holds for one Linux wouldn't take too: there it comes as
-/// from another computer (`unheard_ends` holds what the page itself says).
-fn edit_anywhere(
-    settings: &mut AppSettings,
-    scope: &Scope,
-    change: &Value,
-) -> Result<WorkflowEdited, String> {
-    match edit(settings, scope, change, platform()) {
-        Err(code) if code.starts_with(crate::workflow::view::END_NOT_ON_LINUX) => {
-            let edit = serde_json::from_value(change.clone()).unwrap();
-            let before = settings.clone();
-            let done = stored::edit_layer(settings, layer_id(scope), &edit, platform());
-            let done = done.map_err(|refused| refused.code)?;
-            let undo = done.undo.map(|undo| {
-                let undo = serde_json::to_value(undo).unwrap();
-                since::noted_once_stored(undo, &before, settings, layer_id(scope), platform())
-            });
-            Ok(WorkflowEdited {
-                told: done.told,
-                undo,
-            })
-        }
-        done => done,
-    }
-}
-
 fn change(memory: &MemoryFile, scope: &Scope, change: Value) -> Result<WorkflowEdited, String> {
     let mut out = None;
     crate::settings::update(memory, |settings| {
-        out = Some(edit_anywhere(settings, scope, &change)?);
+        out = Some(edit(settings, scope, &change, platform())?);
         Ok(())
     })?;
     Ok(out.unwrap())

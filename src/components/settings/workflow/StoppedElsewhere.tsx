@@ -16,7 +16,7 @@ import { stoppedElsewhere } from "./notRunning";
 import { WarningSign } from "./WarningSign";
 
 export const StoppedElsewhere: React.FC<
-  Pick<Around, "drawn" | "editing" | "os"> & {
+  Pick<Around, "drawn" | "editing" | "scope" | "os"> & {
     circle: DrawnCircle;
     /** The exits that didn't run before the box deleted here went; null where
      * none did. */

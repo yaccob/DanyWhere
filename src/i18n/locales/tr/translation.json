@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Kaydedilmedi: o tuş bir durumda iki şey yapardı.",
           "missingKey": "Kaydedilmedi: geçişin bir tuşa ihtiyacı var.",
-          "unreadableKey": "Kaydedilmedi: DanyWhere o tuşu okuyamıyor.",
-          "checkNamesPlace": "Kaydedilmedi: adlar bir kez, metin tanındıktan hemen sonra denetlenir.",
-          "checkNamesBesidePostProcess": "Kaydedilmedi: son işleme yapan bir bitiş adları denetlemez; son işleme sözcük listelerini zaten alır."
+          "unreadableKey": "Kaydedilmedi: DanyWhere o tuşu okuyamıyor."
         },
         "unnamed": "Kaydedilmedi: bir kaydı başlatan, kesen ya da bitiren tuş, mevcut tuşlardan birinin yaptığını yapmalı (“Yapar” altından seç).",
-        "keyNotTaken": "Kaydedilmedi: kullanılan klavye kitaplığı bu tuşu bu bilgisayarda kaydedemiyor.",
-        "endNotOnLinux": "Kaydedilmedi: Linux'ta {{keys}} kaydı hiçbir zaman bitirmezdi, çünkü kayıt sırasında DanyWhere orada yalnızca kayıt da başlatan tuşları duyar. Başlatmak ve bitirmek için aynı tuşu kullan.",
         "keyOfShortcut": "Kaydedilmedi: bu tuş “{{name}}” kısayoluna ait; tek basış ikisini birden tetikler.",
         "keyOfProfileShortcut": "Kaydedilmedi: bu iş akışını izleyen “{{profile}}” profilinde bu tuş “{{name}}” kısayoluna ait; tek basış ikisini de tetikler.",
         "stepsNotCarriedOut": "Bu bitiş bu eylemleri uygulayamaz. Durdurma, tanıma ve geçmiş olduğu gibi kalır; ekleme, yazma ve tuşlar bunlardan sonra gelir.",

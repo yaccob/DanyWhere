@@ -321,7 +321,8 @@ impl Model {
         let done = crate::settings::update_made(&self.memory, MadeBy::TakenBack, |settings| {
             match undo.whole {
                 true => undo_template(settings, &undo.change),
-                false => edit_anywhere(settings, &scope, &undo.change).map(|_| ()),
+                false => crate::workflow::page::edit(settings, &scope, &undo.change, platform())
+                    .map(|_| ()),
             }
         });
         match done {

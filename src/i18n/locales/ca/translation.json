@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "No desat: aquesta tecla faria dues coses en un estat.",
           "missingKey": "No desat: la transició necessita una tecla.",
-          "unreadableKey": "No desat: DanyWhere no pot llegir aquesta tecla.",
-          "checkNamesPlace": "No desat: els noms es comproven un cop, just després de reconèixer el text.",
-          "checkNamesBesidePostProcess": "No desat: un final amb postprocessament no comprova noms; el postprocessament ja rep les llistes de paraules."
+          "unreadableKey": "No desat: DanyWhere no pot llegir aquesta tecla."
         },
         "unnamed": "No desat: una tecla que inicia, talla o acaba un enregistrament ha de fer el que fa una de les tecles existents (tria-ho a «Fa»).",
-        "keyNotTaken": "No desat: la gestió del teclat en ús no pot registrar aquesta tecla en aquest ordinador.",
-        "endNotOnLinux": "No desat: a Linux, {{keys}} no acabaria mai l'enregistrament, perquè durant un enregistrament DanyWhere només hi sent les tecles que també n'inicien un. Fes servir la mateixa tecla per iniciar i acabar.",
         "keyOfShortcut": "No s'ha desat: aquesta tecla pertany a la drecera «{{name}}»; una sola pulsació activaria totes dues.",
         "keyOfProfileShortcut": "No s'ha desat: al perfil «{{profile}}», que segueix aquest flux de treball, aquesta tecla pertany a la drecera «{{name}}»; una pulsació activaria totes dues.",
         "stepsNotCarriedOut": "Aquest final no pot executar aquestes accions. Aturar, reconèixer i l'historial es queden com estan, i inserir, escriure i les tecles venen després.",

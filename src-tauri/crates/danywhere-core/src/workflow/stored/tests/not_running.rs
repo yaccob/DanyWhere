@@ -1,6 +1,5 @@
 //! A file with a box that doesn't run: it stays the one that runs, without
-//! that box, and never gives way to the lists for it. Only what can't be read
-//! for sure does that.
+//! that box, and never gives way to the lists for it, whatever is wrong with it.
 
 use super::older_file::{older_with, runs_on, LIBRARY};
 use super::*;
@@ -30,76 +29,51 @@ fn of(settings: &AppSettings) -> (Made, Source) {
 }
 
 #[test]
-fn the_lists_step_in_only_for_what_cant_be_read() {
+fn the_lists_step_in_for_no_box() {
     let press = |keys, to, steps| move |free| vec![exit("x", free, On::Press, keys, to, steps)];
     let on = |on, keys| move |free| vec![exit("x", free, on, Some(keys), free, Vec::new())];
     let at_rest = |steps| move |_| vec![exit("x", REST, On::Press, Some("f9"), REST, steps)];
     let step = |action| vec![Step::of(action)];
     type More = Box<dyn FnOnce(u32) -> Vec<Exit>>;
-    let cases: Vec<(&str, Source, More)> = vec![
-        ("unreachable", Source::Stored, {
+    let cases: Vec<(&str, More)> = vec![
+        ("unreachable", {
             Box::new(|_| vec![exit("x", 90, On::Press, Some("f9"), 91, ending())])
         }),
-        (
-            "release-without-press",
-            Source::Stored,
-            Box::new(on(On::Release, "f9")),
-        ),
-        (
-            "time-where-none-runs",
-            Source::Stored,
-            Box::new(on(On::Time, "f9")),
-        ),
-        ("recording-left-running", Source::Stored, {
+        ("release-without-press", Box::new(on(On::Release, "f9"))),
+        ("time-where-none-runs", Box::new(on(On::Time, "f9"))),
+        ("recording-left-running", {
             Box::new(press(Some("f9"), REST, Vec::new()))
         }),
-        ("step-needs", Source::Stored, Box::new(at_rest(ending()))),
-        (
-            "step-needs",
-            Source::Stored,
-            Box::new(at_rest(step(Action::Recognize))),
-        ),
+        ("step-needs", Box::new(at_rest(ending()))),
+        ("step-needs", Box::new(at_rest(step(Action::Recognize)))),
         (
             "check-names-place",
-            Source::Stored,
             Box::new(at_rest(step(Action::CheckNames))),
         ),
-        ("key-twice", Source::Lists, {
+        ("key-twice", {
             Box::new(|free| {
                 let one = |id| exit(id, free, On::Press, Some("f9"), free, Vec::new());
                 vec![one("x"), one("y")]
             })
         }),
-        ("exit-twice", Source::Lists, {
+        ("exit-twice", {
             Box::new(|free| {
                 let one = |keys| exit("x", free, On::Press, Some(keys), free, Vec::new());
                 vec![one("f9"), one("f10")]
             })
         }),
-        (
-            "missing-key",
-            Source::Lists,
-            Box::new(press(None, REST, Vec::new())),
-        ),
-        (
-            "unreadable-key",
-            Source::Lists,
-            Box::new(on(On::Press, "no such key")),
-        ),
-        (
-            "unknown-command",
-            Source::Lists,
-            Box::new(on(On::Command, "dance")),
-        ),
-        ("unknown-event", Source::Lists, {
+        ("missing-key", Box::new(press(None, REST, Vec::new()))),
+        ("unreadable-key", Box::new(on(On::Press, "no such key"))),
+        ("unknown-command", Box::new(on(On::Command, "dance"))),
+        ("unknown-event", {
             Box::new(on(On::Unknown("dance".to_string()), "f9"))
         }),
-        ("unknown-step", Source::Lists, {
+        ("unknown-step", {
             Box::new(at_rest(step(Action::Unknown("dance".to_string()))))
         }),
     ];
     let mut wrong = Vec::new();
-    for (code, source, more) in cases {
+    for (code, more) in cases {
         let settings = file(more);
         let stored = Workflow::from_json(settings.workflow.as_ref().unwrap()).unwrap();
         let problems = check(&stored, &CheckContext::new(MAC, LIBRARY));
@@ -107,8 +81,8 @@ fn the_lists_step_in_only_for_what_cant_be_read() {
         assert!(codes.contains(&code), "{code}: {codes:?}");
         let (made, runs) = of(&settings);
         let is_drawn = made.workflow.exits.iter().any(|exit| exit.id == "x");
-        if runs != source || is_drawn != (source == Source::Stored) {
-            wrong.push((code, source, runs));
+        if runs != Source::Stored || !is_drawn {
+            wrong.push((code, runs));
         }
     }
     assert!(wrong.is_empty(), "{} wrong: {wrong:?}", wrong.len());

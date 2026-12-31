@@ -125,28 +125,29 @@ fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
         };
         let start = first(Action::StartRecording, true);
         let end = first(Action::StopRecording, false);
+        let checks = CheckContext::new(platform, implementation);
+        let mut edits = vec![Edit::RenameKey {
+            from: start.keys.clone().unwrap(),
+            to: "f10".to_string(),
+        }];
+        // Linux would never hear that end.
+        if platform != KeyPlatform::Linux {
+            edits.push(Edit::SetEvent {
+                exit: end.id.clone(),
+                on: On::Press,
+                keys: Some("f9".to_string()),
+            });
+        }
         let edited = apply(
             &lists.workflow,
-            &Edit::Several {
-                edits: vec![
-                    Edit::RenameKey {
-                        from: start.keys.clone().unwrap(),
-                        to: "f10".to_string(),
-                    },
-                    Edit::SetEvent {
-                        exit: end.id.clone(),
-                        on: On::Press,
-                        keys: Some("f9".to_string()),
-                    },
-                ],
-            },
+            &Edit::Several { edits },
             &EditContext {
-                checks: CheckContext::new(platform, implementation),
+                checks: checks.clone(),
                 lists: &lists,
             },
         )
         .unwrap();
-        kept.made = named(&edited.workflow, |_| lists.clone());
+        kept.made = named(&edited.workflow, &checks, |_| lists.clone());
         assert!(kept.made.not_carried_out.is_empty());
         let Some(Origin::Starts { binding_id }) = kept.made.origins.get(&start.id).cloned() else {
             panic!("{platform:?}: the start starts");
@@ -209,6 +210,7 @@ fn a_start_added_at_rest_is_registered_at_rest_and_during_a_recording() {
             })
             .unwrap()
             .clone();
+        let checks = CheckContext::new(platform, implementation);
         let edited = apply(
             &lists.workflow,
             &Edit::Several {
@@ -234,12 +236,12 @@ fn a_start_added_at_rest_is_registered_at_rest_and_during_a_recording() {
                 ],
             },
             &EditContext {
-                checks: CheckContext::new(platform, implementation),
+                checks: checks.clone(),
                 lists: &lists,
             },
         )
         .unwrap();
-        kept.made = named(&edited.workflow, |_| lists.clone());
+        kept.made = named(&edited.workflow, &checks, |_| lists.clone());
         assert!(kept.made.not_carried_out.is_empty());
         let start = kept
             .made

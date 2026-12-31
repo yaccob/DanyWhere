@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "未保存：该按键会在一个状态中做两件事。",
           "missingKey": "未保存：转换需要一个按键。",
-          "unreadableKey": "未保存：DanyWhere 无法读取该按键。",
-          "checkNamesPlace": "未保存：名称只检查一次，就在识别文本之后。",
-          "checkNamesBesidePostProcess": "未保存：带后处理的结束不检查名称；后处理已经会收到词表。"
+          "unreadableKey": "未保存：DanyWhere 无法读取该按键。"
         },
         "unnamed": "未保存：开始、切开或结束录音的按键必须执行现有某个按键所做的事（请在“执行”下选择）。",
-        "keyNotTaken": "未保存：当前使用的键盘库无法在这台电脑上注册该按键。",
-        "endNotOnLinux": "未保存：在 Linux 上，{{keys}} 永远不会结束录音，因为录音期间 DanyWhere 只响应同时用来开始录音的按键。请用同一个按键开始和结束。",
         "keyOfShortcut": "未保存：该键属于快捷键“{{name}}”，按一下会同时触发两者。",
         "keyOfProfileShortcut": "未保存：在遵循此工作流的配置文件“{{profile}}”中，该按键属于快捷键“{{name}}”；按一次会同时触发两者。",
         "stepsNotCarriedOut": "此结束无法执行这些操作。停止、识别和历史记录保持不变，插入、输入和按键在它们之后。",

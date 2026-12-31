@@ -164,7 +164,7 @@ Nimmst du eine Aktion weg, bleiben alle anderen. Braucht eine von ihnen sie, sag
 Ein Stand kommt vollständig zurück oder gar nicht. Gehört zum Beispiel eine seiner Tasten inzwischen zu einer anderen Tastenkombination, sagt die Seite es und ändert nichts. Nennen seine Aktionen einen Prompt oder ein Modell, das es nicht mehr gibt, steht das da, bevor du dich entscheidest.
 
 :::note
-Einen Workflow, den ein neueres DanyWhere geschrieben hat oder der sich nicht lesen lässt, kannst du hier nicht ändern; die Seite sagt es. Läuft ein geänderter Workflow hier nicht, weil er einen Fehler hat oder mit anderen Einstellungen gemacht wurde, sagt die Seite es in Rot, und bis dahin gelten die Tastenlisten.
+Einen Workflow, den ein neueres DanyWhere geschrieben hat oder der sich nicht lesen lässt, kannst du hier nicht ändern; die Seite sagt es. Stimmt etwas an einem Übergang nicht, etwa eine Aktion, die diese Version nicht kennt, oder eine Taste, die sich hier nicht anmelden lässt, läuft nur dieser Übergang nicht und sagt, warum; alle anderen laufen. Läuft ein geänderter Workflow hier als Ganzes nicht, weil ihm etwas fehlt, sagt die Seite es in Rot, und bis dahin gelten die Tastenlisten.
 :::
 
 ## Mit einer Taste umschalten
@@ -245,7 +245,7 @@ Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt si
 - Ist **Tastatur-Implementierung** unter **App-Einstellungen › Bedienungshilfen** auf **Keine** gestellt, meldet DanyWhere keine Tasten an. Die Tasten im Diagramm bewirken dann nichts; nur die Befehle von außen starten und beenden eine Aufnahme. Ändern kannst du trotzdem jeden Übergang und Zustand; sobald du wieder eine Implementierung wählst, wirken die Tasten so, wie das Diagramm sie zeigt.
 
 :::caution[Linux]
-Unter Linux hört DanyWhere während einer Aufnahme nur Tasten, die getippt oder gehalten auch eine starten. Ein Ende auf einer anderen Taste nimmt die Seite dort deshalb nicht an und sagt, warum: Nimm dieselbe Taste zum Starten und Beenden. Hat ein Workflow schon so ein Ende, etwa weil er von einem anderen Computer kommt, bleibt er, wie er ist; das Feld des Übergangs sagt, dass seine Taste dort nichts bewirkt. In einem Workflow mit einem Zustand, in den [eine Taste umschaltet](#mit-einer-taste-umschalten), wirkt ein Ende auch unter Linux auf einer eigenen Taste.
+Unter Linux hört DanyWhere während einer Aufnahme nur Tasten, die getippt oder gehalten auch eine starten. Ein Ende auf einer anderen Taste läuft dort deshalb nicht: Die Seite speichert es, und das Feld des Übergangs sagt, warum. Hat eine Aufnahme kein anderes Ende, beginnt die Taste, die sie starten würde, keine. Nimm dieselbe Taste zum Starten und Beenden. In einem Workflow mit einem Zustand, in den [eine Taste umschaltet](#mit-einer-taste-umschalten), wirkt ein Ende auch unter Linux auf einer eigenen Taste.
 :::
 
 ## Weiter

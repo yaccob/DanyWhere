@@ -366,9 +366,9 @@ fn each_drawing(mut each: impl FnMut(&str, &[Circle], &AppSettings, KeyPlatform)
 }
 
 /// Start, then the box's key, the start key let go of before or after it:
-/// the recording ends, or goes on to the instruction, as its box says. None
-/// of these boxes is grey, but on Linux, which registers no key of a
-/// recording's besides those at rest.
+/// the recording ends, or goes on to the instruction, as its box says. All
+/// of these boxes run, but on Linux, which registers no key of a recording's
+/// besides those at rest: such a box doesn't, nor a start without another.
 #[test]
 fn a_key_of_its_own_does_what_its_box_says() {
     // It looks into the coordinator (the way back).
@@ -378,20 +378,36 @@ fn a_key_of_its_own_does_what_its_box_says() {
         let library = settings.keyboard_implementation;
         let kept = kept_of(settings, platform);
         let workflow = &kept.made.workflow;
+        let at_rest = |key: &str| {
+            let mut exits = workflow.exits_from(REST);
+            exits.find(|exit| exit.on == On::Press && exit.keys.as_deref() == Some(key))
+        };
+        // Linux hears the keys at rest alone.
+        let unheard = |key: &str| platform == KeyPlatform::Linux && at_rest(key).is_none();
         for (start, boxes) in circles {
-            let circle = workflow
-                .exits_from(REST)
-                .find(|exit| exit.on == On::Press && exit.keys.as_deref() == Some(*start))
-                .expect("the new start")
-                .to;
+            let Some(begins) = at_rest(start) else {
+                assert!(boxes.iter().all(|(key, _)| unheard(key)), "{what}: {start}");
+                for (held_by, mut keyboard) in keyboards(settings, platform, library) {
+                    keyboard.press(start);
+                    keyboard.release(start);
+                    pressed += 1;
+                    if !keyboard.did.is_empty() {
+                        let did = &keyboard.did;
+                        wrong.push(format!("{what}, keys {held_by}, {start}: did {did:?}"));
+                    }
+                }
+                continue;
+            };
+            let circle = begins.to;
             for (key, like) in boxes {
                 let exit = workflow
                     .exits_from(circle)
-                    .find(|exit| exit.keys.as_deref() == Some(*key))
-                    .expect("the new box");
+                    .find(|exit| exit.keys.as_deref() == Some(*key));
+                let unheard = unheard(key);
                 let does = match like {
                     Like::Instruction => "start_instruction".to_string(),
-                    _ => stops(&kept, exit),
+                    _ if unheard => String::new(),
+                    _ => stops(&kept, exit.expect("the new box")),
                 };
                 for (held_by, keyboard) in keyboards(settings, platform, library) {
                     for (start_held, key_ms) in [(false, 0), (true, 0), (false, HOLD_MS + 50)] {
@@ -407,9 +423,6 @@ fn a_key_of_its_own_does_what_its_box_says() {
                             keyboard.release(start);
                         }
                         pressed += 1;
-                        // Linux hears the keys at rest alone.
-                        let at_rest = circles.iter().any(|(start, _)| start == key);
-                        let unheard = platform == KeyPlatform::Linux && !at_rest;
                         let mut expected = vec!["start_recording".to_string()];
                         expected.extend((!unheard).then(|| does.clone()));
                         let goes_on = unheard || *like == Like::Instruction;
@@ -573,12 +586,19 @@ fn tab_ends_the_recording_it_is_drawn_in() {
 fn it_ends_with_the_steps_drawn() {
     for platform in systems_changed_here() {
         for library in LIBRARIES {
-            let circles = [("ctrl+f11", vec![("ctrl+f12", Like::End("ctrl+return"))])];
+            // Linux hears no key that ends a recording alone.
+            let key = match platform {
+                KeyPlatform::Linux => "ctrl+f11",
+                _ => "ctrl+f12",
+            };
+            let circles = [("ctrl+f11", vec![(key, Like::End("ctrl+return"))])];
             let settings = with_circles(&lists(platform, library), &circles, platform);
             let own = |settings: &AppSettings| {
                 let kept = kept_of(settings, platform);
                 let exits = kept.made.workflow.exits.iter();
-                let mut own = exits.filter(|exit| exit.keys.as_deref() == Some("ctrl+f12"));
+                let mut own = exits.filter(|exit| {
+                    exit.from != REST && exit.on == On::Press && exit.keys.as_deref() == Some(key)
+                });
                 (own.next().expect("the box").clone(), kept.clone())
             };
             let (exit, _) = own(&settings);
@@ -598,11 +618,8 @@ fn it_ends_with_the_steps_drawn() {
             };
             let carried_out = stored::end_steps_in(&kept, end, false, None).expect("changed steps");
             assert_eq!(carried_out.steps, fewer, "{platform:?} {library:?}");
-            if platform == KeyPlatform::Linux {
-                continue;
-            }
             for (_, mut keyboard) in keyboards(&settings, platform, library) {
-                for key in ["ctrl+f11", "ctrl+f12"] {
+                for key in ["ctrl+f11", key] {
                     keyboard.press(key);
                     keyboard.release(key);
                 }

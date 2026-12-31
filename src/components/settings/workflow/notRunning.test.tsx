@@ -21,6 +21,7 @@ import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
+import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { graphOf } from "@/lib/workflowDiagram/fromView";
 import { KeepsHeight } from "./KeepsHeight";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -52,7 +53,10 @@ const show = async (
   setOsType("linux");
   mockCommand("getWorkflowView", async () => ok(shown));
   mockCommand("getWorkflowEditing", async () => editing);
-  await renderPage(<WorkflowSettings />, { settings: settingsWith({}) });
+  await renderPage(<WorkflowSettings />, {
+    settings: settingsWith({}),
+    scope: DEFAULTS_SCOPE,
+  });
   await screen.findByTestId("workflow-picture", {}, { timeout: 20_000 });
   await settle();
 };
@@ -180,6 +184,22 @@ for (const [lack, says] of [
     /^Doesn’t run yet: No way leads from state \d+ back to rest\.$/,
   ],
   [{ kind: "never-happens" }, "Ctrl+Alt+Shift+Space is already down here."],
+  // What is wrong with the box itself.
+  ...Object.entries({
+    "unknown-step":
+      "An action of Ctrl+Alt+Shift+Space this version doesn't know.",
+    "step-value-of-wrong-kind":
+      "An action of Ctrl+Alt+Shift+Space this version doesn't know.",
+    "key-twice":
+      "Two transitions of one state have the same trigger: Ctrl+Alt+Shift+Space.",
+    "key-not-taken": "Ctrl+Alt+Shift+Space isn't registered on this computer.",
+    "end-not-on-linux":
+      "On Linux Ctrl+Alt+Shift+Space never ends the recording here: during a recording DanyWhere hears only keys there that also start one. Use the same key to start and to end.",
+    "post-process-never":
+      "Post-processing is off in the defaults. Switch it on first.",
+    "of-a-later-day":
+      "The workflow has a problem this version can't name (of-a-later-day).",
+  }).map(([code, says]) => [{ kind: "fault", exit: START.exit, code }, says]),
   // An action no box has, what the program can't carry out there, and
   // whatever it may name that this page doesn't know.
   ...[

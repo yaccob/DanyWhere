@@ -33,7 +33,7 @@ use crate::key_sides::identical_press;
 use crate::profile_layers::had_off;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
-use crate::workflow::change::refused;
+use crate::workflow::change::brings_a_fault;
 use crate::workflow::checks::CheckContext;
 use crate::workflow::complete::whole;
 use crate::workflow::edit::{bare, with_origins, EditContext};
@@ -394,10 +394,10 @@ impl Change {
         }
     }
 
-    /// `workflow` with every combination of `renames` renamed at once, with
-    /// the checks of a change on the page; `None` where nothing is renamed
-    /// or the workflow can't take the new keys (one of them is another
-    /// exit's there): it then stays with the keys it has.
+    /// `workflow` with every combination of `renames` renamed at once;
+    /// `None` where nothing is renamed or the workflow can't take the new keys
+    /// (one of them is another exit's there): it then stays with the keys it
+    /// has.
     fn renamed_in(
         &self,
         workflow: &Workflow,
@@ -426,8 +426,8 @@ impl Change {
         let mut checks = CheckContext::new(self.platform, self.is.library);
         checks.never_post_processes = never_post_processes(now);
         let context = EditContext { checks, lists };
-        let refused = refused((&before, &context), (&next, &context));
-        refused.is_ok().then_some(next)
+        let at_fault = brings_a_fault((&before, &context), (&next, &context));
+        (!at_fault).then_some(next)
     }
 }
 

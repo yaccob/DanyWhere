@@ -48,7 +48,7 @@ const useOffered = (
   },
 ) => {
   const { t } = useTranslation();
-  const { named, why } = cannotWords({ runs, scope, os, t });
+  const { named, why } = cannotWords({ runs, scope, t });
   // A whole effect says all the box then does.
   const whole = effectOptions(
     offers.flatMap(({ effect }) => (effect ? [effect] : [])),

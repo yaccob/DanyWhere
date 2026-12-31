@@ -13,11 +13,12 @@ use super::undone_in_defaults::{made, scope_of, undone};
 use super::*;
 use crate::settings::AppSettings;
 use crate::start_keys::bindings_to_register;
-use crate::workflow::model::{On, OTHER_KEY};
+use crate::workflow::model::{On, Workflow, OTHER_KEY};
 use crate::workflow::registration::registered_now;
 use crate::workflow::states::has_states;
 use crate::workflow::stored::LISTS;
 use crate::workflow::templates::Template;
+use crate::workflow::view::view;
 use crate::workflow::{KeptWorkflows, REST};
 
 const IDS: [&str; 2] = [DEFAULT_PROFILE_ID, PROFILE];
@@ -181,6 +182,30 @@ fn main_key(keys: &str) -> &str {
     keys.rsplit('+').next().unwrap()
 }
 
+/// The presses of layer `id`'s page in the circles `kept` leads to, but for boxes
+/// that say they don't run: on Linux an end on a key that starts nothing.
+fn running_presses(settings: &AppSettings, id: &str, kept: &Workflow) -> Presses {
+    let mut come_to = BTreeSet::from([REST]);
+    loop {
+        let on = kept
+            .exits
+            .iter()
+            .filter(|exit| come_to.contains(&exit.from));
+        let on: BTreeSet<u32> = on.map(|exit| exit.to).collect();
+        if on.is_subset(&come_to) {
+            break;
+        }
+        come_to.extend(on);
+    }
+    let scope = scope_of(id);
+    let view = view(settings, &scope, platform(), false).unwrap();
+    let stopped: BTreeSet<&String> = view.not_running.iter().map(|one| &one.id).collect();
+    let page = editing(settings, &scope, platform()).unwrap();
+    let press = page.exits.iter().filter(|exit| exit.on == "press");
+    let press = press.filter(|exit| !stopped.contains(&exit.id) && come_to.contains(&exit.from));
+    presses(press.map(|exit| (exit.from, exit.keys.clone(), exit.steps.clone())))
+}
+
 /// What the app takes up with layer `id` in use, where that is something
 /// else than its `page` shows: the workflow it runs, the keys registered at
 /// rest and those registered during a recording.
@@ -200,8 +225,10 @@ fn counts_otherwise(settings: &AppSettings, id: &str, page: &Layer) -> Vec<Strin
     let exits = kept.made.workflow.exits.iter();
     let press = exits.filter(|exit| exit.on == On::Press);
     let runs = presses(press.map(|exit| (exit.from, exit.keys.clone(), json!(exit.steps))));
-    if runs != page.presses {
-        wrong.push(format!("runs {runs:?}, page {:?}", page.presses));
+    let shown_to_run = running_presses(settings, id, &kept.made.workflow);
+    // What nothing leads to any more is in nobody's way.
+    if !shown_to_run.is_subset(&runs) || !runs.is_subset(&page.presses) {
+        wrong.push(format!("runs {runs:?}, page {shown_to_run:?}"));
     }
     for recording in [false, true] {
         let starting = bindings_to_register(&now.start_keys, &now.hold_keys);
@@ -213,7 +240,7 @@ fn counts_otherwise(settings: &AppSettings, id: &str, page: &Layer) -> Vec<Strin
         // of a workflow with states of its own (`registration::has_states`).
         let linux = platform == KeyPlatform::Linux;
         let shown_with = |all: bool| -> BTreeSet<_> {
-            let shown = page.presses.iter().filter(|(rest, ..)| all || *rest);
+            let shown = shown_to_run.iter().filter(|(rest, ..)| all || *rest);
             shown.map(|(_, keys, _)| keys.clone()).collect()
         };
         let shown = shown_with(recording && !linux);

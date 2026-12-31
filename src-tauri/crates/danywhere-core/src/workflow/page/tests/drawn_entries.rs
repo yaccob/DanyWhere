@@ -238,15 +238,12 @@ fn every_entry_is_a_box_whatever_was_changed() {
         let was = page.settings.clone();
         for change in changes.iter().flatten() {
             page.settings = was.clone();
-            // Linux refuses an end on a key that starts nothing any more.
-            if page.make(change).is_ok() {
-                let left = astray(&page, platform);
-                assert_eq!(left, Vec::<String>::new(), "{at}: {change}");
-                changed += 1;
-            }
+            page.made(change.clone());
+            let left = astray(&page, platform);
+            assert_eq!(left, Vec::<String>::new(), "{at}: {change}");
+            changed += 1;
         }
     });
-    // On Linux, which refuses some, 46.
     assert!(changed > 40, "{changed}");
 }
 

@@ -49,7 +49,7 @@ use crate::json_conversion::Serde;
 use crate::key_sides::{identical_press, same_press};
 use crate::profiles::ProfileValues;
 use crate::settings::PostProcessMode;
-use crate::workflow::change::refused;
+use crate::workflow::change::brings_a_fault;
 use crate::workflow::checks::{phases_of, CheckContext, Phase, Phases};
 use crate::workflow::complete::{changing::waits, led_through};
 use crate::workflow::edit::of_end::ended_as;
@@ -276,8 +276,7 @@ pub(super) fn carried(
         EditContext { checks, lists }
     };
     let (then, now) = (beside(&was.made, then), beside(&is.made, now));
-    let refused = refused((&before, &then), (&next, &now));
-    refused.is_ok().then_some(next)
+    (!brings_a_fault((&before, &then), (&next, &now))).then_some(next)
 }
 
 /// Which key left which state, and which boxes lead to rest anew.

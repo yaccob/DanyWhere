@@ -50,23 +50,21 @@
 //! [`registration::registered_now`] of the workflow of the profile that
 //! applies now), with the workflows worked out at each stored change of the
 //! settings and kept ([`KeptWorkflows`]), so that a press never waits for
-//! one; a workflow with an error doesn't run, and the lists' keys are
-//! registered then ([`registration::list_bindings`]). A key held while the
+//! one; a box with an error doesn't run, and its key isn't registered for it
+//! ([`edit::named`]). A key held while the
 //! profile changes follows its key, as [`same_state`] does: it ends as
 //! what it means in the new profile (`end_keys::followed`), and where it
 //! means nothing there, the profile it began in stays until it is let go
 //! of (`app_profiles::HeldKey`).
 //! The commands from outside (`--toggle-transcription`, its signal)
 //! start and end a recording with what the workflow's exits for them stand
-//! for ([`commands::command`], by [`Made::origins`]), the lists' only where
-//! the workflow has an error; each does what the circle the dictation is in
+//! for ([`commands::command`], by [`Made::origins`]); each does what the circle the dictation is in
 //! has for it, and nothing where that circle has no exit for it.
 //! What a press of a start or hold key is, by which the coordinator
 //! decides what it does in a recording (whether it starts, holds, which
 //! end it is and which instruction it cuts to), is read from the workflow
 //! of the profile whose keys apply now ([`roles::roles`], by playing it
-//! and by [`Made::origins`]), the lists' only where the workflow has an
-//! error.
+//! and by [`Made::origins`]).
 //! What the exits a run took come to in the coordinator's terms, the
 //! binding a recording starts under, the instruction shortcut it is cut
 //! to and the end as an `EndChoice`, says [`decide`], by the entry of the

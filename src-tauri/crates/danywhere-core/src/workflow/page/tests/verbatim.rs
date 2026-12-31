@@ -294,8 +294,9 @@ fn only_what_can_t_be_read_is_turned_down() {
             })
         };
         let twice = start.keys.as_deref().unwrap();
+        let there = format!("key-in-state:{}", start.id);
         let cases = [
-            (add(twice, json!([])), "breaks:key-twice"),
+            (add(twice, json!([])), &*there),
             (add("", json!([])), "breaks:missing-key"),
             (add("ctrl+nothing", json!([])), "breaks:unreadable-key"),
             (add(KEY, json!([{ "do": "dance" }])), "breaks:unknown-step"),

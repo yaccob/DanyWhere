@@ -8,13 +8,12 @@
 //! a later form of the picture (BPMN, a cut-out, circles for the phase
 //! only) calls the same ones.
 //!
-//! A change is refused where it brings an error the workflow didn't have
-//! (an error it had before stays the person's to mend, and a change that
-//! mends it goes). An exit that starts, cuts or ends a recording and stands for
-//! nothing the app can carry out is stored and doesn't run ([`named`]): such an
-//! exit stands for the entry of the lists it was made from, or for the one
-//! of the exit it was added like ([`LIKE`]), whose rule for the pieces it
-//! takes too; an exit at rest that starts a recording without either, or
+//! What a change draws is stored where it can be read in one way (`change`): a
+//! box that can't run as it stands doesn't ([`named`]), and every other one does.
+//! Nor does an exit that starts, cuts or ends a recording and stands for nothing
+//! the app can carry out: such an exit stands for the entry of the lists it was
+//! made from, or for the one of the exit it was added like ([`LIKE`]), whose rule
+//! for the pieces it takes too; an exit at rest that starts a recording without either, or
 //! like one whose entry has its key at rest already, starts under a binding
 //! of its own (`decide::binding_of_exit`), and so do those a workflow
 //! stored earlier notes one entry for. A changed workflow notes the entry each
@@ -34,12 +33,15 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::checks::CheckContext;
+use super::checks::{faults, keys_twice, CheckContext, Problem};
 use super::decide;
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
 use super::numbers::drawn;
+use super::registration::ends_never_heard;
+use super::runnable::{Lacks, Stopped};
 use super::stored::NotedInProfiles;
+use super::view::END_NOT_ON_LINUX;
 use crate::key_sides::identical_press;
 
 /// The shortest hold time the page takes.
@@ -221,15 +223,6 @@ pub struct EditContext<'a> {
     pub lists: &'a Made,
 }
 
-/// Whether `edit` only takes boxes away.
-pub(super) fn only_removes(edit: &Edit) -> bool {
-    match edit {
-        Edit::RemoveExit { .. } => true,
-        Edit::Several { edits } => edits.iter().all(only_removes),
-        _ => false,
-    }
-}
-
 /// The entries `workflow` notes its exits stand for ([`STANDS_FOR`]), by
 /// exit id; `None` where it notes none (it is the lists', or of a form
 /// before the note). An entry of a kind this build doesn't know (a newer
@@ -386,16 +379,26 @@ fn starts_openly(steps: &[Step]) -> bool {
     )
 }
 
-/// `workflow` with the entries its exits stand for in the lists `read_by` gives
-/// for what of it runs, and with those the app can't carry out
-/// ([`Made::not_carried_out`]): they are stored and drawn and don't run. What a
-/// box says that doesn't run anyway nobody has to carry out.
-pub fn named(workflow: &Workflow, read_by: impl Fn(&Workflow) -> Made) -> Made {
+/// `workflow`, read in `context`, with the entries its exits stand for in the
+/// lists `read_by` gives for what of it runs, and with those of its boxes that
+/// don't run as they stand ([`Made::not_carried_out`]): they are stored and
+/// drawn, and every other box runs. First what is wrong with a box by itself
+/// ([`faults`]); then, asked of what is left, since what doesn't run anyway
+/// is in nobody's way, what the app can't carry out, an end Linux never hears,
+/// and two boxes on one key in one state, neither of which is the one meant.
+pub fn named(
+    workflow: &Workflow,
+    context: &CheckContext,
+    read_by: impl Fn(&Workflow) -> Made,
+) -> Made {
+    let faults = faults(workflow, context).into_iter();
     let mut made = Made {
         workflow: workflow.clone(),
         left_out: Vec::new(),
         origins: HashMap::new(),
-        not_carried_out: HashSet::new(),
+        not_carried_out: faults
+            .map(|(exit, code)| (exit.clone(), fault(&exit, code)))
+            .collect(),
     };
     let (mut running, _) = super::stored::what_runs(made.clone());
     let lists = read_by(&running.workflow);
@@ -405,12 +408,40 @@ pub fn named(workflow: &Workflow, read_by: impl Fn(&Workflow) -> Made) -> Made {
         let of_running = origins_of(&running.workflow, &lists);
         made.origins.extend(of_running.clone());
         running.origins = of_running;
-        let more = not_carried_out(&running, &lists);
+        let more = stopping(&running, &lists, context);
         if more.is_empty() {
             return made;
         }
         made.not_carried_out.extend(more);
         (running, _) = super::stored::what_runs(made.clone());
+    }
+}
+
+/// The boxes of `running`, all of which run, that can't beside the others, each
+/// with what it lacks ([`named`]).
+fn stopping(running: &Made, lists: &Made, context: &CheckContext) -> Stopped {
+    let not_carried_out = not_carried_out(running, lists).into_iter();
+    let mut found: Stopped = not_carried_out
+        .map(|exit| (exit.clone(), Lacks::NotCarriedOut { exit }))
+        .collect();
+    let unheard = ends_never_heard(running, context.platform, context.library).into_iter();
+    found.extend(unheard.map(|(exit, _)| (exit.to_string(), fault(exit, END_NOT_ON_LINUX))));
+    if found.is_empty() {
+        for problem in keys_twice(&running.workflow) {
+            let code = problem.code();
+            if let Problem::KeyTwice { exits, .. } = problem {
+                found.extend(exits.map(|exit| (exit.clone(), fault(&exit, code))));
+            }
+        }
+    }
+    found
+}
+
+/// That something is wrong with `exit` itself, by its `code`.
+fn fault(exit: &str, code: &str) -> Lacks {
+    Lacks::Fault {
+        exit: exit.to_string(),
+        code: code.to_string(),
     }
 }
 
@@ -432,48 +463,6 @@ pub fn not_carried_out(made: &Made, lists: &Made) -> HashSet<String> {
     found
 }
 
-/// Whether keyboard library `library` takes every key of `workflow` that
-/// the workflow the lists make, `lists`, doesn't have: the backends
-/// register the lists' keys at their start, each checked and reset where
-/// the library can't take it (`shortcut::backend::reset_invalid` in the
-/// app), and a pass after it moves a start or an end to the key its
-/// workflow gives it (`registration::at_rest_of`,
-/// `registration::recording_bindings_of`), which nothing checks then. A
-/// key the library refuses would leave that start or end without any key,
-/// so a change on the page never brings one. A stored workflow that has
-/// one runs all the same, its key not registered: it was changed with
-/// another library or on another computer (`stored::runs`).
-/// Else the first exit with such a key.
-pub fn keys_taken(
-    workflow: &Workflow,
-    lists: &Made,
-    library: crate::settings::KeyboardImplementation,
-) -> Result<(), String> {
-    let listed = |keys: &str| {
-        lists
-            .workflow
-            .exits
-            .iter()
-            .filter_map(|exit| exit.keys.as_deref())
-            .any(|other| identical_press(other, keys))
-    };
-    for exit in &workflow.exits {
-        if exit.on == On::Command {
-            continue;
-        }
-        let Some(keys) = exit.keys.as_deref() else {
-            continue;
-        };
-        if keys == super::model::OTHER_KEY || listed(keys) {
-            continue;
-        }
-        if !super::registration::library_takes(keys, library) {
-            return Err(exit.id.clone());
-        }
-    }
-    Ok(())
-}
-
 /// Whether `action` takes the dictation's text where it goes once it is
 /// recognized and post-processed (`end_run::plan`).
 pub(super) fn delivers(action: &Action) -> bool {
@@ -493,13 +482,6 @@ pub(super) fn post_processes(action: &Action) -> bool {
         action,
         Action::PostProcess | Action::PostProcessWithInstruction
     )
-}
-
-/// The first exit of `workflow` that post-processes, which a profile that never
-/// does so can't carry out.
-pub fn first_post_processing(workflow: &Workflow) -> Option<&Exit> {
-    let mut exits = workflow.exits.iter();
-    exits.find(|exit| exit.steps.iter().any(|step| post_processes(&step.action)))
 }
 
 /// The end a dictation reads an exit's steps by, which stands for `end`

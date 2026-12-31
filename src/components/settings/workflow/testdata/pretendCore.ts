@@ -506,10 +506,10 @@ const sameEvent = (a: EditableExit, b: EditableExit): boolean =>
     ? samePress(a.keys, b.keys)
     : a.on !== "command" && same(a.keys, b.keys));
 
-/** Whether a key does two things in one state. */
-const keyTwice = (exits: EditableExit[]): boolean =>
-  exits.some((exit, at) =>
-    exits.some((one, i) => i < at && sameEvent(one, exit)),
+/** The exits that share their key with another one in their state. */
+const keyTwice = (exits: EditableExit[]): EditableExit[] =>
+  exits.filter((exit) =>
+    exits.some((one) => one !== exit && sameEvent(one, exit)),
   );
 
 /** An id no exit has. */
@@ -640,7 +640,11 @@ export const editedBy = (
   };
   make(edit);
   if (missing !== null) return `circle-not-found:${missing}`;
-  if (!keyTwice(workflow.exits) && keyTwice(exits)) return "breaks:key-twice";
+  const twice = keyTwice(workflow.exits).length > 0 ? [] : keyTwice(exits);
+  const there = twice.find((exit) =>
+    workflow.exits.some((was) => was.id === exit.id && sameEvent(was, exit)),
+  );
+  if (twice.length > 0) return `key-in-state:${(there ?? twice[0]).id}`;
   return {
     exits: editingOf({ exits, names }).exits,
     names: names.filter((name) =>

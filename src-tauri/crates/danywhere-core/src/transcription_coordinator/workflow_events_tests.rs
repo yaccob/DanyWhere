@@ -6,6 +6,7 @@
 //! out by the coordinator as it runs.
 
 use super::workflow_states::{edited, everywhere, exit, factory, known, Desk, Factory, REST_};
+use crate::append_text::KeyPlatform;
 use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::edit::{Edit, Target};
@@ -110,7 +111,12 @@ fn a_recording_starts_and_ends_at_whichever_event_its_actions_stand() {
                 let edits = boxes(&start, &end, &known);
                 let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
                 let mut desk = Desk::new(&settings, platform, library);
-                assert!(desk.keys().iter().any(|keys| keys == FIRST), "{name}");
+                if !desk.keys().iter().any(|keys| keys == FIRST) {
+                    // On Linux a start whose only end nobody hears begins nothing.
+                    assert!(platform == KeyPlatform::Linux, "{name}");
+                    unheard.push(end.clone());
+                    continue;
+                }
                 let at = |on: &On| EVENTS.iter().position(|one| one == on).unwrap();
                 let expected = [
                     [0, 1, 2].map(|event| event >= at(&start)),

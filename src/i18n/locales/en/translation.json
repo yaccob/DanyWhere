@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Not saved: that key would then do two things in one state.",
           "missingKey": "Not saved: the transition needs a key.",
-          "unreadableKey": "Not saved: DanyWhere can't read that key.",
-          "checkNamesPlace": "Not saved: names are checked once, right after the text is recognized.",
-          "checkNamesBesidePostProcess": "Not saved: an end that post-processes doesn't check the names; post-processing gets the word lists already."
+          "unreadableKey": "Not saved: DanyWhere can't read that key."
         },
         "unnamed": "Not saved: a key that starts, cuts or ends a recording has to do what one of the existing keys does (choose it under “Does”).",
-        "keyNotTaken": "Not saved: the keyboard library in use can't register that key on this computer.",
-        "endNotOnLinux": "Not saved: on Linux {{keys}} would never end the recording, since DanyWhere hears only keys there during a recording that also start one. Use the same key to start and to end.",
         "keyOfShortcut": "Not saved: that key belongs to the shortcut “{{name}}”; one press would set off both.",
         "keyOfProfileShortcut": "Not saved: in the profile “{{profile}}”, which follows this workflow, that key belongs to the shortcut “{{name}}”; one press would set off both.",
         "stepsNotCarriedOut": "This end can't carry out these actions. Stopping, recognizing and History stay as they are, and inserting, typing and keys come after them.",

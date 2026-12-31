@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "No guardado: esa tecla haría entonces dos cosas en un estado.",
           "missingKey": "No guardado: la transición necesita una tecla.",
-          "unreadableKey": "No guardado: DanyWhere no puede leer esa tecla.",
-          "checkNamesPlace": "No guardado: los nombres se comprueban una vez, justo después de reconocer el texto.",
-          "checkNamesBesidePostProcess": "No guardado: un final con posprocesado no comprueba nombres; el posprocesado ya recibe las listas de palabras."
+          "unreadableKey": "No guardado: DanyWhere no puede leer esa tecla."
         },
         "unnamed": "No guardado: una tecla que inicia, corta o termina una grabación debe hacer lo que hace una de las teclas existentes (elígela en «Hace»).",
-        "keyNotTaken": "No guardado: la biblioteca de teclado en uso no puede registrar esa tecla en este ordenador.",
-        "endNotOnLinux": "No guardado: en Linux, {{keys}} nunca terminaría la grabación, porque DanyWhere solo oye allí durante una grabación las teclas que también inician una. Usa la misma tecla para iniciar y terminar.",
         "keyOfShortcut": "No se ha guardado: esa tecla pertenece al atajo «{{name}}»; una sola pulsación activaría los dos.",
         "keyOfProfileShortcut": "No se ha guardado: en el perfil «{{profile}}», que sigue este flujo de trabajo, esa tecla pertenece al atajo «{{name}}»; una pulsación activaría ambos.",
         "stepsNotCarriedOut": "Este final no puede ejecutar estas acciones. Detener, reconocer y el historial se quedan como están, y insertar, escribir y las teclas van después.",

@@ -47,7 +47,7 @@ fn kept_and_not_run(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec
     let mut exits = made.workflow.exits.iter();
     let now = exits.find(|other| other.id == exit).unwrap();
     assert_eq!(now.steps, steps);
-    assert_eq!(made.not_carried_out, HashSet::from([exit.to_string()]));
+    assert_eq!(made.stopped(), HashSet::from([exit.to_string()]));
 }
 
 /// Layer `id`'s exit `exit`, and the exits of the same end in its phase
@@ -65,30 +65,6 @@ fn taken_steps(settings: &mut AppSettings, id: &str, exit: &str, steps: Vec<Step
         .find(|other| other.id == exit)
         .unwrap();
     assert_eq!(now.steps, steps);
-}
-
-/// Layer `id`'s exit `exit` with `steps` instead: refused with the code `kind`,
-/// and nothing stored.
-fn refused_steps_with(
-    settings: &mut AppSettings,
-    id: &str,
-    exit: &str,
-    steps: Vec<Step>,
-    kind: &str,
-) {
-    let before = serde_json::to_value(&*settings).unwrap();
-    let refused = edit_layer(
-        settings,
-        id,
-        &Edit::SetSteps {
-            exit: exit.to_string(),
-            steps,
-        },
-        platform(),
-    )
-    .unwrap_err();
-    assert_eq!(refused.code, format!("{kind}:{exit}"));
-    assert_eq!(serde_json::to_value(&*settings).unwrap(), before);
 }
 
 #[test]
@@ -127,9 +103,9 @@ fn an_end_s_post_processing_step_taken_away_or_added_runs_and_elsewhere_doesnt()
             layer(&settings, id).post_process_mode == crate::settings::PostProcessMode::Never;
         if never {
             // A profile that never post-processes sends nothing, whatever
-            // an exit says: refused.
+            // an exit says.
             assert!(!holds);
-            refused_steps_with(&mut changed, id, &exit.id, steps, "post-process-never");
+            kept_and_not_run(&mut changed, id, &exit.id, steps);
             continue;
         }
         taken_steps(&mut changed, id, &exit.id, steps);
@@ -223,7 +199,7 @@ fn a_stored_end_whose_steps_the_app_doesnt_carry_out_stops_alone() {
     profile.values.workflow = Some(stored_form(&changed, &sha256, false));
     let (made, source) = what_runs(&settings, WORK);
     assert_eq!(source, Source::Stored);
-    assert_eq!(made.not_carried_out, HashSet::from([exit.id]));
+    assert_eq!(made.stopped(), HashSet::from([exit.id]));
 }
 
 /// A delivery the app doesn't run keeps its box from running, and no other.
@@ -254,7 +230,8 @@ fn a_box_with_a_delivery_the_app_doesnt_run_stops_alone() {
         let its = its.unwrap();
         its.steps.retain(|step| !delivers(step));
         its.steps.extend(delivery.iter().cloned());
-        let made = crate::workflow::edit::named(&changed, |_| lists.clone());
+        let context = CheckContext::new(platform(), settings.keyboard_implementation);
+        let made = crate::workflow::edit::named(&changed, &context, |_| lists.clone());
         let (running, _) = super::super::super::what_runs(made);
         let runs = |id: &str| running.workflow.exits.iter().any(|exit| exit.id == id);
         assert!(!runs(&exit.id), "{delivery:?}");

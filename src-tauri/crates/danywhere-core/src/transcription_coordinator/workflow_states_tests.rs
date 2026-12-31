@@ -1304,7 +1304,7 @@ fn keyboards(
 /// whose recording another key ends as an end there is does: the new key
 /// ends it, and the end it is like keeps its own key. On Linux, which
 /// registers no key only for a recording in a workflow without other
-/// circles, the new key is the app's and its box grey.
+/// circles, nothing begins: no key would end it, and both keys are the app's.
 #[test]
 fn a_new_circle_ends_by_a_key_of_its_own() {
     everywhere(|platform, library, name| {
@@ -1327,6 +1327,12 @@ fn a_new_circle_ends_by_a_key_of_its_own() {
             for (keys, mut desk) in keyboards(&settings, platform, library) {
                 let what = format!("{name}, {keys}: {start}, {by}");
                 desk.tap(start);
+                if platform == KeyPlatform::Linux && by != start {
+                    desk.tap(by);
+                    assert_eq!(desk.did(), Vec::<String>::new(), "{what}");
+                    assert_eq!(desk.reached(), [start, by], "{what}");
+                    continue;
+                }
                 if !desk.records() {
                     // Where rest asks for a modifier, F9 alone is no key.
                     let (platform, library) = desk.shared.app().machine();
@@ -1337,11 +1343,6 @@ fn a_new_circle_ends_by_a_key_of_its_own() {
                     continue;
                 }
                 desk.tap(by);
-                if platform == KeyPlatform::Linux && by != start {
-                    assert!(desk.records(), "{what}");
-                    assert_eq!(desk.reached(), [by], "{what}");
-                    continue;
-                }
                 assert_eq!(desk.did(), [STARTS.to_string(), stop.clone()], "{what}");
                 assert_eq!(desk.reached(), Vec::<String>::new(), "{what}");
                 // The end it is like, in its own branch, and the new key
@@ -1441,8 +1442,8 @@ fn a_way_on_to_where_a_command_alone_ends_is_a_command_s_alone() {
 
 /// Plays every box of the picture of `settings` in every state it draws, as
 /// `workflow_taken_down::played` does for a workflow without such circles:
-/// it does what it says and leads where it leads, a grey one does nothing
-/// and its key reaches the app in front. The boxes played, the grey ones
+/// it does what it says and leads where it leads, a grey one and one that
+/// doesn't run there do nothing and their keys reach the app in front. The boxes played, the grey ones
 /// among them, and each difference.
 fn played(
     settings: &AppSettings,
@@ -1462,12 +1463,18 @@ fn played(
         .expect("the page shows it")
     });
     let diagram = &view.diagram;
+    let stops = |state: u32, exit: &String| {
+        let state = &diagram.states[state as usize];
+        let at = (exit, state.circle, &state.held);
+        let mut stopped = view.not_running.iter();
+        stopped.any(|one| (&one.id, one.state, &one.down) == at)
+    };
     let grey = |one: &WorkflowTransition| {
         one.on == WorkflowMoves::Press
             && one
                 .exit
                 .as_ref()
-                .is_some_and(|exit| view.unregistered.contains(exit))
+                .is_some_and(|exit| view.unregistered.contains(exit) || stops(one.from, exit))
     };
     let start = Desk::new(settings, platform, library);
     let kept = start.shared.app().kept();

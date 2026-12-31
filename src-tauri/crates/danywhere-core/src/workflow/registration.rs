@@ -421,8 +421,8 @@ pub fn library_takes(combination: &str, library: KeyboardImplementation) -> bool
 /// The bindings of the lists of `values` that can end a recording or go
 /// on to its instruction, in the order [`recording_bindings`] names them,
 /// each combination once; none on Linux. What `shortcut::profile_sync`
-/// registers during a recording where the workflow has an error and so
-/// doesn't run: the keys as the lists have them, so that none is dead.
+/// registers during a recording where the workflow doesn't run as a
+/// whole ([`Kept::runs`]): the keys as the lists have them, so that none is dead.
 pub fn list_bindings(values: &ProfileValues, platform: KeyPlatform) -> Vec<ShortcutBinding> {
     if platform == KeyPlatform::Linux {
         return Vec::new();
@@ -1178,8 +1178,8 @@ impl From<u32> for At<'_> {
 /// what the workflow registers in its circles besides
 /// ([`recording_bindings_of`]), each where no registered shortcut of the
 /// whole app or the cancel shortcut has a combination one press fires with
-/// it: those go before every key of a workflow. A workflow with an error
-/// doesn't run ([`Kept::runs`]): then every end and instruction key of the
+/// it: those go before every key of a workflow. Where the workflow doesn't
+/// run as a whole ([`Kept::runs`]), every end and instruction key of the
 /// lists is registered during a recording ([`list_bindings`]), so that no
 /// key is dead.
 ///
@@ -1238,7 +1238,7 @@ pub fn registered_now<'a>(
     } else if kept.runs {
         recording_bindings_of(&values, &kept.made, platform, library)
     } else {
-        log::error!("The workflow of the keys has errors: the lists' keys are registered");
+        log::error!("The workflow of the keys doesn't run: the lists' keys are registered");
         list_bindings(&values, platform)
     };
     for binding in during {

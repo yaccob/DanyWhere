@@ -118,7 +118,8 @@ fn a_stored_workflow_the_lists_cant_say_runs_with_the_entries_its_exits_stand_fo
     let (follows, source) = what_runs(&settings, FOLLOWS);
     assert_eq!(source, Source::Stored);
     assert_eq!(follows.workflow, made.workflow);
-    // And the kept workflow the keys look up is it.
+    // And the kept workflow the keys look up is what runs of it: on Linux not
+    // the end moved to a key that starts nothing.
     let kept = crate::workflow::make(
         &layer(&settings, DEFAULT_PROFILE_ID),
         settings.hold_threshold_ms,
@@ -126,7 +127,8 @@ fn a_stored_workflow_the_lists_cant_say_runs_with_the_entries_its_exits_stand_fo
         settings.keyboard_implementation,
     );
     assert!(kept.runs);
-    assert_eq!(kept.made.workflow, made.workflow);
+    let (running, _) = crate::workflow::stored::what_runs(made);
+    assert_eq!(kept.made.workflow, running.workflow);
 }
 
 /// The boxes of the defaults' workflow the app can't carry out, each shown so in
@@ -143,8 +145,13 @@ fn not_carried_out(settings: &AppSettings) -> Vec<String> {
         let mut boxes = runnable.not_running().iter();
         boxes.any(|one| one.id == *id && one.lacks.contains(&own))
     };
-    assert!(made.not_carried_out.iter().all(shown));
-    let mut ids: Vec<String> = made.not_carried_out.into_iter().collect();
+    let stopped = made.not_carried_out.values();
+    let stopped = stopped.filter_map(|lacks| match lacks {
+        Lacks::NotCarriedOut { exit } => Some(exit.clone()),
+        _ => None,
+    });
+    let mut ids: Vec<String> = stopped.collect();
+    assert!(ids.iter().all(shown));
     ids.sort();
     ids
 }
@@ -1051,7 +1058,7 @@ fn of_an_end_s_stored_exits_in_a_phase_the_one_that_differs_doesnt_run() {
         settings.keyboard_implementation,
     );
     assert_eq!(source, Source::Stored);
-    assert_eq!(made.not_carried_out, HashSet::from([last.id.clone()]));
+    assert_eq!(made.stopped(), HashSet::from([last.id.clone()]));
 }
 
 #[test]
@@ -1840,10 +1847,9 @@ fn start_moved_to(
 
 #[test]
 fn a_changed_workflow_with_a_key_its_library_doesnt_take_runs_without_that_key() {
-    // The page never brings such a key (`edit::keys_taken`), but a switch
-    // of the library, the settings of another computer and the fallback
-    // while another app holds the keys do. The lists never step in: they
-    // still have the keys the person took away.
+    // The page brings such a key, a switch of the library, the settings of
+    // another computer and the fallback while another app holds the keys.
+    // The lists never step in: they still have the keys the person took away.
     use crate::settings::KeyboardImplementation;
     use crate::workflow::registration::library_takes;
     let settings = three_profiles();

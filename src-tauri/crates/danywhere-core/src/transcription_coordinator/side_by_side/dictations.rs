@@ -9,7 +9,7 @@ use super::{sequences, told, Seen, Setup};
 use crate::workflow::runnable::Lacks;
 
 /// Whether every box of the defaults' and every profile's workflow runs
-/// wherever it can happen.
+/// wherever it can happen, but for those with something wrong in themselves.
 fn drawn_whole(setup: &Setup) -> bool {
     let mut app = setup.app_by_rules.clone();
     let layers = setup.settings.profiles.iter();
@@ -19,7 +19,12 @@ fn drawn_whole(setup: &Setup) -> bool {
         let kept = app.kept();
         let not_running = kept.runnable.not_running().iter();
         let mut lacks = not_running.flat_map(|one| &one.lacks);
-        lacks.all(|lacks| matches!(lacks, Lacks::NeverHappens | Lacks::NobodyComes))
+        lacks.all(|lacks| {
+            matches!(
+                lacks,
+                Lacks::NeverHappens | Lacks::NobodyComes | Lacks::Fault { .. }
+            )
+        })
     })
 }
 

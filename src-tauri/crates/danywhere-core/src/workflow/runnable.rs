@@ -14,9 +14,10 @@
 //! it, and a command from outside, do what is drawn for them there too, but are
 //! no way to rest.
 //!
-//! A box runs where the arrival it leads to is good and none of its steps lacks
-//! what it needs there ([`super::checks`]). Found by taking every arrival for
-//! good and striking the others until nothing changes.
+//! A box runs where the arrival it leads to is good, none of its steps lacks
+//! what it needs there ([`super::checks`]) and nothing is wrong with the box
+//! itself ([`Stopped`]). Found by taking every arrival for good and striking the
+//! others until nothing changes.
 //!
 //! A key counts as surely down at rest where it came there down without a
 //! state that has no box for its release: from such a one on it may be up, as
@@ -86,8 +87,12 @@ pub enum Lacks {
         recorded: Recorded,
     },
     /// The app can't do what `exit` says, whatever is recorded
-    /// (`Made::not_carried_out`).
+    /// (`edit::not_carried_out`).
     NotCarriedOut { exit: String },
+    /// Something is wrong with `exit` itself: the code of a problem of the
+    /// checks, or of a reason they don't know (`checks::faults`,
+    /// `view::END_NOT_ON_LINUX`).
+    Fault { exit: String, code: String },
     /// Its event can't happen there.
     NeverHappens,
     /// No box that runs leads to its state.
@@ -105,6 +110,9 @@ pub enum Recorded {
     Shown,
 }
 
+/// What boxes lack that run nowhere, whatever they lead to, by the exit's id.
+pub type Stopped = HashMap<String, Lacks>;
+
 /// What a workflow's boxes come to, worked out once.
 #[derive(Debug, Clone, Default)]
 pub struct Runnable {
@@ -115,7 +123,7 @@ pub struct Runnable {
     not_running: Vec<NotRunning>,
     /// The boxes beside which one is on another key.
     pub other_keys: Vec<OtherKey>,
-    not_carried_out: HashSet<String>,
+    stopped: Stopped,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -223,20 +231,20 @@ struct Ways {
 impl Runnable {
     /// The boxes of `workflow`, as it is drawn.
     pub fn of(workflow: &Workflow) -> Self {
-        Self::where_carried_out(workflow, &HashSet::new())
+        Self::but(workflow, &Stopped::new())
     }
 
-    /// Every box runs but those the app can't carry out.
-    pub fn all_but(not_carried_out: &HashSet<String>) -> Self {
+    /// Every box runs but those of `stopped`.
+    pub fn all_but(stopped: &Stopped) -> Self {
         Self {
-            not_carried_out: not_carried_out.clone(),
+            stopped: stopped.clone(),
             ..Self::default()
         }
     }
 
-    /// [`Self::of`], where the app can't carry out the exits `not_carried_out`.
-    pub fn where_carried_out(workflow: &Workflow, not_carried_out: &HashSet<String>) -> Self {
-        let boxes = Boxes::of(workflow, not_carried_out);
+    /// [`Self::of`], where the exits `stopped` don't run.
+    pub fn but(workflow: &Workflow, stopped: &Stopped) -> Self {
+        let boxes = Boxes::of(workflow, stopped);
         let arrivals = Arrivals::of(&boxes);
         let good = arrivals.good(&boxes);
         let mut states: HashMap<u32, State> = HashMap::new();
@@ -275,7 +283,7 @@ impl Runnable {
             other_keys: boxes.other_keys(&arrivals),
             states,
             keys: boxes.down.keys,
-            not_carried_out: not_carried_out.clone(),
+            stopped: stopped.clone(),
         }
     }
 
@@ -285,7 +293,7 @@ impl Runnable {
     /// is none either, the box runs where its steps lack nothing, so that no
     /// dictation loses one.
     pub fn runs(&self, place: &Place, exit: &Exit) -> bool {
-        if self.not_carried_out.contains(&exit.id) {
+        if self.stopped.contains_key(&exit.id) {
             return false;
         }
         let (Some(at), Some(state)) = (self.exits.get(&exit.id), self.states.get(&place.state))
@@ -319,7 +327,7 @@ impl Runnable {
     /// Whether `exit` runs in some place of its state: not where it lacks
     /// something in every one. One whose event never happens lacks nothing.
     pub fn runs_somewhere(&self, exit: &Exit) -> bool {
-        if self.not_carried_out.contains(&exit.id) {
+        if self.stopped.contains_key(&exit.id) {
             return false;
         }
         let state = self.states.get(&exit.from).zip(self.exits.get(&exit.id));
@@ -352,7 +360,7 @@ fn runs(leads: &Leads, good: &[bool]) -> bool {
 /// A workflow made ready to be followed.
 struct Boxes<'w> {
     exits: &'w [Exit],
-    not_carried_out: &'w HashSet<String>,
+    stopped: &'w Stopped,
     down: Down,
     /// The key each exit names, by its place in [`Down::keys`].
     key_of: Vec<Option<usize>>,
@@ -364,7 +372,7 @@ struct Boxes<'w> {
 }
 
 impl<'w> Boxes<'w> {
-    fn of(workflow: &'w Workflow, not_carried_out: &'w HashSet<String>) -> Self {
+    fn of(workflow: &'w Workflow, stopped: &'w Stopped) -> Self {
         let down = Down::of(workflow);
         let waited_for = WaitedFor::until_rest(workflow);
         let exits = workflow.exits.iter();
@@ -389,7 +397,7 @@ impl<'w> Boxes<'w> {
         let awaited = out.keys().map(awaited).collect();
         Self {
             exits: &workflow.exits,
-            not_carried_out,
+            stopped,
             down,
             key_of,
             out,
@@ -415,6 +423,11 @@ impl<'w> Boxes<'w> {
     /// nowhere; `None` where its event can't happen.
     fn after(&self, from: &Arrival, at: usize) -> Option<Result<Option<Arrival>, Lacks>> {
         let (exit, key) = (&self.exits[at], self.key_of[at]);
+        let stopped = self.stopped.get(&exit.id);
+        // Its event may be one nobody can read.
+        if let Some(lacks @ Lacks::Fault { .. }) = stopped {
+            return Some(Err(lacks.clone()));
+        }
         let is_down = key.is_some_and(|key| from.held.contains_key(&key));
         let mut all_up = false;
         let can = match &exit.on {
@@ -446,9 +459,8 @@ impl<'w> Boxes<'w> {
             Ok(recording) => recording,
             Err(lacks) => return Some(Err(lacks)),
         };
-        if self.not_carried_out.contains(&exit.id) {
-            let exit = exit.id.clone();
-            return Some(Err(Lacks::NotCarriedOut { exit }));
+        if let Some(lacks) = stopped {
+            return Some(Err(lacks.clone()));
         }
         let by_key = match from.recording {
             Recording::None => exit.on != On::Command,
@@ -565,7 +577,9 @@ impl Arrivals {
                 let by = |at: &&usize| {
                     boxes.exits[**at].on == On::Release && boxes.key_of[**at] == Some(key)
                 };
-                let by = boxes.out[&from.state].iter().find(by).copied();
+                // Of several the one that runs.
+                let by = boxes.out[&from.state].iter().filter(by).copied();
+                let by = by.min_by_key(|at| boxes.stopped.contains_key(&boxes.exits[*at].id));
                 if let Some(without) = add(without) {
                     out.ups.push(Up { key, by, without });
                 }

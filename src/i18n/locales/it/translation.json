@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Non salvato: quel tasto farebbe due cose in uno stato.",
           "missingKey": "Non salvato: la transizione ha bisogno di un tasto.",
-          "unreadableKey": "Non salvato: DanyWhere non riesce a leggere quel tasto.",
-          "checkNamesPlace": "Non salvato: i nomi si controllano una volta, subito dopo il riconoscimento del testo.",
-          "checkNamesBesidePostProcess": "Non salvato: una fine con post-elaborazione non controlla i nomi; la post-elaborazione riceve già gli elenchi di parole."
+          "unreadableKey": "Non salvato: DanyWhere non riesce a leggere quel tasto."
         },
         "unnamed": "Non salvato: un tasto che avvia, interrompe o termina una registrazione deve fare ciò che fa uno dei tasti esistenti (sceglilo sotto «Fa»).",
-        "keyNotTaken": "Non salvato: la libreria di tastiera in uso non può registrare quel tasto su questo computer.",
-        "endNotOnLinux": "Non salvato: su Linux {{keys}} non terminerebbe mai la registrazione, perché durante una registrazione DanyWhere sente lì solo i tasti che ne avviano anche una. Usa lo stesso tasto per avviare e terminare.",
         "keyOfShortcut": "Non salvato: quel tasto appartiene alla scorciatoia «{{name}}»; una pressione attiverebbe entrambi.",
         "keyOfProfileShortcut": "Non salvato: nel profilo «{{profile}}», che segue questo flusso di lavoro, quel tasto appartiene alla scorciatoia «{{name}}»; una pressione le attiverebbe entrambe.",
         "stepsNotCarriedOut": "Questa fine non può eseguire queste azioni. Arresto, riconoscimento e cronologia restano come sono, e inserimento, digitazione e tasti vengono dopo.",

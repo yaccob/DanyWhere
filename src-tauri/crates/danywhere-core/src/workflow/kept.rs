@@ -14,10 +14,8 @@
 //! one asked for, and makes it then only where nobody did before (the log
 //! says so, and what was new).
 //!
-//! A workflow that can't be read for sure never runs ([`Kept::runs`]): whoever
-//! asks gets it all the same, with that word, and goes the way it has for that
-//! case. Of any other the boxes that don't run are left out
-//! (`stored::what_runs`), so that they are there for nobody who runs it.
+//! The boxes that don't run are left out (`stored::what_runs`), so that they are
+//! there for nobody who runs it.
 
 use std::collections::hash_map::DefaultHasher;
 use std::collections::BTreeMap;
@@ -25,7 +23,6 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use super::checks::{check, CheckContext, Problem};
 use super::from_lists::Made;
 use super::keys::same_key;
 use super::model::Exit;
@@ -48,7 +45,8 @@ pub struct Kept {
     pub made: Made,
     /// Where the boxes of [`Self::made`] run.
     pub runnable: Arc<Runnable>,
-    /// It can be read ([`Problem::stops_all`]).
+    /// Whether it runs, or the lists' keys do ([`super::registration::list_bindings`]).
+    /// Every one [`make`] gives does: what is wrong with a box stops that alone.
     pub runs: bool,
     /// What a press of each start or hold binding it starts under is
     /// ([`super::roles::all`]), worked out with it, so that a press only
@@ -75,6 +73,9 @@ pub struct Kept {
     /// that the end of a recording that kept it reads its exits' steps as
     /// they were (`stored::end_steps_in`).
     pub made_with: Option<(u64, KeyPlatform, KeyboardImplementation)>,
+    /// The library the settings had then, another than the one it was made with
+    /// for the fallback (`stored::runs_while`).
+    pub in_use: Option<KeyboardImplementation>,
 }
 
 /// The workflow a recording follows while it runs, with the layer
@@ -140,17 +141,27 @@ struct MadeFrom<'a> {
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
+    in_use: KeyboardImplementation,
 }
 
 impl MadeFrom<'_> {
     /// Whether `kept` was made from exactly this.
     fn made(&self, kept: &Kept) -> bool {
         kept.made_with == Some((self.hold_ms, self.platform, self.library))
+            && kept.in_use == Some(self.in_use)
             && kept.values == *self.values
     }
 
     fn make(&self) -> Kept {
-        make(self.values, self.hold_ms, self.platform, self.library)
+        let (platform, library) = (self.platform, self.library);
+        let runs = super::stored::runs_while;
+        // The stored workflow where it is the lists'.
+        let (made, _) = runs(self.values, self.hold_ms, platform, library, self.in_use);
+        let made_with = Some((self.hold_ms, platform, library));
+        Kept {
+            in_use: Some(self.in_use),
+            ..Kept::of(made, true, self.values.clone(), made_with)
+        }
     }
 
     fn parts(&self) -> Parts {
@@ -226,32 +237,14 @@ pub fn make(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Kept {
-    // The stored workflow where it is the lists' (`stored::runs`).
-    let (made, _) = super::stored::runs(values, hold_ms, platform, library);
-    let mut context = CheckContext::new(platform, library);
-    context.never_post_processes =
-        values.post_process_mode == crate::settings::PostProcessMode::Never;
-    let problems = check(&made.workflow, &context);
-    let found: Vec<&Problem> = problems
-        .iter()
-        .filter(|problem| problem.stops_all())
-        .collect();
-    if !found.is_empty() {
-        log::error!(
-            "The workflow of the keys has errors and doesn't run: {:?}",
-            found
-                .iter()
-                .map(|problem| problem.code())
-                .collect::<Vec<_>>()
-        );
-    }
-    let runs = found.is_empty();
-    Kept::of(
-        made,
-        runs,
-        values.clone(),
-        Some((hold_ms, platform, library)),
-    )
+    let from = MadeFrom {
+        values,
+        hold_ms,
+        platform,
+        library,
+        in_use: library,
+    };
+    from.make()
 }
 
 impl Kept {
@@ -289,6 +282,7 @@ impl Kept {
             starts,
             values,
             made_with,
+            in_use: made_with.map(|(_, _, library)| library),
         }
     }
 
@@ -446,6 +440,7 @@ impl KeptWorkflows {
             hold_ms: settings_now.hold_threshold_ms,
             platform,
             library,
+            in_use: settings_now.keyboard_implementation,
         };
         if let Some(kept) = self.find(from, false) {
             return (kept, None);
@@ -487,6 +482,7 @@ impl KeptWorkflows {
             hold_ms: settings_now.hold_threshold_ms,
             platform,
             library,
+            in_use: settings_now.keyboard_implementation,
         };
         self.find(from, false).is_some()
     }
@@ -510,6 +506,7 @@ impl KeptWorkflows {
                     hold_ms: now.hold_threshold_ms,
                     platform,
                     library,
+                    in_use: settings.keyboard_implementation,
                 };
                 now_kept.push(
                     self.find(from, true)

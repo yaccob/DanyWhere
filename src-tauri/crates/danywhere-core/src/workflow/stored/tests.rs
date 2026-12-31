@@ -706,12 +706,14 @@ fn a_change_of_the_lists_here_makes_the_workflow_anew_and_offers_nothing() {
 // ---- What this version doesn't know --------------------------------------
 
 #[test]
-fn an_unknown_step_is_kept_and_written_back_and_its_workflow_never_runs() {
+fn an_unknown_step_is_kept_and_written_back_and_its_box_alone_never_runs() {
     let platform = crate::settings::system_platform();
     let memory = MemoryFile::holding(file("0.11.0"));
     let settings = crate::settings::load(&memory);
     let defaults = settings.default_values.clone().unwrap();
     let mut workflow = made(&settings, &defaults, platform);
+    let known = noting_entries(&workflow, &settings, &defaults, platform);
+    let known = noted_changed(&known, &settings, &defaults, platform);
     let mut step = Step::of(Action::Unknown("speak_aloud".to_string()));
     step.extra.insert("voice".to_string(), json!("Anna"));
     workflow.exits[0].steps.push(step);
@@ -733,8 +735,8 @@ fn an_unknown_step_is_kept_and_written_back_and_its_workflow_never_runs() {
             .unwrap()["voice"],
         json!("Anna")
     );
-    // It doesn't run: the checks call the unknown step an error, and the
-    // lists' workflow runs.
+    // The checks call the unknown step an error: its box doesn't run, and every
+    // other one does.
     let problems = check(
         &Workflow::from_json(&unknown).unwrap(),
         &CheckContext::new(platform, again.keyboard_implementation),
@@ -742,14 +744,24 @@ fn an_unknown_step_is_kept_and_written_back_and_its_workflow_never_runs() {
     assert!(errors(&problems)
         .iter()
         .any(|problem| matches!(problem, Problem::UnknownStep { .. })));
-    let (runs_now, source) = runs(
-        &defaults,
-        again.hold_threshold_ms,
-        platform,
-        again.keyboard_implementation,
-    );
-    assert_eq!(source, Source::Lists);
-    assert_eq!(runs_now.workflow, made(&again, &defaults, platform));
+    let running = |workflow: &Value| -> Vec<String> {
+        let values = ProfileValues {
+            workflow: Some(workflow.clone()),
+            ..defaults.clone()
+        };
+        let library = again.keyboard_implementation;
+        let (made, source) = runs(&values, again.hold_threshold_ms, platform, library);
+        assert_eq!(source, Source::Stored);
+        let (made, _) = what_runs(made);
+        made.workflow
+            .exits
+            .into_iter()
+            .map(|exit| exit.id)
+            .collect()
+    };
+    let mut others = running(&known);
+    others.retain(|id| *id != workflow.exits[0].id);
+    assert_eq!(running(&unknown), others);
 }
 
 #[test]

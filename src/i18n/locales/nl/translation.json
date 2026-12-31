@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Niet opgeslagen: die toets zou dan twee dingen doen in één toestand.",
           "missingKey": "Niet opgeslagen: de overgang heeft een toets nodig.",
-          "unreadableKey": "Niet opgeslagen: DanyWhere kan die toets niet lezen.",
-          "checkNamesPlace": "Niet opgeslagen: namen worden één keer gecontroleerd, direct na het herkennen van de tekst.",
-          "checkNamesBesidePostProcess": "Niet opgeslagen: een einde met naverwerking controleert geen namen; de naverwerking krijgt de woordenlijsten al."
+          "unreadableKey": "Niet opgeslagen: DanyWhere kan die toets niet lezen."
         },
         "unnamed": "Niet opgeslagen: een toets die een opname start, onderbreekt of beëindigt, moet doen wat een van de bestaande toetsen doet (kies dat onder “Doet”).",
-        "keyNotTaken": "Niet opgeslagen: de gebruikte toetsenbordbibliotheek kan die toets op deze computer niet registreren.",
-        "endNotOnLinux": "Niet opgeslagen: op Linux zou {{keys}} de opname nooit beëindigen, want tijdens een opname hoort DanyWhere daar alleen toetsen die er ook een starten. Gebruik dezelfde toets om te starten en te beëindigen.",
         "keyOfShortcut": "Niet opgeslagen: die toets hoort bij de sneltoets ‘{{name}}’; één druk zou beide activeren.",
         "keyOfProfileShortcut": "Niet opgeslagen: in het profiel ‘{{profile}}’, dat deze workflow volgt, hoort die toets bij de sneltoets ‘{{name}}’; één druk zou beide activeren.",
         "stepsNotCarriedOut": "Dit einde kan deze acties niet uitvoeren. Stoppen, herkennen en geschiedenis blijven zoals ze zijn, en invoegen, typen en toetsen komen erna.",

@@ -164,7 +164,7 @@ Undo can't take **Starting Picture** back, but **Previous State** can. The names
 A state comes back whole or not at all. If one of its keys belongs to another shortcut by now, for example, the page says so and changes nothing. If its actions name a prompt or a model that isn't there any more, the page names it before you decide.
 
 :::note
-A workflow written by a newer DanyWhere, or one that can't be read, can't be changed here; the page says so. If a changed workflow doesn't run here, because it has an error or was made with other settings, the page says so in red, and the shortcuts of the lists run until it does.
+A workflow written by a newer DanyWhere, or one that can't be read, can't be changed here; the page says so. If something is wrong with a transition, such as an action this version doesn't know or a key that can't be registered here, that transition alone doesn't run and says why; every other one does. If a changed workflow as a whole doesn't run here, because something it needs is missing from it, the page says so in red, and the shortcuts of the lists run until it does.
 :::
 
 ## Switch with a key
@@ -245,7 +245,7 @@ Where the page knows that the keys can't work as drawn, it says why above the di
 - With **Keyboard Implementation** set to **None**, under **App Settings › Accessibility**, DanyWhere registers no keys. The keys in the diagram do nothing then; only the commands from outside start and finish a recording. You can still change every transition and state; once you choose an implementation again, the keys work as the diagram shows them.
 
 :::caution[Linux]
-On Linux, DanyWhere hears only the keys during a recording that also start one, by a tap or a hold. So the page doesn't take an end on any other key there and says why: use the same key to start and to end. A workflow that already has such an end, brought from another computer for example, stays as it is; the field of the transition says that its key does nothing there. In a workflow with a state that [a key switches to](#switch-with-a-key), an end works on Linux on a key of its own too.
+On Linux, DanyWhere hears only the keys during a recording that also start one, by a tap or a hold. So an end on any other key doesn't run there: the page stores it, and the field of the transition says why. If a recording has no other end, the key that would begin it doesn't begin one. Use the same key to start and to end. In a workflow with a state that [a key switches to](#switch-with-a-key), an end works on Linux on a key of its own too.
 :::
 
 ## Next

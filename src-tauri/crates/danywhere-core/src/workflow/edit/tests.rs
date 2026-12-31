@@ -4,7 +4,7 @@
 
 use serde_json::json;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use super::*;
 use crate::append_text::KeyPlatform;
@@ -68,6 +68,17 @@ fn passes(workflow: &Workflow, checks: &CheckContext) {
 
 // ---- An exit's key and event ------------------------------------------------
 
+/// What is wrong with the boxes of `edited` themselves, by their ids.
+fn faults_of(edited: &Edited, lists: &Made, checks: &CheckContext) -> HashMap<String, String> {
+    let named = named(&edited.workflow, checks, |_| lists.clone());
+    let faults = named.not_carried_out.into_values();
+    let faults = faults.filter_map(|lacks| match lacks {
+        Lacks::Fault { exit, code } => Some((exit, code)),
+        _ => None,
+    });
+    faults.collect()
+}
+
 #[test]
 fn an_exits_key_changes_and_the_workflow_still_passes() {
     let (made, checks) = on_macos();
@@ -113,7 +124,7 @@ fn a_key_another_exit_of_its_circle_has_is_refused_and_nothing_changes() {
         },
     )
     .unwrap_err();
-    assert_eq!(refused.code, "breaks:key-twice");
+    assert_eq!(refused.code, format!("key-in-state:{}", other.id));
 }
 
 #[test]
@@ -323,7 +334,7 @@ fn an_exits_steps_change_with_values_of_their_own_and_an_unknown_one_is_refused(
     late.insert(history + 1, post.clone());
     let runs = |edited: &Edited| {
         let (runs, _) =
-            crate::workflow::stored::what_runs(named(&edited.workflow, |_| made.clone()));
+            crate::workflow::stored::what_runs(named(&edited.workflow, &checks, |_| made.clone()));
         runs.workflow.exits.iter().any(|exit| exit.id == end.id)
     };
     let kept = run(
@@ -335,21 +346,21 @@ fn an_exits_steps_change_with_values_of_their_own_and_an_unknown_one_is_refused(
         },
     );
     assert!(!runs(&kept.unwrap()));
-    // Post-processing in a profile that never post-processes: refused.
+    // Post-processing in a profile that never post-processes doesn't run.
     let mut never = checks.clone();
     never.never_post_processes = true;
     let mut with_post = end.steps.clone();
     with_post.insert(recognized + 1, post);
-    let refused = run(
+    let edited = run(
         &made,
         &never,
         Edit::SetSteps {
             exit: end.id.clone(),
             steps: with_post,
         },
-    )
-    .unwrap_err();
-    assert_eq!(refused.code, format!("post-process-never:{}", end.id));
+    );
+    let faults = faults_of(&edited.unwrap(), &made, &never);
+    assert_eq!(faults[&end.id], "post-process-never");
     // The text inserted before the entry is kept: the end can't do that.
     let mut early = end.steps.clone();
     let insert = early
@@ -492,8 +503,8 @@ fn a_press_into_a_new_circle_is_continued_later_and_goes_in_with_a_way_back_too(
     // The end added like the factory's end ends as it does.
     let origins = origins_of(&edited.workflow, &made);
     assert_eq!(origins.get(&added[1].id), made.origins.get(&end.id));
-    let named = named(&edited.workflow, |_| made.clone());
-    assert_eq!(named.not_carried_out, HashSet::new());
+    let named = named(&edited.workflow, &checks, |_| made.clone());
+    assert_eq!(named.stopped(), HashSet::new());
 }
 
 #[test]
@@ -715,9 +726,8 @@ fn an_edit_reads_from_its_json_form() {
 }
 
 #[test]
-fn a_key_the_keyboard_library_doesnt_take_is_refused() {
-    // Tauri's shortcuts take no Fn: a start moved to it would start
-    // nothing. handy-keys takes it.
+fn a_key_the_keyboard_library_doesnt_take_is_stored_and_its_box_doesnt_run() {
+    // Tauri's shortcuts take no Fn, handy-keys does.
     for (library, taken) in [
         (KeyboardImplementation::Tauri, false),
         (KeyboardImplementation::HandyKeys, true),
@@ -737,14 +747,10 @@ fn a_key_the_keyboard_library_doesnt_take_is_refused() {
                 to: "fn+f10".to_string(),
             },
         );
-        match taken {
-            true => assert!(result.is_ok(), "{library:?}: {result:?}"),
-            false => assert_eq!(
-                result.unwrap_err().code,
-                format!("key-not-taken:{}", start.id),
-                "{library:?}"
-            ),
-        }
+        let faults = faults_of(&result.unwrap(), &made, &checks);
+        let fault = faults.get(&start.id).map(String::as_str);
+        let expected = (!taken).then_some("key-not-taken");
+        assert_eq!(fault, expected, "{library:?}");
     }
 }
 

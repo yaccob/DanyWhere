@@ -6478,9 +6478,15 @@ export type Lacks =
 { kind: "step"; action: Action; need: Need; exit: string; recorded: Recorded } | 
 /**
  * The app can't do what `exit` says, whatever is recorded
- * (`Made::not_carried_out`).
+ * (`edit::not_carried_out`).
  */
 { kind: "not-carried-out"; exit: string } | 
+/**
+ * Something is wrong with `exit` itself: the code of a problem of the
+ * checks, or of a reason they don't know (`checks::faults`,
+ * `view::END_NOT_ON_LINUX`).
+ */
+{ kind: "fault"; exit: string; code: string } | 
 /**
  * Its event can't happen there.
  */
@@ -10992,7 +10998,7 @@ export type WorkflowEditing = {
 editable: boolean; 
 /**
  * Whether the stored workflow is the one that runs; else the lists'
- * runs (a changed one with an error, or one of another system).
+ * runs (one of a newer form, or one that doesn't say what it stands for).
  */
 runs: boolean; 
 /**
@@ -11110,7 +11116,8 @@ export type WorkflowNotTaken =
  */
 { kind: "key_taken"; keys: string; binding: string } | 
 /**
- * It doesn't run here ([`runs::why_not`]); the code is for the log.
+ * It doesn't run here ([`runs::why_not`]), or has a box that would run
+ * unasked later; the code is for the log.
  */
 { kind: "does_not_run"; code: string }
 /**

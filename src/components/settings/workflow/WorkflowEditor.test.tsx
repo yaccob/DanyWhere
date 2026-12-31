@@ -358,27 +358,6 @@ describe("changing the workflow", () => {
     ).toBe(true);
   });
 
-  test("post-processing refused where it is off: the defaults' page names the defaults, a profile's the profile", async () => {
-    for (const [scope, says] of [
-      [
-        DEFAULTS_SCOPE,
-        "Post-processing is off in the defaults. Switch it on first.",
-      ],
-      [
-        { kind: "profile", id: "profile_1795300000001" },
-        "This profile never post-processes. Switch post-processing on for it first.",
-      ],
-    ] as const) {
-      await show({ scope });
-      await chooseEndInList();
-      mockCommand("editWorkflow", async () => err("post-process-never:x8"));
-      const panel = screen.getByTestId("workflow-box");
-      await press(within(panel).getByRole("button", { name: CHANGE_KEY }));
-      await pressKeys("ControlLeft", "ShiftLeft", "KeyV");
-      expect(message()).toBe(says);
-    }
-  });
-
   test("the target is chosen in the picture with a click on a circle", async () => {
     await show();
     await chooseEndInList();
@@ -771,14 +750,8 @@ describe("the sentences", () => {
       ["hold-time-out-of-range:50-3000", /50 to 3000 ms/],
       ["breaks:key-twice", /two things in one state/],
       ["unnamed:w1", /has to do what one of the existing keys does/],
-      ["key-not-taken:w1", /can't register that key/],
-      [
-        "end-not-on-linux:ctrl+f12",
-        /on Linux Ctrl\+F12 would never end .* Use the same key to start and to end\./,
-      ],
       ["steps-not-carried-out:x3", /can't carry out these actions/],
       ["post-process-place:x3", /right after the text is recognized/],
-      ["post-process-never:x3", /never post-processes/],
       ["key-not-pressed:x3", /can't press one of the keys/],
       ["key-without-insert:x3", /only pressed once the text is in.*“insert”/],
       ["two-deliveries:x3", /only one place/],
@@ -794,7 +767,7 @@ describe("the sentences", () => {
       ["rings-a-bell:x", /Not saved \(rings-a-bell:x\)/],
     ];
     for (const [code, sentence] of codes)
-      expect(refusalSentence(code, t, false, "linux")).toMatch(sentence);
+      expect(refusalSentence(code, t)).toMatch(sentence);
   });
   test("a following profile's own shortcut is named with its profile", () => {
     const layer = (id: string) =>
@@ -803,29 +776,19 @@ describe("the sentences", () => {
       refusalSentence(
         "key-of-shortcut:cancel:x3@profile_1795300000001",
         t,
-        false,
-        "linux",
         layer,
       ),
     ).toMatch(/profile “Work”.*the shortcut “Cancel Shortcut”/);
     expect(
-      refusalSentence(
-        "key-of-shortcut:cancel:x3@profile_gone",
-        t,
-        false,
-        "linux",
-        layer,
-      ),
+      refusalSentence("key-of-shortcut:cancel:x3@profile_gone", t, layer),
     ).toMatch(/the shortcut “Cancel Shortcut”/);
   });
   test("in German too", async () => {
     await switchTestLanguage("de");
-    expect(
-      refusalSentence("hold-time-out-of-range:50-3000", t, false, "linux"),
-    ).toContain("3000");
-    expect(
-      refusalSentence("breaks:key-twice", t, false, "linux"),
-    ).not.toContain("circle");
+    expect(refusalSentence("hold-time-out-of-range:50-3000", t)).toContain(
+      "3000",
+    );
+    expect(refusalSentence("breaks:key-twice", t)).not.toContain("circle");
     await switchTestLanguage("en");
   });
 });

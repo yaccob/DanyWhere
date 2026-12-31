@@ -403,7 +403,7 @@ describe("what can happen to a key", () => {
     await show(made(TAPPED, DICTATE));
     mockCommand("checkWorkflowEdit", async (_scope, edit) =>
       JSON.stringify(edit).includes("start_instruction")
-        ? "post-process-never"
+        ? "key-of-shortcut:cancel:e4"
         : null,
     );
     await openNew(0);
@@ -413,7 +413,7 @@ describe("what can happen to a key", () => {
     await choose(DOES, "start instruction recording");
     await settle();
     expect(form().getByTestId("workflow-refused").textContent).toContain(
-      "Post-processing is off in the defaults.",
+      "belongs to the shortcut “Cancel Shortcut”",
     );
     expect(addButton().disabled).toBe(true);
     await choose(DOES, "start text recording");

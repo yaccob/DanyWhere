@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Ni shranjeno: ta tipka bi potem počela dve stvari v enem stanju.",
           "missingKey": "Ni shranjeno: prehod potrebuje tipko.",
-          "unreadableKey": "Ni shranjeno: DanyWhere te tipke ne more prebrati.",
-          "checkNamesPlace": "Ni shranjeno: imena se preverijo enkrat, takoj po razpoznavanju besedila.",
-          "checkNamesBesidePostProcess": "Ni shranjeno: konec z naknadno obdelavo ne preverja imen; naknadna obdelava že dobi sezname besed."
+          "unreadableKey": "Ni shranjeno: DanyWhere te tipke ne more prebrati."
         },
         "unnamed": "Ni shranjeno: tipka, ki začne, prekine ali konča snemanje, mora početi to, kar ena od obstoječih tipk (izberi jo pri »Izvede«).",
-        "keyNotTaken": "Ni shranjeno: uporabljena knjižnica tipkovnice te tipke na tem računalniku ne more registrirati.",
-        "endNotOnLinux": "Ni shranjeno: v Linuxu {{keys}} nikoli ne bi končala snemanja, ker med snemanjem DanyWhere tam sliši le tipke, ki snemanje tudi začnejo. Za začetek in konec uporabi isto tipko.",
         "keyOfShortcut": "Ni shranjeno: ta tipka pripada bližnjici »{{name}}«; en pritisk bi sprožil obe.",
         "keyOfProfileShortcut": "Ni shranjeno: v profilu »{{profile}}«, ki sledi temu delovnemu toku, ta tipka pripada bližnjici »{{name}}«; en pritisk bi sprožil oboje.",
         "stepsNotCarriedOut": "Ta konec ne more izvesti teh dejanj. Ustavitev, prepoznavanje in zgodovina ostanejo, kot so, vstavljanje, tipkanje in tipke pa pridejo za njimi.",

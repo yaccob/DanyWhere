@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Não salvo: essa tecla faria então duas coisas em um estado.",
           "missingKey": "Não salvo: a transição precisa de uma tecla.",
-          "unreadableKey": "Não salvo: o DanyWhere não consegue ler essa tecla.",
-          "checkNamesPlace": "Não salvo: os nomes são verificados uma vez, logo após o reconhecimento do texto.",
-          "checkNamesBesidePostProcess": "Não salvo: um fim com pós-processamento não verifica nomes; o pós-processamento já recebe as listas de palavras."
+          "unreadableKey": "Não salvo: o DanyWhere não consegue ler essa tecla."
         },
         "unnamed": "Não salvo: uma tecla que inicia, corta ou termina uma gravação precisa fazer o que uma das teclas existentes faz (escolha-a em “Faz”).",
-        "keyNotTaken": "Não salvo: a biblioteca de teclado em uso não consegue registrar essa tecla neste computador.",
-        "endNotOnLinux": "Não salvo: no Linux, {{keys}} nunca terminaria a gravação, porque durante uma gravação o DanyWhere só ouve lá as teclas que também iniciam uma. Use a mesma tecla para iniciar e terminar.",
         "keyOfShortcut": "Não salvo: essa tecla pertence ao atalho “{{name}}”; um só toque acionaria os dois.",
         "keyOfProfileShortcut": "Não salvo: no perfil “{{profile}}”, que segue este fluxo de trabalho, essa tecla pertence ao atalho “{{name}}”; um só toque acionaria os dois.",
         "stepsNotCarriedOut": "Este fim não pode executar estas ações. Parar, reconhecer e o histórico ficam como estão, e inserir, digitar e teclas vêm depois.",

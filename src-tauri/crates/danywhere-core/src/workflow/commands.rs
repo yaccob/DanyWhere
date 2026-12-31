@@ -7,7 +7,7 @@
 //! coordinator's run (`transcription_coordinator::follow`): where that
 //! circle has no exit for the command, nothing happens.
 //!
-//! A workflow with an error never runs ([`Kept::runs`]): then the lists
+//! Where the workflow doesn't run as a whole ([`Kept::runs`]) the lists
 //! say it, as before there were workflows (`start_keys::remote_toggle`).
 
 use super::checks::phases_of;

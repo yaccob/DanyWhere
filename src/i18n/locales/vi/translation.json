@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Chưa lưu: khi đó phím đó sẽ làm hai việc trong một trạng thái.",
           "missingKey": "Chưa lưu: chuyển tiếp cần một phím.",
-          "unreadableKey": "Chưa lưu: DanyWhere không đọc được phím đó.",
-          "checkNamesPlace": "Chưa lưu: tên được kiểm tra một lần, ngay sau khi nhận dạng văn bản.",
-          "checkNamesBesidePostProcess": "Chưa lưu: một kết thúc có xử lý sau không kiểm tra tên; bước xử lý sau đã nhận danh sách từ."
+          "unreadableKey": "Chưa lưu: DanyWhere không đọc được phím đó."
         },
         "unnamed": "Chưa lưu: một phím bắt đầu, cắt hoặc kết thúc bản ghi âm phải làm việc mà một trong các phím hiện có làm (chọn ở “Làm”).",
-        "keyNotTaken": "Chưa lưu: thư viện bàn phím đang dùng không thể đăng ký phím đó trên máy tính này.",
-        "endNotOnLinux": "Chưa lưu: trên Linux, {{keys}} sẽ không bao giờ kết thúc bản ghi, vì trong lúc ghi âm DanyWhere ở đó chỉ nghe các phím cũng dùng để bắt đầu ghi. Hãy dùng cùng một phím để bắt đầu và kết thúc.",
         "keyOfShortcut": "Chưa lưu: phím đó thuộc về phím tắt “{{name}}”; một lần nhấn sẽ kích hoạt cả hai.",
         "keyOfProfileShortcut": "Chưa lưu: trong hồ sơ “{{profile}}”, vốn theo quy trình này, phím đó thuộc về phím tắt “{{name}}”; một lần nhấn sẽ kích hoạt cả hai.",
         "stepsNotCarriedOut": "Kết thúc này không thể thực hiện các hành động này. Dừng, nhận dạng và lịch sử giữ nguyên, còn chèn, gõ và phím đến sau chúng.",

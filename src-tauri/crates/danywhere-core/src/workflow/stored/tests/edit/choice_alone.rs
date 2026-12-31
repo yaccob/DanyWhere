@@ -8,7 +8,6 @@ use crate::settings::PostProcessMode::{self, Always, WithInstructionKey};
 use crate::workflow::edit::bare;
 use crate::workflow::page;
 use crate::workflow::tests::users_keys::users_keys;
-use crate::workflow::view::END_NOT_ON_LINUX;
 
 const D: &str = DEFAULT_PROFILE_ID;
 
@@ -153,12 +152,7 @@ fn changes_no_other(which: &str, asked: impl Fn(&str) -> bool) {
                 let edited = crate::settings::update(&memory, |settings| {
                     page::edit(settings, &Scope::Defaults, &change, platform()).map(|_| ())
                 });
-                match edited {
-                    Ok(_) => {}
-                    // Such an end would never be heard on Linux.
-                    Err(code) if code.starts_with(END_NOT_ON_LINUX) => continue,
-                    Err(code) => panic!("setup: {base}, {what}: {code}"),
-                }
+                edited.unwrap_or_else(|code| panic!("setup: {base}, {what}: {code}"));
                 let drawn = stored(&memory);
                 let first = layer(&crate::settings::load(&memory), D).post_process_mode;
                 if let Err(code) = choose(&memory, *mode) {

@@ -446,7 +446,8 @@ fn a_box_drawn_on_a_key_its_state_ignores_takes_that_entry_s_place() {
         let now = but(&boxes(&page), &mine.id);
         assert_eq!(now, but(&was, &ignored.id), "{name}: that entry alone");
         let again = page.make(&adds(circle(state), "press", OTHER, circle(0), &[]));
-        assert_eq!(again.err().as_deref(), Some("breaks:key-twice"), "{name}");
+        let there = format!("key-in-state:{}", mine.id);
+        assert_eq!(again.err(), Some(there), "{name}");
 
         page.made(done.undo.expect("an undo"));
         assert_eq!(boxes(&page), was, "{name}: undone");

@@ -91,6 +91,7 @@ export const KeysOfState: React.FC<Props> = ({
             way={way}
             drawn={drawn}
             editing={editing}
+            scope={scope}
             os={os}
             onOpen={onOpen}
           />
@@ -226,8 +227,10 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
 };
 
 const KeyRow: React.FC<
-  Pick<Props, "drawn" | "editing" | "os" | "onOpen"> & { way: KeyWay }
-> = ({ way, drawn, editing, os, onOpen }) => {
+  Pick<Props, "drawn" | "editing" | "scope" | "os" | "onOpen"> & {
+    way: KeyWay;
+  }
+> = ({ way, drawn, editing, scope, os, onOpen }) => {
   const { t, i18n } = useTranslation();
   const { first, release, to } = way;
   const event = wayEvent(way, os, t);
@@ -240,6 +243,7 @@ const KeyRow: React.FC<
     notRunningSentence(lacking, {
       drawn,
       editing,
+      scope,
       os,
       t,
       language: i18n.language,

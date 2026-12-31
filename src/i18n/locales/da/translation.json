@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Ikke gemt: Den tast ville så gøre to ting i én tilstand.",
           "missingKey": "Ikke gemt: Overgangen har brug for en tast.",
-          "unreadableKey": "Ikke gemt: DanyWhere kan ikke læse den tast.",
-          "checkNamesPlace": "Ikke gemt: navne tjekkes én gang, lige efter at teksten er genkendt.",
-          "checkNamesBesidePostProcess": "Ikke gemt: en afslutning med efterbehandling tjekker ikke navne; efterbehandlingen får allerede ordlisterne."
+          "unreadableKey": "Ikke gemt: DanyWhere kan ikke læse den tast."
         },
         "unnamed": "Ikke gemt: En tast, der starter, skærer eller afslutter en optagelse, skal gøre, hvad en af de eksisterende taster gør (vælg det under “Gør”).",
-        "keyNotTaken": "Ikke gemt: Den brugte tastaturimplementering kan ikke registrere den tast på denne computer.",
-        "endNotOnLinux": "Ikke gemt: På Linux ville {{keys}} aldrig afslutte optagelsen, for under en optagelse hører DanyWhere der kun taster, der også starter en. Brug den samme tast til at starte og afslutte.",
         "keyOfShortcut": "Ikke gemt: den tast hører til genvejen “{{name}}”; ét tryk ville udløse begge.",
         "keyOfProfileShortcut": "Ikke gemt: I profilen “{{profile}}”, som følger denne arbejdsgang, hører denne tast til genvejen “{{name}}”; ét tryk ville udløse begge.",
         "stepsNotCarriedOut": "Denne afslutning kan ikke udføre disse handlinger. Stop, genkendelse og historik forbliver som de er, og indsæt, skrivning og taster kommer efter dem.",

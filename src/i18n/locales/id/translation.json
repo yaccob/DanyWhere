@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Tidak disimpan: tombol itu lalu akan melakukan dua hal dalam satu keadaan.",
           "missingKey": "Tidak disimpan: transisi membutuhkan tombol.",
-          "unreadableKey": "Tidak disimpan: DanyWhere tidak bisa membaca tombol itu.",
-          "checkNamesPlace": "Tidak disimpan: nama diperiksa sekali, tepat setelah teks dikenali.",
-          "checkNamesBesidePostProcess": "Tidak disimpan: akhir dengan pascaproses tidak memeriksa nama; pascaproses sudah menerima daftar kata."
+          "unreadableKey": "Tidak disimpan: DanyWhere tidak bisa membaca tombol itu."
         },
         "unnamed": "Tidak disimpan: tombol yang memulai, memotong, atau mengakhiri rekaman harus melakukan apa yang dilakukan salah satu tombol yang ada (pilih di bawah “Melakukan”).",
-        "keyNotTaken": "Tidak disimpan: pustaka papan ketik yang dipakai tidak bisa mendaftarkan tombol itu di komputer ini.",
-        "endNotOnLinux": "Tidak disimpan: di Linux, {{keys}} tidak akan pernah mengakhiri rekaman, karena selama rekaman DanyWhere di sana hanya mendengar tombol yang juga memulai rekaman. Pakai tombol yang sama untuk memulai dan mengakhiri.",
         "keyOfShortcut": "Tidak disimpan: tombol itu milik pintasan “{{name}}”; satu tekanan akan memicu keduanya.",
         "keyOfProfileShortcut": "Tidak disimpan: di profil “{{profile}}”, yang mengikuti alur kerja ini, tombol itu milik pintasan “{{name}}”; satu tekanan akan memicu keduanya.",
         "stepsNotCarriedOut": "Akhir ini tidak dapat menjalankan tindakan-tindakan ini. Berhenti, mengenali, dan riwayat tetap seperti adanya, dan menyisipkan, mengetik, serta tombol datang setelahnya.",

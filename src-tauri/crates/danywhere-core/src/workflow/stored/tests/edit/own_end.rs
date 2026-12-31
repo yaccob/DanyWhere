@@ -335,7 +335,7 @@ fn an_end_of_its_own_that_can_t_be_carried_out_doesnt_run() {
         make(&memory, &branch("press", "start_recording", ending)).unwrap();
         let settings = crate::settings::load(&memory);
         let (made, exit, _) = own_end(&settings, DEFAULT_PROFILE_ID);
-        assert_eq!(made.not_carried_out, HashSet::from([exit.id]), "{ending:?}");
+        assert_eq!(made.stopped(), HashSet::from([exit.id]), "{ending:?}");
     }
 }
 

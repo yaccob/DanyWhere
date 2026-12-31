@@ -32,7 +32,7 @@
 //! recording: the coordinator takes the cut first, and during the
 //! instruction such a press means nothing, so its end is never asked.
 //!
-//! A workflow with an error never runs ([`Kept::runs`]): then the lists
+//! Where the workflow doesn't run as a whole ([`Kept::runs`]) the lists
 //! say it (`start_keys::roles_in`), as before there were workflows.
 
 use std::collections::{HashMap, HashSet};

@@ -3,11 +3,9 @@
  * (`boxActions.ts`), in the page's words.
  */
 import type { Scope } from "@/lib/profileScope";
-import type { OSType } from "@/lib/utils/keyboard";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import type { Cannot } from "./boxActions";
 import type { CirclePhase } from "./circleFacts";
-import { refusalSentence } from "./workflowEdits";
 
 const B = "settings.workflow.box";
 
@@ -33,27 +31,27 @@ const actionInWords = (action: string, runs: CirclePhase, t: T): string =>
       )
     : t(`${B}.actions.${action}`, { defaultValue: action });
 
+/** That the layer of `scope` never post-processes. */
+export const neverPostProcesses = (scope: Scope, t: T): string =>
+  t(
+    scope.kind === "defaults"
+      ? "settings.workflow.refused.postProcessNeverInDefaults"
+      : "settings.workflow.refused.postProcessNever",
+  );
+
 export const cannotWords = ({
   runs,
   scope,
-  os,
   t,
 }: {
   /** What runs where the box stands. */
   runs: CirclePhase;
   scope: Scope;
-  os: OSType;
   t: T;
 }) => {
   const named = (action: string): string => actionInWords(action, runs, t);
   const why = ({ because, action }: Cannot): string => {
-    if (because === "neverPostProcesses")
-      return refusalSentence(
-        "post-process-never",
-        t,
-        scope.kind === "defaults",
-        os,
-      );
+    if (because === "neverPostProcesses") return neverPostProcesses(scope, t);
     if (because === "takeAwayFirst" && action === "post_process")
       // Its post-processing gets the word lists itself.
       return t("settings.workflow.checkNames.besidePostProcess");

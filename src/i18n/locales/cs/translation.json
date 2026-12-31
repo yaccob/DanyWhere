@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Neuloženo: ta klávesa by pak v jednom stavu dělala dvě věci.",
           "missingKey": "Neuloženo: přechod potřebuje klávesu.",
-          "unreadableKey": "Neuloženo: DanyWhere tu klávesu nepřečte.",
-          "checkNamesPlace": "Neuloženo: jména se kontrolují jednou, hned po rozpoznání textu.",
-          "checkNamesBesidePostProcess": "Neuloženo: konec s následným zpracováním jména nekontroluje; následné zpracování už seznamy slov dostává."
+          "unreadableKey": "Neuloženo: DanyWhere tu klávesu nepřečte."
         },
         "unnamed": "Neuloženo: klávesa, která nahrávání spouští, přerušuje nebo ukončuje, musí dělat to, co jedna z existujících kláves (vyber to v „Provede“).",
-        "keyNotTaken": "Neuloženo: používaná implementace klávesnice tu klávesu na tomto počítači nezaregistruje.",
-        "endNotOnLinux": "Neuloženo: v Linuxu by {{keys}} nahrávání nikdy neukončila, protože během nahrávání tam DanyWhere slyší jen klávesy, které nahrávání také spouštějí. Použij ke spuštění i ukončení stejnou klávesu.",
         "keyOfShortcut": "Neuloženo: tato klávesa patří ke zkratce „{{name}}“; jeden stisk by spustil obě.",
         "keyOfProfileShortcut": "Neuloženo: v profilu „{{profile}}“, který se řídí tímto pracovním postupem, patří tato klávesa ke zkratce „{{name}}“; jedno stisknutí by spustilo obojí.",
         "stepsNotCarriedOut": "Tento konec nemůže provést tyto akce. Zastavení, rozpoznání a historie zůstávají beze změny a vložení, psaní a klávesy přicházejí po nich.",

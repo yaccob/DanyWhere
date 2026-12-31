@@ -1158,7 +1158,19 @@ pub(super) fn outcome_in(
     values.apply_to(&mut stored);
     stored.onboarding_completed = true;
     stored.not_set_up_told = false;
-    let snapshot = crate::dictation_snapshot::build(crate::dictation_snapshot::SnapshotInputs {
+    // A changed workflow is the one of `platform`, not of the system this runs on.
+    let changed = values.workflow.as_ref();
+    let changed = changed.is_some_and(|workflow| !crate::workflow::stored::lossless(workflow));
+    let followed = changed.then(|| crate::workflow::Followed {
+        layer: stored.active_profile_id.clone(),
+        kept: Arc::new(crate::workflow::make(
+            values,
+            stored.hold_threshold_ms,
+            platform,
+            KeyboardImplementation::factory_on(platform),
+        )),
+    });
+    let inputs = crate::dictation_snapshot::SnapshotInputs {
         stored: &stored,
         own_profile: None,
         end,
@@ -1169,7 +1181,8 @@ pub(super) fn outcome_in(
         cancel_generation: 0,
         collected: &crate::context_collection::NoCollection,
         recording_began_ms: 0,
-    });
+    };
+    let snapshot = crate::dictation_snapshot::build_followed(inputs, followed.as_ref());
     let snapshot = if instruction {
         snapshot.with_spoken_instruction(false)
     } else {

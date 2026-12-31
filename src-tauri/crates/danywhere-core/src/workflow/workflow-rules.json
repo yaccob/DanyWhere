@@ -157,7 +157,7 @@
     {"id": "file_stays", "step": 1,            "says": "The file itself changes only with the next change a person makes; it is then saved complete and marked so, and is not completed again. Undo brings the older one back."},
     {"id": "one_post_process", "step": 3,      "reads": {"post_process_with_instruction": "post_process"}, "says": "Post-processing with an instruction is the same step as without; the rules know it by one name. A file keeps both: after a text post_process is saved, after an instruction post_process_with_instruction. Today's app and older ones turn a file down that has the other one."},
     {"id": "already_there", "step": 1,         "says": "What an older file breaks beyond that stays and runs; only a change that breaks a rule anew is turned down."},
-    {"id": "with_an_error", "step": 1,         "says": "A workflow that can't run is replaced, as long as it can't, by the one the four lists of keys make; no second way decides beside it."}
+    {"id": "with_an_error", "step": 1,         "says": "A box with something wrong in it doesn't run, and every other one does; no second way decides beside it."}
   ],
 
   "outside": [

@@ -145,8 +145,8 @@ fn keys_after_text(kept: &Kept, end: &EndChoice, spoken: bool, keys: &str) -> Ve
 /// The ends the key of `binding`, an end's, makes of a recording that follows
 /// `kept`, each with whether it comes after a spoken instruction: those of the
 /// boxes on that key, whichever entry of the lists the binding is named after,
-/// since each box says itself what follows its text. A workflow with an error
-/// doesn't run, and the lists' entry it is.
+/// since each box says itself what follows its text. Where the workflow doesn't
+/// run as a whole, the lists' entry it is.
 fn ends_by(kept: &Kept, binding: &ShortcutBinding, id: &str) -> Vec<(EndChoice, bool)> {
     if kept.runs {
         crate::workflow::stored::ends_by_key(kept, &binding.current_binding)

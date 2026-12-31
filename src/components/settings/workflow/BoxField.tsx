@@ -198,12 +198,16 @@ export const BoxField: React.FC<
   const missing = missingOf(box, {
     drawn,
     editing,
+    scope,
     os,
     t,
     language: i18n.language,
   });
   const saidAbove = box.lacks?.some(
-    ({ kind }) => kind === "never-happens" || kind === "nobody-comes",
+    (lack) =>
+      lack.kind === "never-happens" ||
+      lack.kind === "nobody-comes" ||
+      (lack.kind === "fault" && box.exits.includes(lack.exit)),
   );
   const notes = [
     ...new Set([

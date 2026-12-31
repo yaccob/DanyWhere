@@ -7,7 +7,6 @@ use super::*;
 use crate::settings::AppSettings;
 use crate::workflow::complete::testing;
 use crate::workflow::stored::ReplacedWorkflows;
-use crate::workflow::view::END_NOT_ON_LINUX;
 use crate::workflow::OTHER_KEY;
 
 /// A key every system takes at rest.
@@ -229,8 +228,6 @@ struct Step {
 }
 
 impl Step {
-    /// Made by the page itself, which on Linux refuses an end nobody would
-    /// hear.
     fn made(memory: &MemoryFile, change: Value) -> Result<Self, String> {
         let asked = asked_before(memory, &Scope::Defaults, &change);
         let mut done = None;
@@ -259,8 +256,7 @@ impl Step {
 }
 
 /// The page's steps that put `exit` on [`NEW`], each made by `make`: the box,
-/// then `others` on its key, where there are any; its key everywhere at once
-/// where Linux refuses the box alone.
+/// then `others` on its key, where there are any.
 fn steps(
     exit: &EditableExit,
     others: bool,
@@ -268,15 +264,9 @@ fn steps(
 ) -> Vec<Step> {
     let alone = json!({ "op": "change_key", "exits": [exit.id], "keys": NEW });
     let all = json!({ "op": "rename_key", "from": exit.keys, "to": NEW });
-    let first = match make(alone) {
-        Ok(first) => Some(first),
-        Err(refused) => {
-            assert!(refused.starts_with(END_NOT_ON_LINUX), "{refused}");
-            None
-        }
-    };
-    let second = (others || first.is_none()).then(|| make(all).ok());
-    first.into_iter().chain(second.flatten()).collect()
+    let second = others.then_some(all);
+    let changes = std::iter::once(alone).chain(second);
+    changes.map(|change| make(change).unwrap()).collect()
 }
 
 /// The first and the last press of each key of `memory`'s defaults.

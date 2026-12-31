@@ -16,6 +16,7 @@ import {
   phaseShown,
   type T,
 } from "@/lib/workflowDiagram/fromView";
+import type { Scope } from "@/lib/profileScope";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { CirclePhase } from "./circleFacts";
@@ -40,6 +41,7 @@ const N = "settings.workflow.notRunning";
 export interface Around {
   drawn: Drawn;
   editing: WorkflowEditing;
+  scope: Scope;
   os: OSType;
   t: T;
   language: string;

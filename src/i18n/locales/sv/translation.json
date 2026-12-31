@@ -3202,13 +3202,9 @@
         "breaks": {
           "keyTwice": "Inte sparat: den tangenten skulle då göra två saker i ett tillstånd.",
           "missingKey": "Inte sparat: övergången behöver en tangent.",
-          "unreadableKey": "Inte sparat: DanyWhere kan inte läsa den tangenten.",
-          "checkNamesPlace": "Inte sparat: namn kontrolleras en gång, direkt efter att texten känts igen.",
-          "checkNamesBesidePostProcess": "Inte sparat: ett slut med efterbearbetning kontrollerar inga namn; efterbearbetningen får redan ordlistorna."
+          "unreadableKey": "Inte sparat: DanyWhere kan inte läsa den tangenten."
         },
         "unnamed": "Inte sparat: en tangent som startar, klipper eller avslutar en inspelning måste göra vad någon av de befintliga tangenterna gör (välj den under ”Gör”).",
-        "keyNotTaken": "Inte sparat: tangentbordsbiblioteket som används kan inte registrera den tangenten på den här datorn.",
-        "endNotOnLinux": "Inte sparat: på Linux skulle {{keys}} aldrig avsluta inspelningen, för under en inspelning hör DanyWhere där bara tangenter som också startar en. Använd samma tangent för att starta och avsluta.",
         "keyOfShortcut": "Inte sparat: den tangenten hör till kortkommandot ”{{name}}”; ett tryck skulle utlösa båda.",
         "keyOfProfileShortcut": "Inte sparat: i profilen ”{{profile}}”, som följer det här arbetsflödet, hör den tangenten till kortkommandot ”{{name}}”; ett tryck skulle utlösa båda.",
         "stepsNotCarriedOut": "Det här slutet kan inte utföra de här åtgärderna. Stoppa, känna igen och historik förblir som de är, och infoga, skriva och tangenter kommer efter dem.",
