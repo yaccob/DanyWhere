@@ -236,6 +236,13 @@ fn history_keeps_the_key_that_was_pressed_of_several() {
         let choice = crate::end_keys::choice_of_id(&values, &kept.0);
         assert_eq!(choice, end, "{pressed}");
     }
+
+    // One for any other key says none: which was typed stays out of History.
+    let any = json!({ "op": "set_event", "exit": exit.id, "on": "press", "keys": "other" });
+    make(&memory, &any).unwrap();
+    let settings = crate::settings::load(&memory);
+    let snapshot = ended(&settings, Some(FOLLOWS), &end).ended_by("g", Default::default());
+    assert_eq!(kept_in_history(&snapshot), (id, String::new()));
 }
 
 /// The key is the one that ended it, of the workflow its recording followed,

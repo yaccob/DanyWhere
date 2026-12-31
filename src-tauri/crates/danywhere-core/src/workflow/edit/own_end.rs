@@ -11,9 +11,11 @@
 
 use super::{as_carried_out, post_processes, LIKE};
 use crate::end_keys::EndChoice;
+use crate::key_sides::same_press;
 use crate::profiles::ProfileValues;
 use crate::workflow::checks::{phase_after, same_event, Phase};
 use crate::workflow::from_lists::Origin;
+use crate::workflow::keys::same_key;
 use crate::workflow::model::{Action, Exit, On, Step, Trigger, Workflow, OTHER_KEY};
 use crate::workflow::runnable::Lacks;
 
@@ -96,12 +98,9 @@ pub(crate) fn is_in(values: &ProfileValues, id: &str) -> bool {
 /// main key.
 pub(crate) fn is_on(values: &ProfileValues, id: &str, keys: &str) -> bool {
     find(values, id).is_some_and(|exit| {
-        let same = match exit.on {
-            On::Press => crate::key_sides::same_press,
-            _ => crate::workflow::keys::same_key,
-        };
+        let by_main_key = exit.on != On::Press;
         let mut own = exit.triggers().filter_map(|key| key.keys);
-        own.any(|own| same(own, keys))
+        own.any(|own| same_press(own, keys) || by_main_key && same_key(own, keys))
     })
 }
 
