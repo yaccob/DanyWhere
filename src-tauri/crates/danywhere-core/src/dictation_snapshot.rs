@@ -30,6 +30,7 @@ use crate::settings::{AppSettings, OverlayStyle};
 use crate::workflow::orders::KeptKeys;
 use crate::workflow::stored::check_names::{End, MadeBy};
 use crate::workflow::stored::TakenExit;
+use crate::workflow::{On, Origin};
 
 /// What the end of one dictation runs with.
 #[derive(Debug, Clone)]
@@ -483,10 +484,7 @@ pub fn build_followed_spoken(
     spoken: bool,
     ended: Option<&str>,
 ) -> DictationSnapshot {
-    let taken = followed
-        .zip(ended)
-        .and_then(|(followed, exit)| TakenExit::in_workflow(&followed.kept.made.workflow, exit));
-    build_from(inputs, None, followed, spoken, taken)
+    build_from(inputs, None, followed, spoken, ended)
 }
 
 /// [`build_followed_spoken`] as a recording's stop asks for it: `ended` is the
@@ -503,13 +501,28 @@ pub fn build_at_end(
     build_followed_spoken(inputs, followed.as_ref(), spoken, exit.as_deref())
 }
 
+/// The end the exit `ended` of `kept` stands for, in the ids of `kept`, where a
+/// key took it. None for a command from outside, whose end the app read in the
+/// profile in front.
+fn end_of_exit<'a>(kept: &'a crate::workflow::Kept, ended: &str) -> Option<&'a EndChoice> {
+    let mut exits = kept.made.workflow.exits.iter();
+    let exit = exits.find(|exit| exit.id == ended)?;
+    match kept.made.origins.get(ended) {
+        Some(Origin::Ends(end)) if exit.on != On::Command => Some(end),
+        _ => None,
+    }
+}
+
 fn build_from(
     inputs: SnapshotInputs<'_>,
     exit: Option<crate::end_steps::ExitSteps>,
     followed: Option<&crate::workflow::Followed>,
     spoken: bool,
-    ended_through: Option<TakenExit>,
+    ended: Option<&str>,
 ) -> DictationSnapshot {
+    let ended_through = followed
+        .zip(ended)
+        .and_then(|(followed, exit)| TakenExit::in_workflow(&followed.kept.made.workflow, exit));
     let own_values = inputs.own_profile.as_ref().map(|profile| &profile.values);
     // The end shortcut it ended with, in the profile it ends with: its
     // append text and whether earlier dictations go along. That profile's
@@ -528,6 +541,12 @@ fn build_from(
     // from its profile's, with the workflow that profile follows, which says
     // the key of a box's own end.
     let kept_here = followed.filter(|followed| followed.layer == profile_id);
+    // The end in the ids of the values it is looked up in: the exit it took in
+    // that very workflow says it, whatever ids it was told in on the way.
+    let choice = kept_here
+        .zip(ended)
+        .and_then(|(followed, exit)| end_of_exit(&followed.kept, exit))
+        .unwrap_or(inputs.end);
     let with_its_workflow;
     let entry_from = match kept_here {
         Some(followed) => &followed.kept.values,
@@ -536,7 +555,7 @@ fn build_from(
             &with_its_workflow
         }
     };
-    let end = crate::end_keys::resolve(entry_from, inputs.end, inputs.binding_id);
+    let end = crate::end_keys::resolve(entry_from, choice, inputs.binding_id);
     let through = ended_through.as_ref();
     // The exit a person changed that stands for `choice`, in the workflow
     // the recording kept, else in its profile's: the one it took where that
@@ -549,14 +568,14 @@ fn build_from(
     };
     // An exit handed in is read for its values only.
     let given = exit.is_some();
-    let changed = (!given).then(|| changed_for(inputs.end, false)).flatten();
+    let changed = (!given).then(|| changed_for(choice, false)).flatten();
     // The steps its end carries out where a person changed them, and
     // those of the same entry's exit after a spoken instruction.
     let carried = changed.as_ref().map(|changed| changed.steps.clone());
     let changed_after = if given {
         None
     } else {
-        changed_for(inputs.end, true)
+        changed_for(choice, true)
     };
     let carried_after_instruction = changed_after.as_ref().map(|changed| changed.steps.clone());
     // What its end's steps run with: the profile's values, a step's own
@@ -591,26 +610,17 @@ fn build_from(
     // dictation's settings (`word_list_check::whom`) reads the answer.
     let step = match kept_here {
         _ if given => None,
-        Some(followed) => crate::workflow::stored::check_names::at_end_in(
-            &followed.kept,
-            inputs.end,
-            spoken,
-            through,
-        ),
-        None => names_step(
-            inputs.stored,
-            &layer,
-            End::Choice(inputs.end),
-            spoken,
-            through,
-        ),
+        Some(followed) => {
+            crate::workflow::stored::check_names::at_end_in(&followed.kept, choice, spoken, through)
+        }
+        None => names_step(inputs.stored, &layer, End::Choice(choice), spoken, through),
     };
     let check = crate::word_list_check::names_checked(step, values.word_list_llm_check);
     settings.word_list_llm_check = check;
     values.word_list_llm_check = check;
     let recognized_otherwise = taken.own
         && crate::profile_redo::transcription_differs(inputs.stored, &layer, &taken.values);
-    let instruction_key = inputs.end.after_instruction_key();
+    let instruction_key = choice.after_instruction_key();
     // A new installation's end asks for post-processing (`end_keys`): once
     // the notice said that it isn't set up, such a dictation goes in as
     // dictated without asking anybody (`not_set_up_notice`).
@@ -648,7 +658,7 @@ fn build_from(
         instruction_key,
         post_process,
         end,
-        choice: inputs.end.clone(),
+        choice: choice.clone(),
         spoken,
         ended_through,
         // A recognizing step with values of its own (another model, other

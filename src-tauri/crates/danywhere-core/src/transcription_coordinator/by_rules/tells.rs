@@ -13,6 +13,11 @@ impl ByRules {
         self.at_work.is_some()
     }
 
+    /// Whether a start waits for the dictation that is worked on.
+    pub(super) fn waits(&self) -> bool {
+        matches!(self.orders.recorder(), Recorder::Waits(_))
+    }
+
     /// The binding the recording runs under; empty without one.
     pub(super) fn binding_id(&self) -> String {
         let own = self.own.as_ref().and_then(Own::binding_id);

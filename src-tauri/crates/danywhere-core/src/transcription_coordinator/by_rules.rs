@@ -229,9 +229,10 @@ struct Runs {
     binding_id: String,
     /// Nothing shows yet.
     hidden: bool,
-    /// The workflow it began in: an end is said in its ids, since the
-    /// dictation's end looks it up there.
-    began: Arc<Ready>,
+    /// The workflow whose keys applied as it began, of the profile the
+    /// dictation is of, though it waited in another one: an end is said in its
+    /// ids, since the dictation's end looks it up there.
+    began: Arc<Kept>,
     /// A key asked for it, no command.
     by_key: bool,
     /// Letting go of what was down as it began ends it; else it was locked
@@ -804,7 +805,7 @@ impl ByRules {
                     nr,
                     binding_id: binding_id.clone(),
                     hidden,
-                    began: ready.clone(),
+                    began: self.homes.applying().unwrap_or(&ready.kept).clone(),
                     by_key: from.on != On::Command,
                     held: self.is_held(),
                     waited: false,
@@ -863,9 +864,8 @@ impl ByRules {
                         _ => None,
                     });
                 let end = end.and_then(|end| match began {
-                    Some(began) if !Arc::ptr_eq(&began, &ready) => {
-                        let (began, here) = (&began.kept.values, &ready.kept.values);
-                        crate::end_keys::as_begun(began, here, &end)
+                    Some(began) if !Arc::ptr_eq(&began, &ready.kept) => {
+                        crate::end_keys::as_begun(&began.values, &ready.kept.values, &end)
                     }
                     _ => Some(end),
                 });

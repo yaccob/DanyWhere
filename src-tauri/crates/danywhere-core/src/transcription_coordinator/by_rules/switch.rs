@@ -76,9 +76,14 @@ impl Homes {
         self.homes.extend(known);
     }
 
+    /// The workflow whose keys apply by the profile.
+    pub(super) fn applying(&self) -> Option<&Arc<Kept>> {
+        self.applies.as_ref().map(|(kept, _)| kept)
+    }
+
     /// The workflow whose keys apply, where it is one of these.
     fn in_front(&self) -> Option<(&Arc<Ready>, &Place)> {
-        let (kept, _) = self.applies.as_ref()?;
+        let kept = self.applying()?;
         self.all()
             .find(|(ready, _)| same_workflow(&ready.kept, kept))
     }
@@ -147,9 +152,9 @@ impl ByRules {
     /// of the one the recording began in, where the dictation's end looks it
     /// up.
     pub(super) fn end_as_begun(&self, end: EndChoice) -> EndChoice {
-        let applies = self.homes.applies.as_ref().map(|(kept, _)| kept);
-        let here = applies.or(self.ready.as_ref().map(|ready| &ready.kept));
-        let began = self.runs.as_ref().map(|runs| &runs.began.kept);
+        let own = self.ready.as_ref().map(|ready| &ready.kept);
+        let here = self.homes.applying().or(own);
+        let began = self.runs.as_ref().map(|runs| &runs.began);
         match (began, here) {
             (Some(began), Some(here)) if !Arc::ptr_eq(began, here) => {
                 crate::end_keys::as_begun(&began.values, &here.values, &end).unwrap_or(end)
@@ -198,9 +203,11 @@ impl ByRules {
         if let Some(ready) = &self.ready {
             if same_workflow(&ready.kept, &kept) {
                 self.layer = layer;
-                // Drawn alike, two may name their keys by other ids.
-                if !Arc::ptr_eq(&ready.kept, &kept) && !self.records() {
-                    self.ready = Ready::of(&kept).map(Arc::new);
+                // Drawn alike, two may name their keys by other ids: a layer
+                // goes with its own. What changed in the same one waits for rest.
+                let waits = self.records() && same_layer;
+                if !Arc::ptr_eq(&ready.kept, &kept) && !waits {
+                    self.ready = Ready::of(&kept).map(Arc::new).or(self.ready.take());
                 }
                 return;
             }

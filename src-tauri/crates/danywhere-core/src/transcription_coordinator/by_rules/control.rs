@@ -165,6 +165,13 @@ impl<R: EffectRunner> Control<R> {
                 self.carries_out(effects, at, CircleChange::Dictation);
             }
         }
+        // A start that waits is of the profile whose keys apply as it begins.
+        if matches!(heard, Heard::Worked(_)) && self.rules.waits() {
+            if let Some((kept, layer)) = self.ahead.clone() {
+                let effects = (self.rules).follows(kept.as_ref(), layer.as_deref(), false, at);
+                self.carries_out(effects, at, CircleChange::Dictation);
+            }
+        }
         match &command {
             Command::Input(input) if input.is_pressed && input.external.is_none() => {
                 let roles = self.runner.roles(&input.binding_id);

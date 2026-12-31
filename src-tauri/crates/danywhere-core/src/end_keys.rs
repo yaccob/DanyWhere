@@ -769,11 +769,21 @@ fn as_press(values: &ProfileValues, binding_id: &str) -> EndKey {
         .unwrap_or_else(|| fallback_end(values))
 }
 
+/// How letting go of the start shortcut registered as `binding_id` ends a
+/// recording: with the hold shortcut of its combination.
+fn as_release(values: &ProfileValues, binding_id: &str) -> Option<EndKey> {
+    let id = crate::start_keys::start_id_of(binding_id)?;
+    let keys = &values.start_keys.iter().find(|key| key.id == id)?.shortcut;
+    let mut holds = values.hold_keys.iter();
+    let hold = holds.find(|hold| crate::key_sides::identical_press(&hold.shortcut, keys))?;
+    hold_end(values, &hold.id)
+}
+
 /// The end a dictation with `values`, started with `recording_binding`,
 /// ends with by `choice`. A pressed end shortcut or a held instruction
 /// shortcut the profile doesn't have (it changed meanwhile) ends as a press
 /// of the recording's key, a hold shortcut it doesn't have as
-/// [`fallback_end`].
+/// letting go of that key does, else as [`fallback_end`].
 pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &str) -> EndKey {
     match choice {
         EndChoice::Key(id) => find(values, id).cloned().unwrap_or_else(|| {
@@ -781,8 +791,8 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
             as_press(values, recording_binding)
         }),
         EndChoice::Held(id) => hold_end(values, id).unwrap_or_else(|| {
-            log::warn!("Hold shortcut '{id}' not in the profile; ending as no end chose");
-            fallback_end(values)
+            log::warn!("Hold shortcut '{id}' not in the profile; ending as its key let go of");
+            as_release(values, recording_binding).unwrap_or_else(|| fallback_end(values))
         }),
         EndChoice::Start(id) => as_start(values, id),
         EndChoice::InsertOnly => insert_only(values),
