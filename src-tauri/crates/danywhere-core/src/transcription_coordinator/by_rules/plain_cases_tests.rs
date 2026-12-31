@@ -830,6 +830,44 @@ fn a_key_that_starts_tapped_and_held_starts_again_after_a_cancel() {
     }
 }
 
+/// The state lasts while [`SWITCH`] is down, and the recording ends directly in
+/// it: let go of meanwhile, after the key of the recording, it isn't down there
+/// any more, and the next press of each key does what it did before. Another
+/// way leads on from there too, or nothing would run that ends in it.
+#[test]
+fn an_end_in_a_state_whose_key_went_up_second_leads_out_of_it() {
+    let edits = || {
+        let starts = |on: On| doing(exit(THREE, on, KEY, FOUR), &[Action::StartRecording]);
+        vec![
+            exit(REST_, On::Press, SWITCH, TWO),
+            exit(TWO, On::Release, SWITCH, REST_),
+            exit(TWO, On::Press, KEY, THREE),
+            starts(On::Time),
+            starts(On::Release),
+            ends(FOUR, On::Press, KEY, TWO),
+            exit(TWO, On::Press, SWITCH, FIVE),
+            exit(FIVE, On::Release, SWITCH, REST_),
+        ]
+    };
+    each(edits, |mut desk, _, name| {
+        let keys = desk.keys();
+        for round in 0..2 {
+            let name = format!("{name}, {round}");
+            desk.press(SWITCH);
+            assert_ne!(desk.circle(), REST, "{name}");
+            desk.press(KEY);
+            desk.until(desk.now + 2 * 300);
+            desk.release(KEY);
+            desk.release(SWITCH);
+            assert!(desk.records(), "{name}: it records on");
+            desk.tap(KEY);
+            assert_eq!(came(&mut desk), (1, 1), "{name}: once, with its text");
+            assert!(!desk.records(), "{name}");
+            assert_eq!((desk.circle(), desk.keys()), (REST, keys.clone()), "{name}");
+        }
+    });
+}
+
 /// The key of a dictation that runs is changed from a tap to holding it. By
 /// the rules (`edit`) the recording ends in the workflow it began in, with its
 /// text; then the changed one applies, and that begins at rest, not in the

@@ -55,6 +55,10 @@ pub struct Origin {
     pub state: u32,
     /// The keys, as they were reported ([`Down::reported`]).
     pub down: Vec<String>,
+    /// Those of them that a cancel lets go of, since one that went up would do
+    /// more than lead on: still down, and none of [`Self::down`] any more.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub let_go: Vec<String>,
     /// The state without what the keys did that went up since.
     #[serde(default, skip_serializing_if = "is_rest_state")]
     pub stood: u32,
@@ -439,10 +443,14 @@ impl Evaluator {
     /// release leads on from there.
     fn leads_the_origin_on(&self, place: &mut Place, down: &Down) {
         let origin = &mut place.origin;
-        let Some(at) = origin.down.iter().position(|keys| *keys == down.reported) else {
+        let is_it = |keys: &String| *keys == down.reported;
+        if let Some(at) = origin.down.iter().position(is_it) {
+            origin.down.remove(at);
+        } else if let Some(at) = origin.let_go.iter().position(is_it) {
+            origin.let_go.remove(at);
+        } else {
             return;
-        };
-        origin.down.remove(at);
+        }
         // Only which key it is matters from here on.
         origin.gone.push(Down {
             since_ms: 0,
@@ -454,7 +462,7 @@ impl Evaluator {
         });
         let led = self.led_on(origin.stood, &origin.gone);
         if led.is_none() {
-            origin.down.clear();
+            origin.let_go.append(&mut origin.down);
         }
         origin.state = led.unwrap_or(place.quiet);
     }

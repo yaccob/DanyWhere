@@ -137,6 +137,68 @@ fn an_end_in_a_state_that_waits_for_a_key_that_is_up_leaves_no_key_dead() {
     assert_eq!(run.press("f7").taken, ["down 0"]);
 }
 
+/// While F9 is down, a tap of F7 starts a recording, and so does holding it;
+/// F8 ends each, back in the state that lasts while F9 is down. Pressed there,
+/// F9 leads on too: without a way on nothing would run that ends there.
+fn ends_beside_a_key_down() -> Workflow {
+    let start = || vec![Step::of(Action::StartRecording)];
+    workflow_of(vec![
+        exit("beside", 0, On::Press, Some("f9"), 1, vec![]),
+        exit("alone", 1, On::Release, Some("f9"), 0, vec![]),
+        exit("down", 1, On::Press, Some("f7"), 2, vec![]),
+        exit("tapped", 2, On::Release, Some("f7"), 3, start()),
+        exit("held", 2, On::Time, Some("f7"), 3, start()),
+        exit("ends", 3, On::Press, Some("f8"), 1, ending()),
+        exit("off", 1, On::Press, Some("f9"), 4, vec![]),
+        exit("off up", 4, On::Release, Some("f9"), 0, vec![]),
+    ])
+}
+
+/// The key of the recording goes up first, one that was down before it second:
+/// a state that lasts while that one is down is left for it all the same.
+#[test]
+fn an_end_beside_a_key_that_went_up_second_leads_on_by_its_release() {
+    let mut run = run_of(&ends_beside_a_key_down());
+    for second_is_up in [true, false] {
+        run.press("f9");
+        held_and_let_go(&mut run);
+        if second_is_up {
+            run.release("f9");
+        }
+        let ended = run.press("f8");
+        assert_eq!(ended.taken, ["ends"]);
+        assert_eq!(ended.acts.len(), ending().len(), "nothing gets lost");
+        run.release("f8");
+        if !second_is_up {
+            assert_eq!(stands(&run), (1, false, vec!["f9"]), "it is still down");
+            assert_eq!(run.release("f9").taken, ["alone"]);
+        }
+        assert_eq!(stands(&run), (0, false, vec![]), "{second_is_up}");
+    }
+    assert_eq!(run.press("f9").taken, ["beside"]);
+}
+
+/// Cancelled meanwhile, a key still down is let go of: the state that comes
+/// back had none down, so nothing there begins by itself as time passes.
+#[test]
+fn a_key_still_down_begins_nothing_after_a_cancel() {
+    let mut workflow = ends_beside_a_key_down();
+    let start = vec![Step::of(Action::StartRecording)];
+    let by_itself = exit("by itself", 0, On::Time, Some("f9"), 3, start);
+    workflow.exits.push(by_itself);
+    let mut run = Run::of(&workflow);
+    run.press("f9");
+    held_and_let_go(&mut run);
+    let cancelled = run.does(Happening::Cancel);
+    assert_eq!(
+        (&*cancelled.let_go, cancelled.next_hold),
+        (&["f9".to_string()][..], None)
+    );
+    run.now_ms += 1_000;
+    assert_eq!(run.does(Happening::TimePassed).acts, []);
+    assert_eq!(stands(&run), (0, false, vec![]));
+}
+
 /// The same whether the key goes up during the recording or, nothing
 /// recorded, while another profile's keys apply.
 #[test]
