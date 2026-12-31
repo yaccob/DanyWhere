@@ -1215,7 +1215,10 @@ impl Evaluator {
                 }
             }
         }
-        let begins = before == Recording::None && after != Recording::None;
+        // Or the secret one is dropped, and another begins.
+        let drops = |step: &Step| step.action == Action::DiscardRecording;
+        let anew = before == Recording::Secret && exit.steps.iter().any(drops);
+        let begins = (before == Recording::None || anew) && after != Recording::None;
         if begins {
             answer.place.origin.by_command = exit.on == On::Command;
         }

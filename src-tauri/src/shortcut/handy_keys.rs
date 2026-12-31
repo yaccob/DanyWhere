@@ -27,7 +27,7 @@
 //! polled from a dedicated recording thread. Events are emitted to the frontend
 //! via Tauri's event system.
 
-use handy_keys::{Hotkey, HotkeyId, HotkeyManager, HotkeyState, KeyboardListener};
+use handy_keys::{Hotkey, HotkeyEvent, HotkeyId, HotkeyManager, HotkeyState, KeyboardListener};
 use log::{debug, error, info, warn};
 use serde::Serialize;
 use specta::Type;
@@ -44,12 +44,12 @@ use crate::settings_store::get_settings;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::dictation_state::DictationState;
 use danywhere_core::key_combo::registration::{key_registration, KeyRegistration};
-use danywhere_core::key_reports::TAKEN_EVERY_MS;
+use danywhere_core::key_reports::{NOTICED_MS, TAKEN_EVERY_MS};
 use danywhere_core::notices::{ShortcutsFailure, ShortcutsFailureKind};
 use danywhere_core::own_keys::OwnKeys;
 use danywhere_core::settings;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
-use danywhere_core::transcription_coordinator::TapThroughPhase;
+use danywhere_core::transcription_coordinator::{DecidedBy, TapThroughPhase};
 use danywhere_core::workflow::registration::by_state::How;
 
 use super::backend::{ShortcutBackend, Unregistered};
@@ -161,24 +161,33 @@ fn own_keys_of(app: &AppHandle) -> Option<OwnKeys> {
 /// everything handy-keys heard before the look that found the queue empty
 /// was handed on (`OwnKeys::all_heard_until`): while a report's action
 /// waits, the reports behind it wait too, and our own modifiers among them
-/// still count as ours when they come.
+/// still count as ours when they come. One that `comes_before` it goes first.
 pub(crate) fn report_waiting<E>(
     mut next: impl FnMut() -> Option<E>,
+    comes_before: impl Fn(&E, &E) -> bool,
     mut handle: impl FnMut(E),
     own: Option<&OwnKeys>,
 ) {
+    let mut behind = None;
     loop {
         let looked = Instant::now();
-        match next() {
-            Some(event) => handle(event),
-            None => {
-                if let Some(own) = own {
-                    own.all_heard_until(looked);
-                }
-                return;
-            }
+        let Some(event) = behind.take().or_else(&mut next) else {
+            return own.map_or((), |own| own.all_heard_until(looked));
+        };
+        behind = next();
+        if let Some(first) = behind.take_if(|behind| comes_before(behind, &event)) {
+            handle(first);
         }
+        handle(event);
     }
+}
+
+/// DanyWhere: whether `press` made the key of `tap` one, and so came before it.
+fn made_it_a_tap(press: &HotkeyEvent, tap: &HotkeyEvent) -> bool {
+    (tap.state, press.state) == (HotkeyState::Tapped, HotkeyState::Pressed)
+        && press.id != tap.id
+        && press.at <= tap.at + Duration::from_millis(NOTICED_MS)
+        && DecidedBy::chosen() == DecidedBy::Rules
 }
 
 /// DanyWhere: while handy-keys' thread runs; at its end, however it ends,
@@ -351,6 +360,7 @@ impl HandyKeysState {
             let own = own_keys_of(&app);
             report_waiting(
                 || manager.try_recv(),
+                made_it_a_tap,
                 |event| {
                     if let Some(registered) = hotkey_to_binding.get(&event.id) {
                         // DanyWhere: a tap-through key's press and tap are a key
@@ -1204,6 +1214,66 @@ pub(crate) fn failure_kind(error: &handy_keys::Error) -> ShortcutsFailureKind {
 mod tests {
     use super::*;
     use std::str::FromStr;
+
+    /// What is handed on of `waiting`, each the id of its shortcut, what the
+    /// library says of it and how many µs after the first it says so.
+    fn handed_on(waiting: &[(u32, HotkeyState, u64)]) -> Vec<(u32, HotkeyState)> {
+        let first = Instant::now();
+        let mut queue = waiting.iter().map(|(id, state, us)| HotkeyEvent {
+            // Only the library makes one.
+            id: serde_json::from_value((*id).into()).unwrap(),
+            state: *state,
+            at: first + Duration::from_micros(*us),
+        });
+        let mut handed_on = Vec::new();
+        report_waiting(
+            || queue.next(),
+            made_it_a_tap,
+            |event| handed_on.push((event.id.as_u32(), event.state)),
+            None,
+        );
+        handed_on
+    }
+
+    /// DanyWhere: only the press that made another key a tap goes before that
+    /// tap; everything else stays in the order it was reported in.
+    #[test]
+    fn the_press_that_made_a_key_a_tap_is_handed_on_before_it() {
+        use HotkeyState::{Held, Pressed, Released, Tapped};
+        let reversed = |two: &[(u32, HotkeyState, u64)]| {
+            let handed_on = handed_on(two);
+            assert_eq!(handed_on.len(), two.len());
+            handed_on[0].0 != two[0].0 || handed_on[0].1 != two[0].1
+        };
+        assert!(reversed(&[(1, Tapped, 0), (2, Pressed, 0)]));
+        assert!(reversed(&[(1, Tapped, 0), (2, Pressed, 1_000)]));
+        assert!(!reversed(&[(1, Tapped, 0), (2, Pressed, 1_001)]));
+        assert!(!reversed(&[(1, Tapped, 0)]));
+        for other in [Held, Released, Tapped] {
+            assert!(!reversed(&[(1, Tapped, 0), (2, other, 0)]), "{other:?}");
+            let from_it = reversed(&[(1, other, 0), (2, Pressed, 0)]);
+            assert_eq!(from_it, other == Tapped, "{other:?}");
+        }
+        // Its own next press noticed that its release was missed.
+        assert!(!reversed(&[(1, Tapped, 0), (1, Pressed, 0)]));
+        assert!(!reversed(&[(1, Pressed, 0), (2, Pressed, 0)]));
+        // Three keys over each other, and what follows them.
+        let all = [
+            (1, Pressed, 0),
+            (1, Tapped, 90_000),
+            (2, Pressed, 90_010),
+            (2, Tapped, 95_000),
+            (3, Pressed, 95_020),
+            (3, Released, 99_000),
+        ];
+        let first: Vec<_> = [0, 2, 1, 4, 3, 5].map(|at| all[at]).into();
+        let first: Vec<_> = first.iter().map(|(id, state, _)| (*id, *state)).collect();
+        assert_eq!(handed_on(&all), first);
+        // The coordinator knows only the order the library says.
+        DecidedBy::Coordinator.while_it_decides(|| {
+            assert!(!reversed(&[(1, Tapped, 0), (2, Pressed, 0)]));
+        });
+    }
 
     /// DanyWhere: a keyboard the system keeps from handy-keys is the
     /// person's to grant (Accessibility or Input Monitoring on macOS, the

@@ -94,9 +94,9 @@ pub const QUIET_MS: u64 = 350;
 /// be set to wait before they repeat a key (1.8 s and 1 s).
 pub const LONG_QUIET_MS: u64 = 2_000;
 
-/// How soon after a release a press of the same main key is the one with which
-/// a library noticed that release ([`KeyReports::notices_lost_releases`]): at
-/// the same moment, but for the clock's next millisecond.
+/// How soon after a release a press is the one with which a library noticed it
+/// ([`KeyReports::notices_lost_releases`]), or which made the key a tap: at the
+/// same moment, but for the clock's next millisecond.
 pub const NOTICED_MS: u64 = 1;
 
 /// How often what handy-keys reports is taken from it: so long after it

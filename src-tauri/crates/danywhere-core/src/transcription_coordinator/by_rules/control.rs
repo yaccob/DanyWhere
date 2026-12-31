@@ -37,6 +37,9 @@ pub(in super::super) struct Control<R> {
     /// What was told of the circles, and why it last changed.
     standing: Standing,
     followed: Option<Followed>,
+    /// The release of a key held back whose recording another key's press went on
+    /// with: nobody tells when it comes, so it counts once that is over.
+    up_after_it: Option<Heard>,
     /// The binding of the last recording.
     last_binding: String,
     /// The microphone was found open at rest and is being closed.
@@ -94,6 +97,7 @@ impl<R: EffectRunner> Control<R> {
             refused: None,
             standing: Standing::default(),
             followed: None,
+            up_after_it: None,
             last_binding: String::new(),
             closes: false,
             ahead: None,
@@ -130,6 +134,10 @@ impl<R: EffectRunner> Control<R> {
                 TapThroughPhase::Pressed => {}
                 TapThroughPhase::Held | TapThroughPhase::Released => {
                     crate::tapped_key_log::write_out()
+                }
+                TapThroughPhase::Tapped if self.rules.key_holds() => {
+                    self.up_after_it = Some(Heard::of(&command).0);
+                    return;
                 }
                 TapThroughPhase::Tapped => typed = true,
             }
@@ -170,10 +178,10 @@ impl<R: EffectRunner> Control<R> {
             _ => {}
         }
         let shows = self.hears(heard, at, Some(&command));
-        if typed && !shows {
-            crate::tapped_key_log::forget();
-        } else if typed {
+        if shows {
             crate::tapped_key_log::write_out();
+        } else if typed && !self.rules.records() {
+            crate::tapped_key_log::forget();
         }
     }
 
@@ -199,6 +207,9 @@ impl<R: EffectRunner> Control<R> {
         if let Some(effect) = self.microphone_apart() {
             self.carry_out(effect);
             self.settle(CircleChange::Dictation);
+        }
+        if let Some(up) = self.up_after_it.take_if(|_| !self.rules.records()) {
+            self.hears(up, at, None);
         }
         shows
     }
@@ -314,6 +325,7 @@ impl<R: EffectRunner> Control<R> {
                 end,
                 exit,
             } => {
+                crate::tapped_key_log::write_out();
                 self.step = FlowStep::Transcribing;
                 self.cancelled = false;
                 if let Some((followed, exit)) = exit {
@@ -335,7 +347,11 @@ impl<R: EffectRunner> Control<R> {
                 runner.recording_cancelled();
                 runner.held_too_short(&binding_id, overlay_shows);
             }
-            Effect::DiscardSecret { binding_id } => runner.discard_secret(&binding_id),
+            Effect::DiscardSecret { binding_id } => {
+                runner.discard_secret(&binding_id);
+                // What follows is of the key that made it a tap.
+                crate::tapped_key_log::begin();
+            }
             Effect::BeginInstruction {
                 binding_id,
                 instruction_id,

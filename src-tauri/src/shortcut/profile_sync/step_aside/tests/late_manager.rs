@@ -190,6 +190,7 @@ fn run(
     loop {
         report_waiting(
             || inputs.try_recv().ok(),
+            |_, _| false,
             |input| match input {
                 Input::Edge { modifier, down } | Input::Own { modifier, down } => {
                     for (keys, edge) in handy.edge(modifier, down) {
