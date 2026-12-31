@@ -259,7 +259,7 @@ fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, waited_for: &Wai
     let other_waited_for = || {
         workflow
             .triggers_from(circle)
-            .any(|exit| matches!(exit.on, On::Release | On::Time) && exit.keys == Some(OTHER_KEY))
+            .any(|exit| matches!(exit.on, On::Release | On::Time) && exit.is_other())
     };
     let without = circle != REST && !place.records();
     place.down.retain(|down| match down.other {
@@ -454,11 +454,8 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     let waited_for = WaitedFor::until_rest(workflow);
     let other = other_key(workflow);
     // A key that isn't registered here never comes.
-    let unheard = |exit: Trigger| {
-        exit.on == On::Press
-            && exit.keys != Some(OTHER_KEY)
-            && heard.is_some_and(|heard| !heard.contains(&*exit.name()))
-    };
+    let unheard =
+        |exit: Trigger| exit.on == On::Press && heard.is_some_and(|heard| !exit.is_heard(heard));
     let rest = drawn_on(Place::rest(), NOW_MS, workflow, &waited_for);
     let mut index: HashMap<Place, usize> = HashMap::from([(rest.clone(), 0)]);
     let mut runs = vec![rest];
@@ -738,12 +735,10 @@ pub fn unreached(
     heard: &HashSet<String>,
 ) -> Unreached {
     let unheard = |transition: &WorkflowTransition| {
-        let mut keys = workflow.triggers();
+        let mut exits = workflow.exits.iter();
+        let exit = exits.find(|exit| transition.exit.as_ref() == Some(&exit.id));
         transition.on == WorkflowMoves::Press
-            && transition.keys != OTHER_KEY
-            && !keys.any(|key| {
-                transition.exit.as_ref() == Some(&key.id) && heard.contains(&*key.name())
-            })
+            && exit.is_some_and(|exit| !exit.triggers().any(|key| key.is_heard(heard)))
     };
     // Every drawn key is heard: everything drawn is come to.
     if !diagram.transitions.iter().any(unheard) {

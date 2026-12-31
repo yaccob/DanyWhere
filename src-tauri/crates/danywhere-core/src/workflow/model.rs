@@ -6,7 +6,7 @@
 //! as it was.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -285,6 +285,28 @@ impl<'w> Trigger<'w> {
         }
     }
 
+    /// Whether it stands for any key no other press of its circle names.
+    pub fn is_other(&self) -> bool {
+        self.keys.map(str::trim) == Some(OTHER_KEY)
+    }
+
+    /// Whether its press comes to DanyWhere, where `heard` has the names of the
+    /// keys that do (`registration::heard`); any other key does.
+    pub fn is_heard(&self, heard: &HashSet<String>) -> bool {
+        self.is_other() || heard.contains(&*self.name())
+    }
+
+    /// The key `step` names; the one that moved where it names one of the exit's
+    /// own, any of which does what this one does.
+    pub fn key_of<'s>(&'s self, step: &'s Step) -> Option<&'s str> {
+        let named = step.key.as_deref();
+        let mut own = self.exit.triggers();
+        match own.any(|key| key.keys == named) {
+            true => self.keys,
+            false => named,
+        }
+    }
+
     /// Its key, where its exit has others that do the same.
     pub fn one_of_several(&self) -> Option<String> {
         let keys = self.keys.filter(|_| self.exit.has_several_keys());
@@ -347,12 +369,24 @@ impl Exit {
         keys
     }
 
-    /// Names `keys` in the place of those it named, which it gives back.
-    pub fn set_keys(&mut self, keys: impl IntoIterator<Item = String>) -> Vec<String> {
+    /// Names `keys` in the place of those it named.
+    pub fn set_keys(&mut self, keys: impl IntoIterator<Item = String>) {
         let mut keys = keys.into_iter();
-        let had = std::mem::replace(&mut self.keys, keys.next());
-        let more = std::mem::replace(&mut self.more_keys, keys.collect());
-        had.into_iter().chain(more).collect()
+        self.keys = keys.next();
+        self.more_keys = keys.collect();
+    }
+
+    /// Names another key in the place of each for which `to` has one; whether it
+    /// has for any.
+    pub fn rename_keys(&mut self, to: impl Fn(&str) -> Option<String>) -> bool {
+        let mut any = false;
+        for keys in self.keys.iter_mut().chain(&mut self.more_keys) {
+            if let Some(to) = to(keys) {
+                *keys = to;
+                any = true;
+            }
+        }
+        any
     }
 
     /// Leaves it the keys `stays` says; false where that is none. Each of them
@@ -635,9 +669,10 @@ impl Workflow {
         self.triggers().filter(move |exit| exit.from == nr)
     }
 
-    /// The key of that name ([`Trigger::name`]).
+    /// The key of that name ([`Trigger::name`]); for an exit's id its first.
     pub fn trigger(&self, name: &str) -> Option<Trigger<'_>> {
-        self.triggers().find(|key| key.name() == name)
+        self.triggers()
+            .find(|key| key.id == name || key.name() == name)
     }
 
     /// The hold time of `exit`: its own, else the workflow's.

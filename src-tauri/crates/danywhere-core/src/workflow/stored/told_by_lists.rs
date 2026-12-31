@@ -344,7 +344,7 @@ fn keys_moved(
             left.push((circle, was.trim().to_string()));
         }
         for exit in workflow.exits.iter_mut().filter(|exit| its(exit)) {
-            exit.set_keys(Some(is.to_string()));
+            exit.rename_keys(|keys| identical_press(keys, &was).then(|| is.to_string()));
             if rests.contains(&exit.to) {
                 exit.to = REST;
                 led.push(exit.id.clone());
@@ -439,9 +439,8 @@ fn boxes_gone(
         };
         let listed = was.exit(origin, phases.get(&exit.from), exit)?;
         let as_listed = exit.on == listed.on
-            && listed
-                .triggers()
-                .all(|key| key.keys.is_some_and(|keys| is_on(exit, keys)))
+            && all_on(listed, exit)
+            && all_on(exit, listed)
             && exit.steps == listed.steps
             && exit.pieces == listed.pieces
             && to(exit) == REST;
@@ -474,6 +473,12 @@ struct NewBox {
 
 fn on_press(exit: &Exit) -> bool {
     exit.on == On::Press
+}
+
+/// Whether every key of `exit` is one of `other`'s.
+fn all_on(exit: &Exit, other: &Exit) -> bool {
+    let mut keys = exit.triggers();
+    keys.all(|key| key.keys.is_some_and(|keys| is_on(other, keys)))
 }
 
 /// Whether `exit` waits for a press of `keys`.

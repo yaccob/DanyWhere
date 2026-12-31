@@ -20,7 +20,7 @@ use super::decide::{of_exit, Decision};
 use super::from_lists::Made;
 use super::kept::Kept;
 use super::keys::same_key;
-use super::model::{Exit, On, Trigger, OTHER_KEY};
+use super::model::{Exit, On, Trigger};
 use super::run::{next_due_with, step_with, Event, Exits, Position};
 
 /// At most this many keys down and this many moments looked at: a person has
@@ -56,9 +56,7 @@ impl<'a> WaysOut<'a> {
     /// Whether `exit` can be taken by what comes to DanyWhere here.
     fn comes(&self, exit: Trigger) -> bool {
         match exit.on {
-            On::Press => {
-                !self.commands && exit.keys != Some(OTHER_KEY) && self.heard.contains(&exit.id)
-            }
+            On::Press => !self.commands && !exit.is_other() && exit.is_heard(self.heard),
             On::Release | On::Time => true,
             On::Command => self.commands,
             On::Unknown(_) => false,

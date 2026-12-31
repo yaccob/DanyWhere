@@ -264,9 +264,9 @@ impl Kept {
                 super::registration::heard(&values, &made, platform, library)
             }
             None => {
-                let presses = made.workflow.exits.iter();
+                let presses = made.workflow.triggers();
                 let presses = presses.filter(|exit| exit.on == super::On::Press);
-                presses.map(|exit| exit.id.clone()).collect()
+                presses.map(|exit| exit.name().into_owned()).collect()
             }
         };
         Self {

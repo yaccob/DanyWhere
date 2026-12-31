@@ -22,6 +22,7 @@ mod roles;
 mod run;
 pub(crate) mod sequences;
 mod settings_files;
+mod several_keys;
 pub(crate) mod step_values;
 pub(crate) mod users_keys;
 mod view;

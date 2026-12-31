@@ -10,7 +10,7 @@ use std::collections::{HashSet, VecDeque};
 
 use super::checks::{phase_after, phase_after_all, phase_by_steps, Phase};
 use super::from_lists::{Made, Origin};
-use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::model::{Action, Exit, On, Workflow, REST};
 use super::run::{step, Event, Position};
 use super::step_values::Along;
 use crate::end_keys::EndChoice;
@@ -150,10 +150,8 @@ pub fn ends_taken<'a>(made: &'a Made, heard: &HashSet<String>) -> Vec<TakenEnd<'
     let mut queue = VecDeque::from([(REST, Phase::Idle, None)]);
     let mut ends = Vec::new();
     while let Some((circle, phase, said)) = queue.pop_front() {
-        for exit in workflow.triggers_from(circle) {
-            let (exit, keys) = (exit.exit, exit.keys);
-            let dead = exit.on == On::Press && keys != Some(OTHER_KEY) && !heard.contains(&exit.id);
-            if dead {
+        for exit in workflow.exits_from(circle) {
+            if exit.on == On::Press && !exit.triggers().any(|key| key.is_heard(heard)) {
                 continue;
             }
             let origin = made.origins.get(&exit.id);

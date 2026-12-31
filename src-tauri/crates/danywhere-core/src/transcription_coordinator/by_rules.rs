@@ -198,8 +198,9 @@ impl Ready {
         })
     }
 
-    fn exit(&self, id: &str) -> Option<Trigger<'_>> {
-        self.whole.workflow.triggers().find(|exit| exit.id == id)
+    /// The exit of the key `name` (`Trigger::name`), an exit's id for its first.
+    fn exit(&self, name: &str) -> Option<Trigger<'_>> {
+        self.whole.workflow.trigger(name)
     }
 
     /// The binding a recording `exit` starts runs under.
@@ -703,7 +704,9 @@ impl ByRules {
 
     /// `exit` with its steps, as the queue takes it.
     fn actions(&self, exit: Trigger) -> Actions {
-        let named = exit.keys.filter(|_| exit.on == On::Release);
+        let named = exit
+            .keys
+            .filter(|_| matches!(exit.on, On::Release | On::Time));
         let is_it =
             |keys: &str| named.is_some_and(|one| crate::workflow::keys::same_key(keys, one));
         let down = self.place.down.iter().find(|down| is_it(&down.keys));

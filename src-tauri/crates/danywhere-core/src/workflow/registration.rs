@@ -596,11 +596,11 @@ pub fn recording_bindings_of(
                         EndChoice::Key(id) => Some(crate::end_keys::binding_id(id)),
                         _ => None,
                     },
-                    crate::end_keys::binding_id_of_box(end, &exit.id),
+                    crate::end_keys::binding_id_of_box(end, &exit.name()),
                 )),
                 Some(super::Origin::Instructs { id }) => Some((
                     Some(crate::instruction_keys::binding_id(id)),
-                    crate::instruction_keys::binding_id_of_box(id, &exit.id),
+                    crate::instruction_keys::binding_id_of_box(id, &exit.name()),
                 )),
                 _ => None,
             });
@@ -669,7 +669,7 @@ fn pressed_to_end(
             .chain(bindings.iter().map(|one| &one.current_binding))
             .any(|combo| crate::key_sides::same_press(combo, keys));
         if !there {
-            bindings.push(binding(super::decide::binding_in_state(&exit.id), keys));
+            bindings.push(binding(super::decide::binding_in_state(&exit.name()), keys));
         }
     }
     bindings
@@ -697,7 +697,7 @@ pub(super) fn ends_never_heard(
     made: &super::Made,
     platform: KeyPlatform,
     library: KeyboardImplementation,
-) -> Vec<(&str, &str)> {
+) -> Vec<(Trigger<'_>, &str)> {
     if platform != KeyPlatform::Linux || super::states::has_states(&made.workflow) {
         return Vec::new();
     }
@@ -710,7 +710,6 @@ pub(super) fn ends_never_heard(
     };
     ends(made)
         .filter(|(exit, keys)| library_takes(keys, library) && !at_rest(*exit, keys))
-        .map(|(exit, keys)| (exit.exit.id.as_str(), keys))
         .collect()
 }
 
@@ -764,8 +763,8 @@ pub fn at_rest_of(
         {
             // A binding has one key: a second box for one entry, which only
             // a secret start still is (`edit::origins_of`), leaves the
-            // first one its key.
-            if keys_of_starts.iter().all(|(id, _)| id != binding_id) {
+            // first one its key, and a further key has a binding of its own.
+            if !exit.further && keys_of_starts.iter().all(|(id, _)| id != binding_id) {
                 keys_of_starts.push((binding_id, keys));
             }
         }
@@ -796,6 +795,22 @@ pub fn at_rest_of(
     starting
 }
 
+/// The binding of `key`, one of a press at rest: that of the entry its exit
+/// stands for or of its exit, and of a kind with it one of its own for every
+/// further key.
+fn binding_at_rest(made: &super::Made, key: Trigger) -> String {
+    match made.origins.get(&key.id) {
+        Some(super::Origin::Starts { binding_id }) if !key.further => binding_id.clone(),
+        Some(super::Origin::Starts { binding_id }) => {
+            match crate::start_keys::hold_id_of(binding_id) {
+                Some(_) => crate::start_keys::hold_binding_id(&key.name()),
+                None => super::decide::binding_of_exit(&key.name()),
+            }
+        }
+        _ => super::decide::binding_of_switch(&key.name()),
+    }
+}
+
 /// The keys at rest that start nothing, such as one that only leads to
 /// another circle without a recording, each under its box's own binding. A
 /// workflow the lists make has none.
@@ -807,7 +822,7 @@ fn others_at_rest(made: &super::Made) -> Vec<ShortcutBinding> {
             Some(super::Origin::Starts { .. })
         );
         if let Some(keys) = pressed_with(exit).filter(|_| !starts) {
-            bindings.push(binding(super::decide::binding_of_switch(&exit.id), keys));
+            bindings.push(binding(binding_at_rest(made, exit), keys));
         }
     }
     bindings
@@ -879,7 +894,10 @@ pub fn in_state(
             .filter(|other| other.from != REST && phases.idle(other.from))
             .find(|other| pressed_with(*other).is_some_and(|other| identical_press(other, keys)))
             .unwrap_or(exit);
-        bindings.push(binding(super::decide::binding_in_state(&first.id), keys));
+        bindings.push(binding(
+            super::decide::binding_in_state(&first.name()),
+            keys,
+        ));
     }
     bindings
 }
@@ -1032,8 +1050,8 @@ fn registered_at_rest(
         .collect()
 }
 
-/// The press exits of the workflow `made` that runs, by their ids, whose
-/// keys come to DanyWhere on `platform` with `library`: what the picture
+/// The press exits of the workflow `made` that runs, by the names of the keys
+/// ([`Trigger::name`]) that come to DanyWhere on `platform` with `library`: what the picture
 /// draws as heard, the others grey, by the very bindings the app registers
 /// ([`registered_now`]). At rest an exit whose start or hold shortcut, or
 /// own key, is registered, in another circle without a recording one whose
@@ -1064,14 +1082,10 @@ pub fn heard(
             };
             let has = |binding: &ShortcutBinding| identical_press(&binding.current_binding, keys);
             if exit.from == REST {
-                let own = super::decide::binding_of_switch(&exit.id);
-                let id = match made.origins.get(&exit.id) {
-                    Some(super::Origin::Starts { binding_id }) => binding_id,
-                    _ => &own,
-                };
+                let id = binding_at_rest(made, *exit);
                 return at_rest
                     .iter()
-                    .any(|binding| binding.id == *id && has(binding));
+                    .any(|binding| binding.id == id && has(binding));
             }
             let secret = exit
                 .steps
@@ -1089,15 +1103,15 @@ pub fn heard(
                 || phases.records(exit.from) && at_rest.iter().any(has)
                 || phases.shows(exit.from) && during.iter().any(presses)
         })
-        .map(|exit| exit.id.clone())
+        .map(|exit| exit.name().into_owned())
         .collect()
 }
 
 /// The starts a person added at rest that stand for no entry of the lists
 /// (W10): each exit at rest the workflow `made` that runs starts under a
-/// binding of its own (`decide::binding_of_exit`), as a binding to
-/// register with its exit's keys, at rest and during a recording alike, as
-/// a start shortcut of the lists is; each binding once.
+/// binding of its own (`decide::binding_of_exit`), and each further key of
+/// any start, as a binding to register with its key, at rest and during a
+/// recording alike, as a start shortcut of the lists is; each binding once.
 pub(super) fn starts_of_their_own(made: &super::Made) -> Vec<ShortcutBinding> {
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
     for exit in made.workflow.triggers_from(REST) {
@@ -1109,18 +1123,13 @@ pub(super) fn starts_of_their_own(made: &super::Made) -> Vec<ShortcutBinding> {
         else {
             continue;
         };
-        if !super::decide::is_exit_binding(binding_id)
-            || bindings.iter().any(|binding| &binding.id == binding_id)
+        let id = binding_at_rest(made, exit);
+        if !(exit.further || super::decide::is_exit_binding(binding_id))
+            || bindings.iter().any(|binding| binding.id == id)
         {
             continue;
         }
-        bindings.push(ShortcutBinding {
-            id: binding_id.clone(),
-            name: String::new(),
-            description: String::new(),
-            default_binding: keys.to_string(),
-            current_binding: keys.to_string(),
-        });
+        bindings.push(binding(id, keys));
     }
     bindings
 }

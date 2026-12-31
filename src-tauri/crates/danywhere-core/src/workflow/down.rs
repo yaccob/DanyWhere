@@ -122,7 +122,7 @@ impl Down {
         // Handed on to the app in front, a key is no longer the workflow's.
         for step in &exit.steps {
             if step.action == Action::PassKey {
-                if let Some(key) = step.key.as_deref().and_then(|name| self.key(name)) {
+                if let Some(key) = exit.key_of(step).and_then(|name| self.key(name)) {
                     held.remove(&key);
                 }
             }

@@ -656,3 +656,53 @@ fn a_switch_to_a_profile_and_back_leaves_the_changed_workflows() {
         });
     }
 }
+
+/// `memory` with the second end of the defaults' lists as `change` leaves it.
+fn change_second(memory: &MemoryFile, change: impl Fn(&mut Vec<crate::end_keys::EndKey>)) -> bool {
+    crate::settings::update(memory, |settings| {
+        let mut ends = layer(settings, DEFAULT_PROFILE_ID).end_keys;
+        change(&mut ends);
+        let ends = serde_json::to_value(ends).unwrap();
+        crate::profile_layers::set_value(settings, &Scope::Defaults, "end_keys", ends)
+    })
+    .is_ok()
+}
+
+/// The keys of the defaults' exits that have `one` among several.
+fn lists_with(memory: &MemoryFile, one: &str) -> Vec<Vec<String>> {
+    let settings = crate::settings::load(memory);
+    let exits = workflow_of(&layer(&settings, DEFAULT_PROFILE_ID)).exits;
+    let keys = exits
+        .iter()
+        .map(|exit| exit.keys_as(str::to_string))
+        .filter(|keys| keys.len() > 1 && keys.iter().any(|keys| keys == one));
+    keys.collect()
+}
+
+/// The end the lists have on F6 gets F5 as well in the diagram. The lists know
+/// one key for it: another one there takes F6's place and leaves F5.
+#[test]
+fn a_key_added_to_an_end_stays_when_the_lists_change_theirs() {
+    let memory = with_a_second_end();
+    let settings = crate::settings::load(&memory);
+    let runs = what_runs(&settings, DEFAULT_PROFILE_ID).0.workflow;
+    let ends = exits_on(&settings, DEFAULT_PROFILE_ID, "f6");
+    let press = runs
+        .exits
+        .iter()
+        .find(|exit| exit.on == On::Press && !exit.steps.is_empty() && ends.contains(&exit.id));
+    let edit = Edit::SetKeys {
+        exit: Some(press.expect("the press").id.clone()),
+        keys: vec!["f6".to_string(), "f5".to_string()],
+    };
+    change_stored(&memory, DEFAULT_PROFILE_ID, edit);
+    let both = || vec!["f5".to_string(), "f6".to_string()];
+    assert_eq!(lists_with(&memory, "f5"), [both()]);
+
+    assert!(change_second(&memory, |ends| {
+        let second = ends.iter_mut().find(|end| end.id == SECOND);
+        second.unwrap().shortcut = "f7".to_string();
+    }));
+    let moved = lists_with(&memory, "f5");
+    assert_eq!(moved, [vec!["f5".to_string(), "f7".to_string()]]);
+}

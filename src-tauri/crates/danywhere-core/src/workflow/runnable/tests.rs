@@ -557,7 +557,7 @@ fn a_place_no_way_leads_to_is_asked_for_by_its_drawn_keys_and_else_runs() {
 fn a_box_runs_nowhere_only_where_it_lacks_something_in_every_place() {
     let somewhere = |boxes: &[Drawn], name: &str| {
         let workflow = flow(boxes);
-        let exit = workflow.exits.iter().find(|exit| exit.id == name).unwrap();
+        let exit = workflow.triggers().find(|exit| exit.id == name).unwrap();
         Runnable::of(&workflow).runs_somewhere(exit)
     };
     assert!(somewhere(&BY_KEY_OR_COMMAND, "1 command toggle"));

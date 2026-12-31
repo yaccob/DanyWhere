@@ -256,7 +256,7 @@ impl Problem {
     /// The problem's name, for the page's sentence.
     pub fn code(&self) -> &'static str {
         match self {
-            Self::KeyTwice { .. } => "key-twice",
+            Self::KeyTwice { .. } => KEY_TWICE,
             Self::ReleaseWithoutPress { .. } => "release-without-press",
             Self::TimeWhereNoneRuns { .. } => "time-where-none-runs",
             Self::Unreachable { .. } => "unreachable",
@@ -340,12 +340,15 @@ impl Problem {
 /// The code of a press the keyboard library doesn't take
 /// (`registration::library_takes`): it never comes.
 pub(super) const KEY_NOT_TAKEN: &str = "key-not-taken";
+/// The code of [`Problem::KeyTwice`].
+pub(super) const KEY_TWICE: &str = "key-twice";
 /// The code of a box that post-processes in a profile that never does.
 pub(super) const POST_PROCESS_NEVER: &str = "post-process-never";
 
 /// What is wrong with the boxes of `workflow` in `context` by themselves,
-/// whatever leads to them, by their exits' ids: the code of a problem, or one of
-/// those above. Such a box doesn't run, or never comes to it.
+/// whatever leads to them, by the names of their keys ([`Trigger::name`]): the
+/// code of a problem, or one of those above. Such a key does nothing, or never
+/// comes to it.
 pub(super) fn faults(workflow: &Workflow, context: &CheckContext) -> HashMap<String, &'static str> {
     let mut faults = HashMap::new();
     let mut problems = form(workflow, context);
@@ -355,8 +358,13 @@ pub(super) fn faults(workflow: &Workflow, context: &CheckContext) -> HashMap<Str
     let steps = steps.flat_map(|exit| simulate(exit, Phase::Text, context).1);
     problems.extend(steps.filter(beside));
     for problem in problems.iter().filter(|one| one.is_error()) {
-        if let Some(exit) = problem.exit() {
-            faults.entry(exit.to_string()).or_insert(problem.code());
+        let of_one_key = matches!(problem, Problem::UnreadableKey { .. });
+        let its = |key: &Trigger| problem.exit() == Some(&key.id);
+        for key in workflow.triggers().filter(its) {
+            if !of_one_key || !key.keys.is_some_and(readable) {
+                let name = key.name().into_owned();
+                faults.entry(name).or_insert(problem.code());
+            }
         }
     }
     // Without a library no key comes at all, whichever it is.
@@ -376,7 +384,7 @@ pub(super) fn faults(workflow: &Workflow, context: &CheckContext) -> HashMap<Str
         } else {
             continue;
         };
-        faults.entry(exit.id.clone()).or_insert(fault);
+        faults.entry(exit.name().into_owned()).or_insert(fault);
     }
     faults
 }
@@ -414,17 +422,16 @@ pub fn check(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
     problems
 }
 
-/// The press exits whose keys this system doesn't register.
+/// The press exits of whose keys this system registers none.
 fn not_here(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
-    workflow
-        .triggers()
-        .filter(|exit| exit.on == On::Press && exit.keys != Some(OTHER_KEY))
-        .filter(|exit| match &context.heard {
-            Some(heard) => !heard.contains(&exit.id),
-            None => {
-                !super::registration::registers(workflow, *exit, context.platform, context.library)
-            }
-        })
+    let registers = |key: Trigger| match &context.heard {
+        _ if key.is_other() => true,
+        Some(heard) => key.is_heard(heard),
+        None => super::registration::registers(workflow, key, context.platform, context.library),
+    };
+    let presses = workflow.exits.iter().filter(|exit| exit.on == On::Press);
+    presses
+        .filter(|exit| !exit.triggers().any(registers))
         .map(|exit| Problem::NotOnThisSystem {
             exit: exit.id.clone(),
         })
@@ -540,7 +547,7 @@ pub(super) fn same_event(a: &Exit, b: &Exit) -> bool {
 }
 
 /// Whether one press, release or command is both, at the same kind of event.
-fn same_key_of(a: Trigger, b: Trigger) -> bool {
+pub(super) fn same_key_of(a: Trigger, b: Trigger) -> bool {
     let (Some(x), Some(y)) = (a.keys, b.keys) else {
         return false;
     };
@@ -551,20 +558,25 @@ fn same_key_of(a: Trigger, b: Trigger) -> bool {
     }
 }
 
-pub(super) fn keys_twice(workflow: &Workflow) -> Vec<Problem> {
-    let mut problems = Vec::new();
+/// The keys that are there twice in one circle, by the pairs.
+pub(super) fn twice(workflow: &Workflow) -> Vec<[Trigger<'_>; 2]> {
+    let mut found = Vec::new();
     for nr in workflow.circle_numbers() {
-        let exits: Vec<&Exit> = workflow.exits_from(nr).collect();
-        for (index, a) in exits.iter().enumerate() {
-            if let Some(b) = exits[index + 1..].iter().find(|b| same_event(a, b)) {
-                problems.push(Problem::KeyTwice {
-                    circle: nr,
-                    exits: [a.id.clone(), b.id.clone()],
-                });
-            }
+        let keys: Vec<Trigger> = workflow.triggers_from(nr).collect();
+        for (index, a) in keys.iter().enumerate() {
+            let same = |b: &&Trigger| a.on == b.on && same_key_of(*a, **b);
+            found.extend(keys[index + 1..].iter().find(same).map(|b| [*a, *b]));
         }
     }
-    problems
+    found
+}
+
+fn keys_twice(workflow: &Workflow) -> Vec<Problem> {
+    let problem = |keys: [Trigger; 2]| Problem::KeyTwice {
+        circle: keys[0].from,
+        exits: keys.map(|key| key.id.clone()),
+    };
+    twice(workflow).into_iter().map(problem).collect()
 }
 
 /// Follows every way from rest with the keys it presses and releases
@@ -588,20 +600,22 @@ pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
     let can = OnceCell::new();
     let happens = |exit: &Exit| {
         let can = can.get_or_init(|| happening(workflow).unwrap_or_default());
-        can.contains(&exit.id)
+        exit.triggers().any(|key| can.contains(&*key.name()))
     };
-    for exit in workflow.triggers() {
+    for exit in &workflow.exits {
         if !reached.contains(&exit.from) {
             continue;
         }
-        if exit.on == On::Release && !walk.released.contains(&exit.id) && !happens(&exit) {
+        if exit.on == On::Release && !walk.released.contains(&exit.id) && !happens(exit) {
             problems.push(Problem::ReleaseWithoutPress {
                 exit: exit.id.clone(),
             });
         }
         if walk.time_without_key.contains(&exit.id) {
             let id = exit.id.clone();
-            let passes = passes_somewhere(exit, walk) || exit.from != REST && happens(&exit);
+            let mut keys = exit.triggers();
+            let passes = keys.any(|key| passes_somewhere(key, walk));
+            let passes = passes || exit.from != REST && happens(exit);
             if !passes {
                 problems.push(Problem::TimeWhereNoneRuns { exit: id });
             }

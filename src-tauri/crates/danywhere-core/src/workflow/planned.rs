@@ -174,7 +174,7 @@ impl PlannedChange {
         };
         matches!(
             serde_json::from_value(edit.clone()),
-            Ok(Edit::ChangeKey { .. } | Edit::RenameKey { .. })
+            Ok(Edit::ChangeKey { .. } | Edit::RenameKey { .. } | Edit::SetKeys { .. })
         )
     }
 }

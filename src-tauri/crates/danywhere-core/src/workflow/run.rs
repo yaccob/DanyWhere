@@ -290,7 +290,7 @@ impl<'w> Exits<'w> {
                 return Some(exit);
             }
         }
-        presses().find(|exit| exit.keys == Some(OTHER_KEY))
+        presses().find(|exit| exit.is_other())
     }
 }
 

@@ -1,0 +1,477 @@
+//! One transition on several keys, any one of which does it (`Exit::triggers`;
+//! user, 2026-12-31: "wenn mehrere Tasten mit ‚oder‘ definiert werden können,
+//! dann ist das ein Übergang und kann auch nur in einen Übergang führen"): from
+//! the key as the system reports it to what follows the text, on every system
+//! with every keyboard library.
+
+use super::workflow_states::{
+    doing, drawn_on_the_page, everywhere, exit, exits, factory, Desk, REST_, SWITCH, THREE, TWO,
+};
+use crate::append_text::KeyPlatform;
+use crate::profile_layers::Scope;
+use crate::profiles::DEFAULT_PROFILE_ID;
+use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::edit::{Edit, Target};
+use crate::workflow::runnable::Lacks;
+use crate::workflow::view::{view_by, WorkflowView};
+use crate::workflow::{Action, On, Step as WorkflowStep, PRESSED_KEY};
+
+/// The keys of the user's example.
+const ENDS: [&str; 3] = ["return", "shift+return", "space"];
+/// The state a key of a list is down in.
+const DOWN: Target = Target::New(3);
+const ENDING: [Action; 4] = [
+    Action::StopRecording,
+    Action::Recognize,
+    Action::History,
+    Action::Insert,
+];
+
+/// `edit`, a new transition, on any one of `keys`.
+fn on_any(edit: Edit, keys: &[&str]) -> [Edit; 2] {
+    let keys = keys.iter().map(|keys| keys.to_string()).collect();
+    [edit, Edit::SetKeys { exit: None, keys }]
+}
+
+/// `edit` ends the recording with its text, and its key follows.
+fn ending_with_its_key(edit: Edit) -> Edit {
+    let mut edit = doing(edit, &ENDING);
+    if let Edit::AddExit { steps, .. } = &mut edit {
+        steps.push(WorkflowStep::with_key(Action::SendKey, PRESSED_KEY));
+    }
+    edit
+}
+
+/// ⌃F9 leads to a state and back, each time as it goes up.
+fn switches() -> Vec<Edit> {
+    let [on, off] = [10, 11].map(Target::New);
+    vec![
+        exit(REST_, On::Press, SWITCH, on),
+        exit(on, On::Release, SWITCH, TWO),
+        exit(TWO, On::Press, SWITCH, off),
+        exit(off, On::Release, SWITCH, REST_),
+    ]
+}
+
+/// F8 begins a dictation in the state [`switches`] leads to.
+fn begins() -> Vec<Edit> {
+    let down = Target::New(12);
+    let start = exit(TWO, On::Press, "f8", down);
+    let mut edits = switches();
+    edits.extend([
+        doing(start, &[Action::StartRecording]),
+        exit(down, On::Release, "f8", THREE),
+    ]);
+    edits
+}
+
+/// The user's example: one transition for the press of any of `pressed`, one
+/// state, one transition for the release of any of `released`, which ends the
+/// recording and lets its key follow.
+fn example(pressed: &[&str], released: &[&str]) -> Vec<Edit> {
+    let mut edits = begins();
+    edits.extend(on_any(exit(THREE, On::Press, pressed[0], DOWN), pressed));
+    let up = exit(DOWN, On::Release, released[0], TWO);
+    edits.extend(on_any(ending_with_its_key(up), released));
+    edits
+}
+
+/// Runs `check` with a desk at rest and what the page shows, with `edits` drawn
+/// beside the factory's workflow, on every system with every library.
+fn desks(edits: impl Fn() -> Vec<Edit>, check: impl Fn(Desk, &WorkflowView, &str)) {
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let settings = drawn(edits(), platform, library);
+        let view = view_by(&settings, &Scope::Defaults, platform, false, true);
+        let desk = Desk::new(&settings, platform, library);
+        check(desk, &view.expect("the defaults"), name);
+    });
+}
+
+fn drawn(edits: Vec<Edit>, platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
+    let factory = factory(platform, library);
+    drawn_on_the_page(&factory, DEFAULT_PROFILE_ID, edits, platform)
+}
+
+/// The keys each dictation at `desk` ended by.
+fn ended_with(desk: &Desk) -> Vec<String> {
+    desk.shared.app().ended_with.clone()
+}
+
+/// One dictation begun by `start` and ended by a tap of `end`.
+fn dictates(desk: &mut Desk, start: &str, end: &str, name: &str) {
+    desk.tap(start);
+    assert!(desk.records(), "{name}: {start} begins");
+    desk.until(desk.now + 1_000);
+    desk.press(end);
+    desk.until(desk.now + 100);
+    desk.release(end);
+    desk.until(desk.now + 1_000);
+    assert!(!desk.records(), "{name}: {end} ends");
+    desk.finish();
+    desk.until(desk.now + 3_000);
+}
+
+#[test]
+fn any_of_three_keys_ends_the_recording_as_it_goes_up_and_follows_the_text() {
+    desks(
+        || example(&ENDS, &ENDS),
+        |mut desk, view, name| {
+            desk.tap(SWITCH);
+            for end in ENDS {
+                desk.tap("f8");
+                desk.until(desk.now + 1_000);
+                desk.press(end);
+                desk.until(desk.now + 100);
+                assert!(desk.records(), "{name}: goes on while {end} is down");
+                desk.release(end);
+                desk.until(desk.now + 1_000);
+                assert!(!desk.records(), "{name}: {end} ends");
+                desk.finish();
+                desk.until(desk.now + 3_000);
+            }
+            assert_eq!(ended_with(&desk), ENDS, "{name}");
+            assert_eq!(view.not_running, [], "{name}");
+            assert_eq!(view.unregistered_keys, [], "{name}");
+        },
+    );
+}
+
+#[test]
+fn any_of_three_keys_ends_the_recording_as_it_goes_down() {
+    let edits = || {
+        let mut edits = begins();
+        let end = ending_with_its_key(exit(THREE, On::Press, ENDS[0], TWO));
+        edits.extend(on_any(end, &ENDS));
+        edits
+    };
+    desks(edits, |mut desk, _, name| {
+        desk.tap(SWITCH);
+        for end in ENDS {
+            dictates(&mut desk, "f8", end, name);
+        }
+        assert_eq!(ended_with(&desk), ENDS, "{name}");
+    });
+}
+
+/// At rest and in a state of its own; there the key that is down holds the
+/// recording, and another one of the list does nothing meanwhile.
+#[test]
+fn a_recording_held_by_one_of_two_keys_ends_as_that_one_goes_up() {
+    const HOLDS: [&str; 2] = ["ctrl+f7", "ctrl+f8"];
+    for from in [REST_, TWO] {
+        let edits = || {
+            let mut edits = switches();
+            let start = doing(
+                exit(from, On::Press, HOLDS[0], THREE),
+                &[Action::StartRecording],
+            );
+            edits.extend(on_any(start, &HOLDS));
+            let up = exit(THREE, On::Release, HOLDS[0], from);
+            edits.extend(on_any(ending_with_its_key(up), &HOLDS));
+            edits
+        };
+        desks(edits, |mut desk, _, name| {
+            if from == TWO {
+                desk.tap(SWITCH);
+            }
+            for [own, other] in [HOLDS, [HOLDS[1], HOLDS[0]]] {
+                desk.press(own);
+                desk.until(desk.now + 1_000);
+                assert!(desk.records(), "{name}, {from:?}: {own} begins");
+                desk.press(other);
+                desk.until(desk.now + 200);
+                desk.release(other);
+                desk.until(desk.now + 200);
+                assert!(desk.records(), "{name}, {from:?}: {own} is still down");
+                desk.release(own);
+                desk.until(desk.now + 1_000);
+                assert!(!desk.records(), "{name}, {from:?}: {own} went up");
+                desk.finish();
+                desk.until(desk.now + 3_000);
+            }
+            assert_eq!(ended_with(&desk), HOLDS, "{name}, {from:?}");
+        });
+    }
+}
+
+/// Two of the list down at once: the first one takes the transition, and its
+/// release the next, whichever goes up first.
+#[test]
+fn of_two_keys_down_the_first_one_counts() {
+    for first_up in [0, 1] {
+        desks(
+            || example(&ENDS, &ENDS),
+            |mut desk, _, name| {
+                let keys = ["return", "space"];
+                desk.tap(SWITCH);
+                desk.tap("f8");
+                desk.until(desk.now + 1_000);
+                desk.press(keys[0]);
+                desk.press(keys[1]);
+                desk.release(keys[first_up]);
+                desk.until(desk.now + 500);
+                assert_eq!(desk.records(), first_up == 1, "{name}: {first_up}");
+                desk.release(keys[1 - first_up]);
+                desk.until(desk.now + 500);
+                assert!(!desk.records(), "{name}: {first_up}");
+                assert_eq!(ended_with(&desk), ["return"], "{name}: {first_up}");
+            },
+        );
+    }
+}
+
+/// A key that is down as one comes to the state takes nothing there, however
+/// often the system repeats it, until it is pressed anew.
+#[test]
+fn a_key_of_the_list_that_is_down_already_does_nothing_until_pressed_anew() {
+    let keys = ["f8", "f7"];
+    let edits = || {
+        let mut edits = switches();
+        let start = exit(TWO, On::Press, "f8", THREE);
+        edits.push(doing(start, &[Action::StartRecording]));
+        edits.push(exit(THREE, On::Release, "f8", THREE));
+        let end = ending_with_its_key(exit(THREE, On::Press, keys[0], TWO));
+        edits.extend(on_any(end, &keys));
+        edits
+    };
+    desks(edits, |mut desk, _, name| {
+        desk.tap(SWITCH);
+        desk.press("f8");
+        for _ in 0..5 {
+            desk.until(desk.now + 300);
+            desk.comes_again("f8");
+        }
+        assert!(desk.records(), "{name}: still down");
+        desk.release("f8");
+        desk.until(desk.now + 500);
+        assert!(desk.records(), "{name}: up");
+        desk.tap("f8");
+        assert!(!desk.records(), "{name}: pressed anew");
+        assert_eq!(ended_with(&desk), ["f8"], "{name}");
+    });
+}
+
+/// Any of [`ENDS`] ends the recording as it goes up, and its key follows; what
+/// `held` does is done for the hold time of any of `time` before.
+fn tapped_or(held: impl Fn(Edit) -> Edit, time: &[&str]) -> Vec<Edit> {
+    let mut edits = example(&ENDS, &ENDS);
+    let over = Target::New(4);
+    edits.extend(on_any(held(exit(DOWN, On::Time, time[0], over)), time));
+    edits.extend(on_any(exit(over, On::Release, ENDS[0], TWO), &ENDS));
+    edits
+}
+
+#[test]
+fn a_list_tapped_and_held_does_what_is_drawn_for_each() {
+    let drops = |hold| doing(hold, &[Action::DiscardRecording]);
+    desks(
+        || tapped_or(drops, &ENDS),
+        |mut desk, _, name| {
+            desk.tap(SWITCH);
+            for end in ENDS {
+                desk.tap("f8");
+                desk.until(desk.now + 1_000);
+                desk.press(end);
+                desk.until(desk.now + 1_000);
+                assert!(!desk.records(), "{name}: {end} held");
+                desk.release(end);
+                desk.until(desk.now + 1_000);
+                dictates(&mut desk, "f8", end, name);
+            }
+            assert_eq!(ended_with(&desk), ENDS, "{name}: only those tapped");
+        },
+    );
+}
+
+/// One hold time drawn for either combination of one key: the key follows as it
+/// was pressed, not as the hold time is drawn.
+#[test]
+fn a_key_held_follows_the_text_as_it_was_pressed() {
+    for drawn in ["return", "shift+return"] {
+        desks(
+            || tapped_or(ending_with_its_key, &[drawn]),
+            |mut desk, _, name| {
+                desk.tap(SWITCH);
+                for end in ["return", "shift+return"] {
+                    desk.tap("f8");
+                    desk.until(desk.now + 1_000);
+                    desk.press(end);
+                    desk.until(desk.now + 1_000);
+                    assert!(!desk.records(), "{name}, {drawn} drawn: {end} held");
+                    desk.release(end);
+                    desk.finish();
+                    desk.until(desk.now + 3_000);
+                }
+                let ended = ended_with(&desk);
+                assert_eq!(ended, ["return", "shift+return"], "{name}, {drawn} drawn");
+            },
+        );
+    }
+}
+
+/// Of two hold times on one key the one of the combination that was pressed
+/// counts.
+#[test]
+fn of_two_hold_times_on_one_key_the_one_that_was_pressed_counts() {
+    let drops = |hold| doing(hold, &[Action::DiscardRecording]);
+    let edits = || {
+        let mut edits = tapped_or(drops, &["return"]);
+        let over = Target::New(4);
+        let time = exit(DOWN, On::Time, "shift+return", over);
+        edits.push(ending_with_its_key(time));
+        edits
+    };
+    desks(edits, |mut desk, _, name| {
+        desk.tap(SWITCH);
+        for end in ["return", "shift+return"] {
+            desk.tap("f8");
+            desk.until(desk.now + 1_000);
+            desk.press(end);
+            desk.until(desk.now + 1_000);
+            assert!(!desk.records(), "{name}: {end} held");
+            desk.release(end);
+            desk.finish();
+            desk.until(desk.now + 3_000);
+        }
+        assert_eq!(ended_with(&desk), ["shift+return"], "{name}");
+    });
+}
+
+/// A key without a release where the others have theirs does nothing, and what
+/// the page shows says so of that key alone.
+#[test]
+fn a_key_without_its_release_does_nothing_and_the_others_go() {
+    desks(
+        || example(&["return", "f7", "space"], &["return", "space"]),
+        |mut desk, view, name| {
+            desk.tap(SWITCH);
+            desk.tap("f8");
+            desk.until(desk.now + 1_000);
+            desk.tap("f7");
+            desk.until(desk.now + 1_000);
+            assert!(desk.records(), "{name}: F7 does nothing");
+            desk.tap("space");
+            desk.until(desk.now + 1_000);
+            assert!(!desk.records(), "{name}: Space ends");
+            desk.finish();
+            desk.until(desk.now + 3_000);
+            dictates(&mut desk, "f8", "return", name);
+            assert_eq!(ended_with(&desk), ["space", "return"], "{name}");
+            let [lacks] = &view.not_running[..] else {
+                panic!("{name}: {:?}", view.not_running);
+            };
+            assert_eq!(lacks.keys.as_deref(), Some("f7"), "{name}");
+            let release = Lacks::Release {
+                keys: vec!["f7".to_string()],
+                state: state_of_the_keys(view),
+            };
+            assert_eq!(lacks.lacks, [release], "{name}");
+        },
+    );
+}
+
+/// The state the press of a list leads to, in the picture `view` shows.
+fn state_of_the_keys(view: &WorkflowView) -> u32 {
+    let mut ways = view.diagram.transitions.iter();
+    let press = ways.find(|way| !way.more.is_empty()).expect("the list");
+    view.diagram.states[press.to.expect("a state") as usize].circle
+}
+
+/// What can't be sent can't follow the text: that key does nothing, and the
+/// others go.
+#[test]
+fn a_key_that_cannot_be_sent_does_nothing_and_the_others_go() {
+    let library = KeyboardImplementation::HandyKeys;
+    let platform = KeyPlatform::current();
+    let mut edits = begins();
+    let keys = ["shift_right", "return", "space"];
+    let end = ending_with_its_key(exit(THREE, On::Press, keys[0], TWO));
+    edits.extend(on_any(end, &keys));
+    let settings = drawn(edits, platform, library);
+    let mut desk = Desk::new(&settings, platform, library);
+    desk.tap(SWITCH);
+    desk.tap("f8");
+    desk.until(desk.now + 1_000);
+    desk.tap("shift_right");
+    desk.until(desk.now + 1_000);
+    assert!(desk.records());
+    desk.escape();
+    desk.until(desk.now + 1_000);
+    for end in ["return", "space"] {
+        dictates(&mut desk, "f8", end, "beside a key that can't be sent");
+    }
+    assert_eq!(ended_with(&desk), ["return", "space"]);
+    let view = view_by(&settings, &Scope::Defaults, platform, false, true).unwrap();
+    let alone = view.not_running.iter().map(|one| one.keys.as_deref());
+    assert_eq!(alone.collect::<Vec<_>>(), [Some("shift_right")]);
+}
+
+/// A key the keyboard library doesn't take, as a file from another computer may
+/// have it.
+#[test]
+fn a_key_this_computer_does_not_take_does_nothing_and_the_others_go() {
+    let library = KeyboardImplementation::Tauri;
+    let platform = KeyPlatform::current();
+    let keys = ["shift_right+f7", "return", "space"];
+    let mut settings = drawn(
+        example(&["f7", "return", "space"], &ENDS),
+        platform,
+        library,
+    );
+    let mut value = settings.default_values.clone().unwrap().workflow.unwrap();
+    for exit in value["exits"].as_array_mut().unwrap() {
+        if exit["keys"] == "f7" && exit.get("more_keys").is_some() {
+            exit["keys"] = keys[0].into();
+        }
+    }
+    settings.default_values.as_mut().unwrap().workflow = Some(value.clone());
+    settings.workflow = Some(value);
+    let mut desk = Desk::new(&settings, platform, library);
+    assert!(!desk.keys().contains(&keys[0].to_string()));
+    desk.tap(SWITCH);
+    for end in ["return", "space"] {
+        dictates(
+            &mut desk,
+            "f8",
+            end,
+            "beside a key this computer doesn't take",
+        );
+    }
+    let view = view_by(&settings, &Scope::Defaults, platform, false, true).unwrap();
+    let said = |one: &&crate::workflow::runnable::NotRunning| {
+        one.keys.as_deref() == Some(keys[0])
+            && matches!(&one.lacks[..], [Lacks::Fault { code, .. }] if code == "key-not-taken")
+    };
+    assert_eq!(
+        view.not_running.iter().filter(said).count(),
+        1,
+        "{:?}",
+        view.not_running
+    );
+}
+
+/// A key of the start and of the end at once, and the workflow comes back from
+/// its file as it was.
+#[test]
+fn the_file_holds_one_transition_for_all_its_keys() {
+    let platform = KeyPlatform::current();
+    let settings = drawn(
+        example(&ENDS, &ENDS),
+        platform,
+        KeyboardImplementation::HandyKeys,
+    );
+    let exits = exits(&settings, platform);
+    let lists = exits.iter().filter(|exit| exit.has_several_keys());
+    let ons: Vec<&On> = lists.clone().map(|exit| &exit.on).collect();
+    assert_eq!(ons, [&On::Press, &On::Release]);
+    for exit in lists {
+        let keys: Vec<Option<&str>> = exit.triggers().map(|key| key.keys).collect();
+        assert_eq!(keys, ENDS.map(Some));
+        let file = serde_json::to_value(exit).unwrap();
+        assert_eq!(file["keys"], "return");
+        assert_eq!(file["more_keys"], serde_json::json!(ENDS[1..]));
+    }
+}

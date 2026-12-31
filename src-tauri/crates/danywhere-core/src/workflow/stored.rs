@@ -216,6 +216,16 @@ fn renoted(stored: &Value, values: &ProfileValues, hold_ms: u64, sha256: &str) -
     Some(stored)
 }
 
+/// Every key `exit` names, as its file has it.
+fn keys_in_file(exit: &mut Value) -> impl Iterator<Item = &mut Value> {
+    let fields = exit.as_object_mut().into_iter().flatten();
+    let named = fields.filter(|(field, _)| matches!(field.as_str(), "keys" | "more_keys"));
+    named.flat_map(|(_, keys)| match keys {
+        Value::Array(keys) => keys.iter_mut(),
+        one => std::slice::from_mut(one).iter_mut(),
+    })
+}
+
 /// `stored`, a workflow a person changed, with its exits' keys renamed by
 /// `rename`: the same keys under other names. `lists`: the values of its
 /// layer before and after the same renaming, where that changed them; one
@@ -228,24 +238,18 @@ pub(crate) fn with_renamed_keys(
     (hold_ms, platform, library): (u64, KeyPlatform, KeyboardImplementation),
     rename: &dyn Fn(&str) -> Option<String>,
 ) -> Option<Value> {
-    let renamed = |exit: &Value| rename(exit.get("keys")?.as_str()?);
-    let exits = stored.get("exits").and_then(Value::as_array);
-    let renames = exits.is_some_and(|exits| exits.iter().any(|exit| renamed(exit).is_some()));
+    let (mut now, mut renames) = (stored.clone(), false);
+    let exits = now.get_mut("exits").and_then(Value::as_array_mut);
+    for keys in exits.into_iter().flatten().flat_map(keys_in_file) {
+        if let Some(to) = keys.as_str().and_then(rename) {
+            *keys = Value::String(to);
+            renames = true;
+        }
+    }
     let beside = |before| !lossless(stored) && beside_lists_of(stored, before, hold_ms);
     let noted = lists.filter(|(before, _)| beside(before));
     if !renames && noted.is_none() {
         return None;
-    }
-    let mut now = stored.clone();
-    for exit in now
-        .get_mut("exits")
-        .and_then(Value::as_array_mut)
-        .into_iter()
-        .flatten()
-    {
-        if let Some(keys) = renamed(exit) {
-            exit["keys"] = Value::String(keys);
-        }
     }
     if renames {
         keep_numbers(stored, &mut now);

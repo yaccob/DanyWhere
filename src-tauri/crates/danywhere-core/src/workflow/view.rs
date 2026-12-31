@@ -15,7 +15,7 @@ use specta::Type;
 use super::checks::{check, CheckContext, Need, Problem};
 use super::diagram::{diagram, taps, unreached, Unreached, WorkflowDiagram, WorkflowTap};
 use super::from_lists::Made;
-use super::model::{After, Exit, On, PieceRule, Pieces, Workflow, OTHER_KEY};
+use super::model::{After, Exit, On, PieceRule, Pieces, Workflow};
 use super::runnable::Lacks;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
@@ -253,9 +253,23 @@ fn hands_on_for_another_key(workflow: &Workflow, problem: &Problem) -> bool {
     };
     let exit = workflow.triggers().find(|one| one.id == *exit);
     exit.is_some_and(|exit| {
-        let handed_on = exit.steps.get(*step).and_then(|step| step.key.as_deref());
-        exit.keys == Some(OTHER_KEY) || handed_on != exit.keys
+        let handed_on = exit.steps.get(*step).and_then(|step| exit.key_of(step));
+        exit.is_other() || handed_on != exit.keys
     })
+}
+
+/// The keys pressed that aren't `heard` beside others of their exit that are.
+fn unregistered_keys(workflow: &Workflow, heard: &HashSet<String>) -> Vec<ExitKey> {
+    let presses = workflow.exits.iter().filter(|exit| exit.on == On::Press);
+    let some = presses.filter(|exit| exit.triggers().any(|key| key.is_heard(heard)));
+    let others = some.flat_map(Exit::triggers);
+    let others = others.filter(|key| !key.is_heard(heard));
+    others
+        .map(|key| ExitKey {
+            exit: key.id.clone(),
+            keys: key.keys.unwrap_or_default().to_string(),
+        })
+        .collect()
 }
 
 /// The keys of the workflows a person changed, the defaults' and each
@@ -296,8 +310,9 @@ pub fn keys_lost(
                 continue;
             };
             let known = |other: &String| crate::key_sides::identical_press(other, keys);
-            if heard_before.contains(&exit.id)
-                && !heard_now.contains(&exit.id)
+            let name = exit.name();
+            if heard_before.contains(&*name)
+                && !heard_now.contains(&*name)
                 && !lost.iter().any(known)
             {
                 lost.push(keys.to_string());
@@ -436,8 +451,8 @@ pub fn view_by(
         Some(_) => Vec::new(),
         None => super::registration::ends_never_heard(&made, platform, drawn_with)
             .into_iter()
-            .filter(|(exit, _)| !says_so.contains(*exit))
-            .map(|(exit, keys)| (exit.to_string(), keys.to_string()))
+            .filter(|(exit, _)| !says_so.contains(&exit.id))
+            .map(|(exit, keys)| (exit.id.clone(), keys.to_string()))
             .collect(),
     };
     let Made {
@@ -462,7 +477,7 @@ pub fn view_by(
     let unregistered: BTreeSet<String> = match keys_unheard {
         Some(_) => workflow
             .triggers()
-            .filter(|exit| exit.on == On::Press && exit.keys != Some(OTHER_KEY))
+            .filter(|exit| exit.on == On::Press && !exit.is_other())
             .map(|exit| exit.id.clone())
             .collect(),
         None => problems
@@ -552,7 +567,7 @@ pub fn view_by(
         diagram,
         exit_pieces,
         unregistered: unregistered.into_iter().collect(),
-        unregistered_keys: Vec::new(),
+        unregistered_keys: unregistered_keys(&workflow, &heard),
         unreached_states,
         unreached_transitions,
         not_running: runnable.not_running().to_vec(),

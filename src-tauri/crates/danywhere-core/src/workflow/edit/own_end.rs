@@ -12,7 +12,7 @@
 use super::{as_carried_out, post_processes, LIKE};
 use crate::end_keys::EndChoice;
 use crate::profiles::ProfileValues;
-use crate::workflow::checks::{phase_after, Phase};
+use crate::workflow::checks::{phase_after, same_event, Phase};
 use crate::workflow::from_lists::Origin;
 use crate::workflow::model::{Action, Exit, On, Step, Trigger, Workflow, OTHER_KEY};
 use crate::workflow::runnable::Lacks;
@@ -98,12 +98,7 @@ pub(crate) fn is_same_in(a: &ProfileValues, b: &ProfileValues, id: &str) -> bool
     let (Some(a), Some(b)) = (find(a, id), find(b, id)) else {
         return false;
     };
-    let same = |a: Trigger, b: Trigger| {
-        crate::key_sides::same_press(a.keys.unwrap_or_default(), b.keys.unwrap_or_default())
-    };
-    a.on == b.on
-        && a.triggers()
-            .any(|a_key| b.triggers().any(|b_key| same(a_key, b_key)))
+    same_event(&a, &b)
 }
 
 /// The key the exit `id` of the workflow of `values` ends a recording by,

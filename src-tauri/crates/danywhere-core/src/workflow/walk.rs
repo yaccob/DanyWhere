@@ -566,7 +566,7 @@ impl<'w> Ways<'w> {
             let exit = way.exit;
             let Some(keys) = &way.keys else {
                 match exit.on {
-                    On::Press if exit.keys != Some(OTHER_KEY) => {}
+                    On::Press if !exit.is_other() => {}
                     On::Release => {}
                     On::Time => told.not_timing(&exit),
                     // Any other key and a command move no key of a state.
@@ -655,7 +655,7 @@ impl<'w> Ways<'w> {
             return state;
         }
         for step in &exit.steps {
-            let named = step.key.as_deref().and_then(Keys::of);
+            let named = exit.key_of(step).and_then(Keys::of);
             let Some(named) = named else {
                 continue;
             };

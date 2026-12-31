@@ -248,7 +248,9 @@ fn completed(workflow: &Workflow, asked: impl Fn(&Exit) -> bool) -> Result<Workf
         if exit.to != REST || nothing || !asked(exit) {
             continue;
         }
-        let held = exit.triggers().next().and_then(|key| down.after(key));
+        // With several no one circle waits for the one that is down.
+        let key = exit.triggers().next().filter(|_| !exit.has_several_keys());
+        let held = key.and_then(|key| down.after(key));
         let Some(held) = held.filter(|held| !held.is_empty()) else {
             continue;
         };

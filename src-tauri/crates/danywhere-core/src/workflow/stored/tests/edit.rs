@@ -856,7 +856,7 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_and_stops_with_a_tex
     assert_eq!(source, Source::Stored);
     let mut exits = made.workflow.exits.iter();
     let kept = exits.find(|exit| exit.id == instruction.id).unwrap();
-    assert!(!runnable(&made).runs_somewhere(kept));
+    assert!(!runnable(&made).runs_somewhere(kept.triggers().next().unwrap()));
     // The text recording's steps, without post-processing: the end sends
     // no instruction to a language model, and the app carries that out.
     let edit = alike(

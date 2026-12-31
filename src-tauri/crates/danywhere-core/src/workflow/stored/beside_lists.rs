@@ -36,7 +36,7 @@ use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
 use crate::workflow::change::brings_a_fault;
 use crate::workflow::checks::CheckContext;
 use crate::workflow::complete::whole;
-use crate::workflow::edit::{bare, is_on, with_origins, EditContext};
+use crate::workflow::edit::{bare, with_origins, EditContext};
 use crate::workflow::from_lists::Made;
 use crate::workflow::model::{On, Stored, Workflow};
 
@@ -412,10 +412,11 @@ impl Change {
             if exit.on == On::Command {
                 continue;
             }
-            if let Some((_, to)) = renames.iter().find(|(from, _)| is_on(exit, from)) {
-                exit.set_keys(Some(to.clone()));
-                any = true;
-            }
+            any |= exit.rename_keys(|keys| {
+                let mut renames = renames.iter();
+                let to = renames.find(|(from, _)| identical_press(from, keys));
+                to.map(|(_, to)| to.clone())
+            });
         }
         if !any {
             return None;

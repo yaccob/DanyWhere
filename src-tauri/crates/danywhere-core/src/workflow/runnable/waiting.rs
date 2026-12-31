@@ -58,7 +58,9 @@ impl Boxes<'_> {
                 && happens(one, None)
                 && !self.key_of[other].is_some_and(|key| happens(one, Some(key)))
         };
-        let all = || 0..self.exits.len();
+        // One with several keys says itself which of them isn't there.
+        let one_key = |at: &usize| !self.exits[*at].has_several_keys();
+        let all = || (0..self.exits.len()).filter(one_key);
         // The boxes one press of the key at `at` goes through: down, held, up.
         let of_press = |at: usize| -> BTreeSet<usize> {
             let same = |one, other| self.key_of[one] == self.key_of[other] && leads_on(one, other);

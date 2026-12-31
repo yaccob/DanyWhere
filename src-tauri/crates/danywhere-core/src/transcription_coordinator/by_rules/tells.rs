@@ -173,10 +173,11 @@ impl ByRules {
                 || self.a_key_ends_own(ready);
         }
         let evaluator = &ready.evaluator;
-        let heard = |exit: &Exit| match exit.on {
+        let heard = |exit: Trigger| match exit.on {
             On::Command => !keys_heard,
             On::Press => {
-                keys_heard && (!ready.kept.runs || ready.kept.heard_by_state().contains(&exit.id))
+                let by_state = || ready.kept.heard_by_state().contains(&*exit.name());
+                keys_heard && (!ready.kept.runs || by_state())
             }
             _ => true,
         };
@@ -207,7 +208,7 @@ impl ByRules {
     /// to no workflow: one that ends a recording in any state.
     fn a_key_ends_own(&self, ready: &Ready) -> bool {
         let heard = ready.kept.heard_by_state();
-        let mut exits = ready.whole.workflow.exits.iter();
+        let mut exits = ready.whole.workflow.triggers();
         exits.any(|exit| {
             let stops = |step: &crate::workflow::Step| step.action == Action::StopRecording;
             let ends = exit.steps.iter().any(stops)
@@ -215,7 +216,7 @@ impl ByRules {
                     .steps
                     .iter()
                     .any(|step| step.action == Action::StartInstruction);
-            exit.on == On::Press && ends && heard.contains(&exit.id)
+            exit.on == On::Press && ends && heard.contains(&*exit.name())
         })
     }
 
@@ -279,10 +280,14 @@ impl Ready {
 
     /// What can happen at `place`: the exits there that `comes` takes, and
     /// each key that is down goes up, also where nothing is drawn for it.
-    pub(super) fn events_at(&self, place: &Place, comes: impl Fn(&Exit) -> bool) -> Vec<Happening> {
+    pub(super) fn events_at(
+        &self,
+        place: &Place,
+        comes: impl Fn(Trigger) -> bool,
+    ) -> Vec<Happening> {
         let exits = self.evaluator.possible(place).into_iter();
         let mut events: Vec<Happening> = exits
-            .filter(|exit| comes(exit))
+            .filter(|exit| comes(*exit))
             .filter_map(|exit| {
                 let keys = exit.keys.unwrap_or_default().to_string();
                 Some(match exit.on {

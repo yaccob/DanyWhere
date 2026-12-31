@@ -20,7 +20,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::checks::{faults, keys_twice, same_event, unclear, Problem};
+use super::checks::{faults, same_event, same_key_of, twice, unclear, Problem};
 use super::complete::changing::puts_back;
 use super::complete::{circles_of, COMPLETE};
 use super::edit::{
@@ -28,7 +28,7 @@ use super::edit::{
     Edited, News, Refused, Told,
 };
 use super::from_lists::Made;
-use super::model::{Exit, On, Workflow};
+use super::model::{Exit, On, Trigger, Workflow};
 use super::numbers::drawn;
 use super::rules::rules;
 use super::stored::{forget_changed, what_runs};
@@ -141,14 +141,17 @@ fn refused(workflow: &Workflow, changed: &Workflow, context: &EditContext) -> Re
     let Problem::KeyTwice { exits, .. } = first else {
         return Err(Refused::new(format!("breaks:{}", first.code())));
     };
-    let was_there = |id: &&String| {
-        let before = workflow.exits.iter().find(|exit| exit.id == **id);
-        before.is_some_and(|before| {
-            let mut now = changed.exits.iter();
-            now.any(|now| now.id == before.id && now.from == before.from && same_event(now, before))
+    let mut twice = twice(changed).into_iter();
+    let keys = twice.find(|keys| keys.map(|key| &key.exit.id) == exits.each_ref());
+    let was_there = |key: &Trigger| {
+        let mut before = workflow.triggers();
+        before.any(|before| {
+            (&before.id, before.from, &before.on) == (&key.id, key.from, &key.on)
+                && same_key_of(before, *key)
         })
     };
-    let there = exits.iter().find(was_there).unwrap_or(&exits[0]);
+    let there = keys.into_iter().flatten().find(was_there);
+    let there = there.map_or(&exits[0], |key| &key.exit.id);
     Err(Refused::new(format!("key-in-state:{there}")))
 }
 
@@ -166,8 +169,8 @@ pub(super) fn brings_a_fault(
             workflow,
             ..context.lists.clone()
         });
-        let twice = keys_twice(&workflow).into_iter();
-        let twice = twice.filter_map(|problem| problem.exit().map(str::to_string));
+        let twice = twice(&workflow).into_iter();
+        let twice = twice.map(|[key, _]| key.name().into_owned());
         let faults = faults(&workflow, &context.checks).into_keys();
         faults.chain(twice).collect()
     };

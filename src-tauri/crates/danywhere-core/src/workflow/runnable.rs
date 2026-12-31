@@ -43,7 +43,7 @@ use super::down::{is_as_pressed, named, Down, Held};
 use super::evaluator::Place;
 use super::keys::Keys;
 use super::keys_at::StatePhase;
-use super::model::{Action, Exit, On, Trigger, Workflow, OTHER_KEY, REST};
+use super::model::{Action, Exit, On, Trigger, Workflow, REST};
 use super::rules::{rules, KeyIs, Recording};
 use super::walk::WaitedFor;
 
@@ -127,14 +127,15 @@ pub enum Recorded {
     Shown,
 }
 
-/// What boxes lack that run nowhere, whatever they lead to, by the exit's id.
+/// What boxes lack that run nowhere, whatever they lead to, by the name of the
+/// key ([`Trigger::name`]): one of several may lack it alone.
 pub type Stopped = HashMap<String, Lacks>;
 
 /// What a workflow's boxes come to, worked out once.
 #[derive(Debug, Clone, Default)]
 pub struct Runnable {
     keys: Vec<Keys>,
-    /// The place of each exit, by its id.
+    /// The place of each key of an exit, by its name.
     exits: HashMap<String, usize>,
     states: HashMap<u32, State>,
     not_running: Vec<NotRunning>,
@@ -302,11 +303,16 @@ impl Runnable {
             state.arrivals.push(known);
         }
         let exits = boxes.exits.iter().enumerate();
+        let drops = drops.iter().map(|at| boxes.exits[*at].id.clone());
+        let mut only_drops: Vec<String> = drops.collect();
+        only_drops.dedup();
         Self {
-            exits: exits.map(|(at, exit)| (exit.id.clone(), at)).collect(),
+            exits: exits
+                .map(|(at, exit)| (exit.name().into_owned(), at))
+                .collect(),
             not_running: arrivals.not_running(&boxes, &good, &asked),
             other_keys: boxes.other_keys(&arrivals),
-            only_drops: drops.iter().map(|at| boxes.exits[*at].id.clone()).collect(),
+            only_drops,
             states,
             keys: boxes.down.keys,
             stopped: stopped.clone(),
@@ -319,10 +325,11 @@ impl Runnable {
     /// is none either, the box runs where its steps lack nothing, so that no
     /// dictation loses one. At rest no key counts as down, as in the picture.
     pub fn runs(&self, place: &Place, exit: Trigger) -> bool {
-        if self.stopped.contains_key(&exit.id) {
+        let name = exit.name();
+        if self.stopped.contains_key(&*name) {
             return false;
         }
-        let (Some(at), Some(state)) = (self.exits.get(&exit.id), self.states.get(&place.state))
+        let (Some(at), Some(state)) = (self.exits.get(&*name), self.states.get(&place.state))
         else {
             return true;
         };
@@ -355,11 +362,12 @@ impl Runnable {
 
     /// Whether `exit` runs in some place of its state: not where it lacks
     /// something in every one. One whose event never happens lacks nothing.
-    pub fn runs_somewhere(&self, exit: &Exit) -> bool {
-        if self.stopped.contains_key(&exit.id) {
+    pub fn runs_somewhere(&self, exit: Trigger) -> bool {
+        let name = exit.name();
+        if self.stopped.contains_key(&*name) {
             return false;
         }
-        let state = self.states.get(&exit.from).zip(self.exits.get(&exit.id));
+        let state = self.states.get(&exit.from).zip(self.exits.get(&*name));
         let found = state.and_then(|(state, at)| state.answers(*at, |_| true));
         found.unwrap_or(true)
     }
@@ -466,7 +474,7 @@ impl<'w> Boxes<'w> {
     /// nowhere; `None` where its event can't happen.
     fn after(&self, from: &Arrival, at: usize) -> Option<Result<Option<Arrival>, Lacks>> {
         let (exit, key) = (self.exits[at], self.key_of[at]);
-        let stopped = self.stopped.get(&exit.id);
+        let stopped = self.stopped.get(&*exit.name());
         // Its event may be one nobody can read.
         if let Some(lacks @ Lacks::Fault { .. }) = stopped {
             return Some(Err(lacks.clone()));
@@ -474,7 +482,7 @@ impl<'w> Boxes<'w> {
         let is_down = key.is_some_and(|key| from.held.contains_key(&key));
         let mut all_up = false;
         let can = match &exit.on {
-            On::Press if exit.keys.map(str::trim) == Some(OTHER_KEY) => true,
+            On::Press if exit.is_other() => true,
             On::Press => key.is_some() && !is_down,
             On::Release => is_down,
             On::Time => is_down && key.is_some_and(|key| !from.passed.contains(&key)),
@@ -628,7 +636,7 @@ impl Arrivals {
                 let by = boxes.out[&from.state].iter().filter(by).copied();
                 let by = by.min_by_key(|at| {
                     let exit = boxes.exits[*at];
-                    let stopped = boxes.stopped.contains_key(&exit.id);
+                    let stopped = boxes.stopped.contains_key(&*exit.name());
                     (stopped, !is_as_pressed(exit, &pressed.name))
                 });
                 if let Some(without) = add(without) {

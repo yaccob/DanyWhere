@@ -106,7 +106,8 @@ pub fn runnable(made: &Made) -> Runnable {
 pub fn what_runs(mut made: Made) -> (Made, Runnable) {
     let runnable = runnable(&made);
     let workflow = &mut made.workflow;
-    workflow.exits.retain(|exit| runnable.runs_somewhere(exit));
+    let exits = &mut workflow.exits;
+    exits.retain_mut(|exit| exit.keep_keys(|key| runnable.runs_somewhere(key)));
     let reached = checks::phases_of(workflow);
     let exits = &mut workflow.exits;
     exits.retain(|exit| !reached.of(exit.from).is_empty());

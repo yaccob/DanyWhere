@@ -3,7 +3,8 @@
 //!
 //! A workflow has numbered circles; circle 0 is rest, where no recording
 //! runs, and the others are the numbers its exits name. Each circle has
-//! exits, and an exit has exactly one event, the steps it takes in their
+//! exits, and an exit has exactly one event, of one key or of any one of
+//! several ([`Exit::triggers`]), the steps it takes in their
 //! order, and the circle it leads to. There are four events: a key pressed,
 //! a key released (its main key going up, user, 519 a), a key held for the
 //! hold time since its press, and a command from outside

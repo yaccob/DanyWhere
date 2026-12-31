@@ -218,11 +218,13 @@ fn with_unheard_ends(made: &Made, values: &ProfileValues) -> Option<Made> {
     let stopped = &made.not_carried_out;
     stopped.values().find(|lacks| unheard(lacks))?;
     let drawn = Workflow::from_json(values.workflow.as_ref()?).ok()?;
+    let its_keys = |exit: &Exit| {
+        let mut keys = exit.triggers();
+        keys.all(|key| stopped.get(&*key.name()).is_some_and(unheard))
+    };
     let ends = drawn.exits.into_iter();
     let mut all = made.clone();
-    all.workflow
-        .exits
-        .extend(ends.filter(|exit| stopped.get(&exit.id).is_some_and(unheard)));
+    all.workflow.exits.extend(ends.filter(its_keys));
     Some(all)
 }
 

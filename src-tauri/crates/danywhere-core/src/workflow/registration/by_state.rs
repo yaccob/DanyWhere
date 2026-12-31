@@ -330,7 +330,7 @@ impl KeyNow {
         let cuts = does(Action::StartInstruction);
         Self {
             combo: combo.trim().to_string(),
-            exit: Some(exit.id.clone()),
+            exit: Some(exit.name().into_owned()),
             secret_ms: does(Action::StartSecret).then(|| evaluator.hold_ms_after(exit)),
             ends: ends_a_recording(&exit),
             cuts,

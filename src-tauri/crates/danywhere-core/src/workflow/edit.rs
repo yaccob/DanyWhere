@@ -27,16 +27,16 @@
 //! keys follow, in that order; only the values its steps run with may
 //! differ.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::checks::{faults, keys_twice, CheckContext, Problem};
+use super::checks::{faults, twice, CheckContext, KEY_TWICE};
 use super::decide;
 use super::from_lists::{Made, Origin};
-use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
+use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Trigger, Workflow, REST};
 use super::numbers::drawn;
 use super::registration::ends_never_heard;
 use super::runnable::{stays_at_rest, Lacks, Stopped};
@@ -413,7 +413,7 @@ pub fn named(
         left_out: Vec::new(),
         origins: HashMap::new(),
         not_carried_out: faults
-            .map(|(exit, code)| (exit.clone(), fault(&exit, code)))
+            .filter_map(|(name, code)| Some(fault(workflow.trigger(&name)?, code)))
             .collect(),
     };
     let (mut running, _) = super::stored::what_runs(made.clone());
@@ -438,31 +438,24 @@ pub fn named(
 fn stopping(running: &Made, lists: &Made, context: &CheckContext) -> Stopped {
     let mut found = not_carried_out(running, lists);
     let unheard = ends_never_heard(running, context.platform, context.library).into_iter();
-    found.extend(unheard.map(|(exit, _)| (exit.to_string(), fault(exit, END_NOT_ON_LINUX))));
+    found.extend(unheard.map(|(key, _)| fault(key, END_NOT_ON_LINUX)));
     if found.is_empty() {
-        let exits = running.workflow.exits.iter();
-        let staying = exits.filter(|exit| stays_at_rest(exit));
-        let staying: HashSet<&str> = staying.map(|exit| &*exit.id).collect();
-        for problem in keys_twice(&running.workflow) {
-            let code = problem.code();
-            if let Problem::KeyTwice { exits, .. } = problem {
-                let [one, other] = &exits;
-                let alike = staying.contains(&**one) == staying.contains(&**other);
-                let stop = exits.iter();
-                let stop = stop.filter(|exit| alike || staying.contains(&***exit));
-                found.extend(stop.map(|exit| (exit.clone(), fault(exit, code))));
-            }
+        for keys in twice(&running.workflow) {
+            let [one, other] = keys.map(|key| stays_at_rest(&key));
+            let stop = keys.iter().filter(|key| one == other || stays_at_rest(key));
+            found.extend(stop.map(|key| fault(*key, KEY_TWICE)));
         }
     }
     found
 }
 
-/// That something is wrong with `exit` itself, by its `code`.
-fn fault(exit: &str, code: &str) -> Lacks {
-    Lacks::Fault {
-        exit: exit.to_string(),
+/// That something is wrong with `key` itself, by its `code`, under its name.
+fn fault(key: Trigger, code: &str) -> (String, Lacks) {
+    let lacks = Lacks::Fault {
+        exit: key.id.clone(),
         code: code.to_string(),
-    }
+    };
+    (key.name().into_owned(), lacks)
 }
 
 /// The exits of `made`, all of which run, that the app can't carry out, each
@@ -472,17 +465,19 @@ fn fault(exit: &str, code: &str) -> Lacks {
 /// of its end ([`of_end::unlike_the_others`]), and one whose steps need an entry
 /// of the lists and that stands for none ([`decide::of_exit`]).
 pub fn not_carried_out(made: &Made, lists: &Made) -> Stopped {
-    let as_it_stands = |exit: String| (exit.clone(), Lacks::NotCarriedOut { exit });
-    let others = of_end::unlike_the_others(made, lists).into_iter();
-    let mut found: Stopped = others.map(as_it_stands).collect();
-    for exit in &made.workflow.exits {
-        let ends = matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
+    let unlike = of_end::unlike_the_others(made, lists);
+    let mut found = Stopped::new();
+    for key in made.workflow.triggers() {
+        let ends = matches!(made.origins.get(&key.id), Some(Origin::Ends(_)));
         // The key first: with one that can't be sent an end isn't carried out.
-        if let Some(lacks) = exit.triggers().find_map(own_end::key_not_sent) {
-            found.insert(exit.id.clone(), lacks);
-        } else if decide::of_exit(made, exit).is_err() || ends && !own_end::is_carried_out(exit) {
-            found.extend([as_it_stands(exit.id.clone())]);
-        }
+        let lacks = own_end::key_not_sent(key).or_else(|| {
+            let stands = decide::of_exit(made, &key).is_ok()
+                && !(ends && !own_end::is_carried_out(&key))
+                && !unlike.contains(&key.id);
+            let exit = key.id.clone();
+            (!stands).then_some(Lacks::NotCarriedOut { exit })
+        });
+        found.extend(lacks.map(|lacks| (key.name().into_owned(), lacks)));
     }
     found
 }
@@ -573,14 +568,14 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
                 return Err(Refused::new(format!("key-not-found:{from}")));
             }
             let to = to.trim().to_string();
-            change_keys(workflow, &exits, |mut keys| {
-                let on_it = keys.iter_mut().filter(|key| identical_press(key, from));
-                on_it.for_each(|key| key.clone_from(&to));
-                keys
+            change_keys(workflow, &exits, |exit| {
+                exit.rename_keys(|key| identical_press(key, from).then(|| to.clone()));
             })?;
         }
         Edit::ChangeKey { exits, keys } => {
-            change_keys(workflow, exits, |_| vec![keys.trim().to_string()])?;
+            change_keys(workflow, exits, |exit| {
+                exit.set_keys([keys.trim().to_string()]);
+            })?;
         }
         Edit::SetKeys { exit, keys } => {
             let last = || workflow.exits.last().map(|exit| exit.id.clone());
@@ -590,7 +585,7 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
             if keys.is_empty() {
                 return Err(Refused::new("exit-without-key"));
             }
-            change_keys(workflow, &exits, |_| keys.clone())?;
+            change_keys(workflow, &exits, |exit| exit.set_keys(keys.clone()))?;
         }
         Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
         Edit::SetPieces { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
@@ -785,22 +780,25 @@ pub(super) fn is_on(exit: &Exit, keys: &str) -> bool {
     on.any(|on| identical_press(on, keys))
 }
 
-/// Puts what `now` makes of them in the place of the keys the boxes `exits` are
-/// on, also where one of them lets such a key through, and where any other box
-/// does once none waits for it any more: there the first of the new ones.
+/// Gives the boxes `exits` other keys by `change`, also where one of them lets
+/// one it had through, and where any other box does once none waits for it any
+/// more: there the first of the new ones, which stands for all of its box
+/// (`Trigger::key_of`).
 fn change_keys(
     workflow: &mut Workflow,
     exits: &[String],
-    now: impl Fn(Vec<String>) -> Vec<String>,
+    change: impl Fn(&mut Exit),
 ) -> Result<(), Refused> {
+    let keys_of = |exit: &Exit| -> Vec<String> {
+        let keys = exit.triggers().filter_map(|key| key.keys);
+        keys.map(str::to_string).collect()
+    };
     let (mut had, mut to) = (Vec::new(), None);
     for exit in exits {
         let exit = exit_mut(workflow, exit)?;
-        let before = exit.set_keys(None);
-        let keys = now(before.clone());
-        to = keys.first().cloned();
-        exit.set_keys(keys);
-        had.extend(before);
+        had.extend(keys_of(exit));
+        change(exit);
+        to = keys_of(exit).into_iter().next();
     }
     let waits = |key: &String| workflow.exits.iter().any(|exit| is_on(exit, key));
     let gone: Vec<String> = had.iter().filter(|key| !waits(key)).cloned().collect();
