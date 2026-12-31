@@ -5,8 +5,9 @@
 
 use super::*;
 use crate::end_keys::EndChoice;
+use crate::workflow::edit::Edit;
 use crate::workflow::stored::taken::testing::{
-    both_record_both, exit, followed, states, two_states, END,
+    both_record_both, edited, exit, followed, states, two_states, END,
 };
 use crate::workflow::{Action, Exit, On, Step};
 use testing::{FakeRedo, RedoCall};
@@ -122,7 +123,8 @@ fn a_redo_for_a_profile_with_the_same_workflow_goes_with_the_instruction() {
     let mut mail = crate::profiles::profile_for_test(&settings, "mail", "Mail", formal);
     mail.apps = strings(&["com.apple.mail"]);
     assert!(!mail.own.contains("workflow"), "mail follows the defaults");
-    settings.profiles = vec![mail];
+    settings.profiles.retain(|profile| profile.id != "mail");
+    settings.profiles.push(mail);
     let (first, _) = states(&settings);
     let e = instructed(true);
     let made = made_through(&settings, &exit(&settings, first, On::Press, "f9"), e.id);
@@ -131,4 +133,41 @@ fn a_redo_for_a_profile_with_the_same_workflow_goes_with_the_instruction() {
     assert!(insert.other_profile);
     assert_eq!(insert.text.as_deref(), Some("POLISHED"));
     assert_eq!(instructions(&ports), [Some("höflicher".to_string())]);
+}
+
+/// The text as it was dictated: where the end alone says it, the second state's
+/// F9 is read, which only inserts.
+const DICTATED: Option<&str> = Some("hallo");
+
+#[test]
+fn a_dictation_that_does_not_say_which_one_it_took_goes_by_its_end() {
+    let settings = two_states(choosing_mail(|_| {}), true);
+    let (first, _) = states(&settings);
+    let e = instructed(true);
+    let made = MadeWith {
+        ended_through: None,
+        ..made_through(&settings, &exit(&settings, first, On::Press, "f9"), e.id)
+    };
+    let ports = FakeRedo::new(settings.clone(), Some(EDITOR), Some(made));
+    let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+    assert_eq!(insert.text.as_deref(), DICTATED);
+}
+
+#[test]
+fn a_transition_changed_since_counts_no_more() {
+    let before = two_states(choosing_mail(|_| {}), true);
+    let (first, _) = states(&before);
+    let mut taken = exit(&before, first, On::Press, "f9");
+    let e = instructed(true);
+    let made = made_through(&before, &taken, e.id);
+    taken.steps.push(Step::with_key(Action::SendKey, "Enter"));
+    let change = Edit::SetStepsOfEnd {
+        exit: taken.id.clone(),
+        steps: taken.steps.clone(),
+    };
+    let settings = edited(&before, vec![change]);
+    assert_eq!(exit(&settings, first, On::Press, "f9").steps, taken.steps);
+    let ports = FakeRedo::new(settings.clone(), Some(EDITOR), Some(made));
+    let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+    assert_eq!(insert.text.as_deref(), DICTATED);
 }

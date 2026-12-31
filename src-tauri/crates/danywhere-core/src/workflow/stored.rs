@@ -1890,7 +1890,6 @@ mod previous;
 mod runs;
 pub(super) mod since;
 mod start_over;
-#[cfg(test)]
 pub(crate) mod taken;
 mod template;
 mod told_by_lists;
@@ -1911,11 +1910,12 @@ pub use previous::{
 };
 pub(super) use runs::runs_while;
 pub use runs::{
-    changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_by_key,
-    lists_beside, lists_read_by, runnable, runs, what_runs, Source,
+    changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, end_steps_through,
+    ends_by_key, lists_beside, lists_read_by, runnable, runs, what_runs, Source,
 };
 use runs::{readers, Reader};
 pub use start_over::start_over;
+pub use taken::TakenExit;
 pub use template::{apply_template, hold_as_it_was, undo_template, TemplateUndo};
 pub(in crate::workflow) use told_by_lists::{forget_changed, BESIDE_CHOICE};
 pub(crate) use typed_meanwhile::{at_every_end, at_every_end_kept};

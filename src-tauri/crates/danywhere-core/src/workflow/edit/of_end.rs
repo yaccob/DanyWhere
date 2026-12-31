@@ -72,7 +72,8 @@ pub(in crate::workflow) fn as_listed(made: &Made, lists: &Made) -> HashSet<Strin
 
 /// The exits of `made` that say something else than others of their end
 /// ([`end_groups`]) and can't be carried out so: where a dictation's end isn't
-/// told the exit taken (History, a redo, a command from outside), it reads the
+/// told the exit taken (an entry of History that doesn't say it or whose
+/// workflow has it no more, an end that is no exit's), it reads the
 /// first one of them that isn't the lists' for all. Those that are the lists' go
 /// on, and so do two that never end the same recording.
 pub(super) fn unlike_the_others(made: &Made, lists: &Made) -> Vec<String> {

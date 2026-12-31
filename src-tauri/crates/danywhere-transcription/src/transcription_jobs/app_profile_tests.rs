@@ -251,6 +251,7 @@ fn built_ending(dir: &Path, settings: &AppSettings, post: Arc<Recorder>, end_id:
                     name: String::new(),
                     shortcut: "ctrl+e".to_string(),
                     prompt_id: String::new(),
+                    ended_through: None,
                 }),
                 ..Default::default()
             }),

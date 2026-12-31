@@ -19,6 +19,7 @@ use crate::dictation_record::RecordedEnd;
 use crate::end_keys::EndKey;
 use crate::profiles::{Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
+use crate::workflow::stored::TakenExit;
 
 /// The profile the menu offers for an entry dictated into `app`: the one a
 /// dictation into `app` would get today, where that is another profile than
@@ -87,9 +88,11 @@ pub fn resolve(
         .find(|profile| profile.id == profile_id)
         .map(|profile| profile.name.clone())
         .unwrap_or_default();
-    let end = recorded_end
-        .and_then(|recorded| crate::end_keys::find_end(&values, &recorded.id))
-        .map(|end| end_there(stored, &values, end, spoken));
+    let end = recorded_end.and_then(|recorded| {
+        let end = crate::end_keys::find_end(&values, &recorded.id)?;
+        let taken = recorded.ended_through.as_ref();
+        Some(end_there(stored, &values, end, spoken, taken))
+    });
     Ok(AppProfileRun {
         settings: crate::app_profiles::with_values(stored, Some(&values)),
         profile_id,
@@ -102,11 +105,18 @@ pub fn resolve(
 /// prompt and what goes along as its exit says in that profile's workflow
 /// (`dictation_snapshot::changed_exit`), else as its entry and the workflow's
 /// own defaults do. Whether it post-processes isn't asked: the click does.
-fn end_there(stored: &AppSettings, values: &ProfileValues, end: EndKey, spoken: bool) -> EndKey {
+/// `taken`: the exit the dictation ended through, where its entry says it.
+fn end_there(
+    stored: &AppSettings,
+    values: &ProfileValues,
+    end: EndKey,
+    spoken: bool,
+    taken: Option<&TakenExit>,
+) -> EndKey {
     let defaults = crate::workflow::stored::defaults_for(stored, values);
     let listed = crate::end_steps::ExitSteps::of_end(&end, values.post_process_mode);
     let choice = crate::end_keys::choice_of_id(values, &end.id);
-    let changed = crate::dictation_snapshot::changed_exit(stored, values, &choice, spoken);
+    let changed = crate::dictation_snapshot::changed_exit(stored, values, &choice, spoken, taken);
     let asks = |exit: &crate::end_steps::ExitSteps| {
         exit.steps
             .iter()

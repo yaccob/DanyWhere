@@ -784,6 +784,7 @@ fn ended_with_english(spoken: Option<&str>) -> HistoryEntry {
             name: "Auf Englisch".to_string(),
             shortcut: "ctrl+e".to_string(),
             prompt_id: ENGLISH.to_string(),
+            ended_through: None,
         }),
         ..Default::default()
     });

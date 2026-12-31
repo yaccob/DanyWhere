@@ -26,7 +26,13 @@ pub fn checked_again(stored: &AppSettings, record: Option<&DictationRecord>, spo
     };
     let checks = |values: &ProfileValues| {
         names_checked(
-            at_end(values, End::Id(&end.id), spoken, &by),
+            at_end(
+                values,
+                End::Id(&end.id),
+                spoken,
+                end.ended_through.as_ref(),
+                &by,
+            ),
             values.word_list_llm_check,
         )
     };

@@ -902,6 +902,7 @@ fn the_wand_post_processes_again_with_the_prompt_of_the_end_it_took() {
                     name: "Auf Englisch".to_string(),
                     shortcut: "ctrl+e".to_string(),
                     prompt_id: "prompt_1797000000001".to_string(),
+                    ended_through: None,
                 }),
                 ..Default::default()
             }),

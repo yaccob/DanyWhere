@@ -573,6 +573,7 @@ fn an_entry_is_checked_again_only_where_the_end_it_was_dictated_through_checks()
                     name: String::new(),
                     shortcut: String::new(),
                     prompt_id: String::new(),
+                    ended_through: None,
                 }),
                 ..Default::default()
             };

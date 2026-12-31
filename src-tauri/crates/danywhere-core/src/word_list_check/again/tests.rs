@@ -43,6 +43,7 @@ fn entry(profile: &str, end: &str) -> DictationRecord {
             name: String::new(),
             shortcut: String::new(),
             prompt_id: String::new(),
+            ended_through: None,
         }),
         ..Default::default()
     }
@@ -109,4 +110,40 @@ fn an_entry_of_another_profile_is_checked_only_where_both_check() {
             );
         }
     }
+}
+
+/// Where F9 out of two states ends alike and only one of them checks, the one
+/// the dictation took says it.
+#[test]
+fn an_entry_is_checked_as_the_transition_it_was_dictated_through() {
+    use crate::workflow::edit::Edit;
+    use crate::workflow::stored::taken::testing::{edited, exit, states, two_states, END};
+    use crate::workflow::stored::TakenExit;
+    use crate::workflow::{Action, On, Step};
+
+    let mut settings = check_settings("http://localhost", true);
+    settings.word_list_llm_check = false;
+    let settings = two_states(settings, false);
+    let (first, second) = states(&settings);
+    let mut taken = exit(&settings, second, On::Press, "f9");
+    for step in &mut taken.steps {
+        if step.action == Action::PostProcessWithInstruction {
+            *step = Step::of(Action::CheckNames);
+        }
+    }
+    let (exits, steps) = (taken.id.clone(), taken.steps.clone());
+    let settings = edited(&settings, vec![Edit::SetStepsOfEnd { exit: exits, steps }]);
+    let through = |from: Option<u32>| {
+        let mut entry = entry(DEFAULT_PROFILE_ID, END);
+        let taken = from.map(|from| exit(&settings, from, On::Press, "f9").id);
+        let workflow = crate::workflow::stored::taken::testing::drawn(&settings);
+        let end = entry.end.as_mut().expect("its end");
+        end.ended_through = taken.and_then(|id| TakenExit::in_workflow(&workflow, &id));
+        checked_again(&settings, Some(&entry), true)
+    };
+    assert!(through(Some(second)));
+    assert!(!through(Some(first)));
+    // One that doesn't say it goes by its end: by the state that records the
+    // instruction alone.
+    assert!(through(None));
 }

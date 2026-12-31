@@ -250,6 +250,7 @@ fn made_in_defaults(
         pause: false,
         choice: None,
         spoken: false,
+        ended_through: None,
         post_processed: None,
     }
 }
@@ -1379,6 +1380,7 @@ fn only_the_last_dictation_is_remembered() {
         pause: false,
         choice: None,
         spoken: false,
+        ended_through: None,
         post_processed: None,
     };
     let last = LastDictation::default();
@@ -1402,6 +1404,7 @@ fn two_owners_remember_their_own_last_dictation() {
         pause: false,
         choice: None,
         spoken: false,
+        ended_through: None,
         post_processed: None,
     };
     let one = LastDictation::default();

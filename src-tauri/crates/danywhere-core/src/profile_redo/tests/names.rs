@@ -49,6 +49,7 @@ fn made_before(
         pause: false,
         choice: None,
         spoken: false,
+        ended_through: None,
         post_processed: None,
     }
 }

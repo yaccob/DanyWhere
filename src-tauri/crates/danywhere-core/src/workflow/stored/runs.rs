@@ -1,6 +1,8 @@
 //! Which workflow runs for a layer's values, the stored one or the lists',
 //! and what its ends do then.
 
+use super::check_names::MadeBy;
+use super::taken::TakenExit;
 use super::{body, from_lists_of, lists_make, lossless, stands};
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
@@ -263,7 +265,8 @@ pub fn lists_beside(
 /// instruction, an instruction shortcut's always), out of a recording of
 /// the spoken instruction as the entry after an instruction key
 /// (`edit::read_as`), so a change of one counts only for the ends of its
-/// phase; within a phase they are read without the one the run took, so
+/// phase; within a phase they are read without the one the run took
+/// ([`end_steps_through`] is told it), so
 /// a change counts for every way to that end there, and there run
 /// only those of them that take the same steps
 /// (`edit::of_end::unlike_the_others`). An end no exit stands for (the overlay's button,
@@ -279,6 +282,24 @@ pub fn end_steps(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Option<crate::end_steps::ExitSteps> {
+    let by = MadeBy {
+        hold_ms,
+        platform,
+        library,
+    };
+    end_steps_through(values, choice, spoken, None, &by)
+}
+
+/// [`end_steps`] where the exit the recording ended through is known
+/// (`taken`): that one says it where the workflow `values` hold has it with the
+/// same actions.
+pub fn end_steps_through(
+    values: &ProfileValues,
+    choice: &crate::end_keys::EndChoice,
+    spoken: bool,
+    taken: Option<&TakenExit>,
+    by: &MadeBy,
+) -> Option<crate::end_steps::ExitSteps> {
     if *choice == crate::end_keys::EndChoice::AsSpoken {
         return Some(super::no_exit::as_spoken());
     }
@@ -287,13 +308,14 @@ pub fn end_steps(
     if from_lists_of(stored).is_none_or(|note| note.lossless) {
         return None;
     }
+    let (hold_ms, platform, library) = (by.hold_ms, by.platform, by.library);
     let (made, source) = runs(values, hold_ms, platform, library);
     if source != Source::Stored {
         return None;
     }
     let (made, _) = what_runs(made);
     let lists = || lists_read_by(&made.workflow, values, hold_ms, platform, library);
-    changed_steps(&made, values, choice, spoken, None, lists)
+    changed_steps(&made, values, choice, spoken, taken, lists)
 }
 
 /// The workflow `values` hold where a person changed it (the lists can't
@@ -359,12 +381,12 @@ pub fn defaults_in(kept: &crate::workflow::Kept) -> Defaults {
 /// its end ([`crate::workflow::Followed`]), as it was made then: the dictation's end
 /// reads the steps of the workflow the run ended in, not one the settings
 /// hold since (a change during the recording waits for rest); of the exit
-/// it `ended` through, where that is known.
+/// `taken`, where that is known.
 pub fn end_steps_in(
     kept: &crate::workflow::Kept,
     choice: &crate::end_keys::EndChoice,
     spoken: bool,
-    ended: Option<&str>,
+    taken: Option<&TakenExit>,
 ) -> Option<crate::end_steps::ExitSteps> {
     if *choice == crate::end_keys::EndChoice::AsSpoken {
         return Some(super::no_exit::as_spoken());
@@ -379,7 +401,7 @@ pub fn end_steps_in(
     }
     let (made, values) = (&kept.made, &kept.values);
     let lists = || lists_read_by(&made.workflow, values, hold_ms, platform, library);
-    changed_steps(made, values, choice, spoken, ended, lists)
+    changed_steps(made, values, choice, spoken, taken, lists)
 }
 
 /// The ends the boxes of the workflow `kept` on the key `combination` make of
@@ -416,15 +438,15 @@ fn changed_steps(
     values: &ProfileValues,
     choice: &crate::end_keys::EndChoice,
     spoken: bool,
-    ended: Option<&str>,
+    taken: Option<&TakenExit>,
     lists: impl FnOnce() -> Made,
 ) -> Option<crate::end_steps::ExitSteps> {
-    if let Some(steps) = super::no_exit::steps_for(made, values, choice, spoken) {
+    if let Some(steps) = super::no_exit::steps_for(made, values, choice, spoken, taken) {
         return Some(steps);
     }
     // An instruction shortcut's end always comes after its spoken instruction.
     let spoken = spoken || matches!(choice, crate::end_keys::EndChoice::Instruction(_));
-    let exits = super::no_exit::standing_for(made, choice, spoken, ended);
+    let exits = super::no_exit::standing_for(made, choice, spoken, taken);
     let listed = edit::of_end::as_listed(made, &lists());
     exits
         .into_iter()

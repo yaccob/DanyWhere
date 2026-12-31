@@ -249,7 +249,10 @@ fn no_names_go_to_a_model_where_no_key_of_the_workflow_checks_them() {
     });
     let values = ProfileValues::from_settings(&changed);
     let by = MadeBy::of(&changed);
-    assert_eq!(at_end(&values, End::Choice(&end), false, &by), Some(false));
+    assert_eq!(
+        at_end(&values, End::Choice(&end), false, None, &by),
+        Some(false)
+    );
     assert!(!ended(&changed, &end, false).values.word_list_llm_check);
 }
 

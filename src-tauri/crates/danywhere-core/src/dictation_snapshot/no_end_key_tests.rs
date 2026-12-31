@@ -395,7 +395,7 @@ fn no_names_go_to_a_model_where_no_key_s_box_is_left_that_checks_them() {
         let values = ProfileValues::from_settings(&changed);
         for (who, end) in ends_without_a_key(&changed) {
             assert_eq!(
-                at_end(&values, End::Choice(&end), false, &by),
+                at_end(&values, End::Choice(&end), false, None, &by),
                 Some(false),
                 "{who}"
             );
@@ -403,7 +403,7 @@ fn no_names_go_to_a_model_where_no_key_s_box_is_left_that_checks_them() {
             assert!(!snapshot.values.word_list_llm_check, "{who}");
             // "Transcribe Again" asks by the id its entry keeps.
             assert_eq!(
-                at_end(&values, End::Id(&snapshot.end.id), false, &by),
+                at_end(&values, End::Id(&snapshot.end.id), false, None, &by),
                 Some(false),
                 "{who}: {}",
                 snapshot.end.id
@@ -436,7 +436,7 @@ fn transcribed_again_no_names_go_out_of_an_entry_whose_text_went_to_nobody() {
                 assert!(!snapshot.post_process, "{who} {spoken}");
                 assert!(!snapshot.values.word_list_llm_check, "{who} {spoken}");
                 assert_eq!(
-                    at_end(&values, End::Id(&snapshot.end.id), spoken, &by),
+                    at_end(&values, End::Id(&snapshot.end.id), spoken, None, &by),
                     Some(false),
                     "{who} {spoken}: {}",
                     snapshot.end.id

@@ -29,6 +29,7 @@ use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
 use crate::workflow::orders::KeptKeys;
 use crate::workflow::stored::check_names::{End, MadeBy};
+use crate::workflow::stored::TakenExit;
 
 /// What the end of one dictation runs with.
 #[derive(Debug, Clone)]
@@ -52,6 +53,10 @@ pub struct DictationSnapshot {
     /// or from rest, so that its end took an exit out of the instruction's
     /// circle ([`build_followed_spoken`]).
     pub spoken: bool,
+    /// The exit its recording ended through, where the coordinator named it:
+    /// what does its end again, a redo and History, reads the same one
+    /// (`workflow::stored::taken`).
+    pub ended_through: Option<TakenExit>,
     /// Whether it post-processes ([`wants_post_processing`]): after an
     /// instruction key, or always, by the mode of the profile it ends with.
     pub post_process: bool,
@@ -174,18 +179,21 @@ impl DictationSnapshot {
             pause: false,
             choice: Some(self.choice.clone()),
             spoken: self.spoken,
+            ended_through: self.ended_through.clone(),
             // Where the exit it ended through is one a person changed, that
             // exit decided whether it post-processed.
             post_processed: self.carried.as_ref().map(|_| self.post_process),
         }
     }
 
-    /// Its end as its History entry keeps it: the end shortcut, and the
+    /// Its end as its History entry keeps it: the end shortcut, the
     /// prompt its post-processing step names (`ExitValues::prompt_id`),
-    /// with which History transcribes and post-processes it again.
+    /// with which History transcribes and post-processes it again, and the
+    /// exit it ended through.
     pub fn recorded_end(&self) -> crate::dictation_record::RecordedEnd {
         crate::dictation_record::RecordedEnd {
             prompt_id: self.taken.prompt_id.clone().unwrap_or_default(),
+            ended_through: self.ended_through.clone(),
             ..crate::dictation_record::RecordedEnd::of(&self.end)
         }
     }
@@ -374,22 +382,17 @@ pub struct SnapshotInputs<'a> {
 /// where a person changed them (`workflow::stored::end_steps`): a profile
 /// that follows the defaults reads theirs (`workflow::stored::followed`).
 /// A redo for another profile reads that profile's by it too
-/// (`profile_redo`).
+/// (`profile_redo`). `taken`: the exit the recording ended through, where it
+/// is known, which says it where that workflow has it with the same actions.
 pub(crate) fn changed_exit(
     stored: &AppSettings,
     layer: &ProfileValues,
     end: &EndChoice,
     spoken: bool,
+    taken: Option<&TakenExit>,
 ) -> Option<crate::end_steps::ExitSteps> {
     let values = crate::workflow::stored::followed(stored, layer.clone());
-    crate::workflow::stored::end_steps(
-        &values,
-        end,
-        spoken,
-        stored.hold_threshold_ms,
-        crate::append_text::KeyPlatform::current(),
-        stored.keyboard_implementation,
-    )
+    crate::workflow::stored::end_steps_through(&values, end, spoken, taken, &MadeBy::of(stored))
 }
 
 /// What the steps of the exit `end` stands for in `layer`'s workflow say of
@@ -401,9 +404,10 @@ pub(crate) fn names_step(
     layer: &ProfileValues,
     end: End<'_>,
     spoken: bool,
+    taken: Option<&TakenExit>,
 ) -> Option<bool> {
     let values = crate::workflow::stored::followed(stored, layer.clone());
-    crate::workflow::stored::check_names::at_end(&values, end, spoken, &MadeBy::of(stored))
+    crate::workflow::stored::check_names::at_end(&values, end, spoken, taken, &MadeBy::of(stored))
 }
 
 /// `end` as an exit a person changed decides it, with `taken`, the values
@@ -479,7 +483,10 @@ pub fn build_followed_spoken(
     spoken: bool,
     ended: Option<&str>,
 ) -> DictationSnapshot {
-    build_from(inputs, None, followed, spoken, ended)
+    let taken = followed
+        .zip(ended)
+        .and_then(|(followed, exit)| TakenExit::in_workflow(&followed.kept.made.workflow, exit));
+    build_from(inputs, None, followed, spoken, taken)
 }
 
 fn build_from(
@@ -487,7 +494,7 @@ fn build_from(
     exit: Option<crate::end_steps::ExitSteps>,
     followed: Option<&crate::workflow::Followed>,
     spoken: bool,
-    ended: Option<&str>,
+    ended_through: Option<TakenExit>,
 ) -> DictationSnapshot {
     let own_values = inputs.own_profile.as_ref().map(|profile| &profile.values);
     // The end shortcut it ended with, in the profile it ends with: its
@@ -516,13 +523,15 @@ fn build_from(
         }
     };
     let end = crate::end_keys::resolve(entry_from, inputs.end, inputs.binding_id);
+    let through = ended_through.as_ref();
     // The exit a person changed that stands for `choice`, in the workflow
-    // the recording kept, else in its profile's.
+    // the recording kept, else in its profile's: the one it took where that
+    // has it.
     let changed_for = |choice: &EndChoice, spoken: bool| match kept_here {
         Some(followed) => {
-            crate::workflow::stored::end_steps_in(&followed.kept, choice, spoken, ended)
+            crate::workflow::stored::end_steps_in(&followed.kept, choice, spoken, through)
         }
-        None => changed_exit(inputs.stored, &layer, choice, spoken),
+        None => changed_exit(inputs.stored, &layer, choice, spoken, through),
     };
     // An exit handed in is read for its values only.
     let given = exit.is_some();
@@ -572,9 +581,15 @@ fn build_from(
             &followed.kept,
             inputs.end,
             spoken,
-            ended,
+            through,
         ),
-        None => names_step(inputs.stored, &layer, End::Choice(inputs.end), spoken),
+        None => names_step(
+            inputs.stored,
+            &layer,
+            End::Choice(inputs.end),
+            spoken,
+            through,
+        ),
     };
     let check = crate::word_list_check::names_checked(step, values.word_list_llm_check);
     settings.word_list_llm_check = check;
@@ -621,6 +636,7 @@ fn build_from(
         end,
         choice: inputs.end.clone(),
         spoken,
+        ended_through,
         // A recognizing step with values of its own (another model, other
         // languages) transcribes the recording again with them, as an end
         // in another profile does.

@@ -56,6 +56,7 @@ use super::super::model::{
 use super::super::runnable::Lacks;
 use super::super::step_values::{post_processes, Along};
 use super::super::view::END_NOT_ON_LINUX;
+use super::taken::TakenExit;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::{choice_of_id, resolve, EndChoice, EndKey};
 use crate::end_steps::{checks_names, delivery_steps, steps_of, ExitSteps};
@@ -73,15 +74,15 @@ fn without_an_exit(choice: &EndChoice) -> bool {
 }
 
 /// The exits of `made` that say what `choice` does, after a spoken instruction
-/// where `spoken`: the one the recording `ended` through where it stands for it.
+/// where `spoken`: the one `taken` where it stands for it.
 pub(super) fn standing_for<'a>(
     made: &'a Made,
     choice: &EndChoice,
     spoken: bool,
-    ended: Option<&'a str>,
+    taken: Option<&'a TakenExit>,
 ) -> Vec<&'a Exit> {
     let ends = Ends {
-        ended,
+        taken,
         ..Ends::of(made, spoken)
     };
     ends.standing_for(choice)
@@ -94,7 +95,7 @@ struct Ends<'a> {
     /// Whether they are read after a spoken instruction.
     spoken: bool,
     /// The one the recording ended through, where it is known.
-    ended: Option<&'a str>,
+    taken: Option<&'a TakenExit>,
 }
 
 impl<'a> Ends<'a> {
@@ -103,7 +104,7 @@ impl<'a> Ends<'a> {
             made,
             phases: phases_of(&made.workflow),
             spoken,
-            ended: None,
+            taken: None,
         }
     }
 
@@ -151,9 +152,9 @@ impl<'a> Ends<'a> {
         })
     }
 
-    /// The exits whose end by `end_of` reads as `choice`: of them the one
-    /// taken, else one out of a circle the text and the instruction lead into
-    /// only where no other does.
+    /// The exits whose end by `end_of` reads as `choice`: of them those that do
+    /// what the one taken did, and one out of a circle the text and the
+    /// instruction lead into only where no other does.
     fn reading_as(
         &self,
         choice: &EndChoice,
@@ -171,10 +172,11 @@ impl<'a> Ends<'a> {
             })
             .collect();
         let of_both = |exit: &&Exit| self.phases.spoken(exit.from).len() > 1;
-        let taken = |exit: &&Exit| self.ended == Some(exit.id.as_str());
+        let taken = |exit: &&Exit| self.taken.is_some_and(|taken| taken.is(exit));
         if exits.iter().any(taken) {
             exits.retain(taken);
-        } else if !exits.iter().all(of_both) {
+        }
+        if !exits.iter().all(of_both) {
             exits.retain(|exit| !of_both(exit));
         }
         exits.sort_by_key(|exit| exit.from);
@@ -227,16 +229,26 @@ fn with_unheard_ends(made: &Made, values: &ProfileValues) -> Option<Made> {
 /// The steps and the pieces' rule the end `choice` takes in `made`, the
 /// changed workflow that runs for `values`, after a spoken instruction where
 /// `spoken` (see the module's head); `None` for an end whose own exit says
-/// it.
+/// it, as the one `taken` does where a key took it.
 pub(super) fn steps_for(
     made: &Made,
     values: &ProfileValues,
     choice: &EndChoice,
     spoken: bool,
+    taken: Option<&TakenExit>,
 ) -> Option<ExitSteps> {
     let drawn = with_unheard_ends(made, values);
     let ends = Ends::of(drawn.as_ref().unwrap_or(made), spoken);
     if !without_an_exit(choice) {
+        let by_a_key = |exit: &&Exit| exit.on != On::Command;
+        // Of those that run (`made`, not `drawn`): the caller looks there.
+        let says_it = |taken| {
+            let exits = standing_for(made, choice, spoken, Some(taken)).into_iter();
+            exits.filter(by_a_key).any(|exit| taken.is(exit))
+        };
+        if taken.is_some_and(says_it) {
+            return None;
+        }
         if let (true, Some(once)) = (
             ends.standing_for(choice).is_empty(),
             ends.once_standing_for(choice).first(),

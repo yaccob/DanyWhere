@@ -155,6 +155,12 @@ pub struct RecordedEnd {
     /// as none.
     #[serde(default)]
     pub prompt_id: String,
+    /// The transition its recording ended through, where several end alike: a
+    /// job of History reads what that one says while the workflow still has it
+    /// with the same actions. A record from before has none, and one without it
+    /// goes by [`Self::id`] alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ended_through: Option<crate::workflow::stored::TakenExit>,
 }
 
 impl RecordedEnd {
@@ -164,6 +170,7 @@ impl RecordedEnd {
             name: end.name.clone(),
             shortcut: end.shortcut.clone(),
             prompt_id: crate::end_steps::recorded_prompt_id(end),
+            ended_through: None,
         }
     }
 }
@@ -278,6 +285,7 @@ mod tests {
                 name: "Senden".to_string(),
                 shortcut: "ctrl+enter".to_string(),
                 prompt_id: String::new(),
+                ended_through: None,
             })
         );
         assert_eq!(record.post_process_failure, None);

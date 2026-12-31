@@ -8460,7 +8460,14 @@ shortcut: string;
  * written, as the frontend's type has it; a record from before reads
  * as none.
  */
-prompt_id?: string }
+prompt_id?: string; 
+/**
+ * The transition its recording ended through, where several end alike: a
+ * job of History reads what that one says while the workflow still has it
+ * with the same actions. A record from before has none, and one without it
+ * goes by [`Self::id`] alone.
+ */
+ended_through?: TakenExit | null }
 /**
  * DanyWhere: whether the overlay offers "Insert" while a recording runs that
  * no key ends with its text where it is (`danywhere_core::offered_recording`):
@@ -10057,6 +10064,14 @@ due: boolean;
  * the change left.
  */
 defaults: ReplacedNote | null }
+/**
+ * A transition by what it does: the SHA-256, in hex, of its actions, its rule
+ * for the pieces and whether a command from outside takes it. By that it is
+ * found again only while a workflow still has it with the same actions, also
+ * in the same one of another profile, which an id alone wouldn't say; and
+ * History keeps no text that an action types.
+ */
+export type TakenExit = string
 /**
  * A value, or an entry of a list, a change left another way.
  */

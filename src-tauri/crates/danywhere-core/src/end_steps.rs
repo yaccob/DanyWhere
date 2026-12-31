@@ -526,6 +526,7 @@ mod tests {
             name: "Auf Englisch".to_string(),
             shortcut: "ctrl+e".to_string(),
             prompt_id: prompt_id.to_string(),
+            ended_through: None,
         }
     }
 

@@ -19,6 +19,7 @@
 
 use serde_json::Value;
 
+use super::taken::TakenExit;
 use super::{
     changed_checksum, from_lists_of, holds_the_lists, layer_values, lists_checksum, lists_own,
     lossless, runs, stored_form, switch_own, KeptLayer, Making, Source, FIELD, FROM_LISTS,
@@ -323,14 +324,21 @@ impl End<'_> {
 /// stands for that end say, for an end no exit stands for those it takes
 /// instead (`super::no_exit`). Where no exit does, it checks where the switch is on
 /// and every end does, and never where no key's box is left that says it.
+/// `taken`: the exit that dictation ended through, where it is known.
 ///
 /// The end that inserts as spoken never does, in the lists' workflow neither.
-pub fn at_end(values: &ProfileValues, end: End<'_>, spoken: bool, by: &MadeBy) -> Option<bool> {
+pub fn at_end(
+    values: &ProfileValues,
+    end: End<'_>,
+    spoken: bool,
+    taken: Option<&TakenExit>,
+    by: &MadeBy,
+) -> Option<bool> {
     if end.is_as_spoken() {
         return Some(false);
     }
     let made = changed(values, by)?;
-    Some(made_checks(&made, values, end, spoken, None))
+    Some(made_checks(&made, values, end, spoken, taken))
 }
 
 /// [`at_end`] in the workflow a recording kept until its end
@@ -339,7 +347,7 @@ pub(crate) fn at_end_in(
     kept: &crate::workflow::Kept,
     end: &EndChoice,
     spoken: bool,
-    ended: Option<&str>,
+    taken: Option<&TakenExit>,
 ) -> Option<bool> {
     if End::Choice(end).is_as_spoken() {
         return Some(false);
@@ -352,7 +360,7 @@ pub(crate) fn at_end_in(
         &kept.values,
         End::Choice(end),
         spoken,
-        ended,
+        taken,
     ))
 }
 
@@ -373,7 +381,7 @@ pub fn at_any_end(values: &ProfileValues, by: &MadeBy) -> Option<bool> {
 fn exit_checks(made: &Made, values: &ProfileValues, exit: &Exit, spoken: bool) -> bool {
     let instead = match made.origins.get(&exit.id) {
         Some(Origin::Ends(end)) if exit.on == On::Command => {
-            super::no_exit::steps_for(made, values, end, spoken)
+            super::no_exit::steps_for(made, values, end, spoken, None)
         }
         _ => None,
     };
@@ -421,12 +429,12 @@ fn made_checks(
     values: &ProfileValues,
     end: End<'_>,
     spoken: bool,
-    ended: Option<&str>,
+    taken: Option<&TakenExit>,
 ) -> bool {
     let without_exit = match end {
-        End::Choice(end) => super::no_exit::steps_for(made, values, end, spoken),
+        End::Choice(end) => super::no_exit::steps_for(made, values, end, spoken, taken),
         End::Id(crate::end_keys::INSERT_ONLY_ID) => {
-            super::no_exit::steps_for(made, values, &EndChoice::InsertOnly, spoken)
+            super::no_exit::steps_for(made, values, &EndChoice::InsertOnly, spoken, None)
         }
         End::Id(_) => None,
     };
@@ -449,7 +457,7 @@ fn made_checks(
     };
     let by_choice = |end: &EndChoice| {
         let spoken = spoken || matches!(end, EndChoice::Instruction(_));
-        super::no_exit::standing_for(made, end, spoken, ended)
+        super::no_exit::standing_for(made, end, spoken, taken)
     };
     let exits = match end {
         End::Choice(end) => by_choice(end),
@@ -478,7 +486,7 @@ fn made_checks(
         if let End::Id(id) = end {
             let kept = crate::end_keys::choice_of_id(values, id);
             let by_no_key = EndChoice::ByNoKey(Box::new(kept));
-            let taken = super::no_exit::steps_for(made, values, &by_no_key, spoken);
+            let taken = super::no_exit::steps_for(made, values, &by_no_key, spoken, None);
             if taken.is_some_and(|exit| super::no_exit::asks_nobody(&exit.steps)) {
                 return false;
             }

@@ -93,6 +93,7 @@ fn recorded(id: &str) -> RecordedEnd {
         name: String::new(),
         shortcut: "ctrl+e".to_string(),
         prompt_id: String::new(),
+        ended_through: None,
     }
 }
 
@@ -435,12 +436,12 @@ mod of_the_transition_taken {
         settings.post_process_mode = PostProcessMode::WithInstructionKey;
         settings.post_process_prompts.extend(library());
         ensure_profiles(&mut settings);
-        let mut settings = two_states(settings, true);
+        let mut settings = with_prompt(&two_states(settings, true), prompt);
         settings.profile_auto_by_app = true;
         let mut mail = profile_for_test(&settings, MAIL, "Mail", |_| {});
         mail.apps = vec![OUTLOOK.to_string()];
         settings.profiles.push(mail);
-        with_prompt(&settings, prompt)
+        settings
     }
 
     /// `settings` where F9 out of the first state names `prompt`.
@@ -488,5 +489,44 @@ mod of_the_transition_taken {
     fn a_job_goes_with_the_prompt_of_the_transition_the_dictation_took() {
         let stored = stored(FORMAL);
         assert_eq!(prompt(&stored, &kept(&stored)), FORMAL);
+    }
+
+    /// An entry from before doesn't say it: its end alone does, by which the
+    /// second state's F9 is read, which asks nobody and names no prompt.
+    #[test]
+    fn an_entry_from_before_goes_by_its_end() {
+        let stored = stored(FORMAL);
+        let before =
+            format!(r#"{{"id":"{END}","name":"","shortcut":"f9","prompt_id":"{FORMAL}"}}"#);
+        let before: RecordedEnd = serde_json::from_str(&before).expect("it reads");
+        let now = kept(&stored);
+        assert_eq!(before.ended_through, None);
+        assert_eq!(
+            RecordedEnd {
+                ended_through: None,
+                ..now
+            },
+            before
+        );
+        assert_eq!(prompt(&stored, &before), "");
+    }
+
+    #[test]
+    fn an_entry_whose_transition_does_something_else_now_goes_by_its_end() {
+        let kept = kept(&stored(FORMAL));
+        assert_eq!(prompt(&stored(ENGLISH), &kept), "");
+    }
+
+    /// What History keeps of it: read as it was written, and nothing of what
+    /// the transition types.
+    #[test]
+    fn the_entry_keeps_the_transition_without_its_texts() {
+        let stored = stored(FORMAL);
+        let kept = kept(&stored);
+        let json = serde_json::to_value(&kept).expect("as JSON");
+        let taken = json["ended_through"].as_str().expect("the transition");
+        assert_eq!(taken.len(), 64);
+        assert!(taken.chars().all(|c| c.is_ascii_hexdigit()), "{taken}");
+        assert_eq!(serde_json::from_value::<RecordedEnd>(json).unwrap(), kept);
     }
 }

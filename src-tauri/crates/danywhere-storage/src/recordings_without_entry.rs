@@ -1067,6 +1067,7 @@ mod tests {
                     name: "Send".to_string(),
                     shortcut: "ctrl+enter".to_string(),
                     prompt_id: String::new(),
+                    ended_through: None,
                 }),
                 post_process_failure: None,
                 delivered: None,

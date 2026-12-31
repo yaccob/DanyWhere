@@ -54,6 +54,7 @@ use crate::settings::{AppSettings, LLMPrompt};
 use crate::surface::Surface;
 use crate::transcription_result::Transcription;
 use crate::workflow::stored::check_names::End;
+use crate::workflow::stored::TakenExit;
 
 /// The first step of a dictation whose settings differ between the profile
 /// it was made with and the profile of the application it goes into.
@@ -420,6 +421,10 @@ pub struct MadeWith {
     /// DanyWhere: whether its recording went on to a spoken instruction,
     /// so that its end took an exit out of the instruction's circle.
     pub spoken: bool,
+    /// DanyWhere: the exit its recording ended through, which says it in the
+    /// target's workflow too, where that has it with the same actions; where it
+    /// hasn't, or it isn't known, [`Self::choice`] alone does.
+    pub ended_through: Option<TakenExit>,
     /// DanyWhere: whether it was post-processed, where the exit it ended
     /// through, one a person changed, decided it
     /// (`dictation_snapshot::carried_post_processes`); `None`: its end's
@@ -677,6 +682,8 @@ struct RedoTarget<'a> {
     /// spoken instruction ([`MadeWith::choice`], [`MadeWith::spoken`]).
     choice: Option<crate::end_keys::EndChoice>,
     spoken: bool,
+    /// The exit it ended through ([`MadeWith::ended_through`]).
+    ended_through: Option<TakenExit>,
     /// Its run on the overlay, which hears whom its text goes to
     /// ([`RedoPorts::post_process`], [`RedoPorts::name_check_decided`]).
     sign: RedoSign,
@@ -757,8 +764,15 @@ fn redo_for_insert(
     // target's workflow, where a person changed it, decides there as it
     // would decide a dictation's end: its own values, its prompt and what
     // goes along, whether it post-processes and how the text goes in.
+    let through = made.ended_through.as_ref();
     let exit = made.choice.as_ref().and_then(|choice| {
-        crate::dictation_snapshot::changed_exit(&settings, &target_values, choice, made.spoken)
+        crate::dictation_snapshot::changed_exit(
+            &settings,
+            &target_values,
+            choice,
+            made.spoken,
+            through,
+        )
     });
     // Where the exit says nothing itself, the target's workflow's defaults.
     let defaults = crate::workflow::stored::defaults_for(&settings, &target_values);
@@ -789,6 +803,7 @@ fn redo_for_insert(
             None => End::Id(&target_end.id),
         },
         made.spoken,
+        through,
     );
     target_values.word_list_llm_check =
         crate::word_list_check::names_checked(step, target_values.word_list_llm_check);
@@ -913,6 +928,7 @@ fn redo_for_insert(
         carried: carried.is_some(),
         choice: made.choice.clone(),
         spoken: made.spoken,
+        ended_through: made.ended_through.clone(),
         sign,
     };
     let (text, post_process_failure) = run(ports, entry, &target, plan, show);
@@ -1000,6 +1016,7 @@ fn run(
         pause: target.pause,
         choice: target.choice.clone(),
         spoken: target.spoken,
+        ended_through: target.ended_through.clone(),
         post_processed: target.carried.then_some(target.post_processes),
     };
     match plan {

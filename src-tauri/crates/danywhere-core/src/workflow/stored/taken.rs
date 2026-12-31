@@ -1,6 +1,48 @@
-//! Small workflows where several transitions end a recording alike, for the
-//! tests of whoever has to know the one it took.
+//! The transition a recording ended through, as whoever carries out its end
+//! later knows it: the dictation itself, a redo of it and its entry in History
+//! ([`TakenExit`]). Several transitions may end a recording alike and say
+//! something else; the end alone then doesn't tell which one was taken.
+//! `no_exit::Ends::reading_as` is the one place that asks.
 
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::workflow::edit::as_carried_out;
+use crate::workflow::model::{Exit, On, Workflow};
+
+/// A transition by what it does: the SHA-256, in hex, of its actions, its rule
+/// for the pieces and whether a command from outside takes it. By that it is
+/// found again only while a workflow still has it with the same actions, also
+/// in the same one of another profile, which an id alone wouldn't say; and
+/// History keeps no text that an action types.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(transparent)]
+pub struct TakenExit(String);
+
+impl TakenExit {
+    pub(super) fn of(exit: &Exit) -> Self {
+        let does = serde_json::json!({
+            "command": exit.on == On::Command,
+            "steps": as_carried_out(&exit.steps),
+            "pieces": exit.pieces,
+        });
+        let digest = Sha256::digest(does.to_string().as_bytes());
+        Self(digest.iter().map(|byte| format!("{byte:02x}")).collect())
+    }
+
+    /// The transition `id` of `workflow`.
+    pub fn in_workflow(workflow: &Workflow, id: &str) -> Option<Self> {
+        let mut exits = workflow.exits.iter();
+        exits.find(|exit| exit.id == id).map(Self::of)
+    }
+
+    /// Whether `exit` does what it did.
+    pub(super) fn is(&self, exit: &Exit) -> bool {
+        *self == Self::of(exit)
+    }
+}
+
+/// Small workflows where several transitions end a recording alike.
 #[cfg(test)]
 pub(crate) mod testing {
     use crate::append_text::KeyPlatform;
@@ -301,5 +343,42 @@ pub(crate) mod testing {
         let release = releases.next().expect("F8's release ends");
         assert_eq!(releases.next(), None, "another release of F8 ends");
         release
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::workflow::{Action, PiecesOverride, Step, REST};
+
+    fn exit(id: &str, on: On, steps: &[Step]) -> Exit {
+        Exit {
+            id: id.to_string(),
+            from: 1,
+            on,
+            keys: Some("f9".to_string()),
+            ms: None,
+            to: REST,
+            steps: steps.to_vec(),
+            pieces: None,
+            extra: Default::default(),
+        }
+    }
+
+    #[test]
+    fn a_transition_is_known_by_its_actions_and_by_who_takes_it() {
+        let steps = [Step::of(Action::Recognize), Step::of(Action::Insert)];
+        let key = exit("one", On::Press, &steps);
+        let taken = TakenExit::of(&key);
+        // Another key's or another place's with the same actions does the same.
+        assert!(taken.is(&exit("two", On::Release, &steps)));
+        // Out of a secret recording it shows the recording first.
+        let shows = [&[Step::of(Action::RevealRecording)], &steps[..]].concat();
+        assert!(taken.is(&exit("one", On::Press, &shows)));
+
+        assert!(!taken.is(&exit("one", On::Command, &steps)), "a command's");
+        assert!(!taken.is(&exit("one", On::Press, &steps[1..])));
+        let pieces = Some(PiecesOverride::factory());
+        assert!(!taken.is(&Exit { pieces, ..key }));
     }
 }

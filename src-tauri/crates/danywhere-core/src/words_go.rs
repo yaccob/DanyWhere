@@ -355,7 +355,7 @@ pub fn with_end_s_check<'a>(settings: &'a AppSettings, end: End<'_>) -> Cow<'a, 
         return Cow::Borrowed(settings);
     }
     let values = crate::profiles::ProfileValues::from_settings(settings);
-    let step = crate::dictation_snapshot::names_step(settings, &values, end, false);
+    let step = crate::dictation_snapshot::names_step(settings, &values, end, false, None);
     let checks = crate::word_list_check::names_checked(step, settings.word_list_llm_check);
     if checks == settings.word_list_llm_check {
         return Cow::Borrowed(settings);
