@@ -1285,7 +1285,7 @@ impl TranscriptionJobManager {
             return Ok(JobEnd::Cancelled);
         }
         let mut settings = stored.clone();
-        ask_as_its_end(&mut settings, &stored, &entry);
+        ask_as_its_end(&mut settings, &stored, &entry, None);
         let processed = counting_text_pieces(
             self.host.post_processing.post_process(
                 &settings,
@@ -1443,7 +1443,8 @@ impl TranscriptionJobManager {
                 .with_text_parts(text_parts);
         let stored = self.stored_settings();
         let mut settings = run.map_or(&stored, |run| &run.settings).clone();
-        ask_as_its_end(&mut settings, &stored, entry);
+        let picked = run.map(|run| run.profile_id.as_str());
+        ask_as_its_end(&mut settings, &stored, entry, picked);
         // DanyWhere: with the prompt of the end it took, as dictated; with
         // the application's profile, of that end there.
         let recorded = entry

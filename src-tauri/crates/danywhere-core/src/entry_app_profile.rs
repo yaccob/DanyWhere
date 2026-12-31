@@ -146,9 +146,10 @@ fn end_there(
 
 /// Has `run`, the settings a job of History post-processes `entry` with, ask
 /// whom the entry's dictation asked where its end names a provider of its own at
-/// its step: that one, with the model, the effort, the address and the key it had
-/// in the profile it was dictated with, as `stored` has them now. The wand, its
-/// item for the application's profile and "Transcribe Again" all go by it, so a
+/// its step: that one, with the model, the effort, the address and the key it has
+/// in `picked`, the profile the person picked for the job, else in the one it was
+/// dictated with, as `stored` has them now. The wand, its item for the
+/// application's profile (`picked`) and "Transcribe Again" all go by it, so a
 /// text whose end keeps it on this computer stays here on each of them. `run`
 /// stays as it is, and `None` comes back, where the end names no provider, is gone
 /// or lies on another key now (an end drawn since has its number,
@@ -157,10 +158,12 @@ pub fn ask_as_its_end(
     run: &mut AppSettings,
     stored: &AppSettings,
     entry: &HistoryEntry,
+    picked: Option<&str>,
 ) -> Option<()> {
     let record = entry.dictation.as_ref()?;
-    let (profile, end) = (record.profile.as_ref()?, record.end.as_ref()?);
-    let values = followed(stored, values_of(stored, &profile.id)?);
+    let (dictated_with, end) = (record.profile.as_ref(), record.end.as_ref()?);
+    let profile = picked.or(dictated_with.map(|profile| profile.id.as_str()))?;
+    let values = followed(stored, values_of(stored, profile)?);
     let same = |there: &EndKey| crate::key_sides::same_press(&there.shortcut, &end.shortcut);
     let there = find_end(&values, &end.id).filter(same)?;
     let (choice, taken) = (choice_of_id(&values, &there.id), end.ended_through.as_ref());
