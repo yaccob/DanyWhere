@@ -636,6 +636,51 @@ fn a_key_renamed_moves_no_number_on_the_page_or_in_the_lists() {
     assert!(on_page > 20 && in_lists > 4, "{on_page}, {in_lists}");
 }
 
+/// "Change key" at one transition, then the button that gives its key to every
+/// other one, and the same back again: the settings are the very ones they were,
+/// so the workflow is the lists' again and takes the keys they get next.
+#[test]
+fn a_key_renamed_everywhere_and_back_leaves_the_settings_as_they_were() {
+    let mut played = 0;
+    each(|platform, library, _, name| {
+        for template in [None, Some(Template::SeparateKeys)] {
+            crate::settings::on_system(platform, || {
+                let mut settings = new_installation(platform, library);
+                if let Some(template) = template {
+                    stored::apply_template(&mut settings, "default", template, platform).unwrap();
+                    settle_after_change(&mut settings, platform, None);
+                }
+                let before = read(&stored_in(&settings));
+                let presses = before.exits_from(REST).filter(|exit| exit.on == On::Press);
+                for press in presses {
+                    let key = press.keys.as_deref().unwrap();
+                    let mut page = settings.clone();
+                    for (from, to) in [(key, "f9"), ("f9", key)] {
+                        for change in [
+                            json!({ "op": "change_key", "exits": [press.id], "keys": to }),
+                            json!({ "op": "rename_key", "from": from, "to": to }),
+                        ] {
+                            page::edit(&mut page, &Scope::Defaults, &change, platform)
+                                .unwrap_or_else(|code| panic!("{name}, {change}: {code}"));
+                            settle_after_change(&mut page, platform, None);
+                        }
+                        let same = stored_in(&page) == stored_in(&settings);
+                        assert_eq!(same, to == key, "{name}, {template:?}: {from} is {to}");
+                    }
+                    let json = |settings: &AppSettings| serde_json::to_value(settings).unwrap();
+                    assert!(
+                        json(&page) == json(&settings),
+                        "{name}, {template:?}: {key}"
+                    );
+                    played += 1;
+                }
+            });
+        }
+    });
+    println!("{played} there and back");
+    assert!(played >= 2 * 2 * 3 * 4, "{played}");
+}
+
 #[test]
 fn a_shortcut_more_or_less_moves_no_number_and_a_new_state_gets_the_next() {
     each(|platform, library, _, name| {
