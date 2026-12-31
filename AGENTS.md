@@ -9,11 +9,11 @@ It holds what every change needs; what each module does, and why, stands in one 
 Before you change code in an area, read its file; where two fit, read both. For a name you know, `grep -l "<name>" docs/architecture/*.md` says which file describes it. Each file has one item per source file or folder, on one line that may be thousands of characters long.
 
 - `docs/architecture/keys.md` - before you touch what a key press does: start, hold, end and instruction shortcuts, the whole app's shortcuts, their registration (`src-tauri/src/shortcut/`), the main key's release, Secure Input, keys sent after a text, the keys typed during a dictation, the fields that record a combination; also the overlay's and the tray's code in `src-tauri/src/` and the word lists' check
-- `docs/architecture/workflow.md` - a profile's workflow in the core: the run, checks, circles without a recording, storing, the steps at a dictation's end
+- `docs/architecture/workflow.md` - a profile's workflow in the core: the run, checks, circles without a recording, storing
 - `docs/architecture/workflow-page.md` - the page "Workflow" (`src/components/settings/workflow/`): what it shows and changes, templates, its keyboard, "Find"
 - `docs/architecture/workflow-page-core.md` - what the program does for that page (`workflow/edit*`, `workflow/page*`): changing one box, what goes along, "Undo", the templates
 - `docs/architecture/workflow-diagram.md` - the drawer of workflow diagrams (`src/lib/workflowDiagram/`): layout, worker, elkjs
-- `docs/architecture/dictation.md` - the coordinator, the dictation flow, spoken instructions, the recorder (`danywhere-audio`), sounds, the live overlay and whose turn the overlay is, delivery
+- `docs/architecture/dictation.md` - the coordinator, the dictation flow, the steps at a dictation's end, spoken instructions, the recorder (`danywhere-audio`), sounds, the live overlay and whose turn the overlay is, delivery
 - `docs/architecture/collected-context.md` - pieces: "Add to Text", "Add to Context", the selection read on request, their sign on the overlay, their files and tables
 - `docs/architecture/language-model.md` - post-processing (`danywhere-llm`): the request's form, the answer's check, prompts, providers, OpenRouter, the local model (`src-tauri/src/local_llm/`), sign-ins with a provider
 - `docs/architecture/words-and-names.md` - which terms and names a request or a recognition gets, the first setup's names
