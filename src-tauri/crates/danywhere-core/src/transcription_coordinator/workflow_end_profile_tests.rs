@@ -15,6 +15,10 @@ mod renamed;
 const WORKS_APP: &str = "org.example.work";
 const OTHER_APP: &str = "org.example.other";
 
+/// A profile that follows the defaults' workflow and so holds no copy of it.
+const FOLLOWS: &str = "follows";
+const FOLLOWS_APP: &str = "org.example.follows";
+
 /// What the profiles' hold keys and their end shortcuts say about
 /// post-processing.
 #[derive(Debug, Clone, Copy)]
@@ -121,7 +125,11 @@ fn ends_by(
     let settled = settle_at_end(
         stored,
         &current,
-        Some(front.map_or(OTHER_APP, |_| WORKS_APP)),
+        Some(match front {
+            None => OTHER_APP,
+            Some(FOLLOWS) => FOLLOWS_APP,
+            Some(_) => WORKS_APP,
+        }),
         &crate::surface::testing::RecordingSurface::default(),
         &|_| {},
         &end,
@@ -300,17 +308,30 @@ fn drawn_end(from: Target, on: On, keys: &str, asks: bool) -> Edit {
 /// The profiles `began` and `front`, each with the boxes `drawn` in it.
 fn drawn_in_both(
     library: KeyboardImplementation,
-    [began, front]: [Option<&str>; 2],
-    [here, there]: [Vec<Edit>; 2],
+    ways: [Option<&str>; 2],
+    drawn: [Vec<Edit>; 2],
 ) -> AppSettings {
+    drawn_in(asking_on_request(library), ways, drawn)
+}
+
+/// The two profiles, each asking a language model where that is said.
+fn asking_on_request(library: KeyboardImplementation) -> AppSettings {
     let on_request = |values: &mut ProfileValues| {
         values.post_process_mode = PostProcessMode::WithInstructionKey;
     };
-    let mut settings = two_profiles(library, on_request, on_request);
+    two_profiles(library, on_request, on_request)
+}
+
+/// `settings` with the boxes `here` in the profile `began`, `there` in `front`.
+fn drawn_in(
+    mut settings: AppSettings,
+    [began, front]: [Option<&str>; 2],
+    [here, there]: [Vec<Edit>; 2],
+) -> AppSettings {
     let mut drawn = [(began, here), (front, there)];
     // The defaults' last: a profile that follows them would get them as well.
     drawn.sort_by_key(|(layer, _)| layer.is_none());
-    for (layer, edits) in drawn {
+    for (layer, edits) in drawn.into_iter().filter(|(_, edits)| !edits.is_empty()) {
         let layer = layer.unwrap_or(DEFAULT_PROFILE_ID);
         settings = edited(&settings, layer, edits, KeyPlatform::current());
     }
@@ -465,6 +486,104 @@ fn an_end_drawn_at_another_event_in_front_ends_as_the_one_in_front_does_without_
         let to = &to[..usize::from(asks)];
         assert_eq!(unless(found, to, asks), None, "{name}");
     });
+}
+
+/// [`HERE`] held in `ways[0]` and let go of in `ways[1]`, where the defaults,
+/// which [`FOLLOWS`] follows, have an end drawn on `defaults` and [`WORK`] one on
+/// `work`, or follows them too: it ends as drawn in front where that is on the
+/// key, else as the profile in front does without one.
+fn around_a_follower(ways: [Option<&str>; 2], defaults: &str, work: Option<&str>) {
+    let [began, front] = ways;
+    let mut wrong = Vec::new();
+    for library in LIBRARIES {
+        for (asks, waited) in [(false, false), (false, true), (true, false), (true, true)] {
+            let platform = KeyPlatform::current();
+            let mut settings = asking_on_request(library);
+            let mut one = crate::profiles::profile_for_test(&settings, FOLLOWS, "Follows", |_| {});
+            one.apps = vec![FOLLOWS_APP.to_string()];
+            settings.profiles.push(one);
+            let its = work.map_or_else(Vec::new, |key| held(key, !asks));
+            let settings = drawn_in(settings, [None, Some(WORK)], [held(defaults, asks), its]);
+            let holds_one = |id| values(&settings, Some(id)).workflow.is_some();
+            assert_eq!([FOLLOWS, WORK].map(holds_one), [false, work.is_some()]);
+
+            let mut desk = if waited {
+                while_one_is_worked_on(&settings, platform, library)
+            } else {
+                Desk::new(&settings, platform, library)
+            };
+            desk.profile(began);
+            desk.press(HERE);
+            desk.until(desk.now + 2 * HOLD_MS);
+            if waited {
+                desk.finish();
+            }
+            desk.profile(front);
+            desk.release(HERE);
+            let name = format!("{}, asks: {asks}, waited: {waited}", library_name(library));
+            assert!(!desk.records(), "{name}: it runs on");
+            assert_eq!(desk.differed(), 0, "{name}");
+
+            let (key, asks) = match (front, work) {
+                (Some(WORK), Some(key)) => (key, !asks),
+                _ => (defaults, asks),
+            };
+            let end = own_end_on(&settings, front, key);
+            assert_eq!(end, own_end_on(&settings, began, HERE), "{name}: a number");
+            let end = format!("box:{end}");
+            let without = crate::end_keys::fallback_end(&values(&settings, front));
+            let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
+            let expected = if key == HERE {
+                (profile, &*end, asks, asks)
+            } else {
+                (profile, &*without.id, without.post_processes, false)
+            };
+            let snapshot = ends_with(&desk, began, front);
+            if does(&snapshot) != expected {
+                wrong.push(format!("{name}: {:?}, not {expected:?}", does(&snapshot)));
+            }
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new(), "{ways:?}");
+}
+
+/// An end drawn in the defaults is one of every profile that follows them.
+#[test]
+fn an_end_drawn_in_the_defaults_ends_as_drawn_in_a_profile_that_follows_them() {
+    around_a_follower([None, Some(FOLLOWS)], HERE, None);
+}
+
+#[test]
+fn an_end_a_profile_follows_ends_as_drawn_in_the_defaults() {
+    around_a_follower([Some(FOLLOWS), None], HERE, None);
+}
+
+#[test]
+fn an_end_drawn_in_the_defaults_ends_as_drawn_where_both_profiles_follow_them() {
+    around_a_follower([Some(WORK), Some(FOLLOWS)], HERE, None);
+}
+
+/// One profile has a workflow of its own, the other follows the defaults': the
+/// one in front says what the end on the key does.
+#[test]
+fn an_end_of_an_own_workflow_ends_as_drawn_in_the_defaults_the_one_in_front_follows() {
+    around_a_follower([Some(WORK), Some(FOLLOWS)], HERE, Some(HERE));
+}
+
+#[test]
+fn an_end_a_profile_follows_ends_as_drawn_in_the_own_workflow_in_front() {
+    around_a_follower([Some(FOLLOWS), Some(WORK)], HERE, Some(HERE));
+}
+
+/// The end of the same number lies on another key in front: it is another end.
+#[test]
+fn an_end_a_profile_follows_is_not_the_one_of_its_number_in_an_own_workflow() {
+    around_a_follower([Some(FOLLOWS), Some(WORK)], HERE, Some(ELSEWHERE));
+}
+
+#[test]
+fn an_end_of_an_own_workflow_is_not_the_one_of_its_number_a_profile_follows() {
+    around_a_follower([Some(WORK), Some(FOLLOWS)], ELSEWHERE, Some(HERE));
 }
 
 /// What [`HERE`] does in the profile in front, a copy of the defaults, where it
