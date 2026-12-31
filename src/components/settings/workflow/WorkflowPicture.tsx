@@ -286,7 +286,8 @@ interface Left {
  * The field of the chosen box or circle lies over the picture beside it
  * (`placeField.ts`) and goes along as the picture moves. The same workflow
  * drawn again keeps its size and its place: the changed box stays where it
- * is on the screen, and one deleted and brought back lies where it lay.
+ * is on the screen, and one deleted and brought back lies where it lay,
+ * or beside the field that stays there.
  *
  * It is one stop of the Tab key. In it the keyboard stands on one box or
  * circle at a time (`stand`), which the page moves (`onKey`); it is no
@@ -415,7 +416,7 @@ export const WorkflowPicture: React.FC<Props> = ({
         rests?: boolean;
       },
     ) => void;
-    stay: (as: "again" | "other" | "added") => boolean;
+    stay: (as: "again" | "other" | "added" | "back") => boolean;
     bringIn: () => void;
   }>({ place: () => {}, stay: () => false, bringIn: () => {} });
   /** Keeps the box one works at in its place as what stands above the frame
@@ -989,29 +990,33 @@ export const WorkflowPicture: React.FC<Props> = ({
   /** Leaves the field where it lies on the screen, once its part was drawn
    * `again`, is an`other` one by what was pressed in the field, or was just
    * `added` in it; the picture moves no more than has that part in sight
-   * beside it. False where the frame has no room for that. */
-  const stay = (as: "again" | "other" | "added"): boolean => {
+   * beside it, or else the box that came `back`. False where the frame has no
+   * room for that. */
+  const stay = (as: "again" | "other" | "added" | "back"): boolean => {
     const asked = sizes();
     const was = lies.current;
     if (!asked || !was || narrow) return false;
     const { top: from, ...sized } = asked;
     const along = as === "added" ? (added?.parts.slice(1) ?? []) : [];
+    const back = as === "back" && moved?.first ? inFrame(moved.first.to) : null;
     const next = stayPut({
       ...sized,
+      ...(back && { box: { ...back, y: back.y - from } }),
       lies: { x: was.left, y: was.top - from, height: was.height },
       belongs:
-        as === "again"
+        as === "again" || back
           ? []
           : [...marksOfChosen(), ...along.map(({ at }) => inFrame(at))].map(
               (one) => ({ ...one, y: one.y - from }),
             ),
       clears: as !== "again" || was.clear,
     });
-    if (!next) return false;
+    if (!next) return as === "back" && stay("again");
     const { box, field } = sized;
     high.current = field.height;
-    spots.current.field = next.spot;
-    if (pinned.current)
+    // Beside a box that isn't its own it stays as where somebody put it.
+    spots.current.field = back ? undefined : next.spot;
+    if (pinned.current || back)
       pinned.current = {
         x: next.left - box.x - next.dx,
         y: next.top - box.y - next.dy,
@@ -1371,10 +1376,12 @@ export const WorkflowPicture: React.FC<Props> = ({
     const goes = was !== null && was.goesOn !== goesOn;
     const isAdded = was !== null && added !== null && was.added !== added;
     const isOther = goes || isAdded;
+    const isBack = isDrawn && moved?.first?.laid;
+    const changed = isAdded ? "added" : goes ? "other" : "again";
     if (
       (isDrawn || isOther) &&
       !was.narrow &&
-      placing.current.stay(isAdded ? "added" : goes ? "other" : "again")
+      placing.current.stay(isBack ? "back" : changed)
     )
       return;
     // Back where it was once a target is chosen.
