@@ -58,6 +58,10 @@ impl Desk {
         }
     }
 
+    fn records_secretly(&self) -> bool {
+        matches!(self.phase(), DictationPhase::Recording { shown: false, .. })
+    }
+
     pub(super) fn next_deadline(&self) -> Option<(Instant, Step)> {
         match &self.control {
             Some(control) => control.rules.next_due().map(|at| (at, Step::TimePassed)),
@@ -125,6 +129,8 @@ struct Compared {
     differ: BTreeMap<String, (usize, Vec<Does>)>,
     /// What the app was told otherwise, though the same was done.
     told: told::Found,
+    /// How often [`Both::begins_as_if_it_stayed`].
+    as_if_it_stayed: usize,
 }
 
 impl Compared {
@@ -143,6 +149,12 @@ impl Compared {
 
     fn told(&self) -> String {
         let mut lines: Vec<String> = Vec::new();
+        if self.as_if_it_stayed > 0 {
+            let times = self.as_if_it_stayed;
+            lines.push(format!(
+                "as meant {times} x begun as if the app in front stayed"
+            ));
+        }
         for (what, (times, shortest)) in &self.differ {
             lines.push(format!("{times} x {what}\n    {shortest:?}"));
         }
@@ -167,6 +179,11 @@ struct Both {
     known: BTreeSet<told::Kind>,
     /// A start waited for the end of the dictation at work.
     waited: bool,
+    /// Where the application in front changed while a key is held back: the rules'
+    /// desk where it didn't.
+    stayed: Option<Desk>,
+    /// And another key's press made that one a tap and began a recording.
+    begun_over: bool,
 }
 
 impl Both {
@@ -177,18 +194,20 @@ impl Both {
         old.reported.beside = Beside::new(true);
         let new = old.clone().by_rules();
         let known = Default::default();
-        let waited = false;
         Self {
             old,
             new,
             known,
-            waited,
+            waited: false,
+            stayed: None,
+            begun_over: false,
         }
     }
 
     fn each(&mut self, does: impl Fn(&mut Desk)) {
         does(&mut self.old);
         does(&mut self.new);
+        self.stayed.iter_mut().for_each(does);
     }
 
     fn does(&mut self, does: &Does) {
@@ -196,7 +215,26 @@ impl Both {
             self.waited |= self.old.coordinator().pending_press.is_some();
         }
         self.happens(does);
+        self.begun_over |= self.stayed.is_some() && self.new.begins_over_a_tap();
+        self.stayed
+            .take_if(|_| !self.begun_over && !self.new.records_secretly());
         self.each(told::asks);
+    }
+
+    /// The one thing done otherwise that is meant. The application in front changes
+    /// while a key is held back, and then another key's press makes that one a tap. By
+    /// the rules the press counts first (`held_back` in `workflow-rules.json`), in the
+    /// workflow the first key began in, so all goes on as if that application stayed;
+    /// to the coordinator it comes at rest, in the workflow of the other profile, which
+    /// may know no such key. `two_starts` holds how such a recording ends.
+    fn begins_as_if_it_stayed(&self) -> bool {
+        let did = |desk: &Desk| {
+            let mut desk = desk.on_its_own_board();
+            desk.until(desk.now + 5_000);
+            desk.did()
+        };
+        let stayed = self.stayed.as_ref().filter(|_| self.begun_over);
+        stayed.is_some_and(|stayed| did(stayed) == did(&self.new))
     }
 
     fn happens(&mut self, does: &Does) {
@@ -219,11 +257,17 @@ impl Both {
                 desk.until(desk.now + 90);
                 desk.commanded(name);
             }),
-            Does::Switch => self.each(|desk| {
-                desk.until(desk.now + 60);
-                let layer = desk.shared.app().front.clone();
-                desk.profile(layer.is_none().then_some(WORK));
-            }),
+            Does::Switch => {
+                self.each(|desk| desk.until(desk.now + 60));
+                let back = self.stayed.take().is_some();
+                let secret = !back && self.new.records_secretly();
+                let stayed = secret.then(|| self.new.on_its_own_board());
+                self.each(|desk| {
+                    let layer = desk.shared.app().front.clone();
+                    desk.profile(layer.is_none().then_some(WORK));
+                });
+                self.stayed = stayed;
+            }
             Does::Worked => self.each(|desk| {
                 desk.until(desk.now + if desk.fast { 0 } else { 90 });
                 if matches!(desk.phase(), DictationPhase::Processing { .. }) {
@@ -324,6 +368,10 @@ fn go(
 ) {
     if !done.is_empty() {
         found.sequences += 1;
+        if desk.begins_as_if_it_stayed() {
+            found.as_if_it_stayed += 1;
+            return;
+        }
         if let Some(what) = desk.differ() {
             found.differs(what, done);
             return;

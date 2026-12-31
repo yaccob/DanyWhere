@@ -575,3 +575,27 @@ fn a_start_held_off_over_a_typed_key_is_told_once_it_is_a_hold() {
     typed.until(typed.now + 1_000);
     assert!(told(&typed).is_empty());
 }
+
+/// Another application comes to the front while the first key is held back. That
+/// key's state is still its workflow's, so a second key the other profile doesn't
+/// know begins what is drawn there and ends it, and then the other profile applies.
+#[test]
+fn a_second_start_after_the_application_in_front_changed_ends_as_drawn() {
+    let (platform, library) = (KeyPlatform::Macos, LIBRARIES[0]);
+    let settings = the_user_s_and_the_factory_s(factory(platform, library), platform);
+    let mut desk = holding_back(&settings);
+    desk.profile(Some(WORK));
+    let at_work = desk.keys();
+    desk.profile(None);
+    assert_ne!(desk.keys(), at_work);
+    desk.press_after(100, "ctrl+return");
+    desk.until(desk.now + 40);
+    desk.profile(Some(WORK));
+    desk.press_after(60, "shift+space");
+    assert_eq!(came(&mut desk), "start discard pass start: ctrl+return …");
+    assert_eq!(later(&mut desk, 400), "reveal:  …");
+    desk.release_after(40, "ctrl+return");
+    desk.release_after(40, "shift+space");
+    assert_eq!(later(&mut desk, 500), "stop: ");
+    assert_eq!(desk.keys(), at_work);
+}

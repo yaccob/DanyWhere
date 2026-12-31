@@ -209,6 +209,68 @@ impl Desk {
     fn words(&self) -> Vec<(u64, Word)> {
         self.shared.app().told.words.clone()
     }
+
+    /// Whether what was heard last dropped a secret recording and began another.
+    pub(super) fn begins_over_a_tap(&self) -> bool {
+        let words = self.words();
+        let mut did = words.iter().rev().filter_map(|(at, word)| match word {
+            Word::Does(what) if *at == self.now => Some(what),
+            _ => None,
+        });
+        did.next().is_some_and(|did| did.starts_with("start_"))
+            && did.next().is_some_and(|did| did == "discard_recording")
+    }
+}
+
+/// The coordinator's `words` without its rest between a secret recording and the one
+/// the next key begins, which is no time at all: it hears that the first key was a
+/// tap before it hears the press that made it one. By the rules that press counts
+/// first (`shortcut::handy_keys::made_it_a_tap`), so one recording follows the other
+/// in the workflow they share. Nothing in the app waits for that rest: a secret
+/// recording shows nothing, holds up no update's news and drops its own key's hold.
+fn without_the_rest_between(mut words: Vec<(u64, Word)>) -> Vec<(u64, Word)> {
+    let mut from = 0;
+    while let Some(found) = words[from..].iter().position(|(_, word)| {
+        matches!(
+            word,
+            Word::Changed(
+                DictationPhase::Recording { shown: false, .. },
+                DictationPhase::Idle
+            )
+        )
+    }) {
+        let rests = from + found;
+        from = rests + 1;
+        let now = words[rests].0;
+        let next = |of: fn(&Word) -> bool, after: usize| {
+            let mut words = words.iter().enumerate().skip(after);
+            let next = words.find(|(_, (_, word))| of(word));
+            next.filter(|(_, (at, _))| *at == now).map(|(at, _)| at)
+        };
+        let Some(goes_on) = next(|word| matches!(word, Word::Changed(..)), from) else {
+            continue;
+        };
+        let follows = |word: &Word| matches!(word, Word::Followed(_));
+        let none = next(follows, from).filter(|none| *none < goes_on);
+        let again = none.and_then(|none| next(follows, none + 1));
+        let before = words[..rests].iter().rev().find(|(_, word)| follows(word));
+        let same = again.is_some_and(|again| before.is_some_and(|one| one.1 == words[again].1));
+        let (Word::Changed(secret, _), Word::Changed(_, to)) = (&words[rests].1, &words[goes_on].1)
+        else {
+            continue;
+        };
+        let (secret, to) = (*secret, *to);
+        words[goes_on].1 = Word::Changed(secret, to);
+        let mut gone = vec![rests];
+        gone.extend((secret == to).then_some(goes_on));
+        gone.extend([none, again].into_iter().flatten().filter(|_| same));
+        gone.sort_unstable();
+        for at in gone.into_iter().rev() {
+            words.remove(at);
+        }
+        from = rests;
+    }
+    words
 }
 
 /// What the overlay asks for the name of the profile the dictation would end
@@ -232,7 +294,8 @@ impl Clone for Both {
             old: self.old.on_its_own_board(),
             new: self.new.on_its_own_board(),
             known: self.known.clone(),
-            waited: self.waited,
+            stayed: self.stayed.as_ref().map(Desk::on_its_own_board),
+            ..*self
         }
     }
 }
@@ -342,7 +405,11 @@ impl Found {
     pub(super) fn hold(&mut self, both: &mut Both, done: &[Does]) {
         let mut last = both.clone();
         last.each(|desk| desk.until(desk.now + 5_000));
-        let (old, new) = (last.old.words(), last.new.words());
+        let (told, new) = (last.old.words(), last.new.words());
+        let old = without_the_rest_between(told.clone());
+        if old.len() < told.len() && both.known.insert("rest_between") {
+            *self.meant.entry("rest_between").or_default() += 1;
+        }
         self.is_kept(&new, done);
         self.missed.retain(|(kind, mistake)| {
             let words = mistake.of(kind, &new);
