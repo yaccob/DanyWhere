@@ -1936,6 +1936,7 @@ mod coupled;
 mod drawn_stays;
 mod kept;
 mod key_let_through;
+mod nothing_loose;
 mod one_box;
 mod own_end;
 mod renamed_in_defaults;

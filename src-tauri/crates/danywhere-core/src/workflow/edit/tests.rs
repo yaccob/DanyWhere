@@ -12,6 +12,7 @@ use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, SystemFacts};
 use crate::workflow::change::apply;
 use crate::workflow::checks::check;
+use crate::workflow::complete::{circles_of, COMPLETE};
 use crate::workflow::{
     errors, from_lists, Action, After, RuleOverride, Step, PRESSED_KEY, TOGGLE, TOGGLE_POST_PROCESS,
 };
@@ -919,4 +920,150 @@ fn a_transition_that_begins_a_recording_is_a_start_of_its_own() {
     ] {
         assert_eq!(stands_for(1, steps), None, "{steps}");
     }
+}
+
+// ---- What a deletion leaves --------------------------------------------------
+
+/// The cases the page's stand-in for this program is held to as well
+/// (`src/components/settings/workflow/removal.test.tsx`).
+const REMOVALS: &str =
+    include_str!("../../../../../../src/components/settings/workflow/testdata/removals.json");
+
+#[derive(serde::Deserialize)]
+struct Removal {
+    name: String,
+    /// Each as `from event key to`; its place is its id.
+    ways: Vec<String>,
+    /// The ways the person deletes.
+    deleted: Vec<String>,
+    left: Vec<String>,
+}
+
+fn way_of(exit: &Exit) -> String {
+    let keys = exit.keys.as_deref().unwrap_or_default();
+    format!("{} {} {keys} {}", exit.from, exit.on.name(), exit.to)
+}
+
+/// A workflow of `ways` with a name for each of its states, all of which are
+/// marked as those that only wait, but for rest.
+fn made_of(ways: &[String]) -> Workflow {
+    let mut workflow = Workflow::new(300);
+    for (nr, way) in ways.iter().enumerate() {
+        let parts: Vec<&str> = way.split(' ').collect();
+        let [from, on, keys, to] = parts[..] else {
+            panic!("no way: {way}");
+        };
+        let exit = json!({
+            "id": format!("x{nr}"),
+            "from": from.parse::<u32>().unwrap(),
+            "on": on,
+            "keys": keys,
+            "to": to.parse::<u32>().unwrap(),
+        });
+        workflow.exits.push(serde_json::from_value(exit).unwrap());
+    }
+    let mut circles = workflow.circle_numbers();
+    circles.retain(|circle| *circle != REST);
+    let named = circles.iter().map(|circle| (*circle, format!("S{circle}")));
+    workflow.circle_names = named.collect();
+    let mark = json!(circles);
+    workflow.extra.insert(COMPLETE.to_string(), mark);
+    workflow
+}
+
+fn after_edit(workflow: &Workflow, edit: Edit) -> Workflow {
+    let (_, checks) = on_macos();
+    let made = Made {
+        workflow: workflow.clone(),
+        origins: HashMap::new(),
+        left_out: Vec::new(),
+        not_carried_out: Default::default(),
+    };
+    run(&made, &checks, edit).unwrap().workflow
+}
+
+fn id_of(workflow: &Workflow, way: &str) -> String {
+    exit_where(workflow, |exit| way_of(exit) == way).id.clone()
+}
+
+#[test]
+fn a_deletion_leaves_what_one_gets_to_from_rest_with_its_names_and_marks() {
+    let cases: Vec<Removal> = serde_json::from_str(REMOVALS).unwrap();
+    assert!(cases.len() > 7);
+    for case in cases {
+        let workflow = made_of(&case.ways);
+        let ids = case.deleted.iter().map(|way| id_of(&workflow, way));
+        let mut edits: Vec<Edit> = ids.map(|exit| Edit::RemoveExit { exit }).collect();
+        let edit = match edits.len() {
+            1 => edits.remove(0),
+            _ => Edit::Several { edits },
+        };
+        let now = after_edit(&workflow, edit);
+        let left: Vec<String> = now.exits.iter().map(way_of).collect();
+        assert_eq!(left, case.left, "{}", case.name);
+        let circles: HashSet<u32> = now.circle_numbers().into_iter().collect();
+        let named = now.circle_names.keys().copied();
+        let mark = circles_of(&now.extra[COMPLETE]).unwrap();
+        for circle in named.chain(mark) {
+            assert!(circles.contains(&circle), "{}: {circle}", case.name);
+        }
+        let mut names = circles;
+        names.remove(&REST);
+        assert_eq!(now.circle_names.len(), names.len(), "{}", case.name);
+    }
+}
+
+/// Only a deletion does: what leads elsewhere, moves on another key or is there
+/// anew takes nothing away, neither what is loose already nor what gets so.
+#[test]
+fn no_other_change_takes_away_what_is_loose() {
+    let ways = [
+        "0 press f5 1",
+        "1 press f6 2",
+        "2 press f7 0",
+        "7 press f8 8",
+    ];
+    let workflow = made_of(&ways.map(str::to_string));
+    let first = || id_of(&workflow, ways[0]);
+    let add = || Edit::AddExit {
+        from: Target::Circle(REST),
+        on: On::Press,
+        keys: Some("f9".to_string()),
+        ms: None,
+        to: Target::Circle(REST),
+        steps: Vec::new(),
+        like: None,
+    };
+    let changes = [
+        Edit::SetTarget {
+            exit: first(),
+            to: Target::Circle(REST),
+        },
+        Edit::SetEvent {
+            exit: first(),
+            on: On::Release,
+            keys: Some("f5".to_string()),
+        },
+        Edit::ChangeKey {
+            exits: vec![first()],
+            keys: "f10".to_string(),
+        },
+        Edit::SetHoldMs { ms: 400 },
+        add(),
+        // The form of a new box takes the one it stood in for along.
+        Edit::Several {
+            edits: vec![Edit::RemoveExit { exit: first() }, add()],
+        },
+        Edit::Several { edits: Vec::new() },
+    ];
+    for change in changes {
+        let now = after_edit(&workflow, change.clone());
+        for way in &ways[1..] {
+            let there = now.exits.iter().any(|exit| way_of(exit) == *way);
+            assert!(there, "{way} is gone by {change:?}");
+        }
+        assert_eq!(now.circle_names, workflow.circle_names, "{change:?}");
+    }
+    let read = Workflow::from_json(&workflow.to_json()).unwrap();
+    assert_eq!(read, workflow);
 }

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "where it was the only way, all behind it goes",
+    "ways": ["0 press f5 1", "1 press f6 2", "2 press f7 0"],
+    "deleted": ["0 press f5 1"],
+    "left": []
+  },
+  {
+    "name": "where another way leads there, only the transition goes",
+    "ways": ["0 press f5 1", "0 press f9 1", "1 press f6 2"],
+    "deleted": ["0 press f5 1"],
+    "left": ["0 press f9 1", "1 press f6 2"]
+  },
+  {
+    "name": "both ways at once",
+    "ways": ["0 press f5 1", "0 press f9 1", "1 press f6 2", "0 press f7 0"],
+    "deleted": ["0 press f5 1", "0 press f9 1"],
+    "left": ["0 press f7 0"]
+  },
+  {
+    "name": "a way and what goes along with it, named too",
+    "ways": ["0 press f5 1", "1 press f6 2", "2 press f7 0"],
+    "deleted": ["0 press f5 1", "2 press f7 0"],
+    "left": []
+  },
+  {
+    "name": "a command from outside is such a way too",
+    "ways": ["0 press f5 1", "0 command toggle 1", "1 press f6 2"],
+    "deleted": ["0 press f5 1"],
+    "left": ["0 command toggle 1", "1 press f6 2"]
+  },
+  {
+    "name": "a loop behind it keeps nothing, though each state in it is led to",
+    "ways": ["0 press f5 1", "1 press f6 2", "2 press f7 1"],
+    "deleted": ["0 press f5 1"],
+    "left": []
+  },
+  {
+    "name": "the state in which a key is held goes with the press before it",
+    "ways": ["0 press f5 1", "1 press f6 2", "2 time f6 3", "3 release f6 0"],
+    "deleted": ["1 press f6 2"],
+    "left": ["0 press f5 1"]
+  },
+  {
+    "name": "what was loose before goes too, and rest stays",
+    "ways": ["0 press f5 1", "1 press f6 2", "7 press f7 8", "8 press f8 0"],
+    "deleted": ["1 press f6 2"],
+    "left": ["0 press f5 1"]
+  }
+]
