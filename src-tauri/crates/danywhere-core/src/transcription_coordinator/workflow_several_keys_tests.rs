@@ -642,7 +642,8 @@ fn what_does_not_run_stands_where_the_picture_shows_it() {
         edits.push(nobody_holds());
         edits
     };
-    let drawn: [(&dyn Fn() -> Vec<Edit>, &[&[&str]]); 2] = [
+    type Drawn<'a> = (&'a dyn Fn() -> Vec<Edit>, &'a [&'a [&'a str]]);
+    let drawn: [Drawn; 2] = [
         (&one_release, &[&["return"]]),
         (&two_lists, &[&ENDS, &ENDS[..2]]),
     ];
