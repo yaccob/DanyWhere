@@ -1314,16 +1314,12 @@ fn layer_changed_by(
         // the defaults' would stay as it is once theirs changes.
         Some(profile) if theirs.is_some() => couple(profile),
         _ => {
-            store_edited(&mut next, id, &edited.workflow, platform)?;
+            store_edited(&mut next, id, &edited.workflow, puts_back(edit), platform)?;
         }
     }
     let follows = !holds_own(settings, id);
-    let in_profile = id != DEFAULT_PROFILE_ID;
-    let mut taken = taken_away(&values, &layer_values(&next, id)?, in_profile);
+    let mut taken = taken_away(&values, &layer_values(&next, id)?);
     held_as(settings, id, &mut taken);
-    // Beside shortcuts of the profile's own, a renamed one comes back by its
-    // entry only where the profile followed that; its own the workflow says.
-    taken.retain(|entry| follows || entry.followed || !entry.renamed);
     if id == DEFAULT_PROFILE_ID {
         NotedOwn::take_back(noted, settings, &mut next, platform);
     }
@@ -1366,10 +1362,9 @@ fn theirs_again(settings: &AppSettings, id: &str) -> Option<Edit> {
     })
 }
 
-/// The entries of the lists that `before` has and `after` lacks, by
-/// their id, each with its place in `before`; with `renamed`, those that
-/// have another combination in `after` too.
-fn taken_away(before: &ProfileValues, after: &ProfileValues, renamed: bool) -> Vec<ListEntry> {
+/// The entries of the lists that `before` has and `after` lacks or has with
+/// another combination, by their id, each with its place in `before`.
+fn taken_away(before: &ProfileValues, after: &ProfileValues) -> Vec<ListEntry> {
     let (Ok(before), Ok(after)) = (serde_json::to_value(before), serde_json::to_value(after))
     else {
         return Vec::new();
@@ -1381,7 +1376,7 @@ fn taken_away(before: &ProfileValues, after: &ProfileValues, renamed: bool) -> V
                 .as_array()
                 .and_then(|now| now.iter().find(|now| now.get("id") == entry.get("id")));
             let other_keys = now.is_some_and(|now| now.get("shortcut") != entry.get("shortcut"));
-            if now.is_none() || (renamed && other_keys) {
+            if now.is_none() || other_keys {
                 taken.push(ListEntry {
                     list: list.to_string(),
                     index,
@@ -1467,7 +1462,8 @@ fn set_lists(
 /// and one the change renamed ([`ListEntry::renamed`]) only gets its
 /// combination back. Each comes back held as it was ([`held_as`]): one a
 /// profile followed follows the defaults again, and one the defaults get back
-/// stays switched off in the profiles that had switched it off.
+/// stays switched off in the profiles that had switched it off. Lists that
+/// can't have them any more stay as they are, beside the workflow put back.
 fn put_entries_back(
     settings: &mut AppSettings,
     id: &str,
@@ -1526,7 +1522,9 @@ fn put_entries_back(
         }
         changes.push((list, Value::Array(now)));
     }
-    set_lists(settings, id, &changes).map_err(not_back)?;
+    if set_lists(settings, id, &changes).is_err() {
+        return Ok(());
+    }
     let values = values_now(settings)?;
     // One renamed that got something since, a name, stays the profile's own.
     let as_it_was = |entry: &ListEntry| {
@@ -1574,12 +1572,14 @@ fn put_entries_back(
 /// end or instruction shortcut removed), with those lists written along
 /// (plan 2d), so an older app and the registration of the keys work with
 /// them; else as it is, the lists staying at the last state they could
-/// say, and a profile holding it as its own. Returns whether the lists say
-/// all of it.
+/// say, and a profile holding it as its own. An undo (`put_back`) never writes
+/// them: it gave them back what the change took ([`put_entries_back`]).
+/// Returns whether the lists say all of it.
 pub fn store_edited(
     settings: &mut AppSettings,
     id: &str,
     workflow: &Workflow,
+    put_back: bool,
     platform: KeyPlatform,
 ) -> Result<bool, Refused> {
     let making = Making::of(settings, platform);
@@ -1591,7 +1591,7 @@ pub fn store_edited(
         let made = lists_make_after(&values, hold_ms, platform, library, Some(workflow));
         put_as_lists_say(settings, id, &made, &making)?;
         true
-    } else if let Some(next) = (!more)
+    } else if let Some(next) = (!more && !put_back)
         .then(|| written_back(settings, id, workflow, &made, platform))
         .flatten()
     {
