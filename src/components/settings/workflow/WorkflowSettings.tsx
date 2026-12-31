@@ -930,6 +930,7 @@ export const WorkflowSettings: React.FC = () => {
               <CommandRows
                 editing={editing}
                 drawn={null}
+                scope={scope}
                 onEdit={onCommandEdit}
                 exits={commandsOf(editing)}
                 lacksAt={lacksNow}

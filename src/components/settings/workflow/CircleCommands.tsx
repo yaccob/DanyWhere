@@ -77,7 +77,7 @@ export const CircleCommands: React.FC<
   }
 > = ({ open, onOpen, lacksAt, ...props }) => {
   const { t } = useTranslation();
-  const { circle, drawn, editing, onEdit } = props;
+  const { circle, drawn, editing, scope, onEdit } = props;
   // The row closed and opened again, the form is there again.
   const [adding, setAdding] = useScopedDraft(
     `${useNewExitName("command")}/open`,
@@ -119,7 +119,7 @@ export const CircleCommands: React.FC<
               {t("settings.workflow.edit.commandsHow")}
             </p>
             <CommandRows
-              {...{ editing, drawn, onEdit, circle, lacksAt }}
+              {...{ editing, drawn, scope, onEdit, circle, lacksAt }}
               exits={here}
             />
           </>
@@ -152,7 +152,7 @@ export const CircleCommands: React.FC<
           {...row("elsewhere")}
         >
           <CommandRows
-            {...{ editing, drawn, onEdit, lacksAt }}
+            {...{ editing, drawn, scope, onEdit, lacksAt }}
             exits={elsewhere}
             named
           />

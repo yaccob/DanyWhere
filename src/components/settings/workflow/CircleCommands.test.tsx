@@ -19,7 +19,12 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import type { EditableExit, WorkflowEditing, WorkflowView } from "@/bindings";
+import type {
+  EditableExit,
+  Lacks,
+  WorkflowEditing,
+  WorkflowView,
+} from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
@@ -588,19 +593,16 @@ describe("a command that doesn't run", () => {
   const { held, phase } = factory.diagram.states[1];
   const GOES_ON =
     "Doesn’t run yet: The recording would go on. “finish text recording” or “discard text recording” is missing.";
-  /** The workflow with the command `id` lacking an end at state 1. */
-  const stops = (id: string, state = one): WorkflowView => ({
+  /** The workflow with the command `id` lacking `lack` at state 1. */
+  const lacking = (id: string, lack: Lacks, state = one): WorkflowView => ({
     ...factory,
-    not_running: [
-      {
-        id,
-        state,
-        down: held,
-        phase,
-        lacks: [{ kind: "end-of-recording", state, keys: [] }],
-      },
-    ],
+    not_running: [{ id, state, down: held, phase, lacks: [lack] }],
   });
+  const stops = (id: string, state = one): WorkflowView =>
+    lacking(id, { kind: "end-of-recording", state, keys: [] }, state);
+  /** The workflow with something wrong with the command `id` itself. */
+  const atFault = (id: string, code: string, state = one): WorkflowView =>
+    lacking(id, { kind: "fault", exit: id, code }, state);
   /** An end by its name, whose actions are gone. */
   const EMPTY = (id: string, from: number, keys: string): EditableExit => ({
     ...exit(id, from, "command", keys, 0, []),
@@ -655,6 +657,31 @@ describe("a command that doesn't run", () => {
     await showSaved(broken);
     await screen.findByTestId("workflow-commands", {}, { timeout: 20_000 });
     expect(why("workflow-commands")).toEqual([expect.stringMatching(line)]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("that post-processes where nothing ever is, says so at its row wherever that stands", async () => {
+    const NEVER =
+      "Doesn’t run yet: Post-processing is off in the defaults. Switch it on first.";
+    await show(atFault("c1", "post-process-never"), [
+      FINISH("c1", one, "toggle"),
+    ]);
+    await drawnThere();
+    await clickCircle("1");
+    await openRow();
+    expect(why("workflow-commands")).toEqual([NEVER]);
+    const view = atFault("c9", "post-process-never", 99);
+    await show(view, [FINISH("c9", 99, "toggle")]);
+    await drawnThere();
+    await clickCircle("0");
+    await press(opener(/^Commands in states the picture doesn't show \(1\)/));
+    expect(why("workflow-commands-elsewhere")).toEqual([NEVER]);
+    cleanup();
+    const broken = structuredClone(view);
+    broken.diagram.transitions[0].steps = null as never;
+    await showSaved(broken);
+    await screen.findByTestId("workflow-commands", {}, { timeout: 20_000 });
+    expect(why("workflow-commands")).toEqual([NEVER]);
     expect(rawTextIn()).toEqual([]);
   });
 });

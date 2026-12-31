@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { useOsType } from "@/hooks/useOsType";
+import type { Scope } from "@/lib/profileScope";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
@@ -38,6 +39,8 @@ const NO_PICTURE: Drawn = {
 export interface CommandRowsProps {
   editing: WorkflowEditing;
   drawn: Drawn | null;
+  /** Whose workflow it is. */
+  scope: Scope;
   /** Makes a change; true where it went in. */
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
 }
@@ -57,12 +60,22 @@ export const CommandRows: React.FC<
     lacksAt: LacksAt;
     named?: boolean;
   }
-> = ({ editing, drawn, onEdit, exits, circle: at, lacksAt, named = false }) => {
+> = ({
+  editing,
+  drawn,
+  scope,
+  onEdit,
+  exits,
+  circle: at,
+  lacksAt,
+  named = false,
+}) => {
   const { t, i18n } = useTranslation();
   const os = useOsType();
   const around = {
     drawn: drawn ?? NO_PICTURE,
     editing,
+    scope,
     os,
     t,
     language: i18n.language,
