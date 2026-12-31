@@ -575,7 +575,7 @@ fn jumped(before: &Workflow, now: &Workflow, renamed: (&str, &str)) -> (usize, V
 #[test]
 fn a_key_renamed_moves_no_number_on_the_page_or_in_the_lists() {
     let (mut on_page, mut in_lists) = (0, 0);
-    each(|platform, library, complete, name| {
+    each(|platform, library, _, name| {
         let settings = new_installation(platform, library);
         let before = read(&stored_in(&settings));
         let lists = ["start_keys", "hold_keys", "end_keys", "instruction_keys"];
@@ -618,23 +618,6 @@ fn a_key_renamed_moves_no_number_on_the_page_or_in_the_lists() {
                 settle_after_change(&mut in_the_lists, platform, None);
                 assert!(lossless(&stored_in(&in_the_lists)), "{name}");
                 let now = read(&stored_in(&in_the_lists));
-                // The lists make it anew: two keys now, where two combinations on
-                // one main key shared a state that waits for it, so the commands
-                // that leave the other one down get one of their own.
-                let is_apart = |was: &Exit| {
-                    let mut exits = now.exits_from(was.from);
-                    let is = exits.find(|is| is.on == On::Command && is.keys == was.keys);
-                    let to = is.map_or(was.to, |is| is.to);
-                    was.on == On::Command && !before.circle_numbers().contains(&to)
-                };
-                let (apart, before): (Vec<Exit>, Vec<Exit>) =
-                    before.exits.iter().cloned().partition(is_apart);
-                let shared = complete && platform == KeyPlatform::Linux && key.ends_with("space");
-                assert_eq!(apart.len(), if shared { 8 } else { 0 }, "{name}, {key}");
-                let before = Workflow {
-                    exits: before,
-                    ..now.clone()
-                };
                 let (_, jumped) = jumped(&before, &now, (&key, to));
                 assert!(jumped.is_empty(), "{name}, {key} is {to}: {jumped:#?}");
                 // The very same is read from its file, and runs.
@@ -651,51 +634,6 @@ fn a_key_renamed_moves_no_number_on_the_page_or_in_the_lists() {
         }
     });
     assert!(on_page > 20 && in_lists > 4, "{on_page}, {in_lists}");
-}
-
-/// "Change key" at one transition, then the button that gives its key to every
-/// other one, and the same back again: the settings are the very ones they were,
-/// so the workflow is the lists' again and takes the keys they get next.
-#[test]
-fn a_key_renamed_everywhere_and_back_leaves_the_settings_as_they_were() {
-    let mut played = 0;
-    each(|platform, library, _, name| {
-        for template in [None, Some(Template::SeparateKeys)] {
-            crate::settings::on_system(platform, || {
-                let mut settings = new_installation(platform, library);
-                if let Some(template) = template {
-                    stored::apply_template(&mut settings, "default", template, platform).unwrap();
-                    settle_after_change(&mut settings, platform, None);
-                }
-                let before = read(&stored_in(&settings));
-                let presses = before.exits_from(REST).filter(|exit| exit.on == On::Press);
-                for press in presses {
-                    let key = press.keys.as_deref().unwrap();
-                    let mut page = settings.clone();
-                    for (from, to) in [(key, "f9"), ("f9", key)] {
-                        for change in [
-                            json!({ "op": "change_key", "exits": [press.id], "keys": to }),
-                            json!({ "op": "rename_key", "from": from, "to": to }),
-                        ] {
-                            page::edit(&mut page, &Scope::Defaults, &change, platform)
-                                .unwrap_or_else(|code| panic!("{name}, {change}: {code}"));
-                            settle_after_change(&mut page, platform, None);
-                        }
-                        let same = stored_in(&page) == stored_in(&settings);
-                        assert_eq!(same, to == key, "{name}, {template:?}: {from} is {to}");
-                    }
-                    let json = |settings: &AppSettings| serde_json::to_value(settings).unwrap();
-                    assert!(
-                        json(&page) == json(&settings),
-                        "{name}, {template:?}: {key}"
-                    );
-                    played += 1;
-                }
-            });
-        }
-    });
-    println!("{played} there and back");
-    assert!(played >= 2 * 2 * 3 * 4, "{played}");
 }
 
 #[test]
@@ -1204,75 +1142,4 @@ fn the_numbers_noted_stay_in_the_file_on_the_way_back_to_the_older_form() {
 
 fn stored_in_file(file: &Value) -> Value {
     file["default_values"]["workflow"].clone()
-}
-
-/// A state of a stored workflow that only commands lead to, as completing made
-/// one for them before: a workflow a person changed keeps it, and the picture
-/// shows it without a line into it.
-#[test]
-fn a_changed_workflow_keeps_the_state_only_commands_lead_to() {
-    switched_on(|| {
-        let platform = KeyPlatform::Linux;
-        for library in LIBRARIES {
-            let settings = new_installation(platform, library);
-            let hold_ms = settings.hold_threshold_ms;
-            let made = read(&stored_in(&settings));
-            let [waits] = made_to_wait(&made)[..] else {
-                panic!("{library:?}: {:?}", made_to_wait(&made));
-            };
-            let alone = made.free_circles().next().unwrap();
-            let release = made.exits_from(waits).next().unwrap().clone();
-            // The recordings in which the other hold key is down.
-            let is_down = |circle: u32| {
-                let mut exits = made.exits_from(circle);
-                exits.any(|exit| exit.on == On::Release && exit.keys != release.keys)
-            };
-            let mut releases = made.exits.iter().filter(|exit| exit.on == On::Release);
-            let other = releases.find(|exit| exit.keys != release.keys).unwrap();
-            let mut before = made.clone();
-            let mut led = 0;
-            for exit in &mut before.exits {
-                if exit.on == On::Command && exit.to == waits && is_down(exit.from) {
-                    exit.to = alone;
-                    led += 1;
-                }
-            }
-            assert_eq!(led, 8, "{library:?}");
-            before.exits.push(Exit {
-                id: "x900".to_string(),
-                from: alone,
-                keys: other.keys.clone(),
-                ..release.clone()
-            });
-            let mark = json!([waits, alone]);
-            before.extra.insert(COMPLETE.to_string(), mark);
-
-            let lists = from_lists(values(&settings), hold_ms, platform, library);
-            let checks = CheckContext::new(platform, library);
-            let context = EditContext {
-                checks,
-                lists: &lists,
-            };
-            let name =
-                json!({ "op": "set_circle_name", "circle": { "circle": 3 }, "name": "Mine" });
-            let name = serde_json::from_value(name).unwrap();
-            let drawn = apply(&before, &name, &context).unwrap().workflow;
-            assert_eq!(drawn.exits, before.exits, "{library:?}");
-            let sha256 = changed_checksum(values(&settings), hold_ms, platform, library);
-            let stored = changed_form(&drawn, &sha256, values(&settings));
-
-            let mut settings = holding(settings, stored.clone());
-            settle(&mut settings, platform, None);
-            assert_eq!(stored_in(&settings), stored, "{library:?}");
-            let (runs, source) = runs(&settings, platform);
-            assert_eq!(source, Source::Stored, "{library:?}");
-            assert_eq!(runs.exits, drawn.exits, "{library:?}");
-            let picture = diagram(&runs);
-            let at = picture.states.iter().position(|one| one.circle == alone);
-            let at = at.map(|at| at as u32);
-            assert!(at.is_some(), "{library:?}");
-            let mut into = picture.transitions.iter();
-            assert!(!into.any(|way| way.to == at), "{library:?}");
-        }
-    });
 }

@@ -234,10 +234,10 @@ fn the_pictures_of_the_apps_own_workflows_stay_as_they_were() {
     };
     assert_eq!(
         told(false),
-        "203ce2297736c0fad3290754d0c086f25b8f677f0be494c47cbdc55c91a0d713"
+        "bb538fcb83390c05ed45fc198cef382419aa9e87e2cc04d28e6d8b902ac84b56"
     );
     assert_eq!(
         told(true),
-        "235148c3648c783545e6db8bc264f5a5550c17e8f1574008dab60fd1e590c4a5"
+        "cc293e10b73d33c07a042d5704a8f16eb575a89c6ae63722faa615b2b2a39ec1"
     );
 }

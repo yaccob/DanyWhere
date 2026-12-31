@@ -21,7 +21,6 @@ use crate::workflow::{from_lists, CheckContext, Made, Step, TOGGLE};
 
 mod as_before;
 mod built;
-mod by_command;
 
 fn of_template(template: Template, platform: KeyPlatform, library: KeyboardImplementation) -> Made {
     let lists = template.lists(platform);

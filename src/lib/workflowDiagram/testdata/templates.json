@@ -17,7 +17,7 @@
           "phase": "text"
         },
         {
-          "circle": 10,
+          "circle": 11,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -35,9 +35,9 @@
           "main_keys": ["space"],
           "phase": "text"
         },
-        { "circle": 11, "held": [], "main_keys": [], "phase": "instruction" },
+        { "circle": 12, "held": [], "main_keys": [], "phase": "instruction" },
         {
-          "circle": 12,
+          "circle": 13,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -55,7 +55,7 @@
           "phase": "idle"
         },
         {
-          "circle": 13,
+          "circle": 14,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "idle"
@@ -66,7 +66,8 @@
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"],
           "phase": "instruction"
-        }
+        },
+        { "circle": 10, "held": [], "main_keys": [], "phase": "idle" }
       ],
       "transitions": [
         {
@@ -532,7 +533,7 @@
           "to": null
         },
         {
-          "exit": "x35",
+          "exit": "x36",
           "from": 11,
           "keys": "ctrl+shift+i",
           "main_key": "i",
@@ -657,6 +658,16 @@
               "values": []
             }
           ],
+          "to": null
+        },
+        {
+          "exit": "x35",
+          "from": 14,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
           "to": null
         }
       ]
@@ -2850,7 +2861,7 @@
           "phase": "text"
         },
         {
-          "circle": 10,
+          "circle": 11,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -2868,9 +2879,9 @@
           "main_keys": ["space"],
           "phase": "text"
         },
-        { "circle": 11, "held": [], "main_keys": [], "phase": "instruction" },
+        { "circle": 12, "held": [], "main_keys": [], "phase": "instruction" },
         {
-          "circle": 12,
+          "circle": 13,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -2888,7 +2899,7 @@
           "phase": "idle"
         },
         {
-          "circle": 13,
+          "circle": 14,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "idle"
@@ -2899,7 +2910,8 @@
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"],
           "phase": "instruction"
-        }
+        },
+        { "circle": 10, "held": [], "main_keys": [], "phase": "idle" }
       ],
       "transitions": [
         {
@@ -3373,7 +3385,7 @@
           "to": null
         },
         {
-          "exit": "x35",
+          "exit": "x36",
           "from": 11,
           "keys": "ctrl+shift+i",
           "main_key": "i",
@@ -3498,6 +3510,16 @@
               "values": []
             }
           ],
+          "to": null
+        },
+        {
+          "exit": "x35",
+          "from": 14,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
           "to": null
         }
       ]
@@ -5702,7 +5724,7 @@
         },
         { "circle": 1, "held": [], "main_keys": [], "phase": "text" },
         {
-          "circle": 8,
+          "circle": 9,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -5725,9 +5747,9 @@
           "main_keys": ["space"],
           "phase": "idle"
         },
-        { "circle": 9, "held": [], "main_keys": [], "phase": "instruction" },
+        { "circle": 10, "held": [], "main_keys": [], "phase": "instruction" },
         {
-          "circle": 10,
+          "circle": 11,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -5740,11 +5762,12 @@
           "phase": "instruction"
         },
         {
-          "circle": 11,
+          "circle": 12,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "idle"
-        }
+        },
+        { "circle": 8, "held": [], "main_keys": [], "phase": "idle" }
       ],
       "transitions": [
         {
@@ -6257,10 +6280,20 @@
           "to": null
         },
         {
-          "exit": "x28",
+          "exit": "x29",
           "from": 11,
           "keys": "ctrl+shift+i",
           "main_key": "i",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": null
+        },
+        {
+          "exit": "x28",
+          "from": 12,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
           "modifiers": [],
           "on": "release",
           "steps": [],
@@ -6302,7 +6335,7 @@
         },
         { "circle": 1, "held": [], "main_keys": [], "phase": "text" },
         {
-          "circle": 14,
+          "circle": 15,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -6314,7 +6347,7 @@
           "phase": "text"
         },
         {
-          "circle": 12,
+          "circle": 13,
           "held": ["ctrl+space"],
           "main_keys": ["space"],
           "phase": "idle"
@@ -6325,9 +6358,9 @@
           "main_keys": ["tab"],
           "phase": "instruction"
         },
-        { "circle": 15, "held": [], "main_keys": [], "phase": "instruction" },
+        { "circle": 16, "held": [], "main_keys": [], "phase": "instruction" },
         {
-          "circle": 16,
+          "circle": 17,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -6352,7 +6385,7 @@
           "phase": "instruction"
         },
         {
-          "circle": 17,
+          "circle": 18,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "idle"
@@ -6370,17 +6403,18 @@
           "phase": "instruction"
         },
         {
-          "circle": 11,
+          "circle": 12,
           "held": ["tab"],
           "main_keys": ["tab"],
           "phase": "idle"
         },
         {
-          "circle": 13,
+          "circle": 14,
           "held": ["ctrl+shift+space"],
           "main_keys": ["space"],
           "phase": "idle"
-        }
+        },
+        { "circle": 11, "held": [], "main_keys": [], "phase": "idle" }
       ],
       "transitions": [
         {
@@ -6722,7 +6756,7 @@
           "to": null
         },
         {
-          "exit": "x51",
+          "exit": "x53",
           "from": 5,
           "keys": "ctrl+space",
           "main_key": "space",
@@ -7204,7 +7238,7 @@
           "to": null
         },
         {
-          "exit": "x53",
+          "exit": "x55",
           "from": 13,
           "keys": "ctrl+shift+i",
           "main_key": "i",
@@ -7350,7 +7384,7 @@
           "to": 17
         },
         {
-          "exit": "x50",
+          "exit": "x52",
           "from": 16,
           "keys": "tab",
           "main_key": "tab",
@@ -7360,7 +7394,7 @@
           "to": null
         },
         {
-          "exit": "x52",
+          "exit": "x54",
           "from": 17,
           "keys": "ctrl+shift+space",
           "main_key": "space",
@@ -7368,6 +7402,26 @@
           "on": "release",
           "steps": [],
           "to": null
+        },
+        {
+          "exit": "x50",
+          "from": 18,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 16
+        },
+        {
+          "exit": "x51",
+          "from": 18,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 17
         }
       ]
     },
@@ -7405,7 +7459,7 @@
         },
         { "circle": 1, "held": [], "main_keys": [], "phase": "text" },
         {
-          "circle": 16,
+          "circle": 17,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -7423,7 +7477,7 @@
           "phase": "text"
         },
         {
-          "circle": 14,
+          "circle": 15,
           "held": ["ctrl+space"],
           "main_keys": ["space"],
           "phase": "idle"
@@ -7434,9 +7488,9 @@
           "main_keys": ["tab"],
           "phase": "instruction"
         },
-        { "circle": 17, "held": [], "main_keys": [], "phase": "instruction" },
+        { "circle": 18, "held": [], "main_keys": [], "phase": "instruction" },
         {
-          "circle": 18,
+          "circle": 19,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "instruction"
@@ -7467,7 +7521,7 @@
           "phase": "instruction"
         },
         {
-          "circle": 19,
+          "circle": 20,
           "held": ["ctrl+shift+i"],
           "main_keys": ["i"],
           "phase": "idle"
@@ -7485,17 +7539,18 @@
           "phase": "instruction"
         },
         {
-          "circle": 13,
+          "circle": 14,
           "held": ["tab"],
           "main_keys": ["tab"],
           "phase": "idle"
         },
         {
-          "circle": 15,
+          "circle": 16,
           "held": ["ctrl+shift+space"],
           "main_keys": ["space"],
           "phase": "idle"
-        }
+        },
+        { "circle": 13, "held": [], "main_keys": [], "phase": "idle" }
       ],
       "transitions": [
         {
@@ -7842,7 +7897,7 @@
           "to": null
         },
         {
-          "exit": "x61",
+          "exit": "x63",
           "from": 6,
           "keys": "ctrl+space",
           "main_key": "space",
@@ -8305,7 +8360,7 @@
           "to": null
         },
         {
-          "exit": "x63",
+          "exit": "x65",
           "from": 15,
           "keys": "ctrl+shift+i",
           "main_key": "i",
@@ -8443,7 +8498,7 @@
           "to": 19
         },
         {
-          "exit": "x60",
+          "exit": "x62",
           "from": 18,
           "keys": "tab",
           "main_key": "tab",
@@ -8453,7 +8508,7 @@
           "to": null
         },
         {
-          "exit": "x62",
+          "exit": "x64",
           "from": 19,
           "keys": "ctrl+shift+space",
           "main_key": "space",
@@ -8461,6 +8516,26 @@
           "on": "release",
           "steps": [],
           "to": null
+        },
+        {
+          "exit": "x60",
+          "from": 20,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 18
+        },
+        {
+          "exit": "x61",
+          "from": 20,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "release",
+          "steps": [],
+          "to": 19
         }
       ]
     },

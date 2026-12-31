@@ -18,15 +18,6 @@ pub(super) struct Pressed {
     pub name: String,
 }
 
-impl Pressed {
-    pub fn by(name: &str) -> Self {
-        Self {
-            normalized: normalized(name),
-            name: name.to_string(),
-        }
-    }
-}
-
 /// The keys down, each by its place in [`Down::keys`]: a combination is its
 /// main key, so of two on one key only one is down.
 pub(super) type Held = BTreeMap<usize, Pressed>;
@@ -110,7 +101,10 @@ impl Down {
         let mut held = held.clone();
         let name = named(exit).unwrap_or_default();
         if let Some(key) = self.key(name) {
-            let pressed = Pressed::by(name);
+            let pressed = Pressed {
+                normalized: normalized(name),
+                name: name.to_string(),
+            };
             match exit.on {
                 On::Press if held.contains_key(&key) => return None,
                 On::Press => {

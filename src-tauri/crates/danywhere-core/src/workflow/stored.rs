@@ -85,7 +85,7 @@ use sha2::{Digest, Sha256};
 
 use super::checks::CheckContext;
 use super::complete::changing::puts_back;
-use super::complete::{anew, commands_led_anew, whole};
+use super::complete::{anew, whole};
 use super::edit::{
     bare, keep_origins_of_its_exits, noted_origins, origins_of, with_origins, Edit, EditContext,
     Edited, ListEntry, Refused, Told,
@@ -1823,7 +1823,7 @@ fn written_back(
     let values = layer_values(&next, id).ok()?;
     let (hold_ms, library) = (making.hold_ms, making.library);
     let made = lists_make_after(&values, hold_ms, platform, library, Some(workflow));
-    if !same_shape(&commands_led_anew(workflow), &made.workflow) {
+    if !same_shape(workflow, &made.workflow) {
         return None;
     }
     put_as_lists_say(&mut next, id, &made, &making).ok()?;

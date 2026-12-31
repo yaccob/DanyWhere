@@ -329,33 +329,23 @@ fn of_two_combinations_on_one_main_key_only_the_old_one_is_changed() {
 type Seen = BTreeMap<String, usize>;
 
 /// Another key at each box of the workflow `values` make, one after the other,
-/// and then the button: the same boxes run in the same places as before. A
-/// command is no box: one that ends in a state waiting for another combination
-/// on the same main key stops once that one is another key, and says so
-/// (`complete/tests/by_command.rs`).
+/// and then the button: the same boxes run in the same places as before.
 fn count(values: &ProfileValues, hold: u64, platform: KeyPlatform, seen: &mut Seen) {
     const NEW: &str = "ctrl+alt+shift+f12";
     let library = KeyboardImplementation::HandyKeys;
     let whole = as_it_runs(&what_runs(values, hold, platform, library).0.workflow);
     assert_eq!(Runnable::of(&whole).other_keys, [], "nothing was changed");
-    let commands = whole.exits.iter().filter(|exit| exit.on == On::Command);
-    let commands: BTreeSet<&String> = commands.map(|exit| &exit.id).collect();
-    let stopped = |workflow: &Workflow, old: &str| {
-        let mut all = stopped(workflow, old, NEW);
-        all.retain(|(id, ..)| !commands.contains(id));
-        all
-    };
     for exit in &whole.exits {
         let Some(old) = named(exit) else { continue };
         let (workflow, said) = with_key(&whole, &exit.id, NEW);
-        let before = stopped(&whole, old);
+        let before = stopped(&whole, old, NEW);
         let came = match said {
-            None if stopped(&workflow, old) == before => "no hint, all as before",
+            None if stopped(&workflow, old, NEW) == before => "no hint, all as before",
             None => "NO HINT, others stop",
             Some(said) if said.keys.len() > 1 => "several keys, no button",
             Some(said) if said.all.is_empty() => "NO BUTTON for one key",
             Some(said) if !crate::key_sides::identical_press(&said.keys[0], old) => "ANOTHER KEY",
-            Some(said) => match stopped(&pressed(&workflow, &said, NEW), old) == before {
+            Some(said) => match stopped(&pressed(&workflow, &said, NEW), old, NEW) == before {
                 true => "button, all as before",
                 false => "BUTTON, others stop",
             },
