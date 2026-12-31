@@ -1219,6 +1219,114 @@ fn another_profile_in_front_registers_its_keys_at_once() {
     assert_eq!(wrong, Vec::<String>::new());
 }
 
+/// The one key of `values`: a press starts and the next one ends, or it holds
+/// the recording and starts it secretly where the system can.
+fn one_key(values: &mut ProfileValues, keys: &str, holds: bool) {
+    let key = EndKey {
+        shortcut: keys.to_string(),
+        ..values.end_keys[0].clone()
+    };
+    values.start_keys.truncate(usize::from(!holds));
+    for start in &mut values.start_keys {
+        start.shortcut = keys.to_string();
+    }
+    values.instruction_keys.clear();
+    values.hold_keys.clear();
+    if holds {
+        values.hold_keys = vec![key.clone()];
+    }
+    values.end_keys = vec![key];
+}
+
+/// What it is called, whether something is recorded then, and how it is done.
+type Way<'w> = (&'w str, bool, &'w dyn Fn(&mut Desk));
+
+/// Two profiles have the same entry of the lists on different keys, the same
+/// main key or not. While the one's key is down the other profile comes to the
+/// front: its key is registered at once, as it is with no key down, and a press
+/// right after the release starts or ends, as drawn there.
+#[test]
+fn the_key_of_another_profile_is_there_while_this_one_s_is_down() {
+    const THIS: &str = "ctrl+alt+f7";
+    let command = |desk: &mut Desk| desk.commanded(TOGGLE);
+    let hold = |desk: &mut Desk| desk.until(desk.now + 500);
+    let ways: [Way; 4] = [
+        ("it started", true, &|desk| desk.press(THIS)),
+        ("it ended", false, &|desk| {
+            desk.tap(THIS);
+            desk.press_after(300, THIS);
+        }),
+        ("a command ended", false, &|desk| {
+            desk.press(THIS);
+            hold(desk);
+            command(desk);
+        }),
+        ("cancelled", false, &|desk| {
+            desk.press(THIS);
+            hold(desk);
+            desk.command(Command::Cancel);
+        }),
+    ];
+    let mut wrong = Vec::new();
+    for (other, holds) in [
+        ("ctrl+shift+f7", false),
+        ("ctrl+shift+f8", false),
+        ("ctrl+shift+f7", true),
+    ] {
+        let made = |platform, library| {
+            let settings = factory(platform, library);
+            let this = |values: &mut ProfileValues| one_key(values, THIS, holds);
+            let mut settings = with_values(settings, platform, this);
+            let work = crate::profiles::profile_for_test(&settings, WORK, "Work", |values| {
+                one_key(values, other, holds);
+                values.workflow = None;
+            });
+            settings.profiles.push(work);
+            stored::settle(&mut settings, platform, None);
+            settings
+        };
+        // Held down, a key that holds the recording keeps its profile's keys
+        // until it is up (`app_profiles::HeldKey`).
+        let ways = ways
+            .iter()
+            .filter(|(what, ..)| !holds || !what.starts_with("it "));
+        for (what, records, before) in ways {
+            let found = on_each(made, |desk, _, _| {
+                let held_back = |desk: &Desk| {
+                    let binding = desk.hears(other);
+                    binding.map(|binding| desk.shared.app().holds_back(&binding))
+                };
+                let mut up = desk.clone();
+                up.profile(Some(WORK));
+                before(desk);
+                heard(desk);
+                desk.profile(Some(WORK));
+                let (is, with_none_down) = (held_back(desk), held_back(&up));
+                if is.is_none() || !records && is != with_none_down {
+                    let keys = desk.keys();
+                    return Err(format!(
+                        "held back {is:?}, not {with_none_down:?}: {keys:?}"
+                    ));
+                }
+                if desk.hears(THIS).is_none() {
+                    return Err(format!("{THIS} is down: {:?}", desk.keys()));
+                }
+                desk.release_after(100, THIS);
+                desk.press_after(10, other);
+                let does = match (records, holds && is != Some(None)) {
+                    (true, _) => "stop_recording",
+                    (false, false) => "start_recording",
+                    (false, true) => "start_secret",
+                };
+                self::is("the other one's key", heard(desk), &[does], &[])
+            });
+            let told = |one| format!("{other}, holds: {holds}, {what}: {one}");
+            wrong.extend(found.into_iter().map(told));
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
 // ---- What a changed workflow needs -------------------------------------------
 
 /// The start key renamed everywhere on the page: a recording has the same keys

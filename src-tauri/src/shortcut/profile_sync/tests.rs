@@ -651,6 +651,35 @@ fn a_pass_registers_and_unregisters_what_differs_and_remembers_it() {
     );
 }
 
+/// Another profile comes to the front while this one's start key is down, and
+/// has the same start key on other keys: both are registered until the first is
+/// up, the new one held back as its profile says.
+#[test]
+fn another_profile_s_start_key_is_registered_beside_one_that_is_down() {
+    let log = CallLog::default();
+    let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log);
+    let id = danywhere_core::start_keys::start_binding_id("start");
+    let mut following = following(&[(&id, "ctrl+space")]);
+    let next = |held: &[&str]| Target {
+        how: [(id.clone(), How::HeldBack(300))].into(),
+        held: held.iter().map(|keys| keys.to_string()).collect(),
+        ..target(&[(&id, "ctrl+shift+space")])
+    };
+    let keys = |following: &mut Following| -> Vec<String> {
+        let keys = registered_keys(following).into_iter();
+        keys.map(|(_, keys)| keys).collect()
+    };
+    following.sync(&backend, || next(&["ctrl+space"]));
+    let how: Vec<How> = following.how.values().copied().collect();
+    assert_eq!(how, [How::HeldBack(300)]);
+    assert_eq!(keys(&mut following), ["ctrl+space", "ctrl+shift+space"]);
+    following.sync(&backend, || next(&[]));
+    assert_eq!(
+        registered_keys(&mut following),
+        [(id.clone(), "ctrl+shift+space".to_string())]
+    );
+}
+
 #[test]
 fn a_refused_registration_is_reported_and_a_refused_unregistration_forgotten() {
     let log = CallLog::default();

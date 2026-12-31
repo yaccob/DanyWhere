@@ -397,6 +397,39 @@ pub fn how(
         .collect()
 }
 
+/// Leaves in `wanted` and `how` each key whose binding one that is down, of
+/// `held`, keeps ([`keep_held`]): under a binding named after itself. Two
+/// profiles may have one entry of the lists on different keys, and the one in
+/// front has its key at once, while the other's waits for its release.
+pub fn beside_held(
+    registered: &BTreeMap<String, ShortcutBinding>,
+    held: &[String],
+    wanted: &mut BTreeMap<String, ShortcutBinding>,
+    how: &mut BTreeMap<String, How>,
+) {
+    for (id, down) in registered.iter().filter(|(id, _)| is_a_dictations(id)) {
+        let keys = &down.current_binding;
+        let is_down = held.iter().any(|held| same_press(held, keys));
+        let another = |one: &ShortcutBinding| !same_press(&one.current_binding, keys);
+        if !is_down || !wanted.get(id).is_some_and(another) {
+            continue;
+        }
+        if let Some(other) = wanted.remove(id) {
+            let own = own_binding(&other.current_binding);
+            if let Some(as_other) = how.remove(id) {
+                how.insert(own.id.clone(), as_other);
+            }
+            wanted.insert(own.id.clone(), own);
+        }
+    }
+}
+
+/// The binding of `combo` named after itself.
+fn own_binding(combo: &str) -> ShortcutBinding {
+    let id = format!("key:{}", normalized(combo));
+    binding(crate::workflow::decide::binding_in_state(&id), combo)
+}
+
 /// `how`, with each of `registered` that is down, one of `held`, and stays
 /// ([`keep_held`]) as it is registered ([`how`] of then, `was`).
 pub fn keep_how(
@@ -475,10 +508,7 @@ pub(super) fn registered(
             .iter()
             .find(|one| identical_press(&one.current_binding, &key.combo))
             .filter(|one| !wanted.contains_key(&one.id));
-        let own = || {
-            let id = format!("key:{}", normalized(&key.combo));
-            binding(crate::workflow::decide::binding_in_state(&id), &key.combo)
-        };
+        let own = || own_binding(&key.combo);
         let binding = named.cloned().unwrap_or_else(own);
         taken.push(keys);
         wanted.insert(binding.id.clone(), binding);

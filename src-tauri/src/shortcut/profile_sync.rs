@@ -257,12 +257,16 @@ pub fn shadows_beside(
     let registered = registered.iter().map(|one| (one.id.clone(), one.clone()));
     if standing.keys().is_some() {
         // The list has the keys down and only what the state waits for.
-        let wanted = match recording {
+        let mut wanted = match recording {
             true => by_state::with_way_out(wanted, &kept.values, &kept, platform, implementation),
             false => wanted,
         };
+        let registered = registered.collect();
+        // The system's shortcuts hold no key back.
+        let how = &mut Hows::new();
+        by_state::beside_held(&registered, &standing.held, &mut wanted, how);
         return danywhere_core::workflow::registration::keep_held(
-            &registered.collect(),
+            &registered,
             wanted,
             &standing.held,
         );
@@ -657,6 +661,11 @@ impl Following {
         }
         let mut target = target();
         target.frozen.extend(self.aside.iter().cloned());
+        // Only the run by the rules says how.
+        if !target.how.is_empty() {
+            let (wanted, how) = (&mut target.wanted, &mut target.how);
+            by_state::beside_held(&self.registered, &target.held, wanted, how);
+        }
         target.wanted = danywhere_core::workflow::registration::keep_held(
             &self.registered,
             target.wanted,
