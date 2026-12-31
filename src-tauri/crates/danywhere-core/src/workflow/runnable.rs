@@ -754,6 +754,9 @@ impl Arrivals {
         // What runs for a recording a command began says nothing of one a key
         // began.
         let mut by_a_key = HashSet::new();
+        // What a command does with a key down that the picture doesn't show says
+        // nothing of what it does without one: whether it runs there then.
+        let mut commands: HashMap<(usize, Shown), bool> = HashMap::new();
         let by_command = |at: &&usize| self.all[**at].by_command() == Some(true);
         let (last, first): (Vec<&usize>, _) = asked.iter().partition(by_command);
         for &at in first.into_iter().chain(last) {
@@ -764,11 +767,17 @@ impl Arrivals {
                 if began == Some(false) {
                     by_a_key.insert(here.clone());
                 }
-                if runs(leads, good) && !(began == Some(true) && by_a_key.contains(&here)) {
+                let runs = runs(leads, good) && !(began == Some(true) && by_a_key.contains(&here));
+                let all_shown = place.2.len() == self.all[at].held.len();
+                if boxes.exits[*exit].on == On::Command && all_shown {
+                    *commands.entry(here.clone()).or_default() |= runs;
+                }
+                if runs {
                     known.insert(here);
                 }
             }
         }
+        known.retain(|here| commands.get(here) != Some(&false));
         let mut found = Vec::new();
         for &at in &drawn {
             let place = boxes.shown(&self.all[at]);

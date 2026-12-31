@@ -6,6 +6,7 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 
 use super::*;
+use crate::workflow::edit::Edit;
 use crate::workflow::evaluator::{Answer, Evaluator, Happening, Place};
 use crate::workflow::registration::by_state::KeysNow;
 use crate::workflow::runnable::Runnable;
@@ -241,6 +242,56 @@ fn a_command_does_the_same_where_a_key_s_state_waits_for_it() {
     println!("{all} places");
     // Linux with each library that takes keys, and separate keys elsewhere.
     assert_eq!(saved.len(), 3 * 2 + 2 * 2, "{saved:#?}");
+}
+
+/// Two shortcuts on one main key share the state that waits for it. Renamed, one
+/// of them is on another key: no command is led elsewhere and no state is made
+/// for it. One that would end what that key holds doesn't run then, and the page
+/// is told so of it; all else does the same.
+#[test]
+fn a_command_that_stops_once_a_key_has_another_name_is_said_to() {
+    let (mut renamed, mut stops) = (0, Vec::new());
+    for context in every_context() {
+        let (platform, library) = (context.platform, context.library);
+        for template in Template::ALL {
+            let lists = of_template(template, platform, library);
+            let old = &lists.workflow;
+            let (was, is) = (with_states_of_their_own(old), complete(old));
+            let pressed = old.exits.iter().filter(|exit| exit.on == On::Press);
+            let keys: BTreeSet<&String> = pressed.filter_map(|exit| exit.keys.as_ref()).collect();
+            for from in keys.into_iter().filter(|keys| *keys != OTHER_KEY) {
+                let name = format!("{template:?} on {platform:?} with {library:?}, {from}");
+                let to = "ctrl+shift+f7".to_string();
+                let from = from.clone();
+                let rename = Edit::RenameKey { from, to };
+                let (checks, lists) = (context.clone(), &lists);
+                let context = EditContext { checks, lists };
+                let now = |workflow| apply(workflow, &rename, &context).unwrap().workflow;
+                let (now_was, now_is) = (now(&was), now(&is));
+                let ways = |workflow: &Workflow| -> Vec<(String, u32, u32)> {
+                    let exits = workflow.exits.iter();
+                    exits
+                        .map(|exit| (exit.id.clone(), exit.from, exit.to))
+                        .collect()
+                };
+                assert_eq!(ways(&now_is), ways(&is), "{name}");
+                let alike = Alike {
+                    exactly: false,
+                    // `now_was` was made for keys that were never down together,
+                    // so it doesn't say what is right there.
+                    lost_releases: false,
+                    most: usize::MAX,
+                };
+                let [_, _, stopped] = plays_alike(&name, (&now_was, &now_is), platform, alike);
+                renamed += 1;
+                if stopped > 0 {
+                    stops.push(name);
+                }
+            }
+        }
+    }
+    println!("{renamed} renamed, {stops:#?}");
+    assert!(renamed > 30 && !stops.is_empty(), "{renamed}, {stops:?}");
 }
 
 /// A person's own lists, put together at random: where no state a key leads to
