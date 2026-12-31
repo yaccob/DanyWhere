@@ -17,8 +17,9 @@
 //!   front while it shows (`overlay_look::takes_the_keyboard`), each state is
 //!   said for that time only, and once.
 //! - **A state that is over as soon as a key goes up** ([`Kept::passes`]) is
-//!   none for the overlay and the tray: the one before stays
-//!   ([`Stand::settled`]). That rest applies again is said after it, too.
+//!   none for the overlay and the tray: the one before stays, or none where a
+//!   dictation ended in it ([`Stand::settled`]). That rest applies again is
+//!   said after it, too.
 //! - **The tray** ([`tray_circle`]) has it as long as it applies, above the
 //!   line that brings the workflow back to rest, which stands there wherever
 //!   the workflow isn't at rest (`tray_menu::to_rest`).
@@ -224,8 +225,8 @@ pub struct Stand {
     /// Whether that is over with a key that is down ([`Kept::passes`]).
     pub passes: bool,
     /// Where it is for a person, on the overlay and in the tray: `now`, but
-    /// where that passes, where it was before, and rest where another
-    /// workflow applies since.
+    /// where that passes, where it was before, and rest where a dictation
+    /// ended there or another workflow applies since.
     pub settled: WorkflowCircleNow,
     /// Whether that is elsewhere than before: more than a state that passed
     /// lay between.
@@ -242,9 +243,9 @@ impl Stand {
         said: Option<CircleChange>,
     ) -> (Self, Option<CircleChange>) {
         let why = CircleChange::between(before.map(|before| &before.now), &now, said);
-        let settled = match before {
+        let settled = match (before, why) {
             _ if !passes => now.clone(),
-            Some(before) if why != Some(CircleChange::Workflow) => before.settled.clone(),
+            (Some(before), None | Some(CircleChange::Switched)) => before.settled.clone(),
             _ => WorkflowCircleNow::at_rest(&now.layer),
         };
         let is_elsewhere = before.is_some_and(|before| before.settled != settled);
