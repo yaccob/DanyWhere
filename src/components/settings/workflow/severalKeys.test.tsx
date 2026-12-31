@@ -395,6 +395,12 @@ test("in the compact diagram a new key in the place of the only one leaves the r
   expect(keysOn(2, "press")).toEqual(["f7"]);
   expect(keysOn(3, "release")).toEqual(["f7 shift+return"]);
   expect(rows()).toEqual(["F7"]);
+  // A key more at the release does the tap no harm, and it doesn't show it.
+  expect(field().getByTestId("box-runs").textContent!.trim()).toBe("Runs.");
+  const signs = screen
+    .getByTestId("workflow-picture")
+    .querySelectorAll("[data-warning]");
+  expect(signs).toHaveLength(0);
 });
 
 test("a missing release is offered once in the form, and its place in the diagram adds the key there too", async () => {

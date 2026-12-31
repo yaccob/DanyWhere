@@ -579,7 +579,10 @@ function compacted(
       on,
       key: press.key,
       more: press.more,
-      stopped: press.stopped ?? graph.trans[after].stopped,
+      // A key more at its release does no harm.
+      stopped: (press.stopped ?? graph.trans[after].stopped)?.filter(
+        ({ keys }) => combosOf(press).includes(keys),
+      ),
       muted: press.muted,
       dead: press.dead || graph.trans[after].dead,
       lacks,

@@ -216,7 +216,7 @@ export const BoxField: React.FC<
     const halves = onKey.map((one) => ({
       op: "set_keys" as const,
       exit: one.id,
-      keys: keysNow(one, next, { all, onKey, exits: editing.exits }),
+      keys: keysNow(one, next, all, onKey, editing.exits),
     }));
     void onEdit(several(halves.filter(({ keys }) => keys.length > 0)));
   };

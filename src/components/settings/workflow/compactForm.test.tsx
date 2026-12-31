@@ -46,20 +46,25 @@ type Way = [from: number, on: string, keys: string, to: number, does?: string];
 const made = (ways: Way[]): Pretended => {
   const result = editedBy(NOTHING_YET, {
     op: "several",
-    edits: ways.map(
-      ([from, on, keys, to, does = ""]): WorkflowEdit => ({
-        op: "add_exit",
-        from: { circle: from },
-        on,
-        keys,
-        to: { circle: to },
-        steps: does
-          .split(" ")
-          .filter(Boolean)
-          .map((action) => ({ do: action })),
-        like: null,
-      }),
-    ),
+    edits: ways.flatMap(([from, on, all, to, does = ""]): WorkflowEdit[] => {
+      // Several keys, any of which does it, as the core's table writes them.
+      const keys = all.split("|");
+      return [
+        {
+          op: "add_exit",
+          from: { circle: from },
+          on,
+          keys: keys[0],
+          to: { circle: to },
+          steps: does
+            .split(" ")
+            .filter(Boolean)
+            .map((action) => ({ do: action })),
+          like: null,
+        },
+        { op: "set_keys", keys },
+      ];
+    }),
   });
   if (typeof result === "string") throw new Error(result);
   return result;
@@ -496,8 +501,9 @@ test.each(cases)("as the core says: $what", ({ boxes, named, taps }) => {
   const names = named ? [{ circle: named, name: "Held" }] : [];
   const { diagram, taps: found } = viewOf({ exits, names });
   const said = (way: number) => {
-    const { from, on, keys } = diagram.transitions[way];
-    return `${diagram.states[from].circle} ${on} ${keys}`;
+    const { from, on, keys, more = [] } = diagram.transitions[way];
+    const all = [keys, ...more.map((one) => one.keys)].join("|");
+    return `${diagram.states[from].circle} ${on} ${all}`;
   };
   expect(
     found.map(({ presses, release, hold }) =>

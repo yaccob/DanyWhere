@@ -198,6 +198,23 @@ const asOne = (
     if (!alike.has(name)) alike.set(name, at);
     join(alike.get(name)!, at);
   });
+  // Those of several presses that share a key are come to with that one alike.
+  drawn.forEach((place, at) =>
+    drawn.slice(0, at).forEach((other, before) => {
+      const areAlike =
+        nameOf({ ...place, down: [] }) === nameOf({ ...other, down: [] }) &&
+        place.down.length === other.down.length &&
+        place.down.every((one) =>
+          other.down.some(
+            (key) =>
+              (one.more && key.more && sameAny(allOf(one), allOf(key))) ||
+              nameOf({ ...place, down: [one] }) ===
+                nameOf({ ...place, down: [key] }),
+          ),
+        );
+      if (areAlike) join(before, at);
+    }),
+  );
   for (let again = true; again; ) {
     again = false;
     for (const exit of exits.filter(({ on }) => on !== "command")) {
@@ -308,7 +325,14 @@ const drawnOf = (exits: EditableExit[]) => {
     const down = drawn[at].down.filter(({ keys }) =>
       alike.every((other) => other.down.some((key) => key.keys === keys)),
     );
-    return { ...drawn[at], down };
+    const groups = alike.flatMap((other) =>
+      other.down.filter(({ more }) => more),
+    );
+    const known = new Map(groups.map((one) => [allOf(one).join(), one]));
+    return {
+      ...drawn[at],
+      down: [...down.filter(({ more }) => !more), ...known.values()],
+    };
   });
   const stateOf = (circle: number) => {
     const at = states.findIndex((one) => one.circle === circle);
@@ -417,6 +441,11 @@ export const editingOf = ({ exits, names }: Pretended): WorkflowEditing => {
   return { ...editing, keys_at: keysAtOf(editing) };
 };
 
+const mainKeysOf = ({ main_key, more = [] }: WorkflowTransition) => [
+  main_key,
+  ...more.map((one) => one.main_key),
+];
+
 /** The taps the core names in a picture (`workflow/diagram/taps.rs`), none at the
  * states `unseen`: those with a name, and those a release is missing in. */
 const tapsIn = (
@@ -436,7 +465,11 @@ const tapsIn = (
       holds.length < 2 &&
       out.length === 1 + holds.length &&
       into.every(({ on, steps }) => on === "press" && steps.length === 0) &&
-      new Set([...into, ...out].map((way) => way.main_key)).size === 1 &&
+      into.every((press) =>
+        out.every((way) =>
+          mainKeysOf(press).every((key) => mainKeysOf(way).includes(key)),
+        ),
+      ) &&
       !unseen.has(circle);
     return isTap
       ? [
@@ -564,6 +597,24 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
         };
       }),
       ...lacking,
+      // A key more at a release or a hold is down there on no way.
+      ...transitions.flatMap(({ exit, from, on, keys, more = [] }) => {
+        const down = (places.get(from) ?? []).flatMap((one) =>
+          one.down.flatMap(allOf),
+        );
+        const all = [keys, ...more.map((one) => one.keys)];
+        const extra = all.filter((key) => !sameAny([key], down));
+        return on === "press" || extra.length === all.length
+          ? []
+          : extra.map((key) => ({
+              id: exit!,
+              state: states[from].circle,
+              down: heldIn(states[from]),
+              phase: states[from].phase,
+              keys: key,
+              lacks: [{ kind: "never-happens" as const }],
+            }));
+      }),
     ],
   } as unknown as WorkflowView;
 };
