@@ -28,9 +28,8 @@ pub struct WorkflowTap {
     pub hold: Option<u32>,
 }
 
-/// The taps of `diagram`: each state only presses of one key, or of one of the
-/// same several, without an action lead to, and only that leads out of, by its
-/// release and maybe its hold
+/// The taps of `diagram`: each state only presses without an action lead to, and
+/// only their keys lead out of, each of them by the one release and maybe the hold
 /// time, whether they run or not. There is none where that state has what would
 /// be nowhere to be found without it: a name, a box no picture draws, such as a
 /// key that does nothing there, or the place of another key's release that is
@@ -44,13 +43,17 @@ pub fn taps(
     let tap_at = |(state, shown): (u32, &WorkflowState)| {
         let into: Vec<_> = ways().filter(|(_, way)| way.to == Some(state)).collect();
         let out: Vec<_> = ways().filter(|(_, way)| way.from == state).collect();
-        let keys = main_keys(into.first()?.1);
         let mut all = into.iter().chain(&out).map(|(_, way)| way);
-        let one_key = !keys.contains(OTHER_KEY)
-            && all.all(|way| main_keys(way) == keys && way.to != Some(way.from));
-        let silent = into
-            .iter()
-            .all(|(_, way)| way.on == WorkflowMoves::Press && way.steps.is_empty());
+        let leads_on = !into.is_empty() && all.all(|way| way.to != Some(way.from));
+        // Every key that goes down is among those of the release and the hold time.
+        let followed = |press: &WorkflowTransition| {
+            let keys = main_keys(press);
+            let mut out = out.iter().map(|(_, way)| main_keys(way));
+            !keys.contains(OTHER_KEY) && out.all(|there| keys.is_subset(&there))
+        };
+        let silent = into.iter().all(|(_, way)| {
+            way.on == WorkflowMoves::Press && way.steps.is_empty() && followed(way)
+        });
         let is_drawn = |id: &String| ways().any(|(_, way)| way.exit.as_ref() == Some(id));
         let mut lacks = not_running.iter().flat_map(|one| &one.lacks);
         let release_missing = lacks.any(|lack| match lack {
@@ -72,7 +75,7 @@ pub fn taps(
         let release = by(WorkflowMoves::Release)?;
         let hold = by(WorkflowMoves::Time);
         let nothing_else = out.len() == 1 + usize::from(hold.is_some());
-        (one_key && silent && !unseen && nothing_else).then(|| WorkflowTap {
+        (leads_on && silent && !unseen && nothing_else).then(|| WorkflowTap {
             state,
             presses: into.iter().map(|(index, _)| *index).collect(),
             release,

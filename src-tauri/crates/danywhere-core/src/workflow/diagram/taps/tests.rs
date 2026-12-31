@@ -12,7 +12,8 @@ use crate::workflow::runnable::Runnable;
 use crate::workflow::tests::exit;
 
 /// A box reads "0 press f6 1 start_recording": the state it leaves, its event,
-/// its key, where it leads, its steps; one of a tap "0 press f6".
+/// its key, or several with | between them, where it leads, its steps; one of a
+/// tap "0 press f6".
 #[derive(Deserialize)]
 struct Case {
     what: String,
@@ -32,7 +33,7 @@ fn workflow_of(boxes: &[impl AsRef<str>]) -> Workflow {
         let steps = steps
             .iter()
             .map(|name| Step::of(Action::from(name.to_string())));
-        let made = exit(
+        let mut made = exit(
             &format!("{from} {on} {keys}"),
             from.parse().unwrap(),
             On::from(on.to_string()),
@@ -40,6 +41,7 @@ fn workflow_of(boxes: &[impl AsRef<str>]) -> Workflow {
             to.parse().unwrap(),
             steps.collect(),
         );
+        made.set_keys(keys.split('|').map(str::to_string));
         workflow.exits.push(made);
     }
     workflow
