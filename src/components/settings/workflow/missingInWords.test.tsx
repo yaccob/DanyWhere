@@ -713,6 +713,45 @@ const BRANCH: Way[] = [
   [3, "release", "f7", 1],
 ];
 
+test("a box that stops elsewhere is named where the way it needs was deleted, until the state is opened anew", async () => {
+  // Without F6 in state 1 one comes to state 2 from rest alone, where F5 is up.
+  await show(
+    made([
+      [0, "press", "f5", 1],
+      [1, "release", "f5", 0],
+      [0, "press", "f6", 2],
+      [1, "press", "f6", 2],
+      [2, "release", "f5", 2],
+      [2, "release", "f6", 1],
+    ]),
+  );
+  await open("state", "1");
+  expect(elsewhere()).toEqual([]);
+  await open("box", "press F6", 1);
+  await press(field().getByRole("button", { name: "Delete Transition" }));
+  await settle();
+  expect(elsewhere()).toEqual([
+    "“release F5” in state 2 Doesn’t run yet: F6 is down here, not F5.",
+  ]);
+  expect(rawTextIn()).toEqual([]);
+  await open("state", "2");
+  await open("state", "1");
+  expect(elsewhere()).toEqual([]);
+});
+
+test("a branch left loose by another target stays, and says that nobody comes there", async () => {
+  await show(made(BRANCH));
+  await open("box", "press F7");
+  await press(field().getByRole("combobox", { name: "Leads to" }));
+  await press(screen.getByRole("option", { name: /^rest/ }));
+  await settle();
+  await open("box", "release F7");
+  expect(said()).toBe(
+    "Doesn’t run yet: No transition that runs leads to state 3.",
+  );
+  expect(rawTextIn()).toEqual([]);
+});
+
 test("a state doesn't name a box that lacked something elsewhere before", async () => {
   await show(made([...BRANCH, [0, "press", "f8", 4], [4, "press", "f9", 0]]));
   await open("box", "press F7");
