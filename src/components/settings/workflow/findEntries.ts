@@ -187,7 +187,7 @@ export const findEntries = (
         state.number
           ? ""
           : t("settings.workflow.list.circleNumber", { n: state.number }),
-        ...state.held.map(spelled),
+        ...[...state.held, ...(state.oneOf ?? []).flat()].map(spelled),
       ),
       keys: [],
     };

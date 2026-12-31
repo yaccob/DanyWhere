@@ -73,7 +73,7 @@ import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowPanel } from "./WorkflowPanel";
 import { KeepsHeight } from "./KeepsHeight";
-import { lacksIn, notRunningSentence } from "./notRunning";
+import { lacksIn, lacksOfBox, notRunningSentence } from "./notRunning";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
@@ -741,7 +741,7 @@ export const WorkflowSettings: React.FC = () => {
               setStoppedBefore(
                 new Set(
                   drawn!.boxes.flatMap((one) =>
-                    one.lacks?.length ? one.exits : [],
+                    lacksOfBox(one).length ? one.exits : [],
                   ),
                 ),
               );

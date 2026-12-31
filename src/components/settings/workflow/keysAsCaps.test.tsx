@@ -31,6 +31,7 @@ import {
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
+import { SentKey } from "./SentKey";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 
@@ -194,4 +195,20 @@ test("the keys pressed so far, while a new one is recorded", async () => {
   });
   await settle();
   within(field()).getByRole("img", { name: "⇧" });
+});
+
+test("the pressed key among those to press, where the transition has none of its own", async () => {
+  cleanup();
+  await renderPage(
+    <SentKey
+      stored="pressed"
+      own={null}
+      os="macos"
+      chosen={false}
+      onChange={() => {}}
+    />,
+  );
+  await settle();
+  const list = screen.getByRole("combobox");
+  expect(said(list).trim()).toBe("the pressed key");
 });

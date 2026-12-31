@@ -491,27 +491,31 @@ export function mergedGraph(
     ]);
   const happens = new Set(allBoxes.filter((b) => !b.dead).map(boxKey));
   // One drawn for several says what any of them lacks.
-  const lacking = new Map<string, Lacks[]>();
-  for (const b of allBoxes)
-    for (const lack of b.lacks ?? []) {
-      const all = lacking.get(boxKey(b)) ?? [];
-      if (!all.some((one) => key(one) === key(lack)))
-        lacking.set(boxKey(b), [...all, lack]);
-    }
-  const released = new Map<string, LackedRelease[]>();
-  for (const b of allBoxes)
-    for (const release of b.releases ?? []) {
-      const all = released.get(boxKey(b)) ?? [];
-      const one = { ...release, from: rep.get(block.get(release.from)!)! };
-      if (!all.some((other) => key(one) === key(other)))
-        released.set(boxKey(b), [...all, one]);
-    }
+  const together = <One>(of: (b: Box) => One[] | undefined) => {
+    const found = new Map<string, One[]>();
+    for (const b of allBoxes)
+      for (const one of of(b) ?? []) {
+        const all = found.get(boxKey(b)) ?? [];
+        if (!all.some((other) => key(one) === key(other)))
+          found.set(boxKey(b), [...all, one]);
+      }
+    return found;
+  };
+  const lacking = together((b) => b.lacks);
+  const stopped = together((b) => b.stopped);
+  const released = together((b) =>
+    b.releases?.map((one) => ({
+      ...one,
+      from: rep.get(block.get(one.from)!)!,
+    })),
+  );
   const boxes = allBoxes
     .filter((b) => rep.get(block.get(b.from)!) === b.from)
     .map((b) => ({
       ...b,
       dead: !happens.has(boxKey(b)),
       lacks: lacking.get(boxKey(b)),
+      stopped: stopped.get(boxKey(b)),
       releases: released.get(boxKey(b)),
       to: b.to === null ? null : rep.get(block.get(b.to)!)!,
     }));

@@ -252,6 +252,42 @@ assert.deepEqual(
   space.missing.map(({ from, key, more }) => [from, key, more]),
   [[2, "space", undefined]],
 );
+// A state drawn once for two keys that may be down in it says what one of
+// several doesn't do with either.
+const alike = await draw(
+  viewOf(
+    [
+      state(0, "idle"),
+      state(1, "text"),
+      state(3, "text", ["f7"]),
+      state(3, "text", ["f8"]),
+    ],
+    [
+      way(0, "press", ["f9"], 1, ...START),
+      way(1, "press", ["f7"], 2),
+      way(1, "press", ["f8"], 3),
+      { ...way(2, "press", THREE, null, ...END), exit: "end" },
+      { ...way(3, "press", THREE, null, ...END), exit: "end" },
+    ],
+    {
+      not_running: [
+        {
+          id: "end",
+          state: 3,
+          down: ["f8"],
+          phase: "text",
+          keys: "space",
+          lacks: [{ kind: "fault", exit: "end", code: "key-not-taken" }],
+        },
+      ],
+    },
+  ),
+);
+assert.equal(alike.states.length, 3);
+assert.deepEqual(
+  alike.boxes.flatMap(({ stopped }) => stopped?.map(({ keys }) => keys) ?? []),
+  ["space"],
+);
 // None of them has its release: one place for the three.
 const none = await draw(
   lacking([], [{ lacks: [{ kind: "release", keys: THREE, state: 2 }] }]),

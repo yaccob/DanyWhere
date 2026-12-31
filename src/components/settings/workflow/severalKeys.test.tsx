@@ -516,3 +516,80 @@ test("two releases on one key stand beside each other, each for the combination 
   await settle();
   expect(keysOn(3, "release")).toEqual(["return", "shift+enter"]);
 });
+
+const openState = async (number: number) => {
+  const state = screen
+    .getByTestId("workflow-svg")
+    .querySelector(`[data-state="${number}"] circle`)!;
+  await act(async () => {
+    fireEvent.pointerDown(state, { button: 0, clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(state, { button: 0, clientX: 1, clientY: 1 });
+  });
+  await settle();
+};
+
+test("that one of several doesn't work is said at its sign, in the list, where the keyboard stands and at both states", async () => {
+  await show([
+    ...HIS.slice(0, 3),
+    [3, "release", "return shift+return", 0, ENDS],
+  ]);
+  const why = "“release Space” is missing in state 3.";
+  const sign = screen
+    .getByTestId("workflow-picture")
+    .querySelector("[data-warning] title")!;
+  expect(sign.textContent).toBe(why);
+  const rowsOf = [
+    ...screen.getByTestId("workflow-list").querySelectorAll("tbody tr"),
+  ].map((row) => saidText(row).replace(/\s+/g, " "));
+  expect(
+    rowsOf.filter((row) => row.includes("Space (doesn’t run yet)")),
+  ).toHaveLength(1);
+  await open(PRESS);
+  expect(screen.getByTestId("workflow-stand").textContent).toContain(
+    "Space (doesn’t run yet)",
+  );
+  await openState(3);
+  const elsewhere = field().getByTestId("stopped-elsewhere").textContent;
+  expect(elsewhere).toContain(PRESS);
+  expect(elsewhere).toContain(why);
+  await openState(2);
+  expect(screen.getByTestId("workflow-field").textContent).toContain(why);
+  expect(rawTextIn()).toEqual([]);
+});
+
+test("the search finds a state by each key one of which is down there", async () => {
+  await show(HIS);
+  const panel = await openPanel("find");
+  for (const typed of ["shift+enter", "space"]) {
+    await act(async () => {
+      fireEvent.change(panel.getByRole("combobox"), {
+        target: { value: typed },
+      });
+    });
+    const found = panel.getAllByRole("option").map((one) => saidText(one));
+    expect(found.filter((one) => /^state 3/i.test(one))).toHaveLength(1);
+  }
+});
+
+test("a transition the diagram doesn't show names no key to append where any of several may be pressed", async () => {
+  const { diagram } = viewOf(made(HIS));
+  const transitions = diagram.transitions.filter(({ on }) => on !== "release");
+  await show(HIS, { more: { diagram: { ...diagram, transitions } } });
+  await openState(3);
+  const does = saidText(field().getByTestId("workflow-state-keys"));
+  expect(does).toContain("append the pressed key");
+  expect(does).not.toContain("pressed key:");
+});
+
+test("a letter alone is no key for a release whose press is at rest, whichever of its keys comes first", async () => {
+  await show([
+    [0, "press", "f10 f9", 1, "start_recording"],
+    [1, "release", "f9 f10", 0, ENDS],
+  ]);
+  await open("release F9 or F10");
+  await press(button("+ Key"));
+  await pressKeys("F7");
+  await settle();
+  // The program takes no letter alone for what is recorded as at rest.
+  expect(callsOf("checkKeyChoice")[0][0]).toMatch(/^workflow:/);
+});

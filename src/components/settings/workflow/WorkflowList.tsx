@@ -2,8 +2,10 @@ import React, { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyedText } from "@/components/shared/KeyedText";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
+import { marked } from "@/lib/keyedText";
 import { drawnName } from "./circleNames";
 import { landingOf, landsIn } from "./landing";
+import { notRunningShort } from "./notRunning";
 import { WarningSign } from "./WarningSign";
 import type { Chosen } from "./followPicture";
 import { actionsInWords, shownEvent } from "./wayWords";
@@ -104,12 +106,10 @@ export const WorkflowList: React.FC<{
               </th>
               <td className="pe-3">
                 <KeyedText text={shownEvent(box, t)} />
-                {!!box.lacks?.length && (
-                  <span className="text-ink-2">
-                    {" "}
-                    {t("settings.workflow.notRunning.short")}
-                  </span>
-                )}
+                <span className="text-ink-2">
+                  {" "}
+                  <KeyedText text={notRunningShort(box, t, marked)} />
+                </span>
                 {box.muted && !box.lacks?.length && (
                   <span className="text-ink-3">
                     {" "}

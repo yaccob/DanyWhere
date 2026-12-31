@@ -19,7 +19,7 @@ import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
 import { GoesAlong } from "./GoesAlong";
 import { keyWayOf, type KeyWay } from "./landing";
-import { notRunningSentence } from "./notRunning";
+import { lacksOfBox, notRunningSentence } from "./notRunning";
 import { boxesFrom, circleNumbered } from "./pictureWalk";
 import { asDrawn, stepsOf } from "./stepsOfExit";
 import { actionsInWords, exitEvent, wayDoes, wayEvent } from "./wayWords";
@@ -198,7 +198,7 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
     os,
     t,
     valueWords,
-    keyOfBox(exit),
+    exit.more_keys?.length ? "" : keyOfBox(exit),
   ).filter((action) => action !== null);
   return (
     <li aria-label={event} className="rounded border border-line py-1">
@@ -250,7 +250,7 @@ const KeyRow: React.FC<
   const lines = wayDoes(way, t);
   const target = circleNumbered(drawn, to);
   // Once for the key: of a tap both halves are this row.
-  const lacking = [first, release].find((box) => box?.lacks?.length);
+  const lacking = [first, release].find((box) => box && lacksOfBox(box).length);
   const lacks =
     lacking &&
     notRunningSentence(lacking, {

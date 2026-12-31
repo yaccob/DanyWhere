@@ -73,7 +73,7 @@ export const SentKey: React.FC<{
                 text={
                   value !== PRESSED_KEY
                     ? marked(value)
-                    : `${pressed} ${own && marked(own)}`
+                    : `${pressed} ${own ? marked(own) : ""}`
                 }
               />
             ),

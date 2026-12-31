@@ -32,7 +32,7 @@ import {
   keysDownAt,
   type FormEvent,
 } from "./possibleHere";
-import { missingOf } from "./notRunning";
+import { missingOf, stoppedKeys } from "./notRunning";
 import { RemoveBox } from "./RemoveBox";
 import { RunsHere } from "./RunsHere";
 import { leadingTo, NEW, restAndNewFirst } from "./stateExit";
@@ -228,12 +228,7 @@ export const BoxField: React.FC<
     );
   };
   /** What each of several lacks, and what they all do. */
-  const stopped = (box.stopped ?? []).flatMap(({ keys, lacks }) =>
-    missingOf({ ...box, lacks, only: keys }, around).map((one) => ({
-      ...one,
-      keys,
-    })),
-  );
+  const stopped = stoppedKeys(box, around);
   /** Why one of several doesn't work there, and what puts it right. */
   const noteOf = (keys: string) =>
     stopped

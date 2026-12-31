@@ -12,7 +12,7 @@ import type {
   DrawnBox,
   DrawnCircle,
 } from "@/lib/workflowDiagram/draw";
-import { keysMissed, lacksOf } from "@/lib/workflowDiagram/fromView";
+import { keysMissed, lacksOf, type T } from "@/lib/workflowDiagram/fromView";
 import { either } from "@/lib/keyedText";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { phaseThrough } from "./boxActions";
@@ -64,7 +64,10 @@ const faultSentence = (
 
 /** What lacks something: a box of the picture, or a command from outside, which
  * stands in none (`commandAt`). */
-type Stopped = Pick<DrawnBox, "k" | "from" | "exits" | "lacks" | "releases"> & {
+type Stopped = Pick<
+  DrawnBox,
+  "k" | "from" | "exits" | "lacks" | "releases" | "stopped"
+> & {
   /** Only this one of its combinations lacks it. */
   only?: string;
 };
@@ -396,17 +399,53 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
   });
 };
 
-/** That `box` doesn't run yet and why; null for one that runs. */
+/** What those of several combinations of `box` lack that don't work though the
+ * others do, each with the combination. */
+export const stoppedKeys = (
+  { stopped = [], ...box }: Stopped,
+  around: Around,
+): (Missing & { keys: string })[] =>
+  stopped.flatMap(({ keys, lacks }) =>
+    missingOf({ ...box, lacks, only: keys }, around).map((one) => ({
+      ...one,
+      keys,
+    })),
+  );
+
+/** What `box` and each of its combinations lack. */
+export const lacksOfBox = ({
+  lacks = [],
+  stopped = [],
+}: Pick<Stopped, "lacks" | "stopped">): Lacks[] => [
+  ...lacks,
+  ...stopped.flatMap((one) => one.lacks),
+];
+
+/** That `box`, or which of its combinations, named by `name`, doesn't run yet,
+ * as short as it stands behind its event; empty where all do. */
+export const notRunningShort = (
+  { lacks, stopped = [] }: Pick<Stopped, "lacks" | "stopped">,
+  t: T,
+  name: (keys: string) => string,
+): string =>
+  lacks?.length
+    ? t(`${N}.short`)
+    : [...new Set(stopped.map(({ keys }) => name(keys)))]
+        .map((keys) => `${keys} ${t(`${N}.short`)}`)
+        .join(t("settings.workflow.steps.separator"));
+
+/** That `box` doesn't run yet and why, or why some of its combinations don't;
+ * null for one that runs. */
 export const notRunningSentence = (
   box: Stopped,
   around: Around,
 ): string | null => {
-  const missing = missingOf(box, around);
-  return missing.length === 0
-    ? null
-    : around.t(`${N}.says`, {
-        why: missing.map(({ text }) => text).join(" "),
-      });
+  const inWords = (all: Missing[]) =>
+    [...new Set(all.map(({ text }) => text))].join(" ");
+  const why = inWords(missingOf(box, around));
+  return why
+    ? around.t(`${N}.says`, { why })
+    : inWords(stoppedKeys(box, around)) || null;
 };
 
 /** What the program says an exit lacks at a circle of the picture, at any of the
@@ -459,9 +498,10 @@ export const stoppedElsewhere = (
       : "exit" in lack &&
         boxOf(ofLack(lack), box, around.drawn)?.from === circle.number;
   const stopped = around.drawn.boxes.filter((box) => {
-    if (box.from === circle.number || !box.lacks?.length) return false;
+    const lacks = lacksOfBox(box);
+    if (box.from === circle.number || !lacks.length) return false;
     const isNew = before && !box.exits.some((exit) => before.has(exit));
-    return isNew || box.lacks.some((lack) => isHere(lack, box));
+    return isNew || lacks.some((lack) => isHere(lack, box));
   });
   const same = together(stopped, (box) => notRunningSentence(box, around)!);
   return same.map(([says, boxes]) => ({ boxes, says }));
@@ -480,6 +520,6 @@ const signAtBox = ({ x, y, width }: DrawnAt): DrawnAt => ({
 
 /** The triangle of each box that doesn't run, by its index. */
 export const signsOf = (drawn: Drawn): (readonly [number, DrawnAt])[] =>
-  drawn.boxes.flatMap(({ k, at, lacks, stopped }) =>
-    lacks?.length || stopped ? [[k, signAtBox(at)] as const] : [],
+  drawn.boxes.flatMap(({ k, at, ...box }) =>
+    lacksOfBox(box).length ? [[k, signAtBox(at)] as const] : [],
   );

@@ -11,6 +11,7 @@ import { mainKeyOf } from "@/lib/keyPress";
 import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { keyWayOf, landingOf, landsIn } from "./landing";
+import { notRunningShort } from "./notRunning";
 import { boxesFrom } from "./pictureWalk";
 import { actionsInWords, wayDoes, wayEvent } from "./wayWords";
 
@@ -34,15 +35,15 @@ const leadsSentence = (to: number | null, drawn: Drawn, t: T): string =>
  * but lead on) and where it leads. */
 const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
   const event = wayEvent({ first: box }, os, t, spokenKeyCombination);
+  const spoken = (keys: string) => spokenKeyCombination(keys, os, t);
+  const stopped = notRunningShort(box, t, spoken);
   return {
-    event: box.lacks?.length
-      ? `${event} ${t("settings.workflow.notRunning.short")}`
+    event: stopped
+      ? `${event} ${stopped}`
       : box.muted
         ? `${event} ${t("settings.workflow.list.notHere")}`
         : event,
-    does: unmarked(actionsInWords(box.actions, t, true), (keys) =>
-      spokenKeyCombination(keys, os, t),
-    ),
+    does: unmarked(actionsInWords(box.actions, t, true), spoken),
     leads: landsIn(landingOf(drawn, box), drawn, t, (to) =>
       leadsSentence(to, drawn, t),
     ),
