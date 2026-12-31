@@ -43,22 +43,21 @@ const lockEntry = (name: string, version: string, source?: string) =>
 
 const REGISTRY = "registry+https://github.com/rust-lang/crates.io-index";
 
-const readme = (version: string, tagVersion = version, fileVersion = version) =>
-  [
-    "# DanyWhere",
-    "",
-    "> Status: early. The Windows builds are new since 0.1.2.",
-    "",
-    `The download links below are for DanyWhere ${version}; all releases are on the releases page.`,
-    "",
-    `1. Download [DanyWhere_${fileVersion}_aarch64.dmg](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v${tagVersion}/DanyWhere_${fileVersion}_aarch64.dmg) (Apple silicon).`,
-    `| rpm | [DanyWhere-${version}-1.x86_64.rpm](https://github.com/yaccob/DanyWhere/releases/download/danywhere-v${version}/DanyWhere-${version}-1.x86_64.rpm) |`,
-    "",
-    `   sudo apt install ./DanyWhere_${version}_amd64.deb`,
-    "",
-    "Start it with `DANYWHERE_GDK_BACKEND=x11` (up to 0.6.2 the variable is `HANDY_GDK_BACKEND`).",
-    "",
-  ].join("\n");
+const DOWNLOAD = "https://github.com/yaccob/DanyWhere/releases/download";
+
+/** Its versions are those of the past, which no release raises. */
+const README = [
+  "# DanyWhere",
+  "",
+  "> Status: early. The Windows builds are new since 0.1.2.",
+  "",
+  `1. Download [DanyWhere-mac-intel.dmg](${DOWNLOAD}/stable/DanyWhere-mac-intel.dmg) (Intel).`,
+  "",
+  "   sudo apt install ./DanyWhere-linux-x64.deb",
+  "",
+  "Every version of DanyWhere up to 0.11.1 is under the MIT License.",
+  "",
+].join("\n");
 
 /** A repository in which every place names 1.2.3: the app, a crate found
  * through `crates/*`, one named by its path, and a registry crate of the
@@ -96,7 +95,7 @@ function files(): Record<string, string> {
       lockEntry("danywhere-core", "0.1.0", REGISTRY),
       lockEntry("serde", "1.0.0", REGISTRY),
     ].join("\n"),
-    "README.md": readme("1.2.3"),
+    "README.md": README,
   };
 }
 
@@ -116,9 +115,8 @@ const NOT = "not 1.2.3 as src-tauri/tauri.conf.json";
   const result = checkVersions(repo(files()));
   assert.deepEqual(result.problems, []);
   assert.equal(result.version, "1.2.3");
-  // package.json, three crates in Cargo.toml and in Cargo.lock, and the
-  // README's sentence, two tags and three file names
-  assert.equal(result.places, 1 + 3 + 3 + 6);
+  // package.json, and three crates in Cargo.toml and in Cargo.lock
+  assert.equal(result.places, 1 + 3 + 3);
 }
 
 // package.json
@@ -224,38 +222,37 @@ const NOT = "not 1.2.3 as src-tauri/tauri.conf.json";
   );
 }
 
-// README.md: the version the downloads are for, a release's tag in a link, a
-// package's file name
+// README.md: no version, not even the one that counts, and every download
+// link leads to a file of the release `stable`
 {
+  const changed = (from: string, to: string) =>
+    problemsOf({ "README.md": README.replace(from, to) });
+
   assert.deepEqual(
-    problemsOf({
-      "README.md": readme("1.2.3").replace(
-        "links below are for DanyWhere 1.2.3",
-        "links below are for DanyWhere 1.2.2",
-      ),
-    }),
-    [`README.md:5: "for DanyWhere 1.2.2" names 1.2.2, ${NOT}`],
+    changed("1. Download", "The links are for DanyWhere 1.2.3. Download"),
+    ["README.md:5: DanyWhere 1.2.3 names a version"],
   );
-  assert.deepEqual(problemsOf({ "README.md": readme("1.2.3", "1.2.2") }), [
-    `README.md:7: release tag danywhere-v1.2.2 names 1.2.2, ${NOT}`,
+  assert.deepEqual(
+    changed("./DanyWhere-linux-x64.deb", "./DanyWhere_1.2.3_amd64.deb"),
+    ["README.md:7: DanyWhere_1.2.3_amd64.deb names a version"],
+  );
+  assert.deepEqual(
+    changed("./DanyWhere-linux-x64.deb", "./DanyWhere-1.2.3-1.x86_64.rpm"),
+    ["README.md:7: DanyWhere-1.2.3-1.x86_64.rpm names a version"],
+  );
+  assert.deepEqual(changed("/stable/", "/danywhere-v1.2.3/"), [
+    "README.md:5: danywhere-v1.2.3 names a version",
+    "README.md: danywhere-v1.2.3/DanyWhere-mac-intel.dmg does not point into the release stable",
   ]);
-  assert.deepEqual(
-    problemsOf({ "README.md": readme("1.2.3", "1.2.3", "1.2.2") }),
-    [`README.md:7: DanyWhere_1.2.2_aarch64.dmg names 1.2.2, ${NOT}`],
-  );
-  assert.deepEqual(
-    problemsOf({
-      "README.md": readme("1.2.3").replace(
-        "./DanyWhere_1.2.3_amd64.deb",
-        "./DanyWhere_1.2.0_amd64.deb",
-      ),
-    }),
-    [`README.md:10: DanyWhere_1.2.0_amd64.deb names 1.2.0, ${NOT}`],
-  );
-  assert.deepEqual(
-    problemsOf({ "README.md": "# DanyWhere\n\nNo downloads here.\n" }),
-    ["README.md: names no release to download"],
-  );
+  assert.deepEqual(changed("/stable/", "/current/"), [
+    "README.md: current/DanyWhere-mac-intel.dmg does not point into the release stable",
+  ]);
+  assert.deepEqual(changed("/stable/DanyWhere-mac-intel", "/stable/x"), [
+    "README.md: stable/x.dmg is not one of stable's fixed names",
+  ]);
+  assert.deepEqual(changed(DOWNLOAD, "https://example.org"), [
+    "README.md: names no release to download",
+  ]);
 }
 
 // src-tauri/tauri.conf.json is the one place the version counts from
@@ -291,7 +288,6 @@ const NOT = "not 1.2.3 as src-tauri/tauri.conf.json";
         'version = "1.2.3"',
         'version = "1.2.4"',
       ),
-      "README.md": readme("1.2.4"),
     }),
     [
       `package.json: version 1.2.4, ${NOT}`,
@@ -299,12 +295,6 @@ const NOT = "not 1.2.3 as src-tauri/tauri.conf.json";
       `src-tauri/Cargo.lock: crate danywhere has version 1.2.4, ${NOT}`,
       `src-tauri/Cargo.lock: crate danywhere-core has version 1.2.4, ${NOT}`,
       `src-tauri/Cargo.lock: crate danywhere-extra has version 1.2.4, ${NOT}`,
-      `README.md:5: "for DanyWhere 1.2.4" names 1.2.4, ${NOT}`,
-      `README.md:7: release tag danywhere-v1.2.4 names 1.2.4, ${NOT}`,
-      `README.md:7: DanyWhere_1.2.4_aarch64.dmg names 1.2.4, ${NOT}`,
-      `README.md:8: release tag danywhere-v1.2.4 names 1.2.4, ${NOT}`,
-      `README.md:8: DanyWhere-1.2.4-1.x86_64.rpm names 1.2.4, ${NOT}`,
-      `README.md:10: DanyWhere_1.2.4_amd64.deb names 1.2.4, ${NOT}`,
     ],
   );
 }
