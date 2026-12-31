@@ -99,8 +99,8 @@ fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
     use danywhere_core::workflow::change::apply;
     use danywhere_core::workflow::edit::{named, Edit, EditContext};
     use danywhere_core::workflow::{Action, CheckContext, On, Origin, REST};
-    let s = get_default_settings();
     for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let s = new_on(platform);
         let implementation = KeyboardImplementation::HandyKeys;
         let mut kept = danywhere_core::workflow::make(
             &danywhere_core::profiles::ProfileValues::from_settings(&s),
@@ -184,12 +184,12 @@ fn a_start_added_at_rest_is_registered_at_rest_and_during_a_recording() {
     use danywhere_core::workflow::change::apply;
     use danywhere_core::workflow::edit::{named, Edit, EditContext, Target};
     use danywhere_core::workflow::{Action, CheckContext, On, Step, REST};
-    let s = get_default_settings();
     for (platform, added) in [
         (KeyPlatform::Macos, "f9"),
         (KeyPlatform::Windows, "ctrl+f9"),
         (KeyPlatform::Linux, "ctrl+f9"),
     ] {
+        let s = new_on(platform);
         let implementation = KeyboardImplementation::HandyKeys;
         let mut kept = danywhere_core::workflow::make(
             &danywhere_core::profiles::ProfileValues::from_settings(&s),
@@ -275,6 +275,19 @@ fn a_start_added_at_rest_is_registered_at_rest_and_during_a_recording() {
             "{platform:?}"
         );
     }
+}
+
+/// What a new installation on `platform` has, with two ends of their own
+/// (`end_keys::with_two_ends_on`): each system's own lists, whichever one the
+/// tests run on. Of another's, an end may be on a key that Linux never hears,
+/// as Tab, the instruction shortcut elsewhere, and doesn't run there.
+fn new_on(platform: KeyPlatform) -> AppSettings {
+    use danywhere_core::settings::{get_default_settings_for, SystemFacts};
+    let facts = SystemFacts {
+        platform: Some(platform),
+        ..SystemFacts::default()
+    };
+    danywhere_core::end_keys::with_two_ends_on(get_default_settings_for(&facts), platform)
 }
 
 /// A new installation's settings with the two built-in ends these tests
