@@ -15,7 +15,6 @@ use crate::append_text::KeyPlatform;
 use crate::end_keys::{EndKey, INSERT_ONLY_ID};
 use crate::profiles::{ensure_profiles, DEFAULT_PROFILE_ID};
 use crate::settings::PostProcessMode;
-use crate::start_keys::StartKey;
 use crate::workflow::edit::Edit;
 use crate::workflow::{
     Action, Exit, On, Origin, PiecesOverride, RuleOverride, Step, Workflow, REST,
@@ -557,11 +556,6 @@ fn without_its_key_s_exit_it_follows_the_next_end_shortcut() {
         id: "end_1795307930035".to_string(),
         shortcut: "ctrl+e".to_string(),
         ..EndKey::default()
-    });
-    // It begins one too: an end alone doesn't run on Linux.
-    settings.start_keys.push(StartKey {
-        id: "start_1795307930036".to_string(),
-        shortcut: "ctrl+e".to_string(),
     });
     settings.post_process_mode = PostProcessMode::Always;
     let stored = as_held(settings);
