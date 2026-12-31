@@ -23,6 +23,8 @@ const IN_USE: &str = "openai";
 const MAIL_S: &str = "anthropic";
 const OWN: &str = "groq";
 const SINCE: &str = "openrouter";
+/// The provider of the profile of another application.
+const CHAT_S: &str = "cerebras";
 /// The key an end is put on since.
 const ELSEWHERE: &str = "f11";
 
@@ -101,7 +103,9 @@ fn asking(steps: &[Step], provider: &str) -> Vec<Step> {
     let asks = |step: &Step| crate::workflow::step_values::post_processes(&step.action);
     let mut steps = steps.to_vec();
     if !steps.iter().any(asks) {
-        let heard = steps.iter().position(|step| step.action == Action::Recognize);
+        let heard = steps
+            .iter()
+            .position(|step| step.action == Action::Recognize);
         let asks = Step::of(Action::PostProcess);
         steps.insert(heard.expect("it recognizes") + 1, asks);
     }
@@ -248,9 +252,36 @@ fn asked(now: &AppSettings, entry: &HistoryEntry) -> String {
     run.post_process_provider_id
 }
 
-/// Whom its text asks as it goes into Outlook again, if anybody.
-fn asked_put_in(now: &AppSettings, entry: &HistoryEntry, made: &DictationSnapshot) -> String {
-    let ports = FakeRedo::new(now.clone(), Some(OUTLOOK), Some(made.made_with(entry.id)));
+/// `entry` as a file from before keeps it, which doesn't say what its end did.
+fn from_before(entry: &HistoryEntry) -> HistoryEntry {
+    let mut entry = entry.clone();
+    let end = entry.dictation.as_mut().and_then(|made| made.end.as_mut());
+    end.expect("its end").ended_through = None;
+    entry
+}
+
+/// The providers the boxes of `layer` name.
+fn named(settings: &AppSettings, layer: &str) -> Vec<String> {
+    let Some(values) = values_of(settings, layer) else {
+        return Vec::new();
+    };
+    let drawn = followed(settings, values).workflow.expect("a workflow");
+    let drawn = crate::workflow::Workflow::from_json(&drawn).expect("it reads");
+    let steps = drawn.exits.iter().flat_map(|exit| &exit.steps);
+    let named = steps.filter_map(|step| step.values.get("post_process_provider_id"));
+    named
+        .filter_map(|name| Some(name.as_str()?.to_string()))
+        .collect()
+}
+
+/// Whom its text asks as it goes into `app` later, if anybody.
+fn asked_put_in(
+    now: &AppSettings,
+    app: &str,
+    entry: &HistoryEntry,
+    made: &DictationSnapshot,
+) -> String {
+    let ports = FakeRedo::new(now.clone(), Some(app), Some(made.made_with(entry.id)));
     let insert = crate::profile_redo::for_insert(&ports, entry, &made.settings, &|_| {});
     let asks = |call: &RedoCall| {
         matches!(
@@ -263,7 +294,9 @@ fn asked_put_in(now: &AppSettings, entry: &HistoryEntry, made: &DictationSnapsho
     };
     let again = ports.take().iter().any(asks);
     let values = insert.filter(|_| again).map(|insert| insert.values);
-    values.map_or("nobody".to_string(), |values| values.post_process_provider_id)
+    values.map_or("nobody".to_string(), |values| {
+        values.post_process_provider_id
+    })
 }
 
 /// `settings` where every box on the key of `kind` in `layer` lies on [`ELSEWHERE`].
@@ -523,17 +556,27 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
                 }
                 None => continue,
             };
+            let old = asked(&now, &from_before(&entry));
             let (asked, expected) = (asked(&now, &entry), expected(kind));
-            let put_in = asked_put_in(&now, &entry, &made);
+            let put_in = asked_put_in(&now, OUTLOOK, &entry, &made);
+            // A file from before knows a drawn one by its key alone.
+            let moved = kind == Kind::Drawn && since.starts_with("its key");
+            let right_old = old == if moved { IN_USE } else { expected };
+            // Nobody the profile and its boxes don't name.
+            let names = named(&now, MAIL);
+            let known = |one: &String| {
+                [IN_USE, MAIL_S, "nobody"].contains(&one.as_str()) || names.contains(one)
+            };
+            let known = [&asked, &old, &put_in].into_iter().all(known);
             let end = made.recorded_end();
             let there = resolve(&now, Some(OUTLOOK), MAIL, Some(&end), made.spoken);
             let there = there.map(|run| run.end.is_some());
             // One that is gone gives a job in the application's profile nothing either.
             let mistaken = since.starts_with("gone,") && !follows && there == Ok(true);
-            let right = asked == expected && !mistaken;
+            let right = asked == expected && right_old && known && !mistaken;
             wrong += usize::from(!right);
             table.push(format!(
-                "{} {since} | {kind:?} {} | asks {asked}, expected {expected} | put in: {put_in} | there: {there:?}",
+                "{} {since} | {kind:?} {} | asks {asked}, from before {old}, expected {expected} | put in: {put_in} | there: {there:?}",
                 if right { "      " } else { "WRONG " },
                 end.id,
             ));
@@ -541,4 +584,85 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
     }
     println!("{}", table.join("\n"));
     assert_eq!(wrong, 0, "ask somebody else:\n{}", table.join("\n"));
+}
+
+/// The profile of another application, whose own end drawn on `key` asks `named`,
+/// beside what `settings` have; a dictation there always asks a language model.
+fn with_chat(settings: &AppSettings, key: &str, named: &str) -> AppSettings {
+    let mut settings = settings.clone();
+    let mut chat = profile_for_test(&settings, CHAT, "Chat", |values| {
+        values.post_process_mode = PostProcessMode::Always;
+        values.post_process_provider_id = CHAT_S.to_string();
+    });
+    chat.apps = vec![NOTES.to_string()];
+    settings.profiles.push(chat);
+    settle(&mut settings, platform(), None);
+    drawing(&settings, CHAT, key, named).expect("the page takes it")
+}
+
+/// Another end that happens to do the same is none of the dictation's: the text asks
+/// nobody that neither the profile nor a box of it names. By its number it may be
+/// taken for it only where it names that provider itself.
+#[test]
+fn another_end_that_does_the_same_asks_nobody_its_profile_doesn_t_name() {
+    for kind in KINDS {
+        let then = stored(kind, false);
+        let made = dictated(&then, kind);
+        let entry = entry(&then, &made);
+        // Of another number: drawn before the dictation's went.
+        let beside = drawing(&then, MAIL, ELSEWHERE, OWN).expect("beside it");
+        let its = boxes(&then, MAIL, kind).into_iter().map(|exit| exit.id);
+        let now = its.fold(beside, |now, exit| {
+            with(&now, MAIL, vec![Edit::RemoveExit { exit }]).expect("it goes")
+        });
+        assert!(named(&now, MAIL).contains(&OWN.to_string()), "{kind:?}");
+        for entry in [&entry, &from_before(&entry)] {
+            assert_eq!(asked(&now, entry), IN_USE, "{kind:?}: another number");
+        }
+        let put_in = asked_put_in(&now, OUTLOOK, &entry, &made);
+        assert_ne!(put_in, OWN, "{kind:?}: another number, put in");
+    }
+    // Of the same number: drawn anew after the dictation's went.
+    let then = stored(Kind::Drawn, false);
+    let made = dictated(&then, Kind::Drawn);
+    let entry = entry(&then, &made);
+    let now = without(&then, MAIL, Kind::Drawn).expect("it goes");
+    let now = drawing(&now, MAIL, ELSEWHERE, OWN).expect("drawn anew");
+    let anew = boxes(&now, MAIL, Kind::Drawn);
+    assert_eq!(made.end.id, format!("box:{}", anew[0].id), "its number");
+    assert_eq!(asked(&now, &entry), OWN, "as its box says today");
+    assert_eq!(asked(&now, &from_before(&entry)), IN_USE);
+}
+
+/// The same with the end in another profile: picked in the wand's menu, and put in
+/// into its application.
+#[test]
+fn an_end_of_another_profile_asks_nobody_that_profile_doesn_t_name() {
+    let then = stored(Kind::Drawn, false);
+    let made = dictated(&then, Kind::Drawn);
+    let entry = entry(&then, &made);
+    for (key, names, now, before) in [
+        (Kind::Drawn.key(), OWN, OWN, OWN),
+        (Kind::Drawn.key(), SINCE, SINCE, SINCE),
+        (ELSEWHERE, OWN, OWN, CHAT_S),
+        (ELSEWHERE, SINCE, CHAT_S, CHAT_S),
+    ] {
+        let stored = with_chat(&then, key, names);
+        let there = boxes(&stored, CHAT, Kind::Drawn);
+        assert_eq!(made.end.id, format!("box:{}", there[0].id), "its number");
+        let values = values_of(&stored, CHAT).expect("Chat");
+        for (entry, expected) in [(&entry, now), (&from_before(&entry), before)] {
+            let mut run = crate::app_profiles::with_values(&stored, Some(&values));
+            ask_as_its_end(&mut run, &stored, entry, Some(CHAT));
+            let asked = run.post_process_provider_id;
+            assert_eq!(asked, expected, "on {key}, naming {names}");
+        }
+        let put_in = asked_put_in(&stored, NOTES, &entry, &made);
+        let known = ["nobody", CHAT_S, names].contains(&put_in.as_str());
+        assert!(known, "on {key}, naming {names}, put in: {put_in}");
+        assert!(
+            key != ELSEWHERE || names == OWN || put_in != names,
+            "another end: {put_in}"
+        );
+    }
 }
