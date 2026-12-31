@@ -17,6 +17,7 @@ import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/work
 import type { CirclePhase, Here } from "./circleFacts";
 import {
   DELIVERING,
+  delivers,
   newStep,
   placed,
   POST_PROCESS,
@@ -124,13 +125,18 @@ export const endsARecording = (steps: readonly Step[]): boolean =>
   steps.some((step) => step.do === "stop_recording") &&
   phaseThrough(steps, "text") === "idle";
 
-/** `steps` with a new one for `action`: at an end before what was typed, as
- * long as that is the last thing there. */
+/** What becomes of the text itself: before all that is appended to it. */
+const TEXT_FIRST = ["history", "insert", "clipboard"];
+
+/** `steps` with a new one for `action`: last, but at an end the text itself
+ * before all that is appended, and anything else before what was typed, as long
+ * as that is the last thing there. */
 const added = (steps: Step[], action: string): Step[] => {
-  const at =
-    endsARecording(steps) && steps[steps.length - 1].do === "append_typed"
-      ? -1
-      : steps.length;
+  const ends = endsARecording(steps);
+  let at = steps.length;
+  if (ends && TEXT_FIRST.includes(action))
+    while (delivers(steps[at - 1])) at -= 1;
+  else if (ends && steps[at - 1].do === "append_typed") at -= 1;
   return [...placed(steps.slice(0, at), newStep(action)), ...steps.slice(at)];
 };
 

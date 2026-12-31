@@ -618,6 +618,43 @@ test("a first end appends what was typed where the workflow only goes on to an i
           expect(does[does.length - 1].do).toBe("append_typed");
 });
 
+test("the text goes in before every text and key that follows it, taken out and chosen again too", () => {
+  const then = (own: string, action: string) =>
+    offersAt(
+      editingOf(BY_THE_WAY),
+      { circles: [2], phase: "text" },
+      steps(own),
+      { keys: "f9" },
+    )
+      .find((one) => one.action === action && !one.cannot)
+      ?.effect?.steps.map((step) => step.do)
+      .join(" ");
+  const saves = "stop_recording recognize history";
+  for (const action of ["insert", "clipboard"])
+    for (const after of [
+      "send_key",
+      "send_key append_typed",
+      "append_typed send_key",
+      "send_key send_key append_typed",
+      "append_typed",
+      "",
+    ])
+      expect(then(`${saves} ${after}`, action)).toBe(
+        `${saves} ${action} ${after}`.trim(),
+      );
+  expect(then(`${saves} type_text append_typed`, "insert")).toBe(
+    `${INSERTS} type_text append_typed`,
+  );
+  // A key pressed before the recording ends stays there.
+  expect(then(`send_key ${saves} send_key`, "insert")).toBe(
+    `send_key ${INSERTS} send_key`,
+  );
+  // Without the instruction it went on to, the text is saved first too.
+  expect(then("stop_recording recognize send_key append_typed", "insert")).toBe(
+    `${INSERTS} send_key append_typed`,
+  );
+});
+
 test("both are chosen by name, stored at once and change places", async () => {
   await show(BY_THE_WAY);
   await openBox("press F8");

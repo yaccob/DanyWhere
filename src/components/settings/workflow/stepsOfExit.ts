@@ -24,7 +24,7 @@ export const DELIVERING = [
   "send_key",
   "append_typed",
 ];
-const delivers = (step: Step | undefined) =>
+export const delivers = (step: Step | undefined) =>
   step !== undefined && DELIVERING.includes(step.do);
 /** Removed and added, but only right after the recognition. */
 export const POST_PROCESS = "post_process";
