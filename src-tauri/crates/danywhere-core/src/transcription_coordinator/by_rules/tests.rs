@@ -1237,7 +1237,9 @@ fn of_two_start_keys_the_first_one_waits() {
 
 /// A start waits for the dictation at work, and an app of another profile comes
 /// to the front: its keys are registered, as today, not those of the workflow
-/// the start was asked for in, where it begins all the same.
+/// the start was asked for in, where it begins all the same. While the key that
+/// asked for it is still down, the start key in front is there beside it, and
+/// nothing else (`by_state::beside_held`); today it comes once that key is up.
 #[test]
 fn while_a_start_waits_the_keys_of_the_profile_in_front_are_registered() {
     const MINE: &str = "ctrl+space";
@@ -1274,13 +1276,18 @@ fn while_a_start_waits_the_keys_of_the_profile_in_front_are_registered() {
                 assert!(matches!(desk.phase(), DictationPhase::Processing { .. }));
             });
             found.sequences += 1;
-            let [today, new] = [&both.old, &both.new].map(|desk| desk.keys());
-            if today != new {
+            let [mut wanted, new] = [&both.old, &both.new].map(|desk| desk.keys());
+            let there = |keys: &String| crate::key_sides::same_press(keys, other);
+            if both.new.is_down(MINE) && !wanted.iter().any(there) {
+                wanted.push(other.to_string());
+                wanted.sort();
+            }
+            if wanted != new {
                 let only = |a: &[String], b: &[String]| {
                     let only = a.iter().filter(|key| !b.contains(key));
                     only.cloned().collect::<Vec<_>>()
                 };
-                let (gone, more) = (only(&today, &new), only(&new, &today));
+                let (gone, more) = (only(&wanted, &new), only(&new, &wanted));
                 found.differs(format!("{line}: without {gone:?}, with {more:?}"), &done);
             }
             both.does(&Does::Worked);
