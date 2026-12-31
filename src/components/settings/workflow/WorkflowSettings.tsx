@@ -23,7 +23,7 @@ import {
   type LayeredSettings,
   type Scope,
 } from "@/lib/profileScope";
-import { WorkflowPicture } from "./WorkflowPicture";
+import { WorkflowPicture, type View } from "./WorkflowPicture";
 import { PostProcessWhen } from "../PostProcessMode";
 import { WorkflowList } from "./WorkflowList";
 import { useDarkTheme } from "./useDarkTheme";
@@ -210,6 +210,7 @@ export const WorkflowSettings: React.FC = () => {
     };
   }, [storedSettings, scopeKey, labels, rowText, t]);
 
+  const laid = useRef<() => View>();
   const {
     read,
     viewFailed,
@@ -235,7 +236,7 @@ export const WorkflowSettings: React.FC = () => {
     added,
     unmark,
     readAgain,
-  } = useDrawnWorkflow(scope, settings, os, dark, valueWords, compact);
+  } = useDrawnWorkflow(scope, settings, os, dark, valueWords, compact, laid);
   const view = read?.scopeKey === scopeKey ? read.view : undefined;
   const editing = read?.scopeKey === scopeKey ? read.editing : null;
   const drawn = shown?.drawn ?? null;
@@ -970,6 +971,7 @@ export const WorkflowSettings: React.FC = () => {
               stand={stand?.at ?? null}
               found={found}
               frameRef={picture}
+              laidRef={laid}
               {...pictureKeys}
               field={
                 <FieldOpening.Provider value={opening}>

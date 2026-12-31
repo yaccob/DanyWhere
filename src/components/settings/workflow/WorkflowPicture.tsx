@@ -139,6 +139,9 @@ export interface Moved {
   to: DrawnAt;
   /** What was worked at is gone, and this is the state before it. */
   gone?: true;
+  /** It was gone and is back: it lies in the frame where it did then, `from` of
+   * the picture as it was laid. */
+  laid?: View;
 }
 
 interface Props {
@@ -192,6 +195,8 @@ interface Props {
   keys?: string;
   /** The frame, for a page that puts the focus there. */
   frameRef?: React.RefObject<HTMLDivElement>;
+  /** Says how the picture is laid now, to a change that goes out from it. */
+  laidRef?: { current?: () => View };
   /** What of the picture before is where in this one: `first` stays at its
    * place on the screen, else, without it, the pair nearest the middle of
    * what one sees. */
@@ -231,7 +236,7 @@ const clamp = (scale: number) => Math.min(LARGEST, Math.max(SMALLEST, scale));
 
 /** The picture's size and where its corner lies in the frame, with the room
  * added around it for that (`roomFor`). */
-interface View {
+export interface View {
   scale: number;
   x: number;
   y: number;
@@ -281,7 +286,7 @@ interface Left {
  * The field of the chosen box or circle lies over the picture beside it
  * (`placeField.ts`) and goes along as the picture moves. The same workflow
  * drawn again keeps its size and its place: the changed box stays where it
- * is on the screen.
+ * is on the screen, and one deleted and brought back lies where it lay.
  *
  * It is one stop of the Tab key. In it the keyboard stands on one box or
  * circle at a time (`stand`), which the page moves (`onKey`); it is no
@@ -309,6 +314,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   doing = "",
   keys = "",
   frameRef,
+  laidRef,
   moved,
   field,
   opened = "",
@@ -342,6 +348,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   // The view as it is now: several turns of the wheel come before the next
   // drawing of the page.
   const now = useRef(view);
+  if (laidRef) laidRef.current = () => now.current;
   const [maxHeight, setMaxHeight] = useState<number | null>(null);
   const [placed, setPlaced] = useState<Pick<
     Placed,
@@ -829,20 +836,20 @@ export const WorkflowPicture: React.FC<Props> = ({
     placing.current.stay("again");
   };
 
-  /** Moves the picture as little as has the state with the middle `at` in
-   * sight, with room for its circle and the boxes beside it to begin. */
-  const stateInSight = (at: DrawnAt) => {
+  /** Moves the picture as little as has the box `at` in sight, or the state with
+   * that middle, with room for its circle and the boxes beside it to begin. */
+  const partInSight = (at: DrawnAt) => {
     const el = frame.current;
     if (!el || el.clientWidth === 0 || el.clientHeight === 0) return;
-    const { x, y } = inFrame(at);
+    const { x, y, width, height } = inFrame(at);
     const part = inSight(el);
-    const by = (is: number, low: number, seen: number) => {
-      const room = Math.min(BESIDE_STATE, seen / 2);
+    const by = (is: number, half: number, low: number, seen: number) => {
+      const room = Math.min(half || BESIDE_STATE, seen / 2);
       return Math.max(low + room, Math.min(is, low + seen - room)) - is;
     };
     const [dx, dy] = [
-      by(x, 0, el.clientWidth),
-      by(y, part.top, Math.max(part.height, 0)),
+      by(x + width / 2, width / 2, 0, el.clientWidth),
+      by(y + height / 2, height / 2, part.top, Math.max(part.height, 0)),
     ];
     if (dx || dy)
       lay(now.current.x + dx, now.current.y + dy, now.current.scale);
@@ -1238,13 +1245,16 @@ export const WorkflowPicture: React.FC<Props> = ({
         (best, one) => (!best || far(one) < far(best) ? one : best),
         null,
       );
-    const { x, y, scale } = now.current;
+    const { scale } = now.current;
+    const then = pair?.laid ?? now.current;
     lay(
-      x + (pair ? (pair.from.x - pair.to.x) * scale : 0),
-      y + (pair ? (pair.from.y - pair.to.y) * scale : 0),
+      then.x + (pair ? pair.from.x * then.scale - pair.to.x * scale : 0),
+      then.y + (pair ? pair.from.y * then.scale - pair.to.y * scale : 0),
       scale,
     );
-    if (pair?.gone && !open) stateInSight(pair.to);
+    if (pair?.laid || (pair?.gone && !open)) partInSight(pair.to);
+    // The field stays on the screen, and the picture doesn't go to its part.
+    if (pair?.laid && lies.current) lies.current.clear = false;
     // Only a new picture moves it.
   }, [drawn, of]);
 

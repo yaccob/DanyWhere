@@ -26,7 +26,7 @@ import type { AddedExit } from "./NewCommandField";
 import { addedBranch, opensNext, type AddedBranch } from "./addedBranch";
 import { atRest, standThere, type Stand } from "./pictureWalk";
 import { stepsNow, stepsOf, type Step } from "./stepsOfExit";
-import type { Moved } from "./WorkflowPicture";
+import type { Moved, View } from "./WorkflowPicture";
 
 /** A layer's workflow as the program says it, and what the page can change
  * of it: read together, so the field never offers one picture's box with
@@ -56,6 +56,10 @@ interface Last {
   /** The last one of which was known what can be changed. */
   known: { drawn: Drawn; editing: WorkflowEditing } | null;
 }
+
+/** Where a box lay as a change was made at it, by its layer and exit: taken
+ * away and back, it lies there again. As long as the steps of "Undo". */
+const worked = new Map<string, Pick<Moved, "from" | "laid">>();
 
 /** A change on its way, from the moment it is handed over until its picture
  * is there. */
@@ -159,6 +163,7 @@ export const useDrawnWorkflow = (
   dark: boolean,
   valueWords: ValueWords,
   compact: boolean,
+  laidNow: { current?: () => View },
 ) => {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
@@ -208,6 +213,10 @@ export const useDrawnWorkflow = (
   /** A change goes out from the picture shown. */
   const begin = useCallback((renamed: Renamed | null, undoes = false) => {
     const [shown, chosen] = [shownNow.current, chosenNow.current];
+    const box = boxOf(shown?.drawn, chosen ?? standNow.current?.at ?? null);
+    const laid = laidNow.current?.();
+    if (box && laid && !undoes)
+      worked.set(`${shown?.scopeKey} ${box.exits[0]}`, { from: box.at, laid });
     pending.current = shown?.drawn
       ? { drawn: shown.drawn, chosen, renamed, answered: false, undoes }
       : null;
@@ -375,6 +384,11 @@ export const useDrawnWorkflow = (
         addedAt = opensNext(drawn, editing?.exits ?? [], added);
         next = addedAt ?? next;
       }
+      const lay = (box: DrawnBox) => worked.get(`${scopeKey} ${box.exits[0]}`);
+      // What a change adds is new, also with the number of one that was there.
+      const kept =
+        change?.undoes === false ? drawn.boxes : [...follow.boxes.values()];
+      const back = drawn.boxes.find((box) => !kept.includes(box) && lay(box));
       const stepsBefore = stepsIn(before.editing, boxOf(before.drawn, chosen));
       const stepsAfter = stepsIn(editing, boxOf(drawn, next));
       setShown({
@@ -385,12 +399,14 @@ export const useDrawnWorkflow = (
             ? stepsNow(stepsBefore, stepsAfter)
             : undefined,
         moved: {
-          first: firstMoved(
-            before.drawn,
-            drawn,
-            chosen ?? change?.chosen ?? null,
-            follow,
-          ),
+          first: back
+            ? { ...lay(back)!, to: back.at }
+            : firstMoved(
+                before.drawn,
+                drawn,
+                chosen ?? change?.chosen ?? null,
+                follow,
+              ),
           all: allMoved(before.drawn, follow),
         },
       });
