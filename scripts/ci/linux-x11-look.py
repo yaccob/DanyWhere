@@ -974,22 +974,21 @@ def update(options, speech):
     app.install(options.released)
     old_version = app.version()
     say(old_version)
-    first_settings(
-        options.speech,
-        hold_threshold_ms=450,
-        custom_words=["Zirbenholz"],
-        append_trailing_space=True,
-        whats_new_last_seen_version="0.11.1",
-    )
+    chosen = {
+        "hold_threshold_ms": 450,
+        "custom_words": ["Zirbenholz"],
+        "append_trailing_space": True,
+        "whats_new_last_seen_version": "0.11.1",
+    }
+    first_settings(options.speech, **chosen)
     check("u1-old-starts", "0.11.1 starts", old_version, app.start())
     app.quit()
-
-    def person(values):
-        values["dictation_context"]["excluded_apps"] = values["dictation_context"]["excluded_apps"] + ["Made Up Vault"]
-        if values.get("default_values"):
-            values["default_values"]["context_excluded_apps"] = values["dictation_context"]["excluded_apps"]
-
-    store(person)
+    # An application of the person's own beside those left out by the factory. Handed over as the few values of a first
+    # start again: 0.11.1 writes its file only where it has something to complete, and the file before the update has to
+    # be one it wrote itself.
+    context = settings()["settings"]["dictation_context"]
+    context["excluded_apps"] = context["excluded_apps"] + ["Made Up Vault"]
+    first_settings(options.speech, **chosen, dictation_context=context)
     app.start()
     letter = write(os.path.join(work, "letter.txt"), "")
     spawn(["gedit", "--standalone", letter], "gedit.log")
