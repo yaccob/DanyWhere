@@ -3580,7 +3580,7 @@
         "notSaved": "Not saved yet",
         "savedAtOnce": "Saved. Changes apply at once.",
         "sameEntry": "The same transition stands in {{n}} places in the diagram.",
-        "sameState": "The same state as {{numbers}}, but here: {{here}}. A new transition is added in all of these places.",
+        "sameState": "The same state as {{numbers}}, but here: {{here}}. A new transition is added in each of these places where its trigger is possible.",
         "noKeyHeld": "no key held"
       },
       "undo": {

@@ -19,7 +19,8 @@ import { StoppedElsewhere } from "./StoppedElsewhere";
 const NOTHING = () => {};
 
 /** That the state stands elsewhere in the picture too, and what tells the two
- * apart: a new transition is one of the state, so it stands at each. */
+ * apart: a new transition is one of the state, so it stands at each where its
+ * key can do that. */
 const DrawnElsewhere: React.FC<
   Pick<NewExitProps, "circle" | "drawn" | "os">
 > = ({ circle, drawn, os }) => {

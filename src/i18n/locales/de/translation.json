@@ -3580,7 +3580,7 @@
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
         "sameEntry": "Derselbe Übergang steht an {{n}} Stellen im Diagramm.",
-        "sameState": "Derselbe Zustand wie {{numbers}}, hier aber: {{here}}. Ein neuer Übergang steht hier und dort.",
+        "sameState": "Derselbe Zustand wie {{numbers}}, hier aber: {{here}}. Ein neuer Übergang steht an jeder dieser Stellen, an der sein Auslöser möglich ist.",
         "noKeyHeld": "keine Taste gehalten"
       },
       "undo": {
