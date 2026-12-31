@@ -1,7 +1,7 @@
 //! Which workflow runs for a layer's values, the stored one or the lists',
 //! and what its ends do then.
 
-use super::{beside_lists_of, body, checksum, from_lists_of, lists_make, lossless, made_from};
+use super::{body, from_lists_of, lists_make, lossless, stands};
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
@@ -64,12 +64,7 @@ pub fn runs_while(
     let Some(stored) = &values.workflow else {
         return (made, Source::Lists);
     };
-    let theirs = if lossless(stored) {
-        made_from(stored, &checksum(values, hold_ms, platform, library))
-    } else {
-        beside_lists_of(stored, values, hold_ms)
-    };
-    if !theirs {
+    if !stands(stored, values, hold_ms, platform, library) {
         return (made, Source::Lists);
     }
     let Ok(workflow) = Workflow::from_json(stored) else {

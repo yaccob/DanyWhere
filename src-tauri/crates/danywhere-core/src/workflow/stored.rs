@@ -353,6 +353,22 @@ fn made_from(stored: &Value, sha256: &str) -> bool {
     from_lists_of(stored).is_some_and(|note| note.sha256 == sha256)
 }
 
+/// Whether `stored` is the workflow of a layer with `values` here: the one that
+/// stays in the file ([`settle`]) and runs ([`runs`]); else the lists make one.
+fn stands(
+    stored: &Value,
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> bool {
+    if lossless(stored) {
+        made_from(stored, &checksum(values, hold_ms, platform, library))
+    } else {
+        beside_lists_of(stored, values, hold_ms)
+    }
+}
+
 /// `stored` noted as made from no layer's values here and not lossless,
 /// so that [`settle`] replaces it with the lists' and keeps it to restore
 /// ([`couple`]).
@@ -615,22 +631,15 @@ fn current_noted(
 ) -> Option<Value> {
     let is_theirs = |stored: &Value| made_from(stored, &making.checksum_for(stored, values));
     match &values.workflow {
-        // A value that doesn't read is made anew, whatever it notes.
-        Some(stored)
-            if is_theirs(stored)
-                && !matches!(
-                    Stored::read_through(making.json, stored),
-                    Stored::Unreadable { .. }
-                ) =>
-        {
-            Some(stored.clone())
+        Some(stored) => {
+            let (hold_ms, sha256) = (making.hold_ms, making.changed_checksum(values));
+            // A value that doesn't read is made anew, whatever it notes.
+            let read = Stored::read_through(making.json, stored);
+            let reads = !matches!(read, Stored::Unreadable { .. });
+            (reads && stands(stored, values, hold_ms, making.platform, making.library)).then(|| {
+                renoted(stored, values, hold_ms, &sha256).unwrap_or_else(|| stored.clone())
+            })
         }
-        Some(stored) => renoted(
-            stored,
-            values,
-            making.hold_ms,
-            &making.changed_checksum(values),
-        ),
         None => kept
             .filter(|kept| made_from(&kept.workflow, &kept.sha256) && is_theirs(&kept.workflow))
             .map(|kept| {
