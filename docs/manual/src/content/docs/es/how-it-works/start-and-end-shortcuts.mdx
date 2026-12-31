@@ -54,13 +54,14 @@ Una combinación mantenida cuenta como soltada en cuanto sueltas su tecla princi
 
 ## Qué hace un final
 
-Lo que sigue al final de una grabación son las acciones de la transición que la terminó, en su orden, como **completar la grabación del texto, reconocer la voz, postprocesar, con dictados anteriores, guardar en el historial, insertar, espacio**. Haz clic en una transición de la página **Flujo de trabajo** para verlas en el campo que se abre al lado; las acciones que tiene todo final, como **reconocer la voz**, están allí en **Más ajustes para esta tecla…**:
+Lo que sigue al final de una grabación son las acciones de la transición que la terminó, en su orden, como **completar la grabación del texto, reconocer la voz, postprocesar, con dictados anteriores, guardar en el historial, insertar, espacio, añadir todo lo pulsado hasta ahora**. Haz clic en una transición de la página **Flujo de trabajo** para verlas en el campo que se abre al lado; las acciones que tiene todo final, como **reconocer la voz**, están allí en **Más ajustes para esta tecla…**:
 
 - **completar la grabación del texto** termina la grabación. **reconocer la voz** y **guardar en el historial** siempre forman parte de ello; están en gris y no se pueden quitar por separado.
 - **postprocesar:** el texto va a un modelo de lenguaje antes de entrar, como después de un atajo de instrucción, sin que digas ninguna instrucción. Después de un atajo de instrucción, la acción es **postprocesar con la instrucción**. Un dictado se posprocesa con esta acción solo mientras **Post procesamiento**, encima del diagrama, esté en **A petición**; con **Nunca** no se posprocesa ninguno, y con **Siempre** todos. De fábrica, solo lo tiene el final con la combinación del atajo de inicio.
 - **insertar** pone el texto donde está el cursor, o **al portapapeles** en su lugar.
 - **añadir un texto:** lo que va detrás del texto, como un espacio, una línea nueva o cualquier texto. Se añade llegue como llegue el dictado.
 - **pulsar una tecla:** una pulsación de tecla, como Intro, que se envía cuando el texto ya está dentro, y después otra si añades una segunda acción.
+- **añadir todo lo pulsado hasta ahora:** lo que has escrito durante el dictado llega a la aplicación, después del texto. De fábrica, cada final de un dictado tiene esta acción como última; [Lo que escribes mientras tanto](../dictation-from-start-to-end/#lo-que-escribes-mientras-tanto) cuenta más.
 
 **Añadir una acción** añade una acción que inserta, añade o pulsa una tecla; **↑** y **↓** la mueven y **×** la quita. Una acción puede trabajar con un valor propio: haz clic en ella y en **Diferir en** eliges, por ejemplo, otro prompt para **postprocesar**, que se suma a los prompts del perfil en lugar de una instrucción hablada, así que reglas como la de los párrafos siguen valiendo; donde las contradice, gana él. **Predeterminado** devuelve el valor. Lo que cambias vale solo para esta transición.
 
@@ -140,7 +141,7 @@ En un chat sueles querer decir tu mensaje y que se envíe, sin tocar el ratón. 
 
 1. Abre **Configuración básica › Flujo de trabajo** y haz clic en el estado de una grabación tocada, aquel al que lleva **soltar** de tu tecla de inicio.
 
-2. En el campo que se abre, haz clic en **Añadir una transición**, después en **Elegir tecla**, y pulsa la combinación con la que quieres enviar, por ejemplo <kbd>Ctrl+Intro</kbd> en Windows o <kbd>⌘↩</kbd> en un Mac. Como **Evento** elige **tocar**. Con **Añadir una acción** elige **completar la grabación del texto, insertar** o, para que el texto se posprocese antes, **completar la grabación del texto, postprocesar, insertar**. Añade también **pulsar una tecla** y elige <kbd>↩</kbd> (Intro). En **Adónde lleva** elige **al reposo (0)**. Luego **Añadir**.
+2. En el campo que se abre, haz clic en **Añadir una transición**, después en **Elegir tecla**, y pulsa la combinación con la que quieres enviar, por ejemplo <kbd>Ctrl+Intro</kbd> en Windows o <kbd>⌘↩</kbd> en un Mac. Como **Evento** elige **tocar**. Con **Añadir una acción** elige **completar la grabación del texto, insertar, añadir todo lo pulsado hasta ahora** o, para que el texto se posprocese antes, **completar la grabación del texto, postprocesar, insertar, añadir todo lo pulsado hasta ahora**. Añade también **pulsar una tecla** y elige <kbd>↩</kbd> (Intro). En **Adónde lleva** elige **al reposo (0)**. Luego **Añadir**.
 
 3. El campo se abre en la transición nueva, con el mismo formulario: cambia allí lo que quieras; se guarda al instante.
 
@@ -158,7 +159,7 @@ Si a menudo quieres que tus prompts pulan un dictado sin decir nada al respecto,
 
 <Steps>
 
-1. Como en la receta anterior, añade una tecla al estado de una grabación tocada, con una combinación que aún esté libre, por ejemplo <kbd>⌘⌥↩</kbd> en un Mac, y elige **completar la grabación del texto, postprocesar, insertar** con **Añadir una acción**.
+1. Como en la receta anterior, añade una tecla al estado de una grabación tocada, con una combinación que aún esté libre, por ejemplo <kbd>⌘⌥↩</kbd> en un Mac, y elige **completar la grabación del texto, postprocesar, insertar, añadir todo lo pulsado hasta ahora** con **Añadir una acción**.
 
 2. Para que esta tecla haga algo propio, como traducir al inglés, haz clic en la acción **postprocesar** y elige otro **Prompt**.
 

@@ -17,18 +17,18 @@ Die Seite steht unter **Grundeinstellungen › Workflow** und für jedes Profil 
 
 Das Diagramm besteht aus **Zuständen** und **Übergängen**. Der Zustand **0** ist die Ruhe, in der keine Aufnahme läuft, jeder andere Zustand hat eine eigene Nummer. Ein **Übergang** verlässt einen Zustand: Er nennt den **Auslöser**, also was du tust, und darunter die **Aktionen**, also was dann geschieht. Seine Linie führt zu dem Zustand, in dem du danach bist.
 
-Der Auslöser ist eine Taste und was mit ihr geschieht: **drücken**, **loslassen**, **festhalten** für die Haltezeit oder **andere Taste drücken**. Die Aktionen stehen darunter, eine pro Zeile, etwa **Textaufnahme starten**, **Textaufnahme abschließen**, **nachbearbeiten** und **einfügen**. Ein Übergang ohne Aktionen führt nur zum nächsten Zustand.
+Der Auslöser ist eine Taste und was mit ihr geschieht: **drücken**, **loslassen**, **festhalten** für die Haltezeit oder **andere Taste drücken**. Die Aktionen stehen darunter, eine pro Zeile, etwa **Textaufnahme starten**, **Textaufnahme abschließen**, **nachbearbeiten** und **einfügen**. Für das, was du währenddessen tippst, gibt es **alles bisher Gedrückte anhängen** und **gedrückte Taste anhängen**, siehe [Was du währenddessen tippst](../dictation-from-start-to-end/#was-du-währenddessen-tippst). Ein Übergang ohne Aktionen führt nur zum nächsten Zustand.
 
 Hier einige Übergänge eines Macs mit den Tasten einer neuen Installation, so wie die Liste unter dem Diagramm sie zeigt:
 
-| Zustand   | Taste                  | Was geschieht                                                                           | Führt zu           |
-| --------- | ---------------------- | --------------------------------------------------------------------------------------- | ------------------ |
-| Ruhe (0)  | ⌃ Leertaste drücken    | Textaufnahme starten                                                                    | Zustand 1          |
-| Zustand 1 | ⌃ Leertaste loslassen  | nichts                                                                                  | Zustand 3          |
-| Zustand 3 | ⌃ Leertaste drücken    | Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen | zurück in die Ruhe |
-| Zustand 1 | ⌃ Leertaste festhalten | nichts                                                                                  | Zustand 2          |
-| Zustand 2 | ⌃ Leertaste loslassen  | Textaufnahme abschließen, einfügen, Leerzeichen                                         | zurück in die Ruhe |
-| Zustand 1 | ⇥ drücken              | Textaufnahme abschließen, Anweisungsaufnahme starten                                    | Zustand 4          |
+| Zustand   | Taste                  | Was geschieht                                                                                                            | Führt zu           |
+| --------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| Ruhe (0)  | ⌃ Leertaste drücken    | Textaufnahme starten                                                                                                     | Zustand 1          |
+| Zustand 1 | ⌃ Leertaste loslassen  | nichts                                                                                                                   | Zustand 3          |
+| Zustand 3 | ⌃ Leertaste drücken    | Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen, alles bisher Gedrückte anhängen | zurück in die Ruhe |
+| Zustand 1 | ⌃ Leertaste festhalten | nichts                                                                                                                   | Zustand 2          |
+| Zustand 2 | ⌃ Leertaste loslassen  | Textaufnahme abschließen, einfügen, Leerzeichen, alles bisher Gedrückte anhängen                                         | zurück in die Ruhe |
+| Zustand 1 | ⇥ drücken              | Textaufnahme abschließen, Anweisungsaufnahme starten                                                                     | Zustand 4          |
 
 Lies es von der Ruhe aus: Tipp <kbd>⌃ Leertaste</kbd>, und die Aufnahme läuft, bis du sie erneut tippst; dann wird nachbearbeitet und eingefügt. Hältst du sie stattdessen länger als die Haltezeit, fügt das Loslassen sofort ein. <kbd>⇥</kbd> während der Aufnahme startet die [gesprochene Anweisung](../spoken-instruction/). Unter Windows heißt die Taste <kbd>Strg+Leertaste</kbd>. Unter Linux beginnt das Diagramm mit zwei Tasten, <kbd>Strg+Alt+Leertaste</kbd> und <kbd>Strg+Alt+Umschalt+Leertaste</kbd>.
 
@@ -111,7 +111,7 @@ In einem eigenen Zustand, etwa „Diktieren“, soll die Leertaste aufnehmen, so
 <Steps>
 
 1. Klick auf den Zustand, dann auf **Übergang hinzufügen**. Wähl die Leertaste und **niederdrücken**, füg die Aktion **Textaufnahme starten** hinzu und wähl unter **Führt zu** **einem neuen Zustand**. Klick auf **Hinzufügen**.
-2. Der Übergang hat ein Warndreieck und läuft noch nicht, denn im neuen Zustand beendet nichts die Aufnahme. Klick auf den neuen Zustand, dann auf **Übergang hinzufügen**. Wähl die Leertaste und **loslassen**, dann mit **Aktion hinzufügen** **Textaufnahme abschließen, nachbearbeiten, einfügen** und unter **Führt zu** den Zustand „Diktieren“. Klick auf **Hinzufügen**. Jetzt diktiert die Leertaste.
+2. Der Übergang hat ein Warndreieck und läuft noch nicht, denn im neuen Zustand beendet nichts die Aufnahme. Klick auf den neuen Zustand, dann auf **Übergang hinzufügen**. Wähl die Leertaste und **loslassen**, dann mit **Aktion hinzufügen** **Textaufnahme abschließen, nachbearbeiten, einfügen, alles bisher Gedrückte anhängen** und unter **Führt zu** den Zustand „Diktieren“. Klick auf **Hinzufügen**. Jetzt diktiert die Leertaste.
 3. Soll der Text so eingefügt werden, wie du ihn gesprochen hast, klick auf den Übergang, bei dem die Taste losgelassen wird, und dort auf **×** neben **nachbearbeiten**. Nur dieser Übergang ändert sich.
 4. **Übergang löschen** nimmt diesen Übergang mit seinen Aktionen und seinem Ziel weg, sonst nichts. Der Übergang, der die Aufnahme startet, hat dann wieder sein Warndreieck und läuft erst, wenn du am neuen Zustand wieder ein Ende hinzufügst.
 5. Für eine andere Taste klick bei einem der beiden Übergänge auf **Taste ändern** und drück sie. Das Feld nennt dann den anderen, der noch die Leertaste hat, und der Knopf **… auch am Übergang einsetzen, der noch … hat** gibt ihm die neue Taste auch.

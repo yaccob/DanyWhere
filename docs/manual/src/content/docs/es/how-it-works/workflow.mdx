@@ -17,18 +17,18 @@ La página está en **Configuración básica › Flujo de trabajo**, y para cada
 
 El diagrama se compone de **estados** y **transiciones**. El estado **0** es el reposo, donde no corre ninguna grabación, y cada otro estado tiene su propio número. Una **transición** sale de un estado: nombra el **disparador**, es decir, lo que haces, y debajo las **acciones**, es decir, lo que ocurre entonces. Su línea lleva al estado en el que estás después.
 
-El disparador es una tecla y lo que le pasa: **pulsar**, **soltar**, **mantener pulsado** durante el tiempo de pulsación, o **pulsar otra tecla**. Las acciones están debajo, una por línea, como **iniciar la grabación del texto**, **completar la grabación del texto**, **postprocesar** e **insertar**. Una transición sin acciones solo lleva al estado siguiente.
+El disparador es una tecla y lo que le pasa: **pulsar**, **soltar**, **mantener pulsado** durante el tiempo de pulsación, o **pulsar otra tecla**. Las acciones están debajo, una por línea, como **iniciar la grabación del texto**, **completar la grabación del texto**, **postprocesar** e **insertar**. Para lo que escribes mientras tanto están **añadir todo lo pulsado hasta ahora** y **añadir la tecla pulsada**, ver [Lo que escribes mientras tanto](../dictation-from-start-to-end/#lo-que-escribes-mientras-tanto). Una transición sin acciones solo lleva al estado siguiente.
 
 Aquí tienes algunas transiciones de un Mac con los atajos de una instalación nueva, tal como las muestra la lista bajo el diagrama:
 
-| Estado     | Tecla                      | Qué ocurre                                                                                  | Adónde lleva        |
-| ---------- | -------------------------- | ------------------------------------------------------------------------------------------- | ------------------- |
-| Reposo (0) | pulsar ⌃ Espacio           | iniciar la grabación del texto                                                              | al estado 1         |
-| estado 1   | soltar ⌃ Espacio           | nada                                                                                        | al estado 3         |
-| estado 3   | pulsar ⌃ Espacio           | completar la grabación del texto, postprocesar (con dictados anteriores), insertar, espacio | de vuelta al reposo |
-| estado 1   | mantener pulsado ⌃ Espacio | nada                                                                                        | al estado 2         |
-| estado 2   | soltar ⌃ Espacio           | completar la grabación del texto, insertar, espacio                                         | de vuelta al reposo |
-| estado 1   | pulsar ⇥                   | completar la grabación del texto, iniciar la grabación de la instrucción                    | al estado 4         |
+| Estado     | Tecla                      | Qué ocurre                                                                                                                      | Adónde lleva        |
+| ---------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Reposo (0) | pulsar ⌃ Espacio           | iniciar la grabación del texto                                                                                                  | al estado 1         |
+| estado 1   | soltar ⌃ Espacio           | nada                                                                                                                            | al estado 3         |
+| estado 3   | pulsar ⌃ Espacio           | completar la grabación del texto, postprocesar (con dictados anteriores), insertar, espacio, añadir todo lo pulsado hasta ahora | de vuelta al reposo |
+| estado 1   | mantener pulsado ⌃ Espacio | nada                                                                                                                            | al estado 2         |
+| estado 2   | soltar ⌃ Espacio           | completar la grabación del texto, insertar, espacio, añadir todo lo pulsado hasta ahora                                         | de vuelta al reposo |
+| estado 1   | pulsar ⇥                   | completar la grabación del texto, iniciar la grabación de la instrucción                                                        | al estado 4         |
 
 Léelo desde el reposo: toca <kbd>⌃ Espacio</kbd> y la grabación sigue hasta que lo vuelvas a tocar, lo que postprocesa e inserta. Si en cambio lo mantienes más que el tiempo de pulsación, al soltarlo se inserta enseguida. <kbd>⇥</kbd> durante la grabación inicia la [instrucción hablada](../spoken-instruction/). En Windows la tecla es <kbd>Ctrl+Espacio</kbd>. En Linux el diagrama empieza con dos teclas, <kbd>Ctrl+Alt+Espacio</kbd> y <kbd>Ctrl+Alt+Mayús+Espacio</kbd>.
 
@@ -111,7 +111,7 @@ En un estado propio, por ejemplo «Dictar», la barra espaciadora debe grabar mi
 <Steps>
 
 1. Haz clic en el estado y después en **Añadir una transición**. Elige la barra espaciadora y **pulsar**, añade la acción **iniciar la grabación del texto** y elige **a un estado nuevo** en **Adónde lleva**. Haz clic en **Añadir**.
-2. La transición tiene un triángulo de advertencia y todavía no funciona, porque en el estado nuevo nada termina la grabación. Haz clic en el estado nuevo y después en **Añadir una transición**. Elige la barra espaciadora y **soltar**, después, con **Añadir una acción**, **completar la grabación del texto, postprocesar, insertar**, y «Dictar» en **Adónde lleva**. Haz clic en **Añadir**. Ahora la barra espaciadora dicta.
+2. La transición tiene un triángulo de advertencia y todavía no funciona, porque en el estado nuevo nada termina la grabación. Haz clic en el estado nuevo y después en **Añadir una transición**. Elige la barra espaciadora y **soltar**, después, con **Añadir una acción**, **completar la grabación del texto, postprocesar, insertar, añadir todo lo pulsado hasta ahora**, y «Dictar» en **Adónde lleva**. Haz clic en **Añadir**. Ahora la barra espaciadora dicta.
 3. Si el texto debe insertarse tal como lo has dicho, haz clic en la transición en la que se suelta la tecla y allí en **×** junto a **postprocesar**. Solo cambia esta transición.
 4. **Eliminar transición** quita esta transición con sus acciones y su destino, y nada más. La transición que inicia la grabación vuelve a tener entonces su triángulo de advertencia y solo funciona cuando añades de nuevo un final en el estado nuevo.
 5. Para otra tecla, haz clic en **Cambiar tecla** en una de las dos transiciones y púlsala. El campo nombra entonces la otra, que todavía tiene la barra espaciadora, y el botón **Usar … también en la transición que aún tiene …** le da también la tecla nueva.

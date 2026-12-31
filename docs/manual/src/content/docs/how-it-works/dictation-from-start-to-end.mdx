@@ -106,6 +106,7 @@ The keys you type while a dictation records and is processed wait, and reach the
 
 - At a transition in the middle of a recording it takes along what you typed until then; the next one takes what came after it.
 - Where the dictation ends without it, what you typed since the last one is discarded.
+- If you cancel the dictation, or a transition discards its recording, what you typed still reaches the app.
 - If no transition of your workflow has it, nothing waits: what you type goes to the app at once.
 
 A key that has a transition of its own does what stands there. To have it reach the app as well, give that transition the action **append the pressed key**.

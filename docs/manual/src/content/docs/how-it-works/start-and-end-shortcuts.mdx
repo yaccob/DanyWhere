@@ -54,13 +54,14 @@ A held combination counts as released as soon as you release its main key, the k
 
 ## What an end does
 
-What follows the end of a recording are the actions of the transition that ended it, in their order, such as **finish text recording, recognize speech, post-process, with earlier dictations, save to History, insert, space**. Click a transition on the page **Workflow** to see them in the field at it, where the actions every end has, such as **recognize speech**, are under **More Settings for This Key…**:
+What follows the end of a recording are the actions of the transition that ended it, in their order, such as **finish text recording, recognize speech, post-process, with earlier dictations, save to History, insert, space, append everything pressed so far**. Click a transition on the page **Workflow** to see them in the field at it, where the actions every end has, such as **recognize speech**, are under **More Settings for This Key…**:
 
 - **finish text recording** ends the recording. **recognize speech** and **save to History** are always part of it; they are grey and can't be taken away by themselves.
 - **post-process:** the text goes to a language model before it goes in, as after an instruction shortcut, with no instruction to speak. After an instruction shortcut, the action is **post-process with the instruction**. A dictation is post-processed by this action only while **Post Processing**, above the diagram, is **On Request**; with **Never** nothing is, and with **Always** every dictation is. Out of the box, only the end on the start shortcut's combination has it.
 - **insert** puts the text where your cursor is, or **to the clipboard** instead.
 - **append a text:** what comes after the text, such as a space, a new line or any text you like. It is appended however the dictation arrives.
 - **press a key:** a key press such as Enter, sent after the text has gone in, and after it another one if you add a second action.
+- **append everything pressed so far:** what you typed during the dictation reaches the app, after the text. Out of the box every end of a dictation has it, as its last action; [Keys you type meanwhile](../dictation-from-start-to-end/#keys-you-type-meanwhile) says more.
 
 **Add an action** adds an action that inserts, appends or presses a key; **↑** and **↓** move it, and **×** takes it away. An action can work with a value of its own: click it, and under **Deviate in** you choose, for example, another prompt for **post-process**, which goes along with the profile's prompts in the place of a spoken instruction, so rules such as your paragraph rule still apply; where it disagrees with them, it wins. **Default** takes the value back. What you change goes for this transition alone.
 
@@ -140,7 +141,7 @@ In a chat, you usually want to say your message and have it sent, without reachi
 
 1. Open **Defaults › Workflow** and click the state of a tapped recording, the one the **release** of your start key leads to.
 
-2. In the field that opens, click **Add a Transition**, then **Choose Key**, and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac. As the **Event** choose **tap**. With **Add an action** choose **finish text recording, insert** or, to have the text post-processed first, **finish text recording, post-process, insert**. Add **press a key** too and choose <kbd>↩</kbd> (Enter). Under **Leads to** choose **rest (0)**. Then **Add**.
+2. In the field that opens, click **Add a Transition**, then **Choose Key**, and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac. As the **Event** choose **tap**. With **Add an action** choose **finish text recording, insert, append everything pressed so far** or, to have the text post-processed first, **finish text recording, post-process, insert, append everything pressed so far**. Add **press a key** too and choose <kbd>↩</kbd> (Enter). Under **Leads to** choose **rest (0)**. Then **Add**.
 
 3. The field opens at the new transition, with the same form: change there whatever you like; it is saved at once.
 
@@ -158,7 +159,7 @@ If you often want a dictation polished by your prompts without saying anything a
 
 <Steps>
 
-1. As in the recipe above, add a key to the state of a tapped recording, with a combination that is still free, for example <kbd>⌘⌥↩</kbd> on a Mac, and choose **finish text recording, post-process, insert** with **Add an action**.
+1. As in the recipe above, add a key to the state of a tapped recording, with a combination that is still free, for example <kbd>⌘⌥↩</kbd> on a Mac, and choose **finish text recording, post-process, insert, append everything pressed so far** with **Add an action**.
 
 2. To have this key do something of its own, such as translating into English, click the action **post-process** and choose another **Prompt**.
 

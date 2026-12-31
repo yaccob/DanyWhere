@@ -28,7 +28,7 @@
 ## Was sich mit dem Update ändert
 
 - **Deine Tasten stehen jetzt auf der Seite Workflow und tun, was sie vorher taten.** Die Seiten für die Tasten, für die Frage, wann nachbearbeitet wird, und für die Werte eines Profils gibt es nicht mehr; alles davon steht im Workflow, für die Grundeinstellungen und für jedes Profil.
-- **Was du während eines Diktats tippst, kommt nach dessen Text an,** in der getippten Reihenfolge, und nicht mitten darin. Das Update schaltet das einmal ein, auf einem Mac mit der Freigabe für die Bedienungshilfen und unter Linux, wo DanyWhere die Tastatur lesen darf. Mit **Getipptes nachschicken** schaltest du es aus. Unter Windows gibt es das noch nicht.
+- **Was du während eines Diktats tippst, kommt nach dessen Text an,** in der getippten Reihenfolge, und nicht mitten darin. Es geht auf einem Mac mit der Freigabe für die Bedienungshilfen und unter Linux, wo DanyWhere die Tastatur lesen darf, unter Windows noch nicht. In deinem Workflow macht das die Aktion **alles bisher Gedrückte anhängen**: Nimmst du sie an einem Ende weg, wird verworfen, was du vor diesem Ende tippst; nimmst du sie überall weg, geht das Getippte sofort an die App.
 - **Eine Tastenkombination wie ⌃Leertaste endet, wenn du die Leertaste loslässt,** nicht schon mit ⌃. Hältst du sie zum Diktieren, darfst du ⌃ früher loslassen.
 - **Unter Windows und Linux kopiert Alt+Umschalt+C nicht mehr dein letztes Diktat, sondern sammelt Kontext.** Unter Linux mit GNOME und Wayland kopiert es weiterhin. Hattest du dafür eine eigene Tastenkombination gewählt, bleibt sie.
 - **Unter Windows und Linux liest ein Diktat den markierten Text nicht mehr.** Mit gehen nur die Texte, die du sammelst.

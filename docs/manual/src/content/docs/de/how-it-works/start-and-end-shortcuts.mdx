@@ -54,13 +54,14 @@ Eine gehaltene Kombination gilt als losgelassen, sobald du ihre Haupttaste losl�
 
 ## Was ein Ende tut
 
-Was auf das Ende einer Aufnahme folgt, sind die Aktionen des Übergangs, der sie beendet hat, in ihrer Reihenfolge, etwa **Textaufnahme abschließen, Sprache erkennen, nachbearbeiten, mit früheren Diktaten, im Verlauf ablegen, einfügen, Leerzeichen**. Klick auf der Seite **Workflow** auf einen Übergang, und du siehst sie im Feld daneben; die Aktionen, die jedes Ende hat, etwa **Sprache erkennen**, stehen dort unter **Weitere Einstellungen für diese Taste …**:
+Was auf das Ende einer Aufnahme folgt, sind die Aktionen des Übergangs, der sie beendet hat, in ihrer Reihenfolge, etwa **Textaufnahme abschließen, Sprache erkennen, nachbearbeiten, mit früheren Diktaten, im Verlauf ablegen, einfügen, Leerzeichen, alles bisher Gedrückte anhängen**. Klick auf der Seite **Workflow** auf einen Übergang, und du siehst sie im Feld daneben; die Aktionen, die jedes Ende hat, etwa **Sprache erkennen**, stehen dort unter **Weitere Einstellungen für diese Taste …**:
 
 - **Textaufnahme abschließen** beendet die Aufnahme. **Sprache erkennen** und **im Verlauf ablegen** gehören immer dazu; sie sind grau und lassen sich nicht einzeln wegnehmen.
 - **nachbearbeiten:** Der Text geht an ein KI-Modell, bevor er eingefügt wird, wie nach einer Anweisungstaste, ohne dass du eine Anweisung sprichst. Nach einer Anweisungstaste heißt die Aktion **mit der Anweisung nachbearbeiten**. Durch diese Aktion wird ein Diktat nur nachbearbeitet, solange **Nachbearbeitung** über dem Diagramm auf **Auf Wunsch** steht; bei **Nie** wird keins nachbearbeitet, bei **Immer** jedes. Ab Werk hat ihn nur das Ende auf der Tastenkombination der Starttaste.
 - **einfügen** setzt den Text dort ein, wo dein Cursor steht, oder stattdessen **in die Zwischenablage**.
 - **Text anhängen:** was nach dem Text kommt, etwa ein Leerzeichen, eine neue Zeile oder ein beliebiger Text. Er wird angehängt, wie auch immer das Diktat ankommt.
 - **Taste drücken:** ein Tastendruck wie Enter, gesendet, nachdem der Text drin ist, und danach noch einer, wenn du eine zweite Aktion hinzufügst.
+- **alles bisher Gedrückte anhängen:** Was du während des Diktats getippt hast, kommt in der App an, nach dem Text. Ab Werk hat jedes Ende eines Diktats diese Aktion als letzte; mehr unter [Was du währenddessen tippst](../dictation-from-start-to-end/#was-du-währenddessen-tippst).
 
 **Aktion hinzufügen** fügt eine Aktion hinzu, die einfügt, anhängt oder eine Taste drückt; **↑** und **↓** verschieben sie, und **×** nimmt sie weg. Eine Aktion kann mit einem eigenen Wert arbeiten: Klick sie an, und unter **Abweichen bei** wählst du etwa einen anderen Prompt für **nachbearbeiten**. Er kommt zu den Prompts des Profils dazu, an der Stelle einer gesprochenen Anweisung; Regeln wie deine Absatzregel gelten also weiter, und wo er ihnen widerspricht, gewinnt er. **Vorgabe** nimmt den Wert zurück. Was du änderst, gilt nur für diesen Übergang.
 
@@ -140,7 +141,7 @@ In einem Chat willst du deine Nachricht meist sagen und abschicken, ohne zur Mau
 
 1. Öffne **Grundeinstellungen › Workflow** und klick auf den Zustand, in dem eine Aufnahme nach dem Tippen der Taste weiterläuft, den, zu dem das **loslassen** deiner Starttaste führt.
 
-2. Klick im Feld, das sich öffnet, auf **Übergang hinzufügen**, dann auf **Taste wählen**, und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Wähl als **Ereignis** **tippen**. Wähl mit **Aktion hinzufügen** **Textaufnahme abschließen, einfügen** oder, wenn der Text vorher nachbearbeitet werden soll, **Textaufnahme abschließen, nachbearbeiten, einfügen**. Füg noch **Taste drücken** hinzu und wähl <kbd>↩</kbd> (Enter). Unter **Führt zu** wählst du **der Ruhe (0)**. Dann **Hinzufügen**.
+2. Klick im Feld, das sich öffnet, auf **Übergang hinzufügen**, dann auf **Taste wählen**, und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Wähl als **Ereignis** **tippen**. Wähl mit **Aktion hinzufügen** **Textaufnahme abschließen, einfügen, alles bisher Gedrückte anhängen** oder, wenn der Text vorher nachbearbeitet werden soll, **Textaufnahme abschließen, nachbearbeiten, einfügen, alles bisher Gedrückte anhängen**. Füg noch **Taste drücken** hinzu und wähl <kbd>↩</kbd> (Enter). Unter **Führt zu** wählst du **der Ruhe (0)**. Dann **Hinzufügen**.
 
 3. Das Feld öffnet sich am neuen Übergang, mit demselben Formular: Ändere dort, was du willst; es wird sofort gespeichert.
 
@@ -158,7 +159,7 @@ Willst du ein Diktat oft von deinen Prompts glätten lassen, ohne etwas dazu zu 
 
 <Steps>
 
-1. Füg wie im Rezept oben dem Zustand, in dem eine Aufnahme nach dem Tippen der Taste weiterläuft, eine Taste hinzu, mit einer Tastenkombination, die noch frei ist, etwa <kbd>⌘⌥↩</kbd> auf dem Mac, und wähl mit **Aktion hinzufügen** **Textaufnahme abschließen, nachbearbeiten, einfügen**.
+1. Füg wie im Rezept oben dem Zustand, in dem eine Aufnahme nach dem Tippen der Taste weiterläuft, eine Taste hinzu, mit einer Tastenkombination, die noch frei ist, etwa <kbd>⌘⌥↩</kbd> auf dem Mac, und wähl mit **Aktion hinzufügen** **Textaufnahme abschließen, nachbearbeiten, einfügen, alles bisher Gedrückte anhängen**.
 
 2. Soll diese Taste etwas Eigenes tun, etwa ins Englische übersetzen, klick auf die Aktion **nachbearbeiten** und wähl einen anderen **Prompt**.
 

@@ -17,18 +17,18 @@ You find the page under **Defaults › Workflow**, and for each profile in its o
 
 The diagram is made of **states** and **transitions**. State **0** is rest, where no recording runs, and every other state has a number of its own. A **transition** leaves a state: it names the **trigger**, which is what you do, and below it the **actions**, which are what happens then. Its line leads to the state you are in afterwards.
 
-The trigger is a key and what happens to it: **press**, **release**, **hold** for the hold time, or **press another key**. The actions stand below it, one per line, such as **start text recording**, **finish text recording**, **post-process** and **insert**. A transition without actions only moves on to the next state.
+The trigger is a key and what happens to it: **press**, **release**, **hold** for the hold time, or **press another key**. The actions stand below it, one per line, such as **start text recording**, **finish text recording**, **post-process** and **insert**. For the keys you type meanwhile there are **append everything pressed so far** and **append the pressed key**, see [Keys you type meanwhile](../dictation-from-start-to-end/#keys-you-type-meanwhile). A transition without actions only moves on to the next state.
 
 Here are some transitions of a Mac with the shortcuts of a new installation, as the list below the diagram shows them:
 
-| State    | Key             | What happens                                                                 | Leads to     |
-| -------- | --------------- | ---------------------------------------------------------------------------- | ------------ |
-| Rest (0) | press ⌃ Space   | start text recording                                                         | state 1      |
-| state 1  | release ⌃ Space | nothing                                                                      | state 3      |
-| state 3  | press ⌃ Space   | finish text recording, post-process (with earlier dictations), insert, space | back to rest |
-| state 1  | hold ⌃ Space    | nothing                                                                      | state 2      |
-| state 2  | release ⌃ Space | finish text recording, insert, space                                         | back to rest |
-| state 1  | press ⇥         | finish text recording, start instruction recording                           | state 4      |
+| State    | Key             | What happens                                                                                                   | Leads to     |
+| -------- | --------------- | -------------------------------------------------------------------------------------------------------------- | ------------ |
+| Rest (0) | press ⌃ Space   | start text recording                                                                                           | state 1      |
+| state 1  | release ⌃ Space | nothing                                                                                                        | state 3      |
+| state 3  | press ⌃ Space   | finish text recording, post-process (with earlier dictations), insert, space, append everything pressed so far | back to rest |
+| state 1  | hold ⌃ Space    | nothing                                                                                                        | state 2      |
+| state 2  | release ⌃ Space | finish text recording, insert, space, append everything pressed so far                                         | back to rest |
+| state 1  | press ⇥         | finish text recording, start instruction recording                                                             | state 4      |
 
 Read it from rest: tap <kbd>⌃ Space</kbd>, and the recording keeps running until you tap it again, which post-processes and inserts. Hold it past the hold time instead, and letting go inserts at once. <kbd>⇥</kbd> during the recording starts the [spoken instruction](../spoken-instruction/). On Windows the key is <kbd>Ctrl+Space</kbd>. On Linux the diagram starts with two keys, <kbd>Ctrl+Alt+Space</kbd> and <kbd>Ctrl+Alt+Shift+Space</kbd>.
 
@@ -111,7 +111,7 @@ In a state of your own, such as "Dictate", the space bar is to record as long as
 <Steps>
 
 1. Click the state, then **Add a Transition**. Choose the space bar and **press down**, add the action **start text recording**, and choose **a new state** under **Leads to**. Click **Add**.
-2. The transition has a warning triangle and doesn't run yet, since nothing ends the recording in the new state. Click the new state, then **Add a Transition**. Choose the space bar and **let go**, then **finish text recording, post-process, insert** with **Add an action**, and "Dictate" under **Leads to**. Click **Add**. Now the space bar dictates.
+2. The transition has a warning triangle and doesn't run yet, since nothing ends the recording in the new state. Click the new state, then **Add a Transition**. Choose the space bar and **let go**, then **finish text recording, post-process, insert, append everything pressed so far** with **Add an action**, and "Dictate" under **Leads to**. Click **Add**. Now the space bar dictates.
 3. If the text is to be inserted as you spoke it, click the transition in which the key is let go of, and there **×** beside **post-process**. Only this transition changes.
 4. **Delete Transition** takes this transition away with its actions and its target, and nothing else. The transition that starts the recording then has its warning triangle again and runs only once you add an end at the new state again.
 5. For another key click **Change Key** at one of the two transitions and press it. The field then names the other one, which still has the space bar, and the button **Use … Also at the Transition Still on …** gives it the new key too.
