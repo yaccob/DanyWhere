@@ -3565,7 +3565,7 @@
       },
       "form": {
         "removeBox": "Supprimer la transition",
-        "removesAlso": "supprime aussi {{what}}",
+        "removesAlso": "emporte aussi {{what}}",
         "states_zero": "{{count}} états",
         "states_one": "{{count}} état",
         "states_two": "{{count}} états",
