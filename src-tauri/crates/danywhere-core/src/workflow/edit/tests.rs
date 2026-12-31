@@ -782,7 +782,7 @@ fn a_key_no_action_can_press_here_is_stored_and_its_box_says_which_and_why() {
             exit.steps.retain(|step| step.action != Action::SendKey);
             exit.steps.push(Step::with_key(Action::SendKey, key));
         }
-        let named = named(&workflow, &checks, checks.library, |_| made.clone());
+        let named = named(&workflow, &checks, |_| made.clone());
         assert_eq!(named.workflow, workflow, "{key}: stored as it is");
         let of_end = named.not_carried_out.get(&end.id);
         let of_end = of_end.map(|lacks| serde_json::to_value(lacks).unwrap());
