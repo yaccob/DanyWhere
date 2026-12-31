@@ -25,14 +25,24 @@ impl ByRules {
         if !self.records() || is_down || self.does_something(keys) {
             return;
         }
+        let after = self.once_they_went_up();
+        if let Some((after, ended)) = after.filter(|(after, _)| after.does_something(keys)) {
+            *self = after;
+            effects.extend(ended);
+        }
+    }
+
+    /// The run once the releases that only wait for a bounce counted, and what
+    /// comes of them, where they end the recording.
+    pub(super) fn once_they_went_up(&self) -> Option<(Self, Vec<Effect>)> {
+        if !self.records() || !self.reports.is_going_up() {
+            return None;
+        }
         let (mut after, mut ended) = (self.clone(), Vec::new());
         after.reports.they_went_up();
         after.keys(&mut ended);
         after.applies(None);
-        if !after.records() && after.does_something(keys) {
-            *self = after;
-            effects.extend(ended);
-        }
+        (!after.records()).then_some((after, ended))
     }
 
     /// Whether a press of `keys` does something where the run is.

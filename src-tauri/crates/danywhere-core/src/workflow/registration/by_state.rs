@@ -34,7 +34,10 @@
 //!   waits for a bounce, counts, and a key pressed before it, held on, is known
 //!   to be down by then ([`KeysNow::put_next`]); but for a key a person types
 //!   (`key_combo::rules::may_be_typed`), which stays with the app in front as
-//!   long as it does nothing here: whoever dictates may type meanwhile;
+//!   long as it does nothing here: whoever dictates may type meanwhile. Once
+//!   the release was reported and only waits for the bounce, that is over, and
+//!   such a key is registered too ([`KeysNow::and_typed`]), unless it is held
+//!   back there: here nothing is, and its tap would reach nobody;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
 //!   (`key_lock`).
@@ -201,6 +204,22 @@ impl KeysNow {
         }
         found.put_next(rest);
         found
+    }
+
+    /// With every key of `next`, where the releases reported lead, also those a
+    /// person types; but for one held back there on the machine the workflow
+    /// was made with, whose tap would be lost here.
+    pub fn and_typed(
+        mut self,
+        next: Option<Self>,
+        made_with: Option<(u64, KeyPlatform, KeyboardImplementation)>,
+    ) -> Self {
+        if let (Some(mut next), Some((_, platform, library))) = (next, made_with) {
+            next.keys
+                .retain(|key| key.how(platform, library) == How::AtOnce);
+            self.put_next(&next);
+        }
+        self
     }
 
     /// The keys of `next`, where the recording leads: here their press does

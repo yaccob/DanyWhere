@@ -108,9 +108,13 @@ impl ByRules {
                 now: KeysNow::at(&ready.evaluator, &place, &held, platform),
             });
         }
+        // The release that ends the recording is there and only waits for a
+        // bounce: whoever types now types after it.
+        let next = self.once_they_went_up();
+        let next = next.and_then(|(after, _)| Some(after.needs()?.now));
         self.ready.as_ref().map(|ready| KeysOf {
             kept: ready.kept.clone(),
-            now: self.keys_now(ready, &held),
+            now: (self.keys_now(ready, &held)).and_typed(next, ready.kept.made_with),
         })
     }
 
