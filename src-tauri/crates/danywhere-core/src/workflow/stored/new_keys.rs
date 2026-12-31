@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use super::super::from_lists::{Made, Origin};
-use super::super::model::{Exit, On, Workflow};
+use super::super::model::{On, Trigger, Workflow};
 use crate::end_keys::EndChoice;
 use crate::key_sides::identical_press;
 use crate::start_keys::{hold_binding_id, start_binding_id};
@@ -29,14 +29,14 @@ impl<'a> NewKeys<'a> {
         made: &'a Made,
     ) -> Self {
         let mut found: Vec<NewKey> = Vec::new();
-        for exit in made.workflow.exits.iter() {
+        for exit in made.workflow.triggers() {
             let (Some(old), Some(origin)) = (pressed(exit), made.origins.get(&exit.id)) else {
                 continue;
             };
             if found.iter().any(|key| key.origin == origin) {
                 continue;
             }
-            let mut now = workflow.exits.iter();
+            let mut now = workflow.triggers();
             let now = now
                 .find_map(|exit| pressed(exit).filter(|_| origins.get(&exit.id) == Some(origin)));
             if let Some(new) = now {
@@ -64,8 +64,8 @@ impl<'a> NewKeys<'a> {
 
 /// The combination that carries out `exit`; `None` for a command from
 /// outside and for an exit without one.
-fn pressed(exit: &Exit) -> Option<&str> {
-    exit.keys.as_deref().filter(|_| exit.on != On::Command)
+fn pressed(exit: Trigger<'_>) -> Option<&str> {
+    exit.keys.filter(|_| exit.on != On::Command)
 }
 
 /// Whether `origin` is entry `id` of `list`.

@@ -20,7 +20,7 @@ use super::decide::{of_exit, Decision};
 use super::from_lists::Made;
 use super::kept::Kept;
 use super::keys::same_key;
-use super::model::{Exit, On, OTHER_KEY};
+use super::model::{Exit, On, Trigger, OTHER_KEY};
 use super::run::{next_due_with, step_with, Event, Exits, Position};
 
 /// At most this many keys down and this many moments looked at: a person has
@@ -54,12 +54,10 @@ impl<'a> WaysOut<'a> {
     }
 
     /// Whether `exit` can be taken by what comes to DanyWhere here.
-    fn comes(&self, exit: &Exit) -> bool {
+    fn comes(&self, exit: Trigger) -> bool {
         match exit.on {
             On::Press => {
-                !self.commands
-                    && exit.keys.as_deref() != Some(OTHER_KEY)
-                    && self.heard.contains(&exit.id)
+                !self.commands && exit.keys != Some(OTHER_KEY) && self.heard.contains(&exit.id)
             }
             On::Release | On::Time => true,
             On::Command => self.commands,
@@ -78,12 +76,12 @@ impl<'a> WaysOut<'a> {
     /// Whether some press in some circle of a recording ends it: what is
     /// known where the circle isn't.
     pub(crate) fn anywhere(&self) -> bool {
-        let mut exits = self.made.workflow.exits.iter();
+        let mut exits = self.made.workflow.triggers();
         exits.any(|exit| {
             matches!(exit.on, On::Press | On::Command)
                 && self.phases.records(exit.from)
                 && self.comes(exit)
-                && self.ends(exit)
+                && self.ends(&exit)
         })
     }
 
@@ -93,12 +91,9 @@ impl<'a> WaysOut<'a> {
     pub(crate) fn by_a_key(&self, position: &Position, now_ms: u64) -> bool {
         let workflow = &self.made.workflow;
         let waits = |keys: &str| {
-            workflow.exits.iter().any(|exit| {
+            workflow.triggers().any(|exit| {
                 matches!(exit.on, On::Release | On::Time)
-                    && exit
-                        .keys
-                        .as_deref()
-                        .is_some_and(|named| same_key(named, keys))
+                    && exit.keys.is_some_and(|named| same_key(named, keys))
             })
         };
         let known = |position: &Position| {
@@ -114,10 +109,10 @@ impl<'a> WaysOut<'a> {
             let due = next_due_with(&mut exits, &at);
             let mut events: Vec<(Event, u64)> = Vec::new();
             for exit in workflow
-                .exits_from(at.circle)
-                .filter(|exit| self.comes(exit))
+                .triggers_from(at.circle)
+                .filter(|exit| self.comes(*exit))
             {
-                let keys = exit.keys.as_deref().unwrap_or_default();
+                let keys = exit.keys.unwrap_or_default();
                 match exit.on {
                     On::Press if at.held.len() < MOST_HELD => {
                         events.push((Event::Press(keys), now));

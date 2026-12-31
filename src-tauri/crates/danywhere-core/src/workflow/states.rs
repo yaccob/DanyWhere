@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use super::checks::{phase_after_all, phases_of, Phase, Phases};
 use super::decide::{of_exit, Decision};
 use super::from_lists::Made;
-use super::model::{Exit, On, Workflow, REST};
+use super::model::{On, Trigger, Workflow, REST};
 use super::run::{step, Event, Held, Position};
 use crate::start_keys::Roles;
 
@@ -63,8 +63,8 @@ pub(super) fn starts(
 ) -> HashMap<String, Drives> {
     let workflow = &made.workflow;
     let mut found = HashMap::new();
-    for exit in workflow.exits.iter().filter(|exit| phases.idle(exit.from)) {
-        let Ok(decided) = of_exit(made, exit) else {
+    for exit in workflow.triggers().filter(|exit| phases.idle(exit.from)) {
+        let Ok(decided) = of_exit(made, &exit) else {
             continue;
         };
         let binding_id = match decided.first() {
@@ -84,8 +84,8 @@ pub(super) fn starts(
 }
 
 /// How the key of `exit`, which starts a recording, drives it.
-pub fn drives(workflow: &Workflow, exit: &Exit) -> Drives {
-    let keys = exit.keys.as_deref().unwrap_or_default();
+pub fn drives(workflow: &Workflow, exit: Trigger) -> Drives {
+    let keys = exit.keys.unwrap_or_default();
     let runs_on = |passed: bool, now: u64| {
         let down = Position {
             circle: exit.to,

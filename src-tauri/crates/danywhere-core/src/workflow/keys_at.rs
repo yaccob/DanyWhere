@@ -12,7 +12,7 @@ use specta::Type;
 use super::checks::{phase_after, Phase};
 use super::diagram::{diagram, main_key, WorkflowDiagram, WorkflowState};
 use super::keys::same_key;
-use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
+use super::model::{Exit, On, Trigger, Workflow, OTHER_KEY, REST};
 use super::rules::Recording;
 use super::walk::{Walk, WalkState};
 use crate::key_sides::identical_press;
@@ -162,7 +162,8 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
 
 /// The picture of a workflow, as a walk through the workflow is followed in it.
 struct Picture<'w> {
-    exits: &'w [Exit],
+    /// Every key of its exits, by which the walk counts.
+    exits: Vec<Trigger<'w>>,
     /// Its states, rest first, and those it leaves out: the circles only a
     /// command leads to.
     states: Vec<WorkflowState>,
@@ -192,7 +193,7 @@ impl<'w> Picture<'w> {
             Some(((way.from as usize, way.exit?), to))
         });
         Self {
-            exits: &workflow.exits,
+            exits: workflow.triggers().collect(),
             leads: leads.collect(),
             states,
         }
@@ -272,8 +273,8 @@ fn walks(workflow: &Workflow) -> Vec<(&str, Walk)> {
 /// The combinations the exits press, each once, as they write them.
 fn pressed_keys(workflow: &Workflow) -> Vec<&str> {
     let mut pressed: Vec<&str> = Vec::new();
-    for exit in workflow.exits.iter().filter(|exit| exit.on == On::Press) {
-        let Some(keys) = exit.keys.as_deref().map(str::trim) else {
+    for exit in workflow.triggers().filter(|exit| exit.on == On::Press) {
+        let Some(keys) = exit.keys.map(str::trim) else {
             continue;
         };
         if keys != OTHER_KEY && !pressed.iter().any(|known| identical_press(known, keys)) {

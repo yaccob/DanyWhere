@@ -15,7 +15,7 @@ use crate::profile_layers::Scope;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID, WORKFLOW_FIELD};
 use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::checks::{phases_of, Phase};
-use crate::workflow::model::{Exit, On, Stored, Workflow, OTHER_KEY};
+use crate::workflow::model::{On, Stored, Trigger, Workflow, OTHER_KEY};
 use crate::workflow::stored::{self, Kept, MadeBy};
 
 /// The previous state of a layer's workflow, before it is brought back.
@@ -199,7 +199,7 @@ pub(in crate::workflow) fn changes(now: &ProfileValues, then: &ProfileValues) ->
     // another one for every exit that reaches it.
     for with_target in [false, true] {
         for Named { exit, .. } in otherwise(&now, &then, with_target) {
-            match (&exit.on, exit.keys.as_deref()) {
+            match (&exit.on, exit.keys) {
                 (On::Command, _) => changes.commands = true,
                 (_, None | Some(OTHER_KEY)) => {}
                 (_, Some(keys)) => {
@@ -296,10 +296,11 @@ fn names_back(now: &ProfileValues, then: &ProfileValues) -> Vec<String> {
     names
 }
 
-/// An exit with what it does as one text: its event, key, steps and rules, and
+/// An exit at one of its keys, with what it does as one text: its event, key,
+/// steps and rules, and
 /// where it is asked for the ways out of the circle it leads to.
 struct Named<'w> {
-    exit: &'w Exit,
+    exit: Trigger<'w>,
     does: String,
     /// What is recorded on the ways to where it stands; none where nothing leads
     /// there.
@@ -316,7 +317,7 @@ impl Named<'_> {
     /// Where it stands, once for each recording.
     fn places(&self) -> impl Iterator<Item = Place> + '_ {
         self.phases.iter().map(|phase| Place {
-            keys: self.exit.keys.clone(),
+            keys: self.exit.keys.map(str::to_string),
             command: self.exit.on == On::Command,
             at: format!("{} {:?}", self.exit.on.name(), self.exit.ms),
             phase: *phase,
@@ -328,13 +329,13 @@ fn named_exits(workflow: &Workflow, with_target: bool) -> Vec<Named<'_>> {
     let phases = phases_of(workflow);
     let ways_out = |circle: u32| -> Vec<String> {
         let mut out: Vec<String> = workflow
-            .exits_from(circle)
+            .triggers_from(circle)
             .map(|exit| format!("{} {:?}", exit.on.name(), exit.keys))
             .collect();
         out.sort();
         out
     };
-    let named = workflow.exits.iter().map(|exit| {
+    let named = workflow.triggers().map(|exit| {
         let does = serde_json::json!([exit.steps, exit.pieces, exit.ms]);
         let target = with_target.then(|| ways_out(exit.to));
         let recorded = phases.of(exit.from).iter().copied().map(Some);

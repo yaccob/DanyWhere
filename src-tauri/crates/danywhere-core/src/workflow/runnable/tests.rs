@@ -103,7 +103,7 @@ fn runs_at(boxes: &[Drawn], name: &str, down: &[(&str, bool)]) -> bool {
 /// [`runs_at`] on a way that comes with `recording`.
 fn runs_during(boxes: &[Drawn], name: &str, down: &[(&str, bool)], recording: Recording) -> bool {
     let workflow = flow(boxes);
-    let exit = workflow.exits.iter().find(|exit| exit.id == name).unwrap();
+    let exit = workflow.triggers().find(|exit| exit.id == name).unwrap();
     let down = down.iter().map(|(keys, held)| KeyDown {
         keys: keys.to_string(),
         reported: keys.to_string(),

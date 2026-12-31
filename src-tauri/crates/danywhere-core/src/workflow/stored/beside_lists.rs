@@ -36,9 +36,9 @@ use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
 use crate::workflow::change::brings_a_fault;
 use crate::workflow::checks::CheckContext;
 use crate::workflow::complete::whole;
-use crate::workflow::edit::{bare, with_origins, EditContext};
+use crate::workflow::edit::{bare, is_on, with_origins, EditContext};
 use crate::workflow::from_lists::Made;
-use crate::workflow::model::{On, Stored, Workflow, OTHER_KEY};
+use crate::workflow::model::{On, Stored, Workflow};
 
 /// What became of the workflows a person changed beside a change of the lists
 /// ([`keep_changed`]), by layer (`default` or a profile's id).
@@ -412,11 +412,8 @@ impl Change {
             if exit.on == On::Command {
                 continue;
             }
-            let Some(keys) = exit.keys.as_deref().filter(|keys| *keys != OTHER_KEY) else {
-                continue;
-            };
-            if let Some((_, to)) = renames.iter().find(|(from, _)| identical_press(from, keys)) {
-                exit.keys = Some(to.clone());
+            if let Some((_, to)) = renames.iter().find(|(from, _)| is_on(exit, from)) {
+                exit.set_keys(Some(to.clone()));
                 any = true;
             }
         }
@@ -534,7 +531,7 @@ fn other_boxes(before: &AppSettings, after: &AppSettings, id: &str) -> Option<Ot
     let boxes = |workflow: &Workflow| -> BTreeMap<String, Value> {
         let drawn = workflow.exits.iter().filter(|exit| exit.on != On::Command);
         let does = drawn.map(|exit| {
-            let keys = key_form(&exit.keys);
+            let keys = exit.keys_as(key_form);
             let does = serde_json::json!([
                 exit.from,
                 exit.on.name(),
@@ -753,7 +750,7 @@ fn other_keys(before: &AppSettings, after: &AppSettings) -> Vec<String> {
             return None;
         };
         let exits = workflow.exits.iter().filter(|exit| exit.on != On::Command);
-        let mut keys: Vec<String> = exits.map(|exit| key_form(&exit.keys)).collect();
+        let mut keys: Vec<String> = exits.flat_map(|exit| exit.keys_as(key_form)).collect();
         keys.sort();
         Some(keys)
     };

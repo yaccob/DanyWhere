@@ -14,7 +14,7 @@ use super::checks::phases_of;
 pub(crate) use super::checks::Phase;
 use super::from_lists::{Made, Origin};
 use super::kept::Kept;
-use super::model::{Exit, On, Workflow, REST, TOGGLE, TOGGLE_POST_PROCESS};
+use super::model::{Exit, On, Trigger, Workflow, REST, TOGGLE, TOGGLE_POST_PROCESS};
 use crate::end_keys::EndChoice;
 use crate::profiles::ProfileValues;
 
@@ -49,7 +49,8 @@ pub fn name_of(post_process: bool) -> &'static str {
 
 /// Whether `exit` is one for the command `name`.
 pub(crate) fn is_for(exit: &Exit, name: &str) -> bool {
-    exit.on == On::Command && exit.keys.as_deref().map(str::trim) == Some(name)
+    let named = |key: Trigger| key.keys.map(str::trim) == Some(name);
+    exit.on == On::Command && exit.triggers().any(named)
 }
 
 /// What `made` says of the command `name`.

@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use super::keys::{normalized, Keys};
-use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::model::{Action, On, Trigger, Workflow, OTHER_KEY, REST};
 
 /// The combination a key that is down was pressed as.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -47,7 +47,7 @@ pub(super) struct Down {
 impl Down {
     pub fn of(workflow: &Workflow) -> Self {
         let mut keys: Vec<Keys> = Vec::new();
-        for exit in workflow.exits.iter().filter(|exit| exit.on == On::Press) {
+        for exit in workflow.triggers().filter(|exit| exit.on == On::Press) {
             let read = named(exit).and_then(Keys::of);
             let new = read.filter(|read| !keys.iter().any(|known| known.same_key(read)));
             keys.extend(new);
@@ -60,12 +60,12 @@ impl Down {
         // Every circle again whenever one of its keys turns out not to be
         // sure: each has only finitely many to lose.
         while let Some(circle) = open.pop_front() {
-            for exit in workflow.exits_from(circle) {
+            for exit in workflow.triggers_from(circle) {
                 let Some(mut after) = down.after(exit) else {
                     continue;
                 };
                 let released: Vec<usize> = workflow
-                    .exits_from(exit.to)
+                    .triggers_from(exit.to)
                     .filter(|exit| exit.on == On::Release)
                     .filter_map(|exit| down.key(named(exit)?))
                     .collect();
@@ -91,13 +91,13 @@ impl Down {
 
     /// The keys surely down once `exit` was taken; `None` where nothing leads
     /// to its circle or it can't happen there.
-    pub fn after(&self, exit: &Exit) -> Option<Held> {
+    pub fn after(&self, exit: Trigger) -> Option<Held> {
         self.moved(self.in_circle.get(&exit.from)?, exit)
     }
 
     /// The keys down once `exit` was taken where `held` are; `None` where one
     /// of them would be pressed.
-    pub fn moved(&self, held: &Held, exit: &Exit) -> Option<Held> {
+    pub fn moved(&self, held: &Held, exit: Trigger) -> Option<Held> {
         let mut held = held.clone();
         let name = named(exit).unwrap_or_default();
         if let Some(key) = self.key(name) {
@@ -133,8 +133,8 @@ impl Down {
 
 /// The combination `exit` waits for; `None` for any other key, a command and
 /// an event this version doesn't know.
-pub(super) fn named(exit: &Exit) -> Option<&str> {
-    let name = exit.keys.as_deref()?.trim();
+pub(super) fn named(exit: Trigger<'_>) -> Option<&str> {
+    let name = exit.keys?.trim();
     let of_a_key = matches!(exit.on, On::Press | On::Release | On::Time);
     (of_a_key && name != OTHER_KEY).then_some(name)
 }
@@ -142,6 +142,6 @@ pub(super) fn named(exit: &Exit) -> Option<&str> {
 /// Whether `exit` waits for the very combination `pressed`. Of several releases
 /// of one main key in a state that one counts as the key goes up, and only where
 /// none is drawn for it the first one.
-pub(super) fn is_as_pressed(exit: &Exit, pressed: &str) -> bool {
+pub(super) fn is_as_pressed(exit: Trigger, pressed: &str) -> bool {
     named(exit).is_some_and(|name| crate::key_sides::same_press(name, pressed))
 }

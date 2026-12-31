@@ -17,7 +17,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use super::down::Down;
 use super::keys::{release_of_keys, Keys, Up};
-use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::model::{Action, Exit, On, Trigger, Workflow, OTHER_KEY, REST};
 use super::rules::{event_id, rules, KeyIs, Leads, Recording};
 use super::run::Exits;
 
@@ -317,8 +317,8 @@ impl Told for Nothing {
 
 /// An exit with its keys read.
 struct Way<'w> {
-    exit: &'w Exit,
-    /// Its place in the workflow.
+    exit: Trigger<'w>,
+    /// Its place among those of the workflow.
     at: usize,
     /// `None` for any other key, a command and what doesn't read.
     keys: Option<Keys>,
@@ -358,8 +358,8 @@ impl<'w> Ways<'w> {
         let mut out: HashMap<u32, Vec<Way>> = HashMap::new();
         let mut pressed: Vec<Keys> = Vec::new();
         let mut index: HashMap<&str, usize> = HashMap::new();
-        for (at, exit) in workflow.exits.iter().enumerate() {
-            let name = exit.keys.as_deref().unwrap_or_default();
+        for (at, exit) in workflow.triggers().enumerate() {
+            let name = exit.keys.unwrap_or_default();
             let any_other = exit.on == On::Press && name == OTHER_KEY;
             let keys = match exit.on {
                 On::Press | On::Release | On::Time if !any_other => Keys::of(name),
@@ -559,22 +559,22 @@ impl<'w> Ways<'w> {
             let exit = way.exit;
             let circle = exit.to;
             let after = self.handed_on(exit, WalkState { circle, held });
-            told.led_to(exit, &after);
+            told.led_to(&exit, &after);
             next.push((Some(way.at), after));
         };
         for way in self.out_of(state.circle) {
             let exit = way.exit;
             let Some(keys) = &way.keys else {
                 match exit.on {
-                    On::Press if exit.keys.as_deref() != Some(OTHER_KEY) => {}
+                    On::Press if exit.keys != Some(OTHER_KEY) => {}
                     On::Release => {}
-                    On::Time => told.not_timing(exit),
+                    On::Time => told.not_timing(&exit),
                     // Any other key and a command move no key of a state.
                     _ => take(way, state.held.clone(), told),
                 }
                 continue;
             };
-            let up = || (exit.keys.as_deref().unwrap_or_default().trim(), KeyIs::Up);
+            let up = || (exit.keys.unwrap_or_default().trim(), KeyIs::Up);
             let (name, is) = self.found(state, keys).unwrap_or_else(up);
             let can = match exit.on {
                 On::Press => state.held.len() < MOST_HELD,
@@ -584,19 +584,19 @@ impl<'w> Ways<'w> {
             };
             match rules().after(&exit.on, is).filter(|_| can) {
                 Some(_) if exit.on == On::Press => {
-                    take(way, state.held_with(name, self.pressed_by(exit)), told);
+                    take(way, state.held_with(name, self.pressed_by(&exit)), told);
                 }
                 Some(after) => {
                     if exit.on == On::Release {
-                        told.released(exit);
+                        told.released(&exit);
                     }
                     take(way, state.held_with(name, after), told);
                 }
-                None if exit.on == On::Time => told.not_timing(exit),
+                None if exit.on == On::Time => told.not_timing(&exit),
                 None if exit.on == On::Release => {
                     let down = state.held.iter().map(|(name, _)| Some(self.keys(name)));
                     if release_of_keys(down, keys) == Up::Modifiers {
-                        told.released(exit);
+                        told.released(&exit);
                         take(way, state.held.clone(), told);
                     }
                 }
@@ -650,7 +650,7 @@ impl<'w> Ways<'w> {
     /// holds the secret recording in the state both lead to: whoever holds that
     /// one back hands it on itself before the next goes down (`key_reports`), so
     /// it is up as well.
-    fn handed_on(&self, exit: &Exit, mut state: WalkState) -> WalkState {
+    fn handed_on(&self, exit: Trigger, mut state: WalkState) -> WalkState {
         if self.asked.is_empty() {
             return state;
         }
@@ -661,7 +661,7 @@ impl<'w> Ways<'w> {
             };
             let found = self.found(&state, &named);
             if found.is_none() && exit.on == On::Press && step.action == Action::PassKey {
-                let own = exit.keys.as_deref().and_then(Keys::of);
+                let own = exit.keys.and_then(Keys::of);
                 let is_own = |name: &str| {
                     own.as_ref()
                         .is_some_and(|own| self.keys(name).same_key(own))

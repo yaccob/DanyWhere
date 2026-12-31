@@ -18,7 +18,7 @@ use crate::workflow::complete::{is_marked, whole};
 use crate::workflow::diagram::diagram;
 use crate::workflow::edit::{bare, EditContext};
 use crate::workflow::ends::ends_a_recording;
-use crate::workflow::model::{Action, Exit, On, Step};
+use crate::workflow::model::{Action, Exit, On, Step, Trigger};
 use crate::workflow::run::{next_due, step, Event, Position};
 use crate::workflow::stored::{
     self, changed_checksum, changed_form, checksum, end_steps, lossless, settle,
@@ -256,7 +256,7 @@ fn play_alike(
                 _ => Event::Press(&presses[random.below(presses.len())]),
             };
             let (ran_a, ran_b) = (step(a, &in_a, event, now), step(b, &in_b, event, now));
-            let does = |taken: &[&Exit]| -> Vec<(Vec<Step>, Option<Value>)> {
+            let does = |taken: &[Trigger]| -> Vec<(Vec<Step>, Option<Value>)> {
                 let exits = taken.iter();
                 exits
                     .map(|exit| {

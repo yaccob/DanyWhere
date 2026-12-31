@@ -168,7 +168,7 @@ fn a_press_of_a_key_that_is_down_is_the_system_s_repeat() {
     let w = workflow();
     let held = at(0, &["ctrl+space"], 0);
     let ran = step(&w, &held, Event::Press("ctrl+space"), 100);
-    assert_eq!(ran.taken, Vec::<&Exit>::new());
+    assert!(ran.taken.is_empty());
     assert_eq!(ran.position, held);
 }
 
@@ -214,7 +214,7 @@ fn an_exit_with_a_step_this_version_doesn_t_know_isn_t_taken() {
         .steps
         .push(Step::of(Action::Unknown("speak_aloud".to_string())));
     let ran = step(&w, &at(2, &[], 0), Event::Press("ctrl+space"), 100);
-    assert_eq!(ran.refused.map(|exit| exit.id.as_str()), Some("x4"));
+    assert_eq!(ran.refused.map(|exit| exit.exit.id.as_str()), Some("x4"));
     assert_eq!(taken(&ran), (vec![], 2));
 }
 

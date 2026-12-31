@@ -43,7 +43,7 @@ use super::down::{is_as_pressed, named, Down, Held};
 use super::evaluator::Place;
 use super::keys::Keys;
 use super::keys_at::StatePhase;
-use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::model::{Action, Exit, On, Trigger, Workflow, OTHER_KEY, REST};
 use super::rules::{rules, KeyIs, Recording};
 use super::walk::WaitedFor;
 
@@ -297,15 +297,12 @@ impl Runnable {
             });
             state.arrivals.push(known);
         }
-        let exits = workflow.exits.iter().enumerate();
+        let exits = boxes.exits.iter().enumerate();
         Self {
             exits: exits.map(|(at, exit)| (exit.id.clone(), at)).collect(),
             not_running: arrivals.not_running(&boxes, &good, &asked),
             other_keys: boxes.other_keys(&arrivals),
-            only_drops: drops
-                .iter()
-                .map(|at| workflow.exits[*at].id.clone())
-                .collect(),
+            only_drops: drops.iter().map(|at| boxes.exits[*at].id.clone()).collect(),
             states,
             keys: boxes.down.keys,
             stopped: stopped.clone(),
@@ -317,7 +314,7 @@ impl Runnable {
     /// asked for by the keys the state has a box for the release of; where that
     /// is none either, the box runs where its steps lack nothing, so that no
     /// dictation loses one. At rest no key counts as down, as in the picture.
-    pub fn runs(&self, place: &Place, exit: &Exit) -> bool {
+    pub fn runs(&self, place: &Place, exit: Trigger) -> bool {
         if self.stopped.contains_key(&exit.id) {
             return false;
         }
@@ -349,7 +346,7 @@ impl Runnable {
         let found =
             found.or_else(|| state.answers(*at, |known| by_the_drawn(known) && began(known)));
         let found = found.or_else(|| state.answers(*at, by_the_drawn));
-        found.unwrap_or_else(|| first_lacking(exit, place.recording.into()).is_none())
+        found.unwrap_or_else(|| first_lacking(&exit, place.recording.into()).is_none())
     }
 
     /// Whether `exit` runs in some place of its state: not where it lacks
@@ -398,7 +395,7 @@ fn runs(leads: &Leads, good: &[bool]) -> bool {
 
 /// A workflow made ready to be followed.
 struct Boxes<'w> {
-    exits: &'w [Exit],
+    exits: Vec<Trigger<'w>>,
     stopped: &'w Stopped,
     down: Down,
     /// The key each exit names, by its place in [`Down::keys`].
@@ -414,14 +411,14 @@ impl<'w> Boxes<'w> {
     fn of(workflow: &'w Workflow, stopped: &'w Stopped) -> Self {
         let down = Down::of(workflow);
         let waited_for = WaitedFor::until_rest(workflow);
-        let exits = workflow.exits.iter();
+        let exits = workflow.triggers();
         let key_of: Vec<Option<usize>> = exits.map(|exit| down.key(named(exit)?)).collect();
         let mut out: HashMap<u32, Vec<usize>> = HashMap::from([(REST, Vec::new())]);
         let mut released: HashMap<u32, BTreeSet<usize>> = HashMap::new();
-        for (at, exit) in workflow.exits.iter().enumerate() {
+        for (at, exit) in workflow.triggers().enumerate() {
             out.entry(exit.to).or_default();
             let here = out.entry(exit.from).or_default();
-            if !(exit.on == On::Press && rules().ignores(exit)) {
+            if !(exit.on == On::Press && rules().ignores(&exit)) {
                 here.push(at);
             }
             if exit.on == On::Release {
@@ -435,7 +432,7 @@ impl<'w> Boxes<'w> {
         };
         let awaited = out.keys().map(awaited).collect();
         Self {
-            exits: &workflow.exits,
+            exits: workflow.triggers().collect(),
             stopped,
             down,
             key_of,
@@ -464,7 +461,7 @@ impl<'w> Boxes<'w> {
     /// Where the exit `at` leads from `from`: to rest, to another arrival, or
     /// nowhere; `None` where its event can't happen.
     fn after(&self, from: &Arrival, at: usize) -> Option<Result<Option<Arrival>, Lacks>> {
-        let (exit, key) = (&self.exits[at], self.key_of[at]);
+        let (exit, key) = (self.exits[at], self.key_of[at]);
         let stopped = self.stopped.get(&exit.id);
         // Its event may be one nobody can read.
         if let Some(lacks @ Lacks::Fault { .. }) = stopped {
@@ -473,7 +470,7 @@ impl<'w> Boxes<'w> {
         let is_down = key.is_some_and(|key| from.held.contains_key(&key));
         let mut all_up = false;
         let can = match &exit.on {
-            On::Press if exit.keys.as_deref().map(str::trim) == Some(OTHER_KEY) => true,
+            On::Press if exit.keys.map(str::trim) == Some(OTHER_KEY) => true,
             On::Press => key.is_some() && !is_down,
             On::Release => is_down,
             On::Time => is_down && key.is_some_and(|key| !from.passed.contains(&key)),
@@ -497,7 +494,7 @@ impl<'w> Boxes<'w> {
             passed.remove(&key);
             passed.extend((exit.on == On::Time).then_some(key));
         }
-        let recording = match recorded_after(exit, from) {
+        let recording = match recorded_after(&exit, from) {
             Ok(recording) => recording,
             Err(lacks) => return Some(Err(lacks)),
         };
@@ -531,7 +528,7 @@ impl<'w> Boxes<'w> {
             return Some(Err(Lacks::EndOfRecording { state, keys }));
         }
         held.retain(|key, _| !loose.contains(key) && !rules().at_rest(KeyIs::Down));
-        if held.is_empty() || stays_at_rest(exit) {
+        if held.is_empty() || stays_at_rest(&exit) {
             return Some(Ok(None));
         }
         let keys = held.into_values().map(|pressed| pressed.name).collect();
@@ -626,7 +623,7 @@ impl Arrivals {
                 // Of several the one that runs, as the evaluator takes them.
                 let by = boxes.out[&from.state].iter().filter(by).copied();
                 let by = by.min_by_key(|at| {
-                    let exit = &boxes.exits[*at];
+                    let exit = boxes.exits[*at];
                     let stopped = boxes.stopped.contains_key(&exit.id);
                     (stopped, !is_as_pressed(exit, &pressed.name))
                 });
@@ -832,7 +829,7 @@ impl Arrivals {
         let down_after = |from: usize, held: &Held, exit: usize| {
             let mut held = held.clone();
             held.retain(|key, _| boxes.has_release(self.all[from].state, *key));
-            let moved = boxes.down.moved(&held, &boxes.exits[exit]);
+            let moved = boxes.down.moved(&held, boxes.exits[exit]);
             moved.unwrap_or_default()
         };
         let nothing_ends = |at: usize, down: &Held, goes_on: bool| {

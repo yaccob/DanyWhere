@@ -5,7 +5,7 @@ use super::*;
 use crate::append_text::KeyPlatform;
 use crate::transcription_coordinator::standing::KeysOf;
 use crate::workflow::registration::by_state::{with_more, KeysNow};
-use crate::workflow::{Followed, REST};
+use crate::workflow::{Followed, Trigger, REST};
 
 impl ByRules {
     /// Whether a dictation is worked on.
@@ -262,13 +262,13 @@ fn platform_of(ready: &Ready) -> KeyPlatform {
 impl Ready {
     /// The combinations its press exits name, each with its exit, and those
     /// with the modifiers more with which one goes on to the instruction.
-    pub(super) fn presses_with_more(&self, platform: KeyPlatform) -> Vec<(String, &Exit)> {
-        let exits = self.whole.workflow.exits.iter();
+    pub(super) fn presses_with_more(&self, platform: KeyPlatform) -> Vec<(String, Trigger<'_>)> {
+        let exits = self.whole.workflow.triggers();
         let presses = exits.filter(|exit| exit.on == On::Press);
-        let named = presses.filter_map(|exit| Some((exit.keys.clone()?, exit)));
+        let named = presses.filter_map(|exit| Some((exit.keys?.to_string(), exit)));
         let (mut all, mut more): (Vec<_>, Vec<_>) = (named.collect(), Vec::new());
         for (name, exit) in &all {
-            let added = self.evaluator.holding_more(exit).unwrap_or_default();
+            let added = self.evaluator.holding_more(*exit).unwrap_or_default();
             let combos = with_more(name, &added, platform);
             more.extend(combos.into_iter().map(|combo| (combo, *exit)));
         }
@@ -284,7 +284,7 @@ impl Ready {
         let mut events: Vec<Happening> = exits
             .filter(|exit| comes(exit))
             .filter_map(|exit| {
-                let keys = exit.keys.clone().unwrap_or_default();
+                let keys = exit.keys.unwrap_or_default().to_string();
                 Some(match exit.on {
                     On::Press => Happening::Press(keys),
                     On::Time => Happening::Hold(keys),

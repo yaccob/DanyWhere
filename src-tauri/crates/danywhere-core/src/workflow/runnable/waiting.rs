@@ -34,7 +34,7 @@ pub struct OtherKey {
 
 impl Boxes<'_> {
     pub(super) fn other_keys(&self, arrivals: &Arrivals) -> Vec<OtherKey> {
-        let name = |at: usize| named(&self.exits[at]).unwrap_or_default();
+        let name = |at: usize| named(self.exits[at]).unwrap_or_default();
         let on = |at: usize| &self.exits[at].on;
         let happens = |at: usize, down: Option<usize>| {
             let mut ways = arrivals.all.iter().zip(&arrivals.ways);

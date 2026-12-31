@@ -414,7 +414,7 @@ impl<'w> Rules<'w> {
     fn step(&self, played: &Played, event: Happening, now: u64) -> Ran<'w> {
         let answer = self.evaluator.step(&self.place(played), &event, now);
         let exit_of = |id: &String| {
-            let mut exits = self.workflow.exits.iter();
+            let mut exits = self.workflow.triggers();
             exits.find(|exit| exit.id == *id).unwrap()
         };
         let held = |down: &Down| Held {

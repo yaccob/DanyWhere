@@ -41,7 +41,7 @@ use super::checks::{phase_after, phase_after_all, phases_of, Phase};
 use super::from_lists::{Made, Origin};
 use super::kept::Kept;
 use super::keys::same_key;
-use super::model::{Action, On, Workflow, REST};
+use super::model::{Action, On, Trigger, Workflow, REST};
 use super::run::{step, Event, Position};
 use crate::end_keys::EndChoice;
 use crate::settings::AppSettings;
@@ -62,10 +62,10 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
         )
     };
     let Some(combo) = workflow
-        .exits_from(REST)
+        .triggers_from(REST)
         .filter(|exit| exit.on == On::Press)
         .find(|exit| starts_here(&exit.id))
-        .and_then(|exit| exit.keys.clone())
+        .and_then(|exit| exit.keys.map(str::to_string))
     else {
         return Roles::default();
     };
@@ -123,25 +123,21 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
             Some(of_an_entry.unwrap_or(binding_id).to_string())
         });
     let phases = phases_of(workflow);
-    let in_a_recording = |exit: &&super::Exit| {
+    let in_a_recording = |exit: &Trigger| {
         phases.records(exit.from)
             && exit.on == On::Press
             && exit
                 .keys
-                .as_deref()
                 .is_some_and(|keys| crate::key_sides::identical_press(keys, &combo))
     };
-    let instruction = workflow
-        .exits
-        .iter()
-        .filter(in_a_recording)
-        .find_map(|exit| match made.origins.get(&exit.id) {
+    let instruction = workflow.triggers().filter(in_a_recording).find_map(|exit| {
+        match made.origins.get(&exit.id) {
             Some(Origin::Instructs { id }) => Some(id.clone()),
             _ => None,
-        });
+        }
+    });
     let end = workflow
-        .exits
-        .iter()
+        .triggers()
         .filter(in_a_recording)
         .find_map(|exit| match made.origins.get(&exit.id) {
             Some(Origin::Ends(EndChoice::Key(id))) => Some(id.clone()),
@@ -163,13 +159,13 @@ fn releases_while_down<'w>(
     workflow: &'w Workflow,
     recording: (u32, Phase),
     combo: &str,
-) -> Vec<&'w super::Exit> {
+) -> Vec<Trigger<'w>> {
     let (mut seen, mut open) = (HashSet::from([recording]), vec![recording]);
     let mut releases = Vec::new();
     while let Some((nr, phase)) = open.pop() {
-        for exit in workflow.exits_from(nr) {
-            let next = (exit.to, phase_after(exit, phase));
-            let named = exit.keys.as_deref();
+        for exit in workflow.triggers_from(nr) {
+            let next = (exit.to, phase_after(&exit, phase));
+            let named = exit.keys;
             let of_it = named.is_some_and(|keys| same_key(keys, combo));
             if of_it && exit.on == On::Release {
                 releases.push(exit);
@@ -194,9 +190,9 @@ pub fn outlives_its_hold(made: &Made, roles: &Roles, binding_id: &str) -> bool {
         binding_id: binding_id.to_string(),
     };
     let Some(combo) = workflow
-        .exits_from(REST)
+        .triggers_from(REST)
         .filter(|exit| exit.on == On::Press && made.origins.get(&exit.id) == Some(&starts))
-        .find_map(|exit| exit.keys.as_deref())
+        .find_map(|exit| exit.keys)
         .filter(|_| roles.hold.is_some())
     else {
         return false;
@@ -222,10 +218,10 @@ pub fn own_hold_end(made: &Made, binding_id: &str) -> Option<EndChoice> {
         binding_id: binding_id.to_string(),
     };
     let combo = workflow
-        .exits_from(REST)
+        .triggers_from(REST)
         .filter(|exit| exit.on == On::Press)
         .find(|exit| made.origins.get(&exit.id) == Some(&starts))
-        .and_then(|exit| exit.keys.as_deref())?;
+        .and_then(|exit| exit.keys)?;
     let pressed = step(workflow, &Position::rest(), Event::Press(combo), 0);
     let release = Event::Release(combo);
     let held = step(workflow, &pressed.position, release, LONG_AFTER);
@@ -242,12 +238,8 @@ pub fn own_hold_end(made: &Made, binding_id: &str) -> Option<EndChoice> {
 /// discards that. No hold shortcut of the lists names its release then
 /// ([`Roles::hold`] is its own binding); how the recording ends is the
 /// run's to decide.
-fn records_while_held(
-    pressed: &[&super::Exit],
-    tapped: &[&super::Exit],
-    held: &[&super::Exit],
-) -> bool {
-    let has = |exits: &[&super::Exit], actions: &[Action]| {
+fn records_while_held(pressed: &[Trigger], tapped: &[Trigger], held: &[Trigger]) -> bool {
+    let has = |exits: &[Trigger], actions: &[Action]| {
         exits
             .iter()
             .flat_map(|exit| &exit.steps)

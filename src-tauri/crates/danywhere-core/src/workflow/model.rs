@@ -236,6 +236,11 @@ pub struct Exit {
     pub id: String,
     pub from: u32,
     pub on: On,
+    /// Read through [`Exit::triggers`] alone; only the tests read it here.
+    #[cfg(not(any(test, feature = "test-support")))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    keys: Option<String>,
+    #[cfg(any(test, feature = "test-support"))]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keys: Option<String>,
     /// A hold time of the exit's own ([`On::Time`]).
@@ -250,7 +255,59 @@ pub struct Exit {
     pub extra: Extra,
 }
 
+/// One key an exit names, with the exit: what whoever looks for a key reads.
+/// An exit is one entry with one id, and each of its keys leads to it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Trigger<'w> {
+    pub exit: &'w Exit,
+    /// The combination, [`OTHER_KEY`] or a command's name.
+    pub keys: Option<&'w str>,
+}
+
+impl std::ops::Deref for Trigger<'_> {
+    type Target = Exit;
+
+    fn deref(&self) -> &Exit {
+        self.exit
+    }
+}
+
 impl Exit {
+    /// An exit that only leads on.
+    pub fn new(id: String, from: u32, on: On, keys: Option<String>, to: u32) -> Self {
+        Self {
+            id,
+            from,
+            on,
+            keys,
+            ms: None,
+            to,
+            steps: Vec::new(),
+            pieces: None,
+            extra: Extra::new(),
+        }
+    }
+
+    /// Its keys, each with it: the one place that reads them.
+    pub fn triggers(&self) -> impl Iterator<Item = Trigger<'_>> + Clone {
+        let keys = self.keys.as_deref();
+        std::iter::once(Trigger { exit: self, keys })
+    }
+
+    /// Its keys, each as `written` writes it and none in an order that says
+    /// something: what tells whether two exits name the same.
+    pub fn keys_as(&self, written: impl Fn(&str) -> String) -> Vec<String> {
+        let keys = self.triggers().map(|key| key.keys.unwrap_or_default());
+        let mut keys: Vec<String> = keys.map(written).collect();
+        keys.sort_unstable();
+        keys
+    }
+
+    /// Names `keys` in the place of those it named, which it gives back.
+    pub fn set_keys(&mut self, keys: Option<String>) -> Option<String> {
+        std::mem::replace(&mut self.keys, keys)
+    }
+
     /// Whether it appends what was typed so far ([`Action::AppendTyped`]).
     pub fn appends_typed(&self) -> bool {
         let mut steps = self.steps.iter();
@@ -506,6 +563,16 @@ impl Workflow {
     /// The exits of circle `nr`, in their order.
     pub fn exits_from(&self, nr: u32) -> impl Iterator<Item = &Exit> {
         self.exits.iter().filter(move |exit| exit.from == nr)
+    }
+
+    /// Every key of every exit, in their order ([`Exit::triggers`]).
+    pub fn triggers(&self) -> impl Iterator<Item = Trigger<'_>> + Clone {
+        self.exits.iter().flat_map(Exit::triggers)
+    }
+
+    /// [`Self::triggers`] of the exits of circle `nr`.
+    pub fn triggers_from(&self, nr: u32) -> impl Iterator<Item = Trigger<'_>> + Clone {
+        self.triggers().filter(move |exit| exit.from == nr)
     }
 
     /// The hold time of `exit`: its own, else the workflow's.

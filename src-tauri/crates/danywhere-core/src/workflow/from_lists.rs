@@ -899,17 +899,9 @@ impl<'a> Lists<'a> {
                 if let Some(origin) = way.origin {
                     origins.insert(id.clone(), origin);
                 }
-                workflow.exits.push(Exit {
-                    id,
-                    from,
-                    on: way.on,
-                    keys: way.keys,
-                    ms: None,
-                    to,
-                    steps: way.steps,
-                    pieces: way.pieces,
-                    extra: Default::default(),
-                });
+                let mut exit = Exit::new(id, from, way.on, way.keys, to);
+                (exit.steps, exit.pieces) = (way.steps, way.pieces);
+                workflow.exits.push(exit);
             }
         }
         (workflow, origins)

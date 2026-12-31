@@ -280,7 +280,7 @@ pub fn editing(
                     On::Command => "command".to_string(),
                     On::Unknown(name) => name.clone(),
                 },
-                keys: exit.keys.clone(),
+                keys: exit.triggers().find_map(|key| key.keys.map(str::to_string)),
                 ms: exit.ms.map(|ms| u32::try_from(ms).unwrap_or(u32::MAX)),
                 to: exit.to,
                 steps: serde_json::to_value(&exit.steps).unwrap_or(Value::Null),

@@ -14,7 +14,7 @@ use crate::end_keys::EndChoice;
 use crate::profiles::ProfileValues;
 use crate::workflow::checks::{phase_after, Phase};
 use crate::workflow::from_lists::Origin;
-use crate::workflow::model::{Action, Exit, On, Step, Workflow, OTHER_KEY};
+use crate::workflow::model::{Action, Exit, On, Step, Trigger, Workflow, OTHER_KEY};
 use crate::workflow::runnable::Lacks;
 
 /// The end of its own `exit` is, where it ends a recording by a key and is
@@ -56,7 +56,7 @@ pub(super) fn is_carried_out(exit: &Exit) -> bool {
 /// a command has none of its own, and none follows. Where no one key is named
 /// (none is chosen, or the exit waits for any other), only that it isn't carried
 /// out.
-pub(super) fn key_not_sent(exit: &Exit) -> Option<Lacks> {
+pub(super) fn key_not_sent(exit: Trigger) -> Option<Lacks> {
     let mut sent = exit
         .steps
         .iter()
@@ -66,8 +66,8 @@ pub(super) fn key_not_sent(exit: &Exit) -> Option<Lacks> {
         if own && exit.on == On::Command {
             return None;
         }
-        let keys = if own { &exit.keys } else { &step.key };
-        let keys = keys.as_deref().unwrap_or_default().trim();
+        let keys = if own { exit.keys } else { step.key.as_deref() };
+        let keys = keys.unwrap_or_default().trim();
         let why = crate::end_run::sent_here(keys).err()?;
         let exit = exit.id.clone();
         Some(if keys.is_empty() || keys == OTHER_KEY {
@@ -98,14 +98,18 @@ pub(crate) fn is_same_in(a: &ProfileValues, b: &ProfileValues, id: &str) -> bool
     let (Some(a), Some(b)) = (find(a, id), find(b, id)) else {
         return false;
     };
-    let keys = |exit: &Exit| exit.keys.clone().unwrap_or_default();
-    a.on == b.on && crate::key_sides::same_press(&keys(&a), &keys(&b))
+    let same = |a: Trigger, b: Trigger| {
+        crate::key_sides::same_press(a.keys.unwrap_or_default(), b.keys.unwrap_or_default())
+    };
+    a.on == b.on
+        && a.triggers()
+            .any(|a_key| b.triggers().any(|b_key| same(a_key, b_key)))
 }
 
 /// The key the exit `id` of the workflow of `values` ends a recording by,
 /// where it is an end of its own. None is known where any other key does.
 pub(crate) fn key_of(values: &ProfileValues, id: &str) -> Option<String> {
-    let keys = find(values, id)?.keys?;
-    let keys = keys.trim();
+    let exit = find(values, id)?;
+    let keys = exit.triggers().next()?.keys?.trim();
     (keys != OTHER_KEY).then(|| keys.to_string())
 }

@@ -240,10 +240,10 @@ fn hands_on_for_another_key(workflow: &Workflow, problem: &Problem) -> bool {
     else {
         return false;
     };
-    let exit = workflow.exits.iter().find(|one| one.id == *exit);
+    let exit = workflow.triggers().find(|one| one.id == *exit);
     exit.is_some_and(|exit| {
         let handed_on = exit.steps.get(*step).and_then(|step| step.key.as_deref());
-        exit.keys.as_deref() == Some(OTHER_KEY) || handed_on != exit.keys.as_deref()
+        exit.keys == Some(OTHER_KEY) || handed_on != exit.keys
     })
 }
 
@@ -280,8 +280,8 @@ pub fn keys_lost(
         let heard =
             |made: &Made, library| super::registration::heard(&values, made, platform, library);
         let (heard_before, heard_now) = (heard(&was, before), heard(&is, library));
-        for exit in &is.workflow.exits {
-            let Some(keys) = exit.keys.as_deref() else {
+        for exit in is.workflow.triggers() {
+            let Some(keys) = exit.keys else {
                 continue;
             };
             let known = |other: &String| crate::key_sides::identical_press(other, keys);
@@ -450,9 +450,8 @@ pub fn view_by(
     let problems = check(&workflow, &context);
     let unregistered: BTreeSet<String> = match keys_unheard {
         Some(_) => workflow
-            .exits
-            .iter()
-            .filter(|exit| exit.on == On::Press && exit.keys.as_deref() != Some(OTHER_KEY))
+            .triggers()
+            .filter(|exit| exit.on == On::Press && exit.keys != Some(OTHER_KEY))
             .map(|exit| exit.id.clone())
             .collect(),
         None => problems
@@ -466,9 +465,9 @@ pub fn view_by(
     // A command's exit names its command in `keys`; it is no key, and the
     // diagram doesn't draw it.
     let named_by = |id: &str| -> (Option<String>, Option<String>) {
-        match workflow.exits.iter().find(|exit| exit.id == id) {
-            Some(exit) if exit.on == On::Command => (None, exit.keys.clone()),
-            Some(exit) => (exit.keys.clone(), None),
+        match workflow.triggers().find(|exit| exit.id == id) {
+            Some(exit) if exit.on == On::Command => (None, exit.keys.map(str::to_string)),
+            Some(exit) => (exit.keys.map(str::to_string), None),
             None => (None, None),
         }
     };

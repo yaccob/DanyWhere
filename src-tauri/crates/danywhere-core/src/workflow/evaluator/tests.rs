@@ -394,7 +394,7 @@ fn a_hold_time_left_out_passes_once_its_exit_counts() {
     let workflow = space();
     let evaluator = Evaluator::of(&workflow);
     let place = evaluator.step(&Place::rest(), &Happening::Press("space".into()), 0);
-    let left_out = |exit: &Exit| exit.id == "held";
+    let left_out = |exit: Trigger| exit.id == "held";
     let time = Happening::TimePassed;
     let waits = evaluator.step_without(&place.place, &time, 1_000, left_out);
     assert!(waits.taken.is_empty());

@@ -9,7 +9,7 @@ use super::super::standing::same_workflow;
 use super::{mode_of, Follow};
 use crate::end_keys::EndChoice;
 use crate::workflow::run::Event;
-use crate::workflow::{Action, Exit, Kept, On, Workflow};
+use crate::workflow::{Action, Kept, On, Trigger, Workflow};
 
 /// Where a press was made that is remembered while a dictation is at work:
 /// the profile whose keys apply may be another one when that is done.
@@ -23,9 +23,9 @@ pub(super) struct RememberedIn {
 }
 
 /// The box `keys` take by `on` in `circle`.
-fn box_of<'w>(workflow: &'w Workflow, circle: u32, on: On, keys: &str) -> Option<&'w Exit> {
-    workflow.exits_from(circle).find(|exit| {
-        let named = exit.keys.as_deref();
+fn box_of<'w>(workflow: &'w Workflow, circle: u32, on: On, keys: &str) -> Option<Trigger<'w>> {
+    workflow.triggers_from(circle).find(|exit| {
+        let named = exit.keys;
         exit.on == on && named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
     })
 }
@@ -139,7 +139,7 @@ impl Follow {
         let workflow = &self.kept.as_ref()?.made.workflow;
         let pressed = box_of(workflow, self.position.circle, On::Press, keys)?;
         let passes = box_of(workflow, pressed.to, On::Time, keys);
-        let ms = passes.map(|exit| workflow.hold_ms_of(exit));
+        let ms = passes.map(|exit| workflow.hold_ms_of(&exit));
         Some(Duration::from_millis(ms.unwrap_or_default()))
     }
 }

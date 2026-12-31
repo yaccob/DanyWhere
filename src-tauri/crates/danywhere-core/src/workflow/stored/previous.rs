@@ -621,7 +621,7 @@ impl LayerChange<'_> {
         let stored = of_layer(settings, self.id)?;
         let mut workflow = bare(&Workflow::from_json(stored).ok()?);
         for exit in &mut workflow.exits {
-            exit.keys = None;
+            exit.set_keys(None);
             for step in &mut exit.steps {
                 if step.action == crate::workflow::Action::PassKey {
                     step.key = None;
@@ -980,10 +980,9 @@ fn keys_free(settings: &AppSettings, id: &str, workflow: &Workflow) -> Result<()
     keys_beside_layers(settings, id, &now, workflow)?;
     let keys_of = |workflow: &Workflow| -> Vec<String> {
         workflow
-            .exits
-            .iter()
+            .triggers()
             .filter(|exit| exit.on != On::Command)
-            .filter_map(|exit| exit.keys.clone())
+            .filter_map(|exit| exit.keys.map(str::to_string))
             .filter(|keys| keys != OTHER_KEY)
             .collect()
     };

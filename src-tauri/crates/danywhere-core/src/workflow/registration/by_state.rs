@@ -50,6 +50,7 @@ use crate::workflow::ends::ends_a_recording;
 use crate::workflow::evaluator::{Evaluator, Place};
 use crate::workflow::keys::{normalized, of_kinds};
 use crate::workflow::keys_at::StatePhase;
+use crate::workflow::model::Trigger;
 
 /// How a combination is registered with the keyboard library.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -324,17 +325,17 @@ impl KeysNow {
 }
 
 impl KeyNow {
-    fn of(evaluator: &Evaluator, exit: &Exit, combo: &str) -> Self {
+    fn of(evaluator: &Evaluator, exit: Trigger, combo: &str) -> Self {
         let does = |action: Action| exit.steps.iter().any(|step| step.action == action);
         let cuts = does(Action::StartInstruction);
         Self {
             combo: combo.trim().to_string(),
             exit: Some(exit.id.clone()),
             secret_ms: does(Action::StartSecret).then(|| evaluator.hold_ms_after(exit)),
-            ends: ends_a_recording(exit),
+            ends: ends_a_recording(&exit),
             cuts,
             types: exit.from == REST
-                || (evaluator.ignores(exit) && evaluator.is_pressed_at_rest(combo)),
+                || (evaluator.ignores(&exit) && evaluator.is_pressed_at_rest(combo)),
             on_a_key_down: false,
         }
     }

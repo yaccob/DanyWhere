@@ -48,7 +48,7 @@ impl ByRules {
     /// Whether a press of `keys` does something where the run is.
     fn does_something(&self, keys: &str) -> bool {
         let press = Happening::Press(keys.to_string());
-        let left_out = |exit: &Exit| self.leaves_out(exit);
+        let left_out = |exit: Trigger| self.leaves_out(exit);
         self.ready.as_ref().is_some_and(|ready| {
             // No hold time passes: the key it is of went up before.
             let answer = ready

@@ -13,7 +13,7 @@ use super::super::runner::did_of;
 use super::*;
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
 use crate::workflow::keys_at::StatePhase;
-use crate::workflow::{Action, Exit, Made, On, OTHER_KEY};
+use crate::workflow::{Action, Made, On, Trigger, OTHER_KEY};
 
 /// What a dictation does otherwise once the evaluator runs it. Each is left
 /// out of the evaluator on request, so that a sequence counts as meant to
@@ -44,8 +44,8 @@ struct ByRules<'w> {
 
 impl ByRules<'_> {
     fn happens(&mut self, event: Happening, ms: u64) {
-        let only_an_instruction = |exit: &Exit| {
-            let named = exit.keys.as_deref().unwrap_or_default();
+        let only_an_instruction = |exit: Trigger| {
+            let named = exit.keys.unwrap_or_default();
             let Happening::Press(combo) = &event else {
                 return false;
             };

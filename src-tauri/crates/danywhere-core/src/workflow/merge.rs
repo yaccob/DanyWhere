@@ -9,20 +9,20 @@ use super::keys::normalized;
 use super::model::{Exit, Workflow, REST};
 use super::model::{On, OTHER_KEY};
 
-/// The key an exit's event names, in one spelling.
-fn event_key(exit: &Exit) -> String {
-    match (&exit.on, exit.keys.as_deref()) {
-        (On::Press, Some(OTHER_KEY)) => OTHER_KEY.to_string(),
-        (On::Press | On::Release | On::Time, Some(keys)) => normalized(keys),
-        (_, keys) => keys.unwrap_or_default().trim().to_string(),
-    }
+/// The keys an exit's event names, in one spelling.
+fn event_keys(exit: &Exit) -> Vec<String> {
+    exit.keys_as(|keys| match exit.on {
+        On::Press if keys == OTHER_KEY => OTHER_KEY.to_string(),
+        On::Press | On::Release | On::Time => normalized(keys),
+        _ => keys.trim().to_string(),
+    })
 }
 
 /// What an exit does apart from where it leads, as one text.
 fn behaviour(exit: &Exit) -> String {
     serde_json::json!([
         exit.on.name(),
-        event_key(exit),
+        event_keys(exit),
         exit.ms,
         exit.steps,
         exit.pieces,
@@ -32,8 +32,8 @@ fn behaviour(exit: &Exit) -> String {
 }
 
 /// The order of exits within a circle: by event and key.
-fn order(exit: &Exit) -> (String, String, Option<u64>) {
-    (exit.on.name().to_string(), event_key(exit), exit.ms)
+fn order(exit: &Exit) -> (String, Vec<String>, Option<u64>) {
+    (exit.on.name().to_string(), event_keys(exit), exit.ms)
 }
 
 impl Workflow {
@@ -113,12 +113,11 @@ impl Workflow {
             for exit in exits_of.get(&nr).into_iter().flatten() {
                 let to = stands_for(exit.to);
                 naming.insert(format!("x{}", exits.len() + 1), exit.id.clone());
-                exits.push(Exit {
-                    id: format!("x{}", exits.len() + 1),
-                    from: new_nr[&nr],
-                    to: new_nr.get(&to).copied().unwrap_or(to),
-                    ..(*exit).clone()
-                });
+                let mut exit = (*exit).clone();
+                exit.id = format!("x{}", exits.len() + 1);
+                exit.from = new_nr[&nr];
+                exit.to = new_nr.get(&to).copied().unwrap_or(to);
+                exits.push(exit);
             }
         }
         (

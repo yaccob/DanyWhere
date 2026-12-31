@@ -392,7 +392,7 @@ fn command_as_its_key(
     }
     let own = ends.standing_for(choice);
     let command = *own.first()?;
-    let names_it = |exit: &&Exit| exit.keys.as_deref().map(str::trim) == Some(TOGGLE_POST_PROCESS);
+    let names_it = |exit: &&Exit| commands::is_for(exit, TOGGLE_POST_PROCESS);
     if own.iter().any(|exit| exit.on != On::Command)
         || own.iter().all(names_it)
         || ends.of_commands_only()

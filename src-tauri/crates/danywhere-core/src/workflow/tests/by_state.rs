@@ -24,7 +24,7 @@ fn places(evaluator: &Evaluator, most: usize) -> Vec<Place> {
         let place = found[at].clone();
         at += 1;
         for exit in evaluator.possible(&place) {
-            let keys = exit.keys.clone().unwrap_or_default();
+            let keys = exit.keys.unwrap_or_default().to_string();
             let event = match exit.on {
                 On::Press if keys == OTHER_KEY => Happening::Press("ctrl+shift+f12".into()),
                 On::Press => Happening::Press(keys),

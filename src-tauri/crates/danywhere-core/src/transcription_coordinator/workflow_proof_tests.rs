@@ -906,7 +906,7 @@ fn why_not_by_its_tap(workflow: &crate::workflow::Workflow, combo: &str) -> &'st
     if up.position.circle == REST {
         return "its next press goes on, its release ends";
     }
-    let does_nothing = |taken: &[&crate::workflow::Exit]| {
+    let does_nothing = |taken: &[crate::workflow::Trigger]| {
         taken
             .iter()
             .all(|exit| exit.steps.is_empty() && exit.to == released.position.circle)

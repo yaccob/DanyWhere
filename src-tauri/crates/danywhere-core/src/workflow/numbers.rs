@@ -187,7 +187,7 @@ pub(super) fn numbered_like(made: &Workflow, was: &Workflow) -> Workflow {
     let mut numbers = BTreeMap::from([(REST, REST)]);
     let mut taken = BTreeSet::from([REST]);
     // The keys that do now what others did, each with that other one.
-    let mut instead: HashMap<String, String> = HashMap::new();
+    let mut instead: HashMap<Vec<String>, Vec<String>> = HashMap::new();
     let mut open = VecDeque::from([REST]);
     while let Some(circle) = open.pop_front() {
         let there = numbers[&circle];
@@ -214,8 +214,8 @@ pub(super) fn numbered_like(made: &Workflow, was: &Workflow) -> Workflow {
     renumbered(made, &numbers)
 }
 
-fn key_of(exit: &Exit) -> String {
-    normalized(exit.keys.as_deref().unwrap_or_default())
+fn key_of(exit: &Exit) -> Vec<String> {
+    exit.keys_as(normalized)
 }
 
 /// Whether an exit is, in some way, one of before.
@@ -229,7 +229,7 @@ fn pairs<'a>(
     circle: u32,
     was: &'a Workflow,
     there: u32,
-    instead: &HashMap<String, String>,
+    instead: &HashMap<Vec<String>, Vec<String>>,
 ) -> Vec<(&'a Exit, &'a Exit)> {
     let stays = |exit: &Exit| exit.to == exit.from;
     let leads_alike = |a: &Exit, b: &Exit| stays(a) == stays(b) && (a.to == REST) == (b.to == REST);

@@ -1661,10 +1661,10 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
                     "{what}: during a recording"
                 );
                 let heard = heard(&kept.values, &kept.made, platform, library);
-                for exit in kept.made.workflow.exits.iter().filter(|exit| {
+                for exit in kept.made.workflow.triggers().filter(|exit| {
                     // A press that changes nothing isn't drawn.
                     exit.on == On::Press
-                        && exit.keys.as_deref() != Some(OTHER_KEY)
+                        && exit.keys != Some(OTHER_KEY)
                         && (!exit.steps.is_empty() || exit.to != exit.from)
                 }) {
                     assert_eq!(

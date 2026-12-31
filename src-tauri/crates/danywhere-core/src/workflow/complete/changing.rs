@@ -76,8 +76,12 @@ fn without(workflow: &Workflow, circles: &[u32]) -> Workflow {
         // One key for a release, whatever modifiers each names, as completing
         // reads those at rest.
         let there = at_rest.any(|other| {
-            other.on == On::Release
-                && matches!((named(other), named(&exit)), (Some(a), Some(b)) if same_key(a, b))
+            let own = |key: &str| {
+                exit.triggers()
+                    .filter_map(named)
+                    .any(|own| same_key(key, own))
+            };
+            other.on == On::Release && other.triggers().filter_map(named).any(own)
         });
         if !nothing && !there {
             exits.push(exit);

@@ -310,11 +310,9 @@ impl Kept {
     /// of it.
     pub fn passes(&self, circle: u32, held: &[String]) -> bool {
         let is_down = |keys: &str| held.iter().any(|down| same_key(down, keys));
-        let mut out = self.made.workflow.exits_from(circle);
+        let mut out = self.made.workflow.triggers_from(circle);
         out.any(|exit| {
-            exit.on == super::On::Release
-                && exit.to != circle
-                && exit.keys.as_deref().is_some_and(is_down)
+            exit.on == super::On::Release && exit.to != circle && exit.keys.is_some_and(is_down)
         })
     }
 

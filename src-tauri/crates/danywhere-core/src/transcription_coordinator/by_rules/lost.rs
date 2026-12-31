@@ -140,22 +140,19 @@ impl ByRules {
 impl Ready {
     /// Whether the hold time of `down` still leads on at `place`.
     fn waits_for_hold(&self, place: &Place, down: &Down) -> bool {
-        let mut exits = self.whole.workflow.exits_from(place.state);
+        let mut exits = self.whole.workflow.triggers_from(place.state);
         let named = |keys: &str| same_key(keys, &down.keys);
-        !down.held
-            && exits.any(|exit| exit.on == On::Time && exit.keys.as_deref().is_some_and(named))
+        !down.held && exits.any(|exit| exit.on == On::Time && exit.keys.is_some_and(named))
     }
 
     /// Whether a press of `keys` does nothing in any state without a
     /// recording: the system has them only while one runs, and tells of no
     /// repeat.
     fn only_in_a_recording(&self, keys: &str) -> bool {
-        let mut exits = self.whole.workflow.exits.iter();
+        let mut exits = self.whole.workflow.triggers();
         !exits.any(|exit| {
             let named = |named: &str| crate::key_sides::same_press(named, keys);
-            exit.on == On::Press
-                && self.phases.idle(exit.from)
-                && exit.keys.as_deref().is_some_and(named)
+            exit.on == On::Press && self.phases.idle(exit.from) && exit.keys.is_some_and(named)
         })
     }
 
@@ -184,12 +181,12 @@ impl Ready {
 
     /// Whether a press of `keys` ends a recording in some state.
     fn ends_somewhere(&self, keys: &str) -> bool {
-        let mut exits = self.whole.workflow.exits.iter();
+        let mut exits = self.whole.workflow.triggers();
         exits.any(|exit| {
             let named = |named: &str| crate::key_sides::same_press(named, keys);
             let mut steps = exit.steps.iter();
             exit.on == On::Press
-                && exit.keys.as_deref().is_some_and(named)
+                && exit.keys.is_some_and(named)
                 && steps.any(|step| step.action == Action::StopRecording)
         })
     }

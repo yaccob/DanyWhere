@@ -130,7 +130,7 @@ fn beside(old: &Workflow, most: usize, parted: &mut Parted) -> usize {
         let exits = evaluator.possible(&at).into_iter();
         exits
             .filter(|exit| exit.on == On::Press)
-            .filter_map(|exit| exit.keys.clone())
+            .filter_map(|exit| exit.keys.map(str::to_string))
             .filter(|keys| !is_down(keys))
             .collect::<BTreeSet<String>>()
     };

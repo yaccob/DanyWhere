@@ -410,12 +410,12 @@ pub fn ends_by_key(
 ) -> Vec<(crate::end_keys::EndChoice, bool)> {
     let phases = checks::phases_of(&kept.made.workflow);
     let mut ends = Vec::new();
-    for exit in &kept.made.workflow.exits {
+    for exit in kept.made.workflow.triggers() {
         let on_it = |keys: &str| crate::key_sides::same_press(keys, combination);
         let Some(Origin::Ends(end)) = kept.made.origins.get(&exit.id) else {
             continue;
         };
-        if !exit.keys.as_deref().is_some_and(on_it) {
+        if !exit.keys.is_some_and(on_it) {
             continue;
         }
         for spoken in phases.spoken(exit.from) {

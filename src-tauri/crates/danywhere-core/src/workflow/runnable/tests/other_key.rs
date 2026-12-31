@@ -335,7 +335,7 @@ fn count(values: &ProfileValues, hold: u64, platform: KeyPlatform, seen: &mut Se
     let library = KeyboardImplementation::HandyKeys;
     let whole = as_it_runs(&what_runs(values, hold, platform, library).0.workflow);
     assert_eq!(Runnable::of(&whole).other_keys, [], "nothing was changed");
-    for exit in &whole.exits {
+    for exit in whole.triggers() {
         let Some(old) = named(exit) else { continue };
         let (workflow, said) = with_key(&whole, &exit.id, NEW);
         let before = stopped(&whole, old, NEW);

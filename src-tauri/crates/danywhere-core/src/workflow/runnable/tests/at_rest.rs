@@ -44,7 +44,7 @@ fn runs_beside_f9(workflow: &Workflow, name: &str, held: bool) -> bool {
         down: vec![f9],
         ..Place::rest()
     };
-    Runnable::of(workflow).runs(&place, exit)
+    Runnable::of(workflow).runs(&place, exit.triggers().next().unwrap())
 }
 
 #[test]

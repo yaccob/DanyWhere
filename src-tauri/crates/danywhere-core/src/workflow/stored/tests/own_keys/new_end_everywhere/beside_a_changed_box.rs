@@ -176,7 +176,7 @@ impl Played {
             };
             self.now += 50;
             let ran = run::step(&self.workflow, &self.position, event, self.now);
-            taken.extend(ran.taken.iter().map(|exit| (*exit).clone()));
+            taken.extend(ran.taken.iter().map(|exit| exit.exit.clone()));
             self.position = ran.position;
         }
         taken

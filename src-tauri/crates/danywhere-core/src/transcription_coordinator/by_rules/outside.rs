@@ -9,7 +9,7 @@ use log::error;
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::workflow::commands::toggle;
-use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
+use crate::workflow::{Trigger, TOGGLE, TOGGLE_POST_PROCESS};
 
 /// A recording that belongs to no workflow.
 #[derive(Debug, Clone)]
@@ -70,9 +70,7 @@ impl ByRules {
         let starts = |name: &str| {
             let mut exits = ready.evaluator.possible(&self.place).into_iter();
             exits.any(|exit| {
-                exit.on == On::Command
-                    && exit.keys.as_deref() == Some(name)
-                    && ready.starts(exit).is_some()
+                exit.on == On::Command && exit.keys == Some(name) && ready.starts(&exit).is_some()
             })
         };
         let names = [TOGGLE, TOGGLE_POST_PROCESS].into_iter();
@@ -191,7 +189,7 @@ impl ByRules {
             // While it waits, the key that asks for the same start takes it
             // back, and no other one does anything.
             let exit = ready.evaluator.pressed_exit(&self.place, keys, |_| false);
-            if exit.and_then(|exit| ready.starts(exit)) == Some(own.binding_id) {
+            if exit.and_then(|exit| ready.starts(&exit)) == Some(own.binding_id) {
                 self.own = None;
             }
             return true;
@@ -199,14 +197,14 @@ impl ByRules {
         let made_with = ready.kept.made_with;
         let platform = made_with.map_or_else(KeyPlatform::current, |with| with.1);
         let named = ready.presses_with_more(platform);
-        let is_it = |(name, _): &&(String, &Exit)| crate::key_sides::same_press(name, keys);
+        let is_it = |(name, _): &&(String, Trigger)| crate::key_sides::same_press(name, keys);
         // What is drawn for that very combination, else what it counts as.
-        let first = named.iter().find(is_it).map(|(_, exit)| exit.keys.clone());
+        let first = named.iter().find(is_it).map(|(_, exit)| exit.keys);
         let exits = || {
             let all = named.iter().filter(is_it).map(|(_, exit)| *exit);
-            all.filter(|exit| Some(&exit.keys) == first.as_ref())
+            all.filter(|exit| Some(exit.keys) == first)
         };
-        let cuts = exits().find_map(|exit| match ready.decided(exit).first() {
+        let cuts = exits().find_map(|exit| match ready.decided(&exit).first() {
             Some(Decision::Instruction { id }) => Some(id.clone()),
             _ => None,
         });
@@ -229,9 +227,9 @@ impl ByRules {
             return true;
         }
         let end = exits().find_map(|exit| {
-            let mut decided = ready.decided(exit).into_iter();
+            let mut decided = ready.decided(&exit).into_iter();
             decided.find_map(|decision| match decision {
-                Decision::Stop(end) => Some((end, exit.keys.clone())),
+                Decision::Stop(end) => Some((end, exit.keys.map(str::to_string))),
                 _ => None,
             })
         });

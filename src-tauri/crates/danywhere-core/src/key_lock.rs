@@ -329,11 +329,10 @@ impl Does {
             let in_recordings = |circles: &Option<Vec<u32>>| {
                 let origins = made
                     .workflow
-                    .exits
-                    .iter()
+                    .triggers()
                     .filter(|exit| exit.from != REST && exit.on == On::Press)
                     .filter(|exit| circles.as_ref().is_none_or(|all| all.contains(&exit.from)))
-                    .filter(|exit| exit.keys.as_deref().is_some_and(|other| same(other, keys)))
+                    .filter(|exit| exit.keys.is_some_and(|other| same(other, keys)))
                     .filter_map(|exit| made.origins.get(&exit.id));
                 origins.fold((false, false), |(ends, cuts), origin| {
                     (
@@ -437,12 +436,10 @@ pub fn only_in_another_recording(kept: &Kept, circle: u32, binding: &ShortcutBin
     let mut reached = reached_from(kept, circle);
     reached.extend(reached_from(kept, REST));
     let mut waiting = workflow
-        .exits
-        .iter()
+        .triggers()
         .filter(|exit| kept.phases.records(exit.from) && exit.on == On::Press)
         .filter(|exit| {
             exit.keys
-                .as_deref()
                 .is_some_and(|keys| same_press(keys, &binding.current_binding))
         })
         .peekable();

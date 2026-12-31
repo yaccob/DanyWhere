@@ -50,7 +50,7 @@ use specta::Type;
 use super::evaluator::{Down, Evaluator, Happening, Origin, Place};
 use super::keys::{kinds, same_key};
 use super::keys_at::StatePhase;
-use super::model::{Exit, On, Step, Workflow, OTHER_KEY, REST};
+use super::model::{Exit, On, Step, Trigger, Workflow, OTHER_KEY, REST};
 use super::numbers::drawn;
 use super::walk::WaitedFor;
 use crate::key_combo::{Hotkey, Modifiers};
@@ -238,9 +238,9 @@ fn name_of(down: &Down) -> String {
 fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, waited_for: &WaitedFor) -> Place {
     let circle = place.state;
     let other_waited_for = || {
-        workflow.exits_from(circle).any(|exit| {
-            matches!(exit.on, On::Release | On::Time) && exit.keys.as_deref() == Some(OTHER_KEY)
-        })
+        workflow
+            .triggers_from(circle)
+            .any(|exit| matches!(exit.on, On::Release | On::Time) && exit.keys == Some(OTHER_KEY))
     };
     let without = circle != REST && !place.records();
     place.down.retain(|down| match down.other {
@@ -314,7 +314,7 @@ fn events(
     }
     let mut events = Vec::new();
     for exit in evaluator.possible(place) {
-        let keys = exit.keys.as_deref().unwrap_or_default().trim();
+        let keys = exit.keys.unwrap_or_default().trim();
         let keys = if keys == OTHER_KEY { other } else { keys }.to_string();
         match exit.on {
             On::Press if place.down.len() < MOST_HELD => {
@@ -379,8 +379,7 @@ fn label_of(workflow: &Workflow, taken: Option<&str>, up: Option<String>) -> Opt
         });
     };
     let (order, exit) = workflow
-        .exits
-        .iter()
+        .triggers()
         .enumerate()
         .find(|(_, exit)| exit.id == id)?;
     let nothing = exit.on == On::Press && exit.to == exit.from && exit.steps.is_empty();
@@ -391,7 +390,7 @@ fn label_of(workflow: &Workflow, taken: Option<&str>, up: Option<String>) -> Opt
             On::Release => WorkflowMoves::Release,
             _ => WorkflowMoves::Time,
         },
-        keys: exit.keys.as_deref().unwrap_or_default().trim().to_string(),
+        keys: exit.keys.unwrap_or_default().trim().to_string(),
         exit: Some(exit.id.clone()),
         steps: exit.steps.iter().map(WorkflowStep::of).collect(),
     })
@@ -412,10 +411,7 @@ struct Runs {
 /// A key for "any other key": one `workflow` doesn't name.
 pub(super) fn other_key(workflow: &Workflow) -> &'static str {
     let named = |key: &&str| {
-        let mut keys = workflow
-            .exits
-            .iter()
-            .filter_map(|exit| exit.keys.as_deref());
+        let mut keys = workflow.triggers().filter_map(|exit| exit.keys);
         keys.any(|keys| same_key(keys, key))
     };
     let other = OTHER_KEYS.iter().find(|key| !named(key));
@@ -431,9 +427,9 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     let waited_for = WaitedFor::until_rest(workflow);
     let other = other_key(workflow);
     // A key that isn't registered here never comes.
-    let unheard = |exit: &Exit| {
+    let unheard = |exit: Trigger| {
         exit.on == On::Press
-            && exit.keys.as_deref() != Some(OTHER_KEY)
+            && exit.keys != Some(OTHER_KEY)
             && heard.is_some_and(|heard| !heard.contains(&exit.id))
     };
     let rest = drawn_on(Place::rest(), NOW_MS, workflow, &waited_for);

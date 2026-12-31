@@ -1698,10 +1698,8 @@ fn same_shape(a: &Workflow, b: &Workflow) -> bool {
 }
 
 /// A key written one way: its parts in lower case, sorted.
-fn key_form(keys: &Option<String>) -> String {
+fn key_form(keys: &str) -> String {
     let mut parts: Vec<String> = keys
-        .as_deref()
-        .unwrap_or_default()
         .split('+')
         .map(|part| part.trim().to_lowercase())
         .collect();
@@ -1709,7 +1707,7 @@ fn key_form(keys: &Option<String>) -> String {
     parts.join("+")
 }
 
-/// An exit as [`canonical`] tells it: its circle, its event with its key, its
+/// An exit as [`canonical`] tells it: its circle, its event with its keys, its
 /// steps and rules, and the circle it leads to.
 type CanonicalExit = (usize, String, String, usize);
 
@@ -1723,13 +1721,13 @@ fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
     let mut queue = std::collections::VecDeque::from([super::model::REST]);
     let mut out = Vec::new();
     while let Some(circle) = queue.pop_front() {
-        let mut exits: Vec<(String, String, String, u32)> = workflow
+        let mut exits: Vec<(String, Vec<String>, String, u32)> = workflow
             .exits_from(circle)
             .map(|exit| {
                 let rest = serde_json::json!([exit.steps, exit.pieces, exit.ms]).to_string();
                 (
                     exit.on.name().to_string(),
-                    key_form(&exit.keys),
+                    exit.keys_as(key_form),
                     rest,
                     exit.to,
                 )
@@ -1742,7 +1740,7 @@ fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
                 queue.push_back(to);
                 next
             });
-            out.push((numbers[&circle], format!("{on} {keys}"), rest, to));
+            out.push((numbers[&circle], format!("{on} {keys:?}"), rest, to));
         }
     }
     let mut names: Vec<(usize, &str)> = numbers

@@ -21,7 +21,7 @@ use crate::key_reports::Waits;
 use super::checks::{phase_after, phases_of, Phase, Phases};
 use super::down::is_as_pressed;
 use super::keys::Keys;
-use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
+use super::model::{Action, Exit, On, Step, Trigger, Workflow, OTHER_KEY, REST};
 use super::rules::{
     event_id, rules, CutWith, KeyIs, Leads, Lost, Recording, Then, Unanswered, Unless, Whose,
 };
@@ -265,12 +265,22 @@ impl Answer {
     }
 }
 
-/// An exit with its keys read.
+/// One key of an exit ([`Trigger`]), read.
 #[derive(Debug, Clone)]
 struct Way {
     exit: Exit,
+    name: Option<String>,
     /// None for any other key, a command and what doesn't read.
     keys: Option<Keys>,
+}
+
+impl Way {
+    fn trigger(&self) -> Trigger<'_> {
+        Trigger {
+            exit: &self.exit,
+            keys: self.name.as_deref(),
+        }
+    }
 }
 
 /// A workflow read once, to be asked many times; it holds what it needs of
@@ -302,15 +312,16 @@ impl Evaluator {
     pub fn of(workflow: &Workflow) -> Self {
         let mut ways: HashMap<u32, Vec<Way>> = HashMap::new();
         let mut names = HashMap::new();
-        for exit in &workflow.exits {
+        for exit in workflow.triggers() {
             let names_a_key = matches!(exit.on, On::Press | On::Release | On::Time);
-            let name = exit.keys.as_deref().filter(|_| names_a_key);
+            let name = exit.keys.filter(|_| names_a_key);
             let keys = name.and_then(Keys::of);
             if let Some(name) = name {
                 names.insert(name.trim().to_string(), keys.clone());
             }
             ways.entry(exit.from).or_default().push(Way {
-                exit: exit.clone(),
+                exit: exit.exit.clone(),
+                name: exit.keys.map(str::to_string),
                 keys,
             });
         }
@@ -338,7 +349,7 @@ impl Evaluator {
     }
 
     /// Whether `exit`, one out of the state of `place`, runs there.
-    fn runs(&self, place: &Place, exit: &Exit) -> bool {
+    fn runs(&self, place: &Place, exit: Trigger) -> bool {
         let runnable = self.runnable.as_ref();
         runnable.is_none_or(|runnable| runnable.runs(place, exit))
     }
@@ -364,7 +375,7 @@ impl Evaluator {
         place: &Place,
         event: &Happening,
         at_ms: u64,
-        left_out: impl Fn(&Exit) -> bool,
+        left_out: impl Fn(Trigger) -> bool,
     ) -> Answer {
         let mut answer = Answer::nothing_at(place);
         // The hold times that passed by now, the earliest first.
@@ -372,7 +383,7 @@ impl Evaluator {
             if due_ms > at_ms {
                 break;
             }
-            self.hold(&mut answer, &way.exit, at);
+            self.hold(&mut answer, way.trigger(), at);
             if answer.refused.is_some() {
                 break;
             }
@@ -402,14 +413,14 @@ impl Evaluator {
                     let at = place.down.iter().position(|down| self.is_down(down, keys));
                     let way = at.and_then(|at| self.held(place, &place.down[at], &left_out));
                     if let (Some(at), Some(way)) = (at, way) {
-                        self.hold(&mut answer, &way.exit, at);
+                        self.hold(&mut answer, way.trigger(), at);
                     }
                 }
                 Happening::Command(name) => {
                     let find = |place: &Place| self.commanded(place, name, &left_out);
                     if let Some(exit) = self.find_or_defer(&mut answer, &On::Command, find) {
                         self.note_origin(&mut answer.place);
-                        self.take(&mut answer, exit);
+                        self.take(&mut answer, &exit);
                     }
                 }
                 Happening::Cancel
@@ -541,7 +552,7 @@ impl Evaluator {
         self.hold_after(place, &|_| false)
     }
 
-    fn hold_after(&self, place: &Place, left_out: &dyn Fn(&Exit) -> bool) -> Option<NextHold> {
+    fn hold_after(&self, place: &Place, left_out: &dyn Fn(Trigger) -> bool) -> Option<NextHold> {
         let (_, at, at_ms) = self.due(place, left_out)?;
         let keys = place.down[at].keys.clone();
         Some(NextHold { keys, at_ms })
@@ -561,12 +572,12 @@ impl Evaluator {
 
     /// The exits that can happen at `place`, whatever the system registers:
     /// those of its state whose key is where their event needs it.
-    pub fn possible<'e>(&'e self, place: &Place) -> Vec<&'e Exit> {
+    pub fn possible<'e>(&'e self, place: &Place) -> Vec<Trigger<'e>> {
         let ways = self.ways_from(place.state).iter();
         ways.filter(|way| {
             let mut down = place.down.iter();
             let is = match way.exit.on {
-                On::Press if is_other(&way.exit) => KeyIs::Up,
+                On::Press if is_other(way.trigger()) => KeyIs::Up,
                 // A press names its key itself, whether it is down or not.
                 On::Press => {
                     let own = |down: &&Down| self.waits(way, &On::Press, down);
@@ -576,9 +587,9 @@ impl Evaluator {
                     .find(|down| self.waits(way, &way.exit.on, down))
                     .map_or(KeyIs::Up, Down::is),
             };
-            rules().after(&way.exit.on, is).is_some() && self.runs(place, &way.exit)
+            rules().after(&way.exit.on, is).is_some() && self.runs(place, way.trigger())
         })
-        .map(|way| &way.exit)
+        .map(Way::trigger)
         .collect()
     }
 
@@ -606,7 +617,7 @@ impl Evaluator {
         if way.exit.on != *on {
             return false;
         }
-        if is_other(&way.exit) {
+        if is_other(way.trigger()) {
             return down.other;
         }
         let named = self.read(&down.keys);
@@ -622,12 +633,12 @@ impl Evaluator {
         &'e self,
         place: &Place,
         down: &Down,
-        left_out: &dyn Fn(&Exit) -> bool,
+        left_out: &dyn Fn(Trigger) -> bool,
     ) -> Option<&'e Way> {
         rules().after(&On::Time, down.is())?;
         let ways = self.ways_from(place.state).iter();
-        let mut drawn = ways.filter(|way| !left_out(&way.exit));
-        drawn.find(|way| self.waits(way, &On::Time, down) && self.runs(place, &way.exit))
+        let mut drawn = ways.filter(|way| !left_out(way.trigger()));
+        drawn.find(|way| self.waits(way, &On::Time, down) && self.runs(place, way.trigger()))
     }
 
     /// The exit for the hold time at `place` that passes first, the key it
@@ -636,7 +647,7 @@ impl Evaluator {
     fn due<'e>(
         &'e self,
         place: &Place,
-        left_out: &dyn Fn(&Exit) -> bool,
+        left_out: &dyn Fn(Trigger) -> bool,
     ) -> Option<(&'e Way, usize, u64)> {
         let down = place.down.iter().enumerate();
         let by_the_clock = down.filter(|(_, down)| !down.held_back);
@@ -650,12 +661,12 @@ impl Evaluator {
     }
 
     /// The hold time of the key `at` passes, for which `exit` waits.
-    fn hold(&self, answer: &mut Answer, exit: &Exit, at: usize) {
+    fn hold(&self, answer: &mut Answer, exit: Trigger, at: usize) {
         let down = &mut answer.place.down[at];
         down.held = rules().after(&On::Time, down.is()) == Some(KeyIs::Held);
         let keys = down.reported.clone();
         self.note_origin(&mut answer.place);
-        self.take_by(answer, exit, &keys);
+        self.take_by(answer, &exit, &keys);
     }
 
     /// The combinations a press names, each once.
@@ -663,7 +674,7 @@ impl Evaluator {
         let ways = self.ways.values().flatten();
         let presses = ways.filter(|way| way.exit.on == On::Press && way.keys.is_some());
         let mut names: Vec<&str> = presses
-            .filter_map(|way| way.exit.keys.as_deref().map(str::trim))
+            .filter_map(|way| way.name.as_deref().map(str::trim))
             .collect();
         names.sort_unstable();
         names.dedup();
@@ -678,7 +689,7 @@ impl Evaluator {
     /// Whether rest has an exit for a press of that very combination.
     pub fn is_pressed_at_rest(&self, keys: &str) -> bool {
         self.ways_from(REST).iter().any(|way| {
-            let named = way.exit.keys.as_deref();
+            let named = way.name.as_deref();
             way.exit.on == On::Press
                 && named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
         })
@@ -693,14 +704,14 @@ impl Evaluator {
         &self,
         place: &Place,
         keys: &str,
-        left_out: impl Fn(&Exit) -> bool,
-    ) -> Option<&Exit> {
+        left_out: impl Fn(Trigger) -> bool,
+    ) -> Option<Trigger<'_>> {
         if place.down.iter().any(|down| self.is_down(down, keys)) {
             return None;
         }
         let mut answer = Answer::nothing_at(place);
         let exit = self.press_takes(&mut answer, keys, &left_out);
-        exit.filter(|exit| !is_other(exit) && !self.hands_on(&answer.place, exit))
+        exit.filter(|exit| !is_other(*exit) && !self.hands_on(&answer.place, exit))
     }
 
     /// Whether the key of `exit`, taken at `place`, is the app's in front all
@@ -789,7 +800,7 @@ impl Evaluator {
     fn begins_instruction(&self, keys: &str) -> bool {
         let mut ways = self.ways.values().flatten();
         ways.any(|way| {
-            let named = way.exit.keys.as_deref();
+            let named = way.name.as_deref();
             let mut steps = way.exit.steps.iter();
             way.exit.on == On::Press
                 && named.is_some_and(|named| self.same(named, keys))
@@ -798,11 +809,11 @@ impl Evaluator {
     }
 
     /// The hold time of the key whose press takes `exit`, where that leads.
-    pub fn hold_ms_after(&self, exit: &Exit) -> u64 {
-        let keys = exit.keys.as_deref().unwrap_or_default();
+    pub fn hold_ms_after(&self, exit: Trigger) -> u64 {
+        let keys = exit.keys.unwrap_or_default();
         let mut ways = self.ways_from(exit.to).iter();
         let time = ways.find(|way| {
-            let named = way.exit.keys.as_deref();
+            let named = way.name.as_deref();
             way.exit.on == On::Time && named.is_some_and(|named| self.same(named, keys))
         });
         time.and_then(|way| way.exit.ms).unwrap_or(self.hold_ms)
@@ -810,8 +821,8 @@ impl Evaluator {
 
     /// The sets of modifiers, by kind, with any of which more than it names the
     /// press `exit` counts at `place` (`which_exit`).
-    pub fn modifiers_more(&self, place: &Place, exit: &Exit) -> Vec<u8> {
-        let named = exit.keys.as_deref().and_then(|keys| self.read(keys));
+    pub fn modifiers_more(&self, place: &Place, exit: Trigger) -> Vec<u8> {
+        let named = exit.keys.and_then(|keys| self.read(keys));
         let own = named.map_or(0, |keys| keys.modifiers());
         if place.recording == Recording::Text {
             if let Some(more) = self.holding_more(exit) {
@@ -827,13 +838,13 @@ impl Evaluator {
     /// The same in any recording of the text, for the press `exit` that goes on
     /// to the instruction, where a key's that holds a recording count
     /// (`cut_with`); none for any other exit.
-    pub fn holding_more(&self, exit: &Exit) -> Option<Vec<u8>> {
+    pub fn holding_more(&self, exit: Trigger) -> Option<Vec<u8>> {
         let mut steps = exit.steps.iter();
         let cuts = steps.any(|step| step.action == Action::StartInstruction);
         if !cuts || self.cut_with != CutWith::ModifiersOfAHoldingKey {
             return None;
         }
-        let named = exit.keys.as_deref().and_then(|keys| self.read(keys));
+        let named = exit.keys.and_then(|keys| self.read(keys));
         let own = named.map_or(0, |keys| keys.modifiers());
         let more = self.holding.iter().map(|held| held & !own);
         Some(more.filter(|more| *more != 0).collect())
@@ -863,15 +874,15 @@ impl Evaluator {
         &self,
         answer: &mut Answer,
         keys: &str,
-        left_out: &dyn Fn(&Exit) -> bool,
-    ) -> Option<&Exit> {
+        left_out: &dyn Fn(Trigger) -> bool,
+    ) -> Option<Trigger<'_>> {
         // The report names every modifier that is down.
         let reported = self.read(keys).map_or(0, |keys| keys.modifiers());
         let find = |place: &Place| self.pressed(place, keys, left_out);
         answer.place.modifiers &= reported;
         loop {
             if let Some(exit) = self.find_or_defer(answer, &On::Press, find) {
-                let behind = is_other(exit).then(|| self.behind(answer, exit, find));
+                let behind = is_other(exit).then(|| self.behind(answer, &exit, find));
                 return behind.flatten().or(Some(exit));
             }
             let recording = self.recorded_at(&answer.place);
@@ -891,11 +902,11 @@ impl Evaluator {
         &self,
         answer: &mut Answer,
         exit: &Exit,
-        find: impl Fn(&Place) -> Option<&'e Exit>,
-    ) -> Option<&'e Exit> {
+        find: impl Fn(&Place) -> Option<Trigger<'e>>,
+    ) -> Option<Trigger<'e>> {
         let mut left = answer.clone();
         self.take(&mut left, exit);
-        let own = find(&left.place).filter(|own| !is_other(own))?;
+        let own = find(&left.place).filter(|own| !is_other(*own))?;
         if left.refused.is_some() || left.place.state == answer.place.state {
             return None;
         }
@@ -907,7 +918,13 @@ impl Evaluator {
         Some(own)
     }
 
-    fn press(&self, answer: &mut Answer, keys: &str, at_ms: u64, left_out: &dyn Fn(&Exit) -> bool) {
+    fn press(
+        &self,
+        answer: &mut Answer,
+        keys: &str,
+        at_ms: u64,
+        left_out: &dyn Fn(Trigger) -> bool,
+    ) {
         if answer
             .place
             .down
@@ -921,7 +938,7 @@ impl Evaluator {
         let exit = self.press_takes(answer, keys, left_out);
         if let Some((origin, down)) = again {
             answer.place.origin = origin;
-            if exit.is_none_or(|exit| rules().ignores(exit)) {
+            if exit.is_none_or(|exit| rules().ignores(&exit)) {
                 // Down for its release there; its hold time is no event.
                 answer.place.down.push(Down {
                     since_ms: at_ms,
@@ -935,7 +952,7 @@ impl Evaluator {
             answer.to_app = true;
             return;
         };
-        let named = exit.keys.as_deref().unwrap_or_default();
+        let named = exit.keys.unwrap_or_default();
         let again = |down: &Down| !down.other && self.same(&down.keys, named);
         if answer.place.down.iter().any(again) {
             // Reported with other modifiers than when it went down.
@@ -945,10 +962,10 @@ impl Evaluator {
         answer.place.modifiers = modifiers;
         let reported = keys.trim().to_string();
         let other = is_other(exit);
-        let named = exit.keys.as_deref().filter(|_| !other);
+        let named = exit.keys.filter(|_| !other);
         let keys = named.unwrap_or(keys).trim().to_string();
-        let now = rules().pressed(exit);
-        answer.to_app = self.hands_on(&answer.place, exit);
+        let now = rules().pressed(&exit);
+        answer.to_app = self.hands_on(&answer.place, &exit);
         if now != KeyIs::Up {
             answer.place.down.push(Down {
                 keys: keys.clone(),
@@ -961,7 +978,7 @@ impl Evaluator {
                 shows: false,
             });
         }
-        self.take_by(answer, exit, &keys);
+        self.take_by(answer, &exit, &keys);
     }
 
     /// The exit `find` finds at the place of `answer`; else, where nothing is
@@ -972,8 +989,8 @@ impl Evaluator {
         &self,
         answer: &mut Answer,
         on: &On,
-        find: impl Fn(&Place) -> Option<&'e Exit>,
-    ) -> Option<&'e Exit> {
+        find: impl Fn(&Place) -> Option<Trigger<'e>>,
+    ) -> Option<Trigger<'e>> {
         if let Some(exit) = find(&answer.place) {
             return Some(exit);
         }
@@ -1006,14 +1023,14 @@ impl Evaluator {
         &'e self,
         place: &Place,
         name: &str,
-        left_out: &dyn Fn(&Exit) -> bool,
-    ) -> Option<&'e Exit> {
-        let mut exits = self.ways_from(place.state).iter().map(|way| &way.exit);
+        left_out: &dyn Fn(Trigger) -> bool,
+    ) -> Option<Trigger<'e>> {
+        let mut exits = self.ways_from(place.state).iter().map(Way::trigger);
         exits.find(|exit| {
             exit.on == On::Command
-                && exit.keys.as_deref().map(str::trim) == Some(name.trim())
-                && !left_out(exit)
-                && self.runs(place, exit)
+                && exit.keys.map(str::trim) == Some(name.trim())
+                && !left_out(*exit)
+                && self.runs(place, *exit)
         })
     }
 
@@ -1025,8 +1042,8 @@ impl Evaluator {
         &'e self,
         place: &Place,
         keys: &str,
-        left_out: &dyn Fn(&Exit) -> bool,
-    ) -> Option<&'e Exit> {
+        left_out: &dyn Fn(Trigger) -> bool,
+    ) -> Option<Trigger<'e>> {
         // The exits for other keys there say that the first one is typed,
         // which a key whose recording shows already isn't.
         if place.recording != self.recorded_at(place) {
@@ -1034,33 +1051,30 @@ impl Evaluator {
         }
         let presses = || {
             let ways = self.ways_from(place.state).iter();
-            ways.filter(|way| way.exit.on == On::Press && !left_out(&way.exit))
+            ways.filter(|way| way.exit.on == On::Press && !left_out(way.trigger()))
         };
-        let runs = |way: &&Way| self.runs(place, &way.exit);
+        let runs = |way: &&Way| self.runs(place, way.trigger());
         let named = |way: &&Way| {
-            let named = way.exit.keys.as_deref().filter(|_| !is_other(&way.exit));
+            let named = way.name.as_deref().filter(|_| !is_other(way.trigger()));
             named.is_some_and(|named| crate::key_sides::same_press(named, keys))
         };
-        let as_named = |way: &&Way| way.exit.keys.as_deref() == Some(keys);
+        let as_named = |way: &&Way| way.name.as_deref() == Some(keys);
         let as_named = presses().filter(as_named).find(runs);
         if let Some(way) = as_named.or_else(|| presses().filter(named).find(runs)) {
-            return Some(&way.exit);
+            return Some(way.trigger());
         }
         let pressed = self.read(keys)?;
         let without = presses().filter_map(|way| {
             let own = way.keys.as_ref()?;
-            let mut more = self.modifiers_more(place, &way.exit).into_iter();
+            let mut more = self.modifiers_more(place, way.trigger()).into_iter();
             (more.any(|more| own.is_with_all(&pressed, more)) && runs(&way))
                 .then(|| (own.modifiers().count_ones(), way))
         });
         // The first of the closest ones, in the order of the exits.
         let closest = without.reduce(|a, b| if b.0 > a.0 { b } else { a });
-        let others = || presses().filter(|way| is_other(&way.exit) && pressed.has_main());
+        let others = || presses().filter(|way| is_other(way.trigger()) && pressed.has_main());
         let other = || others().find(runs);
-        closest
-            .map(|(_, way)| way)
-            .or_else(other)
-            .map(|way| &way.exit)
+        closest.map(|(_, way)| way).or_else(other).map(Way::trigger)
     }
 
     fn release(&self, answer: &mut Answer, keys: &str) {
@@ -1072,9 +1086,9 @@ impl Evaluator {
         let recording = self.recorded_at(place);
         let ways = self.ways_from(place.state).iter();
         let ways = ways.filter(|way| {
-            self.waits(way, &On::Release, &place.down[at]) && self.runs(place, &way.exit)
+            self.waits(way, &On::Release, &place.down[at]) && self.runs(place, way.trigger())
         });
-        let way = ways.min_by_key(|way| !is_as_pressed(&way.exit, &place.down[at].keys));
+        let way = ways.min_by_key(|way| !is_as_pressed(way.trigger(), &place.down[at].keys));
         let down = place.down.remove(at);
         self.leads_the_origin_on(place, &down);
         if let Some(way) = way {
@@ -1263,34 +1277,34 @@ fn let_go_but(answer: &mut Answer, now: Option<KeyIs>, but: &[String]) {
 /// The press exits of `workflow` whose very combination does something in
 /// another state, or is taken from the app in front in one without a recording.
 fn taken(workflow: &Workflow, phases: &Phases) -> HashSet<String> {
-    let presses = || workflow.exits.iter().filter(|exit| exit.on == On::Press);
+    let presses = || workflow.triggers().filter(|exit| exit.on == On::Press);
     let is_idle = |state: u32| phases.idle(state) || phases.of(state).is_empty();
     let is_taken = |keys: &str| {
         let mut takes = presses().filter(|exit| !rules().ignores(exit) || is_idle(exit.from));
         takes.any(|other| {
-            let named = other.keys.as_deref();
+            let named = other.keys;
             named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
         })
     };
-    let found = presses().filter(|exit| exit.keys.as_deref().is_some_and(is_taken));
+    let found = presses().filter(|exit| exit.keys.is_some_and(is_taken));
     found.map(|exit| exit.id.clone()).collect()
 }
 
 /// Whether `exit` is one for any other key.
-fn is_other(exit: &Exit) -> bool {
-    exit.keys.as_deref().map(str::trim) == Some(OTHER_KEY)
+fn is_other(exit: Trigger) -> bool {
+    exit.keys.map(str::trim) == Some(OTHER_KEY)
 }
 
 /// The starts of `workflow` whose key does nothing to its recording as it goes
 /// up, however long it was down: the state each leaves, and its key.
 fn only_starts(workflow: &Workflow, phases: &Phases) -> Vec<(u32, String)> {
-    let starts = workflow.exits.iter().filter(|exit| {
+    let starts = workflow.triggers().filter(|exit| {
         let by_its_key = matches!(exit.on, On::Press | On::Time);
         by_its_key && phases.idle(exit.from) && phase_after(exit, Phase::Idle) != Phase::Idle
     });
-    let tapped = starts.filter(|exit| drives(workflow, exit) == Drives::Tapped);
+    let tapped = starts.filter(|exit| drives(workflow, *exit) == Drives::Tapped);
     tapped
-        .filter_map(|exit| Some((exit.from, exit.keys.as_deref()?.trim().to_string())))
+        .filter_map(|exit| Some((exit.from, exit.keys?.trim().to_string())))
         .collect()
 }
 

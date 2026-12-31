@@ -99,11 +99,11 @@ fn still_waiting(before: &Workflow, changed: &mut Workflow) {
     };
     let mut waiting = marked.clone();
     let boxes = |workflow: &Workflow, circle: u32| -> Vec<Exit> {
-        let without_key = |exit: &Exit| Exit {
-            keys: None,
-            ..exit.clone()
-        };
-        workflow.exits_from(circle).map(without_key).collect()
+        let mut exits: Vec<Exit> = workflow.exits_from(circle).cloned().collect();
+        for exit in &mut exits {
+            exit.set_keys(None);
+        }
+        exits
     };
     waiting.retain(|circle| {
         boxes(before, *circle) == boxes(changed, *circle)

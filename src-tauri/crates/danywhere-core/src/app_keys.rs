@@ -190,9 +190,9 @@ pub fn check_while(
 /// Whether a key of an exit of `workflow` shares a press with `keys`
 /// (`conflict:workflow:<exit>`).
 fn taken_by_exits(keys: &str, workflow: &crate::workflow::Workflow) -> Result<(), String> {
-    match workflow.exits.iter().find(|exit| {
+    match workflow.triggers().find(|exit| {
         exit.on != crate::workflow::On::Command
-            && exit.keys.as_deref().is_some_and(|own| {
+            && exit.keys.is_some_and(|own| {
                 own != crate::workflow::OTHER_KEY && crate::key_sides::same_press(own, keys)
             })
     }) {

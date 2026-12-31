@@ -955,7 +955,7 @@ fn on_linux_the_instruction_from_rest_ends_by_its_own_key_and_a_key_only_a_recor
         let context = CheckContext::new(Linux, library);
         // F8 is registered at rest, so its press during the instruction is
         // too.
-        let i4 = workflow.exits.iter().find(|exit| exit.id == "i4").unwrap();
+        let i4 = workflow.triggers().find(|exit| exit.id == "i4").unwrap();
         assert!(
             super::super::registration::registers(&workflow, i4, Linux, library),
             "{library:?}"

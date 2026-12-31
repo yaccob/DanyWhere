@@ -61,6 +61,7 @@
 
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::ops::Deref;
 
 use serde::Serialize;
 use specta::Type;
@@ -68,7 +69,7 @@ use specta::Type;
 use super::happening::happening;
 use super::keys::{readable, same_key};
 use super::model::{
-    Action, After, Exit, On, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
+    Action, After, Exit, On, Trigger, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
 use super::rules::Recording;
 use super::walk::Walk;
@@ -363,14 +364,14 @@ pub(super) fn faults(workflow: &Workflow, context: &CheckContext) -> HashMap<Str
         context.library == KeyboardImplementation::None
             || super::registration::library_takes(keys, context.library)
     };
-    for exit in &workflow.exits {
-        let keys = exit.keys.as_deref();
+    for exit in workflow.triggers() {
+        let keys = exit.keys;
         let keys = keys.filter(|keys| exit.on == On::Press && *keys != OTHER_KEY);
         let fault = if !keys.is_none_or(takes) {
             KEY_NOT_TAKEN
-        } else if context.never_post_processes && post_processes(exit) {
+        } else if context.never_post_processes && post_processes(&exit) {
             POST_PROCESS_NEVER
-        } else if takes_an_unknown_rule(workflow, exit) {
+        } else if takes_an_unknown_rule(workflow, &exit) {
             Problem::UnknownPieceRule { exit: None }.code()
         } else {
             continue;
@@ -416,13 +417,12 @@ pub fn check(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
 /// The press exits whose keys this system doesn't register.
 fn not_here(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
     workflow
-        .exits
-        .iter()
-        .filter(|exit| exit.on == On::Press && exit.keys.as_deref() != Some(OTHER_KEY))
+        .triggers()
+        .filter(|exit| exit.on == On::Press && exit.keys != Some(OTHER_KEY))
         .filter(|exit| match &context.heard {
             Some(heard) => !heard.contains(&exit.id),
             None => {
-                !super::registration::registers(workflow, exit, context.platform, context.library)
+                !super::registration::registers(workflow, *exit, context.platform, context.library)
             }
         })
         .map(|exit| Problem::NotOnThisSystem {
@@ -470,23 +470,20 @@ fn form(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
         if !ids.insert(exit.id.as_str()) {
             problems.push(Problem::ExitTwice { exit: id() });
         }
-        let keys = exit
-            .keys
-            .as_deref()
-            .map(str::trim)
-            .filter(|keys| !keys.is_empty());
-        match (&exit.on, keys) {
-            (On::Unknown(_), _) => problems.push(Problem::UnknownEvent { exit: id() }),
-            (_, None) => problems.push(Problem::MissingKey { exit: id() }),
-            (On::Command, Some(name)) => {
-                if name != TOGGLE && name != TOGGLE_POST_PROCESS {
-                    problems.push(Problem::UnknownCommand { exit: id() });
+        for keys in exit.triggers().map(|key| key.keys.map(str::trim)) {
+            match (&exit.on, keys.filter(|keys| !keys.is_empty())) {
+                (On::Unknown(_), _) => problems.push(Problem::UnknownEvent { exit: id() }),
+                (_, None) => problems.push(Problem::MissingKey { exit: id() }),
+                (On::Command, Some(name)) => {
+                    if name != TOGGLE && name != TOGGLE_POST_PROCESS {
+                        problems.push(Problem::UnknownCommand { exit: id() });
+                    }
                 }
-            }
-            (On::Press, Some(OTHER_KEY)) => {}
-            (_, Some(keys)) => {
-                if !readable(keys) {
-                    problems.push(Problem::UnreadableKey { exit: id() });
+                (On::Press, Some(OTHER_KEY)) => {}
+                (_, Some(keys)) => {
+                    if !readable(keys) {
+                        problems.push(Problem::UnreadableKey { exit: id() });
+                    }
                 }
             }
         }
@@ -535,12 +532,16 @@ fn form(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
     problems
 }
 
-/// Whether `a` and `b` wait for the same event.
+/// Whether `a` and `b` wait for the same event, by one key of each.
 pub(super) fn same_event(a: &Exit, b: &Exit) -> bool {
-    if a.on != b.on {
-        return false;
-    }
-    let (Some(x), Some(y)) = (a.keys.as_deref(), b.keys.as_deref()) else {
+    a.on == b.on
+        && a.triggers()
+            .any(|a| b.triggers().any(|b| same_key_of(a, b)))
+}
+
+/// Whether one press, release or command is both, at the same kind of event.
+fn same_key_of(a: Trigger, b: Trigger) -> bool {
+    let (Some(x), Some(y)) = (a.keys, b.keys) else {
         return false;
     };
     match a.on {
@@ -589,18 +590,18 @@ pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
         let can = can.get_or_init(|| happening(workflow).unwrap_or_default());
         can.contains(&exit.id)
     };
-    for exit in &workflow.exits {
+    for exit in workflow.triggers() {
         if !reached.contains(&exit.from) {
             continue;
         }
-        if exit.on == On::Release && !walk.released.contains(&exit.id) && !happens(exit) {
+        if exit.on == On::Release && !walk.released.contains(&exit.id) && !happens(&exit) {
             problems.push(Problem::ReleaseWithoutPress {
                 exit: exit.id.clone(),
             });
         }
         if walk.time_without_key.contains(&exit.id) {
             let id = exit.id.clone();
-            let passes = passes_somewhere(exit, walk) || exit.from != REST && happens(exit);
+            let passes = passes_somewhere(exit, walk) || exit.from != REST && happens(&exit);
             if !passes {
                 problems.push(Problem::TimeWhereNoneRuns { exit: id });
             }
@@ -611,8 +612,8 @@ pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
 
 /// Whether the hold time `exit` waits for runs in its circle on some way
 /// there.
-fn passes_somewhere(exit: &Exit, walk: &Walk) -> bool {
-    let keys = exit.keys.as_deref().unwrap_or_default();
+fn passes_somewhere(exit: Trigger, walk: &Walk) -> bool {
+    let keys = exit.keys.unwrap_or_default();
     exit.from != REST
         && walk.states.iter().any(|state| {
             state.circle == exit.from && state.timing().iter().any(|down| same_key(down, keys))
@@ -932,7 +933,7 @@ pub(super) fn phase_by_steps(exit: &Exit, phase: Phase) -> Phase {
 }
 
 /// [`phase_after`] for `exits`, taken one after the other.
-pub(crate) fn phase_after_all(exits: &[&Exit], phase: Phase) -> Phase {
+pub(crate) fn phase_after_all(exits: &[impl Deref<Target = Exit>], phase: Phase) -> Phase {
     exits
         .iter()
         .fold(phase, |phase, exit| phase_after(exit, phase))

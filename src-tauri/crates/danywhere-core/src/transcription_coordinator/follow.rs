@@ -457,7 +457,7 @@ impl Follow {
                 return press;
             };
             super::Press {
-                mode: mode_of(crate::workflow::drives(&kept.made.workflow, exit)),
+                mode: mode_of(crate::workflow::drives(&kept.made.workflow, *exit)),
                 ..press
             }
         }));
@@ -537,7 +537,7 @@ impl Follow {
         let kept = self.kept.as_ref()?;
         let due = next_due(&kept.made.workflow, &self.position)?;
         let ran = step(&kept.made.workflow, &self.position, Event::Tick, due);
-        ran.taken.first()?.keys.clone()
+        ran.taken.first()?.keys.map(str::to_string)
     }
 
     /// The run hears that time passed.
@@ -981,19 +981,19 @@ impl Follow {
             return;
         };
         let pressed_in_a_recording = || {
-            let exits = kept.made.workflow.exits.iter();
+            let exits = kept.made.workflow.triggers();
             exits.filter(|exit| {
                 kept.phases.records(exit.from) && exit.on == crate::workflow::On::Press
             })
         };
         let named = pressed_in_a_recording().any(|exit| {
-            let keys = exit.keys.as_deref();
+            let keys = exit.keys;
             keys.is_some_and(|keys| crate::key_sides::identical_press(keys, combo))
         });
         let of_the_entry = || {
             pressed_in_a_recording()
                 .filter(|exit| kept.made.origins.get(&exit.id) == Some(origin))
-                .filter_map(|exit| exit.keys.clone())
+                .filter_map(|exit| exit.keys.map(str::to_string))
         };
         let keys = if named {
             Some(combo.to_string())
@@ -1031,11 +1031,10 @@ impl Follow {
     /// comes under the box's own binding, while the run doesn't rule, so that it still ends the recording.
     pub(super) fn any_end(&self, keys: &str) -> Option<EndChoice> {
         let kept = self.kept.as_ref()?;
-        kept.made.workflow.exits.iter().find_map(|exit| {
+        kept.made.workflow.triggers().find_map(|exit| {
             let pressed = exit.on == crate::workflow::On::Press
                 && exit
                     .keys
-                    .as_deref()
                     .is_some_and(|named| crate::key_sides::same_press(named, keys));
             match kept.made.origins.get(&exit.id) {
                 Some(Origin::Ends(end)) if pressed => Some(end.clone()),

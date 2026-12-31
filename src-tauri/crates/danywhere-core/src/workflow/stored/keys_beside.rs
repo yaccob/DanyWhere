@@ -44,11 +44,11 @@ pub(super) fn on_keys_beside<'a>(
     beside: &'a [(String, String)],
 ) -> Vec<(&'a str, &'a str, &'a str)> {
     let mut found = Vec::new();
-    for exit in &workflow.exits {
+    for exit in workflow.triggers() {
         if exit.on == On::Command {
             continue;
         }
-        let Some(keys) = exit.keys.as_deref() else {
+        let Some(keys) = exit.keys else {
             continue;
         };
         if keys == OTHER_KEY {
@@ -56,7 +56,7 @@ pub(super) fn on_keys_beside<'a>(
         }
         for (id, theirs) in beside {
             if crate::key_sides::same_press(theirs, keys) {
-                found.push((id.as_str(), exit.id.as_str(), keys));
+                found.push((id.as_str(), exit.exit.id.as_str(), keys));
             }
         }
     }

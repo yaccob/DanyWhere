@@ -53,7 +53,7 @@ pub mod by_state;
 use super::checks::{phase_after, phases_of, Phase, Phases};
 use super::kept::Kept;
 use super::keys::{kinds, readable, same_key, with_held_modifiers as is_with};
-use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::model::{Action, Exit, On, Trigger, Workflow, OTHER_KEY, REST};
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
 use crate::key_combo::registration::key_registration;
@@ -72,19 +72,16 @@ pub struct Registration {
 
 /// Whether rest's `exit` presses a key that holds the recording it starts:
 /// its circle waits for the key's release, or its time.
-fn holds(workflow: &Workflow, exit: &Exit) -> bool {
-    let Some(keys) = exit.keys.as_deref() else {
+fn holds(workflow: &Workflow, exit: Trigger) -> bool {
+    let Some(keys) = exit.keys else {
         return false;
     };
     exit.steps
         .iter()
         .any(|step| step.action == Action::StartSecret)
-        || workflow.exits_from(exit.to).any(|next| {
+        || workflow.triggers_from(exit.to).any(|next| {
             matches!(next.on, On::Release | On::Time)
-                && next
-                    .keys
-                    .as_deref()
-                    .is_some_and(|other| same_key(other, keys))
+                && next.keys.is_some_and(|other| same_key(other, keys))
         })
 }
 
@@ -93,11 +90,11 @@ fn holds(workflow: &Workflow, exit: &Exit) -> bool {
 /// discards the recording or the recording starts secretly.
 fn registers_at_rest(
     workflow: &Workflow,
-    exit: &Exit,
+    exit: Trigger,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> bool {
-    let Some(keys) = exit.keys.as_deref().filter(|keys| *keys != OTHER_KEY) else {
+    let Some(keys) = exit.keys.filter(|keys| *keys != OTHER_KEY) else {
         return false;
     };
     if library == KeyboardImplementation::None {
@@ -107,12 +104,9 @@ fn registers_at_rest(
         .steps
         .iter()
         .any(|step| step.action == Action::StartSecret);
-    let discards = workflow.exits_from(exit.to).any(|next| {
+    let discards = workflow.triggers_from(exit.to).any(|next| {
         next.on == On::Release
-            && next
-                .keys
-                .as_deref()
-                .is_some_and(|other| same_key(other, keys))
+            && next.keys.is_some_and(|other| same_key(other, keys))
             && next
                 .steps
                 .iter()
@@ -133,14 +127,13 @@ pub(super) fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
     #[cfg(test)]
     tests::HOLDING_READ.set(tests::HOLDING_READ.get() + 1);
     let mut added: Vec<Modifiers> = Vec::new();
-    for exit in workflow.exits_from(REST) {
-        let records = || phase_after(exit, Phase::Idle) != Phase::Idle;
+    for exit in workflow.triggers_from(REST) {
+        let records = || phase_after(&exit, Phase::Idle) != Phase::Idle;
         if exit.on != On::Press || !records() || !holds(workflow, exit) {
             continue;
         }
         let Some(hotkey) = exit
             .keys
-            .as_deref()
             .and_then(|keys| keys.trim().parse::<Hotkey>().ok())
         else {
             continue;
@@ -158,8 +151,7 @@ pub(super) fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
 fn instruction_keys(workflow: &Workflow) -> Vec<&str> {
     let phases = phases_of(workflow);
     workflow
-        .exits
-        .iter()
+        .triggers()
         .filter(|exit| {
             exit.on == On::Press
                 && phases.records(exit.from)
@@ -168,7 +160,7 @@ fn instruction_keys(workflow: &Workflow) -> Vec<&str> {
                     .iter()
                     .any(|step| step.action == Action::StartInstruction)
         })
-        .filter_map(|exit| exit.keys.as_deref())
+        .filter_map(|exit| exit.keys)
         .collect()
 }
 
@@ -177,10 +169,9 @@ fn instruction_keys(workflow: &Workflow) -> Vec<&str> {
 fn spelled_as<'w>(workflow: &'w Workflow, keys: &[&str]) -> HashSet<&'w str> {
     let keys: HashSet<&str> = keys.iter().copied().collect();
     let pressed: HashSet<&str> = workflow
-        .exits
-        .iter()
+        .triggers()
         .filter(|exit| exit.on == On::Press)
-        .filter_map(|exit| exit.keys.as_deref())
+        .filter_map(|exit| exit.keys)
         .collect();
     pressed
         .into_iter()
@@ -221,14 +212,14 @@ impl<'w> BesideHeld<'w> {
         workflow: &'w Workflow,
         circle: u32,
         pressed: &str,
-    ) -> Option<&'w Exit> {
+    ) -> Option<Trigger<'w>> {
         // Without a recording no key holds one.
         if !self.phases.records(circle) {
             return None;
         }
-        workflow.exits_from(circle).find(|exit| {
+        workflow.triggers_from(circle).find(|exit| {
             exit.on == On::Press
-                && exit.keys.as_deref().is_some_and(|keys| {
+                && exit.keys.is_some_and(|keys| {
                     self.instruction.contains(keys) && is_with(keys, pressed, &self.added)
                 })
         })
@@ -240,21 +231,20 @@ impl<'w> BesideHeld<'w> {
 /// other on every system but Linux, with a keyboard library.
 fn registers_in_recording(
     workflow: &Workflow,
-    exit: &Exit,
+    exit: Trigger,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> bool {
-    let Some(keys) = exit.keys.as_deref().filter(|keys| *keys != OTHER_KEY) else {
+    let Some(keys) = exit.keys.filter(|keys| *keys != OTHER_KEY) else {
         return false;
     };
     if library == KeyboardImplementation::None || !readable(keys) {
         return false;
     }
-    let mut at_rest = workflow.exits_from(REST).filter(|rest| {
+    let mut at_rest = workflow.triggers_from(REST).filter(|rest| {
         rest.on == On::Press
             && rest
                 .keys
-                .as_deref()
                 .is_some_and(|other| crate::key_sides::identical_press(other, keys))
     });
     match at_rest.next() {
@@ -274,7 +264,7 @@ fn registers_in_recording(
 /// the library then takes it or not.
 fn asks(
     workflow: &Workflow,
-    exit: &Exit,
+    exit: Trigger,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> bool {
@@ -290,15 +280,12 @@ fn asks(
 /// it refuses counts as not registered, as today, A239, 3).
 pub(crate) fn registers(
     workflow: &Workflow,
-    exit: &Exit,
+    exit: Trigger,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> bool {
     asks(workflow, exit, platform, library)
-        && exit
-            .keys
-            .as_deref()
-            .is_some_and(|keys| library_takes(keys, library))
+        && exit.keys.is_some_and(|keys| library_takes(keys, library))
 }
 
 /// The combinations to register in `circle` of `workflow` on `platform`
@@ -344,10 +331,10 @@ fn asked_in(
     library: KeyboardImplementation,
 ) -> Vec<Registration> {
     let mut registered: Vec<Registration> = workflow
-        .exits_from(circle)
-        .filter(|exit| exit.on == On::Press && asks(workflow, exit, platform, library))
+        .triggers_from(circle)
+        .filter(|exit| exit.on == On::Press && asks(workflow, *exit, platform, library))
         .map(|exit| Registration {
-            combo: exit.keys.clone().unwrap_or_default(),
+            combo: exit.keys.unwrap_or_default().to_string(),
             exit: exit.id.clone(),
         })
         .collect();
@@ -362,8 +349,8 @@ fn asked_in(
         .iter()
         .map(|registered| read(&registered.combo))
         .collect();
-    for exit in workflow.exits_from(circle) {
-        let Some(keys) = exit.keys.as_deref() else {
+    for exit in workflow.triggers_from(circle) {
+        let Some(keys) = exit.keys else {
             continue;
         };
         let is_instruction = exit.on == On::Press && held.instruction.contains(keys);
@@ -600,14 +587,9 @@ pub fn recording_bindings_of(
         // the binding of that box alone.
         let stands_for = made
             .workflow
-            .exits
-            .iter()
+            .triggers()
             .filter(|exit| exit.from != REST && exit.on == On::Press)
-            .filter(|exit| {
-                exit.keys
-                    .as_deref()
-                    .is_some_and(|keys| identical_press(keys, &combo))
-            })
+            .filter(|exit| exit.keys.is_some_and(|keys| identical_press(keys, &combo)))
             .find_map(|exit| match made.origins.get(&exit.id) {
                 Some(super::Origin::Ends(end)) => Some((
                     match end {
@@ -674,11 +656,11 @@ fn pressed_to_end(
         .map(|(_, keys)| keys)
         .collect();
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
-    for exit in &made.workflow.exits {
+    for exit in made.workflow.triggers() {
         let Some(keys) = pressed_with(exit)
             .filter(|_| phases.shows(exit.from))
             .filter(|_| library != KeyboardImplementation::None)
-            .filter(|keys| sends(exit) || ending.iter().any(|end| same_key(end, keys)))
+            .filter(|keys| sends(&exit) || ending.iter().any(|end| same_key(end, keys)))
         else {
             continue;
         };
@@ -695,11 +677,11 @@ fn pressed_to_end(
 
 /// The exits of the workflow `made` that end a recording by a key, its
 /// press, its release or its hold time, each with that key.
-fn ends(made: &super::Made) -> impl Iterator<Item = (&Exit, &str)> {
-    made.workflow.exits.iter().filter_map(|exit| {
+fn ends(made: &super::Made) -> impl Iterator<Item = (Trigger<'_>, &str)> {
+    made.workflow.triggers().filter_map(|exit| {
         let ends = matches!(made.origins.get(&exit.id), Some(super::Origin::Ends(_)));
         let by_key = matches!(exit.on, On::Press | On::Release | On::Time);
-        let keys = exit.keys.as_deref().filter(|keys| *keys != OTHER_KEY)?;
+        let keys = exit.keys.filter(|keys| *keys != OTHER_KEY)?;
         (ends && by_key).then_some((exit, keys))
     })
 }
@@ -719,16 +701,16 @@ pub(super) fn ends_never_heard(
     if platform != KeyPlatform::Linux || super::states::has_states(&made.workflow) {
         return Vec::new();
     }
-    let at_rest = |exit: &Exit, keys: &str| {
-        let mut starts = made.workflow.exits_from(REST).filter_map(pressed_with);
+    let at_rest = |exit: Trigger, keys: &str| {
+        let mut starts = made.workflow.triggers_from(REST).filter_map(pressed_with);
         starts.any(|start| match exit.on {
             On::Press => identical_press(start, keys),
             _ => same_key(start, keys),
         })
     };
     ends(made)
-        .filter(|(exit, keys)| library_takes(keys, library) && !at_rest(exit, keys))
-        .map(|(exit, keys)| (exit.id.as_str(), keys))
+        .filter(|(exit, keys)| library_takes(keys, library) && !at_rest(*exit, keys))
+        .map(|(exit, keys)| (exit.exit.id.as_str(), keys))
         .collect()
 }
 
@@ -741,7 +723,7 @@ fn ends_and_cuts(
 ) -> Vec<String> {
     let phases = phases_of(&made.workflow);
     let mut combos: Vec<String> = Vec::new();
-    for exit in &made.workflow.exits {
+    for exit in made.workflow.triggers() {
         let ends_or_cuts = matches!(
             made.origins.get(&exit.id),
             Some(super::Origin::Ends(_) | super::Origin::Instructs { .. })
@@ -773,12 +755,12 @@ pub fn at_rest_of(
     made: &super::Made,
 ) -> Vec<ShortcutBinding> {
     let mut keys_of_starts: Vec<(&str, &str)> = Vec::new();
-    for exit in made.workflow.exits_from(REST) {
+    for exit in made.workflow.triggers_from(REST) {
         if exit.on != On::Press {
             continue;
         }
         if let (Some(keys), Some(super::Origin::Starts { binding_id })) =
-            (exit.keys.as_deref(), made.origins.get(&exit.id))
+            (exit.keys, made.origins.get(&exit.id))
         {
             // A binding has one key: a second box for one entry, which only
             // a secret start still is (`edit::origins_of`), leaves the
@@ -819,7 +801,7 @@ pub fn at_rest_of(
 /// workflow the lists make has none.
 fn others_at_rest(made: &super::Made) -> Vec<ShortcutBinding> {
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
-    for exit in made.workflow.exits_from(REST) {
+    for exit in made.workflow.triggers_from(REST) {
         let starts = matches!(
             made.origins.get(&exit.id),
             Some(super::Origin::Starts { .. })
@@ -832,9 +814,8 @@ fn others_at_rest(made: &super::Made) -> Vec<ShortcutBinding> {
 }
 
 /// The combination a press box waits for, one of its own.
-fn pressed_with(exit: &Exit) -> Option<&str> {
+fn pressed_with(exit: Trigger<'_>) -> Option<&str> {
     exit.keys
-        .as_deref()
         .filter(|keys| exit.on == On::Press && *keys != OTHER_KEY)
 }
 
@@ -869,7 +850,7 @@ pub fn in_state(
     let phases = phases_of(workflow);
     let at_rest = bindings_at_rest(values, made);
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
-    for exit in workflow.exits_from(circle) {
+    for exit in workflow.triggers_from(circle) {
         let secret = exit
             .steps
             .iter()
@@ -894,10 +875,9 @@ pub fn in_state(
             continue;
         }
         let first = workflow
-            .exits
-            .iter()
+            .triggers()
             .filter(|other| other.from != REST && phases.idle(other.from))
-            .find(|other| pressed_with(other).is_some_and(|other| identical_press(other, keys)))
+            .find(|other| pressed_with(*other).is_some_and(|other| identical_press(other, keys)))
             .unwrap_or(exit);
         bindings.push(binding(super::decide::binding_in_state(&first.id), keys));
     }
@@ -918,8 +898,7 @@ fn states_keys_in_recordings(
     let phases = phases_of(workflow);
     let pressed_there = |keys: &str| {
         workflow
-            .exits
-            .iter()
+            .triggers()
             .filter(|exit| phases.shows(exit.from))
             .any(|exit| pressed_with(exit).is_some_and(|other| identical_press(other, keys)))
     };
@@ -1077,11 +1056,10 @@ pub fn heard(
     during.retain(taken);
     let phases = phases_of(&made.workflow);
     made.workflow
-        .exits
-        .iter()
+        .triggers()
         .filter(|exit| exit.on == On::Press)
         .filter(|exit| {
-            let Some(keys) = exit.keys.as_deref().filter(|keys| *keys != OTHER_KEY) else {
+            let Some(keys) = exit.keys.filter(|keys| *keys != OTHER_KEY) else {
                 return false;
             };
             let has = |binding: &ShortcutBinding| identical_press(&binding.current_binding, keys);
@@ -1122,12 +1100,12 @@ pub fn heard(
 /// a start shortcut of the lists is; each binding once.
 pub(super) fn starts_of_their_own(made: &super::Made) -> Vec<ShortcutBinding> {
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
-    for exit in made.workflow.exits_from(REST) {
+    for exit in made.workflow.triggers_from(REST) {
         if exit.on != On::Press {
             continue;
         }
         let (Some(keys), Some(super::Origin::Starts { binding_id })) =
-            (exit.keys.as_deref(), made.origins.get(&exit.id))
+            (exit.keys, made.origins.get(&exit.id))
         else {
             continue;
         };

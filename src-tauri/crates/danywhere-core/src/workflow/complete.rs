@@ -40,7 +40,7 @@ use serde_json::Value;
 use super::checks::{check, errors, CheckContext};
 use super::down::{named, names, Down, Held};
 use super::keys::{release_of_keys, Keys, Up};
-use super::model::{Exit, Extra, On, Workflow, REST};
+use super::model::{Exit, On, Workflow, REST};
 use super::walk::Walk;
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
@@ -248,7 +248,8 @@ fn completed(workflow: &Workflow, asked: impl Fn(&Exit) -> bool) -> Result<Workf
         if exit.to != REST || nothing || !asked(exit) {
             continue;
         }
-        let Some(held) = down.after(exit).filter(|held| !held.is_empty()) else {
+        let held = exit.triggers().next().and_then(|key| down.after(key));
+        let Some(held) = held.filter(|held| !held.is_empty()) else {
             continue;
         };
         if held.len() > MOST_DOWN {
@@ -276,17 +277,9 @@ fn completed(workflow: &Workflow, asked: impl Fn(&Exit) -> bool) -> Result<Workf
         for key in names(held) {
             let mut left = held.clone();
             left.retain(|_, pressed| pressed != key);
-            let mut release = Exit {
-                id: ids.fresh(),
-                from: *circle,
-                on: On::Release,
-                keys: Some(key.name.clone()),
-                ms: None,
-                to: waits.get(&left).copied().unwrap_or(REST),
-                steps: Vec::new(),
-                pieces: None,
-                extra: Extra::new(),
-            };
+            let to = waits.get(&left).copied().unwrap_or(REST);
+            let name = Some(key.name.clone());
+            let mut release = Exit::new(ids.fresh(), *circle, On::Release, name, to);
             // What rest did as the key went up it does here: there the key
             // is up by then.
             let at_rest = releases_at_rest(workflow);
@@ -306,12 +299,9 @@ fn completed(workflow: &Workflow, asked: impl Fn(&Exit) -> bool) -> Result<Workf
             if matches!(release_of_keys(down, &key), Up::Held(_)) {
                 continue;
             }
-            let mut release = Exit {
-                id: ids.fresh(),
-                from: *circle,
-                to: *circle,
-                ..at_rest.clone()
-            };
+            let mut release = at_rest.clone();
+            release.id = ids.fresh();
+            (release.from, release.to) = (*circle, *circle);
             does_as(&mut release, at_rest);
             complete.exits.push(release);
         }
@@ -406,13 +396,13 @@ fn brought(workflow: &Workflow, complete: &Workflow) -> Option<&'static str> {
 /// key the first, which the run takes.
 fn releases_at_rest(workflow: &Workflow) -> Vec<(Keys, &Exit)> {
     let mut releases: Vec<(Keys, &Exit)> = Vec::new();
-    for exit in workflow.exits_from(REST) {
+    for exit in workflow.triggers_from(REST) {
         let key = named(exit).filter(|_| exit.on == On::Release);
         let Some(key) = key.and_then(Keys::of) else {
             continue;
         };
         if !releases.iter().any(|(known, _)| known.same_key(&key)) {
-            releases.push((key, exit));
+            releases.push((key, exit.exit));
         }
     }
     releases

@@ -239,15 +239,15 @@ fn as_drawn(looks: &mut Looks, name: &str, shown: &Shown, keys: &[&str], on: Mac
             }
         }
     }
-    for exit in &kept.made.workflow.exits {
-        let press = exit.on == On::Press && exit.keys.as_deref() != Some(OTHER_KEY);
+    for exit in kept.made.workflow.triggers() {
+        let press = exit.on == On::Press && exit.keys != Some(OTHER_KEY);
         let drawn = !exit.steps.is_empty() || exit.to != exit.from;
         if press
             && drawn
             && unregistered.contains(&exit.id)
             && registration::registers(&kept.made.workflow, exit, platform, library)
         {
-            let keys = exit.keys.as_deref().unwrap_or_default();
+            let keys = exit.keys.unwrap_or_default();
             looks.grey_though_free.insert(keys.to_string());
         }
     }

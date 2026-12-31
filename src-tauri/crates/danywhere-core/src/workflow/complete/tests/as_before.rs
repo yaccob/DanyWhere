@@ -6,7 +6,7 @@
 use super::*;
 use crate::workflow::run::Held as Key;
 use crate::workflow::tests::random_lists::Numbers;
-use crate::workflow::{check, errors};
+use crate::workflow::{check, errors, Trigger};
 
 /// Plays `events` random events through both and says where they part.
 fn parts_at(
@@ -57,7 +57,7 @@ fn parts_at(
         };
         played.push(format!("{event:?} at {now}"));
         let (old_ran, new_ran) = (step(old, &was, event, now), step(new, &is, event, now));
-        let does = |taken: &[&Exit]| {
+        let does = |taken: &[Trigger]| {
             let doing = taken.iter().filter(|exit| !exit.steps.is_empty());
             doing
                 .map(|exit| (exit.steps.clone(), exit.pieces.clone()))

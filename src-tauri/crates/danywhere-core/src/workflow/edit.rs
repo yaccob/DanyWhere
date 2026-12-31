@@ -470,7 +470,7 @@ pub fn not_carried_out(made: &Made, lists: &Made) -> Stopped {
     for exit in &made.workflow.exits {
         let ends = matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
         // The key first: with one that can't be sent an end isn't carried out.
-        if let Some(lacks) = own_end::key_not_sent(exit) {
+        if let Some(lacks) = exit.triggers().find_map(own_end::key_not_sent) {
             found.insert(exit.id.clone(), lacks);
         } else if decide::of_exit(made, exit).is_err() || ends && !own_end::is_carried_out(exit) {
             found.extend([as_it_stands(exit.id.clone())]);
@@ -552,7 +552,7 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
         Edit::SetEvent { exit, on, keys } => {
             let exit = exit_mut(workflow, exit)?;
             exit.on = on.clone();
-            exit.keys = keys.as_ref().map(|keys| keys.trim().to_string());
+            exit.set_keys(keys.as_ref().map(|keys| keys.trim().to_string()));
             if exit.on != On::Time {
                 exit.ms = None;
             }
@@ -626,17 +626,11 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
                     noted.insert(id.clone(), origin);
                 }
             }
-            workflow.exits.push(Exit {
-                id,
-                from,
-                on: on.clone(),
-                keys: keys.as_ref().map(|keys| keys.trim().to_string()),
-                ms: if *on == On::Time { *ms } else { None },
-                to,
-                steps: steps.clone(),
-                pieces,
-                extra,
-            });
+            let keys = keys.as_ref().map(|keys| keys.trim().to_string());
+            let mut exit = Exit::new(id, from, on.clone(), keys, to);
+            exit.ms = ms.filter(|_| *on == On::Time);
+            (exit.steps, exit.pieces, exit.extra) = (steps.clone(), pieces, extra);
+            workflow.exits.push(exit);
         }
         Edit::RemoveExit { exit } => {
             let before = workflow.exits.len();
@@ -762,8 +756,8 @@ fn hold_ms_in_range(ms: u64) -> Result<(), Refused> {
 
 /// Whether `exit` waits for the key `keys`.
 pub(super) fn is_on(exit: &Exit, keys: &str) -> bool {
-    let on = exit.keys.as_deref();
-    on.is_some_and(|on| identical_press(on, keys))
+    let mut on = exit.triggers().filter_map(|on| on.keys);
+    on.any(|on| identical_press(on, keys))
 }
 
 /// Puts `to` in the place of the key the boxes `exits` are on, also where one
@@ -773,10 +767,7 @@ fn change_key(workflow: &mut Workflow, exits: &[String], to: &str) -> Result<(),
     let to = Some(to.trim().to_string());
     let mut had = Vec::new();
     for exit in exits {
-        had.extend(std::mem::replace(
-            &mut exit_mut(workflow, exit)?.keys,
-            to.clone(),
-        ));
+        had.extend(exit_mut(workflow, exit)?.set_keys(to.clone()));
     }
     let waits = |key: &String| workflow.exits.iter().any(|exit| is_on(exit, key));
     let gone: Vec<String> = had.iter().filter(|key| !waits(key)).cloned().collect();

@@ -35,8 +35,8 @@ pub(super) fn happening(workflow: &Workflow) -> Option<HashSet<String>> {
     // Any other key is also one the workflow names, but not there: let go of
     // further on, it is that key.
     let named = |on: fn(&On) -> bool| -> BTreeSet<&str> {
-        let exits = workflow.exits.iter().filter(|exit| on(&exit.on));
-        let keys = exits.filter_map(|exit| exit.keys.as_deref());
+        let exits = workflow.triggers().filter(|exit| on(&exit.on));
+        let keys = exits.filter_map(|exit| exit.keys);
         keys.map(str::trim).collect()
     };
     let mut others = named(|on| matches!(on, On::Press | On::Release | On::Time));
@@ -97,7 +97,7 @@ fn events(evaluator: &Evaluator, place: &Place, others: &BTreeSet<&str>) -> Vec<
     let mut events = Vec::new();
     let press = |keys: &str| Happening::Press(reported_with(keys, modifiers_alone(place)));
     for exit in evaluator.possible(place) {
-        let keys = exit.keys.as_deref().unwrap_or_default().trim();
+        let keys = exit.keys.unwrap_or_default().trim();
         match exit.on {
             On::Press if place.down.len() >= MOST_HELD => {}
             On::Press if keys == OTHER_KEY => events.extend(others.iter().map(|keys| press(keys))),

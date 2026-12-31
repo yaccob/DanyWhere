@@ -235,6 +235,13 @@ jobs:
           cargo clippy --workspace --all-targets --locked --keep-going
           cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
 
+      # Every step above has the feature `test-support` on, which opens fields
+      # only tests may touch (`Exit::keys`): this is the core as the app gets it.
+      - name: Check the core without its test support (Linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' && matrix.part == 'every other crate' }}
+        working-directory: src-tauri
+        run: cargo check --locked -p danywhere-core --lib
+
   windows-parts:
     name: "Rust tests (Windows): ${{ matrix.part }}"
     strategy:

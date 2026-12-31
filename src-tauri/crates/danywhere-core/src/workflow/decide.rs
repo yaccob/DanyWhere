@@ -20,6 +20,8 @@
 //! recording ends it as the end it stands for, as every end does; one added
 //! like no other stands for an end of its own ([`EndChoice::OfBox`]).
 
+use std::ops::Deref;
+
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Pieces, REST};
 use crate::end_keys::EndChoice;
@@ -141,7 +143,10 @@ pub struct Unnamed {
 
 /// What to carry out for `taken`, exits of `made`'s workflow, in their
 /// order.
-pub fn decisions(made: &Made, taken: &[&Exit]) -> Result<Vec<Decision>, Unnamed> {
+pub fn decisions(
+    made: &Made,
+    taken: &[impl Deref<Target = Exit>],
+) -> Result<Vec<Decision>, Unnamed> {
     let mut decisions = Vec::new();
     for exit in taken {
         decisions.extend(of_exit(made, exit)?);

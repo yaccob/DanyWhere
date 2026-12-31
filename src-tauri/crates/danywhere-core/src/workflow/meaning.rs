@@ -54,13 +54,10 @@ fn no_recording(phases: &Phases, circle: u32) -> bool {
 
 /// Whether the release of `keys` in `circle` ends the recording.
 fn ends_at_release(workflow: &Workflow, phases: &Phases, circle: u32, keys: &str) -> bool {
-    workflow.exits_from(circle).any(|exit| {
+    workflow.triggers_from(circle).any(|exit| {
         exit.on == super::On::Release
             && no_recording(phases, exit.to)
-            && exit
-                .keys
-                .as_deref()
-                .is_some_and(|named| same_key(named, keys))
+            && exit.keys.is_some_and(|named| same_key(named, keys))
     })
 }
 
@@ -70,13 +67,10 @@ fn ends_at_release(workflow: &Workflow, phases: &Phases, circle: u32, keys: &str
 fn holding_at_end(workflow: &Workflow, phases: &Phases, circle: u32, keys: &[&str]) -> Vec<String> {
     let after_release = |circle: u32, keys: &str| {
         workflow
-            .exits_from(circle)
+            .triggers_from(circle)
             .find(|exit| {
                 exit.on == super::On::Release
-                    && exit
-                        .keys
-                        .as_deref()
-                        .is_some_and(|named| same_key(named, keys))
+                    && exit.keys.is_some_and(|named| same_key(named, keys))
             })
             .map(|exit| exit.to)
     };
@@ -118,12 +112,9 @@ pub fn meaning_of(workflow: &Workflow, position: &Position) -> Meaning {
         .iter()
         .filter(|held| {
             !held.passed
-                && workflow.exits_from(position.circle).any(|exit| {
+                && workflow.triggers_from(position.circle).any(|exit| {
                     exit.on == super::On::Time
-                        && exit
-                            .keys
-                            .as_deref()
-                            .is_some_and(|keys| same_key(keys, &held.keys))
+                        && exit.keys.is_some_and(|keys| same_key(keys, &held.keys))
                 })
         })
         .map(|held| held.named.clone())
@@ -203,12 +194,9 @@ pub(super) fn states_meaning<'a>(
                         .timing()
                         .into_iter()
                         .filter(|keys| {
-                            to.exits_from(state.circle).any(|exit| {
+                            to.triggers_from(state.circle).any(|exit| {
                                 exit.on == super::On::Time
-                                    && exit
-                                        .keys
-                                        .as_deref()
-                                        .is_some_and(|named| same_key(named, keys))
+                                    && exit.keys.is_some_and(|named| same_key(named, keys))
                             })
                         })
                         .map(str::to_string)

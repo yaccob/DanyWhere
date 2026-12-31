@@ -566,10 +566,9 @@ fn keys_in(values: &ProfileValues, changed: bool) -> Vec<String> {
         .and_then(|stored| crate::workflow::Workflow::from_json(stored).ok());
     let mut all: Vec<String> = match workflow {
         Some(workflow) => workflow
-            .exits
-            .into_iter()
+            .triggers()
             .filter(|exit| exit.on != crate::workflow::On::Command)
-            .filter_map(|exit| exit.keys)
+            .filter_map(|exit| exit.keys.map(str::to_string))
             .filter(|keys| keys != OTHER_KEY)
             .collect(),
         None => {

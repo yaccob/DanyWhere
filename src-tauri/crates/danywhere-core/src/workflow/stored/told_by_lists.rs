@@ -54,15 +54,13 @@ use crate::workflow::checks::{phases_of, CheckContext, Phase, Phases};
 use crate::workflow::complete::{changing::waits, led_through};
 use crate::workflow::edit::of_end::ended_as;
 use crate::workflow::edit::{
-    delivers, fresh_id, keep_origins_of_its_exits, origins_of, post_processes, with_origins,
+    delivers, fresh_id, is_on, keep_origins_of_its_exits, origins_of, post_processes, with_origins,
     EditContext, STANDS_FOR,
 };
 use crate::workflow::ends::new_end_appends_typed;
 use crate::workflow::from_lists::{Made, Origin};
 use crate::workflow::keys::can_press;
-use crate::workflow::model::{
-    Action, Exit, Extra, On, PiecesOverride, Step, Workflow, OTHER_KEY, REST,
-};
+use crate::workflow::model::{Action, Exit, On, PiecesOverride, Step, Workflow, OTHER_KEY, REST};
 
 /// The field of a stored workflow that says, by a box's id, what the person
 /// drew there before the choice when a dictation is post-processed changed it
@@ -153,8 +151,10 @@ impl Listed {
         let of_it = |exit: &&Exit| {
             self.made.origins.get(&exit.id) == Some(origin) && self.phases.get(&exit.from) == phase
         };
-        let same =
-            |exit: &&Exit| exit.on == like.on && (exit.on != On::Command || exit.keys == like.keys);
+        let named = |exit: &Exit| exit.keys_as(str::to_string);
+        let same = |exit: &&Exit| {
+            exit.on == like.on && (exit.on != On::Command || named(exit) == named(like))
+        };
         let exits = || self.made.workflow.exits.iter().filter(of_it);
         exits().find(same).or_else(|| exits().next())
     }
@@ -259,8 +259,8 @@ pub(super) fn carried(
         };
         (exit.steps, exit.pieces) = (steps, pieces);
     }
-    let goes = next.exits.iter().filter(|exit| gone.contains(&exit.id));
-    left.extend(goes.filter_map(|exit| Some((exit.from, exit.keys.clone()?))));
+    let goes = next.triggers().filter(|exit| gone.contains(&exit.id));
+    left.extend(goes.filter_map(|exit| Some((exit.from, exit.keys?.to_string()))));
     next.exits.retain(|exit| !gone.contains(&exit.id));
     idle_again(&mut next, &left, &phases, &is);
     if !new.is_empty() {
@@ -326,12 +326,7 @@ fn keys_moved(
         }
         let origin = Origin::Ends(EndChoice::Key(id));
         let its = |exit: &Exit| {
-            exit.on == On::Press
-                && origins.get(&exit.id) == Some(&origin)
-                && exit
-                    .keys
-                    .as_deref()
-                    .is_some_and(|keys| identical_press(keys, &was))
+            on_press(exit) && origins.get(&exit.id) == Some(&origin) && is_on(exit, &was)
         };
         let from: Vec<u32> = workflow
             .exits
@@ -349,7 +344,7 @@ fn keys_moved(
             left.push((circle, was.trim().to_string()));
         }
         for exit in workflow.exits.iter_mut().filter(|exit| its(exit)) {
-            exit.keys = Some(is.to_string());
+            exit.set_keys(Some(is.to_string()));
             if rests.contains(&exit.to) {
                 exit.to = REST;
                 led.push(exit.id.clone());
@@ -362,9 +357,9 @@ fn keys_moved(
 /// The keys down in state `circle`: those it waits for to go up or to be held.
 fn held_in(workflow: &Workflow, circle: u32) -> impl Iterator<Item = &str> {
     workflow
-        .exits_from(circle)
+        .triggers_from(circle)
         .filter(|exit| matches!(exit.on, On::Release | On::Time))
-        .filter_map(|exit| exit.keys.as_deref())
+        .filter_map(|exit| exit.keys)
 }
 
 /// Where an end went from a state (`left`), or to another key, whose key
@@ -373,12 +368,7 @@ fn held_in(workflow: &Workflow, circle: u32) -> impl Iterator<Item = &str> {
 fn idle_again(workflow: &mut Workflow, left: &[(u32, String)], phases: &Phases, is: &Listed) {
     for (circle, keys) in left {
         let on = |exit: &Exit, from: u32| {
-            exit.from == from
-                && exit.on == On::Press
-                && exit
-                    .keys
-                    .as_deref()
-                    .is_some_and(|other| other != OTHER_KEY && identical_press(other, keys))
+            exit.from == from && on_press(exit) && keys != OTHER_KEY && is_on(exit, keys)
         };
         let listed = is.made.workflow.exits.iter().any(|exit| {
             on(exit, exit.from)
@@ -393,17 +383,8 @@ fn idle_again(workflow: &mut Workflow, left: &[(u32, String)], phases: &Phases, 
             continue;
         }
         let id = fresh_id(workflow);
-        workflow.exits.push(Exit {
-            id,
-            from: *circle,
-            on: On::Press,
-            keys: Some(keys.clone()),
-            ms: None,
-            to: *circle,
-            steps: Vec::new(),
-            pieces: None,
-            extra: Extra::new(),
-        });
+        let idle = Exit::new(id, *circle, On::Press, Some(keys.clone()), *circle);
+        workflow.exits.push(idle);
     }
 }
 
@@ -416,14 +397,7 @@ fn make_room(
     circle: u32,
     keys: &str,
 ) -> Option<()> {
-    let there = |exit: &Exit| {
-        exit.from == circle
-            && exit.on == On::Press
-            && exit
-                .keys
-                .as_deref()
-                .is_some_and(|other| other != OTHER_KEY && same_press(other, keys))
-    };
+    let there = |exit: &Exit| exit.from == circle && presses(exit, keys);
     let idles =
         |exit: &Exit| exit.to == circle && exit.steps.is_empty() && !origins.contains_key(&exit.id);
     if workflow
@@ -464,9 +438,10 @@ fn boxes_gone(
             return None;
         };
         let listed = was.exit(origin, phases.get(&exit.from), exit)?;
-        let same_key = exit.keys.as_deref().zip(listed.keys.as_deref());
         let as_listed = exit.on == listed.on
-            && same_key.is_some_and(|(a, b)| identical_press(a, b))
+            && listed
+                .triggers()
+                .all(|key| key.keys.is_some_and(|keys| is_on(exit, keys)))
             && exit.steps == listed.steps
             && exit.pieces == listed.pieces
             && to(exit) == REST;
@@ -501,13 +476,17 @@ fn on_press(exit: &Exit) -> bool {
     exit.on == On::Press
 }
 
+/// Whether `exit` waits for a press of `keys`.
+fn presses(exit: &Exit, keys: &str) -> bool {
+    let its = |other: &str| other != OTHER_KEY && same_press(other, keys);
+    on_press(exit) && exit.triggers().any(|key| key.keys.is_some_and(its))
+}
+
 /// Whether a person drew a box in state `circle` that ends the recording on a
 /// press of `keys`.
 fn ends_there(workflow: &Workflow, circle: u32, keys: &str) -> bool {
     workflow.exits_from(circle).any(|exit| {
-        let its = |other: &str| other != OTHER_KEY && same_press(other, keys);
-        on_press(exit)
-            && exit.keys.as_deref().is_some_and(its)
+        presses(exit, keys)
             && exit
                 .steps
                 .iter()
@@ -599,17 +578,9 @@ fn add(workflow: &mut Workflow, new: Vec<NewBox>, is: &Listed) -> Option<Vec<Str
             noted.insert(id.clone(), serde_json::to_value(&one.origin).ok()?);
         }
         ids.push(id.clone());
-        workflow.exits.push(Exit {
-            id,
-            from: one.from,
-            on: On::Press,
-            keys: Some(one.keys),
-            ms: None,
-            to: REST,
-            steps: one.steps,
-            pieces: one.pieces,
-            extra: Extra::new(),
-        });
+        let mut exit = Exit::new(id, one.from, On::Press, Some(one.keys), REST);
+        (exit.steps, exit.pieces) = (one.steps, one.pieces);
+        workflow.exits.push(exit);
     }
     Some(ids)
 }

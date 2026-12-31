@@ -35,7 +35,7 @@ use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
 use crate::workflow::stored::what_runs;
-use crate::workflow::{from_lists, phases_of, Action, Exit, Kept, Made, On, Phases};
+use crate::workflow::{from_lists, phases_of, Action, Exit, Kept, Made, On, Phases, Trigger};
 
 pub(super) mod beside;
 pub(super) mod control;
@@ -198,8 +198,8 @@ impl Ready {
         })
     }
 
-    fn exit(&self, id: &str) -> Option<&Exit> {
-        self.whole.workflow.exits.iter().find(|exit| exit.id == id)
+    fn exit(&self, id: &str) -> Option<Trigger<'_>> {
+        self.whole.workflow.triggers().find(|exit| exit.id == id)
     }
 
     /// The binding a recording `exit` starts runs under.
@@ -452,13 +452,13 @@ impl ByRules {
 
     fn next_hold(&self) -> Option<NextHold> {
         let evaluator = &self.ready.as_ref()?.evaluator;
-        let left_out = |exit: &Exit| self.leaves_out(exit);
+        let left_out = |exit: Trigger| self.leaves_out(exit);
         let now = evaluator.step_without(&self.place, &Happening::TimePassed, 0, left_out);
         now.next_hold
     }
 
     /// Whether `exit` is as if it weren't drawn while a start waits.
-    fn leaves_out(&self, exit: &Exit) -> bool {
+    fn leaves_out(&self, exit: Trigger) -> bool {
         self.orders.meets(&self.actions(exit)) == Meets::LeftOut
     }
 
@@ -597,7 +597,7 @@ impl ByRules {
         };
         self.homes.hears(event, at_ms);
         let evaluator = &ready.evaluator;
-        let left_out = |exit: &Exit| self.leaves_out(exit);
+        let left_out = |exit: Trigger| self.leaves_out(exit);
         let mut answer = evaluator.step_without(&self.place, event, at_ms, left_out);
         let breaks_off = |id: &String| {
             let exit = ready.exit(id);
@@ -660,7 +660,7 @@ impl ByRules {
 
     /// The start that is asked for with the key or the command of `exit` where
     /// nothing is recorded: the binding its recording runs under.
-    fn start_of(&self, exit: &Exit) -> Option<String> {
+    fn start_of(&self, exit: Trigger) -> Option<String> {
         let ready = self.ready.as_ref()?;
         // Further on than the run is, by the ways that lead there.
         let records = match exit.from == self.place.state {
@@ -668,23 +668,23 @@ impl ByRules {
             false => !ready.phases.idle(exit.from),
         };
         if !records {
-            return ready.starts(exit);
+            return ready.starts(&exit);
         }
         // During a recording the same key means what it does where that came
         // from, which is asked only while one waits.
         if !matches!(self.orders.recorder(), Recorder::Waits(_)) {
             return None;
         }
-        let mut exits = ready.whole.workflow.exits_from(self.place.origin.state);
-        let same = |of: &&Exit| {
+        let mut exits = ready.whole.workflow.triggers_from(self.place.origin.state);
+        let same = |of: &Trigger| {
             of.on == exit.on
-                && match (&of.keys, &exit.keys) {
+                && match (of.keys, exit.keys) {
                     (Some(a), Some(b)) if exit.on == On::Command => a == b,
                     (Some(a), Some(b)) => crate::key_sides::same_press(a, b),
                     _ => false,
                 }
         };
-        exits.find(same).and_then(|exit| ready.starts(exit))
+        exits.find(same).and_then(|exit| ready.starts(&exit))
     }
 
     /// Whether a press of `keys`, which does nothing where the run is, takes
@@ -697,13 +697,13 @@ impl ByRules {
         let there = at_the_origin(&self.place);
         let exit = ready.evaluator.pressed_exit(&there, keys, |_| false);
         exit.is_some_and(|exit| {
-            ready.starts(exit).is_some() && self.orders.meets(&self.actions(exit)) == Meets::Taken
+            ready.starts(&exit).is_some() && self.orders.meets(&self.actions(exit)) == Meets::Taken
         })
     }
 
     /// `exit` with its steps, as the queue takes it.
-    fn actions(&self, exit: &Exit) -> Actions {
-        let named = exit.keys.as_deref().filter(|_| exit.on == On::Release);
+    fn actions(&self, exit: Trigger) -> Actions {
+        let named = exit.keys.filter(|_| exit.on == On::Release);
         let is_it =
             |keys: &str| named.is_some_and(|one| crate::workflow::keys::same_key(keys, one));
         let down = self.place.down.iter().find(|down| is_it(&down.keys));
@@ -714,7 +714,7 @@ impl ByRules {
                 layer: self.layer.clone(),
                 exit: exit.id.clone(),
                 on: exit.on.clone(),
-                keys: exit.keys.clone(),
+                keys: exit.keys.map(str::to_string),
                 pressed: sent.map(|down| down.keys.clone()),
                 start: self.start_of(exit),
             },
@@ -774,7 +774,7 @@ impl ByRules {
         let ready = self.asked_in.clone().or(self.ready.clone())?;
         let decided = |from: &Source| {
             let exit = ready.exit(&from.exit);
-            exit.map(|exit| ready.decided(exit)).unwrap_or_default()
+            exit.map(|exit| ready.decided(&exit)).unwrap_or_default()
         };
         let binding_id = self.runs.as_ref().map(|runs| runs.binding_id.clone());
         let binding_id = binding_id.unwrap_or_default();
@@ -785,9 +785,14 @@ impl ByRules {
                 from,
                 ..
             } => {
-                let started = ready.exit(&from.exit).and_then(|exit| ready.starts(exit));
+                let started = ready.exit(&from.exit).and_then(|exit| ready.starts(&exit));
                 // One that stands for none of the lists' runs by its own name.
-                let own = || ready.exit(&from.exit).map(own_binding).unwrap_or_default();
+                let own = || {
+                    ready
+                        .exit(&from.exit)
+                        .map(|exit| own_binding(&exit))
+                        .unwrap_or_default()
+                };
                 let binding_id = started.unwrap_or_else(own);
                 let hotkey_string = from.keys.clone().unwrap_or_default();
                 let hidden = recording == Recording::Secret && self.is_held_back(&hotkey_string);
