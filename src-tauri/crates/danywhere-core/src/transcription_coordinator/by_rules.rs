@@ -426,26 +426,8 @@ impl ByRules {
     /// Whether a key holds the recording: letting go of the keys down, now
     /// or once their hold times passed, ends it.
     fn is_held(&self) -> bool {
-        let Some(ready) = &self.ready else {
-            return false;
-        };
-        let evaluator = &ready.evaluator;
-        let mut open = vec![self.place.clone()];
-        while let Some(place) = open.pop() {
-            if !place.records() {
-                return true;
-            }
-            for down in &place.down {
-                let release = Happening::Release(down.keys.clone());
-                open.push(evaluator.step(&place, &release, down.since_ms).place);
-                let hold = Happening::Hold(down.keys.clone());
-                let held = evaluator.step(&place, &hold, down.since_ms);
-                if !held.taken.is_empty() {
-                    open.push(held.place);
-                }
-            }
-        }
-        false
+        let ready = self.ready.as_ref();
+        ready.is_some_and(|ready| ready.is_held(&self.place, false))
     }
 
     /// The state it is in, one that only waits for a release too.

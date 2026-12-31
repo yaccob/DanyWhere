@@ -358,17 +358,22 @@ impl ByRules {
     /// same is recorded, with the most of the keys down and no other one;
     /// first where each is held or not as it is now, then the lowest number.
     /// Another combination on the same main key is another key: what it holds
-    /// may be let go of differently. None where there is none, or where the
-    /// key that holds the recording or one held back would be left out.
+    /// may be let go of differently. A recording that ends as the keys down go
+    /// up goes on only where its text comes of that: elsewhere it would run on
+    /// unnoticed, or be dropped. None where there is none, or where the key
+    /// that holds the recording or one held back would be left out.
     /// Cancelled there, the recording leads back to `home`, where `other` is
     /// now, whose keys are down in it as well.
     fn counterpart(&self, other: &Ready, home: &Place) -> Option<(Place, Vec<String>)> {
         let mine = &self.place;
         let same = crate::key_sides::same_press;
         let of = |keys: &str| mine.down.iter().find(|down| same(&down.keys, keys));
+        let held = self.is_held();
         let alike = other.places().iter().filter(|place| {
             let mut down = place.down.iter();
-            place.recording == mine.recording && down.all(|down| of(&down.keys).is_some())
+            place.recording == mine.recording
+                && down.all(|down| of(&down.keys).is_some())
+                && (!held || other.is_held(place, true))
         });
         let best = alike.min_by_key(|place| {
             let as_now = place.down.iter();
@@ -398,7 +403,7 @@ impl ByRules {
             // The key that holds the recording ends it when it goes up, also
             // where the profile in front doesn't know it
             // (`app_profiles::HeldKey` keeps its keys as long).
-            if down.held_back || (down.began && self.is_held()) {
+            if down.held_back || (down.began && held) {
                 return None;
             }
             if !home.down.iter().any(|known| same(&known.keys, &down.keys)) {
@@ -422,6 +427,30 @@ impl ByRules {
 const MOST_PLACES: usize = 5_000;
 
 impl Ready {
+    /// Whether a key holds the recording at `place`: letting go of the keys
+    /// down, now or once their hold times passed, ends it, `with_text` only
+    /// where its text comes of that.
+    pub(super) fn is_held(&self, place: &Place, with_text: bool) -> bool {
+        let stops = |act: &Act| act.step.action == Action::StopRecording;
+        let counts =
+            |after: &Answer| after.place.records() || !with_text || after.acts.iter().any(stops);
+        let mut open = vec![place.clone()];
+        while let Some(place) = open.pop() {
+            if !place.records() {
+                return true;
+            }
+            for down in &place.down {
+                let after = |event| self.evaluator.step(&place, &event, down.since_ms);
+                let up = after(Happening::Release(down.keys.clone()));
+                let held = after(Happening::Hold(down.keys.clone()));
+                let held = Some(held).filter(|held| !held.taken.is_empty());
+                let ways = [Some(up), held].into_iter().flatten().filter(counts);
+                open.extend(ways.map(|after| after.place));
+            }
+        }
+        false
+    }
+
     /// Every place of a recording.
     fn places(&self) -> &[Place] {
         self.places.get_or_init(|| {
