@@ -188,6 +188,7 @@ fn the_model() -> Workflow {
             from,
             on,
             keys: Some(keys),
+            more_keys: Vec::new(),
             ms: None,
             to: to.parse().unwrap(),
             steps: steps

@@ -62,6 +62,10 @@ const MOST_ARRIVALS: usize = 50_000;
 pub struct NotRunning {
     /// The box, by its exit's id.
     pub id: String,
+    /// The one of its keys that doesn't, where others do; left out where none
+    /// does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys: Option<String>,
     /// The circle it leaves, the keys down there, as the picture names
     /// them (`WorkflowState::held`), and what is recorded.
     pub state: u32,
@@ -783,6 +787,7 @@ impl Arrivals {
                 if known.insert((exit, place.clone())) {
                     found.push(NotRunning {
                         id: boxes.exits[exit].id.clone(),
+                        keys: boxes.exits[exit].one_of_several(),
                         state,
                         down: down.clone(),
                         phase,
@@ -811,6 +816,7 @@ impl Arrivals {
             if !come_to.contains(&exit.from) && boxes.out[&exit.from].contains(&at) {
                 found.push(NotRunning {
                     id: exit.id.clone(),
+                    keys: exit.one_of_several(),
                     state: exit.from,
                     down: Vec::new(),
                     phase: StatePhase::Idle,

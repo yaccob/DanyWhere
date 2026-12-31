@@ -357,6 +357,7 @@ mod tests {
             from: 1,
             on,
             keys: Some("f9".to_string()),
+            more_keys: Vec::new(),
             ms: None,
             to: REST,
             steps: steps.to_vec(),

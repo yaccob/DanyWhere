@@ -82,6 +82,14 @@ pub enum Edit {
     /// The boxes `exits`, drawn as one, get the key `keys`; every other box on
     /// their key stays on it, the release of the old one too.
     ChangeKey { exits: Vec<String>, keys: String },
+    /// The keys of the exit, any one of which does it, in their order: a key is
+    /// added, taken away or another one here. Without `exit` those of the one
+    /// added last, for a new one with several.
+    SetKeys {
+        #[serde(default)]
+        exit: Option<String>,
+        keys: Vec<String>,
+    },
     /// The exit's steps, each with the values in which it differs from the
     /// workflow's defaults.
     SetSteps { exit: String, steps: Vec<Step> },
@@ -552,7 +560,7 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
         Edit::SetEvent { exit, on, keys } => {
             let exit = exit_mut(workflow, exit)?;
             exit.on = on.clone();
-            exit.set_keys(keys.as_ref().map(|keys| keys.trim().to_string()));
+            exit.set_keys(keys.iter().map(|keys| keys.trim().to_string()));
             if exit.on != On::Time {
                 exit.ms = None;
             }
@@ -564,9 +572,26 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
             if exits.is_empty() {
                 return Err(Refused::new(format!("key-not-found:{from}")));
             }
-            change_key(workflow, &exits, to)?;
+            let to = to.trim().to_string();
+            change_keys(workflow, &exits, |mut keys| {
+                let on_it = keys.iter_mut().filter(|key| identical_press(key, from));
+                on_it.for_each(|key| key.clone_from(&to));
+                keys
+            })?;
         }
-        Edit::ChangeKey { exits, keys } => change_key(workflow, exits, keys)?,
+        Edit::ChangeKey { exits, keys } => {
+            change_keys(workflow, exits, |_| vec![keys.trim().to_string()])?;
+        }
+        Edit::SetKeys { exit, keys } => {
+            let last = || workflow.exits.last().map(|exit| exit.id.clone());
+            let exits: Vec<String> = exit.clone().or_else(last).into_iter().collect();
+            let keys = keys.iter().map(|keys| keys.trim().to_string());
+            let keys: Vec<String> = keys.filter(|keys| !keys.is_empty()).collect();
+            if keys.is_empty() {
+                return Err(Refused::new("exit-without-key"));
+            }
+            change_keys(workflow, &exits, |_| keys.clone())?;
+        }
         Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
         Edit::SetPieces { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
         Edit::SetTarget { exit, to } => {
@@ -760,14 +785,22 @@ pub(super) fn is_on(exit: &Exit, keys: &str) -> bool {
     on.any(|on| identical_press(on, keys))
 }
 
-/// Puts `to` in the place of the key the boxes `exits` are on, also where one
-/// of them lets that key through, and where any other box does once none waits
-/// for it any more.
-fn change_key(workflow: &mut Workflow, exits: &[String], to: &str) -> Result<(), Refused> {
-    let to = Some(to.trim().to_string());
-    let mut had = Vec::new();
+/// Puts what `now` makes of them in the place of the keys the boxes `exits` are
+/// on, also where one of them lets such a key through, and where any other box
+/// does once none waits for it any more: there the first of the new ones.
+fn change_keys(
+    workflow: &mut Workflow,
+    exits: &[String],
+    now: impl Fn(Vec<String>) -> Vec<String>,
+) -> Result<(), Refused> {
+    let (mut had, mut to) = (Vec::new(), None);
     for exit in exits {
-        had.extend(exit_mut(workflow, exit)?.set_keys(to.clone()));
+        let exit = exit_mut(workflow, exit)?;
+        let before = exit.set_keys(None);
+        let keys = now(before.clone());
+        to = keys.first().cloned();
+        exit.set_keys(keys);
+        had.extend(before);
     }
     let waits = |key: &String| workflow.exits.iter().any(|exit| is_on(exit, key));
     let gone: Vec<String> = had.iter().filter(|key| !waits(key)).cloned().collect();

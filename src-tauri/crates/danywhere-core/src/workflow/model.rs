@@ -5,6 +5,7 @@
 //! (`Unknown`), so a workflow a newer app wrote reads, and writes again,
 //! as it was.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
@@ -243,6 +244,14 @@ pub struct Exit {
     #[cfg(any(test, feature = "test-support"))]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keys: Option<String>,
+    /// Further keys, any one of which does the same as `keys`. In a field of
+    /// their own an older version reads the first and keeps the others.
+    #[cfg(not(any(test, feature = "test-support")))]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    more_keys: Vec<String>,
+    #[cfg(any(test, feature = "test-support"))]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more_keys: Vec<String>,
     /// A hold time of the exit's own ([`On::Time`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ms: Option<u64>,
@@ -262,6 +271,25 @@ pub struct Trigger<'w> {
     pub exit: &'w Exit,
     /// The combination, [`OTHER_KEY`] or a command's name.
     pub keys: Option<&'w str>,
+    /// It isn't the exit's first.
+    pub further: bool,
+}
+
+impl<'w> Trigger<'w> {
+    /// What tells it from every other key of the workflow: its exit's id, for a
+    /// further key with that key after it.
+    pub fn name(&self) -> Cow<'w, str> {
+        match self.keys.filter(|_| self.further) {
+            Some(keys) => Cow::Owned(format!("{} {keys}", self.exit.id)),
+            None => Cow::Borrowed(&self.exit.id),
+        }
+    }
+
+    /// Its key, where its exit has others that do the same.
+    pub fn one_of_several(&self) -> Option<String> {
+        let keys = self.keys.filter(|_| self.exit.has_several_keys());
+        keys.map(str::to_string)
+    }
 }
 
 impl std::ops::Deref for Trigger<'_> {
@@ -280,6 +308,7 @@ impl Exit {
             from,
             on,
             keys,
+            more_keys: Vec::new(),
             ms: None,
             to,
             steps: Vec::new(),
@@ -290,8 +319,23 @@ impl Exit {
 
     /// Its keys, each with it: the one place that reads them.
     pub fn triggers(&self) -> impl Iterator<Item = Trigger<'_>> + Clone {
-        let keys = self.keys.as_deref();
-        std::iter::once(Trigger { exit: self, keys })
+        let of = |keys, further| Trigger {
+            exit: self,
+            keys,
+            further,
+        };
+        // Its first may be left out ([`Self::keep_keys`]).
+        let first = Some(of(self.keys.as_deref(), false));
+        let first = first.filter(|first| first.keys.is_some() || self.more_keys.is_empty());
+        let more = self.more_keys.iter();
+        first
+            .into_iter()
+            .chain(more.map(move |keys| of(Some(keys), true)))
+    }
+
+    /// Whether any one of several keys does what it does.
+    pub fn has_several_keys(&self) -> bool {
+        self.triggers().nth(1).is_some()
     }
 
     /// Its keys, each as `written` writes it and none in an order that says
@@ -304,8 +348,24 @@ impl Exit {
     }
 
     /// Names `keys` in the place of those it named, which it gives back.
-    pub fn set_keys(&mut self, keys: Option<String>) -> Option<String> {
-        std::mem::replace(&mut self.keys, keys)
+    pub fn set_keys(&mut self, keys: impl IntoIterator<Item = String>) -> Vec<String> {
+        let mut keys = keys.into_iter();
+        let had = std::mem::replace(&mut self.keys, keys.next());
+        let more = std::mem::replace(&mut self.more_keys, keys.collect());
+        had.into_iter().chain(more).collect()
+    }
+
+    /// Leaves it the keys `stays` says; false where that is none. Each of them
+    /// has the name it had.
+    pub fn keep_keys(&mut self, stays: impl Fn(Trigger) -> bool) -> bool {
+        let stay: Vec<bool> = self.triggers().map(stays).collect();
+        let any = stay.contains(&true);
+        if any {
+            let mut more = stay.iter().skip(usize::from(self.keys.is_some()));
+            self.more_keys.retain(|_| more.next() == Some(&true));
+            self.keys.take_if(|_| !stay[0]);
+        }
+        any
     }
 
     /// Whether it appends what was typed so far ([`Action::AppendTyped`]).
@@ -573,6 +633,11 @@ impl Workflow {
     /// [`Self::triggers`] of the exits of circle `nr`.
     pub fn triggers_from(&self, nr: u32) -> impl Iterator<Item = Trigger<'_>> + Clone {
         self.triggers().filter(move |exit| exit.from == nr)
+    }
+
+    /// The key of that name ([`Trigger::name`]).
+    pub fn trigger(&self, name: &str) -> Option<Trigger<'_>> {
+        self.triggers().find(|key| key.name() == name)
     }
 
     /// The hold time of `exit`: its own, else the workflow's.

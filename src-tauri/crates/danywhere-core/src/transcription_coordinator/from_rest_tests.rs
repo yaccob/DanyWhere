@@ -21,6 +21,7 @@ fn exit(id: &str, from: u32, on: On, keys: &str, to: u32, steps: Vec<WorkflowSte
         from,
         on,
         keys: Some(keys.to_string()),
+        more_keys: Vec::new(),
         ms: None,
         to,
         steps,

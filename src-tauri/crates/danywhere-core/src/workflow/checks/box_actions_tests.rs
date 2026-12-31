@@ -149,6 +149,7 @@ fn exit(steps: &str) -> Exit {
         from: 1,
         on: On::Press,
         keys: Some("f8".to_string()),
+        more_keys: Vec::new(),
         ms: None,
         to: 2,
         steps: steps.split(' ').map(step).collect(),

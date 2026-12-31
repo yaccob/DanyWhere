@@ -270,6 +270,7 @@ impl Answer {
 struct Way {
     exit: Exit,
     name: Option<String>,
+    further: bool,
     /// None for any other key, a command and what doesn't read.
     keys: Option<Keys>,
 }
@@ -279,6 +280,7 @@ impl Way {
         Trigger {
             exit: &self.exit,
             keys: self.name.as_deref(),
+            further: self.further,
         }
     }
 }
@@ -322,6 +324,7 @@ impl Evaluator {
             ways.entry(exit.from).or_default().push(Way {
                 exit: exit.exit.clone(),
                 name: exit.keys.map(str::to_string),
+                further: exit.further,
                 keys,
             });
         }

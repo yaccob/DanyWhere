@@ -41,6 +41,10 @@ pub struct WorkflowView {
     /// settings' keyboard library: they stay in the workflow, and don't work
     /// here.
     pub unregistered: Vec<String>,
+    /// The keys this system doesn't register of exits with others that it does;
+    /// left out where there is none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unregistered_keys: Vec<ExitKey>,
     /// The states of [`Self::diagram`] nothing leads to here: no key that
     /// comes to DanyWhere on this system, and no command from outside
     /// ([`unreached`]). Drawn grey, with the lines there.
@@ -72,6 +76,13 @@ pub struct WorkflowView {
     /// in every circle where a recording runs (the drawing's corner); none
     /// where it has none.
     pub cancel_keys: Option<String>,
+}
+
+/// One key of an exit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct ExitKey {
+    pub exit: String,
+    pub keys: String,
 }
 
 /// Why no key of a workflow is heard on this computer, whatever the
@@ -541,6 +552,7 @@ pub fn view_by(
         diagram,
         exit_pieces,
         unregistered: unregistered.into_iter().collect(),
+        unregistered_keys: Vec::new(),
         unreached_states,
         unreached_transitions,
         not_running: runnable.not_running().to_vec(),

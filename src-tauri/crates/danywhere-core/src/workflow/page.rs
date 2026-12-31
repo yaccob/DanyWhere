@@ -39,6 +39,10 @@ pub struct EditableExit {
     pub on: String,
     /// Its key, or for a command its command.
     pub keys: Option<String>,
+    /// Further keys, any one of which does the same; left out where there is
+    /// none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more_keys: Vec<String>,
     /// A hold time of its own.
     pub ms: Option<u32>,
     pub to: u32,
@@ -270,7 +274,8 @@ pub fn editing(
         exits: workflow
             .exits
             .iter()
-            .map(|exit| EditableExit {
+            .map(|exit| (exit, exit.triggers().filter_map(|key| key.keys)))
+            .map(|(exit, mut keys)| EditableExit {
                 id: exit.id.clone(),
                 from: exit.from,
                 on: match &exit.on {
@@ -280,7 +285,8 @@ pub fn editing(
                     On::Command => "command".to_string(),
                     On::Unknown(name) => name.clone(),
                 },
-                keys: exit.triggers().find_map(|key| key.keys.map(str::to_string)),
+                keys: keys.next().map(str::to_string),
+                more_keys: keys.map(str::to_string).collect(),
                 ms: exit.ms.map(|ms| u32::try_from(ms).unwrap_or(u32::MAX)),
                 to: exit.to,
                 steps: serde_json::to_value(&exit.steps).unwrap_or(Value::Null),

@@ -5239,8 +5239,8 @@ on: string;
  */
 keys: string | null; 
 /**
- * Further combinations that do the same, in the file's order; left out
- * where there is one alone.
+ * Further keys, any one of which does the same; left out where there is
+ * none.
  */
 more_keys?: string[]; 
 /**
@@ -5532,6 +5532,10 @@ export type ExitEntry = {
  * `end_keys`, `hold_keys` or `instruction_keys`.
  */
 list: string; id: string }
+/**
+ * One key of an exit.
+ */
+export type ExitKey = { exit: string; keys: string }
 /**
  * An exit whose pieces differ from the workflow's.
  */
@@ -7114,15 +7118,15 @@ export type NotRunning = {
  */
 id: string; 
 /**
+ * The one of its keys that doesn't, where others do; left out where none
+ * does.
+ */
+keys?: string | null; 
+/**
  * The circle it leaves, the keys down there, as the picture names
  * them (`WorkflowState::held`), and what is recorded.
  */
 state: number; down: string[]; phase: StatePhase; 
-/**
- * The one combination of several that doesn't work there; left out where
- * the whole box doesn't run.
- */
-keys?: string; 
 /**
  * What is missing for it to run, the nearest to it.
  */
@@ -11017,6 +11021,18 @@ circle: number;
  */
 name: string | null }
 /**
+ * One combination of a transition with several, as its keys.
+ */
+export type WorkflowCombo = { 
+/**
+ * As the workflow names it.
+ */
+keys: string; main_key: string; 
+/**
+ * As [`WorkflowTransition::modifiers`].
+ */
+modifiers: string[] }
+/**
  * The workflow's defaults of its own (W11): whether earlier dictations go
  * along, and what becomes of the pieces; the other 43 are the layer's
  * values (`step_values::PARAMETERS`).
@@ -11177,10 +11193,6 @@ export type WorkflowNotTaken =
  */
 export type WorkflowPrompt = { id: string; name: string }
 /**
- * One combination of a transition, taken apart as its first is.
- */
-export type WorkflowCombo = { keys: string; main_key: string; modifiers: string[] }
-/**
  * A circle with the keys down in it.
  */
 export type WorkflowState = { circle: number; 
@@ -11206,8 +11218,9 @@ held: string[];
  */
 main_keys: string[]; 
 /**
- * Of each group exactly one is down, which isn't among `held`; left out
- * where there is none.
+ * Beside `held` exactly one key of each of these is down, the one that led
+ * there: the state is one for all keys of a transition. Left out where
+ * there is none.
  */
 one_of?: WorkflowCombo[][] }
 /**
@@ -11274,8 +11287,8 @@ main_key: string;
  */
 modifiers: string[]; 
 /**
- * Further combinations that do the same, in the file's order; left out
- * where there is one alone.
+ * The further keys, any one of which does the same as `keys`, in the
+ * file's order; left out where there is none.
  */
 more?: WorkflowCombo[]; 
 /**
@@ -11316,10 +11329,10 @@ exit_pieces: ExitPiecesView[];
  */
 unregistered: string[]; 
 /**
- * Single combinations this system doesn't register, of exits another one of
- * which it does; left out where there are none.
+ * The keys this system doesn't register of exits with others that it does;
+ * left out where there is none.
  */
-unregistered_keys?: { exit: string; keys: string }[]; 
+unregistered_keys?: ExitKey[]; 
 /**
  * The states of [`Self::diagram`] nothing leads to here: no key that
  * comes to DanyWhere on this system, and no command from outside

@@ -97,6 +97,21 @@ pub struct WorkflowState {
     /// workflow, since a combination ends with its main key. A key of
     /// modifiers only (⌥ right, Fn) is its own main key.
     pub main_keys: Vec<String>,
+    /// Beside `held` exactly one key of each of these is down, the one that led
+    /// there: the state is one for all keys of a transition. Left out where
+    /// there is none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub one_of: Vec<Vec<WorkflowCombo>>,
+}
+
+/// One combination of a transition with several, as its keys.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Type)]
+pub struct WorkflowCombo {
+    /// As the workflow names it.
+    pub keys: String,
+    pub main_key: String,
+    /// As [`WorkflowTransition::modifiers`].
+    pub modifiers: Vec<String>,
 }
 
 /// What moves a transition.
@@ -125,6 +140,10 @@ pub struct WorkflowTransition {
     /// `command`, `fn`): those of the combination a press is taken by;
     /// none for a release or a hold time.
     pub modifiers: Vec<String>,
+    /// The further keys, any one of which does the same as `keys`, in the
+    /// file's order; left out where there is none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<WorkflowCombo>,
     /// The index of the state it leads to; none for rest.
     pub to: Option<u32>,
     /// The exit it takes.
@@ -338,7 +357,8 @@ struct Label {
     /// that goes up where no exit waits for it.
     order: usize,
     on: WorkflowMoves,
-    keys: String,
+    /// Every one of the exit's, whichever moved.
+    keys: Vec<String>,
     exit: Option<String>,
     steps: Vec<WorkflowStep>,
 }
@@ -346,15 +366,22 @@ struct Label {
 impl Label {
     /// It as the drawing's way from the state `from` to the state `to`.
     fn leading(&self, from: u32, to: Option<u32>) -> WorkflowTransition {
+        let mut combos = self.keys.iter().map(|keys| WorkflowCombo {
+            keys: keys.clone(),
+            main_key: main_key(keys),
+            modifiers: match self.on {
+                WorkflowMoves::Press => modifier_names(keys),
+                _ => Vec::new(),
+            },
+        });
+        let first = combos.next().unwrap_or_default();
         WorkflowTransition {
             from,
             on: self.on,
-            keys: self.keys.clone(),
-            main_key: main_key(&self.keys),
-            modifiers: match self.on {
-                WorkflowMoves::Press => modifier_names(&self.keys),
-                _ => Vec::new(),
-            },
+            keys: first.keys,
+            main_key: first.main_key,
+            modifiers: first.modifiers,
+            more: combos.collect(),
             to,
             exit: self.exit.clone(),
             steps: self.steps.clone(),
@@ -366,23 +393,23 @@ impl Label {
 /// rest.
 type Way = (Label, Option<usize>);
 
-/// How the drawing shows the exit `taken`, or that the key `up` went up
-/// without one; none where it leaves it out.
+/// How the drawing shows the exit whose key `taken` names, or that the key `up`
+/// went up without one; none where it leaves it out.
 fn label_of(workflow: &Workflow, taken: Option<&str>, up: Option<String>) -> Option<Label> {
-    let Some(id) = taken else {
+    let Some(name) = taken else {
         return up.map(|keys| Label {
             order: workflow.exits.len(),
             on: WorkflowMoves::Release,
-            keys,
+            keys: vec![keys],
             exit: None,
             steps: Vec::new(),
         });
     };
-    let (order, exit) = workflow
-        .triggers()
-        .enumerate()
-        .find(|(_, exit)| exit.id == id)?;
+    let id = &workflow.trigger(name)?.exit.id;
+    let mut exits = workflow.exits.iter().enumerate();
+    let (order, exit) = exits.find(|(_, exit)| exit.id == *id)?;
     let nothing = exit.on == On::Press && exit.to == exit.from && exit.steps.is_empty();
+    let named = |key: Trigger| key.keys.unwrap_or_default().trim().to_string();
     (!nothing).then(|| Label {
         order,
         on: match exit.on {
@@ -390,7 +417,7 @@ fn label_of(workflow: &Workflow, taken: Option<&str>, up: Option<String>) -> Opt
             On::Release => WorkflowMoves::Release,
             _ => WorkflowMoves::Time,
         },
-        keys: exit.keys.unwrap_or_default().trim().to_string(),
+        keys: exit.triggers().map(named).collect(),
         exit: Some(exit.id.clone()),
         steps: exit.steps.iter().map(WorkflowStep::of).collect(),
     })
@@ -430,7 +457,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     let unheard = |exit: Trigger| {
         exit.on == On::Press
             && exit.keys != Some(OTHER_KEY)
-            && heard.is_some_and(|heard| !heard.contains(&exit.id))
+            && heard.is_some_and(|heard| !heard.contains(&*exit.name()))
     };
     let rest = drawn_on(Place::rest(), NOW_MS, workflow, &waited_for);
     let mut index: HashMap<Place, usize> = HashMap::from([(rest.clone(), 0)]);
@@ -558,6 +585,7 @@ fn draw_the_others(workflow: &Workflow, drawn: &mut WorkflowDiagram) {
                     number: None,
                     held: Vec::new(),
                     main_keys: Vec::new(),
+                    one_of: Vec::new(),
                 });
                 drawn.states.len() - 1
             }) as u32
@@ -681,6 +709,7 @@ fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
                 number: None,
                 main_keys: held.iter().map(|keys| main_key(keys)).collect(),
                 held,
+                one_of: Vec::new(),
             })
             .collect(),
         transitions,
@@ -709,12 +738,12 @@ pub fn unreached(
     heard: &HashSet<String>,
 ) -> Unreached {
     let unheard = |transition: &WorkflowTransition| {
+        let mut keys = workflow.triggers();
         transition.on == WorkflowMoves::Press
             && transition.keys != OTHER_KEY
-            && transition
-                .exit
-                .as_ref()
-                .is_some_and(|exit| !heard.contains(exit))
+            && !keys.any(|key| {
+                transition.exit.as_ref() == Some(&key.id) && heard.contains(&*key.name())
+            })
     };
     // Every drawn key is heard: everything drawn is come to.
     if !diagram.transitions.iter().any(unheard) {
@@ -732,7 +761,7 @@ pub fn unreached(
         shown_by.entry(seen(run)).or_default().extend(state);
     }
     let mut come_to: HashSet<u32> = HashSet::new();
-    let mut happens: HashSet<(u32, WorkflowMoves, &str, Option<&str>)> = HashSet::new();
+    let mut happens: HashSet<(u32, &str)> = HashSet::new();
     // One only a command leads to is in the state drawn for its circle
     // ([`draw_the_others`]).
     let on_its_own = |run: &Place| {
@@ -744,8 +773,8 @@ pub fn unreached(
         let shown =
             shown.unwrap_or_else(|| on_its_own(run).map(|(at, _)| at).into_iter().collect());
         for here in shown {
-            let ways = ways.iter().map(|(label, _)| label);
-            happens.extend(ways.map(|way| (here, way.on, &*way.keys, way.exit.as_deref())));
+            let ways = ways.iter().filter_map(|(way, _)| way.exit.as_deref());
+            happens.extend(ways.map(|exit| (here, exit)));
             come_to.insert(here);
         }
     }
@@ -758,13 +787,11 @@ pub fn unreached(
         .iter()
         .zip(0u32..)
         .filter(|(transition, _)| {
-            let way = (
-                transition.from,
-                transition.on,
-                &*transition.keys,
-                transition.exit.as_deref(),
-            );
-            unheard(transition) || (whole && !happens.contains(&way))
+            let way = transition
+                .exit
+                .as_deref()
+                .map(|exit| (transition.from, exit));
+            unheard(transition) || (whole && !way.is_some_and(|way| happens.contains(&way)))
         })
         .map(|(_, index)| index)
         .collect();

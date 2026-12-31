@@ -43,6 +43,7 @@ pub(super) fn exit(
         from,
         on,
         keys: keys.map(str::to_string),
+        more_keys: Vec::new(),
         ms: None,
         to,
         steps,

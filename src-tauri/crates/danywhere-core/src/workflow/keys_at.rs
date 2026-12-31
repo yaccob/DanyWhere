@@ -185,6 +185,7 @@ impl<'w> Picture<'w> {
                     number: None,
                     held: Vec::new(),
                     main_keys: Vec::new(),
+                    one_of: Vec::new(),
                 });
             }
         }

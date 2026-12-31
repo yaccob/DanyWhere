@@ -231,3 +231,22 @@ fn every_action_and_event_keeps_its_name() {
         assert_eq!(on.name(), name);
     }
 }
+
+/// An older version finds the first key where it always was, and keeps the
+/// others; a file without further ones is the same byte for byte.
+#[test]
+fn further_keys_have_a_field_of_their_own_which_one_key_leaves_out() {
+    let mut several = Workflow::new(300);
+    let mut exit = super::exit("a", 0, On::Press, Some("return"), 0, Vec::new());
+    several.exits.push(exit.clone());
+    assert!(!several.to_json().to_string().contains("more_keys"));
+    exit.set_keys(["return", "shift+return", "space"].map(str::to_string));
+    several.exits = vec![exit];
+    let file = several.to_json();
+    assert_eq!(file["exits"][0]["keys"], "return");
+    assert_eq!(
+        file["exits"][0]["more_keys"],
+        json!(["shift+return", "space"])
+    );
+    assert_eq!(Workflow::from_json(&file).unwrap(), several);
+}
