@@ -3574,7 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
           "isUp": "The key isn't pressed here. It has to be pressed first.",
-          "holdFromUp": "The key isn't pressed here. To record while it is held, choose “{{press}}” and then “{{release}}”.",
+          "holdFromUp": "The key isn't pressed here. To record while it is held, choose “{{press}}”, leading to a state of its own, not to rest, and then “{{release}}”.",
           "holdOver": "The hold time is already over here.",
           "holdRecording": "A recording is already running here, so holding the key starts none.",
           "twoBoxes": "Without “Compact View” these are two transitions: press down and let go."

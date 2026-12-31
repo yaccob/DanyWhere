@@ -481,7 +481,7 @@ describe("a new box", () => {
     const hold = options().find((one) => labelOf(one) === "hold")!;
     expect(hold.getAttribute("aria-disabled")).toBe("true");
     expect(hold.textContent).toContain(
-      "The key isn't pressed here. To record while it is held, choose “press down” and then “Add the Release”.",
+      "The key isn't pressed here. To record while it is held, choose “press down”, leading to a state of its own, not to rest, and then “Add the Release”.",
     );
     await press(list("Event"));
     await pick(list("Event"), /^press down$/);
