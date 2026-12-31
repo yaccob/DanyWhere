@@ -106,10 +106,12 @@ export const WorkflowList: React.FC<{
               </th>
               <td className="pe-3">
                 <KeyedText text={shownEvent(box, t)} />
-                <span className="text-ink-2">
-                  {" "}
-                  <KeyedText text={notRunningShort(box, t, marked)} />
-                </span>
+                {(!!box.lacks?.length || box.stopped) && (
+                  <span className="text-ink-2">
+                    {" "}
+                    <KeyedText text={notRunningShort(box, t, marked)} />
+                  </span>
+                )}
                 {box.muted && !box.lacks?.length && (
                   <span className="text-ink-3">
                     {" "}
