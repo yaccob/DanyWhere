@@ -7,16 +7,18 @@
 use std::collections::BTreeSet;
 
 use super::workflow_states::{
-    doing, drawn_on_the_page, everywhere, exit, exits, factory, Desk, REST_, SWITCH, THREE, TWO,
+    doing, drawn_on_the_page, everywhere, exit, exits, factory, known, Desk, REST_, SWITCH, THREE,
+    TWO,
 };
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::settings::{on_system, testing::MemoryFile, AppSettings, KeyboardImplementation};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::runnable::{Lacks, NotRunning};
+use crate::workflow::stored::LISTS;
 use crate::workflow::view::{view_by, WorkflowView};
-use crate::workflow::{Action, On, Step as WorkflowStep, PRESSED_KEY};
+use crate::workflow::{Action, On, Step as WorkflowStep, Workflow, PRESSED_KEY};
 
 /// The keys of the user's example.
 const ENDS: [&str; 3] = ["return", "shift+return", "space"];
@@ -499,4 +501,121 @@ fn a_transition_none_of_whose_keys_works_is_said_once() {
             assert_eq!(view.not_running.iter().filter(press).count(), 1, "{name}");
         },
     );
+}
+
+/// Any of `keys` begins a dictation in the state [`switches`] leads to, which
+/// runs on `held` as long as the key is down, else until F9.
+fn started_by(keys: &[&str], held: bool) -> Vec<Edit> {
+    let start = exit(TWO, On::Press, keys[0], THREE);
+    let mut edits = switches();
+    edits.extend(on_any(doing(start, &[Action::StartRecording]), keys));
+    edits.extend(match held {
+        true => {
+            let up = exit(THREE, On::Release, keys[0], TWO);
+            on_any(ending_with_its_key(up), keys)
+        }
+        false => on_any(doing(exit(THREE, On::Press, "f9", TWO), &ENDING), &["f9"]),
+    });
+    edits
+}
+
+/// While the dictation before is worked on, the start waits. The key that holds
+/// it goes on to hold it, whatever other key of the list goes down; where no
+/// key does, another one takes it back as the same one would.
+#[test]
+fn another_key_of_the_list_takes_back_only_a_start_that_no_key_holds() {
+    let keys = ["f7", "f8"];
+    for held in [true, false] {
+        desks(
+            || started_by(&keys, held),
+            |mut desk, _, name| {
+                let what = format!("{name}, held: {held}");
+                desk.tap(SWITCH);
+                desk.busy = true;
+                desk.press("f7");
+                desk.until(desk.now + 1_000);
+                desk.release("f7");
+                if !held {
+                    desk.tap("f9");
+                }
+                desk.until(desk.now + 500);
+                assert!(!desk.records() && desk.is_at_work(), "{what}: at work");
+                desk.press("f7");
+                if !held {
+                    desk.release("f7");
+                }
+                desk.until(desk.now + 500);
+                desk.tap("f8");
+                desk.until(desk.now + 500);
+                desk.busy = false;
+                desk.finish();
+                assert_eq!(desk.records(), held, "{what}");
+                if held {
+                    desk.until(desk.now + 1_000);
+                    desk.release("f7");
+                    desk.until(desk.now + 500);
+                    assert!(!desk.records(), "{what}: let go of");
+                }
+            },
+        );
+    }
+}
+
+/// The start the lists have gets a second key on the page, with what its own
+/// goes on to do. Either begins a dictation, and the lists, which know one key
+/// for it, put another one in the place of theirs alone.
+#[test]
+fn a_start_of_the_lists_takes_a_second_key_and_keeps_it() {
+    const SECOND: &str = "ctrl+f7";
+    const NEW: &str = "ctrl+f6";
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let before = factory(platform, library);
+        let own = known(&before, platform).key;
+        let stored = before.default_values.as_ref().unwrap().workflow.clone();
+        let stored = Workflow::from_json(&stored.unwrap()).unwrap().exits;
+        let on_it = stored.into_iter();
+        let on_it = on_it.filter(|exit| exit.keys.as_ref() == Some(&own));
+        let edits = on_it.map(|exit| Edit::SetKeys {
+            exit: Some(exit.id),
+            keys: vec![own.clone(), SECOND.to_string()],
+        });
+        let settings = drawn_on_the_page(&before, DEFAULT_PROFILE_ID, edits.collect(), platform);
+        let begins = |settings: &AppSettings, keys: [&str; 2]| {
+            let mut desk = Desk::new(settings, platform, library);
+            for keys in keys {
+                desk.tap(keys);
+                assert!(desk.records(), "{name}: {keys} begins");
+                desk.until(desk.now + 1_000);
+                desk.tap(keys);
+                assert!(!desk.records(), "{name}: {keys} ends");
+                desk.finish();
+                desk.until(desk.now + 3_000);
+            }
+        };
+        begins(&settings, [&own, SECOND]);
+
+        let memory = MemoryFile::holding(serde_json::to_value(&settings).unwrap());
+        let changed = on_system(platform, || {
+            let changed = crate::settings::update(&memory, |settings| {
+                // Every shortcut on that key, or they would no longer share one.
+                let lists = serde_json::to_value(&*settings).unwrap();
+                let changes = LISTS.map(|list| {
+                    let mut entries = lists[list].clone();
+                    for entry in entries.as_array_mut().unwrap() {
+                        if entry["shortcut"] == own.as_str() {
+                            entry["shortcut"] = NEW.into();
+                        }
+                    }
+                    (list, entries)
+                });
+                crate::profile_layers::set_default_values(settings, &changes)
+            });
+            changed.expect("the lists take it");
+            crate::settings::load(&memory)
+        });
+        begins(&changed, [NEW, SECOND]);
+    });
 }

@@ -690,9 +690,10 @@ impl ByRules {
 
     /// Whether a press of `keys`, which does nothing where the run is, takes
     /// the start back that waits: where that was asked for, the press asks for
-    /// the same one (`heard_while_waiting`).
+    /// the same one (`heard_while_waiting`). None does while the key that asked
+    /// for it is down and holds it.
     fn takes_back(&self, ready: &Ready, keys: &str) -> bool {
-        if !matches!(self.orders.recorder(), Recorder::Waits(_)) {
+        if !matches!(self.orders.recorder(), Recorder::Waits(_)) || self.is_held() {
             return false;
         }
         let there = at_the_origin(&self.place);
