@@ -450,3 +450,87 @@ fn rest_is_said_for_a_moment_after_a_drawn_state_that_waited_for_the_key() {
         }
     }
 }
+
+/// Ends a dictation that [`DICTATES`] holds.
+const ENDS: &str = "ctrl+f8";
+
+/// The factory's workflow with the states "One" and "Two", which [`NEXT`]
+/// leads through. In "One" a held [`DICTATES`] dictates, and [`ENDS`] ends that
+/// over `between`, from where it goes on to `to` once [`DICTATES`] is up.
+fn from_one(
+    between: Between,
+    to: Target,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Seen {
+    let settings = factory(platform, library);
+    let known = known(&settings, platform);
+    let (one, two) = (Target::New(1), Target::New(2));
+    let (records, waits) = (Target::New(3), Target::New(4));
+    let named = |circle, name: &str| Edit::SetCircleName {
+        circle,
+        name: Some(name.to_string()),
+    };
+    let ends_in = match between {
+        Between::Made => to,
+        _ => waits,
+    };
+    let mut edits = vec![
+        exit(REST_, On::Press, NEXT, one),
+        exit(one, On::Press, NEXT, two),
+        exit(two, On::Press, NEXT, REST_),
+        doing(
+            exit(one, On::Press, DICTATES, records),
+            &[Action::StartRecording],
+        ),
+        letting_go(records, DICTATES, one, &known.end),
+        ending(records, ENDS, ends_in, &known.end),
+        named(one, "One"),
+        named(two, "Two"),
+    ];
+    if between != Between::Made {
+        edits.push(exit(waits, On::Release, DICTATES, to));
+    }
+    if between == Between::Named {
+        edits.push(named(waits, "Waits"));
+    }
+    let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+    Seen::at(&settings, platform, library, DICTATES.to_string())
+}
+
+/// A dictation from a named state ends by another key than the one that holds
+/// it, and leads elsewhere: from then on the tray doesn't name the state it
+/// began in, though that key is still down.
+#[test]
+fn the_tray_lets_go_of_the_state_a_dictation_began_in_as_it_ends() {
+    let named = |name: &str| Some(format!("State: {name}"));
+    let mut wrong = Vec::new();
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            for between in [Between::Drawn, Between::Named, Between::Made] {
+                for (to, after) in [(REST_, None), (Target::New(2), named("Two"))] {
+                    let (system, library_) = (system_name(platform), library_name(library));
+                    let name = format!("{system} with {library_}, {between:?}, to {after:?}");
+                    let mut seen = from_one(between, to, platform, library);
+                    seen.taps(NEXT);
+                    seen.does(|desk| desk.press(DICTATES));
+                    assert!(seen.desk.records(), "{name}");
+                    assert_eq!(seen.overlay.tray_line(), named("One"), "{name}: dictates");
+
+                    seen.does(|desk| desk.press(ENDS));
+                    seen.text_is_in();
+                    seen.does(|desk| desk.release(ENDS));
+                    assert!(!seen.desk.records() && !seen.desk.is_at_work(), "{name}");
+                    if seen.overlay.tray_line() == named("One") {
+                        wrong.push(name.clone());
+                    }
+
+                    seen.lets_go();
+                    assert_eq!(seen.overlay.tray_line(), after, "{name}: the key is up");
+                }
+            }
+        }
+    }
+    let count = wrong.len();
+    assert!(count == 0, "{count} still name it:\n{}", wrong.join("\n"));
+}
