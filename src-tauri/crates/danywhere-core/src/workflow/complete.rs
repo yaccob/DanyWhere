@@ -88,6 +88,26 @@ pub(super) fn led_through(workflow: &Workflow, new: &[String]) -> Workflow {
     led.unwrap_or_else(|_| workflow.clone())
 }
 
+/// `workflow` with its commands led as completing leads them now, where they
+/// wait in a circle it made and the box that led there is gone: a picture has
+/// no line into it any more.
+pub(super) fn commands_led_anew(workflow: &Workflow) -> Workflow {
+    let (down, made) = (Down::of(workflow), made(workflow));
+    let boxed = |circle: u32| {
+        let boxes = workflow.exits.iter().filter(|exit| exit.on != On::Command);
+        let mut into = boxes.filter(|exit| exit.to == circle);
+        into.any(|exit| down.in_circle.contains_key(&exit.from))
+    };
+    let (mut led, mut alone) = (workflow.clone(), Vec::new());
+    for exit in &mut led.exits {
+        if exit.on == On::Command && made.contains(&exit.to) && !boxed(exit.to) {
+            exit.to = REST;
+            alone.push(exit.id.clone());
+        }
+    }
+    led_through(&led, &alone)
+}
+
 /// Whether a workflow is completed as it is read, and those the lists and the
 /// templates make with it: where the run by the rules decides, as chosen at
 /// the start ([`DecidedBy::chosen`]).
