@@ -228,13 +228,15 @@ pub type Host = Arc<dyn PlatformHost>;
 /// Fakes of this module's port, for tests here and elsewhere.
 #[cfg(test)]
 pub mod testing {
-    use std::sync::atomic::{AtomicI64, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
 
     use super::{ClipboardImage, Host, PendingRestore, PlatformHost};
     use crate::input::EnigoState;
     #[cfg(target_os = "macos")]
     use crate::insert_service::ServiceKind;
+    use danywhere_core::append_text::AppendKey;
+    use danywhere_core::own_keys::StepAside;
     use danywhere_core::settings::testing::MemoryFile;
     use danywhere_core::settings::{AppSettings, SettingsFile};
     use danywhere_core::settings_access::SettingsAccess;
@@ -306,6 +308,11 @@ pub mod testing {
         /// What came of the keys after each text, in order
         /// (`PlatformHost::own_keys_sent`).
         pub keys_told: Mutex<Vec<Result<(), danywhere_core::own_keys::Unsent>>>,
+        /// Whether the person holds a shortcut's key that has the whole
+        /// keyboard.
+        pub person_holds: AtomicBool,
+        /// How often that was asked.
+        pub holds_asked: AtomicUsize,
         /// What `PlatformHost::front_window` answers; `None` without one.
         #[allow(clippy::type_complexity)]
         pub front:
@@ -337,6 +344,8 @@ pub mod testing {
                 own_keys: Default::default(),
                 after_change_count: Mutex::new(None),
                 keys_told: Mutex::new(Vec::new()),
+                person_holds: AtomicBool::new(false),
+                holds_asked: AtomicUsize::new(0),
                 front: Mutex::new(None),
             }
         }
@@ -399,7 +408,26 @@ pub mod testing {
         }
     }
 
+    /// The shortcuts of a [`FakeHost`]: none can step aside.
+    struct Aside<'a>(&'a FakeHost);
+
+    impl StepAside for Aside<'_> {
+        fn held(&mut self, _key: AppendKey) -> bool {
+            let holds = self.0.person_holds.load(Ordering::SeqCst);
+            self.0.holds_asked.fetch_add(1, Ordering::SeqCst);
+            holds
+        }
+        fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
+            Err("no shortcuts to step aside".into())
+        }
+        fn put_back(&mut self) {}
+    }
+
     impl PlatformHost for FakeHost {
+        fn step_aside(&self) -> Box<dyn StepAside + '_> {
+            Box::new(Aside(self))
+        }
+
         fn run_on_main_thread(
             &self,
             task: Box<dyn FnOnce() + Send + 'static>,

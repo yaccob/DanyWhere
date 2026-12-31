@@ -90,7 +90,7 @@ impl Deliver for FakePorts {
             .as_ref()
             .is_some_and(|values| danywhere_core::insertion::sends_keys(values.paste_method));
         self.record(Event::Paste {
-            text,
+            text: text.clone(),
             values,
             append_text: append_text.to_string(),
         });
@@ -99,7 +99,10 @@ impl Deliver for FakePorts {
         if sends_keys && !script.input_simulation {
             return Err("Enigo state not initialized".into());
         }
-        script.paste.clone()
+        let (pastes, pasted) = (script.pastes.clone(), script.paste.clone());
+        // It may take as long as the person holds a key.
+        drop(script);
+        pastes.map_or(pasted, |pastes| pastes(&text))
     }
 
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {

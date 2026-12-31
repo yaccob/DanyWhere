@@ -136,6 +136,8 @@ pub struct Script {
     pub field_waiting: bool,
     /// The text goes on the clipboard, for this reason.
     pub clipboard_reason: Option<ClipboardReason>,
+    /// Pastes in place of `paste`: a paste of the platform's own.
+    pub pastes: Option<Pastes>,
     /// What pasting gives.
     pub paste: Result<PasteOutcome, danywhere_core::insertion::InsertError>,
     /// The user's hook.
@@ -244,6 +246,10 @@ pub struct Script {
     pub history_apart: bool,
 }
 
+/// DanyWhere: what a test hands [`Script::pastes`]: puts the text in.
+pub type Pastes =
+    Arc<dyn Fn(&str) -> Result<PasteOutcome, danywhere_core::insertion::InsertError> + Send + Sync>;
+
 /// DanyWhere: what a test hands [`Script::speech`]: the app's
 /// `Transcribe::transcribe` and `Transcribe::why_server_needed`, as
 /// `app_ports::dictation_flow` runs them, over a real transcription
@@ -324,6 +330,7 @@ impl Default for Script {
             service_takes: false,
             field_waiting: false,
             clipboard_reason: None,
+            pastes: None,
             paste: Ok(PasteOutcome::Pasted),
             hook: None,
             redo: None,

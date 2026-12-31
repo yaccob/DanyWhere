@@ -499,11 +499,14 @@ pub(crate) mod tests {
     /// `xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored --test-threads=1`.
     #[cfg(target_os = "linux")]
     pub(crate) mod on_x11 {
-        use std::cell::Cell;
+        pub(crate) mod pasting;
+
+        use std::cell::{Cell, RefCell};
         use std::sync::{Arc, Mutex};
         use std::time::{Duration, Instant};
 
         use danywhere_core::append_text::{AppendKey, KeyPlatform};
+        use danywhere_core::key_combo::accelerator::accelerator;
         use danywhere_core::key_combo::keys_here::KeysHere;
         use danywhere_core::main_key::{MainKeyReleases, Release, Reported};
         use danywhere_core::own_keys::{
@@ -513,8 +516,8 @@ pub(crate) mod tests {
         use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
         use x11rb::connection::Connection;
         use x11rb::protocol::xproto::{
-            ConnectionExt as _, CreateWindowAux, EventMask, InputFocus, Window, WindowClass,
-            KEY_PRESS_EVENT, KEY_RELEASE_EVENT,
+            ConnectionExt as _, CreateWindowAux, EventMask, InputFocus, KeyPressEvent, Window,
+            WindowClass, KEY_PRESS_EVENT, KEY_RELEASE_EVENT,
         };
         use x11rb::protocol::xtest::ConnectionExt as _;
         use x11rb::protocol::Event;
@@ -528,13 +531,13 @@ pub(crate) mod tests {
             root: Window,
             window: Window,
             pub(crate) enter: u8,
-            held: Cell<Option<u8>>,
+            held: RefCell<Vec<u8>>,
         }
 
         /// A test that fails leaves no key down for the next.
         impl Drop for Window1 {
             fn drop(&mut self) {
-                if let Some(code) = self.held.take() {
+                for code in self.held.take() {
                     self.let_go(code);
                 }
             }
@@ -578,7 +581,7 @@ pub(crate) mod tests {
                     root,
                     window,
                     enter,
-                    held: Cell::new(None),
+                    held: RefCell::default(),
                 }
             }
 
@@ -593,12 +596,12 @@ pub(crate) mod tests {
             }
 
             /// Presses the key `code` and holds it: the server repeats it.
-            fn hold(&self, code: u8) {
-                self.held.set(Some(code));
+            pub(crate) fn hold(&self, code: u8) {
+                self.held.borrow_mut().push(code);
                 self.send(&[KEY_PRESS_EVENT], code);
             }
 
-            fn let_go(&self, code: u8) {
+            pub(crate) fn let_go(&self, code: u8) {
                 self.send(&[KEY_RELEASE_EVENT], code);
             }
 
@@ -621,17 +624,23 @@ pub(crate) mod tests {
             fn heard(&self, code: u8, time: Duration) -> bool {
                 let until = Instant::now() + time;
                 while Instant::now() < until {
-                    match self.conn.poll_for_event().unwrap() {
-                        Some(Event::KeyPress(press))
-                            if press.event == self.window && press.detail == code =>
-                        {
-                            return true
-                        }
+                    match self.next_press() {
+                        Some(press) if press.detail == code => return true,
                         Some(_) => {}
                         None => std::thread::sleep(Duration::from_millis(5)),
                     }
                 }
                 false
+            }
+
+            /// The next key press the window heard, if one came.
+            fn next_press(&self) -> Option<KeyPressEvent> {
+                loop {
+                    match self.conn.poll_for_event().unwrap()? {
+                        Event::KeyPress(press) if press.event == self.window => return Some(press),
+                        _ => {}
+                    }
+                }
             }
 
             /// The key code of `keysym` in the window's connection.
@@ -710,8 +719,6 @@ pub(crate) mod tests {
         #[test]
         #[ignore = "needs an X server"]
         fn a_key_recorded_is_the_key_registered_on_this_keyboard() {
-            use danywhere_core::append_text::KeyPlatform;
-            use danywhere_core::key_combo::accelerator::accelerator;
             use danywhere_core::key_combo::pressed_keys::{names, x_key_code};
             use danywhere_core::key_combo::Hotkey;
 
@@ -745,37 +752,54 @@ pub(crate) mod tests {
             assert!(unread.is_empty(), "not read: {}", unread.join(", "));
         }
 
-        /// F9 as a shortcut, registered and heard of as the app does.
-        struct F9Shortcut {
+        /// Who is told of a shortcut's edges: whether it went down, and when.
+        type Tells = Arc<dyn Fn(bool, Instant) + Send + Sync>;
+
+        /// `keys` as a shortcut, registered and heard of as the app does.
+        pub(crate) struct Shortcut {
+            keys: &'static str,
             manager: GlobalHotKeyManager,
-            releases: MainKeyReleases,
+            pub(crate) releases: MainKeyReleases,
             told: Arc<Mutex<Vec<&'static str>>>,
+            tells: Tells,
         }
 
-        impl F9Shortcut {
-            fn new() -> Self {
-                let keys = danywhere_platform::key_state::key_state();
+        impl Shortcut {
+            fn on(keys: &'static str) -> Self {
+                Self::telling(keys, Arc::new(|_, _| {}))
+            }
+
+            pub(crate) fn telling(keys: &'static str, tells: Tells) -> Self {
+                let state = danywhere_platform::key_state::key_state();
                 Self {
+                    keys,
                     manager: GlobalHotKeyManager::new().unwrap(),
-                    releases: MainKeyReleases::new(keys).reported(Reported::WithItsMainKey),
+                    releases: MainKeyReleases::new(state).reported(Reported::WithItsMainKey),
                     told: Arc::default(),
+                    tells,
                 }
             }
 
-            fn hotkey() -> HotKey {
-                HotKey::new(None, Code::F9)
+            fn hotkey(&self) -> HotKey {
+                accelerator(self.keys).parse().unwrap()
             }
 
             /// `register_shortcut`.
-            fn register(&self) {
-                self.releases.registers("f9");
-                self.manager.register(Self::hotkey()).unwrap();
+            pub(crate) fn register(&self) {
+                self.releases.registers(self.keys);
+                // The manager of the test before lets go of its keys only up to
+                // 50 ms after it is dropped.
+                let until = Instant::now() + Duration::from_secs(2);
+                while let Err(error) = self.manager.register(self.hotkey()) {
+                    assert!(Instant::now() < until, "{error}");
+                    std::thread::sleep(Duration::from_millis(20));
+                }
             }
 
             /// `unregister_shortcut`, and the system lets go.
             fn unregister(&self) {
-                let off = || self.manager.unregister(Self::hotkey());
-                super::super::unregistering(Some(&self.releases), "f9", || {
+                let off = || self.manager.unregister(self.hotkey());
+                super::super::unregistering(Some(&self.releases), self.keys, || {
                     let gone = off();
                     // The plugin hands each event on before it comes back.
                     self.told_after(Duration::ZERO);
@@ -785,21 +809,26 @@ pub(crate) mod tests {
                 super::super::let_go(off);
             }
 
-            /// What the workflow was told of F9 once `time` passed
+            /// What the workflow was told of it once `time` passed
             /// (`handler::handle_shortcut_event`).
-            fn told_after(&self, time: Duration) -> Vec<&'static str> {
+            pub(crate) fn told_after(&self, time: Duration) -> Vec<&'static str> {
                 let until = Instant::now() + time;
                 let next = || {
                     let left = until.saturating_duration_since(Instant::now());
                     GlobalHotKeyEvent::receiver().recv_timeout(left).ok()
                 };
                 while let Some(event) = next() {
-                    let told = self.told.clone();
-                    let up: Release = Box::new(move |_| told.lock().unwrap().push("up"));
+                    let (told, tells) = (self.told.clone(), self.tells.clone());
+                    let up: Release = Box::new(move |at| {
+                        told.lock().unwrap().push("up");
+                        tells(false, at);
+                    });
+                    let now = Instant::now();
                     if event.state == HotKeyState::Released {
-                        self.releases.released("f9", Instant::now(), up);
-                    } else if self.releases.pressed("f9", Instant::now(), up) {
+                        self.releases.released(self.keys, now, up);
+                    } else if self.releases.pressed(self.keys, now, up) {
                         self.told.lock().unwrap().push("down");
+                        (self.tells)(true, now);
                     }
                 }
                 self.told.lock().unwrap().clone()
@@ -815,7 +844,7 @@ pub(crate) mod tests {
         fn a_key_down_as_its_shortcut_is_registered_presses_nothing_until_the_next_press() {
             let app = Window1::open();
             let f9 = app.code_of(0xffc6);
-            let shortcut = F9Shortcut::new();
+            let shortcut = Shortcut::on("f9");
             app.hold(f9);
             for _ in 0..3 {
                 let time = Duration::from_secs(2);
@@ -832,7 +861,7 @@ pub(crate) mod tests {
         /// DanyWhere at the X server: it presses F9 itself.
         struct Ours<'a> {
             app: &'a Window1,
-            shortcut: &'a F9Shortcut,
+            shortcut: &'a Shortcut,
             code: u8,
             /// The person lets go of F9 after this many pauses.
             pauses: &'a Cell<usize>,
@@ -889,7 +918,7 @@ pub(crate) mod tests {
         fn our_key_reaches_the_window_though_the_person_still_held_it() {
             let app = Window1::open();
             let f9 = app.code_of(0xffc6);
-            let shortcut = F9Shortcut::new();
+            let shortcut = Shortcut::on("f9");
             shortcut.register();
             app.hold(f9);
             assert_eq!(shortcut.told_after(MOMENT), ["down"]);

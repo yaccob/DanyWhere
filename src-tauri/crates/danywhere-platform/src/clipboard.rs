@@ -922,6 +922,8 @@ fn paste_as_configured(
 }
 
 #[cfg(test)]
+mod held_key_tests;
+#[cfg(test)]
 mod tests {
 
     use super::*;

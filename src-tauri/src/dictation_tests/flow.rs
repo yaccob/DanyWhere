@@ -1834,3 +1834,7 @@ mod without_accessibility_flow;
 
 // DanyWhere: a dictation from the key press on (`flow/key_press_flow.rs`).
 mod key_press_flow;
+// DanyWhere: the next dictation's key held while the last one's text goes in,
+// at a real X server.
+#[cfg(target_os = "linux")]
+mod next_key_on_x11;
