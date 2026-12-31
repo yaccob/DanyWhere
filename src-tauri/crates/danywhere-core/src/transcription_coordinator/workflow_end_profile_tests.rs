@@ -789,7 +789,8 @@ fn a_text_that_goes_into_another_profile_after_its_end_is_made_again_for_that() 
         let desk = held_into(desk, [began, began]);
         let to: Vec<_> = [(here, began), (there, front)]
             .into_iter()
-            .filter_map(|(asks, layer)| asks.then(|| provider_of(layer)))
+            .filter(|(asks, _)| *asks)
+            .map(|(_, layer)| provider_of(layer))
             .collect();
         unless(sent(&desk, [began, began, front]), &to, there)
     });
