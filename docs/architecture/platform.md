@@ -1,6 +1,6 @@
 # The Platform Adapter
 
-Read this before you work on what asks the operating system: Accessibility, the clipboard, pasting and typing, the input method, the selection and window titles, languages, memory, proxy and processor, the user's transcription hook. The shortcuts' part is in `docs/architecture/keys.md`, the menus' in `docs/architecture/windows.md`, the reading of a selection on request in `docs/architecture/collected-context.md`.
+Read this before you work on what asks the operating system: Accessibility, the clipboard, pasting and typing, the input method, the selection and window titles, languages, memory, proxy and processor, the user's transcription hook. The shortcuts' part is in `docs/architecture/keys.md`, the keys sent after a text and those held back in `docs/architecture/keys-sent.md`, the menus' in `docs/architecture/windows.md`, the reading of a selection on request in `docs/architecture/collected-context.md`.
 
 #### Platform adapter (`src-tauri/crates/danywhere-platform/src/`)
 

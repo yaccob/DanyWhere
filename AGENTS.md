@@ -8,7 +8,8 @@ It holds what every change needs; what each module does, and why, stands in one 
 
 Before you change code in an area, read its file; where two fit, read both. For a name you know, `grep -l "<name>" docs/architecture/*.md` says which file describes it. Each file has one item per source file or folder, on one line that may be thousands of characters long.
 
-- `docs/architecture/keys.md` - before you touch what a key press does: start, hold, end and instruction shortcuts, the whole app's shortcuts, their registration (`src-tauri/src/shortcut/`), the main key's release, Secure Input, keys sent after a text, the keys typed during a dictation, the fields that record a combination; also the overlay's and the tray's code in `src-tauri/src/` and the word lists' check
+- `docs/architecture/keys.md` - before you touch what a key press does: start, hold, end and instruction shortcuts, the whole app's shortcuts, their registration (`src-tauri/src/shortcut/`), the main key's release, Secure Input, the fields that record a combination; also the overlay's and the tray's code in `src-tauri/src/` and the word lists' check
+- `docs/architecture/keys-sent.md` - the keys DanyWhere sends itself after a text (`own_keys`) and the keys typed during a dictation, held back and let out (`typed_keys`)
 - `docs/architecture/workflow.md` - a profile's workflow in the core: the run, checks, circles without a recording, storing
 - `docs/architecture/workflow-page.md` - the page "Workflow" (`src/components/settings/workflow/`): what it shows and changes, templates, its keyboard, "Find"
 - `docs/architecture/workflow-page-core.md` - what the program does for that page (`workflow/edit*`, `workflow/page*`): changing one box, what goes along, "Undo", the templates
