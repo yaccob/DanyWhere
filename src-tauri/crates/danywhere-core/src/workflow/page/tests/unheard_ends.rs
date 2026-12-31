@@ -250,6 +250,46 @@ fn beside_a_state_such_an_end_works_and_is_taken_on_linux() {
     });
 }
 
+/// Deleting a state takes its name along (`removal` in `workflowEdits.ts`), and
+/// that only takes away, too: nobody chose a key for the end left without it.
+#[test]
+fn a_state_with_a_name_goes_on_every_system() {
+    each(&SYSTEMS, |platform, library| {
+        let what = format!("{platform:?} {library:?}");
+        let mut settings = installed(platform, library);
+        let state = several(vec![
+            add(rest(), "press", "ctrl+f9", new(0), None),
+            add(new(0), "press", "ctrl+f9", rest(), None),
+            json!({ "op": "set_circle_name", "circle": new(0), "name": "Letters" }),
+        ]);
+        edit(&mut settings, &DEFAULTS, &state, platform).unwrap();
+        let drawn = circle(&settings, platform, START, END);
+        edit(&mut settings, &DEFAULTS, &drawn, platform).unwrap();
+        let before = editing(&settings, &DEFAULTS, platform).unwrap();
+        let named = before.circle_names[0].circle;
+        let named_so = json!({ "circle": named });
+        let no_name = json!({ "op": "set_circle_name", "circle": named_so, "name": null });
+        let its = before.exits.iter();
+        let its = its.filter(|exit| exit.from == named || exit.to == named);
+        let its = its.map(|exit| json!({ "op": "remove_exit", "exit": exit.id }));
+        let gone = several(std::iter::once(no_name).chain(its).collect());
+        let done = edit(&mut settings, &DEFAULTS, &gone, platform);
+        let done = done.unwrap_or_else(|code| panic!("{what}: {code}"));
+        let expected: &[&str] = match (platform, library) {
+            (KeyPlatform::Linux, KeyboardImplementation::None) => &[],
+            (KeyPlatform::Linux, _) => &[END],
+            _ => &[],
+        };
+        assert_eq!(said(&settings, platform), expected, "{what}");
+        let left = editing(&settings, &DEFAULTS, platform).unwrap();
+        assert!(left.circle_names.is_empty(), "{what}");
+        assert!(!left.circles.contains(&named), "{what}");
+        edit(&mut settings, &DEFAULTS, &done.undo.unwrap(), platform).unwrap();
+        let back = editing(&settings, &DEFAULTS, platform).unwrap();
+        assert_eq!(back, before, "{what}: undone");
+    });
+}
+
 /// A workflow from another computer: on Linux it is stored as it was, each of
 /// its boxes on such a key says so, and it can be changed
 /// otherwise, undone and put right.
