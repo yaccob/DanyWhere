@@ -15,9 +15,22 @@
  */
 
 import type { Lacks, StatePhase } from "@/bindings";
-import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
+import {
+  CAP_FOOT,
+  CAP_ROW,
+  capsOf,
+  CLOCK,
+  drawCaps,
+  keysOf,
+  lineParts,
+  PART_GAP,
+  partWidth,
+  type Cap,
+  type LinePart,
+} from "./caps";
 import { stateNumbers } from "./stateNumbers";
 import { SPACING, straighten, type JumpRoom } from "./straighten";
+import { esc, f1, fits, FS, type Widths } from "./svgText";
 
 /** What the drawer uses of an ELK instance. */
 export interface Layouter {
@@ -80,6 +93,9 @@ export interface DrawState {
  * the instruction"), which is none of its own. */
 export interface DrawAction {
   does: string;
+  /** The same with the key it presses marked (`keyedText.ts`), as it is
+   * drawn; where not given, it presses none. */
+  says?: string;
   with: string[];
 }
 
@@ -161,6 +177,8 @@ export interface DrawWords {
   hold(name: string): string;
   /** Pressed and let go of, in the compact picture. */
   tap(name: string): string;
+  /** The same without the key, beside its caps. */
+  tapWord: string;
   otherKey: string;
   /** The label of the cap that stands for any other key; `otherKey`
    * where not given. */
@@ -233,18 +251,10 @@ export const DARK: Palette = {
   capEdge: "#b8bfcc",
 };
 
-/** Text widths: DejaVu Sans at 12 px, exact for known texts, else per character. */
-export interface Widths {
-  exact: Record<string, number>;
-  per: { normal: Record<string, number>; bold: Record<string, number> };
-}
-
-const FS = 12,
-  R0 = 18,
+const R0 = 18,
   BALL = 5,
   PAD = 6,
   LINE = 16;
-const SYMBOLS = "⌃⇧↩⇥";
 
 const key = (v: unknown) => JSON.stringify(v);
 // Python's default string order (code points); the keys here are in the BMP
@@ -290,7 +300,7 @@ interface Box extends DrawTransition {
   /** The combination the event names. */
   names?: string;
   caps?: Cap[];
-  clock?: boolean;
+  lines?: BoxLine[];
   k?: number;
   bw?: number;
   bh?: number;
@@ -644,34 +654,6 @@ export function mergedGraph(
   return { states: keep, boxes };
 }
 
-function dejavu(widths: Widths, s: string, bold: boolean): number {
-  const k = (bold ? "bold|" : "normal|") + s;
-  if (k in widths.exact) return widths.exact[k];
-  const per = widths.per[bold ? "bold" : "normal"];
-  let w = 0;
-  for (const c of s) w += per[c] !== undefined ? per[c] : 0.75 * FS;
-  return w;
-}
-function tw(s: string, bold: boolean): number {
-  let w = 0;
-  for (const c of s) {
-    if ("il.,:;'| ".includes(c)) w += 0.33;
-    else if ("mwMW".includes(c)) w += 0.9;
-    else if (
-      (c.toUpperCase() === c && c.toLowerCase() !== c) ||
-      "⌃⇧↩⇥".includes(c)
-    )
-      w += 0.75;
-    else w += 0.6;
-  }
-  return w * FS * (bold ? 1.07 : 1.0);
-}
-function fits(widths: Widths, s: string, bold: boolean): number {
-  let sym = 0;
-  for (const c of s) if (SYMBOLS.includes(c)) sym += 0.25 * FS;
-  return Math.max(dejavu(widths, s, bold), tw(s, bold)) + sym;
-}
-
 function orderStates(g: Merged, startOrder: string[]) {
   const out = new Map<number, Box[]>(g.states.map((s) => [s.id, []]));
   for (const b of g.boxes) out.get(b.from)!.push(b);
@@ -704,11 +686,21 @@ const INDENT = 11;
  * on below, so that the box stays narrow. */
 const WITH_LINE = 38;
 
-/** A line under a box's event, and how far in it begins. */
-interface LowerLine {
-  text: string;
+/** A line of a box, and how far in it begins. */
+interface BoxLine {
+  parts: LinePart[];
   indent: number;
+  bold?: boolean;
 }
+
+const hasCaps = ({ parts }: BoxLine) =>
+  parts.some((part) => typeof part !== "string");
+const lineHeight = (line: BoxLine) => (hasCaps(line) ? CAP_ROW : LINE);
+const lineWidth = (widths: Widths, { parts, indent, bold }: BoxLine) =>
+  parts.reduce(
+    (sum, part) => sum + partWidth(widths, part, bold) + PART_GAP,
+    indent - PART_GAP,
+  );
 
 /** What an action is done with in lines, broken between two of them only. */
 function withLines(all: readonly string[]): string[] {
@@ -725,16 +717,19 @@ function withLines(all: readonly string[]): string[] {
 
 /** The lines under a box's event: its steps after bullets, each with what it
  * is done with below it, else its text on one line, else none. */
-function lowerLines(b: DrawTransition): LowerLine[] {
-  const plain = (text: string) => ({ text, indent: 0 });
+function lowerLines(b: DrawTransition, names: KeyNames): BoxLine[] {
+  const line = (text: string, indent = 0) => ({
+    parts: lineParts(names, text),
+    indent,
+  });
   if (b.missing) return [];
   if (b.actions?.length)
     return b.actions.flatMap((action) => [
-      plain(BULLET + action.does),
-      ...withLines(action.with).map((text) => ({ text, indent: INDENT })),
+      line(BULLET + (action.says ?? action.does)),
+      ...withLines(action.with).map((text) => line(text, INDENT)),
     ]);
-  if (b.steps?.length) return b.steps.map((s) => plain(BULLET + s));
-  return b.text ? [plain(b.text)] : [];
+  if (b.steps?.length) return b.steps.map((s) => line(BULLET + s));
+  return b.text ? [line(b.text)] : [];
 }
 
 /** The longest line of a circle's name, in characters: a longer name goes on
@@ -765,9 +760,6 @@ export function nameLines(name: string): string[] {
   }
   return lines;
 }
-
-/** How a box names its event: in words, or as keycaps (`caps.ts`). */
-export type KeyLook = "words" | "caps";
 
 /** How a circle is laid out: the room to the next one, which only those of a
  * stored workflow ask for (a pattern stays as it was approved), and the room
@@ -803,9 +795,8 @@ function elkGraph(
   g: Merged,
   startOrder: string[],
   widths: Widths,
-  look: KeyLook = "words",
-  names?: KeyNames,
-  words?: DrawWords,
+  names: KeyNames,
+  words: DrawWords,
 ) {
   const stateOf = new Map(g.states.map((s) => [s.id, s]));
   const { order, out } = orderStates(g, startOrder);
@@ -850,29 +841,22 @@ function elkGraph(
   }
   boxes.forEach((b, k) => {
     b.k = k;
-    const lines = lowerLines(b);
-    let head = fits(widths, b.event!, true),
-      headH = LINE + 8;
-    // A cap shows how one move leaves its key: a tap is two of them.
-    if (look === "caps" && !b.missing && b.on !== "tap") {
-      const st = stateOf.get(b.from)!;
-      const moves =
-        b.on === "time" || b.other
-          ? new Set<string>()
-          : moving(names!, b.on, b.key, st.held);
-      b.caps = capsOf(names!, words!, b, st.held, st.long, moves);
-      b.clock = b.on === "time";
-      head = capsWidth(fits, widths, b.caps, b.clock);
-      headH = CAP_ROW;
-    }
+    const st = stateOf.get(b.from)!;
+    const moves =
+      b.on === "time" || b.other
+        ? new Set<string>()
+        : moving(names, b.on, b.key, st.held);
+    b.caps = capsOf(names, words, b, st.held, st.long, moves);
+    const event: LinePart[] = [b.on === "time" ? [...b.caps, CLOCK] : b.caps];
+    if (b.on === "tap") event.push(words.tapWord);
+    const lower = lowerLines(b, names);
+    b.lines = [{ parts: event, indent: 0, bold: true }, ...lower];
     const w =
-      Math.max(
-        head,
-        ...lines.map((l) => l.indent + fits(widths, l.text, false)),
-      ) +
-      2 * PAD +
-      2;
-    const h = headH + (lines.length ? lines.length * LINE + 6 : 0);
+      Math.max(...b.lines.map((line) => lineWidth(widths, line))) + 2 * PAD + 2;
+    const h = b.lines.reduce(
+      (sum, line) => sum + lineHeight(line),
+      lower.length ? 6 : 0,
+    );
     b.bw = w;
     b.bh = h;
     const ball = b.to === null && !b.missing;
@@ -1058,22 +1042,6 @@ function waysBack(graph: ElkNode, succ: Map<string, string[]>): Set<string> {
   return back;
 }
 
-/** Python's format(x, ".1f"): correctly rounded, exact ties to even. */
-export function f1(x: number, d = 1): string {
-  const long = x.toFixed(20);
-  const dot = long.indexOf(".");
-  const tail = long.slice(dot + 1 + d);
-  if (/^50*$/.test(tail)) {
-    // an exact tie: JavaScript takes the larger, Python the even one
-    const m = Math.pow(10, d),
-      lo = Math.floor(x * m);
-    return ((lo % 2 === 0 ? lo : lo + 1) / m).toFixed(d);
-  }
-  return x.toFixed(d);
-}
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 const M = 24,
   TOP = 56,
   /** Room for the footer's line. */
@@ -1101,7 +1069,7 @@ export interface DrawnBox {
   steps: string[];
   /** The same steps, with what each is done with apart. */
   actions: DrawAction[];
-  /** Its keycaps, where the box draws its event so. */
+  /** The keycaps its event is drawn with. */
   caps: Cap[];
   /** The circle it leads to; null for rest. */
   to: number | null;
@@ -1384,7 +1352,9 @@ function render(
     if (ids) {
       const place = boxes.get(Number(nid.slice(1)))?.missing ? "place" : "box";
       parts.push(
-        `<g data-${nid.startsWith("s") ? "state" : place}="${nid.slice(1)}">`,
+        nid.startsWith("s")
+          ? `<g data-state="${nid.slice(1)}">`
+          : `<g data-${place}="${nid.slice(1)}" aria-label="${esc(boxes.get(Number(nid.slice(1)))!.event!)}">`,
       );
     }
     if (nid.startsWith("s")) {
@@ -1432,46 +1402,24 @@ function render(
       parts.push(
         `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${empty ? ` rx="6"` : ""}${dash}/>`,
       );
-      if (b.caps)
-        parts.push(
-          ...drawCaps(
-            fits,
-            widths,
-            b.caps,
-            !!b.clock,
-            x + PAD,
-            y,
-            palette,
-            grey,
-            (v) => f1(v),
-            esc,
-          ),
-        );
-      else
-        parts.push(
-          T(x + PAD, y + LINE + 1, b.event!, FS, "bold", "start", ink),
-        );
-      const lines = lowerLines(b);
-      if (lines.length) {
-        const hl = y + (b.caps ? CAP_ROW : LINE + 8);
-        if (!empty)
+      let top = y;
+      b.lines!.forEach((line, i) => {
+        if (i === 1)
           parts.push(
-            `<line x1="${f1(x)}" y1="${f1(hl)}" x2="${f1(x + w)}" y2="${f1(hl)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
+            `<line x1="${f1(x)}" y1="${f1(top)}" x2="${f1(x + w)}" y2="${f1(top)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
           );
-        lines.forEach((line, i) =>
-          parts.push(
-            T(
-              x + PAD + line.indent,
-              hl + (i + 1) * LINE,
-              line.text,
-              FS,
-              "normal",
-              "start",
-              ink,
-            ),
-          ),
-        );
-      }
+        // Words stand as high as those on the caps beside them.
+        const foot = top + (hasCaps(line) ? CAP_FOOT : LINE);
+        const weight = line.bold ? "bold" : "normal";
+        let at = x + PAD + line.indent;
+        for (const part of line.parts) {
+          if (typeof part === "string")
+            parts.push(T(at, foot, part, FS, weight, "start", ink));
+          else parts.push(...drawCaps(widths, part, at, top, palette, grey));
+          at += partWidth(widths, part, line.bold) + PART_GAP;
+        }
+        top += lineHeight(line);
+      });
       if (b.to === null && !empty) {
         const cy = y + h / 2;
         parts.push(
@@ -1515,10 +1463,8 @@ export interface DrawInput {
   /** The keys whose boxes go first out of a circle, in this order. */
   startOrder: string[];
   palette?: Palette;
-  /** A box's event in words (the approved drawing's) or as keycaps. */
-  keys?: KeyLook;
-  /** Marks each box (`data-box`) and circle (`data-state`) in the SVG,
-   * for a page that changes the workflow; the picture is otherwise the
+  /** Marks each box (`data-box`, with its event in words) and circle
+   * (`data-state`) in the SVG, for a page that changes the workflow; the picture is otherwise the
    * same. */
   ids?: boolean;
   /** The lines as ELK routed them, with the steps `straighten` takes out:
@@ -1548,7 +1494,6 @@ export async function draw(
     merged,
     input.startOrder,
     input.widths,
-    input.keys,
     input.names,
     input.words,
   );
@@ -1653,7 +1598,7 @@ async function drawLaidOut(
         steps: b.steps ?? [],
         actions:
           b.actions ?? (b.steps ?? []).map((does) => ({ does, with: [] })),
-        caps: b.caps ?? [],
+        caps: b.caps!,
         to: b.to === null ? null : numbered(b.to),
         muted: isGrey(b),
         ...(stops(b) && { lacks: b.lacks }),

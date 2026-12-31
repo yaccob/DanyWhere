@@ -2982,6 +2982,7 @@
         "hold": "hold {{key}} nede",
         "tap": "tryk kort på {{key}}",
         "otherKey": "tryk på en anden tast",
+        "otherKeyCap": "en anden tast",
         "busy": "Tegner diagrammet …"
       },
       "steps": {

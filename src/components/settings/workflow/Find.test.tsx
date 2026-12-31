@@ -25,6 +25,7 @@ import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { useNavigationRequest } from "@/stores/navigationRequestStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { saidText } from "@/test/drawnTexts";
 import { binding, prompt, settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
 import { TYPED } from "@/test/keyForm";
@@ -214,12 +215,13 @@ const field = () =>
     name: "Key, action, prompt or state",
   }) as HTMLInputElement;
 const entries = () =>
-  [...document.querySelectorAll<HTMLElement>("[data-finds]")].map(
-    (one) => one.textContent ?? "",
+  [...document.querySelectorAll<HTMLElement>("[data-finds]")].map((one) =>
+    saidText(one),
   );
 const activeEntry = () =>
-  document.getElementById(field().getAttribute("aria-activedescendant")!)!
-    .textContent!;
+  saidText(
+    document.getElementById(field().getAttribute("aria-activedescendant")!),
+  );
 const frames = () =>
   act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 40));

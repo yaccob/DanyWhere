@@ -1,10 +1,12 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { KeyedText } from "@/components/shared/KeyedText";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { drawnName } from "./circleNames";
 import { landingOf, landsIn } from "./landing";
 import { WarningSign } from "./WarningSign";
 import type { Chosen } from "./followPicture";
+import { actionsInWords, shownEvent } from "./wayWords";
 
 /**
  * DanyWhere: the picture's content as a table one can read with a screen
@@ -101,7 +103,7 @@ export const WorkflowList: React.FC<{
                 )}
               </th>
               <td className="pe-3">
-                {box.event}
+                <KeyedText text={shownEvent(box, t)} />
                 {!!box.lacks?.length && (
                   <span className="text-ink-2">
                     {" "}
@@ -116,7 +118,12 @@ export const WorkflowList: React.FC<{
                 )}
               </td>
               <td className="pe-3">
-                {box.text || t("settings.workflow.list.nothing")}
+                <KeyedText
+                  text={
+                    actionsInWords(box.actions, t, true) ||
+                    t("settings.workflow.list.nothing")
+                  }
+                />
               </td>
               <td>
                 {landsIn(landingOf(drawn, box), drawn, t, (to) =>

@@ -18,6 +18,7 @@ import {
   stepActions,
 } from "@/lib/workflowDiagram/fromView";
 import { binding, settingsWith } from "@/test/fixtures";
+import { drawnTexts } from "@/test/drawnTexts";
 import { mockCommand, callsOf, err, ok } from "@/test/bindings-mock";
 import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { withSizes } from "@/test/layout";
@@ -75,11 +76,17 @@ const show = async (view: WorkflowView | null, scope = DEFAULTS_SCOPE) => {
 const pictureSvg = () =>
   screen.getByTestId("workflow-picture").querySelector("svg")!;
 
+/** What moves at each box, in words. */
+const events = () =>
+  [...pictureSvg().querySelectorAll("[data-box]")].map((box) =>
+    box.getAttribute("aria-label"),
+  );
+
 /** Whether some box draws these steps one under the other, each after its
  * bullet, as the drawer draws a box's steps line by line. */
 const boxHasLines = (lines: string[]) => {
-  const texts = [...pictureSvg().querySelectorAll("text")].map(
-    (text) => text.textContent ?? "",
+  const texts = [...pictureSvg().querySelectorAll("[data-box]")].flatMap(
+    (box) => drawnTexts(box).map(({ textContent }) => textContent),
   );
   // What an action is done with has no bullet of its own.
   const bulleted = lines.map((line) =>
@@ -112,7 +119,7 @@ describe("the page Workflow", () => {
     const svg = pictureSvg();
     expect(svg.querySelectorAll("circle").length > 3).toBe(true);
     expect(svg.textContent).toContain("Workflow");
-    expect(svg.textContent).toContain("press ⌃ Space");
+    expect(events()).toContain("press ⌃ Space");
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -166,7 +173,7 @@ describe("the page Workflow", () => {
         "post-process",
         "with the instruction",
         "insert",
-        "Enter",
+        "↩",
       ]),
     ).toBe(true);
     expect(
@@ -190,13 +197,13 @@ describe("the page Workflow", () => {
   test('a hold time names the keys pressed and "hold", in every language\'s words', async () => {
     await switchTestLanguage("de");
     await show(viewOf("users-keys"));
-    const german = pictureSvg().textContent ?? "";
+    const german = events();
     expect(german).toContain("⌃ Leertaste festhalten");
     expect(german).toContain("⇥ festhalten");
-    expect(german).not.toContain("abgelaufen");
+    expect(german.join()).not.toContain("abgelaufen");
     await switchTestLanguage("en");
     await show(viewOf("users-keys"));
-    expect(pictureSvg().textContent ?? "").toContain("hold ⌃ Space");
+    expect(events()).toContain("hold ⌃ Space");
   });
 
   test("a profile that follows the defaults says so and shows theirs", async () => {
@@ -443,7 +450,7 @@ describe("the page Workflow", () => {
     await switchTestLanguage("de");
     await show(viewOf("factory-macos"));
     const german = pictureSvg().textContent ?? "";
-    expect(german).toContain("⌃ Leertaste drücken");
+    expect(events()).toContain("⌃ Leertaste drücken");
     expect(german).toContain("Textaufnahme starten");
     await switchTestLanguage("he");
     await show(viewOf("factory-macos"));

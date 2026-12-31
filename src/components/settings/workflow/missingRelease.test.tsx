@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -99,7 +100,7 @@ const show = async (workflow: Pretended) => {
 
 const picture = () => screen.getByTestId("workflow-picture");
 const textOf = (part: Element) =>
-  [...part.querySelectorAll("text")]
+  drawnTexts(part)
     .map((text) => text.textContent)
     .join(" | ");
 const parts = (of: "box" | "state" | "place") =>

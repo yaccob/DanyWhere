@@ -2,6 +2,8 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
+import { KeyedText } from "@/components/shared/KeyedText";
+import { marked } from "@/lib/keyedText";
 import type { Scope } from "@/lib/profileScope";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
@@ -84,13 +86,13 @@ export const KeysOfState: React.FC<Props> = ({
   const unseen = notDrawn(circle, drawn, editing);
   const nameOf = (keys: string) => formatKeyCombination(keys, os, t);
   const taken = new Set(unseen.map(({ keys }) => nameOf(keys ?? "")));
-  const eventOf = (way: KeyWay): string => {
+  const eventOf = (way: KeyWay, named = formatKeyCombination): string => {
     const { key, names } = way.first;
     const first = {
       ...way.first,
       names: taken.has(nameOf(names)) ? key : names,
     };
-    return wayEvent({ ...way, first }, os, t);
+    return wayEvent({ ...way, first }, os, t, named);
   };
   return (
     <FieldSection title={t(`${K}.title`)} testId="workflow-state-keys">
@@ -103,6 +105,7 @@ export const KeysOfState: React.FC<Props> = ({
             key={way.first.k}
             way={way}
             event={eventOf(way)}
+            shown={eventOf(way, marked)}
             drawn={drawn}
             editing={editing}
             scope={scope}
@@ -211,9 +214,13 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
   ).filter((action) => action !== null);
   return (
     <li aria-label={event} className="rounded border border-line py-1">
-      <p className="px-2 py-0.5 font-semibold">{event}</p>
+      <p className="px-2 py-0.5 font-semibold">
+        <KeyedText text={exitEvent(exit, os, t, marked)} />
+      </p>
       {actions.length > 0 && (
-        <p className="px-2 py-0.5">{actionsInWords(actions, t)}</p>
+        <p className="px-2 py-0.5">
+          <KeyedText text={actionsInWords(actions, t, true)} />
+        </p>
       )}
       <GoesOn
         from={circle.number}
@@ -246,8 +253,10 @@ const KeyRow: React.FC<
     way: KeyWay;
     /** What moves, unlike in any other row. */
     event: string;
+    /** The same with its key marked. */
+    shown: string;
   }
-> = ({ way, event, drawn, editing, scope, os, onOpen }) => {
+> = ({ way, event, shown, drawn, editing, scope, os, onOpen }) => {
   const { t, i18n } = useTranslation();
   const { first, release, to } = way;
   const lines = wayDoes(way, t);
@@ -280,7 +289,7 @@ const KeyRow: React.FC<
         onClick={() => onOpen({ kind: "box", k: first.k })}
       >
         <span className="min-w-0">
-          {event}
+          <KeyedText text={shown} />
           {first.muted && (
             <span className="font-normal text-ink-2">
               {" "}
@@ -289,7 +298,7 @@ const KeyRow: React.FC<
           )}
         </span>
       </button>
-      {lines.map(({ on, box, when, what }) => (
+      {lines.map(({ on, box, when, what, shown }) => (
         <button
           key={on}
           type="button"
@@ -298,7 +307,9 @@ const KeyRow: React.FC<
           onClick={() => onOpen({ kind: "box", k: box.k })}
         >
           {when && <span className="w-28 shrink-0 text-ink-2">{when}</span>}
-          <span className="min-w-0 flex-1 break-words">{what}</span>
+          <span className="min-w-0 flex-1 break-words">
+            <KeyedText text={shown} />
+          </span>
         </button>
       ))}
       {lacks && (

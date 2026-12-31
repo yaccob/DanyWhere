@@ -1,9 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
+import { KeyedText } from "@/components/shared/KeyedText";
 import { samePress } from "@/lib/keyPress";
 import type { OSType } from "@/lib/utils/keyboard";
-import { PRESSED_KEY, sentKey } from "@/lib/workflowDiagram/fromView";
+import {
+  PRESSED_KEY,
+  sentKey,
+  sentKeyed,
+} from "@/lib/workflowDiagram/fromView";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { FormRow } from "./FormRow";
@@ -65,7 +70,8 @@ export const SentKey: React.FC<{
           compact
           options={all.map((value) => ({
             value,
-            label: sentKey(value, own, os, t),
+            label: <KeyedText text={sentKeyed(value, own, t)} />,
+            text: sentKey(value, own, os, t),
           }))}
           selectedValue={inList(stored) ?? (stored || null)}
           onSelect={choose}

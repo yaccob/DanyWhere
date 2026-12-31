@@ -22,6 +22,7 @@ import {
 } from "@/test/keyForm";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -153,9 +154,7 @@ const click = async (element: Element) => {
 const picture = () => screen.getByTestId("workflow-picture");
 const stateNamed = (name: string) =>
   [...picture().querySelectorAll("svg [data-state]")].find((one) =>
-    [...one.querySelectorAll("text")].some((text) =>
-      text.textContent?.includes(name),
-    ),
+    drawnTexts(one).some((text) => text.textContent?.includes(name)),
   );
 /** A click on the circle, which opens its field. */
 const openAt = async (name: string | number) => {
@@ -376,7 +375,7 @@ describe("what can happen to a key", () => {
     await choose("Key", "F9");
     // The key it is about is down, and so isn't pressed.
     expect(await optionsOf(EVENT)).toEqual(["hold", "let go"]);
-    expect(form().getByText("Key: F9")).toBeTruthy();
+    expect(form().getByRole("group", { name: "Key: F9" })).toBeTruthy();
     expect(
       form()
         .queryAllByRole("button", { name: /^(Choose|Change) .*Key/ })
@@ -389,7 +388,7 @@ describe("what can happen to a key", () => {
     await openAt("Down");
     expect(screen.queryByTestId("workflow-add") === null).toBe(true);
     await click(field().getByRole("button", { name: "Add the Release" }));
-    expect(form().getByText("Key: F9")).toBeTruthy();
+    expect(form().getByRole("group", { name: "Key: F9" })).toBeTruthy();
     expect([chosen(EVENT), chosen(DOES), chosen(TARGET)]).toEqual([
       "let go",
       ONLY_LEADS,
@@ -515,7 +514,9 @@ describe("what can happen to a key", () => {
       ]);
       await press(list(EVENT));
       await choose(EVENT, "let go");
-      expect(form().getByText("Key: Alt+Space")).toBeTruthy();
+      expect(
+        form().getByRole("group", { name: "Key: Alt+Space" }),
+      ).toBeTruthy();
       expect(says()).toEqual([]);
       expect(form().queryByTestId("event-cannot") === null).toBe(true);
       expect(addButton().disabled).toBe(false);
@@ -564,7 +565,7 @@ describe("what can happen to a key", () => {
     await openAt(0);
     expect(title()).toBe("Rest (0)");
     const first = [...picture().querySelectorAll("svg [data-box]")].find(
-      (one) => one.textContent?.includes("press"),
+      (one) => drawnTexts(one)[0].textContent.includes("press"),
     )!;
     await act(async () => {
       const at = { button: 0, clientX: 10, clientY: 10 };
@@ -599,7 +600,7 @@ describe("pressed down", () => {
     await click(field().getByRole("button", { name: "Add the Release" }));
     expect(title()).toBe("New transition from state 1");
     expect(chosen(EVENT)).toBe("let go");
-    expect(form().getByText("Key: F9")).toBeTruthy();
+    expect(form().getByRole("group", { name: "Key: F9" })).toBeTruthy();
     // That the press is saved is no word on this form (`messagePlace.test.tsx`).
     expect(
       screen
@@ -978,7 +979,7 @@ test("the key chosen, the form stays: the picture is asked only where one asks i
   await show(WORKFLOWS.held);
   await openNew(3);
   await key("Enter");
-  expect(form().getByText("Key: Enter")).toBeTruthy();
+  expect(form().getByRole("group", { name: "Key: Enter" })).toBeTruthy();
   expect(
     screen.queryAllByText(/^Click the state it should lead to/).length,
   ).toBe(0);
@@ -1077,7 +1078,7 @@ test("a box says the one number of the state behind it, also where the picture d
   );
   const boxes = () =>
     [...picture().querySelectorAll("svg [data-box]")].filter((one) =>
-      [...one.querySelectorAll("text")]
+      drawnTexts(one)
         .map((part) => part.textContent)
         .join("")
         .startsWith("press F8"),
@@ -1112,7 +1113,7 @@ test("changing a box: only the events its key can have there are offered", async
   );
   const openBox = async (text: string) => {
     const box = [...picture().querySelectorAll("svg [data-box]")].find((one) =>
-      [...one.querySelectorAll("text")]
+      drawnTexts(one)
         .map((part) => part.textContent)
         .join("")
         .startsWith(text),

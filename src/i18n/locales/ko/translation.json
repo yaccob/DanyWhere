@@ -2982,6 +2982,7 @@
         "hold": "{{key}} 길게 누르기",
         "tap": "{{key}} 탭하기",
         "otherKey": "다른 키 누르기",
+        "otherKeyCap": "다른 키",
         "busy": "다이어그램을 그리는 중 …"
       },
       "steps": {

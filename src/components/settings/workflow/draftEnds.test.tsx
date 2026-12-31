@@ -20,6 +20,7 @@ import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { useScopedDrafts } from "@/stores/scopedDraftStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts, saidText } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -227,7 +228,7 @@ const clickBox = (starts: string) =>
   clickOn(
     [...svg().querySelectorAll("[data-box]")]
       .find((one) =>
-        [...one.querySelectorAll("text")]
+        drawnTexts(one)
           .map((text) => text.textContent)
           .join("|")
           .startsWith(starts),
@@ -255,15 +256,16 @@ const chooseF12 = async () => {
   await newBox();
   await press(button("Choose Key"));
   await pressKeys("F12");
-  expect(field().queryAllByText("Key: F12").length).toBe(1);
+  expect(field().queryAllByRole("group", { name: "Key: F12" }).length).toBe(1);
 };
-const stands = () => expect(field().queryAllByText("Key: F12").length).toBe(1);
+const stands = () =>
+  expect(field().queryAllByRole("group", { name: "Key: F12" }).length).toBe(1);
 /** Nothing is begun at the state: its field has no form, and one opened there
  * is empty. */
 const isEmpty = async () => {
   expect(form() === null).toBe(true);
   await newBox();
-  expect(field().queryAllByText("Key: F12").length).toBe(0);
+  expect(field().queryAllByRole("group", { name: "Key: F12" }).length).toBe(0);
   expect(screen.getByTestId("workflow-still-missing").textContent).toBe(
     "Still to choose: “Key”, “Event”, and “Leads to”.",
   );
@@ -647,7 +649,7 @@ describe("what is chosen in the picture", () => {
     list.closest("details")!.open = true;
     const rows = () => [...list.querySelectorAll("tbody tr")];
     const at = rows().findIndex((row) =>
-      (row.textContent ?? "").includes("press Ctrl+F9"),
+      saidText(row).includes("press Ctrl+F9"),
     );
     await press(
       within(rows()[at] as HTMLElement).getByRole("button", {
@@ -656,11 +658,9 @@ describe("what is chosen in the picture", () => {
     );
     // Its row is another one's now.
     await becomes(FEWER);
-    expect((rows()[at].textContent ?? "").includes("press Ctrl+F9")).toBe(
-      false,
-    );
+    expect(saidText(rows()[at]).includes("press Ctrl+F9")).toBe(false);
     await press(button("Close"));
-    expect(document.activeElement?.closest("tr")?.textContent).toContain(
+    expect(saidText(document.activeElement?.closest("tr"))).toContain(
       "press Ctrl+F9",
     );
   });
@@ -873,7 +873,9 @@ describe("whatever one does in whatever order", () => {
           did: did.slice(-6),
           open: isOpen(),
           form: form() !== null,
-          key: form() !== null && field().queryAllByText("Key: F12").length > 0,
+          key:
+            form() !== null &&
+            field().queryAllByRole("group", { name: "Key: F12" }).length > 0,
           leads:
             at === "rest" && form() !== null && target().includes("Second"),
           held: anyDraftHeld(),

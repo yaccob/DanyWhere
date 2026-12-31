@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { KeyedText } from "@/components/shared/KeyedText";
+import { marked } from "@/lib/keyedText";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 
@@ -13,13 +14,12 @@ import { Button } from "../../ui/Button";
 export const AddRelease: React.FC<{
   circle: DrawnCircle;
   drawn: Drawn;
-  os: OSType;
   /** Only for these keys. */
   keys?: readonly string[];
   /** Whether the button names its key beside the only one. */
   named?: boolean;
   onAddRelease: (circle: DrawnCircle, keys: string) => void;
-}> = ({ circle, drawn, os, keys: only, named = false, onAddRelease }) => {
+}> = ({ circle, drawn, keys: only, named = false, onAddRelease }) => {
   const { t } = useTranslation();
   const missing =
     only ??
@@ -37,9 +37,11 @@ export const AddRelease: React.FC<{
           size="sm"
           onClick={() => onAddRelease(circle, keys)}
         >
-          {named || missing.length > 1
-            ? `${text}: ${formatKeyCombination(keys, os, t)}`
-            : text}
+          {named || missing.length > 1 ? (
+            <KeyedText text={`${text}: ${marked(keys)}`} />
+          ) : (
+            text
+          )}
         </Button>
       ))}
     </div>

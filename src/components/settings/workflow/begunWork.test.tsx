@@ -20,6 +20,7 @@ import { useScopedDrafts } from "@/stores/scopedDraftStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -165,7 +166,7 @@ const rest = () => svg().querySelector('[data-state="0"]')!;
 const recording = () => svg().querySelector('[data-state="1"]')!;
 const removeWayIn = async () => {
   const box = [...svg().querySelectorAll("[data-box]")].find((one) =>
-    [...one.querySelectorAll("text")]
+    drawnTexts(one)
       .map((text) => text.textContent)
       .join("|")
       .startsWith("press Ctrl+F9"),
@@ -271,7 +272,7 @@ describe("begun on the page Workflow and not added", () => {
       mockCommand("getWorkflowView", async () => ok(STATES[now].view));
       mockCommand("getWorkflowEditing", async () => STATES[now].editing);
       await becomes(WITH_STATE);
-      expect(field().getByText("Key: Ctrl+F7")).toBeTruthy();
+      expect(field().getByRole("group", { name: "Key: Ctrl+F7" })).toBeTruthy();
       expect([fails, told()]).toEqual([fails, HELD]);
     }
   });
@@ -293,7 +294,7 @@ describe("begun on the page Workflow and not added", () => {
     );
     const bothThere = () => {
       expect(told()).toEqual(HELD);
-      expect(field().getByText("Key: Ctrl+F7")).toBeTruthy();
+      expect(field().getByRole("group", { name: "Key: Ctrl+F7" })).toBeTruthy();
       expect(command().textContent).toContain("--toggle-post-process");
     };
     bothThere();
@@ -351,7 +352,9 @@ describe("begun on the page Workflow and not added", () => {
     await becomes(WITH_STATE);
     await openNew(letters()!);
     expect(button("Choose Key")).toBeTruthy();
-    expect(field().queryByText("Key: Ctrl+F7") === null).toBe(true);
+    expect(
+      field().queryByRole("group", { name: "Key: Ctrl+F7" }) === null,
+    ).toBe(true);
     expect(told()).toEqual(NOTHING);
   });
 });

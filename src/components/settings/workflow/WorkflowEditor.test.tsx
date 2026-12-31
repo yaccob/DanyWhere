@@ -18,6 +18,7 @@ import type { EditableExit, WorkflowEditing, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { SettingsScopeProvider } from "@/components/settings/profiles/scope/SettingsScope";
 import { settingsWith } from "@/test/fixtures";
+import { drawnTexts } from "@/test/drawnTexts";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
@@ -296,7 +297,7 @@ describe("changing the workflow", () => {
     expect(svg().querySelectorAll("[data-state]").length > 2).toBe(true);
     await clickBox(
       [...svg().querySelectorAll("[data-box]")].findIndex((one) =>
-        [...one.querySelectorAll("text")]
+        drawnTexts(one)
           .map((text) => text.textContent)
           .join(" ")
           .startsWith("hold"),
@@ -533,7 +534,7 @@ describe("changing the workflow", () => {
     expect(add.hasAttribute("disabled")).toBe(true);
     expect(missing()).toBe("Still to choose: “Key”, “Event”, and “Leads to”.");
     await fillIn("KeyE");
-    expect(within(form).getByText("Key: ⌃E")).toBeTruthy();
+    expect(within(form).getByRole("group", { name: "Key: ⌃E" })).toBeTruthy();
     expect(missing()).toBe(null);
     expect(editCalls().length).toBe(0);
     await press(add);

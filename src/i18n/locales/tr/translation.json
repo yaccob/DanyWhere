@@ -2982,6 +2982,7 @@
         "hold": "{{key}} tuşunu basılı tut",
         "tap": "{{key}} tuşuna dokun",
         "otherKey": "başka bir tuşa bas",
+        "otherKeyCap": "başka bir tuş",
         "busy": "Şema çiziliyor …"
       },
       "steps": {

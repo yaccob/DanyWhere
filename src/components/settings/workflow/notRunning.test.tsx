@@ -17,6 +17,7 @@ import type {
   WorkflowView,
 } from "@/bindings";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { saidText } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -376,7 +377,7 @@ const runs = () => within(field().getByTestId("box-runs"));
 const buttons = () =>
   runs()
     .getAllByRole("button")
-    .map((button) => button.textContent!);
+    .map((button) => saidText(button));
 
 const mocked = () =>
   mockCommand("editWorkflow", async () =>
@@ -428,7 +429,7 @@ test("a name opens its box, and one box is named once", async () => {
   expect(add).toBe("Add the Release");
   await press(runs().getByRole("button", { name }));
   await settle();
-  expect(screen.getByTestId("workflow-field").textContent).toContain(name);
+  expect(saidText(screen.getByTestId("workflow-field"))).toContain(name);
   expect(runs().getByRole("status").textContent).not.toMatch(/still on/i);
 });
 

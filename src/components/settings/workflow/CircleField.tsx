@@ -125,7 +125,6 @@ export const CircleField: React.FC<
         <AddRelease
           circle={circle}
           drawn={props.drawn}
-          os={props.os}
           onAddRelease={(_, keys) => onAdd({ keys })}
         />
       )}

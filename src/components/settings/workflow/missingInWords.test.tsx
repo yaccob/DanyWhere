@@ -17,6 +17,7 @@ import type {
 } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts, saidText } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
@@ -134,7 +135,7 @@ const open = async (part: "box" | "state", text: string, nth = 0) => {
     ...screen
       .getByTestId("workflow-picture")
       .querySelectorAll(`svg [data-${part}]`),
-  ].filter((one) => one.querySelector("text")?.textContent?.startsWith(text));
+  ].filter((one) => drawnTexts(one)[0]?.textContent?.startsWith(text));
   const id = drawn[nth].getAttribute(`data-${part}`);
   const at = screen
     .getByTestId("workflow-marks")
@@ -154,7 +155,7 @@ const said = () =>
 const elsewhere = () =>
   field()
     .queryAllByTestId("stopped-elsewhere")
-    .map((row) => row.textContent!.replace(/\s+/g, " ").trim());
+    .map((row) => saidText(row).replace(/\s+/g, " ").trim());
 
 // ---- a name the form shows -----------------------------------------------------
 
@@ -1031,7 +1032,7 @@ test("where the diagram draws a state once for each key, only the one down at th
     ...screen
       .getByTestId("workflow-picture")
       .querySelectorAll("svg [data-box]"),
-  ].filter((one) => one.querySelector("text")?.textContent === "release F9");
+  ].filter((one) => drawnTexts(one)[0]?.textContent === "release F9");
   expect(all).toHaveLength(2);
   const found: string[] = [];
   for (const one of all) {

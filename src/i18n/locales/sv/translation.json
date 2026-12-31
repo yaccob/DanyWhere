@@ -2982,6 +2982,7 @@
         "hold": "håll ned {{key}}",
         "tap": "tryck kort på {{key}}",
         "otherKey": "tryck på en annan tangent",
+        "otherKeyCap": "en annan tangent",
         "busy": "Ritar diagrammet …"
       },
       "steps": {

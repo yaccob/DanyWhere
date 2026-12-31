@@ -13,6 +13,7 @@ import cases from "../../../../src-tauri/crates/danywhere-core/src/workflow/diag
 import type { Lacks, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import {
   actionsPart,
@@ -169,7 +170,7 @@ const boxes = () =>
       .getByTestId("workflow-picture")
       .querySelectorAll("svg [data-box]"),
   ].flatMap((at) => {
-    const event = at.querySelector("text")?.textContent;
+    const event = drawnTexts(at)[0]?.textContent;
     return event ? [{ at, event: event.replace(/\s+/g, " ").trim() }] : [];
   });
 const drawnNow = () =>

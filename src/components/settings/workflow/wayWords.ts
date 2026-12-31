@@ -4,17 +4,9 @@
  * of the two moments what happens then.
  */
 import type { EditableExit } from "@/bindings";
-import {
-  formatKeyCombination,
-  spokenKeyCombination,
-  type OSType,
-} from "@/lib/utils/keyboard";
-import type {
-  DrawAction,
-  Drawn,
-  DrawnBox,
-  Moves,
-} from "@/lib/workflowDiagram/draw";
+import { marked } from "@/lib/keyedText";
+import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import type { DrawAction, Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { oneTapOf, type KeyWay } from "./landing";
 import { inOneLine, OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
 
@@ -25,22 +17,22 @@ const EVENTS: Record<string, string> = {
   tap: "tap",
 };
 
-/** What moves at `box` as one event, a tap where its press and its release
- * are one; `spoken`: the key in words, for a sentence. */
+/** How an event writes its key: as the system names it, in words
+ * (`spokenKeyCombination`), or marked, to be drawn as caps (`marked`). */
+type Naming = typeof formatKeyCombination;
+
+/** What moves at `first` as one event, a tap where its press and its release
+ * are one. */
 export const wayEvent = (
-  { first, tap }: Pick<KeyWay, "first" | "tap">,
+  { first, tap }: { first: DrawnBox; tap?: boolean },
   os: OSType,
   t: T,
-  spoken = false,
+  named: Naming = formatKeyCombination,
 ): string =>
   first.other
     ? first.event
     : t(`settings.workflow.drawing.${tap ? "tap" : EVENTS[first.on]}`, {
-        key: (spoken ? spokenKeyCombination : formatKeyCombination)(
-          first.names,
-          os,
-          t,
-        ),
+        key: named(first.names, os, t),
       });
 
 /** What moves at `box` as its field names it: the tap it is a half of, where
@@ -59,25 +51,32 @@ export const exitEvent = (
   { on, keys }: Pick<EditableExit, "on" | "keys">,
   os: OSType,
   t: T,
+  named: Naming = formatKeyCombination,
 ): string =>
   on === "press" && keys === OTHER_KEY
     ? t("settings.workflow.drawing.otherKey")
     : t(`settings.workflow.drawing.${EVENTS[on]}`, {
-        key: formatKeyCombination(keys ?? "", os, t),
+        key: named(keys ?? "", os, t),
       });
 
-export const actionsInWords = (actions: readonly DrawAction[], t: T): string =>
+/** What moves at `first`, its key marked, as the lists draw it. */
+export const shownEvent = (first: DrawnBox, t: T): string =>
+  wayEvent({ first }, "unknown", t, marked);
+
+/** The actions on one line; `marks`: as `inOneLine` has them. */
+export const actionsInWords = (
+  actions: readonly DrawAction[],
+  t: T,
+  marks = false,
+): string =>
   actions
-    .map((action) => inOneLine(action, t))
+    .map((action) => inOneLine(action, t, marks))
     .join(t("settings.workflow.steps.separator"));
 
 /** The moments at which `way` does something, each with what it does and,
  * where the key's release is part of it, when; those without an action are
- * left out. */
-export const wayDoes = (
-  { does, release }: KeyWay,
-  t: T,
-): { on: Moves; box: DrawnBox; when: string | null; what: string }[] =>
+ * left out; `shown`: the same with its keys marked. */
+export const wayDoes = ({ does, release }: KeyWay, t: T) =>
   does
     .filter(({ actions }) => actions.length > 0)
     .map(({ on, box, actions }) => ({
@@ -85,4 +84,5 @@ export const wayDoes = (
       box,
       when: release ? t(`settings.workflow.keys.on.${on}`) : null,
       what: actionsInWords(actions, t),
+      shown: actionsInWords(actions, t, true),
     }));

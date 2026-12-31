@@ -11,6 +11,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { OtherKey } from "@/bindings";
+import { KeyedText } from "@/components/shared/KeyedText";
+import { marked } from "@/lib/keyedText";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
@@ -52,13 +54,15 @@ export const RunsHere: React.FC<{
     drawn.boxes.find(({ exits }) => exits.includes(id));
   const { next = [], before = false, keys = [], all = [] } = otherKey ?? {};
   const others = [...new Set(next.flatMap((id) => boxOf(id) ?? []))];
-  const words = {
-    key: formatKeyCombination(own, os, t),
-    old: keys.map((old) => formatKeyCombination(old, os, t)).join(separator),
+  const words = (named = formatKeyCombination) => ({
+    key: named(own, os, t),
+    old: keys.map((old) => named(old, os, t)).join(separator),
     n: String(all.length),
-  };
+  });
   const why = missing.map(({ text }) => text).join(" ");
-  const give = t(`${N}.give.${all.length === 1 ? "one" : "all"}`, words);
+  // On the button the keys are drawn as caps.
+  const onButton = words(marked);
+  const give = t(`${N}.give.${all.length === 1 ? "one" : "all"}`, onButton);
   const starts =
     all.length > 1 && all.some((id) => boxOf(id)?.recording === "begins");
   const releases = missing.flatMap((one) => one.releases);
@@ -73,7 +77,7 @@ export const RunsHere: React.FC<{
         className={`min-w-0 flex-1 self-stretch overflow-y-auto contain-size ${missing.length > 0 ? "" : "text-ink-2"}`}
       >
         {missing.length > 0 && <WarningSign />}{" "}
-        {otherKey && t(`${N}.${before ? "before" : "behind"}`, words)}
+        {otherKey && t(`${N}.${before ? "before" : "behind"}`, words())}
         {others.map((box, at) => (
           <React.Fragment key={box.k}>
             {at > 0 ? separator : " "}
@@ -103,7 +107,11 @@ export const RunsHere: React.FC<{
                 void onEdit({ op: "rename_key", from: keys[0], to: own })
               }
             >
-              {starts ? t(`${N}.give.starts`, { ...words, give }) : give}
+              <KeyedText
+                text={
+                  starts ? t(`${N}.give.starts`, { ...onButton, give }) : give
+                }
+              />
             </Button>
           )}
           {releases.map(({ circle, keys }) => (
@@ -111,7 +119,7 @@ export const RunsHere: React.FC<{
               key={`${circle.id} ${keys}`}
               keys={[keys]}
               named={releases.length > 1}
-              {...{ circle, drawn, os, onAddRelease }}
+              {...{ circle, drawn, onAddRelease }}
             />
           ))}
         </div>

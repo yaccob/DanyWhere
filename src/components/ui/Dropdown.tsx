@@ -8,6 +8,9 @@ import { useMenuLeft } from "./useMenuLeft";
 export interface DropdownOption {
   value: string;
   label: React.ReactNode;
+  /** DanyWhere: the label in words, for typing its first letters, where it is
+   * drawn, such as keys as caps. */
+  text?: string;
   description?: string;
   /** DanyWhere: more lines under the description, in its type, e.g. what
    * a local model is good for under its size and state, and what was
@@ -257,7 +260,10 @@ export const Dropdown: React.FC<DropdownProps> = ({
         (((start + step) % options.length) + options.length) % options.length;
       if (
         enabled(i) &&
-        textOf(options[i].label).trim().toLocaleLowerCase().startsWith(search)
+        (options[i].text ?? textOf(options[i].label))
+          .trim()
+          .toLocaleLowerCase()
+          .startsWith(search)
       ) {
         return i;
       }

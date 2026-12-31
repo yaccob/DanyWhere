@@ -1,5 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { KeyedText } from "@/components/shared/KeyedText";
+import { marked } from "@/lib/keyedText";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
@@ -88,7 +90,7 @@ export const KeyForm: React.FC<{
         grouped
         label={
           keys && among.length < 2
-            ? t("settings.workflow.edit.key", { keys: named(keys) })
+            ? t("settings.workflow.edit.key", { keys: marked(keys) })
             : // That none is chosen stands with "Add", which waits for it.
               t(`${P}.whichKey`)
         }
@@ -97,7 +99,11 @@ export const KeyForm: React.FC<{
           <Dropdown
             ariaLabel={t(`${P}.whichKey`)}
             compact
-            options={among.map((value) => ({ value, label: named(value) }))}
+            options={among.map((value) => ({
+              value,
+              label: <KeyedText text={marked(value)} />,
+              text: named(value),
+            }))}
             selectedValue={keys}
             onSelect={onKey}
           />

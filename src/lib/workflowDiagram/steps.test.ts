@@ -76,11 +76,11 @@ assert.deepEqual(
   [16, 16],
 );
 
-// The box is three lines high: the event (24), the rule's gap and three lines.
+// The box is three lines high: the event (32), the rule's gap and three lines.
 const heights = (svg: string) => rects(svg).map(([, h]) => h);
-assert.ok(heights(oneLine.svg).includes(46), "one line: 46 px");
-assert.ok(heights(lines.svg).includes(24 + 3 * 16 + 6), "three lines: 78 px");
-const ofOne = (svg: string) => heights(svg).filter((h) => h === 46).length;
+assert.ok(heights(oneLine.svg).includes(54), "one line: 54 px");
+assert.ok(heights(lines.svg).includes(32 + 3 * 16 + 6), "three lines: 86 px");
+const ofOne = (svg: string) => heights(svg).filter((h) => h === 54).length;
 assert.equal(ofOne(lines.svg), ofOne(oneLine.svg) - 1, "only the end box grew");
 
 // And as wide as its widest line, narrower than the one line of all three.
@@ -138,7 +138,7 @@ assert.deepEqual(oneLine.boxes.find((b) => b.to === null)!.steps, []);
         .map(([, h]) => h)
         .filter((h) => h < 200),
     ),
-    24 + 6 * 16 + 6,
+    32 + 6 * 16 + 6,
   );
   assert.deepEqual(drawn.problems, []);
 }

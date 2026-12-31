@@ -2982,6 +2982,7 @@
         "hold": "{{key}} ingedrukt houden",
         "tap": "{{key}} tikken",
         "otherKey": "een andere toets indrukken",
+        "otherKeyCap": "een andere toets",
         "busy": "Diagram tekenen …"
       },
       "steps": {

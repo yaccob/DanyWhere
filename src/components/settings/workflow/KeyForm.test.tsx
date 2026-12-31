@@ -14,6 +14,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts, saidText } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import {
   actionsPart,
@@ -162,7 +163,7 @@ const point = async (at: Element) => {
   await settle();
 };
 const textOf = (part: Element) =>
-  [...part.querySelectorAll("text")]
+  drawnTexts(part)
     .map((text) => text.textContent)
     .join(" ")
     .replace(/\s+/g, " ")
@@ -213,7 +214,7 @@ const add = async (action: string | RegExp) =>
 const removes = async (name: string) => {
   await press(
     [...actionsPart().querySelectorAll("li")]
-      .find((row) => row.textContent?.includes(name))!
+      .find((row) => saidText(row).includes(name))!
       .querySelector("[data-removes]")!,
   );
   await settle();
@@ -232,9 +233,7 @@ const sends = async (key: string) => {
   const row = field().getByTestId("action-lacks").closest("li")!;
   await press(within(row as HTMLElement).getByRole("combobox"));
   await press(
-    screen
-      .getAllByRole("option")
-      .find((one) => one.textContent?.includes(key))!,
+    screen.getAllByRole("option").find((one) => saidText(one).includes(key))!,
   );
   await settle();
 };
@@ -314,7 +313,7 @@ describe("a box is one entry", () => {
       "let go",
       "Choose…",
     ]);
-    expect(field().getByText("Key: Space")).toBeTruthy();
+    expect(field().getByRole("group", { name: "Key: Space" })).toBeTruthy();
     expect(doesNow()).toBe(ONLY_LEADS);
     expect(edits()).toBe(1);
 
@@ -374,7 +373,7 @@ describe("a box is one entry", () => {
       "Not saved yet: the key is missing.",
     );
     expect(edits()).toBe(2);
-    await sends("Tab");
+    await sends("⇥");
     expect([edits(), mine(), others()]).toEqual([
       3,
       [`${END} history insert type_text send_key append_typed`],
@@ -506,7 +505,7 @@ describe("a box is one entry", () => {
     await openBox("press F9");
     await removes("post-process");
     expect(below()).toBe("Saved.");
-    await removes("Enter↑");
+    await removes("↩↑");
     expect(edits()).toBe(2);
     expect(below()).toBe("Saved.");
     const kept = () => field().getByTestId("workflow-kept").textContent?.trim();
@@ -545,7 +544,7 @@ describe("a box is one entry", () => {
 
   test("the list has the keys the program can press on this computer, and one stored before stays in it", async () => {
     for (const [key, label, has] of [
-      ["Tab", "Tab", false],
+      ["Tab", "⇥", false],
       ["Escape", "esc", true],
     ] as const) {
       const does = steps("stop_recording recognize history insert");
@@ -556,7 +555,7 @@ describe("a box is one entry", () => {
       await press(button(`• ${label}`));
       await press(list("press a key: Key"));
       const listed = screen.getAllByRole("option").map(labelOf);
-      expect(listed.includes("Tab")).toBe(true);
+      expect(listed.includes("⇥")).toBe(true);
       expect(listed.includes("esc")).toBe(has);
     }
   });
@@ -703,14 +702,14 @@ describe("a new box", () => {
     await pick(list("Event"), "press down");
     await add("finish text recording, insert");
     await add("press a key");
-    await sends("Enter");
-    const key = doesNow().split(", ").pop()!;
+    await sends("↩");
+    const key = "↩";
     const now = (...all: string[]) =>
       expect(doesNow()).toBe(["finish text recording", ...all].join(", "));
     now("insert", key);
-    await press(button(`Move “${key}” up`));
+    await press(button(`Move “Enter” up`));
     now(key, "insert");
-    await press(button(`Move “${key}” down`));
+    await press(button(`Move “Enter” down`));
     now("insert", key);
     await press(button("Move “insert” down"));
     now(key, "insert");

@@ -29,12 +29,10 @@ const FOOTER =
   "⌃⇧A Profil nach Anwendung wählen";
 const dir = mkdtempSync(join(tmpdir(), "workflow-draw-"));
 
-// The approved picture comes out of the command byte for byte: words, the
+// The approved picture comes out of the command byte for byte: the
 // actions in one line, the approved colours.
 const words = await drawCommand([
   MODEL,
-  "--keys",
-  "words",
   "--one-line",
   "--start",
   START,
@@ -110,7 +108,6 @@ const direct = await draw(
     widths,
     startOrder: [],
     palette: { ...DARK, capHeld: "#000000" },
-    keys: "caps",
   },
   new ELK(),
 );
@@ -162,7 +159,6 @@ assert.deepEqual(JSON.parse(printed.text), { light: LIGHT, dark: DARK });
 for (const wrong of [
   [],
   [MODEL, "--system", "beos"],
-  [MODEL, "--keys", "both"],
   [MODEL, "--colors"],
   [MODEL, "--nonsense"],
   [join(dir, "missing.json")],

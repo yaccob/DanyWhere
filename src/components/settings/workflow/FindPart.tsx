@@ -10,6 +10,8 @@ import React, {
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import type { WorkflowView } from "@/bindings";
+import { KeyedText } from "@/components/shared/KeyedText";
+import { Keycaps } from "@/components/shared/Keycaps";
 import { useShortcutCapture } from "@/hooks/useShortcutCapture";
 import { usePressAway } from "@/hooks/usePressAway";
 import { samePress } from "@/lib/keyPress";
@@ -192,9 +194,11 @@ export const FindPart: React.FC<{
             data-testid="workflow-find-keys"
             className="rounded-md border border-logo-primary bg-logo-primary/20 px-2 py-1 font-semibold focus:outline-none"
           >
-            {partial
-              ? formatKeyCombination(partial, os, t)
-              : t("settings.workflow.edit.pressKeys")}{" "}
+            {partial ? (
+              <Keycaps binding={partial} osType={os} size="line" partial />
+            ) : (
+              t("settings.workflow.edit.pressKeys")
+            )}{" "}
             <span className="font-normal text-ink-2">
               {t("settings.workflow.drawing.corner", {
                 key: formatKeyCombination("esc", os, t),
@@ -282,13 +286,17 @@ export const FindPart: React.FC<{
             onClick={() => choose(entry)}
           >
             <span className="flex flex-wrap justify-between gap-x-3">
-              <span className="min-w-0 font-semibold">{entry.title}</span>
+              <span className="min-w-0 font-semibold">
+                <KeyedText text={entry.shown?.title ?? entry.title} />
+              </span>
               {entry.place && (
                 <span className="text-xs text-ink-3">{entry.place}</span>
               )}
             </span>
-            {entry.does && (
-              <span className="block text-ink-2">{entry.does}</span>
+            {entry.shown && (
+              <span className="block text-ink-2">
+                <KeyedText text={entry.shown.does} />
+              </span>
             )}
             {entry.prompt && (
               <span className="block text-xs text-ink-3">{entry.prompt}</span>

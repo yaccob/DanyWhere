@@ -30,7 +30,6 @@ const input = (g = graph): DrawInput => ({
   words: DRAWING_WORDS,
   widths,
   startOrder: DRAWING_START,
-  keys: "caps",
 });
 const { whole, wayIn, open } = PARTIAL_RELEASE;
 const part = excerpt(graph, {

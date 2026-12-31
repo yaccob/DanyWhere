@@ -460,6 +460,15 @@ const mixed = (line: string, ground: string, kept: number) => {
     )
     .join("")}`;
 };
+const styles = (path: string) =>
+  readFileSync(join(import.meta.dir, "../../..", path), "utf8");
+const css = styles("App.css");
+/** The colour of the words on the page. */
+const textIn = (look: string) =>
+  new RegExp(`--${look}-color-text: (#\\w{6});`).exec(
+    styles("styles/theme.css"),
+  )![1];
+const TEXT = { light: textIn("light"), dark: textIn("dark") };
 for (const [look, palette] of [
   ["light", LIGHT],
   ["dark", DARK],
@@ -490,10 +499,22 @@ for (const [look, palette] of [
       const reads = contrast(mixed(palette.ink, on, WORDS_KEEP), on);
       assert.ok(reads >= 4.5, `${look} at ${scale}: ${reads} reads`);
     }
+    // The letters on a key's cap in such a box, at each of its levels.
+    const box = mixed(palette.boxFill, palette.background, kept);
+    for (const cap of [palette.capUp, palette.capDown, palette.capHeld]) {
+      const on = mixed(cap, box, kept / 2);
+      const reads = contrast(mixed(TEXT[look], on, WORDS_KEEP), on);
+      assert.ok(reads >= 4.5, `${look} at ${scale}: ${reads} on a cap`);
+    }
   }
 }
 // What the style sheet draws them with.
-const css = readFileSync(join(import.meta.dir, "../../../App.css"), "utf8");
+assert.match(
+  css,
+  /rect\[data-cap\] \{\s*fill-opacity: calc\(var\(--aside\) \/ 2\);/,
+);
+assert.match(css, /rect\[data-drop\] \{\s*fill-opacity: 0;/);
+assert.match(css, /rect\[data-cap\] \+ text \{\s*fill: var\(--color-text\);/);
 assert.match(css, new RegExp(`text \\{\\s*fill-opacity: ${WORDS_KEEP};`));
 
 console.log(`lines that belong to a part: ${lines} lines, ok`);

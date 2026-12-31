@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { ADD_ACTION, doesNow, inActions, LEADS, TYPED } from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
@@ -249,7 +250,7 @@ test("a transition added at one of them stands at both only where its key can do
       ...screen
         .getByTestId("workflow-picture")
         .querySelectorAll("svg [data-box]"),
-    ].filter((one) => one.querySelector("text")?.textContent === event).length;
+    ].filter((one) => drawnTexts(one)[0]?.textContent === event).length;
   const add = async (key: string | null, event: string) => {
     await show(
       twoWays("start_recording", ENDS).filter(

@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { ADD_ACTION, doesNow, inActions, LEADS } from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
@@ -133,7 +134,7 @@ const point = async (at: Element) => {
 };
 const openBox = async (event: string, n = 0) => {
   const all = [...picture().querySelectorAll("svg [data-box]")].filter((one) =>
-    [...one.querySelectorAll("text")]
+    drawnTexts(one)
       .map((line) => line.textContent)
       .join(" ")
       .replace(/\s+/g, " ")

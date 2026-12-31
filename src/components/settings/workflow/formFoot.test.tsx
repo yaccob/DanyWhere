@@ -15,6 +15,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
@@ -111,7 +112,7 @@ const openEnd = () =>
   point(
     parts("box")
       .filter((one) =>
-        [...one.querySelectorAll("text")]
+        drawnTexts(one)
           .map((text) => text.textContent)
           .join(" ")
           .startsWith("press Space"),

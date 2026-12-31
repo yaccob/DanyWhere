@@ -38,6 +38,7 @@ import type {
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { SettingsScopeProvider } from "@/components/settings/profiles/scope/SettingsScope";
 import { settingsWith } from "@/test/fixtures";
+import { drawnTexts } from "@/test/drawnTexts";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { withSizes } from "@/test/layout";
 import { setOsType } from "@/test/tauri-mock";
@@ -268,7 +269,7 @@ const boxes = () => [
   ...inner().querySelector("svg")!.querySelectorAll("[data-box]"),
 ];
 const textsOf = (box: Element) =>
-  [...box.querySelectorAll("text")].map((text) => text.textContent ?? "");
+  drawnTexts(box).map((text) => text.textContent ?? "");
 /** The box that reads `lines`, the event first. */
 const boxOf = (...lines: string[]) =>
   boxes().find((box) => {
@@ -835,7 +836,7 @@ describe("what the last change changed", () => {
     await drawnAgain(before);
     // The box that got the key, and no other.
     const named = parts("[data-box]").filter((box) =>
-      box.textContent!.includes("⌃E"),
+      textsOf(box)[0].includes("⌃E"),
     );
     expect(named.length).toBe(1);
     expect(staying().map(textOf)).toEqual(named.map(textOf));
@@ -1526,16 +1527,15 @@ describe("the picture stays where it is", () => {
 
   test("a box the drawer lays elsewhere stays where it is on the screen", async () => {
     await atWork();
-    // The last end by ⌃ Space, at the lower right: with a line less it is
-    // laid lower.
+    // The last end as ⌃ Space goes up: with a line less it is laid lower.
     const n = (box: Element, name: string) =>
       Number(box.firstElementChild!.getAttribute(name));
     const [end] = boxes()
       .filter((box) => {
         const texts = textsOf(box);
         return (
-          texts[0] === "press ⌃ Space" &&
-          texts[texts.length - 2].endsWith("space")
+          texts[0] === "release ⌃ Space" &&
+          texts[texts.length - 2]?.endsWith("space")
         );
       })
       .sort((a, b) => n(b, "x") - n(a, "x") || n(b, "y") - n(a, "y"));

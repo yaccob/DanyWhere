@@ -4,6 +4,8 @@
  * same, with where each of them stands in the workflow.
  */
 import type { WorkflowEditing } from "@/bindings";
+import type { DropdownOption } from "@/components/ui/Dropdown";
+import { KeyedText } from "@/components/shared/KeyedText";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import {
   actionsOfSteps,
@@ -32,6 +34,8 @@ const wordsOf = (
   phase: CirclePhase,
   end: boolean,
   { os, t, prompts }: Told,
+  /** Whether the keys in it are marked. */
+  marks = false,
 ): string => {
   if (id === SWITCH) return t("settings.workflow.edit.onlySwitches");
   // There is one post-processing: that a spoken instruction goes along
@@ -54,6 +58,7 @@ const wordsOf = (
               with: action.with.filter((one) => one !== instruction),
             },
             t,
+            marks,
           ),
         ),
     ),
@@ -80,7 +85,7 @@ export const effectOptions = (
   phase: CirclePhase,
   end: boolean,
   told: Told,
-): { value: string; label: string; description?: string }[] => {
+): DropdownOption[] => {
   const { editing, drawn, os, t } = told;
   const labels = effects.map((one) => wordsOf(one, phase, end, told));
   return effects.map(({ id, like }, at) => {
@@ -88,7 +93,8 @@ export const effectOptions = (
     const exit = editing.exits.find((one) => one.id === like);
     return {
       value: id,
-      label: labels[at],
+      label: <KeyedText text={wordsOf(effects[at], phase, end, told, true)} />,
+      text: labels[at],
       description:
         twice && exit
           ? t("settings.workflow.possible.asThere", {

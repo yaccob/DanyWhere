@@ -2982,6 +2982,7 @@
         "hold": "giữ {{key}}",
         "tap": "nhấn nhanh {{key}}",
         "otherKey": "nhấn phím khác",
+        "otherKeyCap": "phím khác",
         "busy": "Đang vẽ sơ đồ …"
       },
       "steps": {

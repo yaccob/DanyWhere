@@ -98,7 +98,6 @@ function takenAway(name: string, input: DrawInput): [string, DrawInput][] {
 export function pictures(t: T): [string, DrawInput][] {
   const whole: [string, DrawInput][] = [
     ["users-keys-model.json", usersKeysModel()],
-    ["users-keys-model.json as caps", { ...usersKeysModel(), keys: "caps" }],
     ...[...keptViews(), ...templates()].map(
       ([name, view]): [string, DrawInput] => {
         const os = systemOf(name);
@@ -118,7 +117,7 @@ export function pictures(t: T): [string, DrawInput][] {
   return [
     ...whole,
     ...whole
-      .filter(([name]) => !/^file-| as caps$/.test(name))
+      .filter(([name]) => !name.startsWith("file-"))
       .flatMap(([name, input]) => takenAway(name, input)),
     ...takeovers(),
   ];

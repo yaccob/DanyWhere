@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { LEADS } from "@/test/keyForm";
 import { press, renderPage, settle } from "@/test/render";
@@ -165,7 +166,7 @@ const openPart = async (kind: "box" | "state", text: string) => {
       .getByTestId("workflow-picture")
       .querySelectorAll(`svg [data-${kind}]`),
   ]
-    .find((one) => one.querySelector("text")?.textContent?.trim() === text)!
+    .find((one) => drawnTexts(one)[0]?.textContent?.trim() === text)!
     .querySelector("rect, circle")!;
   await act(async () => {
     const where = { button: 0, clientX: 10, clientY: 10 };

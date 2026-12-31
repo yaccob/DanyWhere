@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import { leaveField } from "@/lib/fieldSaves";
+import { KeyedText } from "@/components/shared/KeyedText";
 import { useMoreToScroll } from "@/hooks/useMoreToScroll";
 import { Button } from "../../ui/Button";
 import { FloatingMenus } from "../../ui/Dropdown";
@@ -25,6 +26,8 @@ const FOCUSABLE =
  */
 export const WorkflowField: React.FC<{
   title: string;
+  /** The title as it is shown, with the keys in it marked. */
+  shown?: string;
   /** Holds a new box, which is there only with "Add": its edge is dashed. */
   draft: boolean;
   onClose: () => void;
@@ -44,6 +47,7 @@ export const WorkflowField: React.FC<{
   children: React.ReactNode;
 }> = ({
   title,
+  shown = title,
   draft,
   onClose,
   line = null,
@@ -163,7 +167,9 @@ export const WorkflowField: React.FC<{
         data-field-title=""
         className={`${line ? "hidden" : "flex"} touch-none cursor-move select-none items-start justify-between gap-2 px-3 pt-2 pb-1`}
       >
-        <p className="min-w-0 font-semibold break-words">{title}</p>
+        <p className="min-w-0 font-semibold break-words">
+          <KeyedText text={shown} />
+        </p>
         <button
           type="button"
           className={FIELD_BUTTON}

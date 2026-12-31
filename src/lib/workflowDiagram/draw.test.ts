@@ -48,15 +48,15 @@ assert.ok(drawn.svg === approved, "the approved picture, byte for byte");
 assert.deepEqual(drawn.problems, []);
 assert.equal(drawn.circles.length, 43);
 assert.equal(drawn.boxes.length, 138);
-assert.equal(drawn.width, 3122);
-assert.equal(drawn.height, 2378);
+assert.equal(drawn.width, 3109);
+assert.equal(drawn.height, 2695);
 
 // Without a footer the picture is that much lower and has no such line.
 const bare = await draw(
   { ...input, words: { ...DRAWING_WORDS, footer: undefined } },
   new ELK(),
 );
-assert.equal(bare.height, 2378 - 34);
+assert.equal(bare.height, 2695 - 34);
 assert.ok(!bare.svg.includes("Tasten für die ganze App"));
 
 // Dark: the same picture with other colours only.

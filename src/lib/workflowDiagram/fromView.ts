@@ -23,7 +23,12 @@ import type {
   WorkflowView,
 } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { marked } from "@/lib/keyedText";
+import {
+  formatKeyCombination,
+  modifierNames,
+  type OSType,
+} from "@/lib/utils/keyboard";
 import type {
   DrawAction,
   DrawTransition,
@@ -45,28 +50,14 @@ export const PRESSED_KEY = "pressed";
 export const keyOfBox = (box: { on: string; keys: string | null }) =>
   box.on === "command" || box.keys === OTHER_KEY ? null : box.keys;
 
-const MODIFIERS = new Set([
-  "fn",
-  "function",
-  "ctrl",
-  "control",
-  "option",
-  "opt",
-  "alt",
-  "shift",
-  "command",
-  "cmd",
-  "meta",
-  "super",
-  "win",
-  "windows",
-]);
-
-const isModifier = (part: string) =>
-  MODIFIERS.has(part.replace(/_(left|right)$/, ""));
-
 /** The keys as the system names them, as the key fields do. */
 export function keyNames(os: OSType, t: T): KeyNames {
+  const modOrder = modifierNames(os).flatMap((m) => [
+    m,
+    `${m}_left`,
+    `${m}_right`,
+  ]);
+  const isModifier = (part: string) => modOrder.includes(part);
   return {
     parts(key) {
       const parts = key
@@ -77,7 +68,7 @@ export function keyNames(os: OSType, t: T): KeyNames {
       const main = parts.filter((part) => !isModifier(part)).join("+");
       return { mods, main };
     },
-    modOrder: [...MODIFIERS].flatMap((m) => [m, `${m}_left`, `${m}_right`]),
+    modOrder,
     name(mods, main) {
       return formatKeyCombination(
         [...mods, main].filter((p) => p).join("+"),
@@ -101,7 +92,9 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
     release: (name) => t("settings.workflow.drawing.release", { key: name }),
     hold: (name) => t("settings.workflow.drawing.hold", { key: name }),
     tap: (name) => t("settings.workflow.drawing.tap", { key: name }),
+    tapWord: t("settings.workflow.possible.events.tap"),
     otherKey: t("settings.workflow.drawing.otherKey"),
+    otherKeyCap: t("settings.workflow.drawing.otherKeyCap"),
   };
 }
 
@@ -125,6 +118,14 @@ export function sentKey(
   const held = formatKeyCombination(mods.toLowerCase(), os, t);
   return os === "macos" ? `${held}${main}` : `${held}+${main}`;
 }
+
+/** The same with the key marked, for where it is drawn as caps, those of the
+ * box's own after the words. */
+export const sentKeyed = (key: string, own: string | null, t: T): string => {
+  if (key !== PRESSED_KEY) return marked(key);
+  const pressed = t("settings.workflow.steps.pressedKey");
+  return own ? `${pressed} ${marked(own)}` : pressed;
+};
 
 /** A text a step types, as the box names it. */
 function typed(text: string, t: T): string {
@@ -227,11 +228,14 @@ export function stepActions(
 }
 
 /** An action and what it is done with on one line, for the list beside the
- * picture and a screen reader: "post-process (with the instruction)". */
-export const inOneLine = (action: DrawAction, t: T): string =>
-  action.with.length
-    ? `${action.does} (${action.with.join(t("settings.workflow.steps.separator"))})`
-    : action.does;
+ * picture and a screen reader: "post-process (with the instruction)".
+ * `marks`: with the key it presses marked, to be drawn as caps. */
+export const inOneLine = (action: DrawAction, t: T, marks = false): string => {
+  const does = (marks && action.says) || action.does;
+  return action.with.length
+    ? `${does} (${action.with.join(t("settings.workflow.steps.separator"))})`
+    : does;
+};
 
 /**
  * Each step as one action with what it is done with, for the field in which
@@ -329,7 +333,15 @@ export function actionsOfSteps(
     const along = withOf(step);
     if (step.action === "stop_recording") instructed = phase === "instruction";
     phase = PHASE_AFTER[step.action] ?? phase;
-    if (does !== null) return { does, with: along };
+    if (does !== null)
+      return {
+        does,
+        with: along,
+        ...(step.key &&
+          step.action === "send_key" && {
+            says: sentKeyed(step.key, own, t),
+          }),
+      };
     // Its name, where the box says something of it all the same.
     return along.length
       ? {

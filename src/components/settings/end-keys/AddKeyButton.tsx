@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Button } from "../../ui/Button";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useOsType } from "@/hooks/useOsType";
 import { useShortcutCapture } from "@/hooks/useShortcutCapture";
 import { usePressAway } from "@/hooks/usePressAway";
 import { KeyChoiceRefusal } from "@/components/shared/KeyChoiceRefusal";
+import { Keycaps } from "@/components/shared/Keycaps";
 
 interface AddKeyButtonProps {
   /** The capture's id for a capture that starts at `now`, e.g.
@@ -46,7 +45,6 @@ export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
   onCapturingChange,
   lookUp,
 }) => {
-  const { t } = useTranslation();
   const osType = useOsType();
   // `now` is kept so the capture's id stays the same while it runs.
   const [now, setNow] = useState(() => Date.now());
@@ -81,7 +79,11 @@ export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
         ref={ref}
         className="inline-block px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md"
       >
-        {partial ? formatKeyCombination(partial, osType, t) : pressKeys}
+        {partial ? (
+          <Keycaps binding={partial} osType={osType} size="line" partial />
+        ) : (
+          pressKeys
+        )}
         <KeyChoiceRefusal refusal={partial ? null : refusal} className="mt-1" />
       </div>
     );

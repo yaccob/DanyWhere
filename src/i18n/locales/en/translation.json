@@ -2982,6 +2982,7 @@
         "hold": "hold {{key}}",
         "tap": "tap {{key}}",
         "otherKey": "press another key",
+        "otherKeyCap": "another key",
         "busy": "Drawing the diagram …"
       },
       "steps": {

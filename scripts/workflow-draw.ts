@@ -24,7 +24,6 @@ import {
   type DrawTransition,
   type DrawWords,
   type Graph,
-  type KeyLook,
   type Moves,
 } from "../src/lib/workflowDiagram/draw";
 import { excerpt } from "../src/lib/workflowDiagram/excerpt";
@@ -53,7 +52,6 @@ Options:
   --language <code>             the app language of the key names (de); the
                                 words around them are German for de and
                                 English for every other language
-  --keys caps|words             keys as caps or the event in words (caps)
   --one-line                    a box's actions in one line, as written
   --colors <file>               a workflow-colors.json to draw with
   --dark                        the dark colours
@@ -79,6 +77,7 @@ export const WORDS: Record<"de" | "en", DrawWords> = {
     release: (n) => `${n} loslassen`,
     hold: (n) => `${n} festhalten`,
     tap: (n) => `${n} tippen`,
+    tapWord: "tippen",
     otherKey: "andere Taste drücken",
     otherKeyCap: "andere Taste",
   },
@@ -89,6 +88,7 @@ export const WORDS: Record<"de" | "en", DrawWords> = {
     release: (n) => `release ${n}`,
     hold: (n) => `hold ${n}`,
     tap: (n) => `tap ${n}`,
+    tapWord: "tap",
     otherKey: "press any other key",
     otherKeyCap: "any other key",
   },
@@ -173,7 +173,6 @@ export async function drawCommand(argv: string[]): Promise<Drawing> {
   const valued = [
     "--system",
     "--language",
-    "--keys",
     "--colors",
     "--excerpt",
     "--start",
@@ -203,9 +202,6 @@ export async function drawCommand(argv: string[]): Promise<Drawing> {
   const system = (options.get("--system") ?? "macos") as OSType;
   if (!SYSTEMS.includes(system))
     throw new Error(`--system is one of ${SYSTEMS.join(", ")}`);
-  const keys = (options.get("--keys") ?? "caps") as KeyLook;
-  if (keys !== "caps" && keys !== "words")
-    throw new Error("--keys is caps or words");
   const language = options.get("--language") ?? "de";
 
   const read = JSON.parse(readFileSync(files[0], "utf8")) as
@@ -265,7 +261,6 @@ export async function drawCommand(argv: string[]): Promise<Drawing> {
       widths,
       startOrder: start ? start.split(",") : [],
       palette: flags.has("--dark") ? palettes.dark : palettes.light,
-      keys,
     },
     new ELK(),
   );

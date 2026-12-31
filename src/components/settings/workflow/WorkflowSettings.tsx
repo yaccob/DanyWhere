@@ -67,7 +67,7 @@ import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { usePictureKeys } from "./usePictureKeys";
 import { leaveField } from "@/lib/fieldSaves";
 import { useWorkflowChanges } from "./useWorkflowChanges";
-import { exitEvent } from "./wayWords";
+import { exitEvent, shownEvent } from "./wayWords";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowPanel } from "./WorkflowPanel";
@@ -648,22 +648,25 @@ export const WorkflowSettings: React.FC = () => {
     goOn();
     openToAdd({ kind: "circle", id: at.id }, false, release);
   };
+  /** What one clicked, as it stands there. */
+  const boxTitle = (event: string) =>
+    t("settings.workflow.edit.boxIn", {
+      event,
+      circle: drawnName(box!.from, drawn!, t, "in"),
+    });
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
       title={
         box
-          ? t("settings.workflow.edit.boxIn", {
-              // What one clicked, as it stands there.
-              event: box.event,
-              circle: drawnName(box.from, drawn!, t, "in"),
-            })
+          ? boxTitle(box.event)
           : adds
             ? t("settings.workflow.edit.addFrom", {
                 circle: drawnName(circle!.number, drawn!, t, "in"),
               })
             : drawnTitle(circle!.number, drawn!, t)
       }
+      shown={box ? boxTitle(shownEvent(box, t)) : undefined}
       draft={adds}
       onClose={dismiss}
       line={

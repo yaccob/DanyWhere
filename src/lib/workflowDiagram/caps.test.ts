@@ -4,6 +4,7 @@
 // Run with: bun src/lib/workflowDiagram/caps.test.ts
 import assert from "node:assert/strict";
 import ELK from "elkjs/lib/elk.bundled.js";
+import { marked } from "@/lib/keyedText";
 import { levelContrast, luminance } from "./caps";
 import {
   DARK,
@@ -13,13 +14,14 @@ import {
   type DrawnBox,
   type Graph,
   type KeyNames,
+  type Moves,
 } from "./draw";
 import widths from "./widths.json";
 import { DRAWING_KEYS, DRAWING_WORDS } from "./testdata/drawingModel";
 
 const t = (
   from: number,
-  on: "press" | "release" | "time",
+  on: Moves,
   key: string,
   to: number | null,
   sig: string,
@@ -55,7 +57,6 @@ const input = (over: Partial<DrawInput> = {}): DrawInput => ({
   words: { ...DRAWING_WORDS, otherKeyCap: "…" },
   widths,
   startOrder: ["⌃ Leertaste"],
-  keys: "caps",
   ...over,
 });
 
@@ -144,10 +145,96 @@ for (const palette of [LIGHT, DARK]) {
   assert.ok(luminance(palette.capDown) > luminance(palette.capHeld));
 }
 
-// In words, as before: no caps.
-const inWords = await draw(input({ keys: undefined }), new ELK());
-assert.ok(!inWords.svg.includes("data-cap"));
-assert.ok(inWords.boxes.every((b) => b.caps.length === 0));
+// Every box has caps without asking for them, and no event stands in words.
+const shown = (svg: string) =>
+  [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+assert.ok(drawn.boxes.every((b) => b.caps.length > 0));
+for (const { event } of drawn.boxes)
+  assert.ok(!shown(drawn.svg).includes(event), `"${event}" in words`);
+
+// The compact picture: the key a tap or a hold time begins with isn't down
+// in the state they leave, and stands in their boxes all the same. A tap
+// says so once beside its caps, which are up again.
+const compact = await draw(
+  input({
+    graph: {
+      states: [{ held: [] }, { held: ["⇥"] }],
+      trans: [
+        t(0, "tap", "⌃ Leertaste", null, "tap"),
+        t(0, "time", "⌃ Leertaste", 1, "hold"),
+        t(1, "tap", "⌃⇥", null, "beside"),
+      ],
+    },
+  }),
+  new ELK(),
+);
+const capsAt = (event: string) =>
+  compact.boxes
+    .find((b) => b.event === event)!
+    .caps.map((c) => `${c.label}:${c.level}`)
+    .join(" ");
+assert.equal(capsAt("⌃ Leertaste tippen"), "⌃:up Leertaste:up");
+assert.equal(capsAt("⌃ Leertaste festhalten"), "⌃:held Leertaste:held");
+assert.equal(capsAt("⌃ tippen"), "⌃:up ⇥:down");
+assert.equal(shown(compact.svg).filter((s) => s === "tippen").length, 2);
+assert.equal((compact.svg.match(/data-clock="1"/g) ?? []).length, 1);
+
+// The place of a missing release names its key as a cap too.
+const place = await draw(
+  input({
+    graph: {
+      states: [{ held: [] }, { held: ["↩"] }],
+      trans: [
+        t(0, "press", "↩", 1, "start"),
+        { ...t(1, "release", "↩", null, "missing"), missing: true },
+      ],
+    },
+    ids: true,
+  }),
+  new ELK(),
+);
+const [atPlace] = /<g data-place[^]*?<\/g>/.exec(place.svg)!;
+assert.ok(atPlace.includes('data-cap="up"') && atPlace.includes(">↩</text>"));
+assert.ok(!shown(place.svg).includes("↩ loslassen"));
+
+// A key an action presses stands in its line as caps, the words around it
+// beside them, below the line before and inside the box.
+const sends = await draw(
+  input({
+    graph: {
+      states: [{ held: [] }],
+      trans: [
+        {
+          ...t(0, "press", "x", null, "sends"),
+          actions: [
+            { does: "einfügen", with: [] },
+            {
+              does: "die Taste (hier ⇧↩)",
+              says: `die Taste (hier ${marked("⇧↩")})`,
+              with: [],
+            },
+            { does: "fertig", with: [] },
+          ],
+        },
+      ],
+    },
+  }),
+  new ELK(),
+);
+const lines = shown(sends.svg);
+assert.deepEqual(lines.slice(lines.indexOf("• einfügen")), [
+  "• einfügen",
+  "• die Taste (hier",
+  "⇧",
+  "↩",
+  ")",
+  "• fertig",
+]);
+const heightOf = (text: string) =>
+  Number(new RegExp(`y="([^"]*)"[^>]*>${text}<`).exec(sends.svg)![1]);
+assert.ok(heightOf("• fertig") - heightOf("• die Taste \\(hier") >= 20);
+const [only] = sends.boxes;
+assert.ok(heightOf("• fertig") < only.at.y + only.at.height);
 
 console.log("workflow drawer, keycaps: ok");
 // ELK's bundled worker keeps the process open.

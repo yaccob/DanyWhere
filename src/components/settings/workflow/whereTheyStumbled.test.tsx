@@ -18,6 +18,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { ADD_ACTION, doesNow, inActions, ONLY_LEADS } from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
@@ -141,7 +142,7 @@ const openBox = (event: string, n = 0) =>
   point(
     [...picture().querySelectorAll("svg [data-box]")]
       .filter((one) =>
-        [...one.querySelectorAll("text")]
+        drawnTexts(one)
           .map((line) => line.textContent)
           .join(" ")
           .replace(/\s+/g, " ")
@@ -285,18 +286,21 @@ describe("“press a key”", () => {
   const called = () => [
     which().textContent,
     doesNow().split(", ").pop(),
-    /the pressed key[^)]*\)?/.exec(picture().textContent!)?.[0],
+    [...picture().querySelectorAll("svg [data-box]")]
+      .flatMap((box) => drawnTexts(box).map((line) => line.textContent))
+      .find((line) => line.startsWith("• the pressed key"))
+      ?.slice(2),
   ];
 
   test("first offers the key of the box itself, by its name, and the picture says the same", async () => {
     await withKey();
     await press(which());
-    expect(labelOf(options()[0])).toBe("the pressed key (here Space)");
+    expect(labelOf(options()[0])).toBe("the pressed key Space");
     await press(options()[0]);
     await settle();
     await press(actionButton(/^• the pressed key/));
     expect(ways()).toContain(`5 press space 6 ${OWN}`);
-    expect(called()).toEqual(Array(3).fill("the pressed key (here Space)"));
+    expect(called()).toEqual(Array(3).fill("the pressed key Space"));
   });
 
   test("the pressed key follows the key of the box, and the action stays as it is", async () => {
@@ -304,7 +308,7 @@ describe("“press a key”", () => {
     await press(button("Change Key: Space"));
     await pressKeys("F9");
     expect(ways()).toContain(`5 press f9 6 ${OWN}`);
-    expect(called()).toEqual(Array(3).fill("the pressed key (here F9)"));
+    expect(called()).toEqual(Array(3).fill("the pressed key F9"));
   });
 
   test("it follows, too, where the new key goes to the boxes still on the old one", async () => {
@@ -330,7 +334,7 @@ describe("“press a key”", () => {
     await settle();
     expect(stored.exits.find((exit) => exit.id === id)!.keys).toBe("f9");
     expect(ways()).toContain(`5 press f9 6 ${OWN}`);
-    expect(picture().textContent).toContain("the pressed key (here F9)");
+    expect(picture().textContent).toMatch(/the pressed key\s+F9/);
   });
 
   test("any key can be pressed for it, also one no shortcut could be on; one of the list goes in by its name there", async () => {
@@ -345,13 +349,13 @@ describe("“press a key”", () => {
     expect(which().textContent).toBe("Space");
     expect(ways()).toContain(`5 press space 6 ${ENDS} send_key=space`);
     await record("MetaLeft", "Enter");
-    expect(which().textContent).toBe("⌘Enter");
+    expect(which().textContent).toBe("⌘↩");
     expect(ways()).toContain(`5 press space 6 ${ENDS} send_key=Cmd+Enter`);
     await press(which());
     expect(
       options()
         .map(labelOf)
-        .filter((one) => one === "⌘Enter"),
+        .filter((one) => one === "⌘↩"),
     ).toHaveLength(1);
   });
 
@@ -372,8 +376,8 @@ describe("“press a key”", () => {
       await press(which());
       return labelOf(options()[0]);
     };
-    expect(await first("hold Space")).toBe("the pressed key (here Space)");
-    expect(await first("press another key")).toBe("Enter");
+    expect(await first("hold Space")).toBe("the pressed key Space");
+    expect(await first("press another key")).toBe("↩");
   });
 
   test("so it does in a new box, which waits for the key and then goes in with it", async () => {
@@ -420,7 +424,7 @@ describe("“press a key”", () => {
         inActions().getByRole("combobox", { name: ADD_ACTION }),
         /^press a key$/,
       );
-      await pick(which(), /^the pressed key \(here Space\)$/);
+      await pick(which(), /^the pressed key Space$/);
       expect(ways()).toContain(`${way} send_key=pressed`);
     }
   });
@@ -449,7 +453,7 @@ describe("“press a key”", () => {
       options()
         .filter((one) => one.getAttribute("aria-selected") === "true")
         .map(labelOf),
-    ).toEqual(["⌥Enter"]);
+    ).toEqual(["⌥↩"]);
   });
 });
 
@@ -578,7 +582,7 @@ describe("a new box", () => {
     expect(held()).toEqual(asked);
     await press(button(/^Change Key/));
     await pressKeys("F10");
-    expect(field().getByText("Key: F10")).toBeTruthy();
+    expect(field().getByRole("group", { name: "Key: F10" })).toBeTruthy();
     expect(held()).toEqual(asked);
   });
 

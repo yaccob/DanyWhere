@@ -286,9 +286,7 @@ export const BoxField: React.FC<
               after.number !== 0 &&
               !missing.some(({ releases }) =>
                 releases.some(({ circle }) => circle.id === after.id),
-              ) && (
-                <AddRelease circle={after} {...{ drawn, os, onAddRelease }} />
-              )}
+              ) && <AddRelease circle={after} {...{ drawn, onAddRelease }} />}
           </>
         }
         foot={

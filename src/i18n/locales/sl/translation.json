@@ -2982,6 +2982,7 @@
         "hold": "pridrži {{key}}",
         "tap": "na kratko pritisni {{key}}",
         "otherKey": "pritisni drugo tipko",
+        "otherKeyCap": "druga tipka",
         "busy": "Rišem diagram …"
       },
       "steps": {

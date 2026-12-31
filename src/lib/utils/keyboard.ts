@@ -303,6 +303,13 @@ const MODIFIER_KINDS: Record<string, ModifierKind> = {
 const MAC_ORDER: ModifierKind[] = ["fn", "alt", "ctrl", "shift", "super"];
 const PC_ORDER: ModifierKind[] = ["ctrl", "alt", "shift", "super", "fn"];
 
+/** Every name of a modifier, in the order `osType` writes them. */
+export const modifierNames = (osType: OSType): string[] => {
+  const order = osType === "macos" ? MAC_ORDER : PC_ORDER;
+  const place = (name: string) => order.indexOf(MODIFIER_KINDS[name]);
+  return Object.keys(MODIFIER_KINDS).sort((a, b) => place(a) - place(b));
+};
+
 const MAC_MODIFIERS: Record<ModifierKind, string> = {
   fn: "fn",
   ctrl: "⌃",

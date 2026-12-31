@@ -17,6 +17,7 @@ import {
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { appColoursFile } from "@/lib/workflowDiagram/appColours";
 import { mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
@@ -180,7 +181,7 @@ const addState = async () => {
     () =>
       expect(
         picture().textContent!.includes("English") &&
-          !!field()?.textContent?.includes("“press ⌃F9”"),
+          !!field()?.getAttribute("aria-label")?.includes("“press ⌃F9”"),
       ).toBe(true),
     { timeout: 20_000 },
   );
@@ -191,7 +192,7 @@ const addState = async () => {
  * was added, and no release of the key, which nobody drew. */
 const branch = () => {
   const boxes = [...picture().querySelectorAll("[data-box]")].filter((one) =>
-    one.textContent!.includes("⌃F9"),
+    drawnTexts(one)[0].textContent.includes("⌃F9"),
   );
   const state = [...picture().querySelectorAll("[data-state]")].find((one) =>
     one.textContent!.includes("English"),

@@ -2982,6 +2982,7 @@
         "hold": "{{key}} nyomva tartása",
         "tap": "koppintás: {{key}}",
         "otherKey": "másik billentyű lenyomása",
+        "otherKeyCap": "másik billentyű",
         "busy": "Az ábra rajzolása …"
       },
       "steps": {

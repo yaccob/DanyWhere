@@ -262,6 +262,18 @@ g[data-aside] > :is(rect, line, circle) {
 g[data-aside] > :first-child:not([stroke-dasharray]) ~ text {
   fill-opacity: 0.7;
 }
+/* A key's cap is paler still, with nothing of its drop under it, and its
+   letters are written as all words are, whichever the cap's own ink: they are
+   read on a cap that is up and on one that is held alike. */
+g[data-aside] > rect[data-cap] {
+  fill-opacity: calc(var(--aside) / 2);
+}
+g[data-aside] > rect[data-drop] {
+  fill-opacity: 0;
+}
+g[data-aside] > rect[data-cap] + text {
+  fill: var(--color-text);
+}
 
 /* The setting the search led to (hooks/useFoundSetting.ts), for a moment. An
    outline, since the rows of a group paint over its shadow. */

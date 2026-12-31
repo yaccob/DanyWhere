@@ -25,6 +25,7 @@ import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { saveBeforeQuit } from "@/lib/fieldSaves";
 import { anyDraftHeld } from "@/lib/heldDrafts";
 import { settingsWith } from "@/test/fixtures";
+import { drawnTexts } from "@/test/drawnTexts";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage } from "@/test/render";
@@ -98,7 +99,9 @@ const clickOn = async (element: Element) => {
   await act(async () => {});
 };
 const textOf = (part: Element) =>
-  [...part.querySelectorAll("text")].map((text) => text.textContent).join("|");
+  drawnTexts(part)
+    .map((text) => text.textContent)
+    .join("|");
 const circleNamed = (name: string) =>
   [...svg().querySelectorAll("[data-state]")].find((one) =>
     textOf(one).includes(name),
@@ -210,7 +213,7 @@ describe("a state on the page", () => {
     await key("ControlLeft", "F9");
     expect(selected(EVENT)).toContain("press down");
     await choose(EVENT, /^tap/);
-    expect(field().getByText(/F9/)).toBeTruthy();
+    expect(field().getByRole("img", { name: "⌃F9" })).toBeTruthy();
     // Nothing is down at rest: letting go stands there, grey, with why.
     await press(field().getByRole("combobox", { name: EVENT }));
     const release = screen

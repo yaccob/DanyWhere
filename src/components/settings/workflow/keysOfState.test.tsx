@@ -15,6 +15,7 @@ import i18n from "i18next";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { saidText } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
 import { switchTestLanguage } from "@/test/i18n";
@@ -88,8 +89,8 @@ const rows = () =>
       [...row.children].map((line) =>
         [...line.querySelectorAll("span")].length > 1 &&
         !line.className.includes("font-semibold")
-          ? [...line.children].map((one) => one.textContent).join(" | ")
-          : line.textContent,
+          ? [...line.children].map((one) => saidText(one)).join(" | ")
+          : saidText(line),
       ),
     );
 const button = (name: string | RegExp) =>

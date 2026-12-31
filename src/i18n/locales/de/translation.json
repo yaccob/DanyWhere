@@ -2982,6 +2982,7 @@
         "hold": "{{key}} festhalten",
         "tap": "{{key}} tippen",
         "otherKey": "andere Taste drücken",
+        "otherKeyCap": "andere Taste",
         "busy": "Das Diagramm wird gezeichnet …"
       },
       "steps": {

@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -75,7 +76,7 @@ const click = async (part: "box" | "state", says: string) => {
     ...screen
       .getByTestId("workflow-picture")
       .querySelectorAll(`svg [data-${part}]`),
-  ].find((one) => one.querySelector("text")?.textContent === says)!;
+  ].find((one) => drawnTexts(one)[0]?.textContent === says)!;
   await act(async () => {
     const at = { button: 0, clientX: 10, clientY: 10 };
     fireEvent.pointerDown(found.firstElementChild!, at);

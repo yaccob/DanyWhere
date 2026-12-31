@@ -19,7 +19,7 @@ import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { keyWayOf, landingOf, landsIn } from "./landing";
 import { boxesFrom } from "./pictureWalk";
-import { wayDoes } from "./wayWords";
+import { wayDoes, wayEvent } from "./wayWords";
 
 const upper = (text: string) =>
   text.charAt(0).toLocaleUpperCase() + text.slice(1);
@@ -40,17 +40,7 @@ const leadsSentence = (to: number | null, drawn: Drawn, t: T): string =>
 /** A box in words: what moves it, what it does (empty where it does nothing
  * but lead on) and where it leads. */
 const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
-  const moves = {
-    press: "press",
-    release: "release",
-    time: "hold",
-    tap: "tap",
-  } as const;
-  const event = box.other
-    ? t("settings.workflow.drawing.otherKey")
-    : t(`settings.workflow.drawing.${moves[box.on]}`, {
-        key: spokenKeyCombination(box.names, os, t),
-      });
+  const event = wayEvent({ first: box }, os, t, spokenKeyCombination);
   // A key a step sends is named by its symbols; a text it types stays.
   const ownKey = sentKey(PRESSED_KEY, box.names, os, t);
   const isKey = (line: string) =>

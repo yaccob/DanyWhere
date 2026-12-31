@@ -32,7 +32,6 @@ const drawn = await draw(
     words: DRAWING_WORDS,
     widths,
     startOrder: DRAWING_START,
-    keys: "caps",
   },
   new ELK(),
 );

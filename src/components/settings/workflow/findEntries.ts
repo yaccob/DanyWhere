@@ -23,6 +23,7 @@ import type { Chosen } from "./followPicture";
 import { standSentence } from "./pictureSentence";
 import { landingOf, landsIn } from "./landing";
 import { boxesFrom } from "./pictureWalk";
+import { actionsInWords, shownEvent } from "./wayWords";
 
 export interface FindEntry {
   id: string;
@@ -30,6 +31,9 @@ export interface FindEntry {
   /** Its circle's number: its own, or the one the box leaves. */
   circle: number;
   title: string;
+  /** A box's title and what it does with their keys marked, as the list draws
+   * them. */
+  shown?: { title: string; does: string };
   /** What the box does, and below it the prompts it takes from the settings. */
   does?: string;
   prompt?: string;
@@ -185,14 +189,13 @@ export const findEntries = (
       keys: [],
     };
     const boxes = own.map((box): FindEntry => {
-      const title = box.muted
-        ? `${box.event} ${t("settings.workflow.list.notHere")}`
-        : box.event;
-      const does =
-        (box.steps.length ? box.steps : [box.text])
-          .filter(Boolean)
-          .join(t("settings.workflow.steps.separator")) ||
+      const titled = (event: string) =>
+        box.muted ? `${event} ${t("settings.workflow.list.notHere")}` : event;
+      const doing = (marks: boolean) =>
+        actionsInWords(box.actions, t, marks) ||
         t("settings.workflow.list.nothing");
+      const title = titled(box.event);
+      const does = doing(false);
       const taken =
         prompts && box.exits.some((exit) => ofSettings.has(exit))
           ? t("settings.workflow.box.ownValue", {
@@ -206,6 +209,10 @@ export const findEntries = (
         at: { kind: "box", k: box.k },
         circle: state.number,
         title,
+        shown: {
+          title: titled(shownEvent(box, t)),
+          does: doing(true),
+        },
         does,
         prompt: taken,
         place,

@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { ADD_ACTION, clearActions, doesNow, ONLY_LEADS } from "@/test/keyForm";
 import { press, renderPage, settle } from "@/test/render";
@@ -108,9 +109,7 @@ const openBox = (n: number) =>
         .getByTestId("workflow-picture")
         .querySelectorAll("svg [data-box]"),
     ]
-      .filter((one) =>
-        one.querySelector("text")?.textContent?.startsWith("press"),
-      )
+      .filter((one) => drawnTexts(one)[0]?.textContent?.startsWith("press"))
       [n].querySelector("rect")!,
   );
 const labelOf = (option: Element) =>

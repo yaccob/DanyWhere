@@ -17,6 +17,7 @@ import { SettingsScopeProvider } from "@/components/settings/profiles/scope/Sett
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { useScopedDrafts } from "@/stores/scopedDraftStore";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -153,7 +154,7 @@ const openBox = (event: string) =>
   point(
     [...picture().querySelectorAll("svg [data-box]")]
       .find((one) =>
-        [...one.querySelectorAll("text")]
+        drawnTexts(one)
           .map((text) => text.textContent)
           .join(" ")
           .replace(/\s+/g, " ")

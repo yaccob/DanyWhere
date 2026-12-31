@@ -2982,6 +2982,7 @@
         "hold": "przytrzymaj {{key}}",
         "tap": "stuknij {{key}}",
         "otherKey": "naciśnij inny klawisz",
+        "otherKeyCap": "inny klawisz",
         "busy": "Rysowanie diagramu …"
       },
       "steps": {

@@ -2982,6 +2982,7 @@
         "hold": "tahan {{key}}",
         "tap": "ketuk {{key}}",
         "otherKey": "tekan tombol lain",
+        "otherKeyCap": "tombol lain",
         "busy": "Menggambar diagram …"
       },
       "steps": {

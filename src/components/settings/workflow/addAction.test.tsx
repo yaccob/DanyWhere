@@ -23,6 +23,7 @@ import {
 import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts, saidText } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -164,7 +165,7 @@ const point = async (at: Element) => {
 };
 const boxes = (event: string) =>
   [...picture().querySelectorAll("svg [data-box]")].filter((one) =>
-    [...one.querySelectorAll("text")]
+    drawnTexts(one)
       .map((text) => text.textContent)
       .join(" ")
       .replace(/\s+/g, " ")
@@ -909,7 +910,7 @@ const lands = () => {
 };
 const listed = (event: string) =>
   [...screen.getByTestId("workflow-list").querySelectorAll("tbody tr")]
-    .map((row) => [...row.querySelectorAll("td")].map((td) => td.textContent))
+    .map((row) => [...row.querySelectorAll("td")].map((td) => saidText(td)))
     .filter(([key]) => key === event)
     .map((cells) => cells[2]);
 

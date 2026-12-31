@@ -69,7 +69,9 @@ assert.deepEqual(
  * gives these two lines ELK lays out crossing twice; drawing states that do
  * the same as one circle (#843) lowers the limits again. */
 const MAY_BE_LEFT: Record<string, { needless: number; twice: number }> = {
-  "users-keys, start 4 away": { needless: 1, twice: 6 },
+  "users-keys": { needless: 0, twice: 1 },
+  "users-keys, start 3 away": { needless: 0, twice: 2 },
+  "users-keys, start 4 away": { needless: 0, twice: 6 },
   "users-keys, start 5 away": { needless: 0, twice: 1 },
 };
 

@@ -27,6 +27,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { ADD_ACTION } from "@/test/keyForm";
+import { saidText } from "@/test/drawnTexts";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import i18n from "@/i18n";
@@ -174,7 +175,7 @@ const rows = (): Row[] =>
   [...screen.getByTestId("workflow-list").querySelectorAll("tbody tr")].map(
     (row) => {
       const cells = [...row.children];
-      const text = (i: number) => cells[i].textContent!.trim();
+      const text = (i: number) => saidText(cells[i]).trim();
       const opens = row.querySelector<HTMLElement>('[data-opens^="box"]')!;
       const [lands, whileDown] = text(3)
         .replace(/\)$/, "")
@@ -495,7 +496,7 @@ const named = (
       role === "button" ? "button:not([role])" : `[role=${role}]`,
     ),
   ].find((one) => {
-    return isCalled(one.getAttribute("aria-label") ?? one.textContent, name);
+    return isCalled(one.getAttribute("aria-label") ?? saidText(one), name);
   })!;
 const byMouse: Way = {
   name: "the mouse",
@@ -518,7 +519,7 @@ const byMouse: Way = {
     await press(named("combobox", name));
     const option = [
       ...document.querySelectorAll<HTMLElement>("[role=option]"),
-    ].find((one) => isCalled(one.textContent, label));
+    ].find((one) => isCalled(saidText(one), label));
     if (!option) throw new Error(`${name} has no ${label}`);
     await press(option);
   },

@@ -2982,6 +2982,7 @@
         "hold": "maintenir {{key}}",
         "tap": "appuyer brièvement sur {{key}}",
         "otherKey": "appuyer sur une autre touche",
+        "otherKeyCap": "une autre touche",
         "busy": "Dessin du schéma …"
       },
       "steps": {

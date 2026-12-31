@@ -15,6 +15,7 @@ import {
   within,
 } from "@testing-library/react";
 import { chooseDoes, doesNow, TYPED } from "@/test/keyForm";
+import { drawnTexts } from "@/test/drawnTexts";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -127,7 +128,7 @@ const openRest = () =>
   click(picture().querySelector('svg [data-state="0"] circle')!);
 const boxOf = (text: string) =>
   [...picture().querySelectorAll("svg [data-box]")].find((one) =>
-    one.textContent?.includes(text),
+    drawnTexts(one)[0].textContent.includes(text),
   );
 const openBox = (text: string) => click(boxOf(text)!.querySelector("rect")!);
 const title = () =>

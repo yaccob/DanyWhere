@@ -190,7 +190,6 @@ const drawn = await draw(
     words: DRAWING_WORDS,
     widths,
     startOrder: [],
-    keys: "caps",
     palette: chosen.light,
   },
   new ELK(),

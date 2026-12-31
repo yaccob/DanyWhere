@@ -15,6 +15,7 @@ import {
   type LayeredSettings,
   type Scope,
 } from "@/lib/profileScope";
+import { KeyedText } from "@/components/shared/KeyedText";
 import type { OSType } from "@/lib/utils/keyboard";
 import { BULLET, type DrawAction } from "@/lib/workflowDiagram/draw";
 import {
@@ -182,7 +183,8 @@ export const ActionRows: React.FC<
     const name = lacks(step)
       ? actionName(step.do)
       : (own?.does ?? actionName(step.do));
-    return [{ step, at, name, more: (there ?? own)?.with ?? [] }];
+    const shown = lacks(step) ? name : (own?.says ?? name);
+    return [{ step, at, name, shown, more: (there ?? own)?.with ?? [] }];
   });
   // What the box says beside its steps: what becomes of its pieces.
   const beside = only === "seen" ? drawn.filter((one) => !taken.has(one)) : [];
@@ -208,7 +210,7 @@ export const ActionRows: React.FC<
   if (rows.length + beside.length === 0) return null;
   return (
     <ol data-testid={only === "unseen" ? "box-steps-unseen" : undefined}>
-      {rows.map(({ step, at, name, more }, index) => {
+      {rows.map(({ step, at, name, shown, more }, index) => {
         const isOpen = opened.includes(at);
         const goes = !standsInNoBox(step);
         return (
@@ -240,7 +242,7 @@ export const ActionRows: React.FC<
                   className={`block ps-3 -indent-3 ${goes ? "" : "text-ink-2"}`}
                 >
                   {BULLET}
-                  {name}
+                  <KeyedText text={shown} />
                 </span>
                 {!isOpen && more.length > 0 && (
                   <span className="block ps-3 text-ink-2">
@@ -306,7 +308,7 @@ export const ActionRows: React.FC<
       {beside.map((one) => (
         <li key={one.does} className="py-0.5 ps-4 pe-1 -indent-3 text-ink-2">
           {BULLET}
-          {inOneLine(one, t)}
+          <KeyedText text={inOneLine(one, t, true)} />
         </li>
       ))}
     </ol>

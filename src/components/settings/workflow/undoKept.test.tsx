@@ -19,6 +19,7 @@ import { DEFAULTS_SCOPE, placeOfScope, type Scope } from "@/lib/profileScope";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { addStep } from "@/stores/workflowStepsStore";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import {
   press,
@@ -189,7 +190,7 @@ const drawn = async () => {
 /** The box that presses `key`. */
 const pressing = (key: string) =>
   [...picture().querySelectorAll("[data-box]")].find((one) =>
-    (one.textContent ?? "").includes(`press ${key}`),
+    drawnTexts(one)[0].textContent.includes(`press ${key}`),
   );
 const has = (key: string) => pressing(key) !== undefined;
 /** The box that presses `key` goes, by its own field; its release stays. */

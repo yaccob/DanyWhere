@@ -15,6 +15,7 @@ import {
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts, saidText } from "@/test/drawnTexts";
 import { settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
@@ -77,7 +78,7 @@ const circle = (number: number) =>
 /** The box of that event out of the circle that comes `n`th in the list. */
 const box = (event: string, n = 0) =>
   [...svg().querySelectorAll("[data-box]")].filter((one) =>
-    one.textContent!.includes(event),
+    drawnTexts(one)[0].textContent.includes(event),
   )[n];
 
 const point = (x: number, y: number) =>
@@ -285,7 +286,7 @@ test("the user's way: from state 1, ⌥ Space let go of leads to a new state, an
   const form = within(screen.getByTestId("workflow-add"));
   const add = form.getByRole("button", { name: "Add" }) as HTMLButtonElement;
   // The key is down there, and still nothing of it is proposed.
-  expect(form.queryAllByText("Key: ⌥ Space").length).toBe(0);
+  expect(form.queryAllByRole("group", { name: "Key: ⌥ Space" }).length).toBe(0);
   for (const [list, option] of [
     ["Event", "let go"],
     ["Key", "⌥ Space"],
@@ -298,7 +299,7 @@ test("the user's way: from state 1, ⌥ Space let go of leads to a new state, an
     await press(
       screen
         .getAllByRole("option")
-        .find((one) => one.textContent!.startsWith(option))!,
+        .find((one) => saidText(one).startsWith(option))!,
     );
   }
   await press(add);

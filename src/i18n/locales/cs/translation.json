@@ -2982,6 +2982,7 @@
         "hold": "podržet {{key}}",
         "tap": "klepnout na {{key}}",
         "otherKey": "stisknout jinou klávesu",
+        "otherKeyCap": "jiná klávesa",
         "busy": "Kreslím diagram …"
       },
       "steps": {
