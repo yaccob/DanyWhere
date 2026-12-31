@@ -17,6 +17,7 @@ use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::complete::{is_marked, whole};
 use crate::workflow::diagram::diagram;
 use crate::workflow::edit::{bare, EditContext};
+use crate::workflow::ends::ends_a_recording;
 use crate::workflow::model::{Action, Exit, On, Step};
 use crate::workflow::run::{next_due, step, Event, Position};
 use crate::workflow::stored::{
@@ -468,6 +469,17 @@ fn keys_of_ones_own_keep_the_numbers_their_file_has() {
     // complete yet: what ran of it is the complete one, exit by exit, but for
     // the step that appends what was typed, which its lists make now.
     let unchanged = |now: &Value, was: &Value, at: &str| {
+        // Left out of the comparison below, the step is looked for here: the
+        // last one, once, at every end of a recording and at no other exit.
+        for exit in &read(now).exits {
+            let appends = |step: &Step| step.action == Action::AppendTyped;
+            let found: Vec<bool> = exit.steps.iter().map(appends).collect();
+            let once = found.iter().filter(|is| **is).count();
+            match ends_a_recording(exit) {
+                true => assert_eq!((once, found.last()), (1, Some(&true)), "{at}"),
+                false => assert_eq!(once, 0, "{at}"),
+            }
+        }
         let [now, was] = [read(now), whole(&read(was))].map(|mut workflow| {
             let exits = workflow.exits.iter_mut();
             exits.for_each(|exit| append_typed(&mut exit.steps, false));
