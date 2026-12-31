@@ -3616,6 +3616,11 @@
         "recordsAlready": "«{{action}}» невозможно, потому что в {{circle}} уже идёт запись.",
         "alreadyShown": "«{{action}}» невозможно, потому что запись уже видна.",
         "notCarriedOut": "DanyWhere не может выполнить действия этого перехода в {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere не может нажать {{key}} отдельно, только вместе с другой клавишей.",
+          "wayland": "DanyWhere не может нажать {{key}} под Wayland.",
+          "not_here": "DanyWhere не может нажать {{key}} на этом компьютере."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "«{{action}}» невозможно после «{{before}}».",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Откройте DanyWhere снова",
     "packageReplacedNoRestart": "DanyWhere {{version}} был установлен, пока DanyWhere работал, и DanyWhere не смог сам перезапуститься в новой версии. Закройте DanyWhere и откройте его снова.",
     "keyNotSentTitle": "Текст вставлен, клавиша не отправлена",
-    "keyNotSent": "Текст вставлен, но DanyWhere не смог нажать клавишу после него, поэтому сообщение, возможно, не отправлено. Нажмите клавишу сами."
+    "keyNotSent": "Текст вставлен, но DanyWhere не смог нажать клавишу после него, поэтому сообщение, возможно, не отправлено. Нажмите клавишу сами.",
+    "keyNotSentWithoutTextTitle": "Клавиша не отправлена",
+    "keyNotSentWithoutText": "DanyWhere не смог нажать клавишу, которую должно было нажать одно из действий. Нажмите клавишу сами."
   },
   "notices": {
     "errorOne": "{{n}} ошибка",

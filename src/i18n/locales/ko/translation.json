@@ -3616,6 +3616,11 @@
         "recordsAlready": "{{circle}}에서는 이미 녹음 중이므로 “{{action}}”을(를) 할 수 없습니다.",
         "alreadyShown": "녹음이 이미 표시되어 있으므로 “{{action}}”을(를) 할 수 없습니다.",
         "notCarriedOut": "DanyWhere는 {{circle}}에서 이 전환의 동작을 실행할 수 없습니다.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere는 {{key}}만 단독으로 누를 수 없고, 다른 키와 함께일 때만 누를 수 있습니다.",
+          "wayland": "DanyWhere는 Wayland에서 {{key}} 키를 누를 수 없습니다.",
+          "not_here": "DanyWhere는 이 컴퓨터에서 {{key}} 키를 누를 수 없습니다."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "“{{before}}” 뒤에는 “{{action}}”을(를) 할 수 없습니다.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "DanyWhere 다시 열기",
     "packageReplacedNoRestart": "DanyWhere가 실행되는 동안 DanyWhere {{version}}이(가) 설치되었지만, DanyWhere가 새 버전으로 스스로 다시 시작하지 못했습니다. DanyWhere를 종료한 뒤 다시 여세요.",
     "keyNotSentTitle": "텍스트 삽입됨, 키 전송 안 됨",
-    "keyNotSent": "텍스트는 입력되었지만 DanyWhere가 그다음 키를 누르지 못해 메시지가 전송되지 않았을 수 있습니다. 키를 직접 누르세요."
+    "keyNotSent": "텍스트는 입력되었지만 DanyWhere가 그다음 키를 누르지 못해 메시지가 전송되지 않았을 수 있습니다. 키를 직접 누르세요.",
+    "keyNotSentWithoutTextTitle": "키 전송 안 됨",
+    "keyNotSentWithoutText": "DanyWhere가 어떤 동작이 눌러야 할 키를 누르지 못했습니다. 키를 직접 누르세요."
   },
   "notices": {
     "errorOne": "오류 {{n}}개",

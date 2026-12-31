@@ -3616,6 +3616,11 @@
         "recordsAlready": "„{{action}}“ nejde, protože {{circle}} už nahrávání běží.",
         "alreadyShown": "„{{action}}“ nejde, protože nahrávání už je vidět.",
         "notCarriedOut": "Akce tohoto přechodu nemůže DanyWhere {{circle}} provést.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere nemůže stisknout {{key}} samostatně, jen společně s jinou klávesou.",
+          "wayland": "DanyWhere nemůže pod Waylandem stisknout {{key}}.",
+          "not_here": "DanyWhere nemůže na tomto počítači stisknout {{key}}."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "„{{action}}“ nejde po „{{before}}“.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Otevřete DanyWhere znovu",
     "packageReplacedNoRestart": "DanyWhere {{version}} byl nainstalován, zatímco DanyWhere běžel, a DanyWhere se nedokázal sám znovu spustit jako nová verze. Ukončete DanyWhere a otevřete ho znovu.",
     "keyNotSentTitle": "Text vložen, klávesa neodeslána",
-    "keyNotSent": "Text je vložen, ale DanyWhere nemohl stisknout klávesu, která po něm následuje, takže zpráva možná nebyla odeslána. Stiskněte klávesu sami."
+    "keyNotSent": "Text je vložen, ale DanyWhere nemohl stisknout klávesu, která po něm následuje, takže zpráva možná nebyla odeslána. Stiskněte klávesu sami.",
+    "keyNotSentWithoutTextTitle": "Klávesa neodeslána",
+    "keyNotSentWithoutText": "DanyWhere nemohl stisknout klávesu, kterou měla stisknout jedna z akcí. Stiskněte klávesu sami."
   },
   "notices": {
     "errorOne": "{{n}} chyba",

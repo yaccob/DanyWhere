@@ -3616,6 +3616,11 @@
         "recordsAlready": "«{{action}}» non è possibile, perché {{circle}} è già in corso una registrazione.",
         "alreadyShown": "«{{action}}» non è possibile, perché la registrazione è già visibile.",
         "notCarriedOut": "DanyWhere non può eseguire le azioni di questa transizione {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere non può premere solo {{key}}, ma soltanto insieme a un altro tasto.",
+          "wayland": "DanyWhere non può premere {{key}} su Wayland.",
+          "not_here": "DanyWhere non può premere {{key}} su questo computer."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "«{{action}}» non è possibile dopo «{{before}}».",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Riapri DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} è stato installato mentre DanyWhere era in esecuzione, e DanyWhere non è riuscito a riavviarsi da solo nella nuova versione. Chiudi DanyWhere e riaprilo.",
     "keyNotSentTitle": "Testo inserito, tasto non inviato",
-    "keyNotSent": "Il testo è inserito, ma DanyWhere non ha potuto premere il tasto che lo segue, quindi un messaggio potrebbe non essere stato inviato. Premi tu il tasto."
+    "keyNotSent": "Il testo è inserito, ma DanyWhere non ha potuto premere il tasto che lo segue, quindi un messaggio potrebbe non essere stato inviato. Premi tu il tasto.",
+    "keyNotSentWithoutTextTitle": "Tasto non inviato",
+    "keyNotSentWithoutText": "DanyWhere non ha potuto premere un tasto che un'azione doveva premere. Premi tu il tasto."
   },
   "notices": {
     "errorOne": "{{n}} errore",

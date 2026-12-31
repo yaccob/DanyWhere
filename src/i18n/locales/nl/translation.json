@@ -3616,6 +3616,11 @@
         "recordsAlready": "„{{action}}” kan niet, want in {{circle}} loopt al een opname.",
         "alreadyShown": "„{{action}}” kan niet, want de opname is al zichtbaar.",
         "notCarriedOut": "DanyWhere kan de acties van deze overgang in {{circle}} niet uitvoeren.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere kan {{key}} niet los indrukken, enkel samen met een andere toets.",
+          "wayland": "DanyWhere kan {{key}} onder Wayland niet indrukken.",
+          "not_here": "DanyWhere kan {{key}} op deze computer niet indrukken."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "„{{action}}” kan niet na „{{before}}”.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Open DanyWhere opnieuw",
     "packageReplacedNoRestart": "DanyWhere {{version}} is geïnstalleerd terwijl DanyWhere draaide, en DanyWhere kon niet vanzelf opnieuw starten als de nieuwe versie. Sluit DanyWhere af en open het opnieuw.",
     "keyNotSentTitle": "Tekst ingevoegd, toets niet verstuurd",
-    "keyNotSent": "De tekst staat erin, maar DanyWhere kon de toets erna niet indrukken, dus een bericht is misschien niet verstuurd. Druk zelf op de toets."
+    "keyNotSent": "De tekst staat erin, maar DanyWhere kon de toets erna niet indrukken, dus een bericht is misschien niet verstuurd. Druk zelf op de toets.",
+    "keyNotSentWithoutTextTitle": "Toets niet verstuurd",
+    "keyNotSentWithoutText": "DanyWhere kon een toets niet indrukken die een actie moest indrukken. Druk zelf op de toets."
   },
   "notices": {
     "errorOne": "{{n}} fout",

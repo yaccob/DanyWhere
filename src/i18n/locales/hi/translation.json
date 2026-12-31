@@ -3616,6 +3616,11 @@
         "recordsAlready": "“{{action}}” संभव नहीं है, क्योंकि {{circle}} में पहले से एक रिकॉर्डिंग चल रही है।",
         "alreadyShown": "“{{action}}” संभव नहीं है, क्योंकि रिकॉर्डिंग पहले से दिख रही है।",
         "notCarriedOut": "DanyWhere इस ट्रांज़िशन की कार्रवाइयाँ {{circle}} में पूरी नहीं कर सकता।",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere {{key}} को अकेले नहीं दबा सकता, केवल किसी दूसरी कुंजी के साथ।",
+          "wayland": "DanyWhere Wayland के तहत {{key}} नहीं दबा सकता।",
+          "not_here": "DanyWhere इस कंप्यूटर पर {{key}} नहीं दबा सकता।"
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "“{{before}}” के बाद “{{action}}” संभव नहीं है।",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "DanyWhere फिर से खोलें",
     "packageReplacedNoRestart": "DanyWhere {{version}} तब इंस्टॉल हुआ जब DanyWhere चल रहा था, और DanyWhere खुद नए संस्करण के रूप में फिर से शुरू नहीं हो सका। DanyWhere बंद करें और फिर से खोलें।",
     "keyNotSentTitle": "टेक्स्ट डाला गया, कुंजी नहीं भेजी गई",
-    "keyNotSent": "टेक्स्ट डाल दिया गया है, लेकिन DanyWhere उसके बाद वाली कुंजी नहीं दबा सका, इसलिए हो सकता है कि संदेश नहीं भेजा गया हो। कुंजी स्वयं दबाएँ।"
+    "keyNotSent": "टेक्स्ट डाल दिया गया है, लेकिन DanyWhere उसके बाद वाली कुंजी नहीं दबा सका, इसलिए हो सकता है कि संदेश नहीं भेजा गया हो। कुंजी स्वयं दबाएँ।",
+    "keyNotSentWithoutTextTitle": "कुंजी नहीं भेजी गई",
+    "keyNotSentWithoutText": "DanyWhere वह कुंजी नहीं दबा सका जिसे एक कार्रवाई को दबाना था। कुंजी स्वयं दबाएँ।"
   },
   "notices": {
     "errorOne": "{{n}} त्रुटि",

@@ -3616,6 +3616,11 @@
         "recordsAlready": "„{{action}}” nem lehetséges, mert {{circle}} már fut egy felvétel.",
         "alreadyShown": "„{{action}}” nem lehetséges, mert a felvétel már látható.",
         "notCarriedOut": "A DanyWhere nem tudja végrehajtani ennek az átmenetnek a műveleteit {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "A DanyWhere a(z) {{key}} billentyűt önmagában nem tudja lenyomni, csak egy másik billentyűvel együtt.",
+          "wayland": "A DanyWhere Wayland alatt nem tudja lenyomni a(z) {{key}} billentyűt.",
+          "not_here": "A DanyWhere ezen a számítógépen nem tudja lenyomni a(z) {{key}} billentyűt."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "„{{action}}” nem lehetséges ez után: „{{before}}”.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Nyissa meg újra a DanyWhere-t",
     "packageReplacedNoRestart": "A DanyWhere {{version}} a DanyWhere futása közben települt, és a DanyWhere nem tudott magától újraindulni az új verzióként. Lépjen ki a DanyWhere-ből, és nyissa meg újra.",
     "keyNotSentTitle": "Szöveg beillesztve, billentyű nem ment el",
-    "keyNotSent": "A szöveg bekerült, de a DanyWhere nem tudta lenyomni az utána következő billentyűt, így lehet, hogy az üzenet nem ment el. Nyomja le a billentyűt saját maga."
+    "keyNotSent": "A szöveg bekerült, de a DanyWhere nem tudta lenyomni az utána következő billentyűt, így lehet, hogy az üzenet nem ment el. Nyomja le a billentyűt saját maga.",
+    "keyNotSentWithoutTextTitle": "Billentyű nem ment el",
+    "keyNotSentWithoutText": "A DanyWhere nem tudott lenyomni egy billentyűt, amelyet egy műveletnek kellett volna lenyomnia. Nyomja le a billentyűt saját maga."
   },
   "notices": {
     "errorOne": "{{n}} hiba",

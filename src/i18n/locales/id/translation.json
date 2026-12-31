@@ -3616,6 +3616,11 @@
         "recordsAlready": "“{{action}}” tidak bisa, karena sudah ada rekaman yang berjalan di {{circle}}.",
         "alreadyShown": "“{{action}}” tidak bisa, karena rekaman sudah terlihat.",
         "notCarriedOut": "DanyWhere tidak dapat menjalankan tindakan transisi ini di {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere tidak dapat menekan {{key}} saja, hanya bersama tombol lain.",
+          "wayland": "DanyWhere tidak dapat menekan {{key}} di Wayland.",
+          "not_here": "DanyWhere tidak dapat menekan {{key}} di komputer ini."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "“{{action}}” tidak bisa setelah “{{before}}”.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Buka DanyWhere lagi",
     "packageReplacedNoRestart": "DanyWhere {{version}} dipasang saat DanyWhere masih berjalan, dan DanyWhere tidak dapat memulai ulang sendiri sebagai versi baru. Keluar dari DanyWhere lalu buka lagi.",
     "keyNotSentTitle": "Teks Dimasukkan, Tombol Tidak Dikirim",
-    "keyNotSent": "Teks sudah masuk, tetapi DanyWhere tidak dapat menekan tombol setelahnya, jadi pesan mungkin belum terkirim. Tekan tombol itu sendiri."
+    "keyNotSent": "Teks sudah masuk, tetapi DanyWhere tidak dapat menekan tombol setelahnya, jadi pesan mungkin belum terkirim. Tekan tombol itu sendiri.",
+    "keyNotSentWithoutTextTitle": "Tombol Tidak Dikirim",
+    "keyNotSentWithoutText": "DanyWhere tidak dapat menekan tombol yang seharusnya ditekan oleh sebuah tindakan. Tekan tombol itu sendiri."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",

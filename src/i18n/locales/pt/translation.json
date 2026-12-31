@@ -3616,6 +3616,11 @@
         "recordsAlready": "“{{action}}” não é possível, porque já há uma gravação em andamento {{circle}}.",
         "alreadyShown": "“{{action}}” não é possível, porque a gravação já aparece.",
         "notCarriedOut": "O DanyWhere não consegue executar as ações desta transição {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "O DanyWhere não consegue pressionar {{key}} sozinha, apenas junto com outra tecla.",
+          "wayland": "O DanyWhere não consegue pressionar {{key}} no Wayland.",
+          "not_here": "O DanyWhere não consegue pressionar {{key}} neste computador."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "“{{action}}” não é possível depois de “{{before}}”.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Abra o DanyWhere de novo",
     "packageReplacedNoRestart": "O DanyWhere {{version}} foi instalado enquanto o DanyWhere estava em execução, e o DanyWhere não conseguiu reiniciar sozinho como a nova versão. Feche o DanyWhere e abra-o de novo.",
     "keyNotSentTitle": "Texto inserido, tecla não enviada",
-    "keyNotSent": "O texto foi inserido, mas o DanyWhere não conseguiu pressionar a tecla que o segue, por isso uma mensagem pode não ter sido enviada. Pressione a tecla você mesmo."
+    "keyNotSent": "O texto foi inserido, mas o DanyWhere não conseguiu pressionar a tecla que o segue, por isso uma mensagem pode não ter sido enviada. Pressione a tecla você mesmo.",
+    "keyNotSentWithoutTextTitle": "Tecla não enviada",
+    "keyNotSentWithoutText": "O DanyWhere não conseguiu pressionar uma tecla que uma ação deveria pressionar. Pressione a tecla você mesmo."
   },
   "notices": {
     "errorOne": "{{n}} erro",

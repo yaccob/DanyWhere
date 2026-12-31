@@ -3616,6 +3616,11 @@
         "recordsAlready": "Không thể “{{action}}”, vì trong {{circle}} đã có bản ghi âm đang chạy.",
         "alreadyShown": "Không thể “{{action}}”, vì bản ghi âm đã hiển thị.",
         "notCarriedOut": "DanyWhere không thể thực hiện các hành động của chuyển tiếp này trong {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere không thể nhấn riêng {{key}}, chỉ có thể nhấn cùng với một phím khác.",
+          "wayland": "DanyWhere không thể nhấn {{key}} trên Wayland.",
+          "not_here": "DanyWhere không thể nhấn {{key}} trên máy tính này."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "Không thể “{{action}}” sau “{{before}}”.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Mở lại DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} đã được cài trong khi DanyWhere đang chạy, và DanyWhere không thể tự khởi động lại thành phiên bản mới. Hãy thoát DanyWhere rồi mở lại.",
     "keyNotSentTitle": "Đã chèn văn bản, chưa gửi phím",
-    "keyNotSent": "Văn bản đã được chèn, nhưng DanyWhere không thể nhấn phím theo sau, nên tin nhắn có thể chưa được gửi. Hãy tự nhấn phím đó."
+    "keyNotSent": "Văn bản đã được chèn, nhưng DanyWhere không thể nhấn phím theo sau, nên tin nhắn có thể chưa được gửi. Hãy tự nhấn phím đó.",
+    "keyNotSentWithoutTextTitle": "Chưa gửi phím",
+    "keyNotSentWithoutText": "DanyWhere không thể nhấn một phím mà một hành động cần nhấn. Hãy tự nhấn phím đó."
   },
   "notices": {
     "errorOne": "{{n}} lỗi",

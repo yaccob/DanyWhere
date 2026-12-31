@@ -3616,6 +3616,11 @@
         "recordsAlready": "无法“{{action}}”，因为{{circle}}中已经在录音。",
         "alreadyShown": "无法“{{action}}”，因为录音已经显示。",
         "notCarriedOut": "DanyWhere 无法在{{circle}}中执行此转换的操作。",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere 无法单独按下 {{key}}，只能与其他按键一起按下。",
+          "wayland": "DanyWhere 无法在 Wayland 下按下 {{key}}。",
+          "not_here": "DanyWhere 无法在这台电脑上按下 {{key}}。"
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "“{{action}}”不能放在“{{before}}”之后。",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "请重新打开 DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} 在 DanyWhere 运行时被安装，DanyWhere 无法自行以新版本重新启动。请退出 DanyWhere 并重新打开。",
     "keyNotSentTitle": "文本已插入，按键未发送",
-    "keyNotSent": "文本已插入，但 DanyWhere 无法按下其后的按键，因此消息可能未发送。请自己按下该键。"
+    "keyNotSent": "文本已插入，但 DanyWhere 无法按下其后的按键，因此消息可能未发送。请自己按下该键。",
+    "keyNotSentWithoutTextTitle": "按键未发送",
+    "keyNotSentWithoutText": "DanyWhere 无法按下某个操作需要按下的按键。请自己按下该键。"
   },
   "notices": {
     "errorOne": "{{n}} 个错误",

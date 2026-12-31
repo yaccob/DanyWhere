@@ -3616,6 +3616,11 @@
         "recordsAlready": "„{{action}}“ не е възможно, защото в {{circle}} вече тече запис.",
         "alreadyShown": "„{{action}}“ не е възможно, защото записът вече се вижда.",
         "notCarriedOut": "DanyWhere не може да изпълни действията на този преход в {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere не може да натисне {{key}} самостоятелно, а само заедно с друг клавиш.",
+          "wayland": "DanyWhere не може да натисне {{key}} под Wayland.",
+          "not_here": "DanyWhere не може да натисне {{key}} на този компютър."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "„{{action}}“ не е възможно след „{{before}}“.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Отворете DanyWhere отново",
     "packageReplacedNoRestart": "DanyWhere {{version}} беше инсталиран, докато DanyWhere работеше, и DanyWhere не успя сам да се рестартира като новата версия. Затворете DanyWhere и го отворете отново.",
     "keyNotSentTitle": "Текстът е вмъкнат, клавишът не е изпратен",
-    "keyNotSent": "Текстът е въведен, но DanyWhere не успя да натисне клавиша след него, така че съобщението може да не е изпратено. Натиснете клавиша сами."
+    "keyNotSent": "Текстът е въведен, но DanyWhere не успя да натисне клавиша след него, така че съобщението може да не е изпратено. Натиснете клавиша сами.",
+    "keyNotSentWithoutTextTitle": "Клавишът не е изпратен",
+    "keyNotSentWithoutText": "DanyWhere не успя да натисне клавиш, който едно действие трябваше да натисне. Натиснете клавиша сами."
   },
   "notices": {
     "errorOne": "{{n}} грешка",

@@ -3616,6 +3616,11 @@
         "recordsAlready": "« {{action}} » n'est pas possible, car un enregistrement est déjà en cours dans {{circle}}.",
         "alreadyShown": "« {{action}} » n'est pas possible, car l'enregistrement est déjà visible.",
         "notCarriedOut": "DanyWhere ne peut pas exécuter les actions de cette transition dans {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere ne peut pas appuyer sur {{key}} seule, seulement avec une autre touche.",
+          "wayland": "DanyWhere ne peut pas appuyer sur {{key}} sous Wayland.",
+          "not_here": "DanyWhere ne peut pas appuyer sur {{key}} sur cet ordinateur."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "« {{action}} » n'est pas possible après « {{before}} ».",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Rouvrez DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} a été installé pendant que DanyWhere tournait, et DanyWhere n'a pas pu redémarrer de lui-même dans la nouvelle version. Quittez DanyWhere et rouvrez-le.",
     "keyNotSentTitle": "Texte inséré, touche non envoyée",
-    "keyNotSent": "Le texte est inséré, mais DanyWhere n'a pas pu appuyer sur la touche qui le suit : un message n'a peut-être pas été envoyé. Appuyez vous-même sur la touche."
+    "keyNotSent": "Le texte est inséré, mais DanyWhere n'a pas pu appuyer sur la touche qui le suit : un message n'a peut-être pas été envoyé. Appuyez vous-même sur la touche.",
+    "keyNotSentWithoutTextTitle": "Touche non envoyée",
+    "keyNotSentWithoutText": "DanyWhere n'a pas pu appuyer sur une touche sur laquelle une action devait appuyer. Appuyez vous-même sur la touche."
   },
   "notices": {
     "errorOne": "{{n}} erreur",

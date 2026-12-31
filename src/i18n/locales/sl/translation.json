@@ -3616,6 +3616,11 @@
         "recordsAlready": "»{{action}}« ni mogoče, ker v {{circle}} snemanje že teče.",
         "alreadyShown": "»{{action}}« ni mogoče, ker je snemanje že prikazano.",
         "notCarriedOut": "DanyWhere v {{circle}} ne more izvesti dejanj tega prehoda.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere ne more pritisniti {{key}} samostojno, le skupaj z drugo tipko.",
+          "wayland": "DanyWhere pod Waylandom ne more pritisniti {{key}}.",
+          "not_here": "DanyWhere na tem računalniku ne more pritisniti {{key}}."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "»{{action}}« ni mogoče po »{{before}}«.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Znova odprite DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} je bil nameščen, medtem ko je DanyWhere tekel, in DanyWhere se ni mogel sam znova zagnati kot nova različica. Zaprite DanyWhere in ga znova odprite.",
     "keyNotSentTitle": "Besedilo vstavljeno, tipka ni poslana",
-    "keyNotSent": "Besedilo je vstavljeno, vendar DanyWhere ni mogel pritisniti tipke za njim, zato sporočilo morda ni bilo poslano. Tipko pritisnite sami."
+    "keyNotSent": "Besedilo je vstavljeno, vendar DanyWhere ni mogel pritisniti tipke za njim, zato sporočilo morda ni bilo poslano. Tipko pritisnite sami.",
+    "keyNotSentWithoutTextTitle": "Tipka ni poslana",
+    "keyNotSentWithoutText": "DanyWhere ni mogel pritisniti tipke, ki bi jo moralo pritisniti eno od dejanj. Tipko pritisnite sami."
   },
   "notices": {
     "errorOne": "Napake: {{n}}",

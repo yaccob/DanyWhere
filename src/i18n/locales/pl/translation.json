@@ -3616,6 +3616,11 @@
         "recordsAlready": "„{{action}}” nie jest możliwe, bo w {{circle}} już trwa nagrywanie.",
         "alreadyShown": "„{{action}}” nie jest możliwe, bo nagrywanie jest już widoczne.",
         "notCarriedOut": "DanyWhere nie może wykonać akcji tego przejścia w {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere nie może nacisnąć {{key}} osobno, tylko razem z innym klawiszem.",
+          "wayland": "DanyWhere nie może nacisnąć {{key}} pod Waylandem.",
+          "not_here": "DanyWhere nie może nacisnąć {{key}} na tym komputerze."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "„{{action}}” nie jest możliwe po „{{before}}”.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Otwórz DanyWhere ponownie",
     "packageReplacedNoRestart": "DanyWhere {{version}} zainstalowano, gdy DanyWhere działał, i DanyWhere nie mógł sam uruchomić się ponownie jako nowa wersja. Zamknij DanyWhere i otwórz go ponownie.",
     "keyNotSentTitle": "Tekst wstawiony, klawisz niewysłany",
-    "keyNotSent": "Tekst jest wstawiony, ale DanyWhere nie mógł nacisnąć klawisza po nim, więc wiadomość mogła nie zostać wysłana. Naciśnij klawisz samodzielnie."
+    "keyNotSent": "Tekst jest wstawiony, ale DanyWhere nie mógł nacisnąć klawisza po nim, więc wiadomość mogła nie zostać wysłana. Naciśnij klawisz samodzielnie.",
+    "keyNotSentWithoutTextTitle": "Klawisz niewysłany",
+    "keyNotSentWithoutText": "DanyWhere nie mógł nacisnąć klawisza, który miała nacisnąć jedna z akcji. Naciśnij klawisz samodzielnie."
   },
   "notices": {
     "errorOne": "{{n}} błąd",

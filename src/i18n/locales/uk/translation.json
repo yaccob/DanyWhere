@@ -3616,6 +3616,11 @@
         "recordsAlready": "«{{action}}» неможливо, бо в {{circle}} уже йде запис.",
         "alreadyShown": "«{{action}}» неможливо, бо запис уже видно.",
         "notCarriedOut": "DanyWhere не може виконати дії цього переходу в {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere не може натиснути {{key}} окремо, лише разом з іншою клавішею.",
+          "wayland": "DanyWhere не може натиснути {{key}} під Wayland.",
+          "not_here": "DanyWhere не може натиснути {{key}} на цьому комп'ютері."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "«{{action}}» неможливо після «{{before}}».",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Відкрийте DanyWhere знову",
     "packageReplacedNoRestart": "DanyWhere {{version}} було встановлено, поки DanyWhere працював, і DanyWhere не зміг сам перезапуститися як нова версія. Закрийте DanyWhere і відкрийте його знову.",
     "keyNotSentTitle": "Текст вставлено, клавішу не надіслано",
-    "keyNotSent": "Текст вставлено, але DanyWhere не зміг натиснути клавішу після нього, тож повідомлення, можливо, не надіслано. Натисніть клавішу самостійно."
+    "keyNotSent": "Текст вставлено, але DanyWhere не зміг натиснути клавішу після нього, тож повідомлення, можливо, не надіслано. Натисніть клавішу самостійно.",
+    "keyNotSentWithoutTextTitle": "Клавішу не надіслано",
+    "keyNotSentWithoutText": "DanyWhere не зміг натиснути клавішу, яку мала натиснути одна з дій. Натисніть клавішу самостійно."
   },
   "notices": {
     "errorOne": "{{n}} помилка",

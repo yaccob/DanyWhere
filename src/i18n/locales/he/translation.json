@@ -3616,6 +3616,11 @@
         "recordsAlready": "“{{action}}” אינו אפשרי, כי ב{{circle}} כבר פועלת הקלטה.",
         "alreadyShown": "“{{action}}” אינו אפשרי, כי ההקלטה כבר מוצגת.",
         "notCarriedOut": "DanyWhere לא יכול לבצע את הפעולות של המעבר הזה ב{{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere לא יכול ללחוץ על {{key}} לבד, רק יחד עם מקש נוסף.",
+          "wayland": "DanyWhere לא יכול ללחוץ על {{key}} תחת Wayland.",
+          "not_here": "DanyWhere לא יכול ללחוץ על {{key}} במחשב הזה."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "“{{action}}” אינו אפשרי אחרי “{{before}}”.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "פתחו את DanyWhere מחדש",
     "packageReplacedNoRestart": "DanyWhere {{version}} הותקן בזמן ש-DanyWhere פעל, ו-DanyWhere לא הצליח להפעיל את עצמו מחדש בגרסה החדשה. צאו מ-DanyWhere ופתחו אותו שוב.",
     "keyNotSentTitle": "הטקסט הוכנס, המקש לא נשלח",
-    "keyNotSent": "הטקסט הוכנס, אבל DanyWhere לא הצליח ללחוץ על המקש שאחריו, ולכן ייתכן שההודעה לא נשלחה. לחצו על המקש בעצמכם."
+    "keyNotSent": "הטקסט הוכנס, אבל DanyWhere לא הצליח ללחוץ על המקש שאחריו, ולכן ייתכן שההודעה לא נשלחה. לחצו על המקש בעצמכם.",
+    "keyNotSentWithoutTextTitle": "המקש לא נשלח",
+    "keyNotSentWithoutText": "DanyWhere לא הצליח ללחוץ על מקש שפעולה הייתה אמורה ללחוץ עליו. לחצו על המקש בעצמכם."
   },
   "notices": {
     "errorOne": "{{n}} שגיאה",

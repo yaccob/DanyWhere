@@ -3616,6 +3616,11 @@
         "recordsAlready": "«{{action}}» no és possible, perquè a {{circle}} ja hi ha un enregistrament en marxa.",
         "alreadyShown": "«{{action}}» no és possible, perquè l'enregistrament ja es veu.",
         "notCarriedOut": "DanyWhere no pot executar les accions d'aquesta transició a {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere no pot prémer {{key}} sola, només juntament amb una altra tecla.",
+          "wayland": "DanyWhere no pot prémer {{key}} amb Wayland.",
+          "not_here": "DanyWhere no pot prémer {{key}} en aquest ordinador."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "«{{action}}» no és possible després de «{{before}}».",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Torna a obrir DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} s'ha instal·lat mentre DanyWhere funcionava, i DanyWhere no s'ha pogut reiniciar sol com la versió nova. Surt de DanyWhere i torna'l a obrir.",
     "keyNotSentTitle": "Text inserit, tecla no enviada",
-    "keyNotSent": "El text ja hi és, però DanyWhere no ha pogut prémer la tecla que el segueix, així que potser el missatge no s'ha enviat. Prem la tecla tu mateix."
+    "keyNotSent": "El text ja hi és, però DanyWhere no ha pogut prémer la tecla que el segueix, així que potser el missatge no s'ha enviat. Prem la tecla tu mateix.",
+    "keyNotSentWithoutTextTitle": "Tecla no enviada",
+    "keyNotSentWithoutText": "DanyWhere no ha pogut prémer una tecla que una acció havia de prémer. Prem la tecla tu mateix."
   },
   "notices": {
     "errorOne": "{{n}} error",

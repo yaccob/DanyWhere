@@ -3616,6 +3616,11 @@
         "recordsAlready": "“{{action}}” olamaz, çünkü {{circle}} zaten bir kayıt sürüyor.",
         "alreadyShown": "“{{action}}” olamaz, çünkü kayıt zaten görünüyor.",
         "notCarriedOut": "DanyWhere bu geçişin eylemlerini {{circle}} uygulayamaz.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere {{key}} tuşuna tek başına basamaz, yalnızca başka bir tuşla birlikte basabilir.",
+          "wayland": "DanyWhere Wayland altında {{key}} tuşuna basamaz.",
+          "not_here": "DanyWhere bu bilgisayarda {{key}} tuşuna basamaz."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "“{{action}}”, “{{before}}” sonrasında olamaz.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "DanyWhere'i yeniden açın",
     "packageReplacedNoRestart": "DanyWhere çalışırken DanyWhere {{version}} yüklendi ve DanyWhere yeni sürüm olarak kendiliğinden yeniden başlayamadı. DanyWhere'den çıkın ve yeniden açın.",
     "keyNotSentTitle": "Metin eklendi, tuş gönderilmedi",
-    "keyNotSent": "Metin eklendi ancak DanyWhere ardından gelen tuşa basamadı, bu yüzden mesaj gönderilmemiş olabilir. Tuşa kendiniz basın."
+    "keyNotSent": "Metin eklendi ancak DanyWhere ardından gelen tuşa basamadı, bu yüzden mesaj gönderilmemiş olabilir. Tuşa kendiniz basın.",
+    "keyNotSentWithoutTextTitle": "Tuş gönderilmedi",
+    "keyNotSentWithoutText": "DanyWhere, bir eylemin basması gereken bir tuşa basamadı. Tuşa kendiniz basın."
   },
   "notices": {
     "errorOne": "{{n}} hata",

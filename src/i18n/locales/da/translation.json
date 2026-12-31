@@ -3616,6 +3616,11 @@
         "recordsAlready": "»{{action}}« er ikke muligt, da der allerede kører en optagelse i {{circle}}.",
         "alreadyShown": "»{{action}}« er ikke muligt, da optagelsen allerede vises.",
         "notCarriedOut": "DanyWhere kan ikke udføre denne overgangs handlinger i {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere kan ikke trykke på {{key}} alene, kun sammen med en anden tast.",
+          "wayland": "DanyWhere kan ikke trykke på {{key}} under Wayland.",
+          "not_here": "DanyWhere kan ikke trykke på {{key}} på denne computer."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "»{{action}}« er ikke muligt efter »{{before}}«.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Åbn DanyWhere igen",
     "packageReplacedNoRestart": "DanyWhere {{version}} blev installeret, mens DanyWhere kørte, og DanyWhere kunne ikke selv starte igen som den nye version. Afslut DanyWhere, og åbn det igen.",
     "keyNotSentTitle": "Tekst indsat, tast ikke sendt",
-    "keyNotSent": "Teksten er indsat, men DanyWhere kunne ikke trykke på tasten efter den, så en besked er måske ikke sendt. Tryk selv på tasten."
+    "keyNotSent": "Teksten er indsat, men DanyWhere kunne ikke trykke på tasten efter den, så en besked er måske ikke sendt. Tryk selv på tasten.",
+    "keyNotSentWithoutTextTitle": "Tast ikke sendt",
+    "keyNotSentWithoutText": "DanyWhere kunne ikke trykke på en tast, som en handling skulle trykke på. Tryk selv på tasten."
   },
   "notices": {
     "errorOne": "{{n}} fejl",

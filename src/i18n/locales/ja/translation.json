@@ -3616,6 +3616,11 @@
         "recordsAlready": "{{circle}}ではすでに録音中のため、「{{action}}」はできません。",
         "alreadyShown": "録音はすでに表示されているため、「{{action}}」はできません。",
         "notCarriedOut": "DanyWhere は{{circle}}でこの遷移のアクションを実行できません。",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere は {{key}} だけを押すことはできません。ほかのキーと一緒の場合だけ押せます。",
+          "wayland": "DanyWhere は Wayland 上では {{key}} を押せません。",
+          "not_here": "DanyWhere はこのコンピューターでは {{key}} を押せません。"
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "「{{before}}」のあとでは「{{action}}」はできません。",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "DanyWhere を開き直してください",
     "packageReplacedNoRestart": "DanyWhere の実行中に DanyWhere {{version}} がインストールされましたが、DanyWhere は新しいバージョンとして自動で再起動できませんでした。DanyWhere を終了して、もう一度開いてください。",
     "keyNotSentTitle": "テキストは挿入、キーは未送信",
-    "keyNotSent": "テキストは入力されましたが、DanyWhere がその後のキーを押せなかったため、メッセージが送信されていない可能性があります。キーをご自身で押してください。"
+    "keyNotSent": "テキストは入力されましたが、DanyWhere がその後のキーを押せなかったため、メッセージが送信されていない可能性があります。キーをご自身で押してください。",
+    "keyNotSentWithoutTextTitle": "キーは未送信",
+    "keyNotSentWithoutText": "アクションで押すはずだったキーを DanyWhere が押せませんでした。キーをご自身で押してください。"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",

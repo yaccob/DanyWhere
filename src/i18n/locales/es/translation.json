@@ -3616,6 +3616,11 @@
         "recordsAlready": "«{{action}}» no es posible, porque en {{circle}} ya hay una grabación en marcha.",
         "alreadyShown": "«{{action}}» no es posible, porque la grabación ya se ve.",
         "notCarriedOut": "DanyWhere no puede ejecutar las acciones de esta transición en {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere no puede pulsar {{key}} sola, solo junto con otra tecla.",
+          "wayland": "DanyWhere no puede pulsar {{key}} con Wayland.",
+          "not_here": "DanyWhere no puede pulsar {{key}} en este equipo."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "«{{action}}» no es posible después de «{{before}}».",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Vuelve a abrir DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} se instaló mientras DanyWhere seguía en marcha, y DanyWhere no pudo reiniciarse solo como la nueva versión. Cierra DanyWhere y vuelve a abrirlo.",
     "keyNotSentTitle": "Texto insertado, tecla no enviada",
-    "keyNotSent": "El texto ya está, pero DanyWhere no pudo pulsar la tecla que lo sigue, así que puede que el mensaje no se haya enviado. Pulsa la tecla tú."
+    "keyNotSent": "El texto ya está, pero DanyWhere no pudo pulsar la tecla que lo sigue, así que puede que el mensaje no se haya enviado. Pulsa la tecla tú.",
+    "keyNotSentWithoutTextTitle": "Tecla no enviada",
+    "keyNotSentWithoutText": "DanyWhere no pudo pulsar una tecla que debía pulsar una acción. Pulsa la tecla tú."
   },
   "notices": {
     "errorOne": "{{n}} error",

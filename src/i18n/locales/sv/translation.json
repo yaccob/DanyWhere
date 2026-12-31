@@ -3616,6 +3616,11 @@
         "recordsAlready": "”{{action}}” går inte, eftersom en inspelning redan pågår i {{circle}}.",
         "alreadyShown": "”{{action}}” går inte, eftersom inspelningen redan visas.",
         "notCarriedOut": "DanyWhere kan inte utföra den här övergångens åtgärder i {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere kan inte trycka på {{key}} för sig, bara tillsammans med en annan tangent.",
+          "wayland": "DanyWhere kan inte trycka på {{key}} under Wayland.",
+          "not_here": "DanyWhere kan inte trycka på {{key}} på den här datorn."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "”{{action}}” går inte efter ”{{before}}”.",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Öppna DanyWhere igen",
     "packageReplacedNoRestart": "DanyWhere {{version}} installerades medan DanyWhere körde, och DanyWhere kunde inte själv starta om som den nya versionen. Avsluta DanyWhere och öppna det igen.",
     "keyNotSentTitle": "Text infogad, tangent inte skickad",
-    "keyNotSent": "Texten är infogad, men DanyWhere kunde inte trycka på tangenten efter den, så ett meddelande kanske inte har skickats. Tryck på tangenten själv."
+    "keyNotSent": "Texten är infogad, men DanyWhere kunde inte trycka på tangenten efter den, så ett meddelande kanske inte har skickats. Tryck på tangenten själv.",
+    "keyNotSentWithoutTextTitle": "Tangent inte skickad",
+    "keyNotSentWithoutText": "DanyWhere kunde inte trycka på en tangent som en åtgärd skulle trycka på. Tryck på tangenten själv."
   },
   "notices": {
     "errorOne": "{{n}} fel",

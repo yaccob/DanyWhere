@@ -3616,6 +3616,11 @@
         "recordsAlready": "«{{action}}» غير ممكن، لأن تسجيلًا يجري بالفعل في {{circle}}.",
         "alreadyShown": "«{{action}}» غير ممكن، لأن التسجيل ظاهر بالفعل.",
         "notCarriedOut": "لا يستطيع DanyWhere تنفيذ إجراءات هذا الانتقال في {{circle}}.",
+        "keyNotSent": {
+          "modifiers_alone": "لا يستطيع DanyWhere ضغط {{key}} وحده، بل مع مفتاح آخر فقط.",
+          "wayland": "لا يستطيع DanyWhere ضغط {{key}} تحت Wayland.",
+          "not_here": "لا يستطيع DanyWhere ضغط {{key}} على هذا الكمبيوتر."
+        },
         "step": {
           "needs": "“{{action}}” needs “{{need}}”.",
           "after": "«{{action}}» غير ممكن بعد «{{before}}».",
@@ -3901,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "أعد فتح DanyWhere",
     "packageReplacedNoRestart": "تم تثبيت DanyWhere {{version}} بينما كان DanyWhere يعمل، ولم يتمكن DanyWhere من إعادة التشغيل بنفسه بالإصدار الجديد. أغلق DanyWhere ثم افتحه مرة أخرى.",
     "keyNotSentTitle": "أُدرج النص ولم يُرسل المفتاح",
-    "keyNotSent": "أُدرج النص، لكن DanyWhere لم يتمكن من ضغط المفتاح الذي يليه، لذا ربما لم تُرسل الرسالة. اضغط المفتاح بنفسك."
+    "keyNotSent": "أُدرج النص، لكن DanyWhere لم يتمكن من ضغط المفتاح الذي يليه، لذا ربما لم تُرسل الرسالة. اضغط المفتاح بنفسك.",
+    "keyNotSentWithoutTextTitle": "لم يُرسل المفتاح",
+    "keyNotSentWithoutText": "لم يتمكن DanyWhere من ضغط مفتاح كان على أحد الإجراءات ضغطه. اضغط المفتاح بنفسك."
   },
   "notices": {
     "errorOne": "{{n}} خطأ",
