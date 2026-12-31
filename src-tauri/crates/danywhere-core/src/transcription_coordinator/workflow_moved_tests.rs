@@ -9,17 +9,25 @@
 //! `workflow/tests/today_sequences.txt` holds for the case, and no
 //! difference beside the known ones. Where the file's "Forward Typed Keys"
 //! was off, no end of the stored one appends what was typed meanwhile.
+//!
+//! One key does something else, in that file under Linux: its start shortcut
+//! begins nothing. No key ends such a recording there, since the end shortcut is
+//! on a key Linux never hears, and a box that leads to no end that runs doesn't
+//! run (`workflow::edit::named`). In every sequence that is as if nobody pressed
+//! that key; whatever the others do they do as the lists have it.
 
 use std::path::Path;
 
 use super::today::HOLD_MS;
 use super::workflow_proof::{
-    facts, file_path, known_name, library_name, prove_with, system_name, Case, Proved, ALWAYS,
-    LIBRARIES, SYSTEMS,
+    facts, file_path, known_name, library_name, lines_without, prove_with, system_name, Case,
+    Proved, ALWAYS, LIBRARIES, SYSTEMS,
 };
-use crate::workflow::same_but_for_numbers;
-use crate::workflow::stored::{runs, Source};
+use crate::append_text::KeyPlatform;
+use crate::profiles::ProfileValues;
+use crate::workflow::stored::{runs, what_runs, Source};
 use crate::workflow::tests::switched_off;
+use crate::workflow::{same_but_for_numbers, REST};
 
 /// What `today_sequences.txt` holds for the case `name`: its head line and
 /// its known differences.
@@ -102,7 +110,20 @@ fn every_moved_settings_file_runs_its_stored_workflow_as_its_lists_on_every_syst
                     let same = same_but_for_numbers(&made.workflow, &whole);
                     assert!(same, "{name}: {:?} isn't {whole:?}", made.workflow);
                     assert_eq!(made.origins, lists.origins, "{name}");
-                    let case = Case {
+                    // At rest every key does what is drawn for it but the
+                    // start no key ends.
+                    let drawn = made.workflow.clone();
+                    let (running, _) = what_runs(made);
+                    let mut silent = drawn.exits_from(REST).filter(|exit| {
+                        let mut runs = running.workflow.exits.iter();
+                        !runs.any(|one| one.id == exit.id)
+                    });
+                    let silent_key = silent.next().and_then(|exit| exit.keys.clone());
+                    assert_eq!(silent.count(), 0, "{name}");
+                    let start = values.start_keys[0].shortcut.clone();
+                    let no_key_ends_it = off && platform == KeyPlatform::Linux;
+                    assert_eq!(silent_key, no_key_ends_it.then_some(start), "{name}");
+                    let case_of = |values| Case {
                         name: name.clone(),
                         platform,
                         library,
@@ -110,18 +131,30 @@ fn every_moved_settings_file_runs_its_stored_workflow_as_its_lists_on_every_syst
                         whole: false,
                         main: false,
                     };
-                    let proved = prove_with(&case, ALWAYS[1], vec![made]);
+                    let of_the_lists = case_of(ProfileValues {
+                        workflow: None,
+                        ..values.clone()
+                    });
+                    let case = case_of(values);
+                    let proved = prove_with(&case, ALWAYS[1], vec![running]);
                     assert_eq!(proved.differing, 0, "{name}: {:?}", proved.differ);
                     assert_eq!(
                         proved.follow_differing, 0,
                         "{name}: {:?}",
                         proved.follow_differ
                     );
-                    assert_eq!(
-                        as_recorded(&proved),
-                        recorded(&recorded_file, &name),
-                        "{name}"
-                    );
+                    match silent_key.as_deref() {
+                        None => assert_eq!(
+                            as_recorded(&proved),
+                            recorded(&recorded_file, &name),
+                            "{name}"
+                        ),
+                        unheard => assert_eq!(
+                            lines_without(&case, ALWAYS[1], None),
+                            lines_without(&of_the_lists, ALWAYS[1], unheard),
+                            "{name}"
+                        ),
+                    }
                     cases += 1;
                 }
             }

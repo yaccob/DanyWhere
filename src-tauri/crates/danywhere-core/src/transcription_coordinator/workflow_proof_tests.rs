@@ -580,6 +580,33 @@ pub(super) fn prove_with(
     proved
 }
 
+/// What happens in every sequence [`prove_with`] makes of `case`, a line each,
+/// where nobody hears `unheard`, one of its combinations.
+pub(super) fn lines_without(case: &Case, most: usize, unheard: Option<&str>) -> Vec<String> {
+    let combos = combinations(&case.values, case.platform);
+    let start = Today::starting(
+        case.values.clone(),
+        case.platform,
+        case.library,
+        Leave::default(),
+    );
+    let mut lines = Vec::new();
+    each_sequence(&combos, length_within(&combos, most), &mut |keys| {
+        let mut today = start.clone();
+        for key in keys {
+            let heard = match key {
+                Key::Down(_, combo) | Key::Up(_, combo) => Some(*combo) != unheard,
+                _ => true,
+            };
+            if heard {
+                today.feed(*key, std::slice::from_ref(&case.values));
+            }
+        }
+        lines.push(line(keys, &today.finished()));
+    });
+    lines
+}
+
 /// [`each_sequence`] with both sides along: each sequence handed to
 /// `visit` with today's coordinator and the workflow's run after it.
 fn walk<'w>(
