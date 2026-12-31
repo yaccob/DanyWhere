@@ -13,10 +13,12 @@ use serde::Serialize;
 use specta::Type;
 
 use super::checks::{check, CheckContext, Need, Problem};
-use super::diagram::{diagram, taps, unreached, Unreached, WorkflowDiagram, WorkflowTap};
+use super::diagram::{
+    diagram, taps, unreached, Unreached, WorkflowDiagram, WorkflowState, WorkflowTap,
+};
 use super::from_lists::Made;
 use super::model::{After, Exit, On, PieceRule, Pieces, Workflow};
-use super::runnable::Lacks;
+use super::runnable::{Lacks, NotRunning};
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::profiles::ProfileValues;
@@ -270,6 +272,63 @@ fn unregistered_keys(workflow: &Workflow, heard: &HashSet<String>) -> Vec<ExitKe
             keys: key.keys.unwrap_or_default().to_string(),
         })
         .collect()
+}
+
+/// What of `workflow` doesn't run, key by key, as `diagram` draws it: a state
+/// that is one for all keys of a transition is one place, and a transition none
+/// of whose keys runs there is said once.
+fn as_drawn(
+    workflow: &Workflow,
+    diagram: &WorkflowDiagram,
+    not_running: &[NotRunning],
+) -> Vec<NotRunning> {
+    let place = |of: &NotRunning| (of.id.clone(), of.state, of.phase, of.down.clone());
+    let add = |said: &mut Vec<NotRunning>, one: NotRunning| {
+        let is_it = |other: &&mut NotRunning| other.keys == one.keys && place(other) == place(&one);
+        let Some(there) = said.iter_mut().find(is_it) else {
+            return said.push(one);
+        };
+        for lacks in one.lacks {
+            if !there.lacks.contains(&lacks) {
+                there.lacks.push(lacks);
+            }
+        }
+    };
+    let mut each: Vec<NotRunning> = Vec::new();
+    for one in not_running {
+        let is_down = |keys: &String| one.down.contains(keys);
+        let is_one_for_all = |state: &&WorkflowState| {
+            let mut one_of = state.one_of.iter();
+            (state.circle, state.phase) == (one.state, one.phase)
+                && !state.one_of.is_empty()
+                && state.held.iter().all(is_down)
+                && one_of.all(|keys| keys.iter().any(|combo| is_down(&combo.keys)))
+        };
+        let state = diagram.states.iter().find(is_one_for_all);
+        let down = state.map_or(&one.down, |state| &state.held).clone();
+        add(
+            &mut each,
+            NotRunning {
+                down,
+                ..one.clone()
+            },
+        );
+    }
+    let mut said: Vec<NotRunning> = Vec::new();
+    for one in &each {
+        let here = each.iter().filter(|other| place(other) == place(one));
+        let exit = workflow.trigger(&one.id).map(|key| key.exit);
+        let none_runs = exit.is_some_and(|exit| exit.triggers().count() == here.count());
+        let keys = one.keys.clone().filter(|_| !none_runs);
+        add(
+            &mut said,
+            NotRunning {
+                keys,
+                ..one.clone()
+            },
+        );
+    }
+    said
 }
 
 /// The keys of the workflows a person changed, the defaults' and each
@@ -547,6 +606,7 @@ pub fn view_by(
         keys,
         command: None,
     }));
+    let not_running = as_drawn(&workflow, &diagram, runnable.not_running());
     let defaults = workflow.default_pieces();
     let exit_pieces = workflow
         .exits
@@ -570,7 +630,7 @@ pub fn view_by(
         unregistered_keys: unregistered_keys(&workflow, &heard),
         unreached_states,
         unreached_transitions,
-        not_running: runnable.not_running().to_vec(),
+        not_running,
         other_keys: runnable.other_keys.clone(),
         left_out: left_out
             .iter()

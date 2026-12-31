@@ -3,15 +3,17 @@
 //! after it, "hold ⇧↩". Only a picture and the form read this: the file, the run
 //! and the registration keep every press and release apart.
 
+use std::collections::BTreeSet;
+
 use serde::Serialize;
 use specta::Type;
 
-use super::{WorkflowDiagram, WorkflowMoves, WorkflowState};
+use super::{WorkflowDiagram, WorkflowMoves, WorkflowState, WorkflowTransition};
 use crate::workflow::model::{On, Workflow, OTHER_KEY};
 use crate::workflow::runnable::{Lacks, NotRunning};
 
-/// A key that does something only once it is let go of or held, by the
-/// indices of the diagram's states and transitions.
+/// A key, or any one of several, that does something only once it is let go of
+/// or held, by the indices of the diagram's states and transitions.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct WorkflowTap {
     /// The state one is in only while the key is down, which the compact
@@ -26,8 +28,9 @@ pub struct WorkflowTap {
     pub hold: Option<u32>,
 }
 
-/// The taps of `diagram`: each state only presses of one key without an action
-/// lead to, and only that key leads out of, by its release and maybe its hold
+/// The taps of `diagram`: each state only presses of one key, or of one of the
+/// same several, without an action lead to, and only that leads out of, by its
+/// release and maybe its hold
 /// time, whether they run or not. There is none where that state has what would
 /// be nowhere to be found without it: a name, a box no picture draws, such as a
 /// key that does nothing there, or the place of another key's release that is
@@ -41,10 +44,10 @@ pub fn taps(
     let tap_at = |(state, shown): (u32, &WorkflowState)| {
         let into: Vec<_> = ways().filter(|(_, way)| way.to == Some(state)).collect();
         let out: Vec<_> = ways().filter(|(_, way)| way.from == state).collect();
-        let key = &into.first()?.1.main_key;
+        let keys = main_keys(into.first()?.1);
         let mut all = into.iter().chain(&out).map(|(_, way)| way);
-        let one_key =
-            key != OTHER_KEY && all.all(|way| way.main_key == *key && way.to != Some(way.from));
+        let one_key = !keys.contains(OTHER_KEY)
+            && all.all(|way| main_keys(way) == keys && way.to != Some(way.from));
         let silent = into
             .iter()
             .all(|(_, way)| way.on == WorkflowMoves::Press && way.steps.is_empty());
@@ -77,6 +80,12 @@ pub fn taps(
         })
     };
     (0u32..).zip(&diagram.states).filter_map(tap_at).collect()
+}
+
+/// The main keys that move `way`, one or another.
+fn main_keys(way: &WorkflowTransition) -> BTreeSet<&str> {
+    let more = way.more.iter().map(|combo| &*combo.main_key);
+    more.chain([&*way.main_key]).collect()
 }
 
 #[cfg(test)]

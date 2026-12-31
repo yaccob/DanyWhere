@@ -3,11 +3,15 @@
 //! `transcription_coordinator/workflow_several_keys_tests.rs`.
 
 use super::super::change::apply;
+use super::super::diagram::{diagram, taps, WorkflowDiagram, WorkflowMoves};
 use super::super::edit::{Edit, EditContext};
+use super::super::runnable::Runnable;
 use super::super::*;
 use super::{ending, exit};
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
+
+const EIGHT: [&str; 8] = ["return", "shift+return", "f1", "f2", "f3", "f4", "f5", "f6"];
 
 fn on_any(mut exit: Exit, keys: &[&str]) -> Exit {
     exit.set_keys(keys.iter().map(|keys| keys.to_string()));
@@ -26,6 +30,66 @@ fn ends(pressed: &[&str], released: &[&str]) -> Workflow {
         on_any(exit("end", 3, On::Release, None, 0, ending()), released),
     ];
     workflow
+}
+
+/// The keys of each transition of `drawn`.
+fn keys_of(drawn: &WorkflowDiagram) -> Vec<Vec<&str>> {
+    let ways = drawn.transitions.iter();
+    let keys = ways.map(|way| {
+        let more = way.more.iter().map(|combo| &*combo.keys);
+        [&*way.keys].into_iter().chain(more).collect()
+    });
+    keys.collect()
+}
+
+#[test]
+fn however_many_keys_it_is_one_transition_into_one_state() {
+    for n in [1, 2, 3, 8] {
+        let keys = &EIGHT[..n];
+        let drawn = diagram(&ends(keys, keys));
+        assert_eq!(drawn.states.len(), 4, "{n}");
+        let space = vec!["space"];
+        let list = keys.to_vec();
+        assert_eq!(
+            keys_of(&drawn),
+            [space.clone(), space, list.clone(), list],
+            "{n}"
+        );
+        // One of them is down there, whichever it was.
+        let there = drawn.states.iter().find(|state| state.circle == 3).unwrap();
+        let one_of = there.one_of.iter();
+        let one_of = one_of.map(|of| of.iter().map(|combo| &*combo.keys).collect::<Vec<_>>());
+        let down: (Vec<Vec<&str>>, &[String]) = (one_of.collect(), &there.held);
+        match n {
+            1 => assert_eq!(down, (vec![], &["return".to_string()][..])),
+            _ => assert_eq!(down, (vec![keys.to_vec()], &[][..]), "{n}"),
+        }
+    }
+}
+
+#[test]
+fn a_combination_comes_as_its_keys_in_the_files_order() {
+    let drawn = diagram(&ends(
+        &["return", "shift+return"],
+        &["return", "shift+return"],
+    ));
+    let ways = drawn.transitions.iter().filter(|way| !way.more.is_empty());
+    let more: Vec<_> = ways
+        .map(|way| (way.on, &*way.more[0].main_key, way.more[0].modifiers.len()))
+        .collect();
+    let release = (WorkflowMoves::Release, "return", 0);
+    assert_eq!(more, [(WorkflowMoves::Press, "return", 1), release]);
+}
+
+#[test]
+fn a_list_pressed_and_let_go_of_is_one_tap() {
+    let tapped = |workflow: &Workflow| {
+        let runnable = Runnable::of(workflow);
+        taps(workflow, &diagram(workflow), runnable.not_running()).len()
+    };
+    assert_eq!(tapped(&ends(&EIGHT[..3], &EIGHT[..3])), 1);
+    // Not where one of the keys has no release there.
+    assert_eq!(tapped(&ends(&EIGHT[..3], &EIGHT[..2])), 0);
 }
 
 fn changed(workflow: &Workflow, edit: Edit) -> Result<Workflow, String> {

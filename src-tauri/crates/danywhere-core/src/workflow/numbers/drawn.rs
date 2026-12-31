@@ -62,7 +62,8 @@ fn shows_alike(a: &WorkflowState, b: &WorkflowState) -> bool {
 }
 
 fn keys_of(state: &WorkflowState) -> Vec<String> {
-    let mut keys = state.held.clone();
+    let one_of = state.one_of.iter().flatten().map(|combo| &combo.keys);
+    let mut keys: Vec<String> = state.held.iter().chain(one_of).cloned().collect();
     keys.sort();
     keys
 }

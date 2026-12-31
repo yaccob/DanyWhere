@@ -11,6 +11,8 @@
 //! - a box that comes on no way from rest is drawn too, once, where its circle
 //!   is; a circle nothing leads to stands there without a line into it
 //!   ([`draw_the_others`]);
+//! - a box on several keys leads to one state, whichever of them is down there
+//!   ([`WorkflowState::one_of`]);
 //! - a key down for which its circle has no release goes up all the same and
 //!   does nothing. Nothing is stored for it, so it is no way of the drawing: the
 //!   circle is drawn once, with that key down and up, with its boxes for both
@@ -364,16 +366,20 @@ struct Label {
 }
 
 impl Label {
-    /// It as the drawing's way from the state `from` to the state `to`.
-    fn leading(&self, from: u32, to: Option<u32>) -> WorkflowTransition {
-        let mut combos = self.keys.iter().map(|keys| WorkflowCombo {
+    fn combos(&self) -> impl Iterator<Item = WorkflowCombo> + '_ {
+        self.keys.iter().map(|keys| WorkflowCombo {
             keys: keys.clone(),
             main_key: main_key(keys),
             modifiers: match self.on {
                 WorkflowMoves::Press => modifier_names(keys),
                 _ => Vec::new(),
             },
-        });
+        })
+    }
+
+    /// It as the drawing's way from the state `from` to the state `to`.
+    fn leading(&self, from: u32, to: Option<u32>) -> WorkflowTransition {
+        let mut combos = self.combos();
         let first = combos.next().unwrap_or_default();
         WorkflowTransition {
             from,
@@ -502,8 +508,9 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
 
 /// The runs the drawing shows as one: each run's first one. A key whose release
 /// its circle doesn't have goes up without a way of the drawing, so the circle
-/// is the same state with it down and up. And one box leads to one state: where
-/// two such runs both have it, those it leads to are one as well. `ways` with
+/// is the same state with it down and up. And one box leads to one state,
+/// whichever of its keys took it: where two such runs both have it, those it
+/// leads to are one as well. `ways` with
 /// each label's number; `none`: whether that one is of no exit.
 fn as_one(ways: &[Signature], none: impl Fn(usize) -> bool) -> Vec<usize> {
     let mut first: Vec<usize> = (0..ways.len()).collect();
@@ -519,6 +526,13 @@ fn as_one(ways: &[Signature], none: impl Fn(usize) -> bool) -> Vec<usize> {
                 None => {}
             }
         }
+    }
+    // One of several keys leads where every other one of its box does.
+    for of in leads.iter_mut().flat_map(BTreeMap::values_mut) {
+        let kept = of.pop_first();
+        same.extend(of.iter().filter_map(|to| Some((kept?, *to))));
+        of.clear();
+        of.extend(kept);
     }
     let find = |first: &[usize], mut at: usize| {
         while first[at] != at {
@@ -594,6 +608,23 @@ fn draw_the_others(workflow: &Workflow, drawn: &mut WorkflowDiagram) {
     drawn.transitions.sort_by_key(|way| way.from);
 }
 
+/// The keys of each press of `labels` with several of which one or another
+/// `is_down` in a state.
+fn one_of(labels: &[&Label], is_down: impl Fn(&String) -> bool) -> Vec<Vec<WorkflowCombo>> {
+    let presses = labels
+        .iter()
+        .filter(|label| label.on == WorkflowMoves::Press);
+    let mut found: Vec<Vec<WorkflowCombo>> = Vec::new();
+    for label in presses {
+        let down = label.combos().filter(|combo| is_down(&combo.keys));
+        let down: Vec<WorkflowCombo> = down.collect();
+        if down.len() > 1 && !found.contains(&down) {
+            found.push(down);
+        }
+    }
+    found
+}
+
 /// The drawing the runs of a workflow make, and each run's state in it.
 fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
     let Runs { runs, ways, .. } = all;
@@ -616,13 +647,18 @@ fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
     let one = as_one(&each, |label| label_list[label].exit.is_none());
     let mut drawn: Vec<Signature> = vec![Vec::new(); runs.len()];
     let mut shown: Vec<Option<Seen>> = vec![None; runs.len()];
+    let mut downs: Vec<BTreeSet<String>> = vec![BTreeSet::new(); runs.len()];
     for (at, out) in each.into_iter().enumerate() {
         let of = one[at];
+        let loose = out.iter().map(|(label, _)| label_list[*label]);
+        let loose: Vec<&Label> = loose.filter(|label| label.exit.is_none()).collect();
         drawn[of].extend(out.into_iter().map(|(label, to)| {
             let to = to.filter(|_| label_list[label].exit.is_some());
             (label, to.map(|to| one[to]))
         }));
         let (circle, phase, held) = seen(&runs[at]);
+        let waits = |keys: &&String| !loose.iter().any(|label| label.keys.contains(keys));
+        downs[of].extend(held.iter().filter(waits).cloned());
         match &mut shown[of] {
             Some((_, _, all)) => all.retain(|keys| held.contains(keys)),
             none => *none = Some((circle, phase, held)),
@@ -699,14 +735,16 @@ fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
     let diagram = WorkflowDiagram {
         states: shown_from
             .into_iter()
-            .filter_map(|at| shown[at].take())
-            .map(|(circle, phase, held)| WorkflowState {
+            .filter_map(|at| Some((shown[at].take()?, &downs[at])))
+            .map(|((circle, phase, held), downs)| WorkflowState {
                 circle,
                 phase,
                 number: None,
                 main_keys: held.iter().map(|keys| main_key(keys)).collect(),
+                one_of: one_of(&label_list, |keys| {
+                    downs.contains(keys) && !held.contains(keys)
+                }),
                 held,
-                one_of: Vec::new(),
             })
             .collect(),
         transitions,

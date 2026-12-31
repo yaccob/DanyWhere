@@ -4,6 +4,8 @@
 //! the key as the system reports it to what follows the text, on every system
 //! with every keyboard library.
 
+use std::collections::BTreeSet;
+
 use super::workflow_states::{
     doing, drawn_on_the_page, everywhere, exit, exits, factory, Desk, REST_, SWITCH, THREE, TWO,
 };
@@ -12,7 +14,7 @@ use crate::profile_layers::Scope;
 use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::edit::{Edit, Target};
-use crate::workflow::runnable::Lacks;
+use crate::workflow::runnable::{Lacks, NotRunning};
 use crate::workflow::view::{view_by, WorkflowView};
 use crate::workflow::{Action, On, Step as WorkflowStep, PRESSED_KEY};
 
@@ -441,7 +443,7 @@ fn a_key_this_computer_does_not_take_does_nothing_and_the_others_go() {
         );
     }
     let view = view_by(&settings, &Scope::Defaults, platform, false, true).unwrap();
-    let said = |one: &&crate::workflow::runnable::NotRunning| {
+    let said = |one: &&NotRunning| {
         one.keys.as_deref() == Some(keys[0])
             && matches!(&one.lacks[..], [Lacks::Fault { code, .. }] if code == "key-not-taken")
     };
@@ -474,4 +476,27 @@ fn the_file_holds_one_transition_for_all_its_keys() {
         assert_eq!(file["keys"], "return");
         assert_eq!(file["more_keys"], serde_json::json!(ENDS[1..]));
     }
+}
+
+/// Where none of its keys works, the transition doesn't, and the page says so
+/// once with what each of them lacks.
+#[test]
+fn a_transition_none_of_whose_keys_works_is_said_once() {
+    desks(
+        || example(&["return", "space"], &["f6", "f7"]),
+        |_, view, name| {
+            // The start too, whose recording nothing ends, each once and whole.
+            let whole = view.not_running.iter().filter(|one| one.keys.is_none());
+            let ids: BTreeSet<&str> = whole.map(|one| &*one.id).collect();
+            assert_eq!((ids.len(), view.not_running.len()), (4, 4), "{name}");
+            let state = state_of_the_keys(view);
+            let release = |keys: &str| Lacks::Release {
+                keys: vec![keys.to_string()],
+                state,
+            };
+            let lacks = [release("return"), release("space")];
+            let press = |one: &&NotRunning| one.lacks == lacks;
+            assert_eq!(view.not_running.iter().filter(press).count(), 1, "{name}");
+        },
+    );
 }
