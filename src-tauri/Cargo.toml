@@ -139,8 +139,8 @@ libc = "0.2"
 # DanyWhere's fork of handy-keys 0.3.5 with tap-through hotkeys (a hold
 # shortcut's short press reaches the app) and the sluice that holds the keys
 # typed during a dictation ("Forward typed keys": macOS, Linux and Windows),
-# pinned to the head of its branch fix/held-key-repeat-2 (216a1389).
-handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "216a1389a176a9bb92209cef6d255b843de3a72d" }
+# pinned to the head of its branch fix/sluice-rests (0125389c).
+handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "0125389cd094cd51b548a25f202e091c4f152935" }
 clap = { version = "4", features = ["derive"] }
 specta = { workspace = true }
 specta-typescript = "0.0.9"
