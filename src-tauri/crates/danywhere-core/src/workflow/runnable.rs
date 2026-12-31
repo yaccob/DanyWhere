@@ -751,7 +751,9 @@ impl Arrivals {
     /// a key down and up whose release it has no box for. A box that runs with
     /// one of them runs there; what the other lacks says the way into it.
     fn not_running(&self, boxes: &Boxes, good: &[bool], asked: &[usize]) -> Vec<NotRunning> {
-        let drawn = self.reached(|_, _| true);
+        // No command is drawn: where one leads that doesn't run, no box is shown.
+        let on = |at: usize| &boxes.exits[at].on;
+        let drawn = self.reached(|from, at| *on(at) != On::Command || self.runs(from, at, good));
         let happens = drawn.iter().flat_map(|at| &self.ways[*at].exits);
         let happens: HashSet<usize> = happens.map(|(exit, _)| *exit).collect();
         // Those said already, and those that run there.
