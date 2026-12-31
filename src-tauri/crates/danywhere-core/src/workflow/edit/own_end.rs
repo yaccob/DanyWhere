@@ -91,6 +91,20 @@ pub(crate) fn is_in(values: &ProfileValues, id: &str) -> bool {
     find(values, id).is_some()
 }
 
+/// Whether a dictation `keys` ended may have ended by the exit `id` of the
+/// workflow of `values`, an end of its own: a release and a hold time go by the
+/// main key.
+pub(crate) fn is_on(values: &ProfileValues, id: &str, keys: &str) -> bool {
+    find(values, id).is_some_and(|exit| {
+        let same = match exit.on {
+            On::Press => crate::key_sides::same_press,
+            _ => crate::workflow::keys::same_key,
+        };
+        let mut own = exit.triggers().filter_map(|key| key.keys);
+        own.any(|own| same(own, keys))
+    })
+}
+
 /// Whether the exit `id` is the same end of its own in the workflows of `a` and
 /// `b`: at the same event of the same press. Every workflow counts its exits
 /// alike and a copy takes them all, so the number alone says nothing.

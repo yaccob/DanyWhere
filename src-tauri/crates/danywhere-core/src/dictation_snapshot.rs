@@ -149,7 +149,13 @@ impl DictationSnapshot {
     /// names them.
     pub fn ended_by(self, keys: &str, kept: KeptKeys) -> Self {
         let pressed = crate::end_run::key_of(keys);
+        let mut end = self.end;
+        // A box may have several keys, and says none more of itself.
+        if end.id.starts_with(crate::end_keys::OF_BOX_PREFIX) && !keys.is_empty() {
+            end.shortcut = keys.to_string();
+        }
         Self {
+            end,
             pressed,
             kept,
             ..self

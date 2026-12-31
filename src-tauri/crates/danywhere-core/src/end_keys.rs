@@ -848,10 +848,17 @@ pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
 }
 
 /// The end of id `id` in `values` ([`find_end`]) where it lies on `keys`, the
-/// key a dictation ended by: an end drawn on another key, in another profile or
+/// key a dictation ended by, which it names then, a box's among its others: an end drawn on another key, in another profile or
 /// since then, may have the number of that dictation's and is none of it.
 /// `values` with the workflow they follow (`workflow::stored::followed`).
 pub fn find_end_on(values: &ProfileValues, id: &str, keys: &str) -> Option<EndKey> {
+    if let Some(exit) = id.strip_prefix(OF_BOX_PREFIX) {
+        let on_it = crate::workflow::edit::own_end::is_on(values, exit, keys);
+        return on_it.then(|| EndKey {
+            shortcut: keys.to_string(),
+            ..of_box(values, exit)
+        });
+    }
     find_end(values, id).filter(|there| crate::key_sides::same_press(&there.shortcut, keys))
 }
 

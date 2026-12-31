@@ -98,6 +98,11 @@ fn drawn(key: &str, own: bool) -> (AppSettings, String) {
 /// What History keeps of a dictation into Outlook that ended through `end`, and
 /// the provider it asked.
 fn dictated(settings: &AppSettings, end: &str) -> (DictationRecord, String) {
+    dictated_by(settings, end, HERE)
+}
+
+/// The same, where `keys` went up.
+fn dictated_by(settings: &AppSettings, end: &str, keys: &str) -> (DictationRecord, String) {
     let snapshot = build(SnapshotInputs {
         recording_began_ms: 0,
         stored: settings,
@@ -113,6 +118,7 @@ fn dictated(settings: &AppSettings, end: &str) -> (DictationRecord, String) {
         cancel_generation: 0,
         collected: &NoCollection,
     });
+    let snapshot = snapshot.ended_by(keys, Default::default());
     assert!(snapshot.post_process, "the end post-processes");
     let end = snapshot.recorded_end();
     let record = DictationRecord::of_recorded_end(&settings.profiles, MAIL, end, None, None);
@@ -250,6 +256,29 @@ fn an_end_that_names_no_provider_leaves_each_way_as_it_is() {
     for way in [Way::WandInAppProfile, Way::Wand, Way::TranscribeAgain] {
         let found = asked_by(way, &settings, record.clone());
         assert_eq!(found, as_ever(way), "{way:?}");
+    }
+}
+
+/// An end on several keys is found again by the one that was pressed, with ⇧ too
+/// where the release is drawn without it; the entry names that one.
+#[test]
+fn an_end_on_several_keys_asks_its_provider_whichever_ended_the_dictation() {
+    let (mut settings, end) = drawn(HERE, true);
+    let platform = KeyPlatform::current();
+    let edit = Edit::SetKeys {
+        exit: Some(end.clone()),
+        keys: vec![HERE.to_string(), ELSEWHERE.to_string()],
+    };
+    edit_layer(&mut settings, MAIL, &edit, platform).expect("it takes another key");
+    settle(&mut settings, platform, None);
+    for keys in [HERE, ELSEWHERE, "ctrl+shift+f10"] {
+        let (record, asked) = dictated_by(&settings, &end, keys);
+        assert_eq!(asked, OWN, "the dictation");
+        assert_eq!(record.end.as_ref().expect("its end").shortcut, keys);
+        for way in [Way::WandInAppProfile, Way::Wand, Way::TranscribeAgain] {
+            let found = asked_by(way, &settings, record.clone());
+            assert_eq!(found, [OWN, "own-model", "mail-key"], "{way:?}, {keys}");
+        }
     }
 }
 

@@ -212,6 +212,32 @@ fn history_keeps_the_key_of_the_box_a_dictation_ended_at() {
     }
 }
 
+/// Of an end on several keys it is the one that was pressed, and the end is found
+/// again by it.
+#[test]
+fn history_keeps_the_key_that_was_pressed_of_several() {
+    let keys = ["space", "return", "shift+return"];
+    let memory = fresh();
+    make(&memory, &branch("press", "start_recording", &TEXT)).unwrap();
+    let (_, exit, _) = own_end(&crate::settings::load(&memory), DEFAULT_PROFILE_ID);
+    let several = json!({ "op": "set_keys", "exit": exit.id, "keys": keys });
+    make(&memory, &several).unwrap();
+    let settings = crate::settings::load(&memory);
+    let (_, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
+    let id = format!("box:{}", exit.id);
+    for pressed in keys {
+        let snapshot = ended(&settings, Some(FOLLOWS), &end);
+        let snapshot = snapshot.ended_by(pressed, Default::default());
+        let kept = (id.clone(), pressed.to_string());
+        assert_eq!(kept_in_history(&snapshot), kept);
+        let values = layer(&settings, DEFAULT_PROFILE_ID);
+        let again = crate::end_keys::find_end(&values, &kept.0);
+        assert_eq!(again.expect("the end").id, id, "{pressed}");
+        let choice = crate::end_keys::choice_of_id(&values, &kept.0);
+        assert_eq!(choice, end, "{pressed}");
+    }
+}
+
 /// The key is the one that ended it, of the workflow its recording followed,
 /// not one the box got while it ran.
 #[test]
