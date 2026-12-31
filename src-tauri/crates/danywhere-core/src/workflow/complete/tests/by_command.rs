@@ -9,6 +9,7 @@ use super::*;
 use crate::workflow::evaluator::{Answer, Evaluator, Happening, Place};
 use crate::workflow::registration::by_state::KeysNow;
 use crate::workflow::runnable::Runnable;
+use crate::workflow::tests::random_lists::{random_values, Numbers};
 
 /// `old` complete with a state of its own for whatever keys a command leaves
 /// down: each command's end is drawn a second time, for any other key, which
@@ -47,18 +48,43 @@ fn by_commands_alone(workflow: &Workflow) -> Vec<u32> {
 }
 
 /// What a run by the rules is asked with.
-struct Side {
+struct Side<'w> {
+    workflow: &'w Workflow,
     waits: Vec<u32>,
     evaluator: Evaluator,
+    runnable: Arc<Runnable>,
 }
 
-impl Side {
-    fn of(workflow: &Workflow) -> Self {
+impl<'w> Side<'w> {
+    fn of(workflow: &'w Workflow) -> Self {
         let runnable = Arc::new(Runnable::of(workflow));
         Self {
+            workflow,
             waits: made(workflow),
-            evaluator: Evaluator::of(workflow).where_they_run(runnable),
+            evaluator: Evaluator::of(workflow).where_they_run(runnable.clone()),
+            runnable,
         }
+    }
+
+    /// Whether the page is told that `event`, a command, doesn't run at `place`,
+    /// by the keys down that its state lets go of.
+    fn says_it_stops(&self, place: &Place, event: &Happening) -> bool {
+        let Happening::Command(name) = event else {
+            return false;
+        };
+        let here: Vec<&Exit> = self.workflow.exits_from(place.state).collect();
+        let let_go = |keys: &str| {
+            let mut releases = here.iter().filter(|exit| exit.on == On::Release);
+            releases.any(|exit| exit.keys.as_deref().map(main_key) == Some(main_key(keys)))
+        };
+        let down = place.down.iter().map(|down| &down.keys);
+        let down: BTreeSet<&String> = down.filter(|keys| let_go(keys)).collect();
+        let mut told = self.runnable.not_running().iter();
+        told.any(|one| {
+            let mut exits = here.iter().filter(|exit| exit.id == one.id);
+            let is_it = |exit: &&Exit| exit.on == On::Command && exit.keys.as_ref() == Some(name);
+            exits.any(is_it) && one.down.iter().collect::<BTreeSet<_>>() == down
+        })
     }
 
     /// Its state as a person knows it: one that only waits is rest.
@@ -69,25 +95,47 @@ impl Side {
         }
     }
 
-    /// Everything the app takes from an answer, but the name of the state.
-    fn told(&self, answer: &Answer, platform: KeyPlatform) -> impl PartialEq + std::fmt::Debug {
-        let place = &answer.place;
+    /// What `answer` does, whichever keys count as down after it.
+    fn does(&self, answer: &Answer) -> impl PartialEq + std::fmt::Debug {
         let steps: Vec<Step> = answer.acts.iter().map(|act| act.step.clone()).collect();
+        (
+            (self.state(&answer.place), steps, answer.to_app),
+            (answer.refused.clone(), answer.drops_the_work),
+            answer.next_hold.clone(),
+        )
+    }
+
+    /// The keys down after `answer` and what is registered then.
+    fn keys(&self, answer: &Answer, platform: KeyPlatform) -> impl PartialEq + std::fmt::Debug {
+        let place = &answer.place;
         let held: Vec<String> = place.down.iter().map(|one| one.reported.clone()).collect();
         let registered = KeysNow::at(&self.evaluator, place, &held, platform);
-        (
-            (self.state(place), steps, answer.to_app),
-            (answer.let_go.clone(), answer.refused.clone()),
-            (answer.drops_the_work, answer.next_hold.clone()),
-            (held, registered, self.evaluator.release_waits(place)),
-        )
+        let waits = self.evaluator.release_waits(place);
+        (answer.let_go.clone(), held, registered, waits)
     }
 }
 
-/// Follows every row of events through both, at most `most` places, the
+/// How two runs are held against each other.
+struct Alike {
+    /// Also in which keys count as down and are registered. Where a state waits
+    /// for one of two keys, the other counts as down until it is up.
+    exactly: bool,
+    /// Also where the release of a key is lost, and its next press comes.
+    lost_releases: bool,
+    /// At most this many places.
+    most: usize,
+}
+
+/// Follows every row of events through both, as far as `alike` says, the
 /// shortest rows first, and holds that each does the same; how many places and
-/// how many of them are in a state only a command leads to in `was`.
-fn plays_alike(name: &str, was: &Workflow, is: &Workflow, platform: KeyPlatform) -> (usize, usize) {
+/// how many of them are in a state only a command leads to in `was`, and how
+/// many commands did nothing in `is` since the page is told that they don't run.
+fn plays_alike(
+    name: &str,
+    (was, is): (&Workflow, &Workflow),
+    platform: KeyPlatform,
+    alike: Alike,
+) -> [usize; 3] {
     let alone = by_commands_alone(was);
     let mut pressed: Vec<&str> = Vec::new();
     for exit in was.exits.iter().filter(|exit| exit.on == On::Press) {
@@ -104,8 +152,11 @@ fn plays_alike(name: &str, was: &Workflow, is: &Workflow, platform: KeyPlatform)
     let begin = (Place::rest(), Place::rest());
     let mut known = HashSet::from([begin.clone()]);
     let mut open = VecDeque::from([(begin, Vec::<Happening>::new())]);
-    let (mut places, mut in_alone) = (0, 0);
+    let (mut places, mut in_alone, mut stopped) = (0, 0, 0);
     while let Some(((at_a, at_b), row)) = open.pop_front() {
+        if places == alike.most {
+            break;
+        }
         places += 1;
         in_alone += usize::from(alone.contains(&at_a.state));
         let mut events = vec![
@@ -117,35 +168,49 @@ fn plays_alike(name: &str, was: &Workflow, is: &Workflow, platform: KeyPlatform)
             (Happening::Away, 1),
         ];
         for keys in &pressed {
-            let mut down = at_a.down.iter();
+            let mut down = at_a.down.iter().chain(&at_b.down);
             let is_down = down.any(|down| main_key(&down.reported) == main_key(keys));
             let keys = keys.to_string();
             match is_down {
-                true => events.push((Happening::PressAnew(keys), 1)),
+                true if alike.lost_releases => events.push((Happening::PressAnew(keys), 1)),
+                true => {}
                 false if at_a.down.len() < 3 => events.push((Happening::Press(keys), 1)),
                 false => {}
             }
         }
-        for down in &at_a.down {
-            events.push((Happening::Release(down.reported.clone()), 1));
+        let mut releases: Vec<&String> = Vec::new();
+        for down in at_a.down.iter().chain(&at_b.down) {
+            if !releases.contains(&&down.reported) {
+                releases.push(&down.reported);
+            }
         }
+        let releases = releases.into_iter().cloned();
+        events.extend(releases.map(|keys| (Happening::Release(keys), 1)));
         if let Some(next) = a.evaluator.next_hold(&at_a) {
             events.push((Happening::TimePassed, next.at_ms));
         }
         for (event, now) in events {
-            let of_a = a.evaluator.step(&at_a, &event, now);
             let of_b = b.evaluator.step(&at_b, &event, now);
+            if of_b.does_nothing_at(&at_b) && b.says_it_stops(&at_b, &event) {
+                stopped += 1;
+                continue;
+            }
+            let of_a = a.evaluator.step(&at_a, &event, now);
             let mut row = row.clone();
             row.push(event);
-            let (told_a, told_b) = (a.told(&of_a, platform), b.told(&of_b, platform));
-            assert!(told_a == told_b, "{name}: {row:?}\n{told_a:?}\n{told_b:?}");
+            let (does_a, does_b) = (a.does(&of_a), b.does(&of_b));
+            assert!(does_a == does_b, "{name}: {row:?}\n{does_a:?}\n{does_b:?}");
+            if alike.exactly {
+                let (keys_a, keys_b) = (a.keys(&of_a, platform), b.keys(&of_b, platform));
+                assert!(keys_a == keys_b, "{name}: {row:?}\n{keys_a:?}\n{keys_b:?}");
+            }
             let next = (still(of_a.place), still(of_b.place));
             if known.insert(next.clone()) {
                 open.push_back((next, row));
             }
         }
     }
-    (places, in_alone)
+    [places, in_alone, stopped]
 }
 
 #[test]
@@ -158,8 +223,14 @@ fn a_command_does_the_same_where_a_key_s_state_waits_for_it() {
             let old = of_template(template, platform, library).workflow;
             let (was, is) = (with_states_of_their_own(&old), complete(&old));
             assert_eq!(by_commands_alone(&is), Vec::<u32>::new(), "{name}");
-            let (places, in_alone) = plays_alike(&name, &was, &is, platform);
+            let alike = Alike {
+                exactly: true,
+                lost_releases: true,
+                most: usize::MAX,
+            };
+            let [places, in_alone, stopped] = plays_alike(&name, (&was, &is), platform, alike);
             println!("{name}: {places} places, {in_alone} where only a command leads");
+            assert_eq!(stopped, 0, "{name}");
             all += places;
             if !by_commands_alone(&was).is_empty() {
                 assert!(in_alone > 0, "{name}");
@@ -170,4 +241,39 @@ fn a_command_does_the_same_where_a_key_s_state_waits_for_it() {
     println!("{all} places");
     // Linux with each library that takes keys, and separate keys elsewhere.
     assert_eq!(saved.len(), 3 * 2 + 2 * 2, "{saved:#?}");
+}
+
+/// A person's own lists, put together at random: where no state a key leads to
+/// waits for any of the keys down, one is made for the command, as before.
+#[test]
+fn a_command_does_the_same_with_whatever_lists() {
+    let mut numbers = Numbers(0x0c0d_2026_1230);
+    let (mut fewer, mut left, mut all) = (0, 0, 0);
+    for case in 0..60 {
+        for context in every_context() {
+            let (platform, library) = (context.platform, context.library);
+            let base = ProfileValues::from_settings(&crate::settings::get_default_settings());
+            let values = random_values(&mut numbers, &base);
+            let old = from_lists(&values, 300, platform, library).workflow;
+            let name = format!("case {case} on {platform:?} with {library:?}");
+            let (was, is) = (with_states_of_their_own(&old), complete(&old));
+            let states = |workflow| by_commands_alone(workflow).len();
+            assert!(states(&is) <= states(&was), "{name}");
+            fewer += usize::from(states(&is) < states(&was));
+            left += usize::from(states(&is) > 0);
+            all += usize::from(states(&was) > 0);
+            // Those that can differ, as far as this keeps the test short.
+            if states(&was) > 0 {
+                let alike = Alike {
+                    exactly: false,
+                    lost_releases: true,
+                    most: 120,
+                };
+                let [_, _, stopped] = plays_alike(&name, (&was, &is), platform, alike);
+                assert_eq!(stopped, 0, "{name}");
+            }
+        }
+    }
+    println!("{all} of 540 had one, {fewer} have fewer, {left} still have one");
+    assert!(fewer > 20 && left > 0, "{fewer} fewer, {left} left");
 }

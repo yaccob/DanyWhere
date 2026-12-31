@@ -4,8 +4,10 @@
 //! file has exits that lead to rest while the key that was pressed is still
 //! down; [`complete`] leads each of them through an ordinary circle without
 //! a recording first, one for each set of keys down, which the release of
-//! those keys leads out of. What rest did as one of them went up, those
-//! circles do, and the exit out of rest that waited for it is left out: it
+//! those keys leads out of. A command from outside, which
+//! the picture doesn't draw, leads to one of those, and gets its own only
+//! where none waits for any of its keys ([`stands_in`]). What rest did as one
+//! of them went up, those circles do, and the exit out of rest that waited for it is left out: it
 //! can't come any more, and the check would turn the whole workflow down for
 //! it. So is a release elsewhere that did nothing. Nothing else changes: a
 //! circle that is entered with different keys down on different ways stays
@@ -38,7 +40,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use super::checks::{check, errors, CheckContext};
-use super::down::{named, names, Down, Held};
+use super::down::{named, names, Down, Held, Pressed};
 use super::keys::{release_of_keys, Keys, Up};
 use super::model::{Exit, Extra, On, Workflow, REST};
 use super::walk::Walk;
@@ -235,14 +237,14 @@ fn completed(workflow: &Workflow, asked: impl Fn(&Exit) -> bool) -> Result<Workf
     // The circles that wait for the release of these keys.
     let mut waits: BTreeMap<Held, u32> = BTreeMap::new();
     for &circle in &made_before {
-        if let Some(held) = down.in_circle.get(&circle).filter(|held| !held.is_empty()) {
-            if only_releases(workflow, circle) {
-                waits.entry(held.clone()).or_insert(circle);
-            }
+        if let Some(held) = waited_for(workflow, circle, &down) {
+            waits.entry(held).or_insert(circle);
         }
     }
     let mut through: Vec<(usize, Held)> = Vec::new();
     let mut new: BTreeSet<Held> = BTreeSet::new();
+    // What rest does as a key goes up is done in the state made for that key.
+    let at_rest = releases_at_rest(workflow);
     for (place, exit) in workflow.exits.iter().enumerate() {
         let nothing = exit.from == REST && exit.steps.is_empty();
         if exit.to != REST || nothing || !asked(exit) {
@@ -255,13 +257,20 @@ fn completed(workflow: &Workflow, asked: impl Fn(&Exit) -> bool) -> Result<Workf
             log::warn!("The workflow's exit {} leaves too many keys down", exit.id);
             continue;
         }
-        for some in parts(&held) {
-            if !waits.contains_key(&some) {
-                new.insert(some);
-            }
-        }
         through.push((place, held));
     }
+    // The commands last, and of those the ones with the fewest keys down first:
+    // a circle made for them may do for more.
+    let by_command = |place: usize| workflow.exits[place].on == On::Command && at_rest.is_empty();
+    through.sort_by_key(|(place, held)| (by_command(*place), held.len()));
+    for (place, held) in &mut through {
+        let there = stands_in(held, waits.keys().chain(&new)).cloned();
+        match there.filter(|_| by_command(*place)) {
+            Some(there) => *held = there,
+            None => new.extend(parts(held)),
+        }
+    }
+    new.retain(|held| !waits.contains_key(held));
     let mut new: Vec<Held> = new.into_iter().collect();
     // The order letting go of the keys, by their names, comes to them in.
     new.sort_by(|a, b| (b.len(), names(b)).cmp(&(a.len(), names(a))));
@@ -289,7 +298,6 @@ fn completed(workflow: &Workflow, asked: impl Fn(&Exit) -> bool) -> Result<Workf
             };
             // What rest did as the key went up it does here: there the key
             // is up by then.
-            let at_rest = releases_at_rest(workflow);
             if let Some((_, at_rest)) = at_rest
                 .iter()
                 .find(|(read, _)| Keys::of(&key.name).is_some_and(|key| read.same_key(&key)))
@@ -301,16 +309,16 @@ fn completed(workflow: &Workflow, asked: impl Fn(&Exit) -> bool) -> Result<Workf
         // Any other key may be down there as well, and the modifiers of one
         // may go up before it: what rest did then is done here, and the
         // circle goes on waiting. What can't come is left out below.
-        for (key, at_rest) in releases_at_rest(workflow) {
+        for (key, at_rest) in &at_rest {
             let down = names(held).into_iter().map(|down| Keys::of(&down.name));
-            if matches!(release_of_keys(down, &key), Up::Held(_)) {
+            if matches!(release_of_keys(down, key), Up::Held(_)) {
                 continue;
             }
             let mut release = Exit {
                 id: ids.fresh(),
                 from: *circle,
                 to: *circle,
-                ..at_rest.clone()
+                ..(*at_rest).clone()
             };
             does_as(&mut release, at_rest);
             complete.exits.push(release);
@@ -418,10 +426,34 @@ fn releases_at_rest(workflow: &Workflow) -> Vec<(Keys, &Exit)> {
     releases
 }
 
-/// Whether releases without a step are all that leads out of `circle`.
-fn only_releases(workflow: &Workflow, circle: u32) -> bool {
-    let mut exits = workflow.exits_from(circle).peekable();
-    exits.peek().is_some() && exits.all(|exit| exit.on == On::Release && exit.steps.is_empty())
+/// What `circle` waits for, where releases without a step are all that leads out
+/// of it: the keys down whichever way leads there, each as the combination its
+/// release names, whatever others on the same key a command came with.
+fn waited_for(workflow: &Workflow, circle: u32, down: &Down) -> Option<Held> {
+    let sure = down.in_circle.get(&circle)?;
+    let mut held = Held::new();
+    for exit in workflow.exits_from(circle) {
+        if exit.on != On::Release || !exit.steps.is_empty() {
+            return None;
+        }
+        let name = named(exit)?;
+        if let Some(key) = down.key(name).filter(|key| sure.contains_key(key)) {
+            held.insert(key, Pressed::by(name));
+        }
+    }
+    (!held.is_empty()).then_some(held)
+}
+
+/// Of `states`, the keys each waits for, the one a command that leaves `held`
+/// down leads to: with the most of those keys and none else, one with them as
+/// they were pressed before one with another combination on the same key. A key
+/// it doesn't wait for goes up there, or at rest after it, and does nothing.
+fn stands_in<'h>(held: &Held, states: impl Iterator<Item = &'h Held>) -> Option<&'h Held> {
+    let only_those = states.filter(|some| some.keys().all(|key| held.contains_key(key)));
+    only_those.max_by_key(|some| {
+        let as_pressed = some.iter().filter(|(key, as_)| held.get(key) == Some(as_));
+        (some.len(), as_pressed.count())
+    })
 }
 
 /// The circles [`complete`] made in `workflow`.

@@ -43,16 +43,16 @@ fn a_line_leads_into_every_state_danywhere_makes() {
     let mut looked_at = 0;
     for context in every_context() {
         let (platform, library) = (context.platform, context.library);
-        let whole = |values: &ProfileValues| {
-            let made = from_lists(values, 300, platform, library);
-            let workflow = complete(&made.workflow);
-            Made { workflow, ..made }
-        };
-        let mut all = vec![("factory".to_string(), whole(&factory(platform)).workflow)];
+        let lists_make = |values: &ProfileValues| from_lists(values, 300, platform, library);
+        let made = lists_make(&factory(platform));
+        let mut all = vec![("factory".to_string(), complete(&made.workflow))];
         for template in Template::ALL {
-            let made = whole(&values_of(template, platform));
+            let made = lists_make(&values_of(template, platform));
+            let extra = template.extra(&made);
+            let workflow = complete(&made.workflow);
+            let made = Made { workflow, ..made };
             // Without a keyboard library there is no instruction to send by.
-            if let Some(extra) = template.extra(&made) {
+            if let Some(extra) = extra {
                 let lists = &made;
                 let checks = context.clone();
                 let context = EditContext { checks, lists };
