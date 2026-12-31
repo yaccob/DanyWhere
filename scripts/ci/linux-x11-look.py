@@ -3,6 +3,7 @@
 
     linux-x11-look.py look   --kind deb|appimage --package <file> --speech <folder> --out <folder>
     linux-x11-look.py update --kind deb|appimage --released <file> --package <file> --speech <folder> --out <folder>
+    linux-x11-look.py keys   --kind deb|appimage --released <file> --package <file> --speech <folder> --out <folder>
 
 It runs inside a session that scripts/ci/linux-x11-look.sh starts (Xvfb, a session bus, PulseAudio with a virtual
 microphone, a window manager). Keys and clicks come from xdotool, which lies in a folder of its own (LOOK_XDOTOOL)
@@ -10,7 +11,9 @@ that DanyWhere's PATH doesn't have: an ordinary installation has none, and DanyW
 
 look: collecting selected text from Mousepad, Firefox and gedit, two dictations and the selection after them, a password
 copied in KeePassXC, an excluded application, whole dictations by a short press and by a held key, the windows.
-update: the published release installed, used and replaced by the new package the way the release's updater does it.
+update: the published release installed, used and replaced by the new package the way the release's updater does it; its
+data folder as the release left it and after the first and the second start of the new version, in data-*/.
+keys: held, quick and passed-on keys, and workflows a person drew (linux_x11_keys.py), first with the published release.
 
 Every check is a line of results.json (id, expected, seen, ok) and of summary.md. Every text here is made up.
 """
@@ -30,6 +33,8 @@ import traceback
 import wave
 
 from Xlib import X, display as xdisplay
+
+import linux_x11_keys
 
 XDOTOOL = os.environ.get("LOOK_XDOTOOL", "/opt/look/xdotool")
 HOME = os.path.expanduser("~")
@@ -62,6 +67,12 @@ def say(text):
 def check(name, expected, seen, ok):
     results.append({"id": name, "expected": expected, "seen": str(seen), "ok": bool(ok)})
     say(f"{'ok  ' if ok else 'FAIL'} {name}: expected {expected}; seen {seen}")
+
+
+def observe(name, hoped, seen):
+    """Something nobody has decided yet: noted for a person to judge, never a failure."""
+    results.append({"id": name, "expected": hoped, "seen": str(seen), "ok": True, "observed": True})
+    say(f"look {name}: hoped for {hoped}; seen {seen}")
 
 
 def run(args, timeout=30, stdin=None, env=None):
@@ -947,6 +958,16 @@ def put_in_as_the_updater(app, package):
     return True
 
 
+def keep_data(name):
+    """The data folder's files as they are, the app ended: what the settings, the workflow and History became."""
+    folder = os.path.join(out, f"data-{name}")
+    os.makedirs(folder)
+    for file in ("settings_store.json", "workflows.json", "history.db", "history.db-wal", "history.db-shm"):
+        if os.path.exists(os.path.join(DATA, file)):
+            shutil.copy(os.path.join(DATA, file), folder)
+    return folder
+
+
 def update(options, speech):
     work = os.path.join(HOME, "look")
     app = App(options.kind)
@@ -990,6 +1011,11 @@ def update(options, speech):
     ended = app.quit()
     say(f"processes left: {pids()}")
     check("u3-old-ends", "0.11.1 ends when asked", ended, ended)
+    before = keep_data("before")
+    # What this script writes is one line; 0.11.1 writes its file with a line per value.
+    with open(os.path.join(before, "settings_store.json"), encoding="utf-8") as source:
+        lines = len(source.read().splitlines())
+    check("u3-own-file", "0.11.1 wrote the settings itself, and no workflow", f"{lines} lines, {sorted(os.listdir(before))}", lines > 100 and "workflows.json" not in os.listdir(before) and "workflow" not in kept)
     new_version = app.version()
     check("u4-version", "another version than before", f"{old_version} → {new_version}", new_version != old_version and options.expect in new_version)
     check("u4-starts", "the new version starts", new_version, app.start())
@@ -1012,6 +1038,12 @@ def update(options, speech):
     say(f"keys before {before_keys}")
     if options.collects:
         check("u7-keys", "Alt+Shift+C now adds to the context, Alt+Shift+X to the text", keys, keys.get("add_collected_context") == ADD_CONTEXT and keys.get("add_collected_text") == ADD_TEXT and not keys.get("copy_last_transcript"))
+    # Ended and started once more before anything is done with it: a start alone may change nothing any more.
+    for name in ("after-first-start", "after-second-start"):
+        check(f"u7-{name}-ends", "the new version ends when asked", app.quit(), not pids())
+        keep_data(name)
+        check(f"u7-{name}-starts-again", "it starts again", app.start(), bool(pids()))
+    place(desk.find("danywhere"), 760, 60, 820, 560)
     activate("gedit")
     key("ctrl+a", "Delete")
     said = dictate("u8-new-dictation", app, speech["whole"])
@@ -1032,7 +1064,7 @@ def update(options, speech):
 def main():
     global out, desk
     parser = argparse.ArgumentParser()
-    parser.add_argument("part", choices=["look", "update"])
+    parser.add_argument("part", choices=["look", "update", "keys"])
     parser.add_argument("--kind", required=True, choices=["deb", "appimage"])
     parser.add_argument("--package", required=True)
     parser.add_argument("--released")
@@ -1051,7 +1083,10 @@ def main():
     cut(recording, speech["two"], 7.9, 11.0)
     app = None
     try:
-        app = look(options, speech) if options.part == "look" else update(options, speech)
+        if options.part == "keys":
+            app = linux_x11_keys.keys(sys.modules[__name__], options, speech)
+        else:
+            app = look(options, speech) if options.part == "look" else update(options, speech)
     except Exception:
         text = traceback.format_exc()
         say(text)
@@ -1075,6 +1110,9 @@ def main():
             target.write(f"### {options.part}, {options.kind}: {len(results) - len(failed)} of {len(results)} as expected\n\n")
             for r in failed:
                 target.write(f"- **{r['id']}**: expected {r['expected']}; seen {r['seen']}\n")
+            for r in results:
+                if r.get("observed"):
+                    target.write(f"- to judge, **{r['id']}**: hoped for {r['expected']}; seen {r['seen']}\n")
     sys.exit(1 if [r for r in results if not r["ok"]] else 0)
 
 
