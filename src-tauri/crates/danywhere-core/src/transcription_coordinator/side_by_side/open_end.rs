@@ -12,7 +12,7 @@ use super::play::Player;
 use super::setups::OTHER_KEYS;
 use super::{setups, Event, Flow, Seen, Setup, Shown, What};
 use crate::append_text::KeyPlatform;
-use crate::profiles::DEFAULT_PROFILE_ID;
+use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::KeyboardImplementation::{self, HandyKeys};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::{stored, Action, On, Step, REST};
@@ -233,16 +233,20 @@ fn another_profile_in_the_middle_of_a_dictation_loses_no_text() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
-/// How the profile that comes to the front is made: the first key of
-/// [`hold_keys`] holds the dictation before, the second one the next.
+/// How the profile that comes to the front is made: the first of two keys
+/// ([`hold_keys`]) holds the dictation before, the second one the next.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Next {
+    /// By the defaults' workflow, in which both keys hold a dictation.
+    Same,
     /// By a workflow of its own, in which the first key begins nothing.
     Own,
     /// By one in which that one holds a dictation too.
     KnowsBoth,
     /// By the lists of its keys, without the first one.
     ByLists,
+    /// The same, and so are the defaults, without the second one.
+    BothByLists,
 }
 
 /// The two keys: where a key can be held back, one a person types with.
@@ -281,22 +285,30 @@ fn holds(keys: &str, first: u32, ends: &[Step]) -> Vec<Edit> {
     ]
 }
 
-/// The defaults hold with the first key, the profile [`WORK`] as `next` says.
-fn two_that_hold(platform: KeyPlatform, library: KeyboardImplementation, next: Next) -> Arc<Setup> {
-    let [first, second] = hold_keys(platform, library);
+/// The defaults hold with the first key, with both where the two have one
+/// workflow, and the profile [`WORK`] as `next` says.
+fn two_that_hold(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    [first, second]: [&str; 2],
+    next: Next,
+) -> Arc<Setup> {
     let mut settings = factory(platform, library);
     let ends = known(&settings, platform).end.steps;
-    if next == Next::ByLists {
-        let mut profiles = settings.profiles.iter_mut();
-        let values = &mut profiles.find(|one| one.id == WORK).unwrap().values;
+    let holds_alone = |values: &mut ProfileValues, keys: &str| {
         values.start_keys.clear();
         values.end_keys.clear();
         values.instruction_keys.clear();
         values.hold_keys.truncate(1);
-        values.hold_keys[0].shortcut = second.to_string();
+        values.hold_keys[0].shortcut = keys.to_string();
         values.workflow = None;
+    };
+    if matches!(next, Next::ByLists | Next::BothByLists) {
+        let mut profiles = settings.profiles.iter_mut();
+        let values = &mut profiles.find(|one| one.id == WORK).unwrap().values;
+        holds_alone(values, second);
         stored::settle(&mut settings, platform, None);
-    } else {
+    } else if next != Next::Same {
         // It follows the defaults' workflow until then.
         let drawn = super::super::workflow_states::exits(&settings, platform);
         let starts = drawn.into_iter().filter(|exit| exit.from == REST);
@@ -309,7 +321,18 @@ fn two_that_hold(platform: KeyPlatform, library: KeyboardImplementation, next: N
         }
         settings = edited(&settings, WORK, edits, platform);
     }
-    let edits = holds(first, 0, &ends);
+    if next == Next::BothByLists {
+        let mut values = ProfileValues::from_settings(&settings);
+        holds_alone(&mut values, first);
+        values.apply_to(&mut settings);
+        settings.default_values = Some(values);
+        stored::settle(&mut settings, platform, None);
+        return setups::setup(format!("{next:?}"), platform, library, settings);
+    }
+    let mut edits = holds(first, 0, &ends);
+    if next == Next::Same {
+        edits.extend(holds(second, 2, &ends));
+    }
     let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
     setups::setup(format!("{next:?}"), platform, library, settings)
 }
@@ -375,7 +398,7 @@ fn the_dictation_held_after_another_profile_came_to_the_front_begins_at_its_pres
         for library in LIBRARIES {
             let [first, second] = hold_keys(platform, library);
             for next in [Next::Own, Next::KnowsBoth, Next::ByLists] {
-                let setup = two_that_hold(platform, library, next);
+                let setup = two_that_hold(platform, library, [first, second], next);
                 let comes = What::Profile(Some(WORK));
                 let held = |comes_at: u64| {
                     vec![
@@ -399,4 +422,119 @@ fn the_dictation_held_after_another_profile_came_to_the_front_begins_at_its_pres
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// No other profile comes to the front.
+const ALONE: Option<&str> = None;
+
+/// What was to be seen since moment `from`, in words; the end whose text goes
+/// in is one.
+fn seen_since(player: &Player<New>, from: usize) -> String {
+    let seen = player.moments[from..]
+        .iter()
+        .flat_map(|moment| &moment.seen);
+    let words = seen.map(|one| match one {
+        Seen::Begins(_) => "begins".to_string(),
+        Seen::Shows => "shows".to_string(),
+        Seen::Ends(outcome) if outcome.insert => "text".to_string(),
+        Seen::ToApp(keys) => format!("to the app: {keys}"),
+        other => format!("{other:?}"),
+    });
+    words.collect::<Vec<_>>().join(", ")
+}
+
+/// Plays `events` one by one: what was to be seen after each, and whether
+/// something records by the next.
+fn told(setup: &Setup, events: &[(u64, What)]) -> Vec<(String, bool)> {
+    let mut player = Player::new(New::begin(setup), true);
+    let mut ends = events.iter().skip(1).map(|(at, _)| *at);
+    let mut told = Vec::new();
+    for (at, what) in events.iter().cloned() {
+        let from = player.moments.len();
+        player.event(&Event { at, what });
+        player.until(ends.next().unwrap_or(at + 1_000));
+        told.push((seen_since(&player, from), records(&mut player)));
+    }
+    told
+}
+
+/// The start key of the profile in front goes down and stays down while a key
+/// still holds a dictation of the profile before: it begins none, neither then
+/// nor once that key is up, and its next press does. The first dictation runs
+/// on and brings its text as its key goes up. The second key reaches the app in
+/// front where that profile has no transition for the first one, whose keys stay
+/// until it is up, or where it is one a person types with; where the workflow
+/// has both, also without another profile, the press is taken and does nothing.
+#[test]
+fn a_start_key_pressed_while_another_profile_s_dictation_is_held_begins_none() {
+    let mut wrong = Vec::new();
+    let mut played = 0;
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            // Without a modifier, and as one a person types with, a key starts
+            // a dictation only where it can be held back.
+            let pairs = match (platform, library) {
+                (KeyPlatform::Macos, HandyKeys) => vec![["f9", "f12"], ["f9", "space"]],
+                _ => vec![["ctrl+f9", "ctrl+f12"]],
+            };
+            for keys in pairs {
+                let [first, second] = keys;
+                // What nobody holds back shows from the first moment on.
+                let begins = match hold_keys(platform, library).contains(&"space") {
+                    true => "begins, shows",
+                    false => "begins",
+                };
+                for (next, front) in [
+                    (Next::Own, Some(WORK)),
+                    (Next::ByLists, Some(WORK)),
+                    (Next::BothByLists, Some(WORK)),
+                    (Next::KnowsBoth, Some(WORK)),
+                    (Next::Same, Some(WORK)),
+                    (Next::Same, ALONE),
+                ] {
+                    let setup = two_that_hold(platform, library, keys, next);
+                    let kept = matches!(next, Next::Own | Next::ByLists | Next::BothByLists);
+                    let reaches = if kept || second == "space" {
+                        format!("to the app: {second}")
+                    } else {
+                        String::new()
+                    };
+                    for (order, then) in [
+                        ("the first one up first", [(first, 2_300), (second, 5_000)]),
+                        ("the second one up first", [(second, 3_000), (first, 5_000)]),
+                    ] {
+                        let mut events = vec![
+                            (0, press(first)),
+                            (1_000, What::Profile(front)),
+                            (2_000, press(second)),
+                        ];
+                        events.extend(then.map(|(keys, at)| (at, release(keys))));
+                        events.extend([(7_000, press(second)), (9_000, release(second))]);
+                        let first_ends = then[0].0 == first;
+                        let up = |is_first: bool| match is_first {
+                            true => ("text".to_string(), false),
+                            // The first recording runs on where it is held.
+                            false => (String::new(), !first_ends),
+                        };
+                        let expected = vec![
+                            (begins.to_string(), true),
+                            (String::new(), true),
+                            (reaches.clone(), true),
+                            up(first_ends),
+                            up(!first_ends),
+                            (begins.to_string(), true),
+                            ("text".to_string(), false),
+                        ];
+                        let found = told(&setup, &events);
+                        played += 1;
+                        if found != expected {
+                            let name = format!("{second}, {front:?}, {}, {order}", setup.name);
+                            wrong.push(format!("{name}: {found:?}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} of {played}: {wrong:#?}", wrong.len());
 }
