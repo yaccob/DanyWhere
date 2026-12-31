@@ -5,8 +5,9 @@
 //! (`server_sign::told`), and where the transcription differs the
 //! recording is transcribed in one go with that profile's model. The key
 //! the recording ends by is followed into that profile
-//! (`end_keys::followed`): where it means nothing there, the dictation
-//! stays in the profile it began in.
+//! (`end_keys::followed`): where it means nothing there, the recording ends
+//! as in the profile it began in, and its text is the end's profile's all
+//! the same.
 
 use super::{choose_at_end, CurrentDictation, DictationProfile};
 use crate::end_keys::{followed, EndChoice, Followed};
@@ -23,8 +24,8 @@ use crate::workflow::stored::check_names::End;
 /// the recording is transcribed with where the transcription differs (a
 /// live decode made with the start's values no longer fits); `end`, how
 /// the recording ended, is followed into the end's profile by its key
-/// (`end_keys::followed`), and where the key means nothing there nothing
-/// changes. Whether the transcription differs, and the end.
+/// (`end_keys::followed`), and where the key means nothing there it stays
+/// the start's ([`Settled::as_it_began`]).
 pub fn settle_at_end(
     stored: &AppSettings,
     current: &CurrentDictation,
@@ -37,15 +38,9 @@ pub fn settle_at_end(
     let Some(change) = choose_at_end(stored, start.as_ref(), frontmost) else {
         return Settled::unchanged(end);
     };
-    let end = match key_followed(stored, start.as_ref(), change.own.as_ref(), end) {
-        Followed::In(end) => end,
-        Followed::Began(end) => {
-            log::info!(
-                "The key the recording ends by means nothing in the profile of the application \
-                 in front; it ends in the profile it began in"
-            );
-            return Settled::unchanged(&end);
-        }
+    let (end, as_it_began) = match key_followed(stored, start.as_ref(), change.own.as_ref(), end) {
+        Followed::In(end) => (end, false),
+        Followed::Began(end) => (end, true),
     };
     current.set(change.own.clone());
     // The settings the rest of the dictation runs with
@@ -67,16 +62,15 @@ pub fn settle_at_end(
     Settled {
         transcription_differs: change.transcription_differs,
         end,
+        as_it_began,
     }
 }
 
 /// The key a dictation that runs with `start` ends by (`end`), followed
 /// into `own`, the profile the end chose (`None` for either: the active
-/// one), A239, 4: where it means nothing there, the dictation stays in the
-/// profile it began in, and ends with that profile's end. The one rule for
-/// the end ([`settle_at_end`]) and for what the pill names while the
-/// recording runs ([`super::shown_if_it_ended_now`]).
-pub(super) fn key_followed(
+/// one), A239, 4: where it means nothing there, the recording ends with the
+/// end of the profile it began in.
+fn key_followed(
     stored: &AppSettings,
     start: Option<&DictationProfile>,
     own: Option<&DictationProfile>,
@@ -99,6 +93,10 @@ pub struct Settled {
     pub transcription_differs: bool,
     /// The end, in the profile the dictation ends in.
     pub end: EndChoice,
+    /// That one has no such end: it is the one of the profile the recording
+    /// began in, whose workflow says what it does
+    /// (`dictation_snapshot::build_at_end`).
+    pub as_it_began: bool,
 }
 
 impl Settled {
@@ -106,6 +104,7 @@ impl Settled {
         Self {
             transcription_differs: false,
             end: end.clone(),
+            as_it_began: false,
         }
     }
 }
@@ -281,10 +280,11 @@ mod tests {
     }
 
     #[test]
-    fn a_key_held_that_means_nothing_in_the_new_profile_ends_in_the_profile_it_began_in() {
+    fn a_key_held_that_means_nothing_in_the_new_profile_ends_as_it_began_with_the_new_one_s_values()
+    {
         // Mail holds on Space and starts on F5: ⌃Space means nothing there. Its release
         // ends the recording all the same, with the end of the profile it
-        // began in, and the dictation stays there.
+        // began in, and the dictation is Mail's.
         let mut space = crate::workflow::tests::users_keys::users_keys().hold_keys;
         space.retain(|hold| !crate::key_sides::same_press(&hold.shortcut, "ctrl+space"));
         assert!(!space.is_empty());
@@ -297,18 +297,18 @@ mod tests {
             &current,
             Some(MAIL),
             &surface,
-            &|_| panic!("nothing loads"),
+            &|_| {},
             &EndChoice::Held(held.clone()),
         );
+        assert_eq!(settled.end, EndChoice::Held(held));
+        assert!(settled.as_it_began);
+        assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
+        assert!(!surface.take().is_empty(), "the pills name it");
+        // As they did while the key was down.
         assert_eq!(
-            settled,
-            Settled {
-                transcription_differs: false,
-                end: EndChoice::Held(held),
-            }
+            crate::app_profiles::shown_if_it_ended_now(&settings, None, Some(MAIL)),
+            mail_shown()
         );
-        assert_eq!(current.own(), None, "the profile in use stays");
-        assert!(surface.take().is_empty(), "the pills keep their profile");
     }
 
     fn mail_shown() -> Option<crate::app_profiles::OverlayProfile> {
@@ -319,48 +319,12 @@ mod tests {
     }
 
     #[test]
-    fn while_a_key_that_means_nothing_in_front_holds_the_recording_the_pill_names_the_profile_it_began_in(
-    ) {
-        // Mail holds on Space and starts on F5: ⌃Space means nothing
-        // there. Held into Mail, its release would end the dictation in
-        // the profile it began in, the defaults, which the pill doesn't
-        // name; as the end does.
-        let mut space = crate::workflow::tests::users_keys::users_keys().hold_keys;
-        space.retain(|hold| !crate::key_sides::same_press(&hold.shortcut, "ctrl+space"));
-        let settings = keys_apart(space, "f5");
-        let held = EndChoice::Held(hold_of(&settings, "ctrl+space"));
-        assert_eq!(
-            crate::app_profiles::shown_if_it_ended_now(&settings, None, Some(MAIL), || Some(
-                held.clone()
-            )),
-            None
-        );
-        let current = CurrentDictation::default();
-        settle_at_end(
-            &settings,
-            &current,
-            Some(MAIL),
-            &RecordingSurface::default(),
-            &|_| {},
-            &held,
-        );
-        assert_eq!(current.own(), None, "the end stays in the defaults too");
-        // Locked, no key holds it: a press in Mail would end it there.
-        assert_eq!(
-            crate::app_profiles::shown_if_it_ended_now(&settings, None, Some(MAIL), || None),
-            mail_shown()
-        );
-    }
-
-    #[test]
     fn while_a_key_that_means_something_in_front_holds_the_recording_the_pill_names_that_profile() {
         let users = crate::workflow::tests::users_keys::users_keys();
         let settings = keys_apart(users.hold_keys.clone(), "ctrl+space");
         let held = EndChoice::Held(hold_of(&settings, "ctrl+space"));
         assert_eq!(
-            crate::app_profiles::shown_if_it_ended_now(&settings, None, Some(MAIL), || Some(
-                held.clone()
-            )),
+            crate::app_profiles::shown_if_it_ended_now(&settings, None, Some(MAIL)),
             mail_shown()
         );
         let current = CurrentDictation::default();

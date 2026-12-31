@@ -27,11 +27,9 @@
 //!   X11 as on Wayland, where the layer shell puts it on one output.
 //! - While the recording runs, the pill names the profile the dictation
 //!   would end with if it ended now (`app_profiles::shown_if_it_ended_now`,
-//!   the end's own rule: `choose_at_end`, and the end the release of the
-//!   key that holds the recording would make, `PhaseBoard::end_if_let_go`,
-//!   followed into that profile as `settle_at_end` follows it), asked at
-//!   every look, so a change of the application in front, of the padlock or
-//!   of the key that holds it counts at once; once it ended, the end's
+//!   the end's own rule, `choose_at_end`), asked at every look, so a change
+//!   of the application in front or of the padlock counts at once; once it
+//!   ended, the end's
 //!   choice (`settle_at_end`) has the pill, and nothing the poll looked at
 //!   comes after it ([`OverlayFollow::recording_ended`]).
 //!
@@ -44,7 +42,6 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use crate::app_profiles::{shown_if_it_ended_now, shown_of, DictationProfile, OverlayProfile};
-use crate::end_keys::EndChoice;
 use crate::settings::AppSettings;
 
 /// How often the overlay's screen is looked at while it follows.
@@ -139,13 +136,6 @@ pub struct ProfileAsk<'a> {
     /// The application in front, as `app_profiles::frontmost_if_choosing`
     /// looks it up.
     pub front: Option<&'a str>,
-    /// The end the key that holds the recording would make by its release
-    /// now (`PhaseBoard::end_if_let_go`, the coordinator's own steps, so a
-    /// workflow changed on the page "Workflow" counts); `None`: no key holds
-    /// it, or its release ends nothing, and a press of the profile it ends
-    /// in would end it. Asked only where the application in front gives
-    /// another profile.
-    pub held: &'a dyn Fn() -> Option<EndChoice>,
 }
 
 /// The poll of the overlay's screen and the profile its pill names (see
@@ -276,14 +266,12 @@ impl OverlayFollow {
     /// One look of the poll `poll` at the profile the pill of recording
     /// session `session` names: it names the profile the dictation would
     /// end with if it ended now (`app_profiles::shown_if_it_ended_now`,
-    /// the end's own rule, the key that holds the recording followed into
-    /// the profile of the application in front as at the end), where that
-    /// isn't what it names; `tell` names it, under this lock, so that no
-    /// look's name comes after [`OverlayFollow::recording_ended`]. Asked
-    /// at every look, so that whatever the answer depends on counts at
-    /// once: the application in front, the padlock, the key that holds
-    /// the recording, the profiles. Nothing while `poll` doesn't run or
-    /// the recording ended.
+    /// the end's own rule), where that isn't what it names; `tell` names
+    /// it, under this lock, so that no look's name comes after
+    /// [`OverlayFollow::recording_ended`]. Asked at every look, so that
+    /// whatever the answer depends on counts at once: the application in
+    /// front, the padlock, the profiles. Nothing while `poll` doesn't run
+    /// or the recording ended.
     pub fn look_at_profile(
         &self,
         poll: u64,
@@ -295,7 +283,7 @@ impl OverlayFollow {
             return;
         }
         let start = shown_of(ask.stored, ask.start);
-        let now = shown_if_it_ended_now(ask.stored, ask.start, ask.front, ask.held);
+        let now = shown_if_it_ended_now(ask.stored, ask.start, ask.front);
         let mut follow = self.lock();
         if poll == 0 || follow.poll != poll {
             return;

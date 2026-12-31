@@ -142,6 +142,9 @@ pub struct DictationSnapshot {
     /// DanyWhere: the keys that exits taken during its recording press, which
     /// go out with its end's own (`end_run::plan_after`). Never logged.
     pub kept: KeptKeys,
+    /// DanyWhere: it ended as in the profile it began in
+    /// (`app_profiles::Settled::as_it_began`).
+    pub as_it_began: bool,
 }
 
 impl DictationSnapshot {
@@ -184,6 +187,7 @@ impl DictationSnapshot {
             // Where the exit it ended through is one a person changed, that
             // exit decided whether it post-processed.
             post_processed: self.carried.as_ref().map(|_| self.post_process),
+            as_it_began: self.as_it_began,
         }
     }
 
@@ -490,15 +494,26 @@ pub fn build_followed_spoken(
 /// [`build_followed_spoken`] as a recording's stop asks for it: `ended` is the
 /// exit it ended through, in the workflow that has it; one that ended through
 /// none `still` follows the workflow the coordinator names while its stop runs.
+/// `as_it_began`: the profile it ends in has no such end
+/// (`app_profiles::at_end::Settled`), so that workflow says what the end does,
+/// as that profile's own would, with that profile's values.
 pub fn build_at_end(
     inputs: SnapshotInputs<'_>,
     ended: Option<(crate::workflow::Followed, String)>,
     still: Option<crate::workflow::Followed>,
     spoken: bool,
+    as_it_began: bool,
 ) -> DictationSnapshot {
     let (followed, exit) = ended.unzip();
-    let followed = followed.or(still);
-    build_followed_spoken(inputs, followed.as_ref(), spoken, exit.as_deref())
+    let mut followed = followed.or(still);
+    if let Some(followed) = followed.as_mut().filter(|_| as_it_began) {
+        let own = inputs.own_profile.as_ref().map(|own| &own.id);
+        followed.layer = own.unwrap_or(&inputs.stored.active_profile_id).clone();
+    }
+    DictationSnapshot {
+        as_it_began,
+        ..build_followed_spoken(inputs, followed.as_ref(), spoken, exit.as_deref())
+    }
 }
 
 /// The end the exit `ended` of `kept` stands for, in the ids of `kept`, where a
@@ -678,6 +693,7 @@ fn build_from(
         carried_after_instruction,
         pressed: None,
         kept: KeptKeys::default(),
+        as_it_began: false,
     }
 }
 

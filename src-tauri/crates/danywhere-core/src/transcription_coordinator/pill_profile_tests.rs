@@ -78,8 +78,6 @@ struct World {
 struct Names {
     /// While its recording runs.
     named: Option<OverlayProfile>,
-    /// While its recording runs, the key that holds it left out of account.
-    without_key: Option<OverlayProfile>,
     /// Once it ended.
     ends_with: Option<OverlayProfile>,
     /// It ends in another profile than it began in.
@@ -155,9 +153,7 @@ impl World {
             return known.clone();
         }
         let (stored, front) = (self.stored(now), self.front(now));
-        let named = |held: &Option<EndChoice>| {
-            shown_if_it_ended_now(stored, start, front.as_deref(), || held.clone())
-        };
+        let named = shown_if_it_ended_now(stored, start, front.as_deref());
         let current = CurrentDictation::default();
         current.set(start.cloned());
         settle_at_end(
@@ -170,8 +166,7 @@ impl World {
         );
         let own = current.own();
         let found = Names {
-            named: named(asked),
-            without_key: named(&None),
+            named,
             ends_with: shown_of(stored, own.as_ref()),
             another: own.as_ref().map(|own| &own.id) != start_id,
         };
@@ -205,10 +200,6 @@ struct Counted {
     locked: usize,
     changes: usize,
     another_profile: usize,
-    /// Where the name would be wrong without the key that holds the recording.
-    by_the_key: usize,
-    /// Where only the key that ends it later decides.
-    by_a_later_key: usize,
     differ: Vec<String>,
 }
 
@@ -235,17 +226,7 @@ fn compare(
         }
         let names = world.names_and_ends(now, start, &ways.asked, end);
         counted.another_profile += usize::from(names.another);
-        counted.by_the_key += usize::from(names.without_key != names.ends_with);
-        // A hold or instruction shortcut pressed again, or a command that
-        // ends as one, means nothing in the profile of the application in
-        // front: only that key, which nobody knows before it comes, keeps
-        // the dictation in the profile it began in.
-        let by_a_later_key = way != "let go"
-            && matches!(end, EndChoice::Held(_) | EndChoice::Instruction(_))
-            && !names.another;
-        if names.named != names.ends_with && by_a_later_key {
-            counted.by_a_later_key += 1;
-        } else if names.named != names.ends_with {
+        if names.named != names.ends_with {
             counted.differ.push(format!(
                 "{now:?} from {:?}, {way} ({end:?}, asked {:?}): {names:?}",
                 start.map(|own| &own.id),
@@ -335,8 +316,6 @@ fn the_pill_names_the_profile_every_way_to_end_the_recording_ends_with() {
                                 all.tapped += counted.tapped;
                                 all.locked += counted.locked;
                                 all.another_profile += counted.another_profile;
-                                all.by_the_key += counted.by_the_key;
-                                all.by_a_later_key += counted.by_a_later_key;
                                 all.differ.extend(counted.differ.into_iter().map(|differs| {
                                     format!("{library:?} {fed:?} +{later}: {differs}")
                                 }));
@@ -349,21 +328,18 @@ fn the_pill_names_the_profile_every_way_to_end_the_recording_ends_with() {
     }
     println!(
         "{} sequences: compared {} ends (let go {}, tapped first {}, locked {}), {} in another \
-         profile than they began in, {} named by the key that holds them, {} left to a later \
-         key, {} changes in front, {} differ",
+         profile than they began in, {} changes in front, {} differ",
         3 * 2 * 2 * SEQUENCES,
         all.held + all.tapped + all.locked,
         all.held,
         all.tapped,
         all.locked,
         all.another_profile,
-        all.by_the_key,
-        all.by_a_later_key,
         all.changes,
         all.differ.len(),
     );
     assert!(all.held > 50 && all.tapped > 20 && all.locked > 100);
-    assert!(all.another_profile > 50 && all.by_the_key > 0);
+    assert!(all.another_profile > 50);
     assert!(
         all.differ.is_empty(),
         "{} differences, the first ones:\n{}",

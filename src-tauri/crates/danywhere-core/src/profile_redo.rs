@@ -430,6 +430,9 @@ pub struct MadeWith {
     /// (`dictation_snapshot::carried_post_processes`); `None`: its end's
     /// entry decided it, as [`post_processes_in`] says again.
     pub post_processed: Option<bool>,
+    /// DanyWhere: its profile has no such end: it ended as in the one it began
+    /// in (`app_profiles::Settled::as_it_began`).
+    pub as_it_began: bool,
 }
 
 impl MadeWith {
@@ -755,6 +758,11 @@ fn redo_for_insert(
             carried: None,
         });
     };
+    // Its end made it for this very profile, which has no such end to look up,
+    // at most another one of its id.
+    if made.as_it_began && target_id == made.profile_id {
+        return None;
+    }
     let target_end = end_in(&target_values, &made.end);
     // DanyWhere: after an instruction key a dictation post-processes
     // wherever it goes, with its spoken instruction, unless the target never
@@ -1018,6 +1026,7 @@ fn run(
         spoken: target.spoken,
         ended_through: target.ended_through.clone(),
         post_processed: target.carried.then_some(target.post_processes),
+        as_it_began: false,
     };
     match plan {
         RedoPlan::Keep => (None, None),

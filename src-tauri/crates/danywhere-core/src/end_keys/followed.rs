@@ -5,8 +5,9 @@
 //! same state of the other profile's workflow (`workflow::same_state`),
 //! never an end that happens to have the same id there; where the key
 //! means nothing there, the recording ends all the same, with the end of
-//! the profile it began in (the user's decision A239, 4). A recording
-//! never stays hanging, and no text gets lost.
+//! the profile it began in (A239, 4) and the values of the one it ends in
+//! (`app_profiles::Settled::as_it_began`). A recording never stays
+//! hanging, and no text gets lost.
 
 use super::EndChoice;
 use crate::key_sides::same_press;
@@ -20,7 +21,7 @@ pub enum Followed {
     /// By this end in the profile it ends in.
     In(EndChoice),
     /// The key it ends by means nothing in that profile: by `choice` in the
-    /// profile it began in, which the dictation keeps.
+    /// profile it began in.
     Began(EndChoice),
 }
 

@@ -123,6 +123,7 @@ fn ends_with(desk: &Desk, began: Option<&str>, front: Option<&str>) -> Dictation
         ended,
         followed,
         false,
+        settled.as_it_began,
     )
 }
 
@@ -339,12 +340,14 @@ fn does(snapshot: &DictationSnapshot) -> (&str, &str, bool, bool) {
 
 /// A profile and its copy, where the dictation lies on another key: the ends
 /// have the same number, and are two. The key means nothing in the profile in
-/// front, so it ends as drawn in the one it began in.
+/// front, so it ends as drawn in the one it began in, with the values of the one
+/// in front.
 #[test]
 fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
     each_way(|library, ways, asks, name| {
         let [began, front] = ways;
-        let settings = drawn_in_both(library, ways, [held(HERE, asks), held(ELSEWHERE, !asks)]);
+        let drawn = [held(HERE, asks), held(ELSEWHERE, !asks)];
+        let settings = asking_apart(drawn_in_both(library, ways, drawn));
         let end = own_end_on(&settings, began, HERE);
         assert_eq!(
             end,
@@ -359,8 +362,15 @@ fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
         desk.release(HERE);
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
-        let (profile, end) = (began.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
+        let (profile, end) = (front.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
         assert_eq!(does(&snapshot), (profile, &*end, asks, asks), "{name}");
+        let to = [provider_of(front)];
+        let found = sent(&desk, [began, front, front]);
+        assert_eq!(
+            unless(found, &to[..usize::from(asks)], asks),
+            None,
+            "{name}"
+        );
     });
 }
 
@@ -411,13 +421,13 @@ fn an_end_drawn_on_the_same_key_in_a_copy_ends_as_drawn_there() {
 
 /// One that ends at another event of the same key is another end, too: letting
 /// go of the key ends nothing in the profile in front, so it ends the recording
-/// as drawn in the one that began in.
+/// as drawn in the one that began in, with the values of the one in front.
 #[test]
 fn an_end_drawn_at_another_event_in_front_ends_as_drawn_where_it_began() {
     each_way(|library, ways, asks, name| {
         let [began, front] = ways;
         let drawn = [held(HERE, asks), tapped(HERE, !asks)];
-        let settings = drawn_in_both(library, ways, drawn);
+        let settings = asking_apart(drawn_in_both(library, ways, drawn));
         let end = own_end_on(&settings, began, HERE);
         assert_eq!(end, own_end_on(&settings, front, HERE), "{name}: a number");
         let mut desk = Desk::new(&settings, KeyPlatform::current(), library);
@@ -429,8 +439,15 @@ fn an_end_drawn_at_another_event_in_front_ends_as_drawn_where_it_began() {
         assert!(!desk.records(), "{name}: it runs on");
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
-        let (profile, end) = (began.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
+        let (profile, end) = (front.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
         assert_eq!(does(&snapshot), (profile, &*end, asks, asks), "{name}");
+        let to = [provider_of(front)];
+        let found = sent(&desk, [began, front, front]);
+        assert_eq!(
+            unless(found, &to[..usize::from(asks)], asks),
+            None,
+            "{name}"
+        );
     });
 }
 
@@ -572,4 +589,175 @@ fn a_recording_a_tap_locked_ends_with_the_keys_in_front() {
             (runs || ended != [WORK]).then(|| format!("runs on: {runs}, ended in {ended:?}"))
         });
     }
+}
+
+/// Whom a dictation's text was sent to, one after the other, and whether what
+/// goes in is what the last of them made of it.
+#[derive(Debug, PartialEq)]
+struct Sent {
+    to: Vec<String>,
+    reworked: bool,
+}
+
+/// What becomes of the last recording at `desk`, begun in the profile `began`
+/// and ended with `front` in front, where its text goes in with `into` in front.
+fn sent(desk: &Desk, [began, front, into]: [Option<&str>; 3]) -> Sent {
+    use crate::history_versions::{test_entry, test_version, VersionAuthor};
+    use crate::profile_redo::testing::{FakeRedo, RedoCall};
+    let snapshot = ends_with(desk, began, front);
+    let (mut to, mut versions) = (Vec::new(), Vec::new());
+    versions.push(test_version("hallo", VersionAuthor::Transcription));
+    if snapshot.post_process {
+        to.push(snapshot.settings.post_process_provider_id.clone());
+        versions.push(test_version("Hallo.", VersionAuthor::Ai));
+    }
+    let entry = test_entry(versions);
+    let stored = desk.shared.app().settings.clone();
+    let app = into.map_or(OTHER_APP, |_| WORKS_APP);
+    let ports = FakeRedo::new(stored, Some(app), Some(snapshot.made_with(entry.id)));
+    let insert = crate::profile_redo::for_insert(&ports, &entry, &snapshot.settings, &|_| {});
+    let redone = insert.and_then(|insert| Some((insert.text?, insert.values)));
+    let asked = |call: &RedoCall| {
+        matches!(
+            call,
+            RedoCall::PostProcess {
+                post_process: true,
+                ..
+            }
+        )
+    };
+    let again = ports.take().into_iter().filter(asked);
+    let provider = |_| {
+        let (_, values) = redone.as_ref().expect("what was made again goes in");
+        values.post_process_provider_id.clone()
+    };
+    to.extend(again.map(provider));
+    let reworked = redone.map_or(snapshot.post_process, |(text, _)| text != "hallo");
+    Sent { to, reworked }
+}
+
+/// The provider each profile asks.
+fn provider_of(layer: Option<&str>) -> &'static str {
+    layer.map_or("openai", |_| "anthropic")
+}
+
+/// `settings`, in which each profile asks a provider of its own.
+fn asking_apart(mut settings: AppSettings) -> AppSettings {
+    settings.post_process_provider_id = provider_of(None).to_string();
+    if let Some(defaults) = &mut settings.default_values {
+        defaults.post_process_provider_id = provider_of(None).to_string();
+    }
+    let work = settings.profiles.iter_mut().find(|one| one.id == WORK);
+    let work = work.expect("the other profile");
+    work.values.post_process_provider_id = provider_of(Some(WORK)).to_string();
+    settings
+}
+
+/// `desk` after [`HERE`] was held in `began` and let go of with `front` in
+/// front.
+fn held_into(desk: &Desk, [began, front]: [Option<&str>; 2]) -> Desk {
+    let mut desk = desk.clone();
+    desk.profile(began);
+    desk.press(HERE);
+    desk.until(desk.now + 2 * HOLD_MS);
+    desk.profile(front);
+    desk.release(HERE);
+    assert!(!desk.records(), "it runs on");
+    desk
+}
+
+/// [`HERE`] holds a recording in `ways[0]`; in the other profile, whose hold
+/// shortcut lies on another key, it only starts one where `starts`, else it is
+/// no key there. Which of the two has a language model.
+fn held_only_here(
+    library: KeyboardImplementation,
+    [began, _]: [Option<&str>; 2],
+    [here, there]: [bool; 2],
+    starts: bool,
+) -> AppSettings {
+    let keys = |values: &mut ProfileValues, holds: bool, asks: bool| {
+        values.post_process_mode = match asks {
+            true => PostProcessMode::Always,
+            false => PostProcessMode::Never,
+        };
+        let start = if holds || starts { HERE } else { ELSEWHERE };
+        values.start_keys[0].shortcut = start.to_string();
+        values.hold_keys.truncate(1);
+        values.hold_keys[0].shortcut = if holds { HERE } else { ELSEWHERE }.to_string();
+    };
+    let holds = began.is_none();
+    let (defaults, work) = if holds { (here, there) } else { (there, here) };
+    let settings = two_profiles(
+        library,
+        |values| keys(values, holds, defaults),
+        |values| keys(values, !holds, work),
+    );
+    asking_apart(settings)
+}
+
+/// What `check` finds wrong in each way, whether the key only starts in front or
+/// is none there; `models`: which of the two profiles has a language model.
+fn each_with_a_model(
+    models: &[[bool; 2]],
+    check: impl Fn(&Desk, [Option<&str>; 2], [bool; 2]) -> Option<String>,
+) {
+    let wrong = std::cell::RefCell::new(Vec::new());
+    for &asks in models {
+        each_way(|library, ways, starts, name| {
+            let settings = held_only_here(library, ways, asks, starts);
+            let desk = Desk::new(&settings, KeyPlatform::current(), library);
+            if let Some(what) = check(&desk, ways, asks) {
+                wrong.borrow_mut().push(format!(
+                    "{name}, starts: {starts}, a model: {asks:?}: {what}"
+                ));
+            }
+        });
+    }
+    assert_eq!(wrong.into_inner(), Vec::<String>::new());
+}
+
+/// What was sent, where that isn't `to` alone, reworked by the last where it is
+/// `reworked`.
+fn unless(found: Sent, to: &[&str], reworked: bool) -> Option<String> {
+    let to = to.iter().map(|one| one.to_string()).collect();
+    (found != Sent { to, reworked }).then(|| format!("{found:?}"))
+}
+
+/// Letting go of the key ends nothing in front, so the recording ends by the
+/// workflow it began in; its text is the profile's in front, once: that one's
+/// language model gets it and no other, whether the first has one or not.
+#[test]
+fn a_text_that_ends_as_it_began_goes_to_the_model_of_the_profile_in_front_alone() {
+    each_with_a_model(&[[true, true], [false, true]], |desk, [began, front], _| {
+        let desk = held_into(desk, [began, front]);
+        unless(
+            sent(&desk, [began, front, front]),
+            &[provider_of(front)],
+            true,
+        )
+    });
+}
+
+/// The same where the profile in front has no language model: nobody gets it.
+#[test]
+fn a_text_that_ends_as_it_began_goes_to_nobody_where_the_profile_in_front_has_no_model() {
+    each_with_a_model(&[[true, false]], |desk, [began, front], _| {
+        let desk = held_into(desk, [began, front]);
+        unless(sent(&desk, [began, front, front]), &[], false)
+    });
+}
+
+/// Ended in the profile it began in, with the other one in front only as the
+/// text goes in: it is made once more for that one, as ever.
+#[test]
+fn a_text_that_goes_into_another_profile_after_its_end_is_made_again_for_that() {
+    let models = [[true, true], [true, false], [false, true]];
+    each_with_a_model(&models, |desk, [began, front], [here, there]| {
+        let desk = held_into(desk, [began, began]);
+        let to: Vec<_> = [(here, began), (there, front)]
+            .into_iter()
+            .filter_map(|(asks, layer)| asks.then(|| provider_of(layer)))
+            .collect();
+        unless(sent(&desk, [began, began, front]), &to, there)
+    });
 }

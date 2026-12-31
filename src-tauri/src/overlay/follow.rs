@@ -122,11 +122,8 @@ fn look_on_main(app: &AppHandle, poll: u64) {
 }
 
 /// While the recording shows, the pill names the profile its dictation
-/// would end with if it ended now, asked at every look: by the end the key
-/// that holds it would make by its release, which the coordinator's own
-/// steps say (`PhaseBoard::end_if_let_go`), followed as the real end is. On
-/// the poll's thread: it plays a step of the coordinator, which the main
-/// thread needn't wait for, and telling the overlay waits for nobody.
+/// would end with if it ended now, asked at every look. On the poll's
+/// thread: telling the overlay waits for nobody.
 fn name_profile(app: &AppHandle, poll: u64) {
     let board = crate::app_surface::phase_board(app);
     if !matches!(board.now(), DictationPhase::Recording { shown: true, .. }) {
@@ -141,12 +138,6 @@ fn name_profile(app: &AppHandle, poll: u64) {
         &crate::app_ports::AppSide::of(app),
     );
     let start = app.state::<CurrentDictation>().own();
-    let held = || {
-        board.end_if_let_go(
-            || crate::coordinator_effects::keys_now(app),
-            std::time::Instant::now(),
-        )
-    };
     follow.look_at_profile(
         poll,
         session,
@@ -154,7 +145,6 @@ fn name_profile(app: &AppHandle, poll: u64) {
             stored: &stored,
             start: start.as_ref(),
             front: front.as_deref(),
-            held: &held,
         },
         |profile| super::set_dictation_profile(app, &stored, profile.clone(), None),
     );

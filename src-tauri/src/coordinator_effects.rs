@@ -18,7 +18,7 @@ use danywhere_core::end_keys::EndChoice;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::start_keys::Roles;
 use danywhere_core::transcription_coordinator::{
-    Cancelling, DecidedBy, DictationPhase, EffectRunner, KeysNow, PhaseChange, RecordingPhase,
+    Cancelling, DecidedBy, DictationPhase, EffectRunner, PhaseChange, RecordingPhase,
     TranscriptionCoordinator,
 };
 use danywhere_core::workflow::Kept;
@@ -97,19 +97,6 @@ fn keys_and_layer_now(app: &AppHandle) -> (AppSettings, Arc<Kept>, String) {
         &crate::shortcut::profile_sync::kept_workflows(app),
     );
     (now, kept, layer)
-}
-
-/// DanyWhere: the keys that apply now, as a key's edge hands them to the
-/// coordinator ([`EffectRunner::workflow`]), for asking what the release of
-/// the key that holds the recording would come to
-/// (`PhaseBoard::end_if_let_go`).
-pub(crate) fn keys_now(app: &AppHandle) -> KeysNow {
-    let (now, kept, layer) = keys_and_layer_now(app);
-    KeysNow {
-        workflow: Some(kept),
-        layer: Some(layer),
-        hold_threshold: std::time::Duration::from_millis(now.hold_threshold_ms),
-    }
 }
 
 impl AppEffects {

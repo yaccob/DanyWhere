@@ -200,7 +200,7 @@ fn ends_and_names(settings: &AppSettings) -> (Option<String>, Option<OverlayProf
 
     let at = t0 + LONG;
     let would = board.end_if_let_go(|| keys_now.clone(), at);
-    let named = shown_if_it_ended_now(settings, None, Some(MAIL), || would.clone());
+    let named = shown_if_it_ended_now(settings, None, Some(MAIL));
 
     let end = let_go(state, &keys_now, at);
     assert_eq!(would, Some(end.clone()), "asked before, it said its end");
@@ -233,12 +233,12 @@ fn with_a_changed_workflow_the_pill_names_the_profile_the_held_key_s_end_goes_to
 }
 
 #[test]
-fn with_a_changed_workflow_whose_end_means_nothing_in_front_the_pill_keeps_its_profile() {
-    // Mail has neither: the dictation stays in the profile it began in.
+fn with_a_changed_workflow_whose_end_means_nothing_in_front_the_pill_names_the_one_in_front() {
+    // Mail has neither: it ends as in the profile it began in, for Mail.
     let settings = changed(&["hold_ctrl_space", "hold_ctrl_return"]);
     let (ends_in, named) = ends_and_names(&settings);
-    assert_eq!(ends_in, None);
-    assert_eq!(named, None);
+    assert_eq!(ends_in, Some("mail".to_string()));
+    assert_eq!(named.map(|named| named.name), Some("Mail".to_string()));
 }
 
 #[test]

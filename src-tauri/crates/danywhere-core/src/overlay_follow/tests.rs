@@ -262,7 +262,6 @@ fn told_at(
     session: u64,
     stored: &AppSettings,
     front: Option<&str>,
-    held: Option<&EndChoice>,
 ) -> Option<Option<OverlayProfile>> {
     let mut told = None;
     follow.look_at_profile(
@@ -272,7 +271,6 @@ fn told_at(
             stored,
             start: None,
             front,
-            held: &|| held.cloned(),
         },
         |profile| told = Some(profile.clone()),
     );
@@ -285,19 +283,19 @@ fn the_pill_names_the_profile_the_dictation_would_end_with() {
     let stored = stored();
     // Begun in the defaults, which the pill doesn't name: nothing to tell
     // while it stays there.
-    assert_eq!(told_at(&follow, poll, 1, &stored, None, None), None);
+    assert_eq!(told_at(&follow, poll, 1, &stored, None), None);
     assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(MAIL), None),
+        told_at(&follow, poll, 1, &stored, Some(MAIL)),
         Some(named("Mail"))
     );
     // Named already.
-    assert_eq!(told_at(&follow, poll, 1, &stored, Some(MAIL), None), None);
+    assert_eq!(told_at(&follow, poll, 1, &stored, Some(MAIL)), None);
     assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(NOTES), None),
+        told_at(&follow, poll, 1, &stored, Some(NOTES)),
         Some(named("Notes"))
     );
     assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some("com.apple.TextEdit"), None),
+        told_at(&follow, poll, 1, &stored, Some("com.apple.TextEdit")),
         Some(None)
     );
 }
@@ -307,64 +305,17 @@ fn the_padlock_switched_during_the_recording_counts_at_the_next_look() {
     let (follow, poll) = showing("recording", LEFT);
     let mut stored = stored();
     assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(MAIL), None),
+        told_at(&follow, poll, 1, &stored, Some(MAIL)),
         Some(named("Mail"))
     );
     // The padlock: the dictation ends in the profile it began in, the
     // defaults, the application in front being the same.
     crate::app_profiles::toggle_auto(&mut stored);
-    assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(MAIL), None),
-        Some(None)
-    );
+    assert_eq!(told_at(&follow, poll, 1, &stored, Some(MAIL)), Some(None));
     // And open again.
     crate::app_profiles::toggle_auto(&mut stored);
     assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(MAIL), None),
-        Some(named("Mail"))
-    );
-}
-
-#[test]
-fn a_held_key_that_means_nothing_in_front_keeps_the_profile_it_began_in_on_the_pill() {
-    // macOS's factory keys: ⌃Space holds. Mail holds on nothing and starts
-    // on F5, so ⌃Space means nothing there; Notes has the factory's keys.
-    let facts = crate::settings::SystemFacts {
-        platform: Some(crate::append_text::KeyPlatform::Macos),
-        ..crate::settings::SystemFacts::default()
-    };
-    let mut stored = crate::settings::get_default_settings_for(&facts);
-    stored.profile_auto_by_app = true;
-    crate::profiles::ensure_profiles(&mut stored);
-    for (id, name, app) in [("mail", "Mail", MAIL), ("notes", "Notes", NOTES)] {
-        let mut profile = crate::profiles::profile_for_test(&stored, id, name, |values| {
-            if id == "mail" {
-                values.hold_keys.clear();
-                values.start_keys[0].shortcut = "f5".to_string();
-            }
-        });
-        profile.apps = vec![app.to_string()];
-        stored.profiles.push(profile);
-    }
-    let hold = crate::profiles::ProfileValues::from_settings(&stored)
-        .hold_keys
-        .iter()
-        .find(|hold| crate::key_sides::identical_press(&hold.shortcut, "ctrl+space"))
-        .map(|hold| EndChoice::Held(hold.id.clone()))
-        .expect("a hold shortcut on ⌃Space");
-    let (follow, poll) = showing("recording", LEFT);
-    assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(MAIL), Some(&hold)),
-        None,
-        "its release ends it in the defaults, which the pill names already"
-    );
-    assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(NOTES), Some(&hold)),
-        Some(named("Notes"))
-    );
-    // Locked, a press in Mail ends it there.
-    assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(MAIL), None),
+        told_at(&follow, poll, 1, &stored, Some(MAIL)),
         Some(named("Mail"))
     );
 }
@@ -374,21 +325,21 @@ fn no_profile_is_named_after_the_recording_ended_or_the_poll() {
     let (follow, poll) = showing("recording", LEFT);
     let stored = stored();
     assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(NOTES), None),
+        told_at(&follow, poll, 1, &stored, Some(NOTES)),
         Some(named("Notes"))
     );
     assert_eq!(follow.recording_ended(1), Some(named("Notes")));
-    assert_eq!(told_at(&follow, poll, 1, &stored, Some(MAIL), None), None);
+    assert_eq!(told_at(&follow, poll, 1, &stored, Some(MAIL)), None);
     // Nor by a poll that is over.
     follow.stop();
-    assert_eq!(told_at(&follow, poll, 2, &stored, Some(MAIL), None), None);
+    assert_eq!(told_at(&follow, poll, 2, &stored, Some(MAIL)), None);
 }
 
 #[test]
 fn a_recording_the_poll_named_nothing_for_leaves_the_end_alone() {
     let (follow, poll) = showing("recording", LEFT);
     assert_eq!(
-        told_at(&follow, poll, 1, &stored(), Some(NOTES), None),
+        told_at(&follow, poll, 1, &stored(), Some(NOTES)),
         Some(named("Notes"))
     );
     // Another session's end knows nothing of what this one named.
@@ -469,7 +420,7 @@ fn the_end_takes_the_pill_from_the_poll_and_names_what_it_settled_on() {
     let (follow, poll) = showing("recording", LEFT);
     let stored = stored();
     assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(NOTES), None),
+        told_at(&follow, poll, 1, &stored, Some(NOTES)),
         Some(named("Notes"))
     );
     let mut told = Vec::new();
@@ -477,7 +428,7 @@ fn the_end_takes_the_pill_from_the_poll_and_names_what_it_settled_on() {
         1,
         || {
             // A look while the end settles names nothing.
-            assert_eq!(told_at(&follow, poll, 1, &stored, Some(MAIL), None), None);
+            assert_eq!(told_at(&follow, poll, 1, &stored, Some(MAIL)), None);
             ("the end", named("Mail"))
         },
         |profile| told.push(profile),
@@ -485,7 +436,7 @@ fn the_end_takes_the_pill_from_the_poll_and_names_what_it_settled_on() {
     assert_eq!(settled, "the end");
     assert_eq!(told, vec![named("Mail")], "the end's profile, once");
     // Nor after it.
-    assert_eq!(told_at(&follow, poll, 1, &stored, Some(NOTES), None), None);
+    assert_eq!(told_at(&follow, poll, 1, &stored, Some(NOTES)), None);
 }
 
 #[test]
@@ -493,7 +444,7 @@ fn the_end_that_settles_on_what_the_poll_named_tells_nothing() {
     let (follow, poll) = showing("recording", LEFT);
     let stored = stored();
     assert_eq!(
-        told_at(&follow, poll, 1, &stored, Some(NOTES), None),
+        told_at(&follow, poll, 1, &stored, Some(NOTES)),
         Some(named("Notes"))
     );
     let mut told = Vec::new();

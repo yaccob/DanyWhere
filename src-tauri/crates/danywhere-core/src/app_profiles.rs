@@ -568,26 +568,16 @@ pub fn shown_of(
 /// recording runs, the application in front being `frontmost` (as
 /// [`frontmost_if_choosing`] looks it up): the profile it would end with
 /// if it ended now, by the end's own rule ([`choose_at_end`]'s choice,
-/// without its log line), else its own ([`shown_of`]). `held` is the end
-/// the key that holds the recording would make by its release now, as the
-/// coordinator says it (`PhaseBoard::end_if_let_go`), followed into the
-/// end's profile as the end follows it (`at_end::key_followed`): where it
-/// means nothing there the pill keeps the profile the dictation began in.
-/// It is asked only where the application in front gives another profile,
-/// since it plays a step of the coordinator. The overlay asks at every look
-/// of its poll (`overlay_follow`).
+/// without its log line), else its own ([`shown_of`]). The overlay asks at
+/// every look of its poll (`overlay_follow`).
 pub fn shown_if_it_ended_now(
     settings: &AppSettings,
     start: Option<&DictationProfile>,
     frontmost: Option<&str>,
-    held: impl FnOnce() -> Option<crate::end_keys::EndChoice>,
 ) -> Option<OverlayProfile> {
-    let Some((_, change)) = end_change(settings, start, frontmost) else {
-        return shown_of(settings, start);
-    };
-    match held().map(|end| at_end::key_followed(settings, start, change.own.as_ref(), &end)) {
-        Some(crate::end_keys::Followed::Began(_)) => shown_of(settings, start),
-        _ => change.shown,
+    match end_change(settings, start, frontmost) {
+        Some((_, change)) => change.shown,
+        None => shown_of(settings, start),
     }
 }
 
@@ -1420,18 +1410,18 @@ mod tests {
         let mail = mail_profile(&settings);
         // Started elsewhere, now in Mail: Mail's.
         assert_eq!(
-            shown_if_it_ended_now(&settings, None, Some("com.apple.mail"), || None),
+            shown_if_it_ended_now(&settings, None, Some("com.apple.mail")),
             shown("Mail", ProfileMode::Auto)
         );
         // Started in Mail, now elsewhere: the active one, the defaults,
         // which the pills don't name.
         assert_eq!(
-            shown_if_it_ended_now(&settings, Some(&mail), Some("com.apple.TextEdit"), || None),
+            shown_if_it_ended_now(&settings, Some(&mail), Some("com.apple.TextEdit")),
             None
         );
         // Nothing to go by: its own.
         assert_eq!(
-            shown_if_it_ended_now(&settings, Some(&mail), None, || None),
+            shown_if_it_ended_now(&settings, Some(&mail), None),
             shown("Mail", ProfileMode::Auto)
         );
         assert_eq!(
@@ -1442,21 +1432,21 @@ mod tests {
         // The profile fixed by hand: it stays, padlock and all.
         toggle_auto(&mut settings);
         assert_eq!(
-            shown_if_it_ended_now(&settings, Some(&mail), Some("com.apple.TextEdit"), || None),
+            shown_if_it_ended_now(&settings, Some(&mail), Some("com.apple.TextEdit")),
             shown("Mail", ProfileMode::Lock)
         );
         assert_eq!(
-            shown_if_it_ended_now(&settings, None, Some("com.apple.mail"), || None),
+            shown_if_it_ended_now(&settings, None, Some("com.apple.mail")),
             None
         );
         // Choosing by application again: started in Mail and still there,
         // Mail's; started elsewhere with nothing to go by, the defaults.
         settings.profile_auto_by_app = true;
         assert_eq!(
-            shown_if_it_ended_now(&settings, Some(&mail), Some("com.apple.mail"), || None),
+            shown_if_it_ended_now(&settings, Some(&mail), Some("com.apple.mail")),
             shown("Mail", ProfileMode::Auto)
         );
-        assert_eq!(shown_if_it_ended_now(&settings, None, None, || None), None);
+        assert_eq!(shown_if_it_ended_now(&settings, None, None), None);
     }
 
     #[test]
