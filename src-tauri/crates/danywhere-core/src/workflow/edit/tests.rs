@@ -212,6 +212,88 @@ fn a_key_renamed_changes_in_every_exit_that_names_it() {
     assert_eq!(refused.code, "key-not-found:f13");
 }
 
+// ---- A key let through ------------------------------------------------------
+
+/// Which transitions of `workflow` let keys through: their id, the key they
+/// are on and the keys let through.
+fn let_through(workflow: &Workflow) -> Vec<String> {
+    let mut found = Vec::new();
+    for exit in &workflow.exits {
+        let steps = exit.steps.iter();
+        let passes = steps.filter(|step| step.action == Action::PassKey);
+        let keys: Vec<&str> = passes.filter_map(|step| step.key.as_deref()).collect();
+        if !keys.is_empty() {
+            let on = exit.keys.as_deref().unwrap_or_default();
+            found.push(format!("{} on {on}: {}", exit.id, keys.join(", ")));
+        }
+    }
+    found
+}
+
+/// What lets which key through after each of `changes` to a workflow with F8
+/// held back: letting go of it lets it through, F7 pressed over it both.
+fn let_through_after(changes: &[Value]) -> Vec<Vec<String>> {
+    let (made, checks) = on_macos();
+    let f8 = json!({ "do": "pass_key", "key": "f8" });
+    let exits = json!([
+        { "id": "press", "from": 0, "on": "press", "keys": "f8", "to": 1,
+          "steps": [{ "do": "start_secret" }] },
+        { "id": "release", "from": 1, "on": "release", "keys": "f8", "to": 0,
+          "steps": [{ "do": "discard_recording" }, f8] },
+        { "id": "time", "from": 1, "on": "time", "keys": "f8", "to": 2,
+          "steps": [{ "do": "reveal_recording" }] },
+        { "id": "over", "from": 1, "on": "press", "keys": "f7", "to": 0,
+          "steps": [{ "do": "discard_recording" }, f8, { "do": "pass_key", "key": "f7" }] },
+    ]);
+    let mut made = Made {
+        workflow: Workflow {
+            exits: serde_json::from_value(exits).unwrap(),
+            ..made.workflow
+        },
+        ..made
+    };
+    let mut after = Vec::new();
+    for change in changes {
+        let edit = serde_json::from_value(change.clone()).unwrap();
+        made.workflow = run(&made, &checks, edit).unwrap().workflow;
+        after.push(let_through(&made.workflow));
+    }
+    after
+}
+
+fn new_key(exits: &[&str], keys: &str) -> Value {
+    json!({ "op": "change_key", "exits": exits, "keys": keys })
+}
+
+#[test]
+fn a_transition_on_another_key_lets_that_key_through() {
+    let after = let_through_after(&[new_key(&["release"], "f9")]);
+    assert_eq!(after, [["release on f9: f9", "over on f7: f8, f7"]]);
+}
+
+#[test]
+fn a_key_held_down_beside_the_changed_one_is_let_through_as_before() {
+    let after = let_through_after(&[new_key(&["over"], "f9")]);
+    assert_eq!(after, [["release on f8: f8", "over on f9: f8, f9"]]);
+}
+
+/// Changed at every transition that waits for it, at once or one after the
+/// other, or renamed: nothing waits for F8 any more, so none lets it through.
+#[test]
+fn a_key_changed_everywhere_is_let_through_nowhere() {
+    let everywhere = ["release on f9: f9", "over on f7: f9, f7"];
+    let all = ["press", "release", "time"];
+    assert_eq!(let_through_after(&[new_key(&all, "f9")]), [everywhere]);
+    let renamed = json!({ "op": "rename_key", "from": "f8", "to": "f9" });
+    assert_eq!(let_through_after(&[renamed]), [everywhere]);
+    let apart = [
+        new_key(&["release"], "f9"),
+        new_key(&["press", "time"], "f9"),
+    ];
+    let one_stays = ["release on f9: f9", "over on f7: f8, f7"];
+    assert_eq!(let_through_after(&apart), [one_stays, everywhere]);
+}
+
 // ---- The commands from outside ---------------------------------------------
 
 #[test]
