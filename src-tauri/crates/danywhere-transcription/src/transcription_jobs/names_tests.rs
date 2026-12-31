@@ -32,12 +32,12 @@ use tempfile::TempDir;
 use TranscriptionJobStatus::{Finished, PostProcessing, Queued, Running};
 
 /// Parakeet Ultra, which takes no vocabulary.
-const ULTRA: &str = "handy-computer/parakeet-ultra-gguf/";
+pub(super) const ULTRA: &str = "handy-computer/parakeet-ultra-gguf/";
 /// Whisper, which takes the word lists when it decodes.
 const TURBO: &str = "handy-computer/whisper-large-v3-turbo-gguf/";
 
 /// The catalog's model whose id begins with `prefix`.
-fn descriptor(prefix: &str) -> danywhere_core::model_spec::ModelDescriptor {
+pub(super) fn descriptor(prefix: &str) -> danywhere_core::model_spec::ModelDescriptor {
     CATALOG
         .iter()
         .find(|descriptor| descriptor.id.starts_with(prefix))

@@ -17,7 +17,9 @@
 //!
 //! Context and "Append" come from the end shortcut the dictation ended with
 //! (`end_keys`); in the target profile the end shortcut with the same id
-//! applies ([`end_in`]). Whether it post-processes follows the target's mode,
+//! applies ([`end_in`]), a box's own end only on the same key
+//! (`end_keys::find_end_on`): without it the text asks nobody there it didn't
+//! ask as it was dictated. Whether it post-processes follows the target's mode,
 //! whether an instruction key was pressed during the recording (variant b,
 //! 2026-11-26) and the box "Post-process" of that end in the target
 //! (2026-12-06; [`post_processes_in`]).
@@ -41,7 +43,7 @@ use std::sync::Mutex;
 use log::{info, warn};
 
 use crate::dictation_context::{ContextQuery, EntryContextOutcome, WordReplacement};
-use crate::end_keys::EndKey;
+use crate::end_keys::{find_end_on, EndChoice, EndKey};
 use crate::history_entry::{HistoryEntry, TranscribedWith};
 use crate::history_versions::{HistoryVersion, PostProcessTarget, PostProcessed, VersionAuthor};
 use crate::notice_board::NoticeBoard;
@@ -676,7 +678,8 @@ struct RedoTarget<'a> {
     /// where [`Self::carried`], else as its end's entry says.
     post_processes: bool,
     /// Whether an exit of the target's workflow a person changed decides
-    /// it ([`ForInsert::carried`]).
+    /// it ([`ForInsert::carried`]), or the dictation's own end, which isn't
+    /// there.
     carried: bool,
     /// How the dictation's recording ended, and whether it went on to a
     /// spoken instruction ([`MadeWith::choice`], [`MadeWith::spoken`]).
@@ -755,7 +758,15 @@ fn redo_for_insert(
             carried: None,
         });
     };
-    let target_end = end_in(&target_values, &made.end);
+    // DanyWhere: a box's own end is the target's only on the key the dictation
+    // ended by; one of its number on another key isn't it.
+    let there = crate::workflow::stored::followed(&settings, target_values.clone());
+    let is_there = !matches!(made.choice, Some(EndChoice::OfBox(_)))
+        || find_end_on(&there, &made.end.id, &made.end.shortcut).is_some();
+    let mut target_end = end_in(&target_values, &made.end);
+    if !is_there {
+        target_end = made.end.clone();
+    }
     // DanyWhere: after an instruction key a dictation post-processes
     // wherever it goes, with its spoken instruction, unless the target never
     // post-processes.
@@ -765,7 +776,8 @@ fn redo_for_insert(
     // would decide a dictation's end: its own values, its prompt and what
     // goes along, whether it post-processes and how the text goes in.
     let through = made.ended_through.as_ref();
-    let exit = made.choice.as_ref().and_then(|choice| {
+    let its_exit = made.choice.as_ref().filter(|_| is_there);
+    let exit = its_exit.and_then(|choice| {
         crate::dictation_snapshot::changed_exit(
             &settings,
             &target_values,
@@ -807,7 +819,7 @@ fn redo_for_insert(
     );
     target_values.word_list_llm_check =
         crate::word_list_check::names_checked(step, target_values.word_list_llm_check);
-    let target_post_processes = match &carried {
+    let mut target_post_processes = match &carried {
         Some(steps) => {
             crate::dictation_snapshot::carried_post_processes(steps, &target_values)
                 && !crate::not_set_up_notice::stays_quiet(
@@ -822,6 +834,12 @@ fn redo_for_insert(
     let made_post_processed = made
         .post_processed
         .unwrap_or_else(|| post_processes_in(&settings, &made.values, instruction_key, &made.end));
+    // Where its end isn't there, its text asks nobody it didn't ask as it was
+    // dictated: no language model, and none about the names.
+    if !is_there {
+        target_post_processes &= made_post_processed;
+        target_values.word_list_llm_check &= made.values.word_list_llm_check;
+    }
     let from = redo_from_decided(
         &settings,
         (&made.values, &made.end),
@@ -840,6 +858,8 @@ fn redo_for_insert(
     // DanyWhere: its text was asked for (`insert_now`): it goes in as it is,
     // with the target's values, and nothing is transcribed or asked again.
     let plan = match plan {
+        // In the profile it was made with, by an end that has moved or gone.
+        _ if !is_there && target_id == made.profile_id => RedoPlan::Keep,
         RedoPlan::PostProcess(_) | RedoPlan::Transcribe if crate::insert_now::asked() => {
             RedoPlan::Keep
         }
@@ -925,7 +945,7 @@ fn redo_for_insert(
         session: made.session,
         pause: made.pause,
         post_processes: target_post_processes,
-        carried: carried.is_some(),
+        carried: carried.is_some() || !is_there,
         choice: made.choice.clone(),
         spoken: made.spoken,
         ended_through: made.ended_through.clone(),

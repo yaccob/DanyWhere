@@ -20,7 +20,7 @@ use std::time::Duration;
 use crate::transcription::{panic_payload_message, ChunkControl, TranscriptionManager};
 use danywhere_audio::audio_toolkit::decode_audio_file;
 use danywhere_core::dictation_context::{ContextQuery, EntryContextOutcome};
-use danywhere_core::entry_app_profile::{AppProfileRun, NotRun};
+use danywhere_core::entry_app_profile::{ask_as_its_end, AppProfileRun, NotRun};
 use danywhere_core::events::TranscriptionJobStatus;
 use danywhere_core::events::{CoreEvent, EventSink};
 use danywhere_core::failed_request::FailedRequest;
@@ -1284,9 +1284,11 @@ impl TranscriptionJobManager {
             keep_recording();
             return Ok(JobEnd::Cancelled);
         }
+        let mut settings = stored.clone();
+        ask_as_its_end(&mut settings, &stored, &entry, None);
         let processed = counting_text_pieces(
             self.host.post_processing.post_process(
-                &stored,
+                &settings,
                 &joined,
                 post_process,
                 &context_query,
@@ -1439,10 +1441,10 @@ impl TranscriptionJobManager {
             danywhere_core::dictation_context::redo_query(entry, replacements, with_context)
                 .with_pieces(pieces)
                 .with_text_parts(text_parts);
-        let settings = match run {
-            Some(run) => run.settings.clone(),
-            None => self.stored_settings(),
-        };
+        let stored = self.stored_settings();
+        let mut settings = run.map_or(&stored, |run| &run.settings).clone();
+        let picked = run.map(|run| run.profile_id.as_str());
+        ask_as_its_end(&mut settings, &stored, entry, picked);
         // DanyWhere: with the prompt of the end it took, as dictated; with
         // the application's profile, of that end there.
         let recorded = entry

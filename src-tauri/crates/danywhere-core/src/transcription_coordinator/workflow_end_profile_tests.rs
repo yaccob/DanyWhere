@@ -323,7 +323,13 @@ fn asking_on_request(library: KeyboardImplementation) -> AppSettings {
 }
 
 /// `settings` with the boxes `here` in the profile `began`, `there` in `front`.
-fn drawn_in(
+fn drawn_in(settings: AppSettings, ways: [Option<&str>; 2], drawn: [Vec<Edit>; 2]) -> AppSettings {
+    drawn_on(KeyPlatform::current(), settings, ways, drawn)
+}
+
+/// [`drawn_in`] by the rules of `platform`.
+fn drawn_on(
+    platform: KeyPlatform,
     mut settings: AppSettings,
     [began, front]: [Option<&str>; 2],
     [here, there]: [Vec<Edit>; 2],
@@ -333,7 +339,7 @@ fn drawn_in(
     drawn.sort_by_key(|(layer, _)| layer.is_none());
     for (layer, edits) in drawn.into_iter().filter(|(_, edits)| !edits.is_empty()) {
         let layer = layer.unwrap_or(DEFAULT_PROFILE_ID);
-        settings = edited(&settings, layer, edits, KeyPlatform::current());
+        settings = edited(&settings, layer, edits, platform);
     }
     settings
 }
@@ -734,22 +740,47 @@ struct Sent {
     reworked: bool,
 }
 
-/// What becomes of the last recording at `desk`, begun in the profile `began`
-/// and ended with `front` in front, where its text goes in with `into` in front.
-fn sent(desk: &Desk, [began, front, into]: [Option<&str>; 3]) -> Sent {
+/// The last recording at `desk`, begun in the profile `began` and ended with
+/// `front` in front, as its text goes in with `into` in front: what it was made
+/// with, its entry in History, and what makes it again by the settings `now`.
+fn put_in(
+    desk: &Desk,
+    [began, front, into]: [Option<&str>; 3],
+    now: &AppSettings,
+) -> (
+    DictationSnapshot,
+    crate::history_entry::HistoryEntry,
+    crate::profile_redo::testing::FakeRedo,
+) {
     use crate::history_versions::{test_entry, test_version, VersionAuthor};
-    use crate::profile_redo::testing::{FakeRedo, RedoCall};
     let snapshot = ends_with(desk, began, front);
-    let (mut to, mut versions) = (Vec::new(), Vec::new());
-    versions.push(test_version("hallo", VersionAuthor::Transcription));
+    let mut versions = vec![test_version("hallo", VersionAuthor::Transcription)];
     if snapshot.post_process {
-        to.push(snapshot.settings.post_process_provider_id.clone());
         versions.push(test_version("Hallo.", VersionAuthor::Ai));
     }
     let entry = test_entry(versions);
-    let stored = desk.shared.app().settings.clone();
     let app = into.map_or(OTHER_APP, |_| WORKS_APP);
-    let ports = FakeRedo::new(stored, Some(app), Some(snapshot.made_with(entry.id)));
+    let made = snapshot.made_with(entry.id).with_misheard(true);
+    let ports = crate::profile_redo::testing::FakeRedo::new(now.clone(), Some(app), Some(made));
+    (snapshot, entry, ports)
+}
+
+/// What becomes of the last recording at `desk`, begun in the profile `ways[0]`
+/// and ended with `ways[1]` in front, where its text goes in with `ways[2]` in
+/// front.
+fn sent(desk: &Desk, ways: [Option<&str>; 3]) -> Sent {
+    let now = desk.shared.app().settings.clone();
+    sent_with(desk, ways, &now)
+}
+
+/// [`sent`] where the settings are `now` as the text goes in.
+fn sent_with(desk: &Desk, ways: [Option<&str>; 3], now: &AppSettings) -> Sent {
+    use crate::profile_redo::testing::RedoCall;
+    let (snapshot, entry, ports) = put_in(desk, ways, now);
+    let mut to = Vec::new();
+    if snapshot.post_process {
+        to.push(snapshot.settings.post_process_provider_id.clone());
+    }
     let insert = crate::profile_redo::for_insert(&ports, &entry, &snapshot.settings, &|_| {});
     let redone = insert.and_then(|insert| Some((insert.text?, insert.values)));
     let asked = |call: &RedoCall| {
@@ -1142,4 +1173,256 @@ fn a_text_that_goes_into_another_profile_after_its_end_is_made_again_for_that() 
             .collect();
         unless(sent(&desk, [began, began, front]), &to, there)
     });
+}
+
+/// The recording [`HERE`] held in `ways[0]` made, by the rules of each system, where
+/// `ways[1]` has an end of its own on `there` under the same number, which asks a
+/// language model where the one here doesn't, or none drawn: it follows the defaults'
+/// workflow, or is the defaults with the lists'. What `check` finds wrong with it.
+fn each_ended_here(
+    there: Option<&str>,
+    check: impl Fn(&Desk, [Option<&str>; 2], bool) -> Option<String>,
+) {
+    let drawn = |asks: bool| {
+        let its = there.map_or_else(Vec::new, |key| held(key, !asks));
+        [held(HERE, asks), its]
+    };
+    each_drawn(|_| (), PostProcessMode::WithInstructionKey, drawn, check);
+}
+
+/// [`each_ended_here`] with what `drawn` makes of whether one asks in the profile it
+/// was dictated in and in the other one, both with `mode` and what `set` says.
+fn each_drawn(
+    set: impl Fn(&mut ProfileValues),
+    mode: PostProcessMode,
+    drawn: impl Fn(bool) -> [Vec<Edit>; 2],
+    check: impl Fn(&Desk, [Option<&str>; 2], bool) -> Option<String>,
+) {
+    let wrong = std::cell::RefCell::new(Vec::new());
+    for platform in SYSTEMS {
+        each_way(|library, ways, asks, name| {
+            let [began, front] = ways;
+            let with_mode = |values: &mut ProfileValues| {
+                values.post_process_mode = mode;
+                set(values);
+            };
+            let settings = two_profiles_on(platform, library, with_mode, with_mode);
+            let drawn = drawn(asks);
+            let settings = asking_apart(drawn_on(platform, settings, ways, drawn));
+            let desk = held_into(&Desk::new(&settings, platform, library), [began, began]);
+            if let Some(what) = check(&desk, [began, front], asks) {
+                wrong
+                    .borrow_mut()
+                    .push(format!("{platform:?}, {mode:?}, {name}: {what}"));
+            }
+        });
+    }
+    assert_eq!(wrong.into_inner(), Vec::<String>::new());
+}
+
+/// "Paste Last Transcript" in the application of the other profile, whose end of the
+/// same number lies on another key: nobody took that one, so it says nothing of the
+/// text. One that asked nobody goes to nobody, and one that was reworked is reworked
+/// by the model there.
+#[test]
+fn a_text_put_in_later_is_none_of_another_key_s_end_of_its_number() {
+    each_ended_here(Some(ELSEWHERE), |desk, [began, front], asks| {
+        let to = [provider_of(began), provider_of(front)];
+        let to = &to[..2 * usize::from(asks)];
+        unless(sent(desk, [began, began, front]), to, asks)
+    });
+}
+
+/// On the same key it is the same end, and says there what is drawn there.
+#[test]
+fn a_text_put_in_later_goes_as_its_own_key_s_end_there_says() {
+    each_ended_here(Some(HERE), |desk, [began, front], asks| {
+        let to = if asks { began } else { front };
+        unless(sent(desk, [began, began, front]), &[provider_of(to)], !asks)
+    });
+}
+
+/// Put in a second time in the same application, it stays as it was made again for it:
+/// what remembers that still knows whose end it was.
+#[test]
+fn a_text_put_in_twice_there_is_made_again_once() {
+    each_ended_here(Some(ELSEWHERE), |desk, [began, front], asks| {
+        let now = desk.shared.app().settings.clone();
+        let (snapshot, entry, ports) = put_in(desk, [began, began, front], &now);
+        let put_in =
+            || crate::profile_redo::for_insert(&ports, &entry, &snapshot.settings, &|_| {});
+        let texts = [put_in(), put_in()].map(|insert| insert.expect("by application").text);
+        let again = [texts[0].is_some(), texts[1].is_some()];
+        (again != [asks, false]).then(|| format!("{texts:?}"))
+    });
+}
+
+/// Put in later where it was dictated, whatever is drawn elsewhere: as it is.
+#[test]
+fn a_text_put_in_later_where_it_was_dictated_stays_as_it_is() {
+    each_ended_here(Some(ELSEWHERE), |desk, [began, _], asks| {
+        let to = [provider_of(began)];
+        unless(sent(desk, [began; 3]), &to[..usize::from(asks)], asks)
+    });
+}
+
+/// Both profiles follow one workflow, or the one in front has the lists' alone: nothing
+/// there says otherwise than the end it was dictated with.
+#[test]
+fn a_text_put_in_later_goes_as_it_ended_where_nothing_is_drawn_in_front() {
+    each_ended_here(None, |desk, [began, front], asks| {
+        let to = [provider_of(began), provider_of(front)];
+        let to = &to[..2 * usize::from(asks)];
+        unless(sent(desk, [began, began, front]), to, asks)
+    });
+}
+
+/// A hold shortcut of the lists is the one of its id in the other profile, on whichever
+/// key, drawn against the lists or not.
+#[test]
+fn a_held_key_s_text_put_in_later_goes_as_the_hold_shortcut_of_its_id_there_says() {
+    let models = [[true, true], [true, false], [false, true], [false, false]];
+    each_with_a_model(&models, &[true], |desk, [began, front], [here, there]| {
+        let desk = held_into(desk, [began, began]);
+        let to = [(here, began), (there, front)].into_iter();
+        let to = to.filter(|(asks, _)| *asks);
+        let to: Vec<_> = to.map(|(_, layer)| provider_of(layer)).collect();
+        unless(sent(&desk, [began, began, front]), &to, there)
+    });
+}
+
+/// Its end lies on another key since, in the profile it was dictated in: the text goes
+/// in as it is, and nobody is asked. Neither the provider its end names itself nor the
+/// profile's, and none where the profile always asks one and its end didn't.
+#[test]
+fn a_text_whose_end_lies_on_another_key_since_stays_as_it_is_in_its_profile() {
+    const OWN: &str = "groq";
+    let drawn = |asks: bool| {
+        let mut here = held(HERE, asks);
+        for edit in &mut here {
+            let Edit::AddExit { steps, .. } = edit else {
+                unreachable!()
+            };
+            let mut steps = steps.iter_mut();
+            if let Some(step) = steps.find(|step| step.action == Action::PostProcess) {
+                let provider = ("post_process_provider_id".to_string(), OWN.into());
+                step.values = [provider].into();
+            }
+        }
+        [here, Vec::new()]
+    };
+    for mode in [PostProcessMode::WithInstructionKey, PostProcessMode::Always] {
+        each_drawn(
+            |_| (),
+            mode,
+            drawn,
+            |desk, [began, _], asks| {
+                let then = desk.shared.app().settings.clone();
+                let now = on_another_key(&then, began);
+                let to = &[OWN][..usize::from(asks)];
+                unless(sent_with(desk, [began; 3], &now), to, asks)
+            },
+        );
+    }
+}
+
+/// `settings` after every exit on [`HERE`] in `layer` was put on [`ELSEWHERE`].
+fn on_another_key(settings: &AppSettings, layer: Option<&str>) -> AppSettings {
+    let platform = KeyPlatform::current();
+    let library = settings.keyboard_implementation;
+    let kept = app::workflow_for(rules(), &keys_of(settings, layer), platform, library);
+    let exits = kept.made.workflow.exits.iter();
+    let exits = exits.filter(|exit| exit.keys.as_deref() == Some(HERE));
+    let change = Edit::ChangeKey {
+        exits: exits.map(|exit| exit.id.clone()).collect(),
+        keys: ELSEWHERE.to_string(),
+    };
+    let id = layer.unwrap_or(DEFAULT_PROFILE_ID);
+    let now = edited(settings, id, vec![change], platform);
+    let was = own_end_on(settings, layer, HERE);
+    assert_eq!(own_end_on(&now, layer, ELSEWHERE), was, "its number");
+    now
+}
+
+/// A text that asked nobody goes to nobody in a profile that always asks a language
+/// model either: not where the end of its number lies on another key and asks nobody
+/// itself, and not where there is none of its number.
+#[test]
+fn a_text_that_asked_nobody_goes_to_nobody_in_a_profile_that_always_asks() {
+    let drawn = |numbered: bool| {
+        let its = numbered.then(|| held(ELSEWHERE, false));
+        [held(HERE, false), its.unwrap_or_default()]
+    };
+    let always = PostProcessMode::Always;
+    each_drawn(
+        |_| (),
+        always,
+        drawn,
+        |desk, [began, front], _| unless(sent(desk, [began, began, front]), &[], false),
+    );
+}
+
+/// One that was reworked is reworked there by the model of that profile.
+#[test]
+fn a_reworked_text_is_reworked_in_a_profile_that_always_asks() {
+    let drawn = |numbered: bool| {
+        let its = numbered.then(|| held(ELSEWHERE, false));
+        [held(HERE, true), its.unwrap_or_default()]
+    };
+    let always = PostProcessMode::Always;
+    each_drawn(
+        |_| (),
+        always,
+        drawn,
+        |desk, [began, front], _| {
+            let to = [provider_of(began), provider_of(front)];
+            unless(sent(desk, [began, began, front]), &to, true)
+        },
+    );
+}
+
+/// Nor is it asked about the names of the word lists, where the end the text was
+/// dictated with doesn't and the profile in front does.
+#[test]
+fn a_text_that_asked_nobody_isn_t_checked_for_names_in_front() {
+    let on_request = PostProcessMode::WithInstructionKey;
+    each_drawn(
+        |values| values.word_list_llm_check = true,
+        on_request,
+        |_| [held(HERE, false), Vec::new()],
+        |desk, [began, front], _| {
+            let now = desk.shared.app().settings.clone();
+            let (snapshot, entry, ports) = put_in(desk, [began, began, front], &now);
+            assert!(!snapshot.values.word_list_llm_check, "its end checks none");
+            let insert =
+                crate::profile_redo::for_insert(&ports, &entry, &snapshot.settings, &|_| {});
+            let text = insert.expect("by application").text;
+            text.map(|text| format!("made again: {text}"))
+        },
+    );
+}
+
+/// Transcribed again for the profile in front, it is remembered as one that asked
+/// nobody, whatever that profile always does: put in elsewhere, it still asks nobody.
+#[test]
+fn a_text_that_asked_nobody_is_remembered_so_after_its_recording_is_transcribed_again() {
+    let drawn = |_| [held(HERE, false), held(ELSEWHERE, false)];
+    each_drawn(
+        |_| (),
+        PostProcessMode::Always,
+        drawn,
+        |desk, [began, front], _| {
+            let mut now = desk.shared.app().settings.clone();
+            let work = now.profiles.iter_mut().find(|one| one.id == WORK);
+            work.expect("the other profile").values.selected_language = "fr".to_string();
+            let (snapshot, entry, ports) = put_in(desk, [began, began, front], &now);
+            let insert =
+                crate::profile_redo::for_insert(&ports, &entry, &snapshot.settings, &|_| {});
+            let again = insert.expect("by application").text.is_some();
+            assert_eq!(again, front == Some(WORK), "another language");
+            use crate::profile_redo::RedoPorts;
+            let made = ports.made_with(entry.id).expect("the last dictation");
+            (made.post_processed != Some(false)).then(|| format!("{:?}", made.post_processed))
+        },
+    );
 }
