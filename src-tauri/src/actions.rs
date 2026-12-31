@@ -1303,14 +1303,10 @@ fn take_dictation_snapshot(
     ended: Option<(danywhere_core::workflow::Followed, String)>,
 ) -> danywhere_core::dictation_snapshot::DictationSnapshot {
     let collection = app.try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
-    // DanyWhere: the workflow the recording followed until this end: that of
-    // its exit, else the one the coordinator still names while its stop runs.
-    let (followed, exit) = ended.unzip();
-    let followed =
-        followed.or_else(|| crate::shortcut::profile_sync::kept_workflows(app).followed());
+    let still = crate::shortcut::profile_sync::kept_workflows(app).followed();
     // DanyWhere: a recording that went on to a spoken instruction ends
     // through an exit out of the instruction's circle, whose values count.
-    danywhere_core::dictation_snapshot::build_followed_spoken(
+    danywhere_core::dictation_snapshot::build_at_end(
         danywhere_core::dictation_snapshot::SnapshotInputs {
             // DanyWhere: when its recording session began, for the order of
             // its text pieces and what is spoken.
@@ -1336,9 +1332,9 @@ fn take_dictation_snapshot(
                 None => &danywhere_core::context_collection::NoCollection,
             },
         },
-        followed.as_ref(),
+        ended,
+        still,
         spoken_instruction,
-        exit.as_deref(),
     )
 }
 

@@ -489,6 +489,20 @@ pub fn build_followed_spoken(
     build_from(inputs, None, followed, spoken, taken)
 }
 
+/// [`build_followed_spoken`] as a recording's stop asks for it: `ended` is the
+/// exit it ended through, in the workflow that has it; one that ended through
+/// none `still` follows the workflow the coordinator names while its stop runs.
+pub fn build_at_end(
+    inputs: SnapshotInputs<'_>,
+    ended: Option<(crate::workflow::Followed, String)>,
+    still: Option<crate::workflow::Followed>,
+    spoken: bool,
+) -> DictationSnapshot {
+    let (followed, exit) = ended.unzip();
+    let followed = followed.or(still);
+    build_followed_spoken(inputs, followed.as_ref(), spoken, exit.as_deref())
+}
+
 fn build_from(
     inputs: SnapshotInputs<'_>,
     exit: Option<crate::end_steps::ExitSteps>,
