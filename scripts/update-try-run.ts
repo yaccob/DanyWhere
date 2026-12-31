@@ -12,12 +12,12 @@
 // quit, to work; it ends it as a crash would; it starts it again. A release
 // build has no such door. Nothing here reads a key of ours, the real
 // latest.json or a release, apart from the public packages of an older
-// release with `--released` (the way from 0.11.0 or 0.10.1, see below).
+// release with `--released` (the way from 0.11.1 or 0.10.1, see below).
 //
 //   bun scripts/update-try-run.ts --kind appimage|deb|app|nsis|msi
 //        --old <package> --new <package> --out <folder>
 //        [--cells now,at_quit,…] [--small-cache <folder>]
-//        [--released <package> --released-version 0.11.0]
+//        [--released <package> --released-version 0.11.1]
 //        [--within <minutes>]
 //
 // Each cell installs the older package afresh (the data folder stays, as a

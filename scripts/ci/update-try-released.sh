@@ -4,7 +4,7 @@
 #
 #   update-try-released.sh <version> <kind> <out>
 #
-# <version> is 0.11.0 or 0.10.1, the two whose updater is the old one (in the window, tauri-plugin-updater 2.14.1);
+# <version> is 0.11.1 or 0.10.1, the two whose updater is the old one (in the window, tauri-plugin-updater 2.14.1);
 # <kind> is appimage, deb, app (Apple silicon), nsis or msi (x64). It reads only the release's own download address,
 # never latest.json and never a key. Prints the path of the file.
 set -euo pipefail
@@ -31,11 +31,11 @@ esac
 
 # The digests GitHub's API names for the assets (`gh api repos/yaccob/DanyWhere/releases/tags/danywhere-v<version>`).
 case "$name" in
-  DanyWhere_0.11.0_amd64.AppImage) sha=a50884cb55e9c33f985a75053a6c56f428ef5f30540654ffd9a82c2cbce0013d ;;
-  DanyWhere_0.11.0_amd64.deb) sha=01cbc15e2223ef516b3c31a1840f62f8b1ccff2db258eaa3d0d517625cb79593 ;;
-  DanyWhere_0.11.0_aarch64.app.tar.gz) sha=1876c6104874b65023ba62baa4ea81799a310193c511aa5c0365fffba670c4d7 ;;
-  DanyWhere_0.11.0_x64-setup.exe) sha=73f4d79575f9f44c50e07b171d02eee7e352b76a9fc09d703a1c7e25e32b48b3 ;;
-  DanyWhere_0.11.0_x64_en-US.msi) sha=fc1913f3f382a85ff2adab5438bd48626d75fe6b2e2a2fe29525769a55779e20 ;;
+  DanyWhere_0.11.1_amd64.AppImage) sha=bbe9b7976accb4f16afd5b5975d56bf252cfb48f7224c7df2fd034acd600e14a ;;
+  DanyWhere_0.11.1_amd64.deb) sha=1aad0c5f7511260038d76c60337edb921d71c3645ed4cc695a3f2a3f06921fd6 ;;
+  DanyWhere_0.11.1_aarch64.app.tar.gz) sha=d1fb94efb89696b615f21e151629d99c27a22680f20f1567253372ec6daa8a65 ;;
+  DanyWhere_0.11.1_x64-setup.exe) sha=57a9d519402ecbbcca99333ea672a576ac936925d06116b33ea3aea312534e40 ;;
+  DanyWhere_0.11.1_x64_en-US.msi) sha=6408bad6d2d93a711ff2441b3fab8aaefadac73520caead1eb38e5911d7119d2 ;;
   DanyWhere_0.10.1_amd64.AppImage) sha=879e248c3936472c1ed843cc84f5d518a0881ffd1fe7171b83cebaae52513dd1 ;;
   DanyWhere_0.10.1_amd64.deb) sha=a50b0622940d878eb5c3e26ce8fccce791a15c1aee6284f6d6946e5f07929821 ;;
   DanyWhere_0.10.1_aarch64.app.tar.gz) sha=795c85ccf17f96909e02ed58a07f3bcacfda1d22541df1c66fa865f7798a7b16 ;;
