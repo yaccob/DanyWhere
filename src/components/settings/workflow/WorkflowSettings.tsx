@@ -47,7 +47,7 @@ import { entryInWorkflow } from "@/lib/settingsIndex";
 import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import type { AddedExit } from "./NewCommandField";
-import type { Releasing } from "./StateExitField";
+import type { Releasing } from "./stateExit";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { NotDoneYet } from "./notDoneYet";
 import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
@@ -721,7 +721,7 @@ export const WorkflowSettings: React.FC = () => {
               box.exits.includes(id),
             )}
             onOpen={openPart}
-            onAddRelease={(at, keys) => newBoxAt(at, { keys })}
+            onAddRelease={newBoxAt}
             onRemoved={() => {
               if (!isStill()) return;
               // What is missing now is said at the state the box was in.
@@ -953,9 +953,9 @@ export const WorkflowSettings: React.FC = () => {
               label={t("settings.workflow.picture.label")}
               takes={takes}
               onPick={onPick}
-              onMissing={({ from, key }) => {
+              onMissing={({ from, key, more }) => {
                 const at = drawn?.states.find(({ number }) => number === from);
-                if (at) newBoxAt(at, { keys: key });
+                if (at) newBoxAt(at, { keys: key, more });
               }}
               onAdd={(at) => openToAdd(at, true)}
               chosen={openAt}

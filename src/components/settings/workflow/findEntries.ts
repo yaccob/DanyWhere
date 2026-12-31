@@ -16,7 +16,11 @@ import {
   spokenSymbols,
   type OSType,
 } from "@/lib/utils/keyboard";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import {
+  combosOf,
+  type Drawn,
+  type DrawnBox,
+} from "@/lib/workflowDiagram/draw";
 import { PRESSED_KEY, type T } from "@/lib/workflowDiagram/fromView";
 import { drawnName } from "./circleNames";
 import type { Chosen } from "./followPicture";
@@ -50,7 +54,7 @@ export interface FindEntry {
 /** The keys of a box, for a press: one that moves with others held is found
  * by all of them and by itself, as the box shows it. */
 const keysOf = (box: DrawnBox): string[] =>
-  box.other ? [] : [...new Set([box.key, box.names])];
+  box.other ? [] : [...new Set([...combosOf(box), box.names])];
 
 /** Another name of a key than the one it is stored by. */
 const ALSO: Record<string, string> = {

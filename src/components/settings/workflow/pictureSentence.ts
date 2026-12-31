@@ -15,6 +15,8 @@ import {
   spokenSymbols,
   type OSType,
 } from "@/lib/utils/keyboard";
+import { either } from "@/lib/keyedText";
+import { mainKeyOf } from "@/lib/keyPress";
 import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { keyWayOf, landingOf, landsIn } from "./landing";
@@ -42,7 +44,7 @@ const leadsSentence = (to: number | null, drawn: Drawn, t: T): string =>
 const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
   const event = wayEvent({ first: box }, os, t, spokenKeyCombination);
   // A key a step sends is named by its symbols; a text it types stays.
-  const ownKey = sentKey(PRESSED_KEY, box.names, os, t);
+  const ownKey = sentKey(PRESSED_KEY, box.own ?? null, os, t);
   const isKey = (line: string) =>
     line === ownKey || /^[⌃⌥⌘⇧⇥↩⌫⌦↖↘⇞⇟⇪]/u.test(line);
   return {
@@ -64,19 +66,27 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
 /** What tells a state from the same one drawn elsewhere: what records there and
  * the keys down. */
 export const standsHere = (
-  { phase, held }: Pick<DrawnCircle, "phase" | "held">,
+  { phase, held, oneOf = [] }: Pick<DrawnCircle, "phase" | "held" | "oneOf">,
   os: OSType,
   t: T,
 ): string[] => {
   const runs = phaseShown(phase);
+  const spoken = (keys: string) => spokenKeyCombination(keys, os, t);
+  const down = [
+    ...held.map(spoken),
+    // Those of one main key are the same one down.
+    ...oneOf.map((group) => {
+      const main = group.map(mainKeyOf);
+      const each = group.filter((_, at) => main.indexOf(main[at]) === at);
+      return either(each.map(spoken));
+    }),
+  ];
   return [
     t(`settings.workflow.stand.phase.${runs === "rest" ? "none" : runs}`),
-    ...(held.length
+    ...(down.length
       ? [
           t("settings.workflow.stand.held", {
-            keys: held
-              .map((keys) => spokenKeyCombination(keys, os, t))
-              .join(t("settings.workflow.steps.separator")),
+            keys: down.join(t("settings.workflow.steps.separator")),
           }),
         ]
       : []),

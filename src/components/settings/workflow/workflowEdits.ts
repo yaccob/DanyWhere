@@ -18,15 +18,22 @@ export type WorkflowTarget = { circle: number } | { new: number };
  * workflow's own defaults are `set_earlier_dictations` and
  * `set_default_pieces`. */
 export type WorkflowEdit =
-  | { op: "set_event"; exit: string; on: string; keys: string | null }
+  | {
+      op: "set_event";
+      exit: string;
+      on: string;
+      keys: string | null;
+      more_keys?: string[];
+    }
   | { op: "rename_key"; from: string; to: string }
-  | { op: "change_key"; exits: string[]; keys: string }
+  | { op: "change_key"; exits: string[]; keys: string; from?: string }
   | { op: "set_target"; exit: string; to: WorkflowTarget }
   | {
       op: "add_exit";
       from: WorkflowTarget;
       on: string;
       keys: string | null;
+      more_keys?: string[];
       ms?: number | null;
       to: WorkflowTarget;
       steps: unknown;

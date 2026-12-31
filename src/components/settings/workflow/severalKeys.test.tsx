@@ -1,0 +1,371 @@
+// DanyWhere: a transition on several keys, any of which does it (user,
+// 2026-12-31): its form has a row for each, where a key is changed, taken away
+// or added without another one, says at the row of one that doesn't work why,
+// and adds nothing by itself.
+import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
+import { keysOfExit } from "@/lib/keyPress";
+import { DEFAULTS_SCOPE } from "@/lib/profileScope";
+import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts, saidText } from "@/test/drawnTexts";
+import { settingsWith } from "@/test/fixtures";
+import { press, pressKeys, renderPage, settle } from "@/test/render";
+import { setOsType } from "@/test/tauri-mock";
+import { rawTextIn } from "@/test/visible";
+import { openPanel } from "@/test/workflowPanels";
+import {
+  editedBy,
+  editingOf,
+  NOTHING_YET,
+  viewOf,
+  type Pretended,
+} from "./testdata/pretendCore";
+import type { WorkflowEdit } from "./workflowEdits";
+import type { WorkflowView } from "@/bindings";
+import { WorkflowSettings } from "./WorkflowSettings";
+
+setDefaultTimeout(120_000);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+type Way = [from: number, on: string, keys: string, to: number, does?: string];
+const made = (ways: Way[]): Pretended => {
+  const result = editedBy(NOTHING_YET, {
+    op: "several",
+    edits: ways.map(([from, on, all, to, does = ""]): WorkflowEdit => {
+      const [keys, ...more_keys] = all.split(" ");
+      return {
+        op: "add_exit",
+        from: { circle: from },
+        on,
+        keys,
+        ...(more_keys.length > 0 && { more_keys }),
+        to: { circle: to },
+        steps: does
+          .split(" ")
+          .filter(Boolean)
+          .map((name) =>
+            name === "pressed"
+              ? { do: "send_key", key: "pressed" }
+              : { do: name },
+          ),
+        like: null,
+      };
+    }),
+  });
+  if (typeof result === "string") throw new Error(result);
+  return result;
+};
+const ENDS = "stop_recording recognize post_process history insert pressed";
+/** F9 starts; ↩, ⇧↩ or Space, tapped, end; F8 does something else. */
+const HIS: Way[] = [
+  [0, "press", "f9", 1, "start_recording"],
+  [1, "release", "f9", 2],
+  [2, "press", "return shift+return space", 3],
+  [3, "release", "return shift+return space", 0, ENDS],
+  [2, "press", "f8", 0, "discard_recording"],
+];
+
+let stored = NOTHING_YET;
+const show = async (
+  ways: Way[],
+  { compact = false, more = {} as Partial<WorkflowView> } = {},
+) => {
+  setOsType("macos");
+  stored = made(ways);
+  localStorage.setItem("danywhere.workflow.compact", String(compact));
+  mockCommand("getWorkflowView", async () =>
+    ok({ ...viewOf(stored), ...more }),
+  );
+  mockCommand("getWorkflowEditing", async () => editingOf(stored));
+  mockCommand("checkWorkflowEdit", async (_scope, edit) => {
+    const next = editedBy(stored, edit as unknown as WorkflowEdit);
+    return typeof next === "string" ? next : null;
+  });
+  mockCommand("editWorkflow", async (_scope, edit) => {
+    const was = stored;
+    const next =
+      (edit as { back?: Pretended }).back ??
+      editedBy(stored, edit as unknown as WorkflowEdit);
+    if (typeof next === "string") return err(next);
+    stored = next;
+    return ok({
+      told: { kind: "changed" as const },
+      undo: { back: was } as never,
+    });
+  });
+  await renderPage(<WorkflowSettings />, {
+    settings: settingsWith({}),
+    scope: DEFAULTS_SCOPE,
+  });
+  await screen.findByTestId("workflow-picture", {}, { timeout: 60_000 });
+  await settle();
+};
+/** The combinations of each entry of the file on `on` out of `from`. */
+const keysOn = (from: number, on: string) =>
+  stored.exits
+    .filter((exit) => exit.from === from && exit.on === on)
+    .map((exit) => keysOfExit(exit).join(" "));
+
+const boxes = () =>
+  [...screen.getByTestId("workflow-svg").querySelectorAll("[data-box]")].map(
+    (at) => ({ at, event: drawnTexts(at)[0].textContent }),
+  );
+const open = async (event: string) => {
+  const { at } = boxes().find((one) => one.event === event)!;
+  await act(async () => {
+    const where = { button: 0, clientX: 10, clientY: 10 };
+    fireEvent.pointerDown(at.querySelector("rect")!, where);
+    fireEvent.pointerUp(at.querySelector("rect")!, where);
+  });
+  await settle();
+};
+const field = () => within(screen.getByTestId("workflow-field"));
+const button = (name: string | RegExp) => field().getByRole("button", { name });
+const rows = () =>
+  field()
+    .queryAllByRole("group", { name: /^Key: / })
+    .map((row) => saidText(row).trim());
+const message = () => screen.queryByTestId("workflow-message")?.textContent;
+
+const PRESS = "press ↩, ⇧↩, or Space";
+const RELEASE = "release ↩, ⇧↩, or Space";
+
+test("the form has a row for each key, in the file's order; its title, the list and “Find” name them all", async () => {
+  await show(HIS);
+  await open(PRESS);
+  expect(rows()).toEqual(["↩×", "⇧↩×", "Space×"]);
+  expect(screen.getByTestId("workflow-field").getAttribute("aria-label")).toBe(
+    `“${PRESS}” in state 2`,
+  );
+  // Which one is appended isn't named: any may have been pressed.
+  await open(RELEASE);
+  expect(field().getByTestId("box-steps").textContent).toContain(
+    "append the pressed key",
+  );
+  expect(field().getByTestId("box-steps").textContent).not.toContain(
+    "pressed key:",
+  );
+  expect(screen.getByTestId("workflow-stand").textContent).toContain(
+    "Release Enter, Shift+Enter, or Space",
+  );
+  const listed = [
+    ...screen.getByTestId("workflow-list").querySelectorAll("tbody tr"),
+  ].map((row) => saidText(row));
+  expect(listed.filter((row) => row.includes("↩⇧↩Space"))).toHaveLength(2);
+  const panel = await openPanel("find");
+  for (const typed of ["shift+enter", "space"]) {
+    await act(async () => {
+      fireEvent.change(panel.getByRole("combobox"), {
+        target: { value: typed },
+      });
+    });
+    // Pressed and let go of; beside them the state in which it is down.
+    const found = panel.getAllByRole("option").map((one) => saidText(one));
+    expect(found.filter((one) => /^(press|release) /.test(one))).toHaveLength(
+      2,
+    );
+  }
+  expect(rawTextIn()).toEqual([]);
+});
+
+test("a click on a key changes that one alone", async () => {
+  await show(HIS);
+  await open(PRESS);
+  await press(button("Change Key: ⇧↩"));
+  await pressKeys("F7");
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["return f7 space", "f8"]);
+  expect(callsOf("editWorkflow")[0][1]).toMatchObject({
+    op: "change_key",
+    from: "shift+return",
+  });
+  expect(rows()).toHaveLength(3);
+});
+
+test("× takes one away; the last has none", async () => {
+  await show(HIS);
+  await open(PRESS);
+  await press(button("Remove “↩”"));
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["shift+return space", "f8"]);
+  await press(button("Remove “Space”"));
+  await settle();
+  expect(rows()).toEqual(["⇧↩"]);
+  expect(keysOn(2, "press")).toEqual(["shift+return", "f8"]);
+  await press(button("Undo"));
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["shift+return space", "f8"]);
+  expect(rows()).toEqual(["⇧↩×", "Space×"]);
+});
+
+test("“+ Key” adds one, whose missing release stands at its row and goes in with a click, as one step of Undo", async () => {
+  await show(HIS);
+  await open(PRESS);
+  await press(button("+ Key"));
+  await pressKeys("F5");
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["return shift+return space f5", "f8"]);
+  // Nothing goes along by itself.
+  expect(keysOn(3, "release")).toEqual(["return shift+return space"]);
+  const said = field().getByTestId("key-stopped");
+  expect(said.textContent).toContain("“release F5” is missing in state 3.");
+  expect(rows()[3]).toContain("F5×");
+  // The others go: the box itself says that it runs.
+  expect(field().getByTestId("box-runs").textContent!.trim()).toBe("Runs.");
+  await press(within(said).getByRole("button", { name: "Add the Release" }));
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["return shift+return space f5"]);
+  expect(field().queryByTestId("key-stopped") === null).toBe(true);
+  await press(button("Undo"));
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["return shift+return space"]);
+  expect(keysOn(2, "press")).toEqual(["return shift+return space f5", "f8"]);
+});
+
+test("a key another transition of the state has is turned down, and that one is named; one it has itself changes nothing", async () => {
+  await show(HIS);
+  await open(PRESS);
+  await press(button("+ Key"));
+  await pressKeys("F8");
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["return shift+return space", "f8"]);
+  expect(message()).toContain(
+    "“press F8: discard text recording” in state 2 already has that key",
+  );
+  const edits = callsOf("editWorkflow").length;
+  await press(button("+ Key"));
+  await pressKeys("Space");
+  await settle();
+  expect(callsOf("editWorkflow").length).toBe(edits);
+});
+
+test("a key this computer doesn't register says so at its row, and the others go", async () => {
+  const press = made(HIS).exits.find(({ more_keys }) => more_keys)!;
+  await show(HIS, {
+    more: { unregistered_keys: [{ exit: press.id, keys: "space" }] },
+  });
+  await open(PRESS);
+  const [, , space] = field().getAllByRole("group", { name: /^Key: / });
+  expect(within(space).getByTestId("key-stopped").textContent).toContain(
+    "Space isn't registered on this computer.",
+  );
+  expect(field().queryAllByTestId("key-stopped")).toHaveLength(1);
+  expect(field().getByTestId("box-runs").textContent!.trim()).toBe("Runs.");
+});
+
+test("in the compact diagram the form of a tap changes press and release together", async () => {
+  await show(HIS, { compact: true });
+  await open("tap ↩, ⇧↩, or Space");
+  expect(rows()).toEqual(["↩×", "⇧↩×", "Space×"]);
+  await press(button("+ Key"));
+  await pressKeys("F5");
+  await settle();
+  const four = "return shift+return space f5";
+  expect([keysOn(2, "press")[0], keysOn(3, "release")[0]]).toEqual([
+    four,
+    four,
+  ]);
+  await press(button("Remove “⇧↩”"));
+  await settle();
+  expect([keysOn(2, "press")[0], keysOn(3, "release")[0]]).toEqual([
+    "return space f5",
+    "return space f5",
+  ]);
+  await press(button("Change Key: ↩"));
+  await pressKeys("F7");
+  await settle();
+  expect([keysOn(2, "press")[0], keysOn(3, "release")[0]]).toEqual([
+    "f7 space f5",
+    "f7 space f5",
+  ]);
+});
+
+test("another event keeps all its keys", async () => {
+  await show([
+    [0, "press", "f9 f10", 1, "start_recording"],
+    [1, "release", "f9 f10", 0, ENDS],
+  ]);
+  await open("release F9 or F10");
+  await press(field().getByRole("combobox", { name: "Event" }));
+  await press(screen.getByRole("option", { name: "hold" }));
+  await settle();
+  expect(keysOn(1, "time")).toEqual(["f9 f10"]);
+});
+
+const choose = async (list: string, option: string | RegExp) => {
+  await press(field().getByRole("combobox", { name: list }));
+  await press(screen.getByRole("option", { name: option }));
+};
+
+test("a new one is added on several keys at once, and its release has one place for all", async () => {
+  await show(HIS.slice(0, 2));
+  const state = screen
+    .getByTestId("workflow-svg")
+    .querySelector('[data-state="2"] circle')!;
+  await act(async () => {
+    fireEvent.pointerDown(state, { button: 0, clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(state, { button: 0, clientX: 1, clientY: 1 });
+  });
+  await settle();
+  await press(button("Add a Transition"));
+  await press(button("Choose Key"));
+  await pressKeys("Enter");
+  await press(button("+ Key"));
+  await pressKeys("Space");
+  expect(rows()).toEqual(["↩×", "Space×"]);
+  await choose("Event", "press down");
+  await choose("Leads to", "a new state");
+  await press(button("Add"));
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["enter space"]);
+  // One way behind it, one release for both.
+  const places = screen
+    .getByTestId("workflow-svg")
+    .querySelectorAll("[data-place]");
+  expect(places).toHaveLength(1);
+  expect(places[0].getAttribute("aria-label")).toBe("release ↩ or Space");
+  await press(button("Add the Release"));
+  expect(rows().map((row) => row.replace(/^.*?(?=↩|Space)/, ""))).toEqual([
+    "↩×",
+    "Space×",
+  ]);
+  await choose("Leads to", /^rest/);
+  await press(button("Add"));
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["enter space"]);
+});
+
+test("two releases on one key stand beside each other, each for the combination it was pressed as", async () => {
+  await show([
+    [0, "press", "f9", 1, "start_recording"],
+    [1, "release", "f9", 2],
+    [2, "press", "return shift+return", 3],
+    [3, "release", "return", 0, ENDS],
+  ]);
+  const state = screen
+    .getByTestId("workflow-svg")
+    .querySelector('[data-state="3"] circle')!;
+  await act(async () => {
+    fireEvent.pointerDown(state, { button: 0, clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(state, { button: 0, clientX: 1, clientY: 1 });
+  });
+  await settle();
+  await press(button("Add a Transition"));
+  await press(button("Choose Key"));
+  await pressKeys("ShiftLeft", "Enter");
+  await choose("Event", "let go");
+  await choose("Leads to", /^rest/);
+  expect(field().queryByTestId("workflow-impossible") === null).toBe(true);
+  await press(button("Add"));
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["return", "shift+enter"]);
+});

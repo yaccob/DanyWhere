@@ -32,15 +32,11 @@ import {
   releaseForm,
   restAndNewFirst,
   type Impossible,
+  type Releasing,
   type StateExit,
 } from "./stateExit";
 import { useRefusal } from "./useRefusal";
 import { quotedList, refusalSentence } from "./workflowEdits";
-
-/** A release to be added: its key. */
-export interface Releasing {
-  keys: string;
-}
 
 /**
  * DanyWhere: in the field at a state a new box, in the form every key has
@@ -120,6 +116,7 @@ export const StateExitField: React.FC<
   const why: Impossible | null = impossible(editing, circle, form);
   const refused =
     why === null && code !== null ? refusalSentence(code, t) : null;
+  const putKeys = ([first, ...more]: string[]) => put({ keys: first, more });
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, called);
   const events = eventsForNew(downHere, keys, runs);
@@ -241,12 +238,17 @@ export const StateExitField: React.FC<
   return (
     <KeyForm
       testId="workflow-add"
-      keys={keys}
+      all={now.all}
       among={among}
       // Rest takes no letter alone where it could never be typed again
       // (`key_combo::registration`); any other state does.
       captureId={(at) => `${atRest ? "workflow" : "workflow_state"}:new:${at}`}
-      onKey={(captured) => put({ keys: captured })}
+      onKey={(next, from) =>
+        putKeys(
+          from ? now.all.map((one) => (one === from ? next : one)) : [next],
+        )
+      }
+      onKeys={putKeys}
       events={events}
       on={on}
       onEvent={(value) => put({ on: value })}

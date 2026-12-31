@@ -8,7 +8,7 @@
  * new key of a box put on another alone.
  */
 import type { WorkflowEditing } from "@/bindings";
-import { mainKeyOf } from "@/lib/keyPress";
+import { keysOfExit, mainKeyOf } from "@/lib/keyPress";
 import type {
   Drawn,
   DrawnAt,
@@ -259,14 +259,15 @@ export const renumbered = (
     const isRenamed =
       was.keys === renamed?.from &&
       (!renamed?.only || renamed.only.includes(id));
-    const keys = isRenamed ? renamed?.to : was.keys;
+    // Two exits of a state share none, whichever of them came or went.
+    const keys = [...keysOfExit(was), ...(isRenamed ? [renamed.to] : [])];
     const from = circles.get(was.from);
     return (
       after.editing?.exits.find(
         (exit) =>
           exit.from === from &&
           exit.on === was.on &&
-          (exit.keys === keys || exit.keys === was.keys),
+          keysOfExit(exit).some((key) => keys.includes(key)),
       )?.id ?? null
     );
   };

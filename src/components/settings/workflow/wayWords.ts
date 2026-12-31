@@ -4,7 +4,8 @@
  * of the two moments what happens then.
  */
 import type { EditableExit } from "@/bindings";
-import { marked } from "@/lib/keyedText";
+import { either, marked } from "@/lib/keyedText";
+import { keysOfExit } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { DrawAction, Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { oneTapOf, type KeyWay } from "./landing";
@@ -19,7 +20,13 @@ const EVENTS: Record<string, string> = {
 
 /** How an event writes its key: as the system names it, in words
  * (`spokenKeyCombination`), or marked, to be drawn as caps (`marked`). */
-type Naming = typeof formatKeyCombination;
+type Naming = typeof formatKeyCombination | typeof marked;
+
+/** `keys`, any of which is meant, written so. */
+const keyWords = (keys: readonly string[], os: OSType, t: T, named: Naming) =>
+  named === marked
+    ? marked(keys)
+    : either(keys.map((one) => named(one, os, t)));
 
 /** What moves at `first` as one event, a tap where its press and its release
  * are one. */
@@ -32,7 +39,7 @@ export const wayEvent = (
   first.other
     ? first.event
     : t(`settings.workflow.drawing.${tap ? "tap" : EVENTS[first.on]}`, {
-        key: named(first.names, os, t),
+        key: keyWords([first.names, ...(first.more ?? [])], os, t, named),
       });
 
 /** What moves at `box` as its field names it: the tap it is a half of, where
@@ -48,15 +55,15 @@ export const boxEvent = (
 };
 /** The event of an exit that no box of the picture stands for. */
 export const exitEvent = (
-  { on, keys }: Pick<EditableExit, "on" | "keys">,
+  exit: Pick<EditableExit, "on" | "keys" | "more_keys">,
   os: OSType,
   t: T,
   named: Naming = formatKeyCombination,
 ): string =>
-  on === "press" && keys === OTHER_KEY
+  exit.on === "press" && exit.keys === OTHER_KEY
     ? t("settings.workflow.drawing.otherKey")
-    : t(`settings.workflow.drawing.${EVENTS[on]}`, {
-        key: named(keys ?? "", os, t),
+    : t(`settings.workflow.drawing.${EVENTS[exit.on]}`, {
+        key: keyWords(keysOfExit(exit), os, t, named),
       });
 
 /** What moves at `first`, its key marked, as the lists draw it. */

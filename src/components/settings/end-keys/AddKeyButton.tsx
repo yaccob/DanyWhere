@@ -10,8 +10,8 @@ interface AddKeyButtonProps {
   /** The capture's id for a capture that starts at `now`, e.g.
    * `end_key:end_<now>`. */
   captureId: (now: number) => string;
-  /** The button's text ("Add End Shortcut"). */
-  label: string;
+  /** The button's text ("Add End Shortcut"), or the key it changes. */
+  label: React.ReactNode;
   /** DanyWhere: what a screen reader and the pointer call the button where
    * its text is the key itself ("Change Key: ⌃ Space"). */
   name?: string;

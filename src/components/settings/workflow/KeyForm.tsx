@@ -2,11 +2,12 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { KeyedText } from "@/components/shared/KeyedText";
 import { marked } from "@/lib/keyedText";
+import { isAmong } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { FieldSection } from "./FieldSection";
-import { menuFor } from "./fieldStyle";
+import { FIELD_BUTTON, menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
 import { isBothHalves, type EventHere, type FormEvent } from "./possibleHere";
 import { TakesFromTyping } from "./TakesFromTyping";
@@ -17,7 +18,7 @@ const P = "settings.workflow.possible";
  * DanyWhere: the one form of a key in a state, for one that is there
  * (`BoxField`), whose changes are stored at once, and for a new one
  * (`StateExitField`), which is there only with "Add" (user, 2026-12-28): its
- * key, what happens to it, all of it, what can't be grey with why, its
+ * key or several any of which does it, one row for each, what happens to it, all of it, what can't be grey with why, its
  * actions, of a tap those as it goes up, and where it leads. `actions` is an
  * `ActionsPart`, `foot` what one does with the key; for
  * a new one where it leads stands there too, and `leads` is what a new state
@@ -25,12 +26,18 @@ const P = "settings.workflow.possible";
  */
 export const KeyForm: React.FC<{
   testId: string;
-  /** The key; empty while none is chosen. */
-  keys: string;
+  /** The combinations it is on, any of which does it; none while its key is
+   * still to be chosen. */
+  all: readonly string[];
   /** Keys that can be meant without pressing one: those down there. */
   among?: readonly string[];
   captureId?: (now: number) => string;
-  onKey: (keys: string) => void;
+  /** The key chosen, in the place of `from` where there was one. */
+  onKey: (keys: string, from?: string) => void;
+  /** Gives it these; none where it is on "any other key". */
+  onKeys?: (all: string[]) => void;
+  /** What is to be said of one of several, at its row. */
+  noteOf?: (keys: string) => React.ReactNode;
   events: readonly EventHere[];
   /** Empty while none is chosen. */
   on: FormEvent | "";
@@ -46,10 +53,12 @@ export const KeyForm: React.FC<{
   foot: React.ReactNode;
 }> = ({
   testId,
-  keys,
+  all,
   among = [],
   captureId,
   onKey,
+  onKeys,
+  noteOf,
   events,
   on,
   onEvent,
@@ -62,6 +71,7 @@ export const KeyForm: React.FC<{
   foot,
 }) => {
   const { t } = useTranslation();
+  const [keys = ""] = all;
   const named = (which: string) => formatKeyCombination(which, os, t);
   const options = events.map(({ on: value, cannot }) => ({
     value,
@@ -83,19 +93,22 @@ export const KeyForm: React.FC<{
     disabled: cannot !== null,
   }));
   const change = t("settings.workflow.edit.changeKey");
+  const pressKeys = t("settings.workflow.edit.pressKeys");
+  /** Whether its key is one of a list, those that are down there. */
+  const fromList = among.length > (keys ? 1 : 0) && all.length < 2;
   const chosen = options.find(({ value }) => value === on);
   return (
     <div className="space-y-2" data-testid={testId}>
       <FormRow
-        grouped
+        grouped={!keys}
         label={
-          keys && among.length < 2
-            ? t("settings.workflow.edit.key", { keys: marked(keys) })
+          keys && !fromList
+            ? t("settings.workflow.edit.key", { keys: "" })
             : // That none is chosen stands with "Add", which waits for it.
               t(`${P}.whichKey`)
         }
       >
-        {(among.length > 1 || (among.length > 0 && !keys)) && (
+        {fromList && (
           <Dropdown
             ariaLabel={t(`${P}.whichKey`)}
             compact
@@ -105,23 +118,68 @@ export const KeyForm: React.FC<{
               text: named(value),
             }))}
             selectedValue={keys}
-            onSelect={onKey}
+            onSelect={(value) => onKey(value, keys)}
           />
         )}
-        {captureId && (
+        {(keys ? all : [""]).map((one) => (
+          <div
+            key={one}
+            role={one ? "group" : undefined}
+            aria-label={
+              one && t("settings.workflow.edit.key", { keys: named(one) })
+            }
+            className={`flex flex-wrap items-center gap-x-2 ${all.length > 1 ? "basis-full" : ""}`}
+          >
+            {captureId ? (
+              <AddKeyButton
+                captureId={captureId}
+                label={
+                  !one ? (
+                    t("settings.workflow.edit.chooseKey")
+                  ) : fromList ? (
+                    change
+                  ) : (
+                    <KeyedText text={marked(one)} />
+                  )
+                }
+                name={
+                  one
+                    ? t("settings.workflow.box.ownValue", {
+                        name: change,
+                        value: named(one),
+                      })
+                    : undefined
+                }
+                pressKeys={pressKeys}
+                onAdd={(next) => onKey(next, one)}
+                onCapturingChange={onCapturing}
+              />
+            ) : (
+              <KeyedText text={marked(one)} />
+            )}
+            {onKeys && all.length > 1 && (
+              <button
+                type="button"
+                className={FIELD_BUTTON}
+                aria-label={t("settings.workflow.box.removeStep", {
+                  step: named(one),
+                })}
+                onClick={() => onKeys(all.filter((other) => other !== one))}
+              >
+                ×
+              </button>
+            )}
+            {noteOf?.(one)}
+          </div>
+        ))}
+        {keys && captureId && onKeys && (
           <AddKeyButton
             captureId={captureId}
-            label={keys ? change : t("settings.workflow.edit.chooseKey")}
-            name={
-              keys
-                ? t("settings.workflow.box.ownValue", {
-                    name: change,
-                    value: named(keys),
-                  })
-                : undefined
-            }
-            pressKeys={t("settings.workflow.edit.pressKeys")}
-            onAdd={onKey}
+            label={`+ ${t("settings.workflow.list.key")}`}
+            pressKeys={pressKeys}
+            onAdd={(next) => {
+              if (!isAmong(all, next)) onKeys([...all, next]);
+            }}
             onCapturingChange={onCapturing}
           />
         )}
@@ -141,7 +199,8 @@ export const KeyForm: React.FC<{
           {chosen.description}
         </p>
       )}
-      {taken && <TakesFromTyping keys={keys} os={os} />}
+      {taken &&
+        all.map((one) => <TakesFromTyping key={one} keys={one} os={os} />)}
       {notes}
       <FieldSection>{actions}</FieldSection>
       {leads && <FieldSection>{leads}</FieldSection>}

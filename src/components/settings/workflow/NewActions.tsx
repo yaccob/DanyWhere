@@ -37,7 +37,9 @@ export const NewActions: React.FC<
 > = ({ now, put, here: from, editing, drawn, ...given }) => {
   const { keys } = now;
   const { steps } = now.does;
-  const around = { ...given, own: keys };
+  // Of several, or where several lead, nobody can say which was pressed.
+  const isOne = now.all.length < 2 && !from.oneOf?.flat().includes(keys);
+  const around = { ...given, own: isOne ? keys : "" };
   // A tap's key goes up out of a state that has no number yet.
   const here = isBothHalves(now.on) ? { ...from, circles: [] } : from;
   const onSteps = (own: Step[]) => put({ does: "", own });

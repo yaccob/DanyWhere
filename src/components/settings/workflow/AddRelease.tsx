@@ -4,6 +4,7 @@ import { KeyedText } from "@/components/shared/KeyedText";
 import { marked } from "@/lib/keyedText";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
+import type { Releasing } from "./stateExit";
 
 /**
  * DanyWhere: the way to the box that is missing where a key is let go of in
@@ -14,31 +15,31 @@ import { Button } from "../../ui/Button";
 export const AddRelease: React.FC<{
   circle: DrawnCircle;
   drawn: Drawn;
-  /** Only for these keys. */
-  keys?: readonly string[];
+  /** Only for these. */
+  releases?: readonly Releasing[];
   /** Whether the button names its key beside the only one. */
   named?: boolean;
-  onAddRelease: (circle: DrawnCircle, keys: string) => void;
-}> = ({ circle, drawn, keys: only, named = false, onAddRelease }) => {
+  onAddRelease: (circle: DrawnCircle, release: Releasing) => void;
+}> = ({ circle, drawn, releases: only, named = false, onAddRelease }) => {
   const { t } = useTranslation();
   const missing =
     only ??
     drawn.missing
       .filter(({ from }) => from === circle.number)
-      .map(({ key }) => key);
+      .map(({ key, more }) => ({ keys: key, more }));
   if (missing.length === 0) return null;
   const text = t("settings.workflow.form.addRelease");
   return (
     <div className="flex flex-wrap gap-2">
-      {missing.map((keys) => (
+      {missing.map(({ keys, more = [] }) => (
         <Button
           key={keys}
           variant="secondary"
           size="sm"
-          onClick={() => onAddRelease(circle, keys)}
+          onClick={() => onAddRelease(circle, { keys, more })}
         >
           {named || missing.length > 1 ? (
-            <KeyedText text={`${text}: ${marked(keys)}`} />
+            <KeyedText text={`${text}: ${marked([keys, ...more])}`} />
           ) : (
             text
           )}

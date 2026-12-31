@@ -5239,6 +5239,11 @@ on: string;
  */
 keys: string | null; 
 /**
+ * Further combinations that do the same, in the file's order; left out
+ * where there is one alone.
+ */
+more_keys?: string[]; 
+/**
  * A hold time of its own.
  */
 ms: number | null; to: number; 
@@ -7113,6 +7118,11 @@ id: string;
  * them (`WorkflowState::held`), and what is recorded.
  */
 state: number; down: string[]; phase: StatePhase; 
+/**
+ * The one combination of several that doesn't work there; left out where
+ * the whole box doesn't run.
+ */
+keys?: string; 
 /**
  * What is missing for it to run, the nearest to it.
  */
@@ -11167,6 +11177,10 @@ export type WorkflowNotTaken =
  */
 export type WorkflowPrompt = { id: string; name: string }
 /**
+ * One combination of a transition, taken apart as its first is.
+ */
+export type WorkflowCombo = { keys: string; main_key: string; modifiers: string[] }
+/**
  * A circle with the keys down in it.
  */
 export type WorkflowState = { circle: number; 
@@ -11190,7 +11204,12 @@ held: string[];
  * workflow, since a combination ends with its main key. A key of
  * modifiers only (⌥ right, Fn) is its own main key.
  */
-main_keys: string[] }
+main_keys: string[]; 
+/**
+ * Of each group exactly one is down, which isn't among `held`; left out
+ * where there is none.
+ */
+one_of?: WorkflowCombo[][] }
 /**
  * A step as the drawing names it: its action and the parameters it sets.
  */
@@ -11255,6 +11274,11 @@ main_key: string;
  */
 modifiers: string[]; 
 /**
+ * Further combinations that do the same, in the file's order; left out
+ * where there is one alone.
+ */
+more?: WorkflowCombo[]; 
+/**
  * The index of the state it leads to; none for rest.
  */
 to: number | null; 
@@ -11291,6 +11315,11 @@ exit_pieces: ExitPiecesView[];
  * here.
  */
 unregistered: string[]; 
+/**
+ * Single combinations this system doesn't register, of exits another one of
+ * which it does; left out where there are none.
+ */
+unregistered_keys?: { exit: string; keys: string }[]; 
 /**
  * The states of [`Self::diagram`] nothing leads to here: no key that
  * comes to DanyWhere on this system, and no command from outside

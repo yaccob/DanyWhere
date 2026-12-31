@@ -12,7 +12,8 @@ import type { NewExitProps } from "./NewCommandField";
 import type { LacksAt } from "./notRunning";
 import { standsHere } from "./pictureSentence";
 import { ReadyToFill } from "./ReadyToFill";
-import { StateExitField, type Releasing } from "./StateExitField";
+import type { Releasing } from "./stateExit";
+import { StateExitField } from "./StateExitField";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { StoppedElsewhere } from "./StoppedElsewhere";
 
@@ -125,7 +126,7 @@ export const CircleField: React.FC<
         <AddRelease
           circle={circle}
           drawn={props.drawn}
-          onAddRelease={(_, keys) => onAdd({ keys })}
+          onAddRelease={(_, release) => onAdd(release)}
         />
       )}
       {!adding && (

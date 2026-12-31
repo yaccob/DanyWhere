@@ -14,10 +14,17 @@ import type {
   DrawnBox,
   Moves,
 } from "@/lib/workflowDiagram/draw";
+import { combosOf } from "@/lib/workflowDiagram/draw";
 import type { EditableExit } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { mainKeyOf } from "@/lib/keyPress";
 import { drawnName } from "./circleNames";
+
+/** Whether a main key of `a` is one of `b` too. */
+const shareKey = (a: DrawnBox, b: DrawnBox): boolean =>
+  combosOf(a).some((key) =>
+    combosOf(b).some((other) => mainKeyOf(key) === mainKeyOf(other)),
+  );
 
 /** The box that lets go of the key of `box` where that leads; the main key
  * tells, since the modifiers pressed with it may be up by then. */
@@ -26,9 +33,7 @@ const releaseOf = (drawn: Drawn, box: DrawnBox): DrawnBox | undefined =>
     ? undefined
     : drawn.boxes.find(
         (one) =>
-          one.from === box.to &&
-          one.on === "release" &&
-          mainKeyOf(one.key) === mainKeyOf(box.key),
+          one.from === box.to && one.on === "release" && shareKey(one, box),
       );
 
 /** The numbers of the picture's circles; null for rest. */

@@ -22,6 +22,7 @@ export const DRAWING_WORDS: DrawWords = {
   release: (name) => `${name} loslassen`,
   hold: (name) => `${name} festhalten`,
   tap: (name) => `${name} tippen`,
+  either: (names) => names.join(" oder "),
   moves: {
     press: "drücken",
     release: "loslassen",

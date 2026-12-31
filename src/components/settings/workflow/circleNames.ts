@@ -1,6 +1,8 @@
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
+import { either } from "@/lib/keyedText";
+import { keysOfExit } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { oneTapOf } from "./landing";
 import { actionsInWords, boxEvent } from "./wayWords";
@@ -135,7 +137,8 @@ export const exitName = (
           does: box.text,
         })
       : box.event;
-  return `${t(`settings.workflow.edit.events.${exit.on}`)} ${formatKeyCombination(exit.keys ?? "", os, t)}`;
+  const keys = keysOfExit(exit).map((one) => formatKeyCombination(one, os, t));
+  return `${t(`settings.workflow.edit.events.${exit.on}`)} ${either(keys)}`;
 };
 
 /** The boxes of `exits` in the picture, each once, by what happens and the

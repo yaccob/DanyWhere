@@ -22,7 +22,7 @@ export type CirclePhase = StatePhase;
 /** Where a transition leaves: the states of the workflow, and what runs there,
  * which the state clicked in the picture says and nothing else: the same state
  * of the workflow may be come to with a recording and without one. */
-export type Here = Pick<DrawnCircle, "circles" | "phase">;
+export type Here = Pick<DrawnCircle, "circles" | "phase" | "oneOf">;
 
 /** Whether `circle` is only on the way to rest: nothing but the release of the
  * keys an end left down leads out of it. The program has such circles between

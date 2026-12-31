@@ -117,9 +117,9 @@ test("the form at a box: its title, its key, its actions and the keys to choose 
   expect(said(field().querySelector("[data-field-title] p")!)).toBe(
     "“press [⇧↩]” in state 2",
   );
-  expect(
-    said(within(field()).getByRole("group", { name: "Key: ⇧↩" })),
-  ).toContain("Key: [⇧↩]");
+  expect(said(within(field()).getByRole("group", { name: "Key: ⇧↩" }))).toBe(
+    "[⇧↩]",
+  );
   const [, , pressed, sent] = within(
     within(field()).getByTestId("box-steps"),
   ).getAllByRole("listitem");

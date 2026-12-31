@@ -11,7 +11,7 @@
  * added along (user, 2026-12-29), the page says which one is missing.
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
-import { identicalPress, mainKeyOf } from "@/lib/keyPress";
+import { asExitKeys, isAmong, keysOfExit } from "@/lib/keyPress";
 import { effect, effectsOf, passing, SWITCH, type Effect } from "./boxActions";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import type { AddedExit } from "./NewCommandField";
@@ -39,6 +39,8 @@ type From = Pick<DrawnCircle, "circles" | "called" | "phase">;
 export interface StateExit {
   on: FormEvent | "";
   keys: string;
+  /** Further combinations that are to do the same. */
+  more?: string[];
   /** An effect, by its name. */
   does: string;
   /** The actions once the person changed them one by one: they hold instead
@@ -59,10 +61,11 @@ export const NOTHING_CHOSEN: StateExit = {
 };
 
 /** A release still to be added: its key and event, nothing else. */
-export const releaseForm = ({ keys }: { keys: string }): StateExit => ({
+export type Releasing = Pick<StateExit, "keys" | "more">;
+export const releaseForm = (release: Releasing): StateExit => ({
   ...NOTHING_CHOSEN,
   on: "release",
-  keys,
+  ...release,
 });
 
 /** What the actions `steps` are, none of them only leading on. */
@@ -77,6 +80,8 @@ export interface Filled {
   /** This, the key and the target are empty while still to be chosen. */
   on: FormEvent | "";
   keys: string;
+  /** All of them; none while the key is still to be chosen. */
+  all: string[];
   does: Effect;
   /** The keys still down afterwards. */
   down: string[];
@@ -90,8 +95,8 @@ export interface Changed {
   does: Effect;
 }
 
-/** The exit the states `from` have on `on` of `keys`; a tap begins with a
- * press. */
+/** The exit the states `from` have on `on` of `keys`, by that very combination:
+ * a release takes the one it was pressed as. A tap begins with a press. */
 const exitOn = (
   editing: WorkflowEditing,
   from: readonly number[],
@@ -102,10 +107,7 @@ const exitOn = (
     (exit) =>
       from.includes(exit.from) &&
       exit.on === (isBothHalves(on) ? "press" : on) &&
-      exit.keys !== null &&
-      (exit.on === "press"
-        ? identicalPress(exit.keys, keys)
-        : mainKeyOf(exit.keys) === mainKeyOf(keys)),
+      isAmong(keysOfExit(exit), keys),
   );
 
 /** `circles` as a list of targets has them: rest and a new state, which one
@@ -131,7 +133,7 @@ export const filled = (
   here: From,
   form: StateExit,
 ): Filled => {
-  const { on, keys, to } = form;
+  const { on, keys, more = [], to } = form;
   const down = surelyDownAt(editing, here.called);
   const { earlier_dictations: earlier } = editing.defaults;
   const does =
@@ -141,6 +143,7 @@ export const filled = (
   return {
     on,
     keys,
+    all: keys ? [keys, ...more] : [],
     does,
     down: on
       ? downAfter(down, on, keys, passing(does.steps, "", keys))
@@ -160,35 +163,37 @@ export const impossible = (
   here: From,
   form: StateExit,
 ): Impossible | null => {
-  const { on, keys, to } = filled(editing, here, form);
-  if (!keys || !on || !to) return null;
-  const has = exitOn(editing, here.circles, on, keys);
-  if (has) return { kind: "taken", keys, by: has.id };
+  const { on, all, to } = filled(editing, here, form);
+  if (!on || !to) return null;
+  for (const keys of all) {
+    const has = exitOn(editing, here.circles, on, keys);
+    if (has) return { kind: "taken", keys, by: has.id };
+  }
   return null;
 };
 
 const exit = (
   from: WorkflowTarget,
   on: string,
-  keys: string,
+  all: readonly string[],
   to: WorkflowTarget,
   does: Pick<Effect, "steps" | "like"> | null,
 ): WorkflowEdit => ({
   op: "add_exit",
   from,
   on,
-  keys,
+  ...asExitKeys(all),
   to,
-  steps: passing(does?.steps ?? [], "", keys),
+  steps: passing(does?.steps ?? [], "", all[0]),
   like: does?.like ?? null,
 });
 
-/** A tap as it is stored: `keys` go down out of each of `starts` into
+/** A tap as it is stored: one of `keys` goes down out of each of `starts` into
  * `pressed`, which does nothing, and up again to `to`, which does what the tap
  * does. */
 export const tapping = (
   starts: WorkflowTarget[],
-  keys: string,
+  keys: readonly string[],
   pressed: WorkflowTarget,
   to: WorkflowTarget,
   does: Effect,
@@ -230,8 +235,8 @@ export const addingOf = (
   const starts = here.circles.map((circle) => ({ circle }));
   const to = target(now.to);
   const edits = isBothHalves(now.on)
-    ? tapping(starts, now.keys, { new: 1 }, to, now.does)
-    : starts.map((start) => exit(start, now.on, now.keys, to, now.does));
+    ? tapping(starts, now.all, { new: 1 }, to, now.does)
+    : starts.map((start) => exit(start, now.on, now.all, to, now.does));
   if (now.to === NEW) edits.push(...newState(form.name));
   return several(edits);
 };
@@ -262,6 +267,7 @@ export const doingNow = (
           from: { circle: of.from },
           on: of.on,
           keys: of.keys,
+          more_keys: of.more_keys,
           ms: of.ms,
           to: to ?? { circle: of.to },
           steps: does.steps,

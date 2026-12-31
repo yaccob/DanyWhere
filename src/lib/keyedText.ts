@@ -1,8 +1,21 @@
-/** `keys`, a combination as it is stored, marked in a text for where keys
- * are drawn as caps (`KeyedText`, the picture of a workflow): it stands where
- * the key's name would. */
-export const marked = (keys: string): string => `${keys}`;
+import i18next from "i18next";
 
-/** `text` around its marked keys: the words at the even places, a
- * combination at each odd one. */
-export const keyedParts = (text: string): string[] => text.split(/(.*?)/u);
+/** `keys`, a combination as it is stored or several any of which is meant,
+ * marked in a text for where keys are drawn as caps (`KeyedText`, the picture
+ * of a workflow): it stands where the key's name would. */
+export const marked = (keys: string | readonly string[]): string =>
+  `\uE000${typeof keys === "string" ? keys : keys.join("\uE002")}\uE001`;
+
+/** `text` around its marked keys: the words at the even places, at each odd
+ * one the combinations that are meant there. */
+export const keyedParts = (text: string): string[] =>
+  text.split(/\uE000(.*?)\uE001/u);
+export const combosIn = (part: string): string[] => part.split("\uE002");
+
+/** Several names, any of which is meant, in the language of the page. */
+export const either = (names: readonly string[]): string =>
+  names.length === 1
+    ? names[0]
+    : new Intl.ListFormat(i18next.language, { type: "disjunction" }).format(
+        names,
+      );

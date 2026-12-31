@@ -448,7 +448,7 @@ export const offersAt = (
   // What was typed before the recording has long reached the app.
   const beside = BESIDE.filter(
     (action) =>
-      (action !== PRESSED || ownKey) &&
+      (action !== PRESSED || ownKey !== null) &&
       (action !== "append_typed" || phase !== "idle"),
   );
 

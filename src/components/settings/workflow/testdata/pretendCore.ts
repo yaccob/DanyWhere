@@ -13,12 +13,18 @@ import type {
   Lacks,
   Result,
   Told,
+  WorkflowCombo,
   WorkflowEditing,
   WorkflowMoves,
   WorkflowTransition,
   WorkflowView,
 } from "@/bindings";
-import { mainKeyOf as readMainKey, samePress } from "@/lib/keyPress";
+import {
+  asExitKeys,
+  keysOfExit,
+  mainKeyOf as readMainKey,
+  samePress,
+} from "@/lib/keyPress";
 import { phaseThrough } from "../boxActions";
 import type { CirclePhase } from "../circleFacts";
 import { asDrawn, stepsOf } from "../stepsOfExit";
@@ -27,6 +33,8 @@ import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
 interface Down {
   keys: string;
   held: boolean;
+  /** The others of its transition, one of which may be down in its place. */
+  more?: string[];
 }
 /** A state with the keys that are down in it and what records there. */
 interface Place {
@@ -51,11 +59,19 @@ const mainName = (keys: string) => {
   return main.startsWith("modifiers ") ? keys : main;
 };
 const same = (a: string, b: string) => mainKeyOf(a) === mainKeyOf(b);
+const allOf = ({ keys, more = [] }: Pick<Down, "keys" | "more">) => [
+  keys,
+  ...more,
+];
+const sameAny = (a: readonly string[], b: readonly string[]) =>
+  a.some((one) => b.some((other) => same(one, other)));
 const nameOf = ({ circle, down, phase }: Place) =>
   JSON.stringify([
     circle,
     phase,
-    down.map(({ keys, held }) => `${mainKeyOf(keys)} ${held}`).sort(),
+    down
+      .map((one) => `${allOf(one).map(mainKeyOf).join("|")} ${one.held}`)
+      .sort(),
   ]);
 
 /** The keys `exit` hands on to the app in front. */
@@ -86,16 +102,23 @@ const moved = (
   exit: EditableExit,
   { down }: Place,
 ): Omit<Place, "phase"> | null => {
-  const keys = exit.keys ?? "";
-  const others = down.filter((one) => !same(one.keys, keys));
-  const own = down.find((one) => same(one.keys, keys));
+  const all = keysOfExit(exit);
+  const [keys, ...more] = all;
+  const others = down.filter((one) => !sameAny(allOf(one), all));
+  const own = down.find((one) => sameAny(allOf(one), all));
   switch (exit.on) {
     case "command":
       return { circle: exit.to, down };
     case "press":
       return own
         ? null
-        : { circle: exit.to, down: [...others, { keys, held: false }] };
+        : {
+            circle: exit.to,
+            down: [
+              ...others,
+              { keys, held: false, ...(more.length > 0 && { more }) },
+            ],
+          };
     case "release":
       return own ? { circle: exit.to, down: others } : null;
     default:
@@ -147,7 +170,7 @@ const letsGo = (exits: EditableExit[], circle: number, keys: string) =>
     (exit) =>
       exit.from === circle &&
       exit.on === "release" &&
-      same(exit.keys ?? "", keys),
+      keysOfExit(exit).some((key) => same(key, keys)),
   );
 
 /** Of each place in `drawn` the first it is drawn as one with (`as_one` in
@@ -203,6 +226,12 @@ interface DrawnState extends Place {
 const ignores = (exit: EditableExit): boolean =>
   exit.on === "press" && exit.from === exit.to && stepsOf(exit).length === 0;
 
+const comboOf = (keys: string): WorkflowCombo => ({
+  keys,
+  main_key: mainName(keys),
+  modifiers: [],
+});
+
 /** The picture of `exits`: its states and transitions, the places each state is
  * drawn for, and the boxes no key ever comes to, which stand there all the
  * same. */
@@ -211,7 +240,7 @@ const drawnOf = (exits: EditableExit[]) => {
   // The hold time alone tells no two states of a circle apart.
   const unheld = ({ down, ...place }: Place): Place => ({
     ...place,
-    down: down.map(({ keys }) => ({ keys, held: false })),
+    down: down.map((one) => ({ ...one, held: false })),
   });
   const drawn: Place[] = [];
   const at = new Map<string, number>();
@@ -244,6 +273,7 @@ const drawnOf = (exits: EditableExit[]) => {
       to,
       exit: exit.id,
       steps: stepsOf(exit).map(asDrawn),
+      ...(exit.more_keys?.length && { more: exit.more_keys.map(comboOf) }),
     };
   };
   const ways = drawn.flatMap((place, from) =>
@@ -314,12 +344,17 @@ export const keysAtOf = (
   const { states, places } = drawnOf(exits);
   const all = states.map(({ circle, number }, at): KeysAt => {
     const ways = places.get(at) ?? [];
-    const all = ways.flatMap(({ down }) => down);
+    // Of a transition's several keys each is down on some ways only.
+    const all = ways.flatMap(({ down }) =>
+      down.flatMap((one) =>
+        allOf(one).map((keys) => ({ keys, held: one.held, more: one.more })),
+      ),
+    );
     const down: KeyDownAt[] = [];
-    for (const { keys } of all) {
+    for (const { keys, more } of all) {
       if (down.some((one) => same(one.keys, keys))) continue;
       const own = all.filter((one) => same(one.keys, keys));
-      const always = own.length === ways.length;
+      const always = !more && own.length === ways.length;
       // Where no exit waits for its release it goes up all the same and can
       // be pressed again; with a secret recording's key, that one ends.
       const goesUp =
@@ -410,6 +445,10 @@ const tapsIn = (
       : [];
   });
 
+/** The keys down for sure, not those one of which is. */
+const heldIn = ({ down }: Pick<Place, "down">) =>
+  down.filter(({ more }) => !more).map(({ keys }) => keys);
+
 /** What the page reads of `workflow` to draw it. */
 export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
   const { states, places, transitions, never } = drawnOf(exits);
@@ -422,7 +461,7 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
       {
         id: exit,
         state: at.circle,
-        down: at.down.map(({ keys }) => keys),
+        down: heldIn(at),
         phase: at.phase,
         lacks: [one],
       },
@@ -435,10 +474,20 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
     }
     const { circle } = states[to];
     const there = places.get(to) ?? [];
-    const down = there.flatMap((place) => place.down.map(({ keys }) => keys));
+    const down = there.flatMap((place) => place.down.flatMap(allOf));
     const keys = [...new Set(down)].filter(
       (key) => !letsGo(exits, circle, key),
     );
+    // Of several those that are let go of there work.
+    const own = keysOfExit(exits.find(({ id }) => id === exit)!);
+    const off = keys.filter((key) => own.includes(key));
+    if (off.length > 0 && off.length < own.length)
+      return off.flatMap((key) =>
+        lacks({ kind: "release", keys: [key], state: circle }).map((one) => ({
+          ...one,
+          keys: key,
+        })),
+      );
     const isEmpty = !exits.some((one) => one.from === circle);
     const kind =
       states[to].phase !== "idle" && isEmpty ? "end-of-recording" : "release";
@@ -449,8 +498,13 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
   const diagram = {
     states: states.map(({ down, ...state }) => ({
       ...state,
-      held: down.map(({ keys }) => keys),
-      main_keys: down.map(({ keys }) => mainName(keys)),
+      held: heldIn({ down }),
+      main_keys: heldIn({ down }).map(mainName),
+      ...(down.some(({ more }) => more) && {
+        one_of: down
+          .filter(({ more }) => more)
+          .map((one) => allOf(one).map(comboOf)),
+      }),
     })),
     transitions,
   };
@@ -492,7 +546,7 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
         return {
           id,
           state: from,
-          down: states[at].down.map(({ keys }) => keys),
+          down: heldIn(states[at]),
           phase: states[at].phase,
           lacks: [{ kind: places.has(at) ? "never-happens" : "nobody-comes" }],
         };
@@ -507,11 +561,10 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
 const sameEvent = (a: EditableExit, b: EditableExit): boolean =>
   a.from === b.from &&
   a.on === b.on &&
-  a.keys !== null &&
-  b.keys !== null &&
-  (a.on === "press"
-    ? samePress(a.keys, b.keys)
-    : a.on !== "command" && same(a.keys, b.keys));
+  a.on !== "command" &&
+  keysOfExit(a).some((one) =>
+    keysOfExit(b).some((other) => samePress(one, other)),
+  );
 
 /** The exits that share their key with another one in their state. */
 const keyTwice = (exits: EditableExit[]): EditableExit[] =>
@@ -570,6 +623,7 @@ export const editedBy = (
           from,
           on: one.on,
           keys: one.keys,
+          ...(one.more_keys && { more_keys: one.more_keys }),
           ms: null,
           to,
           steps: one.steps as JsonValue,
@@ -592,7 +646,14 @@ export const editedBy = (
         return;
       case "set_event":
         exits = exits.map((exit) =>
-          exit.id === one.exit ? { ...exit, on: one.on, keys: one.keys } : exit,
+          exit.id === one.exit
+            ? {
+                ...exit,
+                on: one.on,
+                keys: one.keys,
+                more_keys: one.more_keys,
+              }
+            : exit,
         );
         return;
       case "set_target": {
@@ -638,7 +699,16 @@ export const editedBy = (
         return;
       case "change_key":
         exits = exits.map((exit) =>
-          one.exits.includes(exit.id) ? { ...exit, keys: one.keys } : exit,
+          one.exits.includes(exit.id)
+            ? {
+                ...exit,
+                ...asExitKeys(
+                  keysOfExit(exit).map((key) =>
+                    one.from === undefined || key === one.from ? one.keys : key,
+                  ),
+                ),
+              }
+            : exit,
         );
         return;
       default:
@@ -649,7 +719,12 @@ export const editedBy = (
   if (missing !== null) return `circle-not-found:${missing}`;
   const twice = keyTwice(workflow.exits).length > 0 ? [] : keyTwice(exits);
   const there = twice.find((exit) =>
-    workflow.exits.some((was) => was.id === exit.id && sameEvent(was, exit)),
+    workflow.exits.some(
+      (was) =>
+        was.id === exit.id &&
+        was.on === exit.on &&
+        keysOfExit(was).join() === keysOfExit(exit).join(),
+    ),
   );
   if (twice.length > 0) return `key-in-state:${(there ?? twice[0]).id}`;
   return {

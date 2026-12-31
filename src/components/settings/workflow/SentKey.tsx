@@ -52,7 +52,7 @@ export const SentKey: React.FC<{
         ?.querySelector<HTMLElement>("[role=combobox]")
         ?.focus({ preventScroll: true });
   }, [chosen]);
-  const usual = [...(own ? [PRESSED_KEY] : []), ...offered];
+  const usual = [...(own === null ? [] : [PRESSED_KEY]), ...offered];
   const inList = (key: string) => usual.find((one) => samePress(one, key));
   const all = inList(stored) || !stored ? usual : [...usual, stored];
   const choose = (key: string) => {

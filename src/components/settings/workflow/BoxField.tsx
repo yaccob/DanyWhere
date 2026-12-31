@@ -2,9 +2,10 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, OtherKey, WorkflowEditing } from "@/bindings";
 import type { Scope } from "@/lib/profileScope";
+import { asExitKeys, isAmong, keysOfExit } from "@/lib/keyPress";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
-import { keyOfBox, type ValueWords } from "@/lib/workflowDiagram/fromView";
+import { OTHER_KEY, type ValueWords } from "@/lib/workflowDiagram/fromView";
 import { Button } from "../../ui/Button";
 import { useLayerValues } from "./ActionRows";
 import { AddRelease } from "./AddRelease";
@@ -38,6 +39,12 @@ import { leadingTo, NEW, restAndNewFirst } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { WarningSign } from "./WarningSign";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
+
+/** The change that puts `exit` on the combinations `all`. */
+const withKeys = (
+  { id, on }: EditableExit,
+  all: readonly string[],
+): WorkflowEdit => ({ op: "set_event", exit: id, on, ...asExitKeys(all) });
 
 /** What the field of a box or a circle takes from the page. */
 export interface FieldProps {
@@ -162,11 +169,12 @@ export const BoxField: React.FC<
   const events = eventsForBox(keysDownAt(editing, called), exit, runs);
   const eventEdit = (to: FormEvent): WorkflowEdit =>
     several(
-      exits.map(({ id, keys }) => ({
+      exits.map(({ id, keys, more_keys }) => ({
         op: "set_event",
         exit: id,
         on: isBothHalves(to) ? "release" : to,
         keys,
+        more_keys,
       })),
     );
   const changeEvent = (edit: WorkflowEdit) =>
@@ -187,7 +195,7 @@ export const BoxField: React.FC<
     scope,
     os,
     earlier: editing.defaults.earlier_dictations,
-    own: keyOfBox(exit),
+    own: box.own ?? null,
     onCapturing,
     exits,
     opened: opened.steps,
@@ -197,14 +205,62 @@ export const BoxField: React.FC<
   /** Whether there is something one needs less often. */
   const hasMore =
     !!exit.entry || exit.end !== null || stepsOf(exit).some(standsInNoBox);
-  const missing = missingOf(box, {
-    drawn,
-    editing,
-    scope,
-    os,
-    t,
-    language: i18n.language,
-  });
+  const around = { drawn, editing, scope, os, t, language: i18n.language };
+  const missing = missingOf(box, around);
+  /** Its combinations, any of which does it. */
+  const all = keysOfExit(first);
+  /** Gives it the combinations `next`: what comes and goes does so at each half
+   * of a tap or a hold, which are shown as one; a half that had only what goes
+   * stays as it is. */
+  const setKeys = (next: string[]) =>
+    void onEdit(
+      several(
+        onKey.flatMap((one) => {
+          const own = keysOfExit(one);
+          const those = [
+            ...own.filter((key) => !isAmong(all, key) || isAmong(next, key)),
+            ...next.filter((key) => !isAmong(all, key) && !isAmong(own, key)),
+          ];
+          return those.length === 0 ? [] : [withKeys(one, those)];
+        }),
+      ),
+    );
+  /** Where another of its combinations is let go of already, one that is missing
+   * there goes with it; else a new box is begun. */
+  const addRelease: typeof onAddRelease = (circle, release) => {
+    const beside = editing.exits.find(
+      (one) =>
+        one.on === "release" &&
+        circle.circles.includes(one.from) &&
+        keysOfExit(one).some((key) => isAmong(all, key)),
+    );
+    if (!beside) return onAddRelease(circle, release);
+    void onEdit(
+      withKeys(beside, [
+        ...keysOfExit(beside),
+        release.keys,
+        ...(release.more ?? []),
+      ]),
+    );
+  };
+  /** Why one of several doesn't work there, and what puts it right. */
+  const noteOf = (keys: string) =>
+    box.stopped
+      ?.filter((one) => one.keys === keys)
+      .flatMap(({ lacks }) => missingOf({ ...box, lacks, only: keys }, around))
+      .map(({ text, releases }) => (
+        <div key={text} className="basis-full" data-testid="key-stopped">
+          <WarningSign /> {text}
+          {releases.map(({ circle, ...release }) => (
+            <AddRelease
+              key={release.keys}
+              releases={[release]}
+              onAddRelease={addRelease}
+              {...{ circle, drawn }}
+            />
+          ))}
+        </div>
+      ));
   const saidAbove = box.lacks?.some(
     (lack) =>
       lack.kind === "never-happens" ||
@@ -229,16 +285,23 @@ export const BoxField: React.FC<
       />
       <KeyForm
         testId="workflow-box"
-        keys={first.keys ?? ""}
+        all={all}
         captureId={
           first.keys
             ? (now) =>
                 `${atRest ? "workflow" : "workflow_state"}:${first.id}:${now}`
             : undefined
         }
-        onKey={(keys) =>
-          void onEdit({ op: "change_key", exits: idsOf(onKey), keys })
+        onKey={(keys, from) =>
+          void onEdit({
+            op: "change_key",
+            exits: idsOf(onKey),
+            keys,
+            ...(all.length > 1 && { from }),
+          })
         }
+        onKeys={all.includes(OTHER_KEY) ? undefined : setKeys}
+        noteOf={noteOf}
         events={press ? eventsOfWhole(events) : events}
         on={on}
         onEvent={(to) => changeEvent(eventEdit(to))}

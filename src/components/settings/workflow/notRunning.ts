@@ -13,6 +13,7 @@ import type {
   DrawnCircle,
 } from "@/lib/workflowDiagram/draw";
 import { keysMissed, lacksOf } from "@/lib/workflowDiagram/fromView";
+import { either } from "@/lib/keyedText";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { phaseThrough } from "./boxActions";
 import { neverPostProcesses } from "./cannotWords";
@@ -26,6 +27,7 @@ import {
 } from "./lackWords";
 import { entriesOf } from "./landing";
 import { circleNumbered, phaseAt, placesWhere } from "./pictureWalk";
+import type { Releasing } from "./stateExit";
 import { stepsOf } from "./stepsOfExit";
 import { hintSentence } from "./workflowSentences";
 
@@ -44,10 +46,11 @@ const SAID_AS: Record<string, string> = {
 const faultSentence = (
   { code, exit }: Extract<Lacks, { kind: "fault" }>,
   { editing, scope, os, t }: Around,
+  only?: string,
 ): string => {
   if (code === "post-process-never") return neverPostProcesses(scope, t);
   const own = editing.exits.find(({ id }) => id === exit);
-  const keys = own?.keys ?? null;
+  const keys = only ?? own?.keys ?? null;
   const isCommand = own?.on === "command";
   const hint = {
     code: SAID_AS[code] ?? code,
@@ -61,7 +64,10 @@ const faultSentence = (
 
 /** What lacks something: a box of the picture, or a command from outside, which
  * stands in none (`commandAt`). */
-type Stopped = Pick<DrawnBox, "k" | "from" | "exits" | "lacks" | "releases">;
+type Stopped = Pick<DrawnBox, "k" | "from" | "exits" | "lacks" | "releases"> & {
+  /** Only this one of its combinations lacks it. */
+  only?: string;
+};
 
 /** One thing a box lacks. */
 export interface Missing {
@@ -69,7 +75,7 @@ export interface Missing {
   text: string;
   /** The boxes that are missing, where they are releases: at which circle, and
    * of which key. */
-  releases: { circle: DrawnCircle; keys: string }[];
+  releases: (Releasing & { circle: DrawnCircle })[];
   /** The box that lacks it, and why without its name; `isOther` where it isn't
    * the one asked of. */
   at?: { box: string; why: string; isOther: boolean };
@@ -121,13 +127,15 @@ const releasesOf = (
   { drawn }: Around,
 ): Missing["releases"] =>
   (box.k === NO_BOX
-    ? drawn.missing.map(({ from, key: keys }) => ({ from, keys }))
+    ? drawn.missing.map(({ key: keys, ...one }) => ({ ...one, keys }))
     : (box.releases ?? [])
-  ).flatMap(({ from, keys }) => {
+  ).flatMap(({ from, keys, more = [] }) => {
     const circle = circleNumbered(drawn, from);
-    return circle?.circles.includes(lack.state) &&
-      keysMissed(lack).includes(keys)
-      ? [{ circle, keys }]
+    const [first, ...others] = [keys, ...more].filter((key) =>
+      keysMissed(lack).includes(key),
+    );
+    return first && circle?.circles.includes(lack.state)
+      ? [{ circle, keys: first, more: others }]
       : [];
   });
 
@@ -268,13 +276,28 @@ const leavesRunning = (
   return [...new Set(same.flatMap(of))];
 };
 
+/** The keys whose release `lack` misses, those together of which only one is
+ * down there: they have one release. */
+const downTogether = (
+  { keys, state }: Extract<Lacks, { kind: "release" }>,
+  { states }: Drawn,
+): string[][] => {
+  const groups = states
+    .filter(({ circles }) => circles.includes(state))
+    .flatMap(({ oneOf = [] }) => oneOf);
+  const of = (key: string) => groups.findIndex((group) => group.includes(key));
+  return together(keys, (key) => (of(key) < 0 ? key : `${of(key)}`)).map(
+    ([, those]) => those,
+  );
+};
+
 /** What `box` lacks, one for each key whose release is missing. */
 export const missingOf = (box: Stopped, around: Around): Missing[] => {
   const { drawn, os, t, language } = around;
   const notCarriedOut = (circle: string): string =>
     t(`${N}.notCarriedOut`, { circle });
-  const releaseOf = (keys: string) => {
-    const key = formatKeyCombination(keys, os, t);
+  const releaseOf = (...keys: string[]) => {
+    const key = either(keys.map((one) => formatKeyCombination(one, os, t)));
     return { key, release: t("settings.workflow.drawing.release", { key }) };
   };
   // A command lacks the same as the box beside it, which one can go to.
@@ -286,11 +309,11 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
   const all = said.flatMap((lack): Missing[] | Missing => {
     switch (lack.kind) {
       case "release":
-        return lack.keys.map((keys) => {
-          const one = { ...lack, keys: [keys] };
+        return downTogether(lack, drawn).map((keys) => {
+          const one = { ...lack, keys };
           const circle = nameLacked(one, box, around, "in");
           return {
-            text: t(`${N}.release`, { ...releaseOf(keys), circle }),
+            text: t(`${N}.release`, { ...releaseOf(...keys), circle }),
             releases: releasesOf(one, box, around),
           };
         });
@@ -345,7 +368,7 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
       }
       case "fault":
         return atItsBox(ofLack(lack), box, around, () =>
-          faultSentence(lack, around),
+          faultSentence(lack, around, box.only),
         );
       case "key-not-sent":
         return atItsBox(ofLack(lack), box, around, () =>
@@ -457,6 +480,6 @@ const signAtBox = ({ x, y, width }: DrawnAt): DrawnAt => ({
 
 /** The triangle of each box that doesn't run, by its index. */
 export const signsOf = (drawn: Drawn): (readonly [number, DrawnAt])[] =>
-  drawn.boxes.flatMap(({ k, at, lacks }) =>
-    lacks?.length ? [[k, signAtBox(at)] as const] : [],
+  drawn.boxes.flatMap(({ k, at, lacks, stopped }) =>
+    lacks?.length || stopped ? [[k, signAtBox(at)] as const] : [],
   );

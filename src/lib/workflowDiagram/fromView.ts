@@ -23,18 +23,20 @@ import type {
   WorkflowView,
 } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
-import { marked } from "@/lib/keyedText";
+import { either, marked } from "@/lib/keyedText";
 import {
   formatKeyCombination,
   modifierNames,
   type OSType,
 } from "@/lib/utils/keyboard";
+import { combosOf } from "./draw";
 import type {
   DrawAction,
   DrawTransition,
   DrawWords,
   Graph,
   KeyNames,
+  LackedRelease,
   Moves,
 } from "./draw";
 
@@ -92,6 +94,7 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
     release: (name) => t("settings.workflow.drawing.release", { key: name }),
     hold: (name) => t("settings.workflow.drawing.hold", { key: name }),
     tap: (name) => t("settings.workflow.drawing.tap", { key: name }),
+    either,
     moves: {
       press: t("settings.workflow.edit.events.press"),
       release: t("settings.workflow.edit.events.release"),
@@ -462,7 +465,10 @@ function statesFrom(
 }
 
 /** A way of a picture, by its states' numbers there; null for rest. */
-type LackingWay = Pick<DrawTransition, "from" | "to" | "on" | "key" | "lacks">;
+type LackingWay = Pick<
+  DrawTransition,
+  "from" | "to" | "on" | "key" | "more" | "lacks"
+>;
 
 /**
  * The releases missing by `lack` of `way`, each with the state of the picture it
@@ -495,8 +501,11 @@ export function releasesLacked(
       ({ to, lacks }) => to !== null && isThere(to) && lacks?.some(isSame),
     );
     const down = into.filter(
-      ({ on, key }) =>
-        (on === "press" || on === "time") && mainKeyOf(key) === mainKeyOf(keys),
+      ({ on, key, more }) =>
+        (on === "press" || on === "time") &&
+        combosOf({ key, more }).some(
+          (one) => mainKeyOf(one) === mainKeyOf(keys),
+        ),
     );
     const first = (those: LackingWay[]) =>
       comesTo.find((state) => those.some(({ to }) => to === state));
@@ -507,14 +516,15 @@ export function releasesLacked(
 }
 
 /** What the program says an exit lacks at the state of the picture at `at`, by
- * its place among the diagram's states; nothing where it runs there. */
-export function lacksOf({
-  diagram: { states, transitions },
-  not_running,
-}: Pick<WorkflowView, "diagram" | "not_running">): (
-  exit: string,
-  at: number,
-) => readonly Lacks[] {
+ * its place among the diagram's states; nothing where it runs there. `of`: what
+ * that one of its combinations lacks, while others run. */
+export function lacksOf(
+  {
+    diagram: { states, transitions },
+    not_running,
+  }: Pick<WorkflowView, "diagram" | "not_running">,
+  of?: string,
+): (exit: string, at: number) => readonly Lacks[] {
   const placeOf = (
     circle: number,
     down: readonly string[],
@@ -526,14 +536,16 @@ export function lacksOf({
     [...statesFrom(0, transitions)].map((at) => states[at].circle),
   );
   const lacks = new Map(
-    not_running.map((one) => [
-      // Where nobody comes no key is down, though the picture may show one.
-      !byKeys.has(one.state) ||
-      one.lacks.some(({ kind }) => kind === "nobody-comes")
-        ? one.id
-        : `${one.id} ${placeOf(one.state, one.down, one.phase)}`,
-      one.lacks,
-    ]),
+    not_running
+      .filter(({ keys }) => keys === of)
+      .map((one) => [
+        // Where nobody comes no key is down, though the picture may show one.
+        !byKeys.has(one.state) ||
+        one.lacks.some(({ kind }) => kind === "nobody-comes")
+          ? one.id
+          : `${one.id} ${placeOf(one.state, one.down, one.phase)}`,
+        one.lacks,
+      ]),
   );
   return (exit, at) => {
     const { circle, held, phase } = states[at];
@@ -583,6 +595,8 @@ function compacted(
       pressed: press.exit,
       on,
       key: press.key,
+      more: press.more,
+      stopped: press.stopped ?? graph.trans[after].stopped,
       muted: press.muted,
       dead: press.dead || graph.trans[after].dead,
       lacks,
@@ -611,9 +625,9 @@ function compacted(
         from: place.get(way.from)!,
         to: way.to === null ? null : place.get(way.to)!,
         ...(way.releases && {
-          releases: way.releases.flatMap(({ from, keys }) => {
-            const at = place.get(from);
-            return at === undefined ? [] : [{ from: at, keys }];
+          releases: way.releases.flatMap((one) => {
+            const from = place.get(one.from);
+            return from === undefined ? [] : [{ ...one, from }];
           }),
         }),
       })),
@@ -639,7 +653,45 @@ export function graphOf(
   const lacks = lacksOf(view);
   const taps = view.taps ?? [];
   const tapped = new Set(taps.map(({ release }) => release));
-  const lined = view.diagram.transitions.map((transition, index) => {
+  const { states, transitions } = view.diagram;
+  const oneOf = states.map(({ one_of }) =>
+    one_of?.map((group) => group.map(({ keys }) => keys)),
+  );
+  /** The key an action of the exit presses that presses the pressed one: as it
+   * was pressed on every way there; "" where one of several was. */
+  const ownOf = ({ exit, on, keys, more }: WorkflowTransition) => {
+    if (more) return "";
+    if (on === "press") return keyOfBox({ on, keys });
+    const pressed = new Set(
+      transitions
+        .filter((way) => way.exit === exit)
+        .flatMap(({ from }) => [
+          ...states[from].held,
+          ...(oneOf[from]?.flat() ?? []),
+        ])
+        .filter((down) => mainKeyOf(down) === mainKeyOf(keys)),
+    );
+    return pressed.size > 1 ? "" : ([...pressed][0] ?? keys);
+  };
+  /** Those of its combinations that don't work here, and why. */
+  const stoppedOf = ({ exit, from, ...way }: WorkflowTransition) =>
+    combosOf({ key: way.keys, more: way.more?.map(({ keys }) => keys) })
+      .map((keys) => ({
+        keys,
+        lacks: [
+          ...(view.unregistered_keys?.some(
+            (one) => one.exit === exit && one.keys === keys,
+          )
+            ? [{ kind: "fault", code: "not-on-this-system", exit } as Lacks]
+            : []),
+          ...lacksOf(view, keys)(exit ?? "", from),
+        ],
+      }))
+      .filter((one) => one.lacks.length > 0);
+  const lined = transitions.map((transition, index) => {
+    const pressed = ownOf(transition);
+    const more = transition.more?.map(({ keys }) => keys);
+    const stopped = more ? stoppedOf(transition) : [];
     const actions = withPieces(
       stepActions(
         transition.steps,
@@ -648,7 +700,7 @@ export function graphOf(
         os,
         t,
         valueWords,
-        keyOfBox(transition),
+        pressed,
       ),
       piecesWords(
         transition.exit ? own.get(transition.exit) : undefined,
@@ -672,6 +724,9 @@ export function graphOf(
       from: transition.from,
       on: transition.on,
       key: transition.keys,
+      ...(more && { more }),
+      ...(stopped.length > 0 && { stopped }),
+      own: pressed,
       other: transition.on === "press" && transition.keys === OTHER_KEY,
       to: transition.to,
       sig: JSON.stringify([transition.steps, lines]),
@@ -689,23 +744,37 @@ export function graphOf(
     };
   });
   const ways = lined.map((way): LinedTransition => {
-    const releases = (way.lacks ?? []).flatMap((lack) =>
+    const lacked = [
+      ...(way.lacks ?? []),
+      ...(way.stopped ?? []).flatMap(({ lacks }) => lacks),
+    ].flatMap((lack) =>
       releasesLacked(
         lack,
         way,
         lined,
-        (state, circle) => view.diagram.states[state].circle === circle,
+        (state, circle) => states[state].circle === circle,
       ),
     );
+    // Of those one of which is down there one release alone is missing.
+    const releases = lacked.reduce<LackedRelease[]>((all, { from, keys }) => {
+      const group = oneOf[from]?.find((those) => those.includes(keys));
+      const same = all.find(
+        (one) => one.from === from && group?.includes(one.keys),
+      );
+      if (same) same.more = [...(same.more ?? []), keys];
+      else all.push({ from, keys });
+      return all;
+    }, []);
     return releases.length > 0 ? { ...way, releases } : way;
   });
   // Each place once, whichever ways lack it.
   const places = new Map<string, LinedTransition>();
-  for (const { from, keys } of ways.flatMap(({ releases = [] }) => releases))
-    places.set(`${from} ${keys}`, {
+  for (const { from, keys, more } of ways.flatMap((way) => way.releases ?? []))
+    places.set(JSON.stringify([from, keys, more]), {
       from,
       on: "release",
       key: keys,
+      ...(more && { more }),
       other: false,
       to: null,
       sig: "missing release",
@@ -722,6 +791,7 @@ export function graphOf(
       circle: state.circle,
       ...(state.number == null ? {} : { called: state.number }),
       name: named.get(index),
+      oneOf: oneOf[index],
       phase: state.phase,
       dead: deadStates.has(index),
     })),

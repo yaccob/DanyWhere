@@ -114,10 +114,10 @@ export const RunsHere: React.FC<{
               />
             </Button>
           )}
-          {releases.map(({ circle, keys }) => (
+          {releases.map(({ circle, ...release }) => (
             <AddRelease
-              key={`${circle.id} ${keys}`}
-              keys={[keys]}
+              key={`${circle.id} ${release.keys}`}
+              releases={[release]}
               named={releases.length > 1}
               {...{ circle, drawn, onAddRelease }}
             />

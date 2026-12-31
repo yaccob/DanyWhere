@@ -65,6 +65,16 @@ interface ElkEdge {
   }[];
 }
 
+/** The combinations a transition is on, in the file's order: any of them does
+ * it. */
+export const combosOf = ({
+  key,
+  more = [],
+}: {
+  key: string;
+  more?: string[];
+}) => [key, ...more];
+
 /** What moves a box's key; a "tap" is its press and its release at once, which
  * only the compact picture draws. */
 export type Moves = "press" | "release" | "time" | "tap";
@@ -83,6 +93,8 @@ export interface DrawState {
   /** The name a person gave it, below the circle; the circles without one
    * are drawn as if there were no names. */
   name?: string;
+  /** Of each group exactly one is down, which isn't among `held`. */
+  oneOf?: string[][];
   /** What records there; where not given, nothing. */
   phase?: StatePhase;
   /** Nothing leads there: drawn grey and dashed. */
@@ -103,6 +115,8 @@ export interface DrawAction {
 export interface LackedRelease {
   from: number;
   keys: string;
+  /** The others one of which is down there in its place. */
+  more?: string[];
 }
 
 /** One way out of a state. */
@@ -111,6 +125,13 @@ export interface DrawTransition {
   on: Moves;
   /** The key that moves, as `KeyNames` reads it. */
   key: string;
+  /** Further combinations that do the same, each on its own. */
+  more?: string[];
+  /** Those of them that don't work there, though others do, and why. */
+  stopped?: { keys: string; lacks: Lacks[] }[];
+  /** The key it is pressed with, for an action that presses that one again: ""
+   * where it is one of several, null where it has none. */
+  own?: string | null;
   /** Any key the state names no exit for. */
   other: boolean;
   /** The state it leads to; null for rest. */
@@ -177,6 +198,8 @@ export interface DrawWords {
   hold(name: string): string;
   /** Pressed and let go of, in the compact picture. */
   tap(name: string): string;
+  /** Several names, any of which is meant. */
+  either(names: string[]): string;
   /** What happens to the key without its name, beside its caps. */
   moves: Record<Moves, string>;
   otherKey: string;
@@ -301,6 +324,8 @@ interface Box extends DrawTransition {
   names?: string;
   caps?: Cap[];
   lines?: BoxLine[];
+  /** How many of them name its event. */
+  heads?: number;
   k?: number;
   bw?: number;
   bh?: number;
@@ -378,21 +403,14 @@ export function moving(
 }
 
 /**
- * A box's event in words. As the approved drawing does, a key names only
- * what moves: the modifiers already down are left out. A hold time names
- * its whole combination. Where leaving keys out would give two boxes of
- * one circle the same words (⇧↩ while ⇧ is down beside ↩), `whole` names
- * the whole combination.
+ * A box's event in words, on the combinations `named`. As the approved drawing
+ * does, a key names only what moves: the modifiers already down are left out. A
+ * hold time names its whole combination. Where leaving keys out would give two
+ * boxes of one circle the same words (⇧↩ while ⇧ is down beside ↩), or where any
+ * of several combinations does it, each is named whole.
  */
-function eventOf(
-  names: KeyNames,
-  words: DrawWords,
-  b: DrawTransition,
-  held: string[],
-  whole = false,
-): string {
-  const { mods, main } = keysNamed(names, b, held, whole);
-  const name = names.name(mods, main);
+function eventOf(words: DrawWords, b: DrawTransition, named: string[]): string {
+  const name = words.either(named);
   if (b.on === "time") return words.hold(name);
   if (b.on === "tap") return words.tap(name);
   if (b.other) return words.otherKey;
@@ -420,9 +438,15 @@ function nameEvents(
 ) {
   const name = (b: Box, whole: boolean) => {
     const down = held.get(b.from)!;
-    const { mods, main } = keysNamed(names, b, down, whole);
-    b.event = eventOf(names, words, b, down, whole);
-    b.names = [...mods, main].filter((x) => x).join("+");
+    const each = combosOf(b).map((key) =>
+      keysNamed(names, { ...b, key }, down, whole || !!b.more),
+    );
+    b.event = eventOf(
+      words,
+      b,
+      each.map(({ mods, main }) => names.name(mods, main)),
+    );
+    b.names = [...each[0].mods, each[0].main].filter((x) => x).join("+");
   };
   for (const b of boxes) name(b, false);
   const alike = new Map<string, Box[]>();
@@ -475,6 +499,7 @@ export interface Merged {
     long: string[];
     number?: number;
     name?: string;
+    oneOf?: string[][];
     phase: StatePhase;
     /** The workflow's circles of the states merged into it. */
     circles: number[];
@@ -501,6 +526,7 @@ export function mergedGraph(
     long: longs.get(s) ?? [],
     number: graph.states[s].number,
     name: graph.states[s].name,
+    oneOf: graph.states[s].oneOf,
     phase: graph.states[s].phase ?? "idle",
     circles: [] as number[],
     called: [] as number[],
@@ -513,9 +539,9 @@ export function mergedGraph(
       from: ids.get(t.from)!,
       to: t.to === null ? null : ids.get(t.to)!,
       ...(t.releases && {
-        releases: t.releases.map(({ from, keys }) => ({
-          from: ids.get(from)!,
-          keys,
+        releases: t.releases.map((one) => ({
+          ...one,
+          from: ids.get(one.from)!,
         })),
       }),
     }));
@@ -561,7 +587,7 @@ export function mergedGraph(
             .get(s)!
             .map((b) => [
               b.on,
-              b.key,
+              combosOf(b),
               b.other,
               b.sig,
               b.muted,
@@ -589,7 +615,7 @@ export function mergedGraph(
     key([
       block.get(b.from)!,
       b.on,
-      b.key,
+      combosOf(b),
       b.other,
       b.sig,
       b.muted,
@@ -606,9 +632,9 @@ export function mergedGraph(
     }
   const released = new Map<string, LackedRelease[]>();
   for (const b of allBoxes)
-    for (const { from, keys } of b.releases ?? []) {
+    for (const release of b.releases ?? []) {
       const all = released.get(boxKey(b)) ?? [];
-      const one = { from: rep.get(block.get(from)!)!, keys };
+      const one = { ...release, from: rep.get(block.get(release.from)!)! };
       if (!all.some((other) => key(one) === key(other)))
         released.set(boxKey(b), [...all, one]);
     }
@@ -639,7 +665,7 @@ export function mergedGraph(
       (k) =>
         k.from === r &&
         k.on === b.on &&
-        k.key === b.key &&
+        key(combosOf(k)) === key(combosOf(b)) &&
         k.other === b.other &&
         k.sig === b.sig &&
         k.muted === b.muted &&
@@ -691,12 +717,17 @@ interface BoxLine {
   parts: LinePart[];
   indent: number;
   bold?: boolean;
+  /** Its keys don't work there. */
+  muted?: boolean;
+  /** How far up it stands beside the lines before it, taking no room below. */
+  up?: number;
 }
 
 /** The last cap in a line, where it has any. */
 const capIn = ({ parts }: BoxLine): Cap | undefined =>
   parts.flatMap((part) => (typeof part === "string" ? [] : part)).pop();
-const lineHeight = (line: BoxLine) => (capIn(line) ? CAP_ROW : LINE);
+const lineHeight = (line: BoxLine) =>
+  line.up ? 0 : capIn(line) ? CAP_ROW : LINE;
 const lineWidth = (widths: Widths, { parts, indent, bold }: BoxLine) =>
   parts.reduce(
     (sum, part) => sum + partWidth(widths, part, bold) + PART_GAP,
@@ -843,15 +874,27 @@ function elkGraph(
   boxes.forEach((b, k) => {
     b.k = k;
     const st = stateOf.get(b.from)!;
-    const moves =
-      b.on === "time" || b.other
-        ? new Set<string>()
-        : moving(names, b.on, b.key, st.held);
-    b.caps = capsOf(names, words, b, st.held, st.long, moves);
-    const row = b.on === "time" ? [...b.caps, CLOCK] : b.caps;
-    const event = [row, words.moves[b.on]];
+    // One row for each combination, and once beside them, in the middle, what
+    // happens to it.
+    const rows = combosOf(b).map((key): BoxLine => {
+      const moves =
+        b.on === "time" || b.other
+          ? new Set<string>()
+          : moving(names, b.on, key, st.held);
+      const row = capsOf(names, words, { ...b, key }, st.held, st.long, moves);
+      const muted = b.stopped?.some(({ keys }) => keys === key);
+      return { parts: [row], indent: 0, muted };
+    });
+    b.caps = rows.flatMap(({ parts }) => parts[0] as Cap[]);
+    const happens: BoxLine = {
+      parts: [...(b.on === "time" ? [[CLOCK]] : []), words.moves[b.on]],
+      indent: Math.max(...rows.map((row) => lineWidth(widths, row))) + PART_GAP,
+      bold: true,
+      up: ((rows.length + 1) / 2) * CAP_ROW,
+    };
     const lower = lowerLines(b, names);
-    b.lines = [{ parts: event, indent: 0, bold: true }, ...lower];
+    b.lines = [...rows, happens, ...lower];
+    b.heads = rows.length + 1;
     const w =
       Math.max(...b.lines.map((line) => lineWidth(widths, line))) + 2 * PAD + 2;
     const h = b.lines.reduce(
@@ -1093,6 +1136,11 @@ export interface DrawnBox {
   /** The combination its event names, of its key only what moves; and
    * whether it stands for any other key. */
   names: string;
+  /** The other combinations it is on, and those that don't work, as the graph
+   * has them (`DrawTransition`), and its own key. */
+  more?: string[];
+  stopped?: DrawTransition["stopped"];
+  own?: string | null;
   other: boolean;
   recording?: "begins" | "ends";
   /** Where its frame lies, without the ball of a way back to rest. */
@@ -1111,6 +1159,8 @@ export interface DrawnCircle {
   called: number[];
   /** The keys down in it, as the workflow names them. */
   held: string[];
+  /** Of each group exactly one is down. */
+  oneOf?: string[][];
   /** The name a person gave it. */
   name?: string;
   /** What records in it: whether something does goes by the way there, and a
@@ -1123,8 +1173,9 @@ export interface DrawnCircle {
 export interface DrawnMissing {
   /** The circle it is missing at, by its number in the picture. */
   from: number;
-  /** The key that would go up, as the workflow names it. */
+  /** The key that would go up, as the workflow names it, or one of several. */
   key: string;
+  more?: string[];
   /** Its line. */
   text: string;
   /** Its index, as `data-place` names it in a picture drawn with `ids`, and
@@ -1406,19 +1457,22 @@ function render(
       );
       let top = y;
       b.lines!.forEach((line, i) => {
-        if (i === 1)
+        if (i === b.heads)
           parts.push(
             `<line x1="${f1(x)}" y1="${f1(top)}" x2="${f1(x + w)}" y2="${f1(top)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
           );
-        // Words stand as high as those on the cap beside them.
-        const cap = capIn(line);
-        const foot = top + (cap ? capFoot(cap) : LINE);
+        const y = top - (line.up ?? 0);
+        // Words stand as high as those on the caps beside them.
+        const cap = line.up ? b.caps![b.caps!.length - 1] : capIn(line);
+        const foot = y + (cap ? capFoot(cap) : LINE);
         const weight = line.bold ? "bold" : "normal";
         let at = x + PAD + line.indent;
         line.parts.forEach((part, k) => {
           let width = partWidth(widths, part, line.bold);
           if (typeof part !== "string")
-            parts.push(...drawCaps(widths, part, at, top, palette, grey));
+            parts.push(
+              ...drawCaps(widths, part, at, y, palette, grey || !!line.muted),
+            );
           else {
             // Caps follow right behind the words, however wide this font is.
             const next = k + 1 < line.parts.length;
@@ -1595,6 +1649,7 @@ async function drawLaidOut(
       .map((b) => ({
         from: numbered(b.from),
         key: b.key,
+        ...(b.more && { more: b.more }),
         text: b.event!,
         k: b.k!,
         at: place(`b${b.k}`, b.bw, b.bh),
@@ -1613,9 +1668,9 @@ async function drawLaidOut(
         muted: isGrey(b),
         ...(stops(b) && { lacks: b.lacks }),
         ...(b.releases && {
-          releases: b.releases.map(({ from, keys }) => ({
-            from: numbered(from),
-            keys,
+          releases: b.releases.map((one) => ({
+            ...one,
+            from: numbered(one.from),
           })),
         }),
         k: b.k!,
@@ -1624,6 +1679,9 @@ async function drawLaidOut(
         on: b.on,
         key: b.key,
         names: b.names!,
+        ...(b.more && { more: b.more }),
+        ...(b.stopped && { stopped: b.stopped }),
+        own: b.own,
         other: b.other,
         ...(b.recording ? { recording: b.recording } : {}),
         at: place(`b${b.k}`, b.bw, b.bh),
@@ -1636,6 +1694,7 @@ async function drawLaidOut(
         circles: s.circles,
         called: s.called,
         held: s.held,
+        ...(s.oneOf && { oneOf: s.oneOf }),
         ...(s.name ? { name: s.name } : {}),
         phase: s.phase,
         at: place(`s${s.id}`),

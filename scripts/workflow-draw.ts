@@ -68,6 +68,9 @@ Options:
                                 workflow-colors.json to start from
 `;
 
+const listed = (language: string) => (names: string[]) =>
+  new Intl.ListFormat(language, { type: "disjunction" }).format(names);
+
 /** The words around the keys: the drawing's German and the app's English. */
 export const WORDS: Record<"de" | "en", DrawWords> = {
   de: {
@@ -77,6 +80,7 @@ export const WORDS: Record<"de" | "en", DrawWords> = {
     release: (n) => `${n} loslassen`,
     hold: (n) => `${n} festhalten`,
     tap: (n) => `${n} tippen`,
+    either: listed("de"),
     moves: {
       press: "drücken",
       release: "loslassen",
@@ -93,6 +97,7 @@ export const WORDS: Record<"de" | "en", DrawWords> = {
     release: (n) => `release ${n}`,
     hold: (n) => `hold ${n}`,
     tap: (n) => `tap ${n}`,
+    either: listed("en"),
     moves: { press: "press", release: "release", time: "hold", tap: "tap" },
     otherKey: "press any other key",
     otherKeyCap: "any other key",

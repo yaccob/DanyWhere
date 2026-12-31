@@ -276,6 +276,26 @@ export const identicalPress = (a: string, b: string): boolean => {
   return covers(first, second) && covers(second, first);
 };
 
+/** The combinations an exit of the file is on, in its order: any of them does
+ * it. */
+export const keysOfExit = ({
+  keys,
+  more_keys = [],
+}: {
+  keys: string | null;
+  more_keys?: string[];
+}): string[] => (keys === null ? [] : [keys, ...more_keys]);
+
+/** `all` as an exit of the file has them. */
+export const asExitKeys = ([keys, ...more_keys]: readonly string[]) => ({
+  keys,
+  ...(more_keys.length > 0 && { more_keys }),
+});
+
+/** Whether `keys` is among `all`, however it is written. */
+export const isAmong = (all: readonly string[], keys: string): boolean =>
+  all.some((one) => identicalPress(one, keys));
+
 /** The key of a combination that goes down last and is let go of
  * (`Down::main_key` in the core), however it is written; one of modifiers
  * alone is its own, whichever side they are on (`keys::same_key` in the core).
