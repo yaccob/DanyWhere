@@ -9,6 +9,7 @@ use super::*;
 
 mod beside_a_key_down;
 mod not_running;
+mod up_meanwhile;
 
 /// Where a run is, for a test that hands it one event after the other.
 struct Run {
@@ -884,6 +885,36 @@ fn a_cancelled_recording_leads_back_to_the_state_it_came_from() {
     assert_eq!(run.place.state, 2, "nothing was recorded");
     run.does(Happening::Reset);
     assert!(run.evaluator.is_rest(&run.place));
+}
+
+/// Changed during a recording, the workflow that began it ends it as drawn,
+/// back in the state it came from; the changed one applies after it, and that
+/// begins at rest.
+#[test]
+fn a_workflow_changed_during_a_recording_begins_at_rest_after_it() {
+    let row = |recording| rules().unanswered("edit", recording, false).unwrap();
+    for recording in [Recording::Secret, Recording::Text, Recording::Instruction] {
+        assert_eq!(row(recording).to, Leads::Same, "{recording:?}");
+    }
+    assert_eq!(row(Recording::None).to, Leads::Rest);
+
+    let start = || vec![Step::of(Action::StartRecording)];
+    let mut run = Run::of(&workflow_of(vec![
+        exit("on", 0, On::Press, Some("f9"), 1, vec![]),
+        exit("on up", 1, On::Release, Some("f9"), 2, vec![]),
+        exit("start", 2, On::Press, Some("space"), 3, start()),
+        exit("end", 3, On::Release, Some("space"), 2, ending()),
+    ]));
+    run.press("f9");
+    run.release("f9");
+    run.press("space");
+    let before = run.place.clone();
+    let changed = run.does(Happening::Edit);
+    assert_eq!((acts(&changed), &run.place), (vec![], &before));
+    assert_eq!(run.release("space").taken, ["end"]);
+    assert_eq!(run.place.state, 2, "as it was drawn");
+    run.does(Happening::Edit);
+    assert_eq!(run.place, Place::rest());
 }
 
 /// The exits of a state whose key is where their event needs it.

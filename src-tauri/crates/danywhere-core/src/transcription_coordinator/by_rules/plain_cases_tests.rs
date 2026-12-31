@@ -771,3 +771,110 @@ fn a_recording_whose_end_stops_working_still_ends_with_its_text() {
         dictates(&mut desk, &ordinary, name);
     });
 }
+
+/// [`SWITCH`], tapped, leads to the state [`TWO`] and, tapped again, back.
+fn state_on_a_key() -> Vec<Edit> {
+    let (on, off) = (Target::New(6), Target::New(7));
+    vec![
+        exit(REST_, On::Press, SWITCH, on),
+        exit(on, On::Release, SWITCH, TWO),
+        exit(TWO, On::Press, SWITCH, off),
+        exit(off, On::Release, SWITCH, REST_),
+    ]
+}
+
+/// [`KEY`] starts at `at` by a tap and by holding it, and its next tap ends.
+fn tapped_or_held(at: Target) -> Vec<Edit> {
+    let starts = |on: On, to: Target| doing(exit(THREE, on, KEY, to), &[Action::StartRecording]);
+    vec![
+        exit(at, On::Press, KEY, THREE),
+        starts(On::Time, FOUR),
+        starts(On::Release, FIVE),
+        exit(FOUR, On::Release, KEY, FIVE),
+        ends(FIVE, On::Press, KEY, SIX),
+        exit(SIX, On::Release, KEY, at),
+    ]
+}
+
+/// Held, let go of and only then cancelled: the state the recording began in
+/// waits for a release that has already come, and nobody lets go again.
+#[test]
+fn a_key_that_starts_tapped_and_held_starts_again_after_a_cancel() {
+    for from_rest in [true, false] {
+        let edits = || match from_rest {
+            true => tapped_or_held(REST_),
+            false => [state_on_a_key(), tapped_or_held(TWO)].concat(),
+        };
+        each(edits, |mut desk, _, name| {
+            if !from_rest {
+                desk.tap(SWITCH);
+            }
+            let (at, keys) = (desk.circle(), desk.keys());
+            for round in 0..2 {
+                let name = format!("{name}, {at}, {round}");
+                desk.press(KEY);
+                desk.until(desk.now + 2 * 300);
+                desk.release(KEY);
+                assert!(desk.records(), "{name}: it records on");
+                desk.command(Command::Cancel);
+                assert!(!desk.records(), "{name}");
+                assert_eq!(came(&mut desk), (1, 0), "{name}: no other one");
+                assert_eq!((desk.circle(), desk.keys()), (at, keys.clone()), "{name}");
+                desk.tap(KEY);
+                assert_eq!(came(&mut desk), (1, 0), "{name}: it starts again");
+                desk.tap(KEY);
+                assert_eq!(came(&mut desk), (0, 1), "{name}: and ends");
+                assert_eq!(desk.circle(), at, "{name}");
+            }
+        });
+    }
+}
+
+/// The key of a dictation that runs is changed from a tap to holding it. By
+/// the rules (`edit`) the recording ends in the workflow it began in, with its
+/// text; then the changed one applies, and that begins at rest, not in the
+/// state the recording was started from.
+#[test]
+fn a_workflow_changed_during_a_dictation_applies_after_it_from_rest_on() {
+    everywhere(|platform, library, name| {
+        let whole = factory(platform, library);
+        let with = |edits: Vec<Edit>| {
+            let edits = [state_on_a_key(), edits].concat();
+            edited(&whole, DEFAULT_PROFILE_ID, edits, platform)
+        };
+        let tapped = with(vec![
+            starts(TWO, KEY, THREE),
+            exit(THREE, On::Release, KEY, FOUR),
+            ends(FOUR, On::Press, KEY, FIVE),
+            exit(FIVE, On::Release, KEY, TWO),
+        ]);
+        let held = with(vec![
+            starts(TWO, KEY, THREE),
+            ends(THREE, On::Release, KEY, TWO),
+        ]);
+        for changes in [false, true] {
+            let name = format!("{name}, changes {changes}");
+            let mut desk = Desk::new(&tapped, platform, library);
+            desk.tap(SWITCH);
+            let on = desk.circle();
+            assert_ne!(on, REST, "{name}");
+            desk.tap(KEY);
+            if changes {
+                desk.change(held.clone());
+            }
+            assert!(desk.records(), "{name}: the change stops nothing");
+            desk.tap(KEY);
+            assert_eq!(came(&mut desk), (1, 1), "{name}: once, with its text");
+            assert!(!desk.records(), "{name}");
+            let then = if changes { REST } else { on };
+            assert_eq!(desk.circle(), then, "{name}");
+            if changes {
+                desk.tap(SWITCH);
+                desk.press(KEY);
+                desk.until(desk.now + 2 * 300);
+                desk.release(KEY);
+                assert_eq!(came(&mut desk), (1, 1), "{name}: held, as changed");
+            }
+        }
+    });
+}
