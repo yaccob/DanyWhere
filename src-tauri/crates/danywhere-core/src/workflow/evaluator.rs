@@ -767,7 +767,7 @@ impl Evaluator {
 
     /// Whether `down` began the recording that runs at `place`, and holds it:
     /// let go of, at once or once held, it ends it.
-    fn holds(&self, place: &Place, down: &Down) -> bool {
+    pub fn holds(&self, place: &Place, down: &Down) -> bool {
         let mut only_starts = self.only_starts.iter();
         let is_it = |(from, keys): &(u32, String)| {
             *from == place.origin.stood && crate::key_sides::identical_press(keys, &down.keys)

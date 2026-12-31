@@ -693,7 +693,9 @@ impl ByRules {
     /// the same one (`heard_while_waiting`). None does while the key that asked
     /// for it is down and holds it.
     fn takes_back(&self, ready: &Ready, keys: &str) -> bool {
-        if !matches!(self.orders.recorder(), Recorder::Waits(_)) || self.is_held() {
+        let mut down = self.place.down.iter();
+        let is_held = down.any(|down| ready.evaluator.holds(&self.place, down));
+        if !matches!(self.orders.recorder(), Recorder::Waits(_)) || is_held {
             return false;
         }
         let there = at_the_origin(&self.place);

@@ -561,6 +561,44 @@ fn another_key_of_the_list_takes_back_only_a_start_that_no_key_holds() {
     }
 }
 
+/// Nor does a key hold it that was down before and would end the recording as it
+/// goes up, but didn't ask for it.
+#[test]
+fn a_start_is_taken_back_while_a_key_that_did_not_ask_for_it_is_down() {
+    let keys = ["f7", "f8"];
+    let edits = || {
+        let start = exit(TWO, On::Press, keys[0], THREE);
+        let mut edits = vec![
+            exit(REST_, On::Press, SWITCH, TWO),
+            exit(TWO, On::Release, SWITCH, REST_),
+        ];
+        edits.extend(on_any(doing(start, &[Action::StartRecording]), &keys));
+        edits.push(doing(exit(THREE, On::Release, SWITCH, REST_), &ENDING));
+        edits
+    };
+    for taken_back in [false, true] {
+        desks(edits, |mut desk, _, name| {
+            desk.busy = true;
+            desk.press(SWITCH);
+            desk.tap("f7");
+            desk.until(desk.now + 1_000);
+            desk.release(SWITCH);
+            desk.until(desk.now + 500);
+            assert!(desk.is_at_work(), "{name}: at work");
+            desk.press(SWITCH);
+            desk.tap("f7");
+            desk.until(desk.now + 500);
+            if taken_back {
+                desk.tap("f8");
+                desk.until(desk.now + 500);
+            }
+            desk.busy = false;
+            desk.finish();
+            assert_eq!(desk.records(), !taken_back, "{name}: {taken_back}");
+        });
+    }
+}
+
 /// The start the lists have gets a second key on the page, with what its own
 /// goes on to do. Either begins a dictation, and the lists, which know one key
 /// for it, put another one in the place of theirs alone.
