@@ -475,11 +475,12 @@ export const answerAsFreshMac = (
     Object.entries(LIST_FIELDS).map(([name, kind]) => ({ name, kind })),
   );
   answerCommand("appendKeyOptions", async () => [
-    "enter",
-    "shift_enter",
-    "cmd_enter",
-    "ctrl_enter",
-    "tab",
+    "Enter",
+    "Shift+Enter",
+    "Cmd+Enter",
+    "Ctrl+Enter",
+    "Tab",
+    "Escape",
   ]);
   answerCommand("splitAppendText", async (value) => splitAppend(value));
   answerCommand("composeAppendText", async (text, keys) =>

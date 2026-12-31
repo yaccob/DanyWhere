@@ -3616,6 +3616,11 @@
         "recordsAlready": "„{{action}}“ geht nicht, weil in {{circle}} schon eine Aufnahme läuft.",
         "alreadyShown": "„{{action}}“ geht nicht, weil die Aufnahme schon zu sehen ist.",
         "notCarriedOut": "Die Aktionen dieses Übergangs kann DanyWhere in {{circle}} nicht ausführen.",
+        "keyNotSent": {
+          "modifiers_alone": "DanyWhere kann {{key}} nicht allein drücken, nur zusammen mit einer anderen Taste.",
+          "wayland": "Unter Wayland kann DanyWhere {{key}} nicht drücken.",
+          "not_here": "Auf diesem Computer kann DanyWhere {{key}} nicht drücken."
+        },
         "step": {
           "needs": "„{{action}}“ braucht „{{need}}“.",
           "after": "„{{action}}“ geht nicht nach „{{before}}“.",

@@ -125,6 +125,12 @@ const one: { [K in Lacks["kind"]]: Extract<Lacks, { kind: K }> } = {
   },
   "not-carried-out": { kind: "not-carried-out", exit: "w1" },
   "only-drops": { kind: "only-drops", exit: "w1" },
+  "key-not-sent": {
+    kind: "key-not-sent",
+    exit: "w1",
+    keys: "shift",
+    why: "modifiers_alone",
+  },
   fault: { kind: "fault", exit: "w1", code: "unknown-step" },
   "never-happens": { kind: "never-happens" },
   "nobody-comes": { kind: "nobody-comes" },

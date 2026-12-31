@@ -1374,9 +1374,10 @@ async changeAppendTrailingSpaceSetting(enabled: boolean) : Promise<Result<null, 
 }
 },
 /**
- * The key presses the selection offers on this system, in its order.
+ * The keys the list of a workflow's action "press a key" has on this computer,
+ * as a workflow writes them, in its order.
  */
-async appendKeyOptions() : Promise<AppendKey[]> {
+async appendKeyOptions() : Promise<string[]> {
     return await TAURI_INVOKE("append_key_options");
 },
 /**
@@ -4451,6 +4452,22 @@ language: string;
  */
 rtl: boolean }
 /**
+ * Why DanyWhere can't send a key here ([`AppendKey::sent_as`]).
+ */
+export type CantSend = 
+/**
+ * It is modifiers alone, which go out only around a key.
+ */
+"modifiers_alone" | 
+/**
+ * The tools that press a key under Wayland send only the named ones.
+ */
+"wayland" | 
+/**
+ * This system has no such key, or none is meant by it.
+ */
+"not_here"
+/**
  * [`Whom`] as the page Word Lists shows it: never a key, and a server by
  * its name.
  */
@@ -6486,6 +6503,10 @@ export type Lacks =
  * (`edit::not_carried_out`).
  */
 { kind: "not-carried-out"; exit: string } | 
+/**
+ * `exit` presses `keys`, which DanyWhere can't send on this computer.
+ */
+{ kind: "key-not-sent"; exit: string; keys: string; why: CantSend } | 
 /**
  * Something is wrong with `exit` itself: the code of a problem of the
  * checks, or of a reason they don't know (`checks::faults`,

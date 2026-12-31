@@ -200,6 +200,21 @@ for (const [lack, says] of [
     "of-a-later-day":
       "The workflow has a problem this version can't name (of-a-later-day).",
   }).map(([code, says]) => [{ kind: "fault", exit: START.exit, code }, says]),
+  // A key no action can press here: which one, and why.
+  ...(
+    [
+      [
+        "shift",
+        "modifiers_alone",
+        "DanyWhere can’t press Shift alone, only together with another key.",
+      ],
+      ["Escape", "wayland", "DanyWhere can’t press Esc under Wayland."],
+      ["fn+f5", "not_here", "DanyWhere can’t press Fn+F5 on this computer."],
+    ] as const
+  ).map(([keys, why, says]) => [
+    { kind: "key-not-sent", exit: START.exit, keys, why },
+    says,
+  ]),
   // An action no box has, what the program can't carry out there, and
   // whatever it may name that this page doesn't know.
   ...[

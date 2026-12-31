@@ -100,6 +100,17 @@ impl KeyPlatform {
         }
     }
 
+    /// The keys the list of the action "press a key" has on this system, as a
+    /// workflow writes them: those offered for the field, and Escape, which no
+    /// recording of a key takes, since it ends that. Only what DanyWhere can
+    /// send ([`AppendKey::sent_as`]).
+    pub fn sent_keys(self, wayland: bool) -> Vec<String> {
+        let offered = self.offered_keys().iter().map(|key| key.name(self));
+        let mut keys: Vec<String> = offered.chain(["Escape".to_string()]).collect();
+        keys.retain(|key| AppendKey::sent_as(key, self, wayland).is_ok());
+        keys
+    }
+
     /// This system's names of the ⌘ / Windows / Super key, lower case.
     fn meta_names(self) -> &'static [&'static str] {
         match self {
@@ -147,16 +158,28 @@ pub enum AppendKey {
     Other(Hotkey),
 }
 
+/// Why DanyWhere can't send a key here ([`AppendKey::sent_as`]).
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CantSend {
+    /// It is modifiers alone, which go out only around a key.
+    ModifiersAlone,
+    /// The tools that press a key under Wayland send only the named ones.
+    Wayland,
+    /// This system has no such key, or none is meant by it.
+    NotHere,
+}
+
 /// What the name between braces of an [`AppendKey::Other`] begins with, so
 /// that a text such as `{f5}` stays a text.
 const OTHER: &str = "key:";
 
 impl AppendKey {
-    /// The key press `keys`, as a workflow's exit writes its own; none where
+    /// The key press `keys`, as a workflow's exit writes its own, or why
     /// DanyWhere can't send it on `platform`. Under Wayland that is each one
     /// but those named above, which the desktop's tools send.
-    pub fn sent_as(keys: &str, platform: KeyPlatform, wayland: bool) -> Option<Self> {
-        let mut keys: Hotkey = keys.parse().ok()?;
+    pub fn sent_as(keys: &str, platform: KeyPlatform, wayland: bool) -> Result<Self, CantSend> {
+        let mut keys: Hotkey = keys.parse().map_err(|_| CantSend::NotHere)?;
         keys.modifiers = one_side(keys.modifiers);
         let named = [
             Self::Enter,
@@ -168,8 +191,17 @@ impl AppendKey {
         let named = named
             .into_iter()
             .find(|key| crate::own_keys::combination_of(*key) == keys);
-        let can_be_sent = !wayland && pressed_for(&keys, &KeysHere::by_place(platform)).is_some();
-        named.or(can_be_sent.then_some(Self::Other(keys)))
+        if let Some(named) = named {
+            return Ok(named);
+        }
+        if keys.key.is_none() {
+            return Err(CantSend::ModifiersAlone);
+        }
+        if wayland {
+            return Err(CantSend::Wayland);
+        }
+        let pressed = pressed_for(&keys, &KeysHere::by_place(platform));
+        pressed.map(|_| Self::Other(keys)).ok_or(CantSend::NotHere)
     }
 
     /// The key press as `platform` writes it in the stored value, without
@@ -652,25 +684,62 @@ mod tests {
     fn a_step_sends_any_key_and_a_named_one_stays_what_it_was() {
         let sent = |keys: &str, platform| AppendKey::sent_as(keys, platform, false);
         for platform in ALL {
-            assert_eq!(sent("Enter", platform), Some(AppendKey::Enter));
-            assert_eq!(sent("shift+return", platform), Some(AppendKey::ShiftEnter));
+            assert_eq!(sent("Enter", platform), Ok(AppendKey::Enter));
+            assert_eq!(sent("shift+return", platform), Ok(AppendKey::ShiftEnter));
             for keys in ["space", "f9", "\\", "ctrl+shift_right+k"] {
                 let key = sent(keys, platform).expect(keys);
                 let read = for_value(&compose("a{b}", &[key], platform));
                 assert_eq!((read.text.as_str(), read.keys), ("a{b}", vec![key]));
             }
-            assert_eq!(sent("other", platform), None);
         }
-        assert_eq!(sent("pause", MAC), None);
         assert_eq!(for_value("{f9}").keys, []);
     }
 
-    /// Its tools don't send the others yet.
+    /// Of each system, Wayland's tools apart, which don't send the others yet.
     #[test]
-    fn under_wayland_only_the_named_keys_are_sent() {
-        let sent = |keys: &str| AppendKey::sent_as(keys, LINUX, true);
-        assert_eq!(sent("Tab"), Some(AppendKey::Tab));
-        assert_eq!(sent("space"), None);
+    fn what_cant_be_sent_says_why_on_each_system() {
+        use CantSend::{ModifiersAlone, NotHere, Wayland};
+        let alone = Some(ModifiersAlone);
+        // macOS, Windows, X11, Wayland.
+        let table = [
+            ("Enter", [None; 4]),
+            ("Tab", [None; 4]),
+            ("Shift+Enter", [None; 4]),
+            ("Ctrl+Enter", [None; 4]),
+            ("Cmd+Enter", [None; 4]),
+            ("shift", [alone; 4]),
+            ("ctrl+alt_right", [alone; 4]),
+            ("fn", [alone; 4]),
+            ("Escape", [None, None, None, Some(Wayland)]),
+            ("shift+Tab", [None, None, None, Some(Wayland)]),
+            ("space", [None, None, None, Some(Wayland)]),
+            ("pause", [Some(NotHere), None, None, Some(Wayland)]),
+            ("fn+f5", [None, Some(NotHere), Some(NotHere), Some(Wayland)]),
+            ("other", [Some(NotHere); 4]),
+            ("", [Some(NotHere); 4]),
+        ];
+        let systems = [
+            (MAC, false),
+            (WINDOWS, false),
+            (LINUX, false),
+            (LINUX, true),
+        ];
+        for (keys, why) in table {
+            for ((platform, wayland), why) in systems.into_iter().zip(why) {
+                let sent = AppendKey::sent_as(keys, platform, wayland);
+                assert_eq!(sent.err(), why, "{keys:?}, {platform:?}, Wayland {wayland}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_list_of_an_action_has_the_keys_each_system_can_send_and_escape_among_them() {
+        let pc = ["Enter", "Shift+Enter", "Ctrl+Enter", "Tab", "Escape"];
+        let mac = ["Enter", "Shift+Enter", "Cmd+Enter", "Ctrl+Enter", "Tab"];
+        assert_eq!(MAC.sent_keys(false), [&mac[..], &["Escape"]].concat());
+        assert_eq!(WINDOWS.sent_keys(false), pc);
+        assert_eq!(LINUX.sent_keys(false), pc, "X11");
+        assert_eq!(LINUX.sent_keys(true), pc[..4], "Wayland");
     }
 
     fn text(text: &str) -> AppendPart {

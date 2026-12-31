@@ -355,6 +355,12 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
         return atItsBox(ofLack(lack), box, around, () =>
           faultSentence(lack, around),
         );
+      case "key-not-sent":
+        return atItsBox(ofLack(lack), box, around, () =>
+          t(`${N}.keyNotSent.${lack.why}`, {
+            key: formatKeyCombination(lack.keys, os, t),
+          }),
+        );
       // What the program can't carry out there (`not-carried-out`), and any
       // reason this page has no words of its own for.
       default:

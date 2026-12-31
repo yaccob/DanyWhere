@@ -110,7 +110,7 @@ const show = async (workflow: Pretended) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
     return typeof next === "string" ? next : null;
   });
-  mockCommand("appendKeyOptions", async () => ["enter", "tab"]);
+  mockCommand("appendKeyOptions", async () => ["Enter", "Tab", "Escape"]);
   mockCommand("editWorkflow", async (_scope, edit) => {
     const was = stored;
     const { back } = edit as { back?: Pretended };
@@ -541,6 +541,24 @@ describe("a box is one entry", () => {
       (step) => step.do === "send_key",
     );
     expect(sent.map(({ key }) => key)).toEqual(["Escape"]);
+  });
+
+  test("the list has the keys the program can press on this computer, and one stored before stays in it", async () => {
+    for (const [key, label, has] of [
+      ["Tab", "Tab", false],
+      ["Escape", "esc", true],
+    ] as const) {
+      const does = steps("stop_recording recognize history insert");
+      await show(withF9([...does, { do: "send_key", key }]));
+      // As under Wayland, which sends no Escape.
+      mockCommand("appendKeyOptions", async () => ["Enter", "Tab"]);
+      await openBox("press F9");
+      await press(button(`• ${label}`));
+      await press(list("press a key: Key"));
+      const listed = screen.getAllByRole("option").map(labelOf);
+      expect(listed.includes("Tab")).toBe(true);
+      expect(listed.includes("esc")).toBe(has);
+    }
   });
 
   test("once a box is deleted, the form of its state has Undo", async () => {

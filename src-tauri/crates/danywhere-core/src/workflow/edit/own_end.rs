@@ -15,6 +15,7 @@ use crate::profiles::ProfileValues;
 use crate::workflow::checks::{phase_after, Phase};
 use crate::workflow::from_lists::Origin;
 use crate::workflow::model::{Action, Exit, On, Step, Workflow, OTHER_KEY};
+use crate::workflow::runnable::Lacks;
 
 /// The end of its own `exit` is, where it ends a recording by a key and is
 /// like no other.
@@ -51,17 +52,30 @@ pub(super) fn is_carried_out(exit: &Exit) -> bool {
         && crate::end_run::plan(delivery).is_ok()
 }
 
-/// Whether every key `exit` presses can be sent, its own too; a command has
-/// none, and none follows.
-pub(super) fn sends_its_keys(exit: &Exit) -> bool {
+/// The first key `exit` presses that can't be sent here, its own too, with why;
+/// a command has none of its own, and none follows. Where no one key is named
+/// (none is chosen, or the exit waits for any other), only that it isn't carried
+/// out.
+pub(super) fn key_not_sent(exit: &Exit) -> Option<Lacks> {
     let mut sent = exit
         .steps
         .iter()
         .filter(|step| step.action == Action::SendKey);
-    sent.all(|step| {
+    sent.find_map(|step| {
         let own = step.presses_its_key();
-        let key = if own { &exit.keys } else { &step.key };
-        own && exit.on == On::Command || key.as_deref().and_then(crate::end_run::key_of).is_some()
+        if own && exit.on == On::Command {
+            return None;
+        }
+        let keys = if own { &exit.keys } else { &step.key };
+        let keys = keys.as_deref().unwrap_or_default().trim();
+        let why = crate::end_run::sent_here(keys).err()?;
+        let exit = exit.id.clone();
+        Some(if keys.is_empty() || keys == OTHER_KEY {
+            Lacks::NotCarriedOut { exit }
+        } else {
+            let keys = keys.to_string();
+            Lacks::KeyNotSent { exit, keys, why }
+        })
     })
 }
 

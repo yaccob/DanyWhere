@@ -38,7 +38,7 @@ const tDe = translator(de as Tree);
 const space: AppendPart = { kind: "space" };
 const enter: AppendPart = { kind: "key", key: "enter" };
 
-/** What append_key_options returns on each system (append_text.rs). */
+/** What `KeyPlatform::offered_keys` offers on each system (append_text.rs). */
 const MAC_KEYS: AppendKey[] = [
   "enter",
   "shift_enter",

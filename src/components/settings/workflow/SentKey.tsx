@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type AppendKey } from "@/bindings";
+import { commands } from "@/bindings";
 import { samePress } from "@/lib/keyPress";
 import type { OSType } from "@/lib/utils/keyboard";
 import { PRESSED_KEY, sentKey } from "@/lib/workflowDiagram/fromView";
@@ -10,26 +10,15 @@ import { FormRow } from "./FormRow";
 
 const B = "settings.workflow.box";
 
-/** The keys the list has for everyone, as a file calls them. */
-const STORED: Record<AppendKey, string> = {
-  enter: "Enter",
-  tab: "Tab",
-  shift_enter: "Shift+Enter",
-  cmd_enter: "Cmd+Enter",
-  ctrl_enter: "Ctrl+Enter",
-};
-
-/** Escape, which "Choose Key" can't record: there it ends the recording, as
- * at a trigger. */
-const ESCAPE = "Escape";
-
 /**
  * DanyWhere: which key the action "press a key" presses: first in the list the
  * key of the box itself (`own`), so that the action goes on being right where
- * that one changes, then the usual ones; any other is pressed for it, as for a
- * box, and Escape, which only the list has. Whether this system can press it
- * the box says, as whatever keeps it from running. `chosen`: the action was
- * only just added, and the list has the focus.
+ * that one changes, then those the program can press on this computer
+ * (`appendKeyOptions`), Escape among them, which "Choose Key" can't record: there
+ * it ends the recording, as at a trigger. Any other is pressed for it, as for a
+ * box. One this computer can't press is stored all the same, and the box says so
+ * with whatever else keeps it from running. `chosen`: the action was only just
+ * added, and the list has the focus.
  */
 export const SentKey: React.FC<{
   stored: string;
@@ -40,7 +29,7 @@ export const SentKey: React.FC<{
   onCapturing?: (capturing: boolean) => void;
 }> = ({ stored, own, os, chosen, onChange, onCapturing }) => {
   const { t } = useTranslation();
-  const [offered, setOffered] = useState<AppendKey[]>([]);
+  const [offered, setOffered] = useState<string[]>([]);
   useEffect(() => {
     let current = true;
     commands
@@ -58,11 +47,7 @@ export const SentKey: React.FC<{
         ?.querySelector<HTMLElement>("[role=combobox]")
         ?.focus({ preventScroll: true });
   }, [chosen]);
-  const usual = [
-    ...(own ? [PRESSED_KEY] : []),
-    ...offered.map((key) => STORED[key]),
-    ESCAPE,
-  ];
+  const usual = [...(own ? [PRESSED_KEY] : []), ...offered];
   const inList = (key: string) => usual.find((one) => samePress(one, key));
   const all = inList(stored) || !stored ? usual : [...usual, stored];
   const choose = (key: string) => {

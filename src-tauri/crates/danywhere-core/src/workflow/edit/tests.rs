@@ -13,7 +13,7 @@ use crate::settings::{KeyboardImplementation, SystemFacts};
 use crate::workflow::change::apply;
 use crate::workflow::checks::check;
 use crate::workflow::{
-    errors, from_lists, Action, After, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS,
+    errors, from_lists, Action, After, RuleOverride, Step, PRESSED_KEY, TOGGLE, TOGGLE_POST_PROCESS,
 };
 /// The factory's values on `platform`.
 fn factory(platform: KeyPlatform) -> ProfileValues {
@@ -755,6 +755,44 @@ fn a_key_the_keyboard_library_doesnt_take_is_stored_and_its_box_doesnt_run() {
         let fault = faults.get(&start.id).map(String::as_str);
         let expected = (!taken).then_some("key-not-taken");
         assert_eq!(fault, expected, "{library:?}");
+    }
+}
+
+/// Which key it is and why, by the box itself; the others run on. What each
+/// system can't send stands in the tests of `AppendKey::sent_as`.
+#[test]
+fn a_key_no_action_can_press_here_is_stored_and_its_box_says_which_and_why() {
+    let (made, checks) = on_macos();
+    let end = press_end(&made.workflow).clone();
+    let not_sent = |keys: &str, why: &str| {
+        let lacks = json!({ "kind": "key-not-sent", "exit": end.id, "keys": keys, "why": why });
+        Some(lacks)
+    };
+    let as_it_stands = Some(json!({ "kind": "not-carried-out", "exit": end.id }));
+    let cases = [
+        ("Enter", "f5", None),
+        ("shift", "f5", not_sent("shift", "modifiers_alone")),
+        ("Hyper+Q", "f5", not_sent("Hyper+Q", "not_here")),
+        // Its own: the same keys, named as the trigger has them.
+        (PRESSED_KEY, "shift", not_sent("shift", "modifiers_alone")),
+        // No one key.
+        (PRESSED_KEY, "other", as_it_stands),
+    ];
+    for (key, own, lacks) in cases {
+        let mut workflow = made.workflow.clone();
+        let exits = workflow.exits.iter_mut();
+        for exit in exits.filter(|exit| exit.id == end.id) {
+            exit.keys = Some(own.to_string());
+            exit.steps.retain(|step| step.action != Action::SendKey);
+            exit.steps.push(Step::with_key(Action::SendKey, key));
+        }
+        let named = named(&workflow, &checks, checks.library, |_| made.clone());
+        assert_eq!(named.workflow, workflow, "{key}: stored as it is");
+        let of_end = named.not_carried_out.get(&end.id);
+        let of_end = of_end.map(|lacks| serde_json::to_value(lacks).unwrap());
+        assert_eq!(of_end, lacks, "{key} at {own}");
+        let others = named.not_carried_out.keys().filter(|id| **id != end.id);
+        assert_eq!(others.count(), 0, "{key} at {own}");
     }
 }
 

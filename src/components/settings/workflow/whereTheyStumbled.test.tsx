@@ -84,11 +84,12 @@ const answer = () => {
     return typeof next === "string" ? next : null;
   });
   mockCommand("appendKeyOptions", async () => [
-    "enter",
-    "shift_enter",
-    "cmd_enter",
-    "ctrl_enter",
-    "tab",
+    "Enter",
+    "Shift+Enter",
+    "Cmd+Enter",
+    "Ctrl+Enter",
+    "Tab",
+    "Escape",
   ]);
   mockCommand("editWorkflow", async (_scope, edit) => {
     const was = stored;

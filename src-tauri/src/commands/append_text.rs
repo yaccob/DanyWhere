@@ -1,14 +1,15 @@
-//! Commands of the field "Text after the dictation" (`append_text`), on the
-//! system this build runs on.
+//! Commands of the field "Text after the dictation" (`append_text`) and of the
+//! keys a workflow's action presses, on the system this build runs on.
 
 use danywhere_core::append_text;
 use danywhere_core::append_text::{AppendChoice, AppendComposed, AppendKey, KeyPlatform};
 
-/// The key presses the selection offers on this system, in its order.
+/// The keys the list of a workflow's action "press a key" has on this computer,
+/// as a workflow writes them, in its order.
 #[tauri::command]
 #[specta::specta]
-pub fn append_key_options() -> Vec<AppendKey> {
-    KeyPlatform::current().offered_keys().to_vec()
+pub fn append_key_options() -> Vec<String> {
+    KeyPlatform::current().sent_keys(danywhere_core::env_vars::is_wayland())
 }
 
 /// The stored value as the text field and the selection show it.
@@ -32,9 +33,10 @@ mod tests {
 
     #[test]
     fn the_command_offers_this_systems_key_presses() {
+        let wayland = danywhere_core::env_vars::is_wayland();
         assert_eq!(
             append_key_options(),
-            KeyPlatform::current().offered_keys().to_vec()
+            KeyPlatform::current().sent_keys(wayland)
         );
     }
 }

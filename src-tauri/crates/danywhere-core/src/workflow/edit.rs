@@ -27,7 +27,7 @@
 //! keys follow, in that order; only the values its steps run with may
 //! differ.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -424,10 +424,7 @@ pub fn named(
 /// The boxes of `running`, all of which run, that can't beside the others, each
 /// with what it lacks ([`named`]).
 fn stopping(running: &Made, lists: &Made, context: &CheckContext) -> Stopped {
-    let not_carried_out = not_carried_out(running, lists).into_iter();
-    let mut found: Stopped = not_carried_out
-        .map(|exit| (exit.clone(), Lacks::NotCarriedOut { exit }))
-        .collect();
+    let mut found = not_carried_out(running, lists);
     let unheard = ends_never_heard(running, context.platform, context.library).into_iter();
     found.extend(unheard.map(|(exit, _)| (exit.to_string(), fault(exit, END_NOT_ON_LINUX))));
     if found.is_empty() {
@@ -449,21 +446,25 @@ fn fault(exit: &str, code: &str) -> Lacks {
     }
 }
 
-/// The exits of `made`, all of which run, that the app can't carry out: an end
-/// a dictation doesn't end by as it stands ([`own_end::is_carried_out`]), one
-/// that presses a key nobody can send ([`own_end::sends_its_keys`]), one
-/// that says something else than the others of its end
-/// ([`of_end::unlike_the_others`]), and one whose steps need an entry of the
-/// lists and that stands for none ([`decide::of_exit`]).
-pub fn not_carried_out(made: &Made, lists: &Made) -> HashSet<String> {
-    let exits = made.workflow.exits.iter();
-    let alone = exits.filter(|exit| {
+/// The exits of `made`, all of which run, that the app can't carry out, each
+/// with what it lacks: one that presses a key nobody can send
+/// ([`own_end::key_not_sent`]), an end a dictation doesn't end by as it stands
+/// ([`own_end::is_carried_out`]), one that says something else than the others
+/// of its end ([`of_end::unlike_the_others`]), and one whose steps need an entry
+/// of the lists and that stands for none ([`decide::of_exit`]).
+pub fn not_carried_out(made: &Made, lists: &Made) -> Stopped {
+    let as_it_stands = |exit: String| (exit.clone(), Lacks::NotCarriedOut { exit });
+    let others = of_end::unlike_the_others(made, lists).into_iter();
+    let mut found: Stopped = others.map(as_it_stands).collect();
+    for exit in &made.workflow.exits {
         let ends = matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
-        let unnamed = decide::of_exit(made, exit).is_err();
-        unnamed || !own_end::sends_its_keys(exit) || ends && !own_end::is_carried_out(exit)
-    });
-    let mut found: HashSet<String> = alone.map(|exit| exit.id.clone()).collect();
-    found.extend(of_end::unlike_the_others(made, lists));
+        // The key first: with one that can't be sent an end isn't carried out.
+        if let Some(lacks) = own_end::key_not_sent(exit) {
+            found.insert(exit.id.clone(), lacks);
+        } else if decide::of_exit(made, exit).is_err() || ends && !own_end::is_carried_out(exit) {
+            found.extend([as_it_stands(exit.id.clone())]);
+        }
+    }
     found
 }
 

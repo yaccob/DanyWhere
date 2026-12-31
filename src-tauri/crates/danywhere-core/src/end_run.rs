@@ -50,7 +50,7 @@ use std::collections::VecDeque;
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use crate::append_text::{Append, AppendKey, KeyPlatform};
+use crate::append_text::{Append, AppendKey, CantSend, KeyPlatform};
 use crate::workflow::orders::KeptKeys;
 use crate::workflow::{Action, Step};
 
@@ -180,6 +180,11 @@ pub enum Refused {
 
 /// The key `name` stands for, in the names of the exits' keys.
 pub fn key_of(name: &str) -> Option<AppendKey> {
+    sent_here(name).ok()
+}
+
+/// The key `name` stands for, or why DanyWhere can't send it on this computer.
+pub fn sent_here(name: &str) -> Result<AppendKey, CantSend> {
     AppendKey::sent_as(name, KeyPlatform::current(), crate::env_vars::is_wayland())
 }
 

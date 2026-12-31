@@ -23,7 +23,7 @@ export const inActions = () => within(actionsPart());
 export const addSentKey = async (
   adding = inActions().getByRole("combobox", { name: ADD_ACTION }),
 ) => {
-  mockCommand("appendKeyOptions", async () => ["enter", "tab"]);
+  mockCommand("appendKeyOptions", async () => ["Enter", "Tab"]);
   await press(adding);
   await press(screen.getByRole("option", { name: "press a key" }));
   await settle();

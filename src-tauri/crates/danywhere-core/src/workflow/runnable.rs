@@ -36,6 +36,8 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use serde::Serialize;
 use specta::Type;
 
+use crate::append_text::CantSend;
+
 use super::checks::{first_lacking, phase_by_steps, Need};
 use super::down::{named, Down, Held};
 use super::evaluator::Place;
@@ -97,6 +99,12 @@ pub enum Lacks {
     /// The app can't do what `exit` says, whatever is recorded
     /// (`edit::not_carried_out`).
     NotCarriedOut { exit: String },
+    /// `exit` presses `keys`, which DanyWhere can't send on this computer.
+    KeyNotSent {
+        exit: String,
+        keys: String,
+        why: CantSend,
+    },
     /// Something is wrong with `exit` itself: the code of a problem of the
     /// checks, or of a reason they don't know (`checks::faults`,
     /// `view::END_NOT_ON_LINUX`).

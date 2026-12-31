@@ -135,6 +135,7 @@ impl Page {
             | Lacks::OnlyDrops { .. }
             | Lacks::Step { .. }
             | Lacks::NotCarriedOut { .. }
+            | Lacks::KeyNotSent { .. }
             | Lacks::Fault { .. }
             | Lacks::NeverHappens
             | Lacks::NobodyComes => false,
