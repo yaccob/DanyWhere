@@ -983,6 +983,25 @@ impl Phases {
         spoken
     }
 
+    /// [`Self::spoken`] of the circle `exit` leaves, only for the recordings it
+    /// can end there: none of its steps lacks anything then. Where it can end
+    /// none, for all of them.
+    pub fn ended_by(&self, exit: &Exit) -> Vec<bool> {
+        let mut spoken = self.spoken(exit.from);
+        let ends = |spoken: &bool| {
+            let mut phases = self.of(exit.from).iter();
+            phases.any(|phase| {
+                *phase != Phase::Idle
+                    && (*phase == Phase::Instruction) == *spoken
+                    && first_lacking(exit, *phase).is_none()
+            })
+        };
+        if spoken.iter().any(ends) {
+            spoken.retain(ends);
+        }
+        spoken
+    }
+
     /// The one of `circle`, where the four lists of keys made the workflow: no
     /// two ways differ there.
     pub fn get(&self, circle: &u32) -> Option<&Phase> {

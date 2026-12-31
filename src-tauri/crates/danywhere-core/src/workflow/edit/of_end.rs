@@ -73,7 +73,8 @@ pub(in crate::workflow) fn as_listed(made: &Made, lists: &Made) -> HashSet<Strin
 /// The exits of `made` that say something else than others of their end
 /// ([`end_groups`]) and can't be carried out so: where a dictation's end isn't
 /// told the exit taken (History, a redo, a command from outside), it reads the
-/// first one of them that isn't the lists' for all. Those that are the lists' go on.
+/// first one of them that isn't the lists' for all. Those that are the lists' go
+/// on, and so do two that never end the same recording.
 pub(super) fn unlike_the_others(made: &Made, lists: &Made) -> Vec<String> {
     let groups = end_groups(&made.workflow, lists);
     let listed = as_listed(made, lists);
@@ -82,8 +83,13 @@ pub(super) fn unlike_the_others(made: &Made, lists: &Made) -> Vec<String> {
     ends.sort_by_key(|exit| exit.from);
     let (kept, own): (Vec<&Exit>, Vec<&Exit>) =
         ends.into_iter().partition(|exit| listed.contains(&exit.id));
+    let phases = phases_of(&made.workflow);
     let unlike = own.iter().filter(|exit| {
-        let of_its = |other: &&&Exit| groups[&other.id] == groups[&exit.id];
+        let ended = phases.ended_by(exit);
+        let of_its = |other: &&&Exit| {
+            let mut of_other = phases.ended_by(other).into_iter();
+            groups[&other.id] == groups[&exit.id] && of_other.any(|spoken| ended.contains(&spoken))
+        };
         let mut listed = kept.iter().filter(of_its).peekable();
         match listed.peek() {
             Some(_) => listed.any(|other| says(other) != says(exit)),

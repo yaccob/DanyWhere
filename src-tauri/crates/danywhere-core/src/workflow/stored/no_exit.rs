@@ -159,7 +159,7 @@ impl<'a> Ends<'a> {
             .exits
             .iter()
             .filter(|exit| {
-                let mut spoken = self.phases.spoken(exit.from).into_iter();
+                let mut spoken = self.phases.ended_by(exit).into_iter();
                 end_of(exit).is_some_and(|end| spoken.any(|spoken| read_as(&end, spoken) == read))
             })
             .collect();

@@ -452,6 +452,82 @@ fn no_box_of_the_factory_or_a_template_is_at_fault() {
     });
 }
 
+/// Two states both a dictation and a spoken instruction lead to, each with the
+/// command that ends the recording: in one it post-processes the text, in the
+/// other by the instruction. Neither ever ends what the other does, so neither is
+/// in the other's way.
+#[test]
+fn two_ends_of_one_command_that_never_end_the_same_recording_both_run() {
+    use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
+    for platform in SYSTEMS {
+        let mut drawn = Drawn::new(platform, HandyKeys);
+        let settings = &mut drawn.page.settings;
+        let values = settings.default_values.as_mut().unwrap();
+        values.post_process_mode = PostProcessMode::WithInstructionKey;
+        settings.post_process_mode = PostProcessMode::WithInstructionKey;
+        stored::settle(settings, platform, None);
+        let page = drawn.page.reads();
+        let at_rest = |command: &str| {
+            let mut exits = page.exits.iter();
+            let is = |exit: &&EditableExit| exit.from == 0 && exit.keys.as_deref() == Some(command);
+            exits.find(is).unwrap().id.clone()
+        };
+        let end_of = |command: &str| {
+            let mut exits = page.exits.iter();
+            let is =
+                |exit: &&EditableExit| exit.end.is_some() && exit.keys.as_deref() == Some(command);
+            exits.find(is).unwrap().id.clone()
+        };
+        let new = |nr: u32| json!({ "new": nr });
+        let rest = || json!({ "circle": 0 });
+        let by_command = |from: u32, command: &str, does: &[&str]| {
+            let mut adds = adds(new(from), "command", command, rest(), does);
+            adds["like"] = json!(end_of(command));
+            adds
+        };
+        let mut instructed = POST_PROCESSES;
+        instructed[2] = "post_process_with_instruction";
+        let leads = |command: &str, to: u32| json!({ "op": "set_target", "exit": at_rest(command), "to": new(to) });
+        drawn.page.made(several(&[
+            leads(TOGGLE, 0),
+            adds(rest(), "press", START, new(0), &["start_instruction"]),
+            adds(new(0), "press", START, new(2), &ENDS),
+            adds(new(2), "release", START, rest(), &[]),
+            by_command(0, TOGGLE, &POST_PROCESSES),
+            leads(TOGGLE_POST_PROCESS, 1),
+            adds(rest(), "press", END, new(1), &["start_instruction"]),
+            adds(new(1), "press", END, new(3), &ENDS),
+            adds(new(3), "release", END, rest(), &[]),
+            by_command(1, TOGGLE, &instructed),
+            by_command(1, TOGGLE_POST_PROCESS, &POST_PROCESSES),
+        ]));
+        let page = drawn.page.reads();
+        let to = |command: &str| {
+            let mut exits = page.exits.iter();
+            let is = |exit: &&EditableExit| exit.from == 0 && exit.keys.as_deref() == Some(command);
+            exits.find(is).unwrap().to
+        };
+        let toggle_in = |state: u32| {
+            let mut exits = page.exits.iter();
+            let is =
+                |exit: &&EditableExit| exit.from == state && exit.keys.as_deref() == Some(TOGGLE);
+            exits.find(is).unwrap().id.clone()
+        };
+        // What is recorded where the box doesn't run, and what it lacks there.
+        let stops = |id: String| -> Vec<(Value, Value)> {
+            let told = drawn.view().not_running.into_iter();
+            let told = told.filter(|one| one.id == id);
+            told.map(|one| (json!(one.phase), json!(one.lacks)[0]["kind"].clone()))
+                .collect()
+        };
+        let step = |phase: &str| vec![(json!(phase), json!("step"))];
+        let of_the_text = stops(toggle_in(to(TOGGLE)));
+        assert_eq!(of_the_text, step("instruction"), "{platform:?}");
+        let of_the_instruction = stops(toggle_in(to(TOGGLE_POST_PROCESS)));
+        assert_eq!(of_the_instruction, step("text"), "{platform:?}");
+    }
+}
+
 /// Where a drawn workflow doesn't run as a whole, one of a newer form, the kept
 /// workflow is the lists': they say whether what is typed meanwhile is held back
 /// and appended, whatever the ends of the drawn one say.
