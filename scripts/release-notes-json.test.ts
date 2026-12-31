@@ -265,11 +265,14 @@ await test("the same notes give the same bytes, read in any order", () => {
   );
   const real = readNoteFiles(NOTES);
   const realDates = readFileSync(DATES, "utf8");
+  // The newest version may have no day in the list yet.
+  const released = { version: newestNoted(real), day: "2026-01-01" };
   assert.equal(
-    buildReleaseNotes(real, realDates),
+    buildReleaseNotes(real, realDates, { released }),
     buildReleaseNotes(
       Object.fromEntries(Object.entries(real).reverse()),
       realDates,
+      { released },
     ),
   );
 });
