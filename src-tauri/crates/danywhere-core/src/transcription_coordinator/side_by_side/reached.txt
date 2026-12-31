@@ -1586,8 +1586,8 @@ it ends, f7-cuts-or-ends
 it ends, f7-cuts-or-ends
   on linux with handy-keys, linux with tauri
   from part 2
-     0 press ctrl+f8             => records the text; [records, held, offers Insert]; keys: ctrl+f8
-    60 release ctrl+f8           => [records, offers Insert]
+     0 press ctrl+f8             => the app gets ctrl+f8; [nothing]; keys: 
+    60 release ctrl+f8           => nothing
    500 press ctrl+f7             => the app gets ctrl+f7
    560 release ctrl+f7           => nothing
   1000 finished                  => nothing
@@ -1620,8 +1620,8 @@ it cuts, and ends once pressed again, f7-ends-or-cuts
 it cuts, and ends once pressed again, f7-ends-or-cuts
   on linux with handy-keys, linux with tauri
   from part 2
-     0 press ctrl+f8             => records the text; [records, held, offers Insert]; keys: ctrl+f8
-    60 release ctrl+f8           => [records, offers Insert]
+     0 press ctrl+f8             => the app gets ctrl+f8; [nothing]; keys: 
+    60 release ctrl+f8           => nothing
    500 press ctrl+f7             => the app gets ctrl+f7
   1000 release ctrl+f7           => nothing
   1500 press ctrl+f7             => the app gets ctrl+f7
@@ -1710,12 +1710,12 @@ the start's key ends it, j-ends
 the start's key ends it, j-ends
   on linux with handy-keys, linux with tauri
   from part 4
-     0 press ctrl+f8             => records the text; [records, offers Insert]; keys: ctrl+f8
+     0 press ctrl+f8             => the app gets ctrl+f8; [nothing]; keys: 
     60 release ctrl+f8           => nothing
    500 keys taken by another app => nothing
-  1000 press ctrl+f8             => ends: post-processed, inserted; [at work]
+  1000 press ctrl+f8             => the app gets ctrl+f8
   1060 release ctrl+f8           => nothing
-  1500 finished                  => [nothing]
+  1500 finished                  => nothing
 
 
 # the same after a cut that failed
@@ -1749,15 +1749,15 @@ the start's key ends it, j-ends-f7-cuts
 the start's key ends it, j-ends-f7-cuts
   on linux with handy-keys, linux with tauri
   from part 4
-     0 cut fails                 => [nothing]; keys: ctrl+f8
-   100 press ctrl+f8             => records the text; [records, offers Insert]
+     0 cut fails                 => [nothing]; keys: 
+   100 press ctrl+f8             => the app gets ctrl+f8
    160 release ctrl+f8           => nothing
    500 press ctrl+f7             => the app gets ctrl+f7
    560 release ctrl+f7           => nothing
    700 keys taken by another app => nothing
-  1000 press ctrl+f8             => ends: post-processed, inserted; [at work]
+  1000 press ctrl+f8             => the app gets ctrl+f8
   1060 release ctrl+f8           => nothing
-  1500 finished                  => [nothing]
+  1500 finished                  => nothing
 
 
 # an end key of its own in a state
