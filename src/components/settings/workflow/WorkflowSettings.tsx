@@ -47,7 +47,8 @@ import { entryInWorkflow } from "@/lib/settingsIndex";
 import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import type { AddedExit } from "./NewCommandField";
-import type { Releasing } from "./stateExit";
+import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
+import { releaseBeside, type Releasing } from "./stateExit";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { NotDoneYet } from "./notDoneYet";
 import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
@@ -638,13 +639,17 @@ export const WorkflowSettings: React.FC = () => {
     // Also of a form that stood there only because one was begun in it.
     setAdding(adds);
   };
-  /** Opens a new box at a state: the one where `release` is let go of, or an
-   * empty one. */
   const openPart = (at: Chosen) => {
     setStand({ at, came: [] });
     open(at, byMouse.current ? null : picture.current);
   };
-  const newBoxAt = (at: { id: number }, release: Releasing | null) => {
+  /** Opens a new box at a state: the one where `release` is let go of, or an
+   * empty one. Where the keys pressed with it have one release there, it goes
+   * into that. */
+  const newBoxAt = (at: DrawnCircle, release: Releasing | null) => {
+    const beside =
+      release && releaseBeside(inPicture!.editing!.exits, at, release);
+    if (beside) return void onFieldEdit(beside);
     goOn();
     openToAdd({ kind: "circle", id: at.id }, false, release);
   };

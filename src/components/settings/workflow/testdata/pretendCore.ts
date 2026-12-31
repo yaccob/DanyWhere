@@ -573,8 +573,12 @@ const sameEvent = (a: EditableExit, b: EditableExit): boolean =>
 
 /** The exits that share their key with another one in their state. */
 const keyTwice = (exits: EditableExit[]): EditableExit[] =>
-  exits.filter((exit) =>
-    exits.some((one) => one !== exit && sameEvent(one, exit)),
+  exits.filter(
+    (exit) =>
+      exits.some((one) => one !== exit && sameEvent(one, exit)) ||
+      keysOfExit(exit).some((key, at, all) =>
+        all.slice(0, at).some((one) => samePress(one, key)),
+      ),
   );
 
 /** An id no exit has. */

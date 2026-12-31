@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { KeyedText } from "@/components/shared/KeyedText";
 import { marked } from "@/lib/keyedText";
-import { isAmong } from "@/lib/keyPress";
+import { identicalPress } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
@@ -154,7 +154,7 @@ export const KeyForm: React.FC<{
                 pressKeys={pressKeys}
                 onAdd={(next) => {
                   if (all.length < 2) onKey(next);
-                  else if (!isAmong(all, next))
+                  else if (!identicalPress(one, next))
                     onKeys?.(all.map((key) => (key === one ? next : key)));
                 }}
                 onCapturingChange={onCapturing}
@@ -182,9 +182,7 @@ export const KeyForm: React.FC<{
             captureId={captureId}
             label={`+ ${t("settings.workflow.list.key")}`}
             pressKeys={pressKeys}
-            onAdd={(next) => {
-              if (!isAmong(all, next)) onKeys([...all, next]);
-            }}
+            onAdd={(next) => onKeys([...all, next])}
             onCapturingChange={onCapturing}
           />
         )}

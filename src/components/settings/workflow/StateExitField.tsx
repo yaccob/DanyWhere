@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { isAmong } from "@/lib/keyPress";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
@@ -244,7 +245,11 @@ export const StateExitField: React.FC<
       // (`key_combo::registration`); any other state does.
       captureId={(at) => `${atRest ? "workflow" : "workflow_state"}:new:${at}`}
       onKey={(next) => putKeys([next])}
-      onKeys={putKeys}
+      // One it has already stands there.
+      onKeys={(next) => {
+        if (next.every((key, at) => !isAmong(next.slice(0, at), key)))
+          putKeys(next);
+      }}
       events={events}
       on={on}
       onEvent={(value) => put({ on: value })}

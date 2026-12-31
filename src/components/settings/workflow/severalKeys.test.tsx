@@ -233,7 +233,7 @@ test("“+ Key” adds one, whose missing release stands at its row and goes in 
   expect(keysOn(2, "press")).toEqual(["return shift+return space f5", "f8"]);
 });
 
-test("a key another transition of the state has is turned down, and that one is named; one it has itself changes nothing", async () => {
+test("a key another transition of the state has is turned down, and that one is named; so is one it has itself", async () => {
   await show(HIS);
   await open(PRESS);
   await press(button("+ Key"));
@@ -243,11 +243,13 @@ test("a key another transition of the state has is turned down, and that one is 
   expect(message()).toContain(
     "“press F8: discard text recording” in state 2 already has that key",
   );
-  const edits = callsOf("editWorkflow").length;
-  await press(button("+ Key"));
-  await pressKeys("Space");
-  await settle();
-  expect(callsOf("editWorkflow").length).toBe(edits);
+  for (const at of ["+ Key", "Change Key: ↩"]) {
+    await press(button(at));
+    await pressKeys("Space");
+    await settle();
+    expect(keysOn(2, "press")).toEqual(["return shift+return space", "f8"]);
+    expect(message()).toContain(`“${PRESS}” in state 2 already has that key`);
+  }
 });
 
 test("a key this computer doesn't register says so at its row, and the others go", async () => {
@@ -313,6 +315,125 @@ test("the form stays open as its first key is changed or taken away, and as that
   await press(button("Undo"));
   await settle();
   expect(keyRows()).toEqual(["F9", "F10", "F11"]);
+});
+
+/** Two transitions on F9 or F10 into one state, which lets go of either. */
+const SHARED: Way[] = [
+  [0, "press", "f1", 1, "start_recording"],
+  [1, "release", "f1", 2],
+  [2, "press", "f9 f10", 3],
+  [2, "press", "f8", 4],
+  [4, "press", "f9 f10", 3],
+  [3, "release", "f9 f10", 0, ENDS],
+];
+
+test("in the compact diagram a key another transition into the state is on stays at the release they share", async () => {
+  await show(SHARED, { compact: true });
+  await open("tap F9 or F10");
+  await press(button("Remove “F10”"));
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["f9", "f8"]);
+  expect(keysOn(4, "press")).toEqual(["f9 f10"]);
+  expect(keysOn(3, "release")).toEqual(["f9 f10"]);
+  await press(button("Change Key: F9"));
+  await pressKeys("F7");
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["f7", "f8"]);
+  expect(keysOn(4, "press")).toEqual(["f9 f10"]);
+  expect(keysOn(3, "release")).toEqual(["f9 f7 f10"]);
+});
+
+test("in the detailed diagram × takes a key from the release it stands at, whatever is pressed", async () => {
+  await show(SHARED);
+  await open("release F9 or F10");
+  await press(button("Remove “F10”"));
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["f9"]);
+  await press(button("Change Key: F9"));
+  await pressKeys("F7");
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["f7"]);
+  expect([keysOn(2, "press")[0], keysOn(4, "press")[0]]).toEqual([
+    "f9 f10",
+    "f9 f10",
+  ]);
+});
+
+test("in the compact diagram a release that goes by the main key stays for a combination that still needs it", async () => {
+  await show(
+    [
+      ...HIS.slice(0, 2),
+      [2, "press", "return shift+return", 3],
+      [3, "release", "return", 0, ENDS],
+    ],
+    { compact: true },
+  );
+  await open("tap ↩ or ⇧↩");
+  await press(button("Remove “↩”"));
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["shift+return"]);
+  expect(keysOn(3, "release")).toEqual(["return"]);
+  await press(button("Change Key: ⇧↩"));
+  await pressKeys("F7");
+  await settle();
+  expect([keysOn(2, "press"), keysOn(3, "release")]).toEqual([["f7"], ["f7"]]);
+});
+
+test("in the compact diagram a new key in the place of the only one leaves the release its others", async () => {
+  await show(
+    [
+      ...HIS.slice(0, 2),
+      [2, "press", "return", 3],
+      [3, "release", "return shift+return", 0, ENDS],
+    ],
+    { compact: true },
+  );
+  await open("tap ↩");
+  await press(button("Change Key: ↩"));
+  await pressKeys("F7");
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["f7"]);
+  expect(keysOn(3, "release")).toEqual(["f7 shift+return"]);
+  expect(rows()).toEqual(["F7"]);
+});
+
+test("a missing release is offered once in the form, and its place in the diagram adds the key there too", async () => {
+  await show(HIS);
+  await open(PRESS);
+  await press(button("+ Key"));
+  await pressKeys("F5");
+  await settle();
+  expect(
+    field().getAllByRole("button", { name: /^Add the Release/ }),
+  ).toHaveLength(1);
+  const place = screen
+    .getByTestId("workflow-picture")
+    .querySelector("[data-missing]")!;
+  await act(async () => {
+    fireEvent.pointerDown(place, { button: 0, clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(place, { button: 0, clientX: 1, clientY: 1 });
+  });
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["return shift+return space f5"]);
+  expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+});
+
+test("where its other keys are let go of in two ways, the person says where the new one leads", async () => {
+  await show([
+    ...HIS.slice(0, 2),
+    [2, "press", "return space", 3],
+    [3, "release", "return", 0, ENDS],
+    [3, "release", "space", 2],
+  ]);
+  await open("press ↩ or Space");
+  await press(button("+ Key"));
+  await pressKeys("F5");
+  await settle();
+  await press(button("Add the Release"));
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["return", "space"]);
+  expect(field().queryByTestId("workflow-add") === null).toBe(false);
+  expect(field().getAllByRole("group", { name: "Key: F5" })).toHaveLength(1);
 });
 
 test("another event keeps all its keys", async () => {

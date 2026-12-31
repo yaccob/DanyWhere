@@ -11,7 +11,7 @@
  * added along (user, 2026-12-29), the page says which one is missing.
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
-import { isAmong, keysOfExit } from "@/lib/keyPress";
+import { isAmong, keysOfExit, shareKeys } from "@/lib/keyPress";
 import { effect, effectsOf, passing, SWITCH, type Effect } from "./boxActions";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import type { AddedExit } from "./NewCommandField";
@@ -67,6 +67,34 @@ export const releaseForm = (release: Releasing): StateExit => ({
   on: "release",
   ...release,
 });
+
+/** The change that lets go of `release` where the other keys of its press are let
+ * go of in the state `at`; null where that is nowhere there, or in more ways
+ * than one, of which the person takes one. */
+export const releaseBeside = (
+  exits: readonly EditableExit[],
+  { circles }: Pick<DrawnCircle, "circles">,
+  { keys, more = [] }: Releasing,
+): WorkflowEdit | null => {
+  const presses = exits.filter(
+    (one) =>
+      one.on === "press" &&
+      circles.includes(one.to) &&
+      isAmong(keysOfExit(one), keys),
+  );
+  const [beside, another] = exits.filter(
+    (one) =>
+      one.on === "release" &&
+      circles.includes(one.from) &&
+      presses.some((press) => shareKeys(press, one)),
+  );
+  if (!beside || another || isAmong(keysOfExit(beside), keys)) return null;
+  return {
+    op: "set_keys",
+    exit: beside.id,
+    keys: [...keysOfExit(beside), keys, ...more],
+  };
+};
 
 /** What the actions `steps` are, none of them only leading on. */
 const doing = (steps: Step[], earlier: boolean): Effect =>

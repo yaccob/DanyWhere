@@ -17,7 +17,7 @@ import type {
 import { combosOf } from "@/lib/workflowDiagram/draw";
 import type { EditableExit } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
-import { mainKeyOf } from "@/lib/keyPress";
+import { identicalPress, isAmong, keysOfExit, mainKeyOf } from "@/lib/keyPress";
 import { drawnName } from "./circleNames";
 
 /** Whether a main key of `a` is one of `b` too. */
@@ -137,6 +137,61 @@ export const entriesOf = (
     ),
     going: alone.length > 0 ? alone : own,
   };
+};
+
+/** The combinations of `half`, one of the `onKey` of a box, once that box has
+ * `next` in the place of `all`: one of them changed, gone or added. A key stays
+ * at the release or the hold shown with its press where a press into that state
+ * still needs it; one the box has already is given to it once more, which the
+ * core turns down. */
+export const keysNow = (
+  half: EditableExit,
+  next: readonly string[],
+  {
+    all,
+    onKey,
+    exits,
+  }: {
+    all: readonly string[];
+    onKey: readonly EditableExit[];
+    exits: readonly EditableExit[];
+  },
+): string[] => {
+  const isOn = (keys: readonly string[], key: string) =>
+    keys.some((one) => mainKeyOf(one) === mainKeyOf(key));
+  const gone = all.filter((key) => !isAmong(next, key));
+  const had = keysOfExit(half);
+  const own = had.map((key) => {
+    const was =
+      gone.find((one) => identicalPress(one, key)) ??
+      // One that goes by the main key alone stands for each that has it.
+      gone.find(
+        (one) => isOn([one], key) && !isOn(next, key) && !isAmong(had, one),
+      );
+    const isChanged = was !== undefined && next.length === all.length;
+    const instead = isChanged ? [next[all.indexOf(was)]] : [];
+    return { key, was, now: was === undefined ? [key] : instead };
+  });
+  const now = own.flatMap((one) => one.now);
+  // Shown by itself, a release or a hold has what the person says.
+  const isWhole = onKey.some(({ on }) => on === "press");
+  const down = exits
+    .filter(({ on, to }) => isWhole && on === "press" && to === half.from)
+    .flatMap((one) => (onKey.includes(one) ? next : keysOfExit(one)));
+  const isNeeded = (key: string) =>
+    half.on !== "press" &&
+    down.some(
+      (one) =>
+        identicalPress(one, key) || (isOn([one], key) && !isOn(now, one)),
+    );
+  return [
+    ...own.flatMap(({ key, was, now }) =>
+      was !== undefined && isNeeded(key) ? [key, ...now] : now,
+    ),
+    ...next
+      .slice(all.length)
+      .filter((key) => isAmong(all, key) || !isAmong(had, key)),
+  ];
 };
 
 /** Where `box` leads: to where letting go of its key does, if that is the one

@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import cases from "../../../../src-tauri/crates/danywhere-core/src/workflow/diagram/taps/cases.json";
 import type { Lacks, WorkflowView } from "@/bindings";
+import { keysOfExit } from "@/lib/keyPress";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { drawnTexts } from "@/test/drawnTexts";
@@ -148,12 +149,12 @@ const show = async (
 };
 const ways = () =>
   stored.exits
-    .map(({ from, on, keys, to, steps }) =>
+    .map(({ steps, ...exit }) =>
       [
-        from,
-        on,
-        keys,
-        to,
+        exit.from,
+        exit.on,
+        keysOfExit(exit).join("|") || null,
+        exit.to,
         ...(steps as { do: string }[]).map((one) => one.do),
       ].join(" "),
     )
@@ -312,7 +313,7 @@ describe("the form of a key that is tapped", () => {
     [4, "release", "f7", 0],
     [3, "release", "f6", 0],
   ];
-  test("another key leaves the press in another state that leads to the same release", async () => {
+  test("another key leaves the press in another state, and at what they share the key that one has", async () => {
     await show(made(TWO_PRESSES), true);
     const was = ways();
     const taps = () =>
@@ -332,8 +333,8 @@ describe("the form of a key that is tapped", () => {
       ].sort(),
       came: [
         `${pressed} press f9 1`,
-        "1 release f9 2 discard_recording",
-        "1 time f9 3",
+        "1 release f6|f9 2 discard_recording",
+        "1 time f6|f9 3",
       ].sort(),
     });
     await undo();
