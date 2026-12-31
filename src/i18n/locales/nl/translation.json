@@ -963,7 +963,7 @@
       "importKeys": "Sneltoetsen in dit bestand: {{keys}}",
       "importKeysTaken": "Hier al in gebruik: {{keys}}",
       "importKeysNotHere": "Werken hier niet: {{keys}}",
-      "importSteps": "Stappen in de workflow willen meer. Vink alleen aan wat je kent. Zonder vinkje vervalt de stap of doet die wat het profiel doet.",
+      "importSteps": "Acties in de workflow willen meer. Vink alleen aan wat je kent. Zonder vinkje vervalt de actie of doet die wat het profiel doet.",
       "importHiddenSteps": "Sommige stappen bevatten tekens die niet te tonen zijn. Ze vervallen.",
       "password": "Wachtwoord",
       "confirmPassword": "Herhaal het wachtwoord",
@@ -1685,7 +1685,7 @@
             "piece_names": "Namen uit je contextstukjes die klinken als iets wat je zei, zodat ze worden geschreven zoals in het stukje.",
             "earlier_dictations": "Wat je kort daarvoor op dezelfde plek dicteerde, zodat het model weet waar het over gaat. Het gaat mee met de sneltoetsen die het meesturen.",
             "pieces": "Tekst die je vooraf verzamelde. Een tekststukje bewerkt het model samen met je dictaat; een contextstukje leest het alleen om te begrijpen en schrijft het niet in je tekst. Ze gaan mee met de sneltoetsen die ze meenemen.",
-            "step_prompts": "Een prompt die een stap in de workflow noemt. Hij gaat alleen mee met de sneltoetsen die naar die stap leiden en gaat voor je andere prompts.",
+            "step_prompts": "Een prompt die een actie in de workflow noemt. Hij gaat alleen mee met de sneltoetsen die naar die actie leiden en gaat voor je andere prompts.",
             "dictation": "Wat de spraakherkenning van je woorden schreef. Dat bewerkt het model.",
             "instruction": "Je gesproken instructie geldt alleen voor dit ene dictaat en gaat voor je prompts."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Naverwerking",
-        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe.",
-        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe.",
+        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de actie ‘naverwerken’ heeft. Altijd: elk dictaat, behalve als het einde ervan in de workflow de actie ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe.",
+        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de actie ‘naverwerken’ heeft. Altijd: elk dictaat, behalve als het einde ervan in de workflow de actie ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe.",
         "options": {
           "never": "Nooit",
           "withInstructionKey": "Op verzoek",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet.",
-          "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
-          "always": "Elk dictaat gaat naar de aanbieder, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe."
+          "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de actie ‘naverwerken’ heeft.",
+          "always": "Elk dictaat gaat naar de aanbieder, behalve als het einde ervan in de workflow de actie ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe."
         },
         "serverHints": {
           "never": "De server naverwerkt geen enkel dictaat en instructiesneltoetsen zijn niet bezet.",
-          "withInstructionKey": "De server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
-          "always": "De server naverwerkt elk dictaat, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe."
+          "withInstructionKey": "De server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de actie ‘naverwerken’ heeft.",
+          "always": "De server naverwerkt elk dictaat, behalve als het einde ervan in de workflow de actie ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Voegt na het dictaat een vaste tekst toe.",
           "send_key": "Een toetsaanslag naar de app op de voorgrond.",
           "check_names": "Lijkt een woord op een item van de woordenlijsten, dan gaat de hele tekst naar een taalmodel dat beslist of dat item bedoeld was.",
-          "append_typed": "Alles wat je sinds het begin van de opname of sinds de laatste actie van deze soort hebt ingedrukt en wat geen eigen overgang heeft, komt in de app op de voorgrond aan, in jouw volgorde en maar één keer. Eindigt een opname zonder deze actie, dan wordt het verworpen."
+          "append_typed": "Alles wat je sinds het begin van de opname of sinds de laatste actie van deze soort hebt ingedrukt en wat geen eigen overgang heeft, komt in de app op de voorgrond aan, in jouw volgorde en maar één keer. Wordt een opname zonder deze actie afgerond, dan gaat het verloren. Wordt de opname geannuleerd of verworpen, dan komt het in de app op de voorgrond aan."
         },
         "textMissing": "Nog niet opgeslagen: de tekst ontbreekt.",
         "keyMissing": "Nog niet opgeslagen: de toets ontbreekt.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Deze toets wordt op {{n}} plaatsen ingedrukt. Wijzig hem waar hij wordt ingedrukt."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Werkt.",
+        "says": "Werkt nog niet: {{why}}",
         "atBox": "{{box}} werkt niet. {{why}}",
         "atBoxThisWay": "Via deze weg werkt {{box}} niet. {{why}}",
         "atBoxes": "{{why}} Dit geldt voor {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(werkt nog niet)",
+        "release": "„{{release}}” ontbreekt in {{circle}}.",
         "releaseAtRest": "In rust zou {{key}} nog ingedrukt zijn. Er ontbreekt een toestand tussenin, van waaruit „{{release}}” naar rust leidt.",
         "noKeyEnds": "Geen toets beëindigt de opname in {{circle}}.",
         "endOfRecording": "De opname zou doorlopen. „{{finish}}” of „{{discard}}” ontbreekt.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Vanuit {{circle}} leidt geen weg terug naar rust.",
         "noRecording": "„{{action}}” kan niet, want in {{circle}} loopt geen opname.",
         "notAlwaysRecording": "„{{action}}” kan niet: afhankelijk van de weg erheen loopt in {{circle}} geen opname.",
         "recordsAlready": "„{{action}}” kan niet, want in {{circle}} loopt al een opname.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere kan {{key}} op deze computer niet indrukken."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "„{{action}}” heeft „{{need}}” nodig.",
           "after": "„{{action}}” kan niet na „{{before}}”.",
           "again": "„{{action}}” past zo niet meer. Verwijder het en voeg het opnieuw toe.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "„{{action}}” heeft nog geen toets.",
+          "text": "„{{action}}” heeft nog geen tekst.",
+          "other": "„{{action}}” kan niet op deze plaats."
         },
         "never": {
           "press": "{{key}} is hier al ingedrukt.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "{{key}} ook gebruiken bij de overgang die nog {{old}} heeft",
           "all": "{{key}} ook gebruiken bij de {{n}} overgangen die nog {{old}} hebben",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, ook waar {{old}} een dictaat start"
         }
       },
       "typedKeys": {

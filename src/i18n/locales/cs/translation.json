@@ -963,7 +963,7 @@
       "importKeys": "Zkratky v tomto souboru: {{keys}}",
       "importKeysTaken": "Tady už obsazené: {{keys}}",
       "importKeysNotHere": "Tady nefungují: {{keys}}",
-      "importSteps": "Kroky pracovního postupu chtějí víc. Zaškrtněte jen to, co znáte. Bez zaškrtnutí se krok vynechá, nebo dělá to, co profil.",
+      "importSteps": "Akce pracovního postupu chtějí víc. Zaškrtněte jen to, co znáte. Bez zaškrtnutí se akce vynechá, nebo dělá to, co profil.",
       "importHiddenSteps": "Některé kroky obsahují znaky, které nelze zobrazit. Vynechají se.",
       "password": "Heslo",
       "confirmPassword": "Zopakujte heslo",
@@ -1685,7 +1685,7 @@
             "piece_names": "Jména z tvých kousků kontextu, která znějí jako něco, co zaznělo, aby se psala tak jako v kousku.",
             "earlier_dictations": "Co jsi diktoval krátce předtím na stejném místě, aby model věděl, o co jde. Jde se zkratkami, které ho posílají.",
             "pieces": "Text, který jsi předem sesbíral. Kousek textu model zpracuje spolu s tvým diktátem; kousek kontextu jen čte, aby porozuměl, a nepíše ho do tvého textu. Jdou se zkratkami, které je berou s sebou.",
-            "step_prompts": "Prompt, který uvádí krok pracovního postupu. Jde jen se zkratkami, které k tomu kroku vedou, a má přednost před tvými ostatními prompty.",
+            "step_prompts": "Prompt uvedený v akci pracovního postupu. Jde jen se zkratkami, které k té akci vedou, a má přednost před tvými ostatními prompty.",
             "dictation": "Co rozpoznávání řeči napsalo z tvých slov. Na tom model pracuje.",
             "instruction": "Tvůj mluvený pokyn platí jen pro tento jeden diktát a má přednost před prompty."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Následné zpracování",
-        "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu krok „následně zpracovat“. Vždy: každý diktát, kromě toho, jehož konec nemá v pracovním postupu krok „následně zpracovat“; zkratka pro pokyn přidá pokyn.",
-        "serverDescription": "Kdy server diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu krok „následně zpracovat“. Vždy: každý diktát, kromě toho, jehož konec nemá v pracovním postupu krok „následně zpracovat“; zkratka pro pokyn přidá pokyn.",
+        "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu akci „následně zpracovat“. Vždy: každý diktát, kromě toho, jehož konec nemá v pracovním postupu akci „následně zpracovat“; zkratka pro pokyn přidá pokyn.",
+        "serverDescription": "Kdy server diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu akci „následně zpracovat“. Vždy: každý diktát, kromě toho, jehož konec nemá v pracovním postupu akci „následně zpracovat“; zkratka pro pokyn přidá pokyn.",
         "options": {
           "never": "Nikdy",
           "withInstructionKey": "Na požádání",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené.",
-          "withInstructionKey": "Diktát jde k poskytovateli, když v něm stisknete zkratku pro pokyn nebo když jeho konec má v pracovním postupu krok „následně zpracovat“.",
-          "always": "Každý diktát jde k poskytovateli, kromě toho, jehož konec nemá v pracovním postupu krok „následně zpracovat“; zkratka pro pokyn přidá pokyn."
+          "withInstructionKey": "Diktát jde k poskytovateli, když v něm stisknete zkratku pro pokyn nebo když jeho konec má v pracovním postupu akci „následně zpracovat“.",
+          "always": "Každý diktát jde k poskytovateli, kromě toho, jehož konec nemá v pracovním postupu akci „následně zpracovat“; zkratka pro pokyn přidá pokyn."
         },
         "serverHints": {
           "never": "Server následně nezpracovává žádný diktát a zkratky pro pokyn nejsou obsazené.",
-          "withInstructionKey": "Server diktát následně zpracuje, když v něm stisknete zkratku pro pokyn nebo když jeho konec má v pracovním postupu krok „následně zpracovat“.",
-          "always": "Server následně zpracuje každý diktát, kromě toho, jehož konec nemá v pracovním postupu krok „následně zpracovat“; zkratka pro pokyn přidá pokyn."
+          "withInstructionKey": "Server diktát následně zpracuje, když v něm stisknete zkratku pro pokyn nebo když jeho konec má v pracovním postupu akci „následně zpracovat“.",
+          "always": "Server následně zpracuje každý diktát, kromě toho, jehož konec nemá v pracovním postupu akci „následně zpracovat“; zkratka pro pokyn přidá pokyn."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Přidá za diktát pevný text.",
           "send_key": "Stisk klávesy do aplikace v popředí.",
           "check_names": "Když se slovo podobá položce seznamů slov, celý text jde do jazykového modelu, který rozhodne, zda byla položka myšlena.",
-          "append_typed": "Vše, co jste stiskli od začátku nahrávání nebo od poslední takové akce a co nemá vlastní přechod, dorazí do aplikace v popředí ve vašem pořadí a jen jednou. Skončí-li nahrávání bez této akce, zahodí se to."
+          "append_typed": "Vše, co jste stiskli od začátku nahrávání nebo od poslední takové akce a co nemá vlastní přechod, dorazí do aplikace v popředí ve vašem pořadí a jen jednou. Dokončí-li se nahrávání bez této akce, ztratí se to. Když se nahrávání zruší nebo zahodí, dorazí to do aplikace v popředí."
         },
         "textMissing": "Zatím neuloženo: chybí text.",
         "keyMissing": "Zatím neuloženo: chybí klávesa.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Tato klávesa se stiskne na více místech ({{n}}). Změňte ji tam, kde se stiskne."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Běží.",
+        "says": "Zatím neběží: {{why}}",
         "atBox": "{{box}} neběží. {{why}}",
         "atBoxThisWay": "Touto cestou {{box}} neběží. {{why}}",
         "atBoxes": "{{why}} Týká se to: {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(zatím neběží)",
+        "release": "Chybí „{{release}}“ {{circle}}.",
         "releaseAtRest": "V klidu by {{key}} byla pořád stisknutá. Chybí mezi tím stav, ze kterého „{{release}}“ vede do klidu.",
         "noKeyEnds": "Žádná klávesa neukončí nahrávání {{circle}}.",
         "endOfRecording": "Nahrávání by běželo dál. Chybí „{{finish}}“ nebo „{{discard}}“.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Zpět do klidu {{circle}} nevede žádná cesta.",
         "noRecording": "„{{action}}“ nejde, protože {{circle}} neběží žádné nahrávání.",
         "notAlwaysRecording": "„{{action}}“ nejde: podle toho, kudy se tam přijde, {{circle}} neběží žádné nahrávání.",
         "recordsAlready": "„{{action}}“ nejde, protože {{circle}} už nahrávání běží.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere nemůže na tomto počítači stisknout {{key}}."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "„{{action}}“ potřebuje „{{need}}“.",
           "after": "„{{action}}“ nejde po „{{before}}“.",
           "again": "„{{action}}“ už takto nesedí. Odeber ji a přidej znovu.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "„{{action}}“ zatím nemá klávesu.",
+          "text": "„{{action}}“ zatím nemá text.",
+          "other": "„{{action}}“ na tomto místě nejde."
         },
         "never": {
           "press": "{{key}} už je tady stisknutá.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Použít {{key}} i u přechodu, který má stále {{old}}",
           "all": "Použít {{key}} i u {{n}} přechodů, které mají stále {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, i tam, kde {{old}} začíná diktát"
         }
       },
       "typedKeys": {

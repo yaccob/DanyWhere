@@ -963,7 +963,7 @@
       "importKeys": "Scorciatoie in questo file: {{keys}}",
       "importKeysTaken": "Già in uso qui: {{keys}}",
       "importKeysNotHere": "Non funzionano qui: {{keys}}",
-      "importSteps": "Alcuni passaggi del suo flusso di lavoro chiedono di più. Spunta solo ciò che conosci. Senza spunta il passaggio viene omesso o fa ciò che fa il profilo.",
+      "importSteps": "Alcune azioni del suo flusso di lavoro chiedono di più. Spunta solo ciò che conosci. Senza spunta l'azione viene omessa o fa ciò che fa il profilo.",
       "importHiddenSteps": "Alcuni passaggi contengono caratteri che non si possono mostrare. Vengono omessi.",
       "password": "Password",
       "confirmPassword": "Ripeti la password",
@@ -1685,7 +1685,7 @@
             "piece_names": "Nomi dai tuoi pezzi di contesto che suonano come qualcosa che hai detto, perché siano scritti come nel pezzo.",
             "earlier_dictations": "Ciò che hai dettato poco prima nello stesso posto, perché il modello sappia di cosa si tratta. Va con le scorciatoie che lo inviano.",
             "pieces": "Testo che hai raccolto prima. Il modello lavora un pezzo di testo insieme al tuo dettato; un pezzo di contesto lo legge solo per capire e non lo scrive nel tuo testo. Vanno con le scorciatoie che li portano con sé.",
-            "step_prompts": "Un prompt indicato da un passo del flusso di lavoro. Va solo con le scorciatoie che portano a quel passo e ha la precedenza sugli altri tuoi prompt.",
+            "step_prompts": "Un prompt indicato da un'azione del flusso di lavoro. Va solo con le scorciatoie che portano a quell'azione e ha la precedenza sugli altri tuoi prompt.",
             "dictation": "Ciò che il riconoscimento vocale ha scritto delle tue parole. È ciò su cui lavora il modello.",
             "instruction": "La tua istruzione parlata vale solo per questo dettato e viene prima dei tuoi prompt."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Post-Elaborazione",
-        "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha il passaggio «post-elabora». Sempre: ogni dettatura, tranne se la sua fine nel flusso di lavoro non ha il passaggio «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione.",
-        "serverDescription": "Quando il server post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha il passaggio «post-elabora». Sempre: ogni dettatura, tranne se la sua fine nel flusso di lavoro non ha il passaggio «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha l'azione «post-elabora». Sempre: ogni dettatura, tranne se la sua fine nel flusso di lavoro non ha l'azione «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "serverDescription": "Quando il server post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha l'azione «post-elabora». Sempre: ogni dettatura, tranne se la sua fine nel flusso di lavoro non ha l'azione «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "Su richiesta",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Nulla va a un provider e le scorciatoie di istruzione non sono occupate.",
-          "withInstructionKey": "Una dettatura va al provider quando vi premi una scorciatoia di istruzione o quando la sua fine nel flusso di lavoro ha il passaggio «post-elabora».",
-          "always": "Ogni dettatura va al provider, tranne se la sua fine nel flusso di lavoro non ha il passaggio «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione."
+          "withInstructionKey": "Una dettatura va al provider quando vi premi una scorciatoia di istruzione o quando la sua fine nel flusso di lavoro ha l'azione «post-elabora».",
+          "always": "Ogni dettatura va al provider, tranne se la sua fine nel flusso di lavoro non ha l'azione «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione."
         },
         "serverHints": {
           "never": "Il server non post-elabora alcuna dettatura e le scorciatoie di istruzione non sono occupate.",
-          "withInstructionKey": "Il server post-elabora una dettatura quando vi premi una scorciatoia di istruzione o quando la sua fine nel flusso di lavoro ha il passaggio «post-elabora».",
-          "always": "Il server post-elabora ogni dettatura, tranne se la sua fine nel flusso di lavoro non ha il passaggio «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione."
+          "withInstructionKey": "Il server post-elabora una dettatura quando vi premi una scorciatoia di istruzione o quando la sua fine nel flusso di lavoro ha l'azione «post-elabora».",
+          "always": "Il server post-elabora ogni dettatura, tranne se la sua fine nel flusso di lavoro non ha l'azione «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Aggiunge un testo fisso dopo la dettatura.",
           "send_key": "Una pressione di tasto verso l'app in primo piano.",
           "check_names": "Quando una parola somiglia a una voce degli elenchi di parole, tutto il testo va a un modello linguistico che decide se si intendeva quella voce.",
-          "append_typed": "Tutto ciò che hai premuto dall'inizio della registrazione o dall'ultima azione di questo tipo, e che non ha una transizione propria, arriva all'app in primo piano, nel tuo ordine e una volta sola. Se una registrazione termina senza questa azione, viene scartato."
+          "append_typed": "Tutto ciò che hai premuto dall'inizio della registrazione o dall'ultima azione di questo tipo, e che non ha una transizione propria, arriva all'app in primo piano, nel tuo ordine e una volta sola. Se una registrazione viene conclusa senza questa azione, va perso. Se la registrazione viene annullata o scartata, arriva all'app in primo piano."
         },
         "textMissing": "Non ancora salvato: manca il testo.",
         "keyMissing": "Non ancora salvato: manca il tasto.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Questo tasto viene premuto in {{n}} punti. Cambialo dove viene premuto."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Funziona.",
+        "says": "Non funziona ancora: {{why}}",
         "atBox": "{{box}} non funziona. {{why}}",
         "atBoxThisWay": "Per questo percorso {{box}} non funziona. {{why}}",
         "atBoxes": "{{why}} Riguarda {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(non funziona ancora)",
+        "release": "Manca «{{release}}» {{circle}}.",
         "releaseAtRest": "A riposo {{key}} sarebbe ancora premuto. Manca uno stato intermedio da cui «{{release}}» porti a riposo.",
         "noKeyEnds": "Nessun tasto termina la registrazione {{circle}}.",
         "endOfRecording": "La registrazione continuerebbe. Manca «{{finish}}» o «{{discard}}».",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Nessun percorso riporta {{circle}} a riposo.",
         "noRecording": "«{{action}}» non è possibile, perché {{circle}} non è in corso alcuna registrazione.",
         "notAlwaysRecording": "«{{action}}» non è possibile: a seconda del percorso, {{circle}} non è in corso alcuna registrazione.",
         "recordsAlready": "«{{action}}» non è possibile, perché {{circle}} è già in corso una registrazione.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere non può premere {{key}} su questo computer."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "«{{action}}» richiede «{{need}}».",
           "after": "«{{action}}» non è possibile dopo «{{before}}».",
           "again": "«{{action}}» così non va più bene. Rimuovila e aggiungila di nuovo.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "«{{action}}» non ha ancora un tasto.",
+          "text": "«{{action}}» non ha ancora un testo.",
+          "other": "«{{action}}» non è possibile in questo punto."
         },
         "never": {
           "press": "{{key}} è già premuto qui.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Usa {{key}} anche nella transizione ancora su {{old}}",
           "all": "Usa {{key}} anche nelle {{n}} transizioni ancora su {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, anche dove {{old}} avvia una dettatura"
         }
       },
       "typedKeys": {

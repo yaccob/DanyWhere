@@ -963,7 +963,7 @@
       "importKeys": "Gyorsbillentyűk ebben a fájlban: {{keys}}",
       "importKeysTaken": "Itt már foglalt: {{keys}}",
       "importKeysNotHere": "Itt nem működik: {{keys}}",
-      "importSteps": "A munkafolyamat egyes lépései többet kérnek. Csak azt jelölje be, amit ismer. Jelölés nélkül a lépés kimarad, vagy azt teszi, amit a profil.",
+      "importSteps": "A munkafolyamat egyes műveletei többet kérnek. Csak azt jelölje be, amit ismer. Jelölés nélkül a művelet kimarad, vagy azt teszi, amit a profil.",
       "importHiddenSteps": "Néhány lépésben nem megjeleníthető karakterek vannak. Ezek kimaradnak.",
       "password": "Jelszó",
       "confirmPassword": "Jelszó megismétlése",
@@ -1685,7 +1685,7 @@
             "piece_names": "Nevek a kontextusdarabjaidból, amelyek úgy hangzanak, mint valami, amit mondtál, hogy úgy legyenek leírva, mint a darabban.",
             "earlier_dictations": "Amit röviddel előtte ugyanott diktáltál, hogy a modell tudja, miről van szó. Azokkal a billentyűkkel megy, amelyek elküldik.",
             "pieces": "Előre összegyűjtött szöveg. A szövegdarabot a modell a diktálásoddal együtt dolgozza fel; a kontextusdarabot csak a megértéshez olvassa, és nem írja bele a szövegedbe. Azokkal a billentyűkkel mennek, amelyek magukkal viszik őket.",
-            "step_prompts": "Egy prompt, amelyet a munkafolyamat egy lépése nevez meg. Csak azokkal a billentyűkkel megy, amelyek ehhez a lépéshez vezetnek, és megelőzi a többi promptodat.",
+            "step_prompts": "Egy prompt, amelyet a munkafolyamat egy művelete nevez meg. Csak azokkal a billentyűkkel megy, amelyek ehhez a művelethez vezetnek, és megelőzi a többi promptodat.",
             "dictation": "Amit a beszédfelismerés a szavaidból leírt. Ezen dolgozik a modell.",
             "instruction": "A kimondott utasításod csak erre az egy diktálásra érvényes, és megelőzi a promptjaidat."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Utófeldolgozás",
-        "description": "Mikor kerül egy diktálás az utófeldolgozás szolgáltatójához. Soha: semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést. Mindig: minden diktálás, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” lépést; az utasításbillentyű utasítást ad hozzá.",
-        "serverDescription": "Mikor végez a szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést. Mindig: minden diktálás, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” lépést; az utasításbillentyű utasítást ad hozzá.",
+        "description": "Mikor kerül egy diktálás az utófeldolgozás szolgáltatójához. Soha: semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” műveletet. Mindig: minden diktálás, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” műveletet; az utasításbillentyű utasítást ad hozzá.",
+        "serverDescription": "Mikor végez a szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” műveletet. Mindig: minden diktálás, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” műveletet; az utasításbillentyű utasítást ad hozzá.",
         "options": {
           "never": "Soha",
           "withInstructionKey": "Kérésre",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva.",
-          "withInstructionKey": "Egy diktálás akkor kerül a szolgáltatóhoz, ha közben megnyom egy utasításbillentyűt, vagy ha a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést.",
-          "always": "Minden diktálás a szolgáltatóhoz kerül, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” lépést; az utasításbillentyű utasítást ad hozzá."
+          "withInstructionKey": "Egy diktálás akkor kerül a szolgáltatóhoz, ha közben megnyom egy utasításbillentyűt, vagy ha a vége a munkafolyamatban tartalmazza az „utófeldolgozás” műveletet.",
+          "always": "Minden diktálás a szolgáltatóhoz kerül, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” műveletet; az utasításbillentyű utasítást ad hozzá."
         },
         "serverHints": {
           "never": "A szerver egyetlen diktáláson sem végez utófeldolgozást, és az utasításbillentyűk nincsenek lefoglalva.",
-          "withInstructionKey": "A szerver akkor végez utófeldolgozást egy diktáláson, ha közben megnyom egy utasításbillentyűt, vagy ha a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést.",
-          "always": "A szerver minden diktáláson utófeldolgozást végez, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” lépést; az utasításbillentyű utasítást ad hozzá."
+          "withInstructionKey": "A szerver akkor végez utófeldolgozást egy diktáláson, ha közben megnyom egy utasításbillentyűt, vagy ha a vége a munkafolyamatban tartalmazza az „utófeldolgozás” műveletet.",
+          "always": "A szerver minden diktáláson utófeldolgozást végez, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” műveletet; az utasításbillentyű utasítást ad hozzá."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Rögzített szöveget fűz a diktálás után.",
           "send_key": "Egy billentyűleütés az előtérben lévő alkalmazásnak.",
           "check_names": "Ha egy szó hasonlít a szólisták egy bejegyzésére, a teljes szöveg egy nyelvi modellhez kerül, amely eldönti, hogy azt a bejegyzést jelentette-e.",
-          "append_typed": "Minden, amit a felvétel kezdete vagy az utolsó ilyen művelet óta lenyomtál, és aminek nincs saját átmenete, megérkezik az előtérben lévő alkalmazásba, a te sorrendedben és csak egyszer. Ha egy felvétel e nélkül a művelet nélkül ér véget, elvetésre kerül."
+          "append_typed": "Minden, amit a felvétel kezdete vagy az utolsó ilyen művelet óta lenyomtál, és aminek nincs saját átmenete, megérkezik az előtérben lévő alkalmazásba, a te sorrendedben és csak egyszer. Ha egy felvételt e nélkül a művelet nélkül fejeznek be, elvész. Ha a felvételt megszakítják vagy elvetik, megérkezik az előtérben lévő alkalmazásba."
         },
         "textMissing": "Még nincs mentve: hiányzik a szöveg.",
         "keyMissing": "Még nincs mentve: hiányzik a billentyű.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Ezt a billentyűt {{n}} helyen nyomják le. Ott módosítsa, ahol lenyomják."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Lefut.",
+        "says": "Még nem fut le: {{why}}",
         "atBox": "{{box}} nem fut le. {{why}}",
         "atBoxThisWay": "Ezen az úton {{box}} nem fut le. {{why}}",
         "atBoxes": "{{why}} Ez a következőkre vonatkozik: {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "Nyugalomban {{key}} még le lenne nyomva. Hiányzik egy közbülső állapot, amelyből „{{release}}” nyugalomba vezet.",
+        "short": "(még nem fut le)",
+        "release": "A(z) {{circle}} hiányzik a(z) „{{release}}”.",
+        "releaseAtRest": "Nyugalomban a(z) {{key}} még le lenne nyomva. Hiányzik egy közbülső állapot, amelyből a(z) „{{release}}” nyugalomba vezet.",
         "noKeyEnds": "Egyetlen billentyű sem fejezi be a felvételt {{circle}}.",
         "endOfRecording": "A felvétel tovább futna. Hiányzik ez: „{{finish}}” vagy „{{discard}}”.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "A(z) {{circle}} nem vezet út vissza nyugalomba.",
         "noRecording": "„{{action}}” nem lehetséges, mert {{circle}} nem fut felvétel.",
         "notAlwaysRecording": "„{{action}}” nem lehetséges: az odavezető úttól függően {{circle}} nem fut felvétel.",
         "recordsAlready": "„{{action}}” nem lehetséges, mert {{circle}} már fut egy felvétel.",
@@ -3622,12 +3622,12 @@
           "not_here": "A DanyWhere ezen a számítógépen nem tudja lenyomni a(z) {{key}} billentyűt."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "A(z) „{{action}}” művelethez szükséges: „{{need}}”.",
           "after": "„{{action}}” nem lehetséges ez után: „{{before}}”.",
           "again": "„{{action}}” így már nem illik ide. Távolítsd el, és add hozzá újra.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "A(z) „{{action}}” műveletnek még nincs billentyűje.",
+          "text": "A(z) „{{action}}” műveletnek még nincs szövege.",
+          "other": "„{{action}}” ezen a helyen nem lehetséges."
         },
         "never": {
           "press": "{{key}} itt már le van nyomva.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "{{key}} használata annál az átmenetnél is, amelyen még {{old}} van",
           "all": "{{key}} használata annál a(z) {{n}} átmenetnél is, amelyeken még {{old}} van",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, ott is, ahol {{old}} diktálást indít"
         }
       },
       "typedKeys": {

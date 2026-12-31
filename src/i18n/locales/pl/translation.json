@@ -963,7 +963,7 @@
       "importKeys": "Skróty w tym pliku: {{keys}}",
       "importKeysTaken": "Już używane tutaj: {{keys}}",
       "importKeysNotHere": "Nie działają tutaj: {{keys}}",
-      "importSteps": "Kroki przepływu pracy chcą więcej. Zaznacz tylko to, co znasz. Bez zaznaczenia krok jest pomijany albo robi to, co profil.",
+      "importSteps": "Akcje przepływu pracy chcą więcej. Zaznacz tylko to, co znasz. Bez zaznaczenia akcja jest pomijana albo robi to, co profil.",
       "importHiddenSteps": "Niektóre kroki zawierają znaki, których nie można pokazać. Są pomijane.",
       "password": "Hasło",
       "confirmPassword": "Powtórz hasło",
@@ -1685,7 +1685,7 @@
             "piece_names": "Nazwy z Twoich kawałków kontekstu, które brzmią jak coś, co zostało powiedziane, aby były zapisane tak jak w kawałku.",
             "earlier_dictations": "To, co podyktowałeś chwilę wcześniej w tym samym miejscu, aby model wiedział, o co chodzi. Idzie ze skrótami, które je wysyłają.",
             "pieces": "Tekst zebrany wcześniej. Kawałek tekstu model opracowuje razem z Twoim dyktowaniem; kawałek kontekstu tylko czyta, by zrozumieć, i nie wpisuje go do Twojego tekstu. Idą ze skrótami, które je dołączają.",
-            "step_prompts": "Prompt, który wskazuje krok w przepływie pracy. Idzie tylko ze skrótami, które prowadzą do tego kroku, i ma pierwszeństwo przed Twoimi innymi promptami.",
+            "step_prompts": "Prompt wskazany w akcji przepływu pracy. Idzie tylko ze skrótami, które prowadzą do tej akcji, i ma pierwszeństwo przed Twoimi innymi promptami.",
             "dictation": "To, co rozpoznawanie mowy zapisało z Twoich słów. Nad tym pracuje model.",
             "instruction": "Twoja mówiona instrukcja dotyczy tylko tego jednego dyktowania i ma pierwszeństwo przed promptami."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Postproces",
-        "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie, chyba że jego koniec w przepływie pracy nie ma kroku „przetwórz końcowo”; skrót instrukcji dodaje instrukcję.",
-        "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie, chyba że jego koniec w przepływie pracy nie ma kroku „przetwórz końcowo”; skrót instrukcji dodaje instrukcję.",
+        "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma akcję „przetwórz końcowo”. Zawsze: każde dyktowanie, chyba że jego koniec w przepływie pracy nie ma akcji „przetwórz końcowo”; skrót instrukcji dodaje instrukcję.",
+        "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma akcję „przetwórz końcowo”. Zawsze: każde dyktowanie, chyba że jego koniec w przepływie pracy nie ma akcji „przetwórz końcowo”; skrót instrukcji dodaje instrukcję.",
         "options": {
           "never": "Nigdy",
           "withInstructionKey": "Na żądanie",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte.",
-          "withInstructionKey": "Dyktowanie trafia do dostawcy, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma krok „przetwórz końcowo”.",
-          "always": "Każde dyktowanie trafia do dostawcy, chyba że jego koniec w przepływie pracy nie ma kroku „przetwórz końcowo”; skrót instrukcji dodaje instrukcję."
+          "withInstructionKey": "Dyktowanie trafia do dostawcy, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma akcję „przetwórz końcowo”.",
+          "always": "Każde dyktowanie trafia do dostawcy, chyba że jego koniec w przepływie pracy nie ma akcji „przetwórz końcowo”; skrót instrukcji dodaje instrukcję."
         },
         "serverHints": {
           "never": "Serwer nie wykonuje postprocesu żadnego dyktowania, a skróty instrukcji nie są zajęte.",
-          "withInstructionKey": "Serwer wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma krok „przetwórz końcowo”.",
-          "always": "Serwer wykonuje postproces każdego dyktowania, chyba że jego koniec w przepływie pracy nie ma kroku „przetwórz końcowo”; skrót instrukcji dodaje instrukcję."
+          "withInstructionKey": "Serwer wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma akcję „przetwórz końcowo”.",
+          "always": "Serwer wykonuje postproces każdego dyktowania, chyba że jego koniec w przepływie pracy nie ma akcji „przetwórz końcowo”; skrót instrukcji dodaje instrukcję."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Dodaje stały tekst po dyktowaniu.",
           "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
           "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis.",
-          "append_typed": "Wszystko, co naciśnięto od początku nagrywania lub od ostatniej takiej akcji i co nie ma własnego przejścia, trafia do aplikacji na wierzchu, w tej samej kolejności i tylko raz. Jeśli nagrywanie kończy się bez tej akcji, zostaje to odrzucone."
+          "append_typed": "Wszystko, co naciśnięto od początku nagrywania lub od ostatniej takiej akcji i co nie ma własnego przejścia, trafia do aplikacji na wierzchu, w tej samej kolejności i tylko raz. Jeśli nagrywanie zostanie zakończone bez tej akcji, to przepada. Jeśli nagranie zostanie anulowane lub odrzucone, trafia to do aplikacji na wierzchu."
         },
         "textMissing": "Jeszcze nie zapisano: brakuje tekstu.",
         "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Ten klawisz jest naciskany w kilku miejscach ({{n}}). Zmień go tam, gdzie jest naciskany."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Działa.",
+        "says": "Jeszcze nie działa: {{why}}",
         "atBox": "{{box}} nie działa. {{why}}",
         "atBoxThisWay": "Tą drogą {{box}} nie działa. {{why}}",
         "atBoxes": "{{why}} Dotyczy to: {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(jeszcze nie działa)",
+        "release": "W {{circle}} brakuje „{{release}}”.",
         "releaseAtRest": "W spoczynku {{key}} byłby nadal wciśnięty. Brakuje stanu pośredniego, z którego „{{release}}” prowadzi do spoczynku.",
         "noKeyEnds": "W {{circle}} żaden klawisz nie kończy nagrania.",
         "endOfRecording": "Nagrywanie trwałoby dalej. Brakuje „{{finish}}” lub „{{discard}}”.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Ze {{circle}} żadna droga nie prowadzi z powrotem do spoczynku.",
         "noRecording": "„{{action}}” nie jest możliwe, bo w {{circle}} nie trwa nagrywanie.",
         "notAlwaysRecording": "„{{action}}” nie jest możliwe: zależnie od drogi w {{circle}} nie trwa nagrywanie.",
         "recordsAlready": "„{{action}}” nie jest możliwe, bo w {{circle}} już trwa nagrywanie.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere nie może nacisnąć {{key}} na tym komputerze."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "„{{action}}” wymaga „{{need}}”.",
           "after": "„{{action}}” nie jest możliwe po „{{before}}”.",
           "again": "„{{action}}” nie pasuje już w tej postaci. Usuń i dodaj ponownie.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "„{{action}}” nie ma jeszcze klawisza.",
+          "text": "„{{action}}” nie ma jeszcze tekstu.",
+          "other": "„{{action}}” nie jest możliwe w tym miejscu."
         },
         "never": {
           "press": "{{key}} jest tu już wciśnięty.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Użyj {{key}} także w przejściu, które ma jeszcze {{old}}",
           "all": "Użyj {{key}} także w {{n}} przejściach, które mają jeszcze {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, także tam, gdzie {{old}} zaczyna dyktowanie"
         }
       },
       "typedKeys": {

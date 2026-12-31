@@ -963,7 +963,7 @@
       "importKeys": "Atajos en este archivo: {{keys}}",
       "importKeysTaken": "Ya en uso aquí: {{keys}}",
       "importKeysNotHere": "No funcionan aquí: {{keys}}",
-      "importSteps": "Hay pasos de su flujo de trabajo que piden más. Marca solo lo que conozcas. Sin marcar, el paso se omite o hace lo que hace el perfil.",
+      "importSteps": "Hay acciones de su flujo de trabajo que piden más. Marca solo lo que conozcas. Sin marcar, la acción se omite o hace lo que hace el perfil.",
       "importHiddenSteps": "Algunos pasos contienen caracteres que no se pueden mostrar. Se omiten.",
       "password": "Contraseña",
       "confirmPassword": "Repite la contraseña",
@@ -1685,7 +1685,7 @@
             "piece_names": "Nombres de tus piezas de contexto que suenan como algo que dijiste, para que se escriban como en la pieza.",
             "earlier_dictations": "Lo que dictaste poco antes en el mismo lugar, para que el modelo sepa de qué se trata. Va con los atajos que lo envían.",
             "pieces": "Texto que reuniste antes. El modelo trabaja una pieza de texto junto con tu dictado; una pieza de contexto solo la lee para entender y no la escribe en tu texto. Van con los atajos que las llevan.",
-            "step_prompts": "Un prompt que nombra un paso del flujo de trabajo. Va solo con los atajos que llevan a ese paso y tiene prioridad sobre tus otros prompts.",
+            "step_prompts": "Un prompt que nombra una acción del flujo de trabajo. Va solo con los atajos que llevan a esa acción y tiene prioridad sobre tus otros prompts.",
             "dictation": "Lo que el reconocimiento de voz escribió de tus palabras. Es lo que trabaja el modelo.",
             "instruction": "Tu instrucción hablada vale solo para este dictado y va antes que tus prompts."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Post procesamiento",
-        "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene el paso «postprocesar». Siempre: cada dictado, salvo si su final en el flujo de trabajo no tiene el paso «postprocesar»; un atajo de instrucción añade una instrucción.",
-        "serverDescription": "Cuándo el servidor hace el post proceso de un dictado. Nunca: ningún dictado; los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene el paso «postprocesar». Siempre: cada dictado, salvo si su final en el flujo de trabajo no tiene el paso «postprocesar»; un atajo de instrucción añade una instrucción.",
+        "description": "Cuándo un dictado va al proveedor de posprocesamiento. Nunca: no se envía nada a ningún proveedor y los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene la acción «postprocesar». Siempre: cada dictado, salvo si su final en el flujo de trabajo no tiene la acción «postprocesar»; un atajo de instrucción añade una instrucción.",
+        "serverDescription": "Cuándo el servidor hace el post proceso de un dictado. Nunca: ningún dictado; los atajos de instrucción no se ocupan. A petición: un dictado en el que se pulsó un atajo de instrucción o cuyo final en el flujo de trabajo tiene la acción «postprocesar». Siempre: cada dictado, salvo si su final en el flujo de trabajo no tiene la acción «postprocesar»; un atajo de instrucción añade una instrucción.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "A petición",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "No se envía nada a ningún proveedor y los atajos de instrucción no se ocupan.",
-          "withInstructionKey": "Un dictado va al proveedor cuando pulsas en él un atajo de instrucción o cuando su final en el flujo de trabajo tiene el paso «postprocesar».",
-          "always": "Cada dictado va al proveedor, salvo si su final en el flujo de trabajo no tiene el paso «postprocesar»; un atajo de instrucción añade una instrucción."
+          "withInstructionKey": "Un dictado va al proveedor cuando pulsas en él un atajo de instrucción o cuando su final en el flujo de trabajo tiene la acción «postprocesar».",
+          "always": "Cada dictado va al proveedor, salvo si su final en el flujo de trabajo no tiene la acción «postprocesar»; un atajo de instrucción añade una instrucción."
         },
         "serverHints": {
           "never": "El servidor no hace el post proceso de ningún dictado y los atajos de instrucción no se ocupan.",
-          "withInstructionKey": "El servidor hace el post proceso de un dictado cuando pulsas en él un atajo de instrucción o cuando su final en el flujo de trabajo tiene el paso «postprocesar».",
-          "always": "El servidor hace el post proceso de cada dictado, salvo si su final en el flujo de trabajo no tiene el paso «postprocesar»; un atajo de instrucción añade una instrucción."
+          "withInstructionKey": "El servidor hace el post proceso de un dictado cuando pulsas en él un atajo de instrucción o cuando su final en el flujo de trabajo tiene la acción «postprocesar».",
+          "always": "El servidor hace el post proceso de cada dictado, salvo si su final en el flujo de trabajo no tiene la acción «postprocesar»; un atajo de instrucción añade una instrucción."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Añade un texto fijo después del dictado.",
           "send_key": "Una pulsación de tecla a la aplicación de delante.",
           "check_names": "Cuando una palabra se parece a una entrada de las listas de palabras, todo el texto va a un modelo de lenguaje que decide si se quería decir esa entrada.",
-          "append_typed": "Todo lo que has pulsado desde que empezó la grabación o desde la última acción de este tipo, y que no tiene una transición propia, llega a la aplicación de delante, en tu orden y una sola vez. Si una grabación termina sin esta acción, se descarta."
+          "append_typed": "Todo lo que has pulsado desde que empezó la grabación o desde la última acción de este tipo, y que no tiene una transición propia, llega a la aplicación de delante, en tu orden y una sola vez. Si una grabación se finaliza sin esta acción, se pierde. Si la grabación se cancela o se descarta, llega a la aplicación de delante."
         },
         "textMissing": "Aún no se ha guardado: falta el texto.",
         "keyMissing": "Aún no se ha guardado: falta la tecla.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Esta tecla se pulsa en {{n}} lugares. Cámbiala donde se pulsa."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Se ejecuta.",
+        "says": "Aún no se ejecuta: {{why}}",
         "atBox": "{{box}} no se ejecuta. {{why}}",
         "atBoxThisWay": "Por este camino, {{box}} no se ejecuta. {{why}}",
         "atBoxes": "{{why}} Esto afecta a {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(aún no se ejecuta)",
+        "release": "Falta «{{release}}» en {{circle}}.",
         "releaseAtRest": "En reposo, {{key}} seguiría pulsada. Falta un estado intermedio desde el que «{{release}}» lleve al reposo.",
         "noKeyEnds": "Ninguna tecla termina la grabación en {{circle}}.",
         "endOfRecording": "La grabación seguiría en marcha. Falta «{{finish}}» o «{{discard}}».",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Ningún camino lleva desde {{circle}} de vuelta al reposo.",
         "noRecording": "«{{action}}» no es posible, porque en {{circle}} no hay ninguna grabación en marcha.",
         "notAlwaysRecording": "«{{action}}» no es posible: según el camino hasta allí, en {{circle}} no hay ninguna grabación en marcha.",
         "recordsAlready": "«{{action}}» no es posible, porque en {{circle}} ya hay una grabación en marcha.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere no puede pulsar {{key}} en este equipo."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "«{{action}}» necesita «{{need}}».",
           "after": "«{{action}}» no es posible después de «{{before}}».",
           "again": "«{{action}}» ya no encaja así. Quítala y vuelve a añadirla.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "«{{action}}» aún no tiene tecla.",
+          "text": "«{{action}}» aún no tiene texto.",
+          "other": "«{{action}}» no es posible en este lugar."
         },
         "never": {
           "press": "{{key}} ya está pulsada aquí.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Usar {{key}} también en la transición que aún tiene {{old}}",
           "all": "Usar {{key}} también en las {{n}} transiciones que aún tienen {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, también donde {{old}} inicia un dictado"
         }
       },
       "typedKeys": {

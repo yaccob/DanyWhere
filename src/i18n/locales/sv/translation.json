@@ -963,7 +963,7 @@
       "importKeys": "Kortkommandon i filen: {{keys}}",
       "importKeysTaken": "Används redan här: {{keys}}",
       "importKeysNotHere": "Fungerar inte här: {{keys}}",
-      "importSteps": "Steg i arbetsflödet vill göra mer. Markera bara det du känner till. Utan markering utelämnas steget eller gör det som profilen gör.",
+      "importSteps": "Åtgärder i arbetsflödet vill göra mer. Markera bara det du känner till. Utan markering utelämnas åtgärden eller gör den som profilen gör.",
       "importHiddenSteps": "Vissa steg innehåller tecken som inte kan visas. De utelämnas.",
       "password": "Lösenord",
       "confirmPassword": "Upprepa lösenordet",
@@ -1685,7 +1685,7 @@
             "piece_names": "Namn från dina kontextbitar som låter som något du sade, så att de skrivs som i biten.",
             "earlier_dictations": "Det du dikterade strax innan på samma ställe, så att modellen vet vad det handlar om. Det skickas med de kortkommandon som skickar det.",
             "pieces": "Text som du samlade i förväg. En textbit arbetar modellen med tillsammans med din diktering; en kontextbit läser den bara för att förstå och skriver inte in den i din text. De skickas med de kortkommandon som tar med dem.",
-            "step_prompts": "En prompt som ett steg i arbetsflödet nämner. Den skickas bara med de kortkommandon som leder till steget och går före dina andra prompter.",
+            "step_prompts": "En prompt som en åtgärd i arbetsflödet nämner. Den skickas bara med de kortkommandon som leder till åtgärden och går före dina andra prompter.",
             "dictation": "Det taligenkänningen skrev av dina ord. Det är det modellen arbetar med.",
             "instruction": "Din talade instruktion gäller bara för den här dikteringen och går före dina prompter."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Efterbearbetning",
-        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion.",
-        "serverDescription": "När servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion.",
+        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har åtgärden ”efterbearbeta”. Alltid: varje diktering, utom när dess slut i arbetsflödet inte har åtgärden ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion.",
+        "serverDescription": "När servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har åtgärden ”efterbearbeta”. Alltid: varje diktering, utom när dess slut i arbetsflödet inte har åtgärden ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På begäran",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna.",
-          "withInstructionKey": "En diktering går till leverantören när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har steget ”efterbearbeta”.",
-          "always": "Varje diktering går till leverantören, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion."
+          "withInstructionKey": "En diktering går till leverantören när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har åtgärden ”efterbearbeta”.",
+          "always": "Varje diktering går till leverantören, utom när dess slut i arbetsflödet inte har åtgärden ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion."
         },
         "serverHints": {
           "never": "Servern efterbearbetar ingen diktering, och instruktionskortkommandon är inte upptagna.",
-          "withInstructionKey": "Servern efterbearbetar en diktering när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har steget ”efterbearbeta”.",
-          "always": "Servern efterbearbetar varje diktering, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion."
+          "withInstructionKey": "Servern efterbearbetar en diktering när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har åtgärden ”efterbearbeta”.",
+          "always": "Servern efterbearbetar varje diktering, utom när dess slut i arbetsflödet inte har åtgärden ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Lägger till en fast text efter dikteringen.",
           "send_key": "Ett tangenttryck till appen längst fram.",
           "check_names": "När ett ord liknar en post i ordlistorna går hela texten till en språkmodell som avgör om posten var avsedd.",
-          "append_typed": "Allt du har tryckt på sedan inspelningen började, eller sedan den senaste åtgärden av det här slaget, och som inte har en egen övergång når appen längst fram, i din ordning och bara en gång. Slutar en inspelning utan den här åtgärden kastas det."
+          "append_typed": "Allt du har tryckt på sedan inspelningen började, eller sedan den senaste åtgärden av det här slaget, och som inte har en egen övergång når appen längst fram, i din ordning och bara en gång. Avslutas en inspelning utan den här åtgärden går det förlorat. Avbryts eller kastas inspelningen når det appen längst fram."
         },
         "textMissing": "Inte sparat ännu: texten saknas.",
         "keyMissing": "Inte sparat ännu: tangenten saknas.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Den här tangenten trycks ned på {{n}} ställen. Ändra den där den trycks ned."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Körs.",
+        "says": "Körs inte än: {{why}}",
         "atBox": "{{box}} körs inte. {{why}}",
         "atBoxThisWay": "Den här vägen körs {{box}} inte. {{why}}",
         "atBoxes": "{{why}} Det gäller {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(körs inte än)",
+        "release": "”{{release}}” saknas i {{circle}}.",
         "releaseAtRest": "I vila skulle {{key}} fortfarande vara nedtryckt. Det saknas ett tillstånd däremellan, från vilket ”{{release}}” leder till vila.",
         "noKeyEnds": "Ingen tangent avslutar inspelningen i {{circle}}.",
         "endOfRecording": "Inspelningen skulle fortsätta. ”{{finish}}” eller ”{{discard}}” saknas.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Ingen väg leder från {{circle}} tillbaka till vila.",
         "noRecording": "”{{action}}” går inte, eftersom ingen inspelning pågår i {{circle}}.",
         "notAlwaysRecording": "”{{action}}” går inte: beroende på vägen dit pågår ingen inspelning i {{circle}}.",
         "recordsAlready": "”{{action}}” går inte, eftersom en inspelning redan pågår i {{circle}}.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere kan inte trycka på {{key}} på den här datorn."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "”{{action}}” behöver ”{{need}}”.",
           "after": "”{{action}}” går inte efter ”{{before}}”.",
           "again": "”{{action}}” passar inte längre så här. Ta bort den och lägg till den igen.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "”{{action}}” har ingen tangent än.",
+          "text": "”{{action}}” har ingen text än.",
+          "other": "”{{action}}” går inte på den här platsen."
         },
         "never": {
           "press": "{{key}} är redan nedtryckt här.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Använd {{key}} även vid övergången som fortfarande har {{old}}",
           "all": "Använd {{key}} även vid de {{n}} övergångar som fortfarande har {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, även där {{old}} startar en diktering"
         }
       },
       "typedKeys": {

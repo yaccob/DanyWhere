@@ -963,7 +963,7 @@
       "importKeys": "Raccourcis dans ce fichier : {{keys}}",
       "importKeysTaken": "Déjà utilisés ici : {{keys}}",
       "importKeysNotHere": "Ne fonctionnent pas ici : {{keys}}",
-      "importSteps": "Des étapes de son flux de travail demandent davantage. Ne cochez que ce que vous connaissez. Sinon, l'étape est omise ou fait ce que fait le profil.",
+      "importSteps": "Des actions de son flux de travail demandent davantage. Ne cochez que ce que vous connaissez. Sinon, l'action est omise ou fait ce que fait le profil.",
       "importHiddenSteps": "Certaines étapes contiennent des caractères impossibles à afficher. Elles sont omises.",
       "password": "Mot de passe",
       "confirmPassword": "Répétez le mot de passe",
@@ -1685,7 +1685,7 @@
             "piece_names": "Des noms de vos morceaux de contexte qui ressemblent à quelque chose que vous avez dit, pour qu'ils s'écrivent comme dans le morceau.",
             "earlier_dictations": "Ce que vous avez dicté peu avant au même endroit, pour que le modèle sache de quoi il s'agit. Envoyé avec les raccourcis qui l'envoient.",
             "pieces": "Du texte que vous avez collecté avant. Le modèle travaille un morceau de texte avec votre dictée ; il lit un morceau de contexte seulement pour comprendre et ne l'écrit pas dans votre texte. Ils partent avec les raccourcis qui les emportent.",
-            "step_prompts": "Un prompt que nomme une étape du flux de travail. Il part seulement avec les raccourcis qui mènent à cette étape et passe avant vos autres prompts.",
+            "step_prompts": "Un prompt que nomme une action du flux de travail. Il part seulement avec les raccourcis qui mènent à cette action et passe avant vos autres prompts.",
             "dictation": "Ce que la reconnaissance vocale a écrit de vos paroles. C'est ce que le modèle traite.",
             "instruction": "Votre instruction parlée ne vaut que pour cette dictée et passe avant vos prompts."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Post-traitement",
-        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction.",
-        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction.",
+        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'action « post-traiter ». Toujours : chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'action « post-traiter » ; un raccourci d'instruction ajoute une instruction.",
+        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'action « post-traiter ». Toujours : chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'action « post-traiter » ; un raccourci d'instruction ajoute une instruction.",
         "options": {
           "never": "Jamais",
           "withInstructionKey": "Sur demande",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
-          "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
-          "always": "Chaque dictée part chez le fournisseur, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction."
+          "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'action « post-traiter ».",
+          "always": "Chaque dictée part chez le fournisseur, sauf si sa fin, dans le flux de travail, n'a pas l'action « post-traiter » ; un raccourci d'instruction ajoute une instruction."
         },
         "serverHints": {
           "never": "Le serveur ne post-traite aucune dictée, et les raccourcis d'instruction ne sont pas pris.",
-          "withInstructionKey": "Le serveur post-traite une dictée quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
-          "always": "Le serveur post-traite chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction."
+          "withInstructionKey": "Le serveur post-traite une dictée quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'action « post-traiter ».",
+          "always": "Le serveur post-traite chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'action « post-traiter » ; un raccourci d'instruction ajoute une instruction."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Un texte fixe, ajouté après la dictée.",
           "send_key": "Un appui de touche vers l'application au premier plan.",
           "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue.",
-          "append_typed": "Tout ce que vous avez tapé depuis le début de l'enregistrement ou depuis la dernière action de ce type, et qui n'a pas de transition propre, arrive dans l'application au premier plan, dans votre ordre et une seule fois. Si un enregistrement se termine sans cette action, c'est écarté."
+          "append_typed": "Tout ce que vous avez tapé depuis le début de l'enregistrement ou depuis la dernière action de ce type, et qui n'a pas de transition propre, arrive dans l'application au premier plan, dans votre ordre et une seule fois. Si un enregistrement est terminé sans cette action, c'est perdu. Si l'enregistrement est annulé ou écarté, cela arrive dans l'application au premier plan."
         },
         "textMissing": "Pas encore enregistré : il manque le texte.",
         "keyMissing": "Pas encore enregistré : il manque la touche.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Cette touche est enfoncée à {{n}} endroits. Changez-la là où elle est enfoncée."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Fonctionne.",
+        "says": "Ne fonctionne pas encore : {{why}}",
         "atBox": "{{box}} ne fonctionne pas. {{why}}",
         "atBoxThisWay": "Par ce chemin, {{box}} ne fonctionne pas. {{why}}",
         "atBoxes": "{{why}} Cela concerne {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(ne fonctionne pas encore)",
+        "release": "Il manque « {{release}} » dans {{circle}}.",
         "releaseAtRest": "Au repos, {{key}} serait encore enfoncée. Il manque un état intermédiaire à partir duquel « {{release}} » mène au repos.",
         "noKeyEnds": "Aucune touche ne termine l'enregistrement dans {{circle}}.",
         "endOfRecording": "L'enregistrement continuerait. Il manque « {{finish}} » ou « {{discard}} ».",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Aucun chemin ne ramène de {{circle}} au repos.",
         "noRecording": "« {{action}} » n'est pas possible, car aucun enregistrement n'est en cours dans {{circle}}.",
         "notAlwaysRecording": "« {{action}} » n'est pas possible : selon le chemin suivi, aucun enregistrement n'est en cours dans {{circle}}.",
         "recordsAlready": "« {{action}} » n'est pas possible, car un enregistrement est déjà en cours dans {{circle}}.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere ne peut pas appuyer sur {{key}} sur cet ordinateur."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "« {{action}} » a besoin de « {{need}} ».",
           "after": "« {{action}} » n'est pas possible après « {{before}} ».",
           "again": "« {{action}} » ne convient plus ainsi. Supprimez cette action et ajoutez-la de nouveau.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "« {{action}} » n'a pas encore de touche.",
+          "text": "« {{action}} » n'a pas encore de texte.",
+          "other": "« {{action}} » n'est pas possible à cet endroit."
         },
         "never": {
           "press": "{{key}} est déjà enfoncée ici.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Utiliser {{key}} aussi pour la transition qui a encore {{old}}",
           "all": "Utiliser {{key}} aussi pour les {{n}} transitions qui ont encore {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, y compris là où {{old}} lance une dictée"
         }
       },
       "typedKeys": {

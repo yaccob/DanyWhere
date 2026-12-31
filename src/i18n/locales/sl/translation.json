@@ -963,7 +963,7 @@
       "importKeys": "Bližnjice v tej datoteki: {{keys}}",
       "importKeysTaken": "Tu že v uporabi: {{keys}}",
       "importKeysNotHere": "Tu ne delujejo: {{keys}}",
-      "importSteps": "Koraki v poteku dela želijo več. Označite samo, kar poznate. Brez oznake se korak izpusti ali pa naredi to, kar naredi profil.",
+      "importSteps": "Dejanja v poteku dela želijo več. Označite samo, kar poznate. Brez oznake se dejanje izpusti ali pa naredi to, kar naredi profil.",
       "importHiddenSteps": "Nekateri koraki vsebujejo znake, ki jih ni mogoče prikazati. Izpustijo se.",
       "password": "Geslo",
       "confirmPassword": "Ponovite geslo",
@@ -1685,7 +1685,7 @@
             "piece_names": "Imena iz tvojih koščkov konteksta, ki zvenijo kot nekaj, kar je bilo izrečeno, da so zapisana tako kot v koščku.",
             "earlier_dictations": "Kar si narekoval malo prej na istem mestu, da model ve, za kaj gre. Gre z bližnjicami, ki ga pošiljajo.",
             "pieces": "Besedilo, ki si ga zbral vnaprej. Košček besedila model obdela skupaj s tvojim narekovanjem; košček konteksta le prebere, da razume, in ga ne piše v tvoje besedilo. Gredo z bližnjicami, ki jih vzamejo s seboj.",
-            "step_prompts": "Poziv, ki ga navaja korak v poteku dela. Gre le z bližnjicami, ki vodijo do tega koraka, in ima prednost pred tvojimi drugimi pozivi.",
+            "step_prompts": "Poziv, ki ga navaja dejanje v poteku dela. Gre le z bližnjicami, ki vodijo do tega dejanja, in ima prednost pred tvojimi drugimi pozivi.",
             "dictation": "Kar je prepoznavanje govora zapisalo iz tvojih besed. To model obdela.",
             "instruction": "Tvoje izgovorjeno navodilo velja le za to narekovanje in ima prednost pred pozivi."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Naknadna obdelava",
-        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo.",
-        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo.",
+        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela dejanje »naknadno obdelaj«. Vedno: vsak narek, razen tistega, katerega konec v poteku dela nima dejanja »naknadno obdelaj«; bližnjica za navodilo doda navodilo.",
+        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela dejanje »naknadno obdelaj«. Vedno: vsak narek, razen tistega, katerega konec v poteku dela nima dejanja »naknadno obdelaj«; bližnjica za navodilo doda navodilo.",
         "options": {
           "never": "Nikoli",
           "withInstructionKey": "Na zahtevo",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
-          "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
-          "always": "Vsak narek gre k ponudniku, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo."
+          "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela dejanje »naknadno obdelaj«.",
+          "always": "Vsak narek gre k ponudniku, razen tistega, katerega konec v poteku dela nima dejanja »naknadno obdelaj«; bližnjica za navodilo doda navodilo."
         },
         "serverHints": {
           "never": "Strežnik ne obdela naknadno nobenega nareka, bližnjice za navodila niso dejavne.",
-          "withInstructionKey": "Strežnik narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
-          "always": "Strežnik naknadno obdela vsak narek, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo."
+          "withInstructionKey": "Strežnik narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela dejanje »naknadno obdelaj«.",
+          "always": "Strežnik naknadno obdela vsak narek, razen tistega, katerega konec v poteku dela nima dejanja »naknadno obdelaj«; bližnjica za navodilo doda navodilo."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Za narekom doda stalno besedilo.",
           "send_key": "Pritisk tipke v aplikaciji v ospredju.",
           "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos.",
-          "append_typed": "Vse, kar ste pritisnili od začetka snemanja ali od zadnjega takega dejanja in nima svojega prehoda, pride v aplikacijo v ospredju, v vašem vrstnem redu in samo enkrat. Če se snemanje konča brez tega dejanja, se to zavrže."
+          "append_typed": "Vse, kar ste pritisnili od začetka snemanja ali od zadnjega takega dejanja in nima svojega prehoda, pride v aplikacijo v ospredju, v vašem vrstnem redu in samo enkrat. Če se snemanje zaključi brez tega dejanja, se to izgubi. Če se snemanje prekliče ali zavrže, to pride v aplikacijo v ospredju."
         },
         "textMissing": "Še ni shranjeno: manjka besedilo.",
         "keyMissing": "Še ni shranjeno: manjka tipka.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Ta tipka se pritisne na več mestih ({{n}}). Spremenite jo tam, kjer se pritisne."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Deluje.",
+        "says": "Še ne deluje: {{why}}",
         "atBox": "{{box}} se ne izvede. {{why}}",
         "atBoxThisWay": "Po tej poti se {{box}} ne izvede. {{why}}",
         "atBoxes": "{{why}} To velja za: {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(še ne deluje)",
+        "release": "V {{circle}} manjka »{{release}}«.",
         "releaseAtRest": "V mirovanju bi bila {{key}} še pritisnjena. Vmes manjka stanje, iz katerega »{{release}}« vodi v mirovanje.",
         "noKeyEnds": "V {{circle}} nobena tipka ne konča snemanja.",
         "endOfRecording": "Snemanje bi se nadaljevalo. Manjka »{{finish}}« ali »{{discard}}«.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Iz {{circle}} nobena pot ne vodi nazaj v mirovanje.",
         "noRecording": "»{{action}}« ni mogoče, ker v {{circle}} ne teče nobeno snemanje.",
         "notAlwaysRecording": "»{{action}}« ni mogoče: odvisno od poti v {{circle}} ne teče nobeno snemanje.",
         "recordsAlready": "»{{action}}« ni mogoče, ker v {{circle}} snemanje že teče.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere na tem računalniku ne more pritisniti {{key}}."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "»{{action}}« potrebuje »{{need}}«.",
           "after": "»{{action}}« ni mogoče po »{{before}}«.",
           "again": "»{{action}}« tako ne ustreza več. Odstrani ga in ga dodaj znova.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "»{{action}}« še nima tipke.",
+          "text": "»{{action}}« še nima besedila.",
+          "other": "»{{action}}« na tem mestu ni mogoče."
         },
         "never": {
           "press": "{{key}} je tu že pritisnjena.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Uporabi {{key}} tudi pri prehodu, ki je še na {{old}}",
           "all": "Uporabi {{key}} tudi pri {{n}} prehodih, ki so še na {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, tudi tam, kjer {{old}} začne narek"
         }
       },
       "typedKeys": {

@@ -963,7 +963,7 @@
       "importKeys": "Dreceres en aquest fitxer: {{keys}}",
       "importKeysTaken": "Ja en ús aquí: {{keys}}",
       "importKeysNotHere": "No funcionen aquí: {{keys}}",
-      "importSteps": "Hi ha passos del seu flux de treball que demanen més. Marca només el que coneguis. Sense marcar, el pas s'omet o fa el que fa el perfil.",
+      "importSteps": "Hi ha accions del seu flux de treball que demanen més. Marca només el que coneguis. Sense marcar, l'acció s'omet o fa el que fa el perfil.",
       "importHiddenSteps": "Alguns passos contenen caràcters que no es poden mostrar. S'ometen.",
       "password": "Contrasenya",
       "confirmPassword": "Repeteix la contrasenya",
@@ -1685,7 +1685,7 @@
             "piece_names": "Noms de les teves peces de context que sonen com alguna cosa que has dit, perquè s'escriguin com a la peça.",
             "earlier_dictations": "El que vas dictar poc abans al mateix lloc, perquè el model sàpiga de què va. Hi va amb les dreceres que l'envien.",
             "pieces": "Text que vas recollir abans. El model treballa una peça de text juntament amb el teu dictat; una peça de context només la llegeix per entendre i no l'escriu al teu text. Hi van amb les dreceres que les porten.",
-            "step_prompts": "Una indicació que anomena un pas del flux de treball. Hi va només amb les dreceres que porten a aquest pas i passa davant de les teves altres indicacions.",
+            "step_prompts": "Una indicació que anomena una acció del flux de treball. Hi va només amb les dreceres que porten a aquesta acció i passa davant de les teves altres indicacions.",
             "dictation": "El que el reconeixement de veu va escriure de les teves paraules. És el que treballa el model.",
             "instruction": "La teva instrucció parlada val només per a aquest dictat i passa davant de les teves indicacions."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Postprocessament",
-        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció.",
-        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció.",
+        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té l'acció «postprocessa». Sempre: cada dictat, tret que el seu final al flux de treball no tingui l'acció «postprocessa»; una drecera d'instrucció hi afegeix una instrucció.",
+        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té l'acció «postprocessa». Sempre: cada dictat, tret que el seu final al flux de treball no tingui l'acció «postprocessa»; una drecera d'instrucció hi afegeix una instrucció.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "A petició",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "No s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen.",
-          "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
-          "always": "Cada dictat va al proveïdor, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció."
+          "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té l'acció «postprocessa».",
+          "always": "Cada dictat va al proveïdor, tret que el seu final al flux de treball no tingui l'acció «postprocessa»; una drecera d'instrucció hi afegeix una instrucció."
         },
         "serverHints": {
           "never": "El servidor no postprocessa cap dictat i les dreceres d'instrucció no s'ocupen.",
-          "withInstructionKey": "El servidor postprocessa un dictat quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
-          "always": "El servidor postprocessa cada dictat, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció."
+          "withInstructionKey": "El servidor postprocessa un dictat quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té l'acció «postprocessa».",
+          "always": "El servidor postprocessa cada dictat, tret que el seu final al flux de treball no tingui l'acció «postprocessa»; una drecera d'instrucció hi afegeix una instrucció."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Afegeix un text fix després del dictat.",
           "send_key": "Una pulsació de tecla a l'aplicació de davant.",
           "check_names": "Quan una paraula s'assembla a una entrada de les llistes de paraules, tot el text va a un model de llenguatge que decideix si es volia dir aquella entrada.",
-          "append_typed": "Tot el que has premut des del començament de la gravació o des de l'última acció d'aquestes, i que no té cap transició pròpia, arriba a l'aplicació de davant, en el teu ordre i una sola vegada. Si una gravació acaba sense aquesta acció, es descarta."
+          "append_typed": "Tot el que has premut des del començament de la gravació o des de l'última acció d'aquestes, i que no té cap transició pròpia, arriba a l'aplicació de davant, en el teu ordre i una sola vegada. Si una gravació es finalitza sense aquesta acció, es perd. Si la gravació es cancel·la o es descarta, arriba a l'aplicació de davant."
         },
         "textMissing": "Encara no s'ha desat: falta el text.",
         "keyMissing": "Encara no s'ha desat: falta la tecla.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Aquesta tecla es prem en {{n}} llocs. Canvia-la allà on es prem."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Funciona.",
+        "says": "Encara no funciona: {{why}}",
         "atBox": "{{box}} no funciona. {{why}}",
         "atBoxThisWay": "Per aquest camí, {{box}} no funciona. {{why}}",
         "atBoxes": "{{why}} Això afecta {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(encara no funciona)",
+        "release": "Falta «{{release}}» a {{circle}}.",
         "releaseAtRest": "En repòs, {{key}} encara estaria premuda. Falta un estat intermedi des del qual «{{release}}» porti al repòs.",
         "noKeyEnds": "A {{circle}} cap tecla no acaba l'enregistrament.",
         "endOfRecording": "L'enregistrament continuaria. Falta «{{finish}}» o «{{discard}}».",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Cap camí no torna de {{circle}} al repòs.",
         "noRecording": "«{{action}}» no és possible, perquè a {{circle}} no hi ha cap enregistrament en marxa.",
         "notAlwaysRecording": "«{{action}}» no és possible: segons el camí fins aquí, a {{circle}} no hi ha cap enregistrament en marxa.",
         "recordsAlready": "«{{action}}» no és possible, perquè a {{circle}} ja hi ha un enregistrament en marxa.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere no pot prémer {{key}} en aquest ordinador."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "«{{action}}» necessita «{{need}}».",
           "after": "«{{action}}» no és possible després de «{{before}}».",
           "again": "«{{action}}» ja no encaixa així. Elimina-la i torna-la a afegir.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "«{{action}}» encara no té cap tecla.",
+          "text": "«{{action}}» encara no té cap text.",
+          "other": "«{{action}}» no és possible en aquest lloc."
         },
         "never": {
           "press": "{{key}} ja està premuda aquí.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Fes servir {{key}} també a la transició que encara té {{old}}",
           "all": "Fes servir {{key}} també a les {{n}} transicions que encara tenen {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, també allà on {{old}} comença un dictat"
         }
       },
       "typedKeys": {

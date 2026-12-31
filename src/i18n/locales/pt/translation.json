@@ -963,7 +963,7 @@
       "importKeys": "Atalhos neste arquivo: {{keys}}",
       "importKeysTaken": "Já em uso aqui: {{keys}}",
       "importKeysNotHere": "Não funcionam aqui: {{keys}}",
-      "importSteps": "Etapas do fluxo de trabalho pedem mais. Marque só o que você conhece. Sem marcar, a etapa é omitida ou faz o que o perfil faz.",
+      "importSteps": "Ações do fluxo de trabalho pedem mais. Marque só o que você conhece. Sem marcar, a ação é omitida ou faz o que o perfil faz.",
       "importHiddenSteps": "Algumas etapas contêm caracteres que não podem ser mostrados. Elas são omitidas.",
       "password": "Senha",
       "confirmPassword": "Repita a senha",
@@ -1685,7 +1685,7 @@
             "piece_names": "Nomes das suas peças de contexto que soam como algo que você disse, para que sejam escritos como na peça.",
             "earlier_dictations": "O que você ditou pouco antes no mesmo lugar, para que o modelo saiba do que se trata. Vai com os atalhos que o enviam.",
             "pieces": "Texto que você reuniu antes. O modelo trabalha uma peça de texto junto com o seu ditado; uma peça de contexto ele só lê para entender e não a escreve no seu texto. Vão com os atalhos que as levam.",
-            "step_prompts": "Um prompt que um passo do fluxo de trabalho nomeia. Vai só com os atalhos que levam a esse passo e tem prioridade sobre os seus outros prompts.",
+            "step_prompts": "Um prompt que uma ação do fluxo de trabalho nomeia. Vai só com os atalhos que levam a essa ação e tem prioridade sobre os seus outros prompts.",
             "dictation": "O que o reconhecimento de voz escreveu das suas palavras. É nisso que o modelo trabalha.",
             "instruction": "A sua instrução falada vale só para este ditado e vem antes dos seus prompts."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Pós-Processamento",
-        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado, exceto se o fim dele no fluxo de trabalho não tem o passo “pós-processar”; um atalho de instrução acrescenta uma instrução.",
-        "serverDescription": "Quando o servidor pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado, exceto se o fim dele no fluxo de trabalho não tem o passo “pós-processar”; um atalho de instrução acrescenta uma instrução.",
+        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem a ação “pós-processar”. Sempre: cada ditado, exceto se o fim dele no fluxo de trabalho não tem a ação “pós-processar”; um atalho de instrução acrescenta uma instrução.",
+        "serverDescription": "Quando o servidor pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem a ação “pós-processar”. Sempre: cada ditado, exceto se o fim dele no fluxo de trabalho não tem a ação “pós-processar”; um atalho de instrução acrescenta uma instrução.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "Quando solicitado",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados.",
-          "withInstructionKey": "Um ditado vai para o provedor quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem o passo “pós-processar”.",
-          "always": "Cada ditado vai para o provedor, exceto se o fim dele no fluxo de trabalho não tem o passo “pós-processar”; um atalho de instrução acrescenta uma instrução."
+          "withInstructionKey": "Um ditado vai para o provedor quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem a ação “pós-processar”.",
+          "always": "Cada ditado vai para o provedor, exceto se o fim dele no fluxo de trabalho não tem a ação “pós-processar”; um atalho de instrução acrescenta uma instrução."
         },
         "serverHints": {
           "never": "O servidor não pós-processa nenhum ditado, e os atalhos de instrução não ficam ocupados.",
-          "withInstructionKey": "O servidor pós-processa um ditado quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem o passo “pós-processar”.",
-          "always": "O servidor pós-processa cada ditado, exceto se o fim dele no fluxo de trabalho não tem o passo “pós-processar”; um atalho de instrução acrescenta uma instrução."
+          "withInstructionKey": "O servidor pós-processa um ditado quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem a ação “pós-processar”.",
+          "always": "O servidor pós-processa cada ditado, exceto se o fim dele no fluxo de trabalho não tem a ação “pós-processar”; um atalho de instrução acrescenta uma instrução."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Acrescenta um texto fixo depois do ditado.",
           "send_key": "Uma pressão de tecla para o aplicativo da frente.",
           "check_names": "Quando uma palavra se parece com uma entrada das listas de palavras, todo o texto vai para um modelo de linguagem que decide se a entrada era a pretendida.",
-          "append_typed": "Tudo o que você pressionou desde o início da gravação ou desde a última ação deste tipo, e que não tem uma transição própria, chega ao aplicativo da frente, na sua ordem e só uma vez. Se uma gravação termina sem esta ação, é descartado."
+          "append_typed": "Tudo o que você pressionou desde o início da gravação ou desde a última ação deste tipo, e que não tem uma transição própria, chega ao aplicativo da frente, na sua ordem e só uma vez. Se uma gravação é concluída sem esta ação, perde-se. Se a gravação é cancelada ou descartada, chega ao aplicativo da frente."
         },
         "textMissing": "Ainda não foi salvo: falta o texto.",
         "keyMissing": "Ainda não foi salvo: falta a tecla.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Esta tecla é pressionada em {{n}} lugares. Altere-a onde é pressionada."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Funciona.",
+        "says": "Ainda não funciona: {{why}}",
         "atBox": "{{box}} não funciona. {{why}}",
         "atBoxThisWay": "Por este caminho, {{box}} não funciona. {{why}}",
         "atBoxes": "{{why}} Isso se aplica a {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(ainda não funciona)",
+        "release": "Falta “{{release}}” {{circle}}.",
         "releaseAtRest": "Em repouso, {{key}} ainda estaria pressionada. Falta um estado intermediário a partir do qual “{{release}}” leve ao repouso.",
         "noKeyEnds": "Nenhuma tecla termina a gravação {{circle}}.",
         "endOfRecording": "A gravação continuaria. Falta “{{finish}}” ou “{{discard}}”.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Nenhum caminho leva {{circle}} de volta ao repouso.",
         "noRecording": "“{{action}}” não é possível, porque não há gravação em andamento {{circle}}.",
         "notAlwaysRecording": "“{{action}}” não é possível: dependendo do caminho até lá, não há gravação em andamento {{circle}}.",
         "recordsAlready": "“{{action}}” não é possível, porque já há uma gravação em andamento {{circle}}.",
@@ -3622,12 +3622,12 @@
           "not_here": "O DanyWhere não consegue pressionar {{key}} neste computador."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "“{{action}}” precisa de “{{need}}”.",
           "after": "“{{action}}” não é possível depois de “{{before}}”.",
           "again": "“{{action}}” não se encaixa mais assim. Remova e adicione de novo.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "“{{action}}” ainda não tem tecla.",
+          "text": "“{{action}}” ainda não tem texto.",
+          "other": "“{{action}}” não é possível neste lugar."
         },
         "never": {
           "press": "{{key}} já está pressionada aqui.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Usar {{key}} também na transição que ainda tem {{old}}",
           "all": "Usar {{key}} também nas {{n}} transições que ainda têm {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, também onde {{old}} inicia um ditado"
         }
       },
       "typedKeys": {

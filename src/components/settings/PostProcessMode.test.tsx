@@ -41,9 +41,9 @@ const WORK = "profile_1795300000001";
 const HINT_NEVER =
   "Nothing goes to a provider, and instruction shortcuts aren't taken.";
 const HINT_WITH_KEY =
-  "A dictation goes to the provider when you press an instruction shortcut in it, or when its end in the workflow has the step “post-process”.";
+  "A dictation goes to the provider when you press an instruction shortcut in it, or when its end in the workflow has the action “post-process”.";
 const HINT_ALWAYS =
-  "Every dictation goes to the provider, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction.";
+  "Every dictation goes to the provider, except one whose end in the workflow doesn't have the action “post-process”; an instruction shortcut adds an instruction.";
 
 const renderPostProcess = (
   spec: SettingsSpec = {},
@@ -252,9 +252,9 @@ describe("When, with a model of the DanyWhere server's own", () => {
   const SERVER_NEVER =
     "The server post-processes no dictation, and instruction shortcuts aren't taken.";
   const SERVER_WITH_KEY =
-    "The server post-processes a dictation when you press an instruction shortcut in it, or when its end in the workflow has the step “post-process”.";
+    "The server post-processes a dictation when you press an instruction shortcut in it, or when its end in the workflow has the action “post-process”.";
   const SERVER_ALWAYS =
-    "The server post-processes every dictation, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction.";
+    "The server post-processes every dictation, except one whose end in the workflow doesn't have the action “post-process”; an instruction shortcut adds an instruction.";
 
   test("each choice's sentence names the server", async () => {
     const choices = [
@@ -333,7 +333,7 @@ describe("When, with a model of the DanyWhere server's own", () => {
     await switchTestLanguage("de");
     await renderPostProcess({ app: SERVER_MODEL });
     expect(visibleText()).toContain(
-      "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
+      "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow die Aktion „nachbearbeiten“ hat.",
     );
     expect(visibleText()).not.toContain("Ein Diktat geht an den Anbieter");
     expect(rawTextIn()).toEqual([]);
@@ -346,9 +346,9 @@ describe("When, with a model of the DanyWhere server's own", () => {
   // the instruction shortcuts and of the step "post-process" is the same.
   // Without a model of the server's in use the info is the one from before.
   const INFO =
-    "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction.";
+    "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the action “post-process”. Always: every dictation, except one whose end in the workflow doesn't have the action “post-process”; an instruction shortcut adds an instruction.";
   const SERVER_INFO =
-    "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction.";
+    "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the action “post-process”. Always: every dictation, except one whose end in the workflow doesn't have the action “post-process”; an instruction shortcut adds an instruction.";
 
   test("the info behind the title names the server, not the provider", async () => {
     await renderPostProcess({ app: SERVER_MODEL });
@@ -437,7 +437,7 @@ describe("When, with a model of the DanyWhere server's own", () => {
     await renderPostProcess({ app: SERVER_MODEL });
 
     expect(await infoBehind("Wann", "Weitere Informationen Wann")).toBe(
-      "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat, außer sein Ende im Workflow hat den Schritt „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu.",
+      "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow die Aktion „nachbearbeiten“ hat. Immer: jedes Diktat, außer sein Ende im Workflow hat die Aktion „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -486,7 +486,7 @@ describe("When in German", () => {
         .map((button) => button.textContent),
     ).toEqual(["Nie", "Auf Wunsch", "Immer"]);
     expect(visibleText()).toContain(
-      "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
+      "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow die Aktion „nachbearbeiten“ hat.",
     );
     expect(rawTextIn()).toEqual([]);
   });

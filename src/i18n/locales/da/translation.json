@@ -963,7 +963,7 @@
       "importKeys": "Genveje i denne fil: {{keys}}",
       "importKeysTaken": "Allerede i brug her: {{keys}}",
       "importKeysNotHere": "Virker ikke her: {{keys}}",
-      "importSteps": "Trin i arbejdsgangen vil mere. Sæt kun flueben ved det, du kender. Uden flueben udelades trinnet, eller det gør, hvad profilen gør.",
+      "importSteps": "Handlinger i arbejdsgangen vil mere. Sæt kun flueben ved det, du kender. Uden flueben udelades handlingen, eller den gør, hvad profilen gør.",
       "importHiddenSteps": "Nogle trin indeholder tegn, der ikke kan vises. De udelades.",
       "password": "Adgangskode",
       "confirmPassword": "Gentag adgangskoden",
@@ -1685,7 +1685,7 @@
             "piece_names": "Navne fra dine kontekstbrikker, der lyder som noget, du sagde, så de skrives som i brikken.",
             "earlier_dictations": "Det, du dikterede kort før samme sted, så modellen ved, hvad det handler om. Det sendes med de genveje, der sender det.",
             "pieces": "Tekst, du samlede på forhånd. En tekstbrik arbejder modellen med sammen med din diktering; en kontekstbrik læser den kun for at forstå og skriver den ikke ind i din tekst. De sendes med de genveje, der tager dem med.",
-            "step_prompts": "En prompt, som et trin i arbejdsgangen nævner. Den sendes kun med de genveje, der fører til trinnet, og går forud for dine andre prompts.",
+            "step_prompts": "En prompt, som en handling i arbejdsgangen nævner. Den sendes kun med de genveje, der fører til handlingen, og går forud for dine andre prompts.",
             "dictation": "Det, talegenkendelsen skrev ud fra dine ord. Det er det, modellen arbejder med.",
             "instruction": "Din talte instruktion gælder kun for denne ene diktering og går forud for dine prompts."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Efterbehandling",
-        "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion.",
-        "serverDescription": "Hvornår serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion.",
+        "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har handlingen »efterbehandl«. Altid: hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har handlingen »efterbehandl«; en instruktionsgenvej tilføjer en instruktion.",
+        "serverDescription": "Hvornår serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har handlingen »efterbehandl«. Altid: hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har handlingen »efterbehandl«; en instruktionsgenvej tilføjer en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På anmodning",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Intet sendes til en udbyder, og instruktionsgenveje er ikke optaget.",
-          "withInstructionKey": "En diktering sendes til udbyderen, når du trykker på en instruktionsgenvej i den eller når dens afslutning i arbejdsgangen har trinnet »efterbehandl«.",
-          "always": "Hver diktering sendes til udbyderen, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion."
+          "withInstructionKey": "En diktering sendes til udbyderen, når du trykker på en instruktionsgenvej i den eller når dens afslutning i arbejdsgangen har handlingen »efterbehandl«.",
+          "always": "Hver diktering sendes til udbyderen, undtagen når dens afslutning i arbejdsgangen ikke har handlingen »efterbehandl«; en instruktionsgenvej tilføjer en instruktion."
         },
         "serverHints": {
           "never": "Serveren efterbehandler ingen diktering, og instruktionsgenveje er ikke optaget.",
-          "withInstructionKey": "Serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller når dens afslutning i arbejdsgangen har trinnet »efterbehandl«.",
-          "always": "Serveren efterbehandler hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion."
+          "withInstructionKey": "Serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller når dens afslutning i arbejdsgangen har handlingen »efterbehandl«.",
+          "always": "Serveren efterbehandler hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har handlingen »efterbehandl«; en instruktionsgenvej tilføjer en instruktion."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Tilføjer en fast tekst efter diktatet.",
           "send_key": "Et tastetryk til appen forrest.",
           "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment.",
-          "append_typed": "Alt, hvad du har trykket på, siden optagelsen begyndte, eller siden den seneste handling af denne slags, og som ikke har sin egen overgang, når frem til appen forrest, i din rækkefølge og kun én gang. Slutter en optagelse uden denne handling, kasseres det."
+          "append_typed": "Alt, hvad du har trykket på, siden optagelsen begyndte, eller siden den seneste handling af denne slags, og som ikke har sin egen overgang, når frem til appen forrest, i din rækkefølge og kun én gang. Afsluttes en optagelse uden denne handling, går det tabt. Annulleres eller kasseres optagelsen, når det frem til appen forrest."
         },
         "textMissing": "Ikke gemt endnu: teksten mangler.",
         "keyMissing": "Ikke gemt endnu: tasten mangler.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Denne tast trykkes {{n}} steder. Skift den dér, hvor den trykkes."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Kører.",
+        "says": "Kører ikke endnu: {{why}}",
         "atBox": "{{box}} kører ikke. {{why}}",
         "atBoxThisWay": "Ad denne vej kører {{box}} ikke. {{why}}",
         "atBoxes": "{{why}} Det gælder {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(kører ikke endnu)",
+        "release": "»{{release}}« mangler i {{circle}}.",
         "releaseAtRest": "I hvile ville {{key}} stadig være trykket ned. Der mangler en tilstand imellem, hvorfra »{{release}}« fører til hvile.",
         "noKeyEnds": "Ingen tast afslutter optagelsen i {{circle}}.",
         "endOfRecording": "Optagelsen ville fortsætte. »{{finish}}« eller »{{discard}}« mangler.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Ingen vej fører fra {{circle}} tilbage til hvile.",
         "noRecording": "»{{action}}« er ikke muligt, da der ikke kører nogen optagelse i {{circle}}.",
         "notAlwaysRecording": "»{{action}}« er ikke muligt: Afhængigt af vejen derhen kører der ingen optagelse i {{circle}}.",
         "recordsAlready": "»{{action}}« er ikke muligt, da der allerede kører en optagelse i {{circle}}.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere kan ikke trykke på {{key}} på denne computer."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "»{{action}}« kræver »{{need}}«.",
           "after": "»{{action}}« er ikke muligt efter »{{before}}«.",
           "again": "»{{action}}« passer ikke længere sådan. Fjern den, og tilføj den igen.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "»{{action}}« har ingen tast endnu.",
+          "text": "»{{action}}« har ingen tekst endnu.",
+          "other": "»{{action}}« er ikke muligt på dette sted."
         },
         "never": {
           "press": "{{key}} er allerede trykket ned her.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Brug {{key}} også ved overgangen, der stadig har {{old}}",
           "all": "Brug {{key}} også ved de {{n}} overgange, der stadig har {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, også dér, hvor {{old}} starter en diktering"
         }
       },
       "typedKeys": {

@@ -963,7 +963,7 @@
       "importKeys": "Phím tắt trong tệp này: {{keys}}",
       "importKeysTaken": "Đã được dùng ở đây: {{keys}}",
       "importKeysNotHere": "Không hoạt động ở đây: {{keys}}",
-      "importSteps": "Các bước trong quy trình muốn làm nhiều hơn. Chỉ đánh dấu những gì bạn biết. Nếu không đánh dấu, bước đó bị bỏ qua hoặc làm như hồ sơ.",
+      "importSteps": "Các hành động trong quy trình muốn làm nhiều hơn. Chỉ đánh dấu những gì bạn biết. Nếu không đánh dấu, hành động đó bị bỏ qua hoặc làm như hồ sơ.",
       "importHiddenSteps": "Một số bước chứa ký tự không hiển thị được. Chúng bị bỏ qua.",
       "password": "Mật khẩu",
       "confirmPassword": "Nhập lại mật khẩu",
@@ -1685,7 +1685,7 @@
             "piece_names": "Các tên trong các mẩu ngữ cảnh của bạn nghe giống điều bạn đã nói, để chúng được viết đúng như trong mẩu.",
             "earlier_dictations": "Những gì bạn đọc ngay trước đó ở cùng chỗ, để mô hình biết đang nói về gì. Được gửi cùng các phím tắt gửi nó.",
             "pieces": "Văn bản bạn thu thập trước. Mô hình xử lý mẩu văn bản cùng với bản đọc của bạn; mẩu ngữ cảnh thì chỉ đọc để hiểu và không viết vào văn bản của bạn. Chúng được gửi cùng các phím tắt mang chúng theo.",
-            "step_prompts": "Câu lệnh mà một bước trong quy trình nêu tên. Nó chỉ được gửi cùng các phím tắt dẫn đến bước đó và được ưu tiên hơn các câu lệnh khác của bạn.",
+            "step_prompts": "Câu lệnh mà một hành động trong quy trình nêu tên. Nó chỉ được gửi cùng các phím tắt dẫn đến hành động đó và được ưu tiên hơn các câu lệnh khác của bạn.",
             "dictation": "Những gì nhận dạng giọng nói viết ra từ lời bạn. Mô hình xử lý phần này.",
             "instruction": "Hướng dẫn bằng lời của bạn chỉ áp dụng cho bản đọc này và được ưu tiên hơn các câu lệnh."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Xử lý sau",
-        "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa bước “xử lý sau”. Luôn luôn: mọi bản đọc chính tả, trừ bản có phần kết thúc trong quy trình không chứa bước “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn.",
-        "serverDescription": "Khi nào máy chủ xử lý sau bản đọc chính tả. Không bao giờ: không bản đọc chính tả nào; các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa bước “xử lý sau”. Luôn luôn: mọi bản đọc chính tả, trừ bản có phần kết thúc trong quy trình không chứa bước “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn.",
+        "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa hành động “xử lý sau”. Luôn luôn: mọi bản đọc chính tả, trừ bản có phần kết thúc trong quy trình không chứa hành động “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn.",
+        "serverDescription": "Khi nào máy chủ xử lý sau bản đọc chính tả. Không bao giờ: không bản đọc chính tả nào; các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa hành động “xử lý sau”. Luôn luôn: mọi bản đọc chính tả, trừ bản có phần kết thúc trong quy trình không chứa hành động “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn.",
         "options": {
           "never": "Không bao giờ",
           "withInstructionKey": "Khi yêu cầu",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm.",
-          "withInstructionKey": "Bản đọc chính tả được gửi đến nhà cung cấp khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc khi phần kết thúc của nó trong quy trình chứa bước “xử lý sau”.",
-          "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp, trừ bản có phần kết thúc trong quy trình không chứa bước “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn."
+          "withInstructionKey": "Bản đọc chính tả được gửi đến nhà cung cấp khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc khi phần kết thúc của nó trong quy trình chứa hành động “xử lý sau”.",
+          "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp, trừ bản có phần kết thúc trong quy trình không chứa hành động “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn."
         },
         "serverHints": {
           "never": "Máy chủ không xử lý sau bản đọc chính tả nào và các phím tắt hướng dẫn không được chiếm.",
-          "withInstructionKey": "Máy chủ xử lý sau bản đọc chính tả khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc khi phần kết thúc của nó trong quy trình chứa bước “xử lý sau”.",
-          "always": "Máy chủ xử lý sau mọi bản đọc chính tả, trừ bản có phần kết thúc trong quy trình không chứa bước “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn."
+          "withInstructionKey": "Máy chủ xử lý sau bản đọc chính tả khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc khi phần kết thúc của nó trong quy trình chứa hành động “xử lý sau”.",
+          "always": "Máy chủ xử lý sau mọi bản đọc chính tả, trừ bản có phần kết thúc trong quy trình không chứa hành động “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Thêm một văn bản cố định sau phần đọc.",
           "send_key": "Một lần nhấn phím gửi đến ứng dụng ở phía trước.",
           "check_names": "Khi một từ giống một mục trong danh sách từ, toàn bộ văn bản được gửi đến một mô hình ngôn ngữ để quyết định có phải mục đó được nhắc đến không.",
-          "append_typed": "Mọi thứ bạn đã nhấn từ khi bắt đầu ghi âm hoặc từ hành động loại này gần nhất, và không có chuyển tiếp riêng, sẽ đến ứng dụng ở phía trước theo đúng thứ tự của bạn và chỉ một lần. Nếu một bản ghi âm kết thúc mà không có hành động này, chúng bị bỏ."
+          "append_typed": "Mọi thứ bạn đã nhấn từ khi bắt đầu ghi âm hoặc từ hành động loại này gần nhất, và không có chuyển tiếp riêng, sẽ đến ứng dụng ở phía trước theo đúng thứ tự của bạn và chỉ một lần. Nếu một bản ghi âm được hoàn tất mà không có hành động này, chúng bị mất. Nếu bản ghi âm bị hủy hoặc bị bỏ, chúng đến ứng dụng ở phía trước."
         },
         "textMissing": "Chưa lưu: còn thiếu văn bản.",
         "keyMissing": "Chưa lưu: còn thiếu phím.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Phím này được nhấn ở {{n}} chỗ. Hãy đổi phím tại chỗ nhấn."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Chạy.",
+        "says": "Chưa chạy: {{why}}",
         "atBox": "{{box}} không chạy. {{why}}",
         "atBoxThisWay": "Theo đường này, {{box}} không chạy. {{why}}",
         "atBoxes": "{{why}} Điều này áp dụng cho {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(chưa chạy)",
+        "release": "Thiếu “{{release}}” trong {{circle}}.",
         "releaseAtRest": "Khi nghỉ, {{key}} vẫn còn được nhấn. Thiếu một trạng thái ở giữa, từ đó “{{release}}” dẫn đến nghỉ.",
         "noKeyEnds": "Không phím nào kết thúc bản ghi âm trong {{circle}}.",
         "endOfRecording": "Bản ghi âm sẽ tiếp tục chạy. Còn thiếu “{{finish}}” hoặc “{{discard}}”.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "Không có đường nào từ {{circle}} quay về nghỉ.",
         "noRecording": "Không thể “{{action}}”, vì trong {{circle}} không có bản ghi âm nào đang chạy.",
         "notAlwaysRecording": "Không thể “{{action}}”: tùy đường đến đó, trong {{circle}} có thể không có bản ghi âm nào đang chạy.",
         "recordsAlready": "Không thể “{{action}}”, vì trong {{circle}} đã có bản ghi âm đang chạy.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere không thể nhấn {{key}} trên máy tính này."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "“{{action}}” cần “{{need}}”.",
           "after": "Không thể “{{action}}” sau “{{before}}”.",
           "again": "“{{action}}” không còn phù hợp như thế này. Hãy xóa rồi thêm lại.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "“{{action}}” chưa có phím.",
+          "text": "“{{action}}” chưa có văn bản.",
+          "other": "Không thể “{{action}}” ở vị trí này."
         },
         "never": {
           "press": "{{key}} đã được nhấn sẵn ở đây.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "Dùng {{key}} cả ở chuyển tiếp vẫn dùng {{old}}",
           "all": "Dùng {{key}} cả ở {{n}} chuyển tiếp vẫn dùng {{old}}",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, kể cả nơi {{old}} bắt đầu một bản đọc chính tả"
         }
       },
       "typedKeys": {

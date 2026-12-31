@@ -963,7 +963,7 @@
       "importKeys": "Bu dosyadaki kısayollar: {{keys}}",
       "importKeysTaken": "Burada zaten kullanılıyor: {{keys}}",
       "importKeysNotHere": "Burada çalışmaz: {{keys}}",
-      "importSteps": "İş akışındaki adımlar daha fazlasını istiyor. Yalnızca bildiklerinizi işaretleyin. İşaretlenmeyen adım atlanır veya profilin yaptığını yapar.",
+      "importSteps": "İş akışındaki eylemler daha fazlasını istiyor. Yalnızca bildiklerinizi işaretleyin. İşaretlenmeyen eylem atlanır veya profilin yaptığını yapar.",
       "importHiddenSteps": "Bazı adımlar gösterilemeyen karakterler içeriyor. Bunlar atlanır.",
       "password": "Parola",
       "confirmPassword": "Parolayı tekrarlayın",
@@ -1685,7 +1685,7 @@
             "piece_names": "Bağlam parçalarınızda geçen ve söylediğiniz bir şeye benzeyen adlar; parçadaki gibi yazılsınlar diye.",
             "earlier_dictations": "Kısa süre önce aynı yerde dikte ettikleriniz; model konuyu bilsin diye. Onu gönderen kısayollarla gider.",
             "pieces": "Önceden topladığınız metin. Model bir metin parçasını diktenizle birlikte işler; bir bağlam parçasını yalnızca anlamak için okur ve metninize yazmaz. Onları götüren kısayollarla giderler.",
-            "step_prompts": "İş akışındaki bir adımın adını verdiği prompt. Yalnızca o adıma götüren kısayollarla gider ve diğer promptlarınızdan önce gelir.",
+            "step_prompts": "İş akışındaki bir eylemin adını verdiği prompt. Yalnızca o eyleme götüren kısayollarla gider ve diğer promptlarınızdan önce gelir.",
             "dictation": "Konuşma tanımanın sözlerinizden yazdığı. Model bunun üzerinde çalışır.",
             "instruction": "Söylediğiniz talimat yalnızca bu dikte için geçerlidir ve promptlarınızdan önce gelir."
           },
@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Son İşlem",
-        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler.",
-        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler.",
+        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" eylemini içeren dikte. Her zaman: her dikte, iş akışında sonu \"son işle\" eylemini içermeyenler dışında; bir talimat kısayolu bir talimat ekler.",
+        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" eylemini içeren dikte. Her zaman: her dikte, iş akışında sonu \"son işle\" eylemini içermeyenler dışında; bir talimat kısayolu bir talimat ekler.",
         "options": {
           "never": "Asla",
           "withInstructionKey": "İstek üzerine",
@@ -1783,13 +1783,13 @@
         },
         "hints": {
           "never": "Hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz.",
-          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sağlayıcıya gider.",
-          "always": "Her dikte sağlayıcıya gider, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler."
+          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" eylemini içerdiğinde sağlayıcıya gider.",
+          "always": "Her dikte sağlayıcıya gider, iş akışında sonu \"son işle\" eylemini içermeyenler dışında; bir talimat kısayolu bir talimat ekler."
         },
         "serverHints": {
           "never": "Sunucu hiçbir dikteye son işlem yapmaz ve talimat kısayolları kullanılmaz.",
-          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sunucuda son işlemden geçer.",
-          "always": "Sunucu her dikteye son işlem yapar, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler."
+          "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" eylemini içerdiğinde sunucuda son işlemden geçer.",
+          "always": "Sunucu her dikteye son işlem yapar, iş akışında sonu \"son işle\" eylemini içermeyenler dışında; bir talimat kısayolu bir talimat ekler."
         }
       },
       "setup": {
@@ -3404,7 +3404,7 @@
           "type_text": "Dikteden sonra sabit bir metin ekler.",
           "send_key": "Öndeki uygulamaya bir tuş basışı.",
           "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider.",
-          "append_typed": "Kaydın başından ya da bu türden son eylemden beri bastığınız ve kendi geçişi olmayan her şey, sizin sıranızla ve yalnızca bir kez öndeki uygulamaya ulaşır. Bir kayıt bu eylem olmadan biterse bunlar atılır."
+          "append_typed": "Kaydın başından ya da bu türden son eylemden beri bastığınız ve kendi geçişi olmayan her şey, sizin sıranızla ve yalnızca bir kez öndeki uygulamaya ulaşır. Bir kayıt bu eylem olmadan tamamlanırsa bunlar kaybolur. Kayıt iptal edilir ya da atılırsa bunlar öndeki uygulamaya ulaşır."
         },
         "textMissing": "Henüz kaydedilmedi: metin eksik.",
         "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
@@ -3600,17 +3600,17 @@
         "pressedAt": "Bu tuşa {{n}} yerde basılıyor. Basıldığı yerde değiştirin."
       },
       "notRunning": {
-        "runs": "Runs.",
-        "says": "Doesn’t run yet: {{why}}",
+        "runs": "Çalışıyor.",
+        "says": "Henüz çalışmıyor: {{why}}",
         "atBox": "{{box}} çalışmıyor. {{why}}",
         "atBoxThisWay": "Bu yoldan {{box}} çalışmıyor. {{why}}",
         "atBoxes": "{{why}} Bu, şunlar için geçerli: {{boxes}}.",
-        "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "short": "(henüz çalışmıyor)",
+        "release": "{{circle}} “{{release}}” eksik.",
         "releaseAtRest": "Beklemede {{key}} hâlâ basılı olurdu. Arada, “{{release}}” ile beklemeye geçilen bir durum eksik.",
         "noKeyEnds": "{{circle}} hiçbir tuş kaydı bitirmiyor.",
         "endOfRecording": "Kayıt sürmeye devam ederdi. “{{finish}}” ya da “{{discard}}” eksik.",
-        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "wayToRest": "{{circle}} beklemeye dönen hiçbir yol yok.",
         "noRecording": "“{{action}}” olamaz, çünkü {{circle}} kayıt sürmüyor.",
         "notAlwaysRecording": "“{{action}}” olamaz: oraya gelinen yola göre {{circle}} kayıt sürmüyor.",
         "recordsAlready": "“{{action}}” olamaz, çünkü {{circle}} zaten bir kayıt sürüyor.",
@@ -3622,12 +3622,12 @@
           "not_here": "DanyWhere bu bilgisayarda {{key}} tuşuna basamaz."
         },
         "step": {
-          "needs": "“{{action}}” needs “{{need}}”.",
+          "needs": "“{{action}}” için “{{need}}” gerekli.",
           "after": "“{{action}}”, “{{before}}” sonrasında olamaz.",
           "again": "“{{action}}” artık böyle uymuyor. Kaldır ve yeniden ekle.",
-          "key": "“{{action}}” has no key yet.",
-          "text": "“{{action}}” has no text yet.",
-          "other": "“{{action}}” isn’t possible in this place."
+          "key": "“{{action}}” için henüz tuş yok.",
+          "text": "“{{action}}” için henüz metin yok.",
+          "other": "“{{action}}” bu yerde olamaz."
         },
         "never": {
           "press": "{{key}} burada zaten basılı.",
@@ -3645,7 +3645,7 @@
         "give": {
           "one": "{{key}} Tuşunu Hâlâ {{old}} Olan Geçişe de Ata",
           "all": "{{key}} Tuşunu Hâlâ {{old}} Olan {{n}} Geçişe de Ata",
-          "starts": "{{give}}, Including Where {{old}} Starts a Dictation"
+          "starts": "{{give}}, {{old}} Tuşunun Dikte Başlattığı Yerler Dahil"
         }
       },
       "typedKeys": {
