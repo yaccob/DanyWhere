@@ -9,11 +9,12 @@
  */
 import type { WorkflowEditing } from "@/bindings";
 import { keysOfExit, mainKeyOf } from "@/lib/keyPress";
-import type {
-  Drawn,
-  DrawnAt,
-  DrawnBox,
-  DrawnCircle,
+import {
+  combosOf,
+  type Drawn,
+  type DrawnAt,
+  type DrawnBox,
+  type DrawnCircle,
 } from "@/lib/workflowDiagram/draw";
 
 /** What the person chose to change: a box, by its number in the diagram, or
@@ -181,9 +182,14 @@ export const followPicture = (
   );
   // An exit whose event changed leaves another circle, or the same one on
   // another event: it is still the exit with that key, with whichever
-  // modifiers. A tap is found by its own exit, its first, before its press.
+  // modifiers, or with another of its keys. A tap is found by its own exit, its
+  // first, before its press.
   const sameExit = (a: DrawnBox, b: DrawnBox) =>
-    share(a.exits, b.exits) && mainKeyOf(now(a)) === mainKeyOf(b.key);
+    share(a.exits, b.exits) &&
+    share(
+      combosOf({ ...a, key: now(a) }).map(mainKeyOf),
+      combosOf(b).map(mainKeyOf),
+    );
   pairBoxes((a, b) => sameExit(a, b) && a.exits[0] === b.exits[0]);
   pairBoxes(sameExit);
   for (const a of before.boxes) {

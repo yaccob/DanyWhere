@@ -289,6 +289,30 @@ test("in the compact diagram the form of a tap changes press and release togethe
     "f7 space f5",
     "f7 space f5",
   ]);
+  expect(rows()).toEqual(["F7×", "Space×", "F5×"]);
+});
+
+test("the form stays open as its first key is changed or taken away, and as that is undone", async () => {
+  await show([
+    [0, "press", "f9 f10 f11", 1, "start_recording"],
+    [1, "release", "f9 f10 f11", 0, ENDS],
+  ]);
+  const keyRows = () => rows().map((row) => row.split("×")[0]);
+  await open("press F9, F10, or F11");
+  await press(button("Change Key: F9"));
+  await pressKeys("F7");
+  await settle();
+  expect(keyRows()).toEqual(["F7", "F10", "F11"]);
+  expect(field().getAllByTestId("key-stopped")).toHaveLength(1);
+  await press(button("Remove “F7”"));
+  await settle();
+  expect(keyRows()).toEqual(["F10", "F11"]);
+  await press(button("Undo"));
+  await settle();
+  expect(keyRows()).toEqual(["F7", "F10", "F11"]);
+  await press(button("Undo"));
+  await settle();
+  expect(keyRows()).toEqual(["F9", "F10", "F11"]);
 });
 
 test("another event keeps all its keys", async () => {
