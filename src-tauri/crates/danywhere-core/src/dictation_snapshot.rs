@@ -1257,7 +1257,6 @@ mod tests {
     /// profile in front as its recording began: the run names the end by the id of
     /// the profile it was pressed in, which this one doesn't have.
     #[test]
-    #[ignore = "the run says the end in the ids of the profile the key was pressed in"]
     fn a_hold_shortcut_named_by_another_profile_post_processes_as_its_key_does_here() {
         let on_request = crate::settings::PostProcessMode::WithInstructionKey;
         let of_the_other = EndChoice::Held("hold_of_the_other".to_string());

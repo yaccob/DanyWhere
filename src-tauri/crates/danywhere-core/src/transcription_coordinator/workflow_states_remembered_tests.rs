@@ -697,7 +697,6 @@ fn a_remembered_hold_ends_as_its_key_does_in_the_profile_its_dictation_is_of() {
 
 /// The same where the profile changes before the recording begins.
 #[test]
-#[ignore = "the run says the end in the ids of the profile the key was pressed in"]
 fn a_remembered_hold_ends_as_its_key_does_in_the_profile_it_begins_in() {
     ends_as_its_key_does([
         ("before it begins", true),
@@ -1012,5 +1011,7 @@ fn a_remembered_start_that_needs_no_hold_starts_however_long_it_was_held() {
     );
 }
 
+#[path = "workflow_end_profile_tests.rs"]
+mod end_profile;
 #[path = "workflow_orders_tests.rs"]
 mod orders;

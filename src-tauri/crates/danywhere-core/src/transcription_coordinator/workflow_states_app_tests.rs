@@ -88,6 +88,11 @@ pub struct App {
     pub did: Vec<String>,
     /// The key each recording was stopped with, as the app is told it.
     pub ended_with: Vec<String>,
+    /// How each of them ended, as the app is told it: with the exit it ended
+    /// through, else the workflow it follows (`actions::stop_transcription`).
+    pub ended: Vec<Ended>,
+    /// The exit told for the next one.
+    pub through: Option<(Followed, String)>,
     /// What each of them takes along.
     pub kept: Vec<crate::workflow::orders::KeptKeys>,
     /// The bindings each pass took off and registered.
@@ -97,6 +102,10 @@ pub struct App {
     /// Everything it was told, each at its moment (`by_rules/told_tests.rs`).
     pub told: super::super::beside_the_rules::told::Told,
 }
+
+/// The end of a recording, the exit it ended through in its workflow, and the
+/// workflow it still followed.
+pub type Ended = (EndChoice, Option<(Followed, String)>, Option<Followed>);
 
 /// What a pass of the shortcuts is to arrive at, and how each is registered.
 type Wanted = (BTreeMap<String, ShortcutBinding>, BTreeMap<String, How>);
@@ -144,6 +153,8 @@ impl App {
             opens: true,
             did: Vec::new(),
             ended_with: Vec::new(),
+            ended: Vec::new(),
+            through: None,
             kept: Vec::new(),
             passes: Vec::new(),
             breaks: None,

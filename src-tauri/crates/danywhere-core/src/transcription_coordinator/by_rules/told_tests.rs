@@ -549,8 +549,16 @@ impl EffectRunner for Shared {
     }
     fn stop(&mut self, _binding_id: &str, hotkey: &str, end: &EndChoice) {
         self.app().lets_go();
-        self.app().ended_with.push(hotkey.to_string());
+        {
+            let mut app = self.app();
+            app.ended_with.push(hotkey.to_string());
+            let (through, followed) = (app.through.take(), app.followed.clone());
+            app.ended.push((end.clone(), through, followed));
+        }
         self.did(format!("stop_recording as {end:?}"));
+    }
+    fn ended_through(&mut self, followed: Followed, exit: String) {
+        self.app().through = Some((followed, exit));
     }
     fn keep_keys(&mut self, kept: crate::workflow::orders::KeptKeys) {
         self.app().kept.push(kept.clone());
