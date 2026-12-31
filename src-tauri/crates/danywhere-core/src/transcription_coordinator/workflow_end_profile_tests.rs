@@ -50,7 +50,16 @@ fn two_profiles(
     here: impl FnOnce(&mut ProfileValues),
     there: impl FnOnce(&mut ProfileValues),
 ) -> AppSettings {
-    let platform = KeyPlatform::current();
+    two_profiles_on(KeyPlatform::current(), library, here, there)
+}
+
+/// [`two_profiles`] by the rules of `platform`.
+fn two_profiles_on(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    here: impl FnOnce(&mut ProfileValues),
+    there: impl FnOnce(&mut ProfileValues),
+) -> AppSettings {
     let mut settings = factory(platform, library);
     settings.onboarding_completed = true;
     settings.profile_auto_by_app = true;
@@ -92,7 +101,8 @@ fn values(settings: &AppSettings, layer: Option<&str>) -> ProfileValues {
 /// in the profile `began`, and `front` is the one of the application in front.
 fn ends_with(desk: &Desk, began: Option<&str>, front: Option<&str>) -> DictationSnapshot {
     let app = desk.shared.app();
-    let ended = app.ended.last().cloned().expect("a recording ended");
+    let last = app.ended.last().cloned();
+    let ended = last.unwrap_or_else(|| panic!("no recording ended: {:?}", app.did));
     ends_by(&app.settings, ended, [began, front], false)
 }
 
@@ -676,7 +686,7 @@ fn held_into(desk: &Desk, [began, front]: [Option<&str>; 2]) -> Desk {
 /// shortcut lies on another key, it only starts one where `starts`, else it is
 /// no key there. Which of the two has a language model.
 fn held_only_here(
-    library: KeyboardImplementation,
+    (platform, library): (KeyPlatform, KeyboardImplementation),
     [began, _]: [Option<&str>; 2],
     [here, there]: [bool; 2],
     starts: bool,
@@ -697,13 +707,17 @@ fn held_only_here(
             key.append_text = types.to_string();
         }
         let start = if holds || starts { HERE } else { ELSEWHERE };
+        // Its second press ends it, the one end every system hears
+        // (`start_keys::still_starts`).
         values.start_keys[0].shortcut = start.to_string();
+        values.end_keys[0].shortcut = start.to_string();
         values.hold_keys.truncate(1);
         values.hold_keys[0].shortcut = if holds { HERE } else { ELSEWHERE }.to_string();
     };
     let holds = began.is_none();
     let (defaults, work) = if holds { (here, there) } else { (there, here) };
-    let settings = two_profiles(
+    let settings = two_profiles_on(
+        platform,
         library,
         |values| keys(values, holds, defaults),
         |values| keys(values, !holds, work),
@@ -721,10 +735,11 @@ const WHERE_IT_BEGAN: &str = " where it began";
 /// profile it begins in press ↩ after the text.
 fn drawn_against_the_lists(
     mut settings: AppSettings,
+    platform: KeyPlatform,
     ways: [Option<&str>; 2],
     asks: [bool; 2],
 ) -> AppSettings {
-    let (platform, library) = (KeyPlatform::current(), settings.keyboard_implementation);
+    let library = settings.keyboard_implementation;
     let mut drawn: Vec<_> = ways.into_iter().zip(asks).collect();
     // The defaults' last, as in `drawn_in_both`.
     drawn.sort_by_key(|(layer, _)| layer.is_none());
@@ -761,9 +776,9 @@ fn drawn_against_the_lists(
     settings
 }
 
-/// What `check` finds wrong in each way, whether the key only starts in front or
-/// is none there; `models`: which of the two profiles has a language model, by
-/// its mode or, `drawn`, by the boxes of its workflow.
+/// What `check` finds wrong in each way by the rules of each system, whether the
+/// key only starts in front or is none there; `models`: which of the two profiles
+/// has a language model, by its mode or, `drawn`, by the boxes of its workflow.
 fn each_with_a_model(
     models: &[[bool; 2]],
     drawn: &[bool],
@@ -772,15 +787,16 @@ fn each_with_a_model(
     let wrong = std::cell::RefCell::new(Vec::new());
     let cases = models
         .iter()
-        .flat_map(|asks| drawn.iter().map(move |drawn| (*asks, *drawn)));
-    for (asks, drawn) in cases {
+        .flat_map(|asks| drawn.iter().map(move |drawn| (*asks, *drawn)))
+        .flat_map(|(asks, drawn)| SYSTEMS.map(|platform| (asks, drawn, platform)));
+    for (asks, drawn, platform) in cases {
         each_way(|library, ways, starts, name| {
-            let mut settings = held_only_here(library, ways, asks, starts, drawn);
+            let mut settings = held_only_here((platform, library), ways, asks, starts, drawn);
             if drawn {
-                settings = drawn_against_the_lists(settings, ways, asks);
+                settings = drawn_against_the_lists(settings, platform, ways, asks);
             }
-            let name = format!("{name}, drawn: {drawn}");
-            let desk = Desk::new(&settings, KeyPlatform::current(), library);
+            let name = format!("{platform:?}, {name}, drawn: {drawn}");
+            let desk = Desk::new(&settings, platform, library);
             if let Some(what) = check(&desk, ways, asks) {
                 wrong.borrow_mut().push(format!(
                     "{name}, starts: {starts}, a model: {asks:?}: {what}"
@@ -789,6 +805,39 @@ fn each_with_a_model(
         });
     }
     assert_eq!(wrong.into_inner(), Vec::<String>::new());
+}
+
+const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
+
+/// Why the profiles above end by the key they start with: on Linux, which hears
+/// no end shortcut's own combination, nothing else would end what a tap of the
+/// key leaves running, so a workflow a person changed starts nothing with it, and
+/// the lists don't take such a key (`start_keys::still_starts`). Elsewhere it ends.
+#[test]
+fn a_start_key_without_an_end_linux_hears_starts_nothing_there() {
+    for (platform, library) in SYSTEMS
+        .iter()
+        .flat_map(|one| LIBRARIES.map(|two| (*one, two)))
+    {
+        let apart = |values: &mut ProfileValues| {
+            values.start_keys[0].shortcut = HERE.to_string();
+            values.hold_keys.truncate(1);
+            values.hold_keys[0].shortcut = HERE.to_string();
+            values.end_keys[0].shortcut = ELSEWHERE.to_string();
+        };
+        let settings = two_profiles_on(platform, library, apart, |_| {});
+        let own = vec![Edit::SetHoldMs { ms: HOLD_MS + 50 }];
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, own, platform);
+        let mut desk = Desk::new(&settings, platform, library);
+        desk.press(HERE);
+        desk.until(desk.now + 2 * HOLD_MS);
+        let records = desk.records();
+        desk.release(HERE);
+        let ended = desk.shared.app().ended.len();
+        let hears = platform != KeyPlatform::Linux;
+        let name = format!("{platform:?}, {}", library_name(library));
+        assert_eq!((records, ended), (hears, usize::from(hears)), "{name}");
+    }
 }
 
 /// What was sent, where that isn't `to` alone, reworked by the last where it is
