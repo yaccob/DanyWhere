@@ -926,7 +926,20 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
                 transition.on == WorkflowMoves::Press && transition.keys == OTHER_KEY
             });
         for (index, transition) in &from_here {
-            if !can_be_done(transition, &here, loose) {
+            // A key handed to the app in front goes up unheard before it is
+            // pressed again.
+            let again = here.down.iter().find(|down| {
+                transition.on == WorkflowMoves::Press
+                    && main_key(&down.combo) == main_key(&transition.keys)
+                    && !here.down_for_the_run().contains(&down.combo)
+            });
+            let up = again.map(|down| {
+                let mut keyboard = here.clone();
+                keyboard.release(&down.combo);
+                keyboard
+            });
+            let here = up.as_ref().unwrap_or(&here);
+            if !can_be_done(transition, here, loose) {
                 continue;
             }
             done.insert(*index);
