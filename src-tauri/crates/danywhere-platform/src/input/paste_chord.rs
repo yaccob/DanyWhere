@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use danywhere_core::append_text::KeyPlatform;
 use enigo::{Direction, Enigo, Key, Keyboard};
 
 /// Where a paste's keys go, one call after the other.
@@ -33,12 +34,13 @@ pub(super) fn send(
     key: Key,
     hold: Duration,
 ) -> Result<(), String> {
-    press(enigo, modifiers, key, hold)
+    press(enigo, KeyPlatform::current(), modifiers, key, hold)
 }
 
-/// [`send`] to `out`: the modifiers stay down for `hold` after the key.
+/// [`send`] to `out` on `_system`: the modifiers stay down for `hold` after the key.
 fn press(
     out: &mut impl KeysOut,
+    _system: KeyPlatform,
     modifiers: &[Key],
     key: Key,
     hold: Duration,
@@ -57,5 +59,7 @@ fn press(
     Ok(())
 }
 
+#[cfg(all(test, windows))]
+mod on_windows;
 #[cfg(test)]
 mod tests;
