@@ -218,11 +218,7 @@ impl ByRules {
                     Action::StartInstruction,
                 ];
                 self.takes_outside(&steps);
-                effects.push(Effect::BeginInstruction {
-                    binding_id: own.binding_id,
-                    instruction_id: id,
-                    pressed_at: self.clock.at(at_ms).unwrap_or_else(Instant::now),
-                });
+                effects.push(self.cut(own.binding_id, id, at_ms));
             }
             return true;
         }
@@ -307,7 +303,7 @@ impl ByRules {
         }
         let orders = self.takes_outside(&[Action::StopRecording]);
         let mut ended = Vec::new();
-        self.carry_out(orders, &mut ended);
+        self.carry_out(orders, self.now_ms, &mut ended);
         for effect in &mut ended {
             if let Effect::Stop { end: of, .. } = effect {
                 *of = end.clone();

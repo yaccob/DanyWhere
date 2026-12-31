@@ -40,7 +40,10 @@
 //!   it happened ([`KeyReports::comes_within`]), time alone makes a release that
 //!   ends nothing count so much later: a press that takes it back may be on its
 //!   way, and each counts from when it happened. The order stays that of their
-//!   own times: it counts no later than a release whose time is over after its.
+//!   own times: it counts no later than a release whose time is over after its,
+//!   and a press within its time that is reported after that is a bounce. Once a
+//!   report is there, none from before it is on its way any more
+//!   ([`KeyReports::heard_until`]).
 //! - **A repeat is no event** (`repeat`), marked or not. Only a press the
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows. Where nothing says
@@ -275,6 +278,8 @@ pub struct KeyReports {
     last_ms: u64,
     /// The moment of the last event.
     told_ms: u64,
+    /// [`Self::heard_until`].
+    heard_ms: u64,
     /// How many releases were reported, for their order within a moment.
     reported_up: u64,
 }
@@ -400,6 +405,7 @@ impl KeyReports {
             asked_ms: 0,
             last_ms: 0,
             told_ms: 0,
+            heard_ms: 0,
             reported_up: 0,
         }
     }
@@ -454,6 +460,12 @@ impl KeyReports {
         self.late_ms = late_ms;
     }
 
+    /// Something was reported of `at_ms`, though it may not be handed in yet:
+    /// nothing from before that is still on its way.
+    pub fn heard_until(&mut self, at_ms: u64) {
+        self.heard_ms = self.heard_ms.max(at_ms);
+    }
+
     /// Whether a press at `at_ms` came with such a release, at `up_ms`, of a key
     /// pressed at `since_ms`.
     fn is_noticed(&self, since_ms: u64, up_ms: u64, at_ms: u64) -> bool {
@@ -478,10 +490,10 @@ impl KeyReports {
     }
 
     fn grace_ms(&self, key: &DownKey) -> u64 {
-        // Before a report that is there, no other one is on its way.
-        let late_ms = match self.waiting.is_empty() {
-            true => self.late_ms,
-            false => 0,
+        let over_ms = key.up.map_or(0, |up| up.at_ms + SHORT_GRACE_MS);
+        let late_ms = match over_ms <= self.heard_ms {
+            true => 0,
+            false => self.late_ms,
         };
         match self.waits(key) {
             Some(Waits::No) => 0,
@@ -496,7 +508,9 @@ impl KeyReports {
         let quiet = key.up.and_then(|up| match up.followed {
             // It would have taken the release back but for what came between.
             true => Some(up.at_ms + GRACE_MS),
-            false => at_once.then_some(up.at_ms + SHORT_GRACE_MS),
+            // One that only time made count may have bounced, as a report says
+            // that comes after it.
+            false => (at_once || !up.settled).then_some(up.at_ms + SHORT_GRACE_MS),
         });
         let until = (key.since_ms + BOUNCE_MS).max(quiet.unwrap_or_default());
         let passes_over = self.notices
@@ -532,6 +546,7 @@ impl KeyReports {
         };
         self.last_ms = self.last_ms.max(report.at_ms);
         let at_ms = self.last_ms;
+        self.heard_until(at_ms);
         self.waiting
             .push_back((Report { at_ms, ..report }, keys, again));
     }
@@ -674,6 +689,7 @@ impl KeyReports {
             report.at_ms = report.at_ms.min(now_ms);
         }
         self.last_ms = self.last_ms.min(now_ms);
+        self.heard_ms = self.heard_ms.min(now_ms);
     }
 
     /// Those let go of that are really up by `now_ms`; like any key that went

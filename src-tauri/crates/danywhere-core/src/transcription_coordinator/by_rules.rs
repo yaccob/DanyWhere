@@ -337,6 +337,7 @@ impl ByRules {
                     if self.phase().records_shown() {
                         (down.held_back, down.hold_reported) = (false, false);
                     }
+                    self.reports.heard_until(at_ms);
                     self.follows_the_end(&keys, &mut effects);
                     // Also as part of another combination, which the library
                     // may not hold back.
@@ -535,7 +536,7 @@ impl ByRules {
                 if let Some(nr) = self.at_work.take() {
                     let orders = self.orders.worked(nr);
                     self.held_since_it_waited = !orders.is_empty();
-                    self.carry_out(orders, effects);
+                    self.carry_out(orders, now, effects);
                     // Nothing was recorded until now.
                     if let Some(runs) = &mut self.runs {
                         runs.waited = true;
@@ -592,7 +593,7 @@ impl ByRules {
             // Whoever cancels is heard before any key was, too.
             if *event == Happening::Cancel {
                 let orders = self.orders.cancel();
-                self.carry_out(orders, effects);
+                self.carry_out(orders, at_ms, effects);
             }
             return;
         };
@@ -632,7 +633,7 @@ impl ByRules {
         self.stands_after(answer);
         self.homes.moved();
         let at = effects.len();
-        self.carry_out(orders, effects);
+        self.carry_out(orders, at_ms, effects);
         // An end shows what it ends itself (`EffectRunner::stop`), not before:
         // a recording that was secret until then would flash up.
         if let [Effect::Reveal { .. }, Effect::Stop { .. }, ..] = &effects[at..] {
@@ -764,15 +765,25 @@ impl ByRules {
         orders
     }
 
-    /// `orders` in the coordinator's terms.
-    fn carry_out(&mut self, orders: Vec<Order>, effects: &mut Vec<Effect>) {
+    /// `orders` in the coordinator's terms, for what happened at `at_ms`.
+    fn carry_out(&mut self, orders: Vec<Order>, at_ms: u64, effects: &mut Vec<Effect>) {
         for order in orders {
             debug!("By the rules: {}", name_of(&order));
-            effects.extend(self.effect_of(order));
+            effects.extend(self.effect_of(order, at_ms));
         }
     }
 
-    fn effect_of(&mut self, order: Order) -> Option<Effect> {
+    /// The recording of `binding_id` is cut to the instruction `instruction_id`
+    /// where its key was pressed, at `at_ms`, however late that is heard.
+    fn cut(&self, binding_id: String, instruction_id: String, at_ms: u64) -> Effect {
+        Effect::BeginInstruction {
+            binding_id,
+            instruction_id,
+            pressed_at: self.clock.at(at_ms).unwrap_or_else(Instant::now),
+        }
+    }
+
+    fn effect_of(&mut self, order: Order, at_ms: u64) -> Option<Effect> {
         if let Order::Cancel(cancelling) = order {
             self.runs = None;
             return Some(Effect::Cancel(cancelling));
@@ -848,11 +859,7 @@ impl ByRules {
                         Decision::Instruction { id } => Some(id),
                         _ => None,
                     });
-                Some(Effect::BeginInstruction {
-                    binding_id,
-                    instruction_id: cut.unwrap_or_default(),
-                    pressed_at: self.clock.at(self.now_ms)?,
-                })
+                Some(self.cut(binding_id, cut.unwrap_or_default(), at_ms))
             }
             Order::End { nr, from, kept, .. } => {
                 let exit = self.followed().zip(Some(from.exit.clone()));
