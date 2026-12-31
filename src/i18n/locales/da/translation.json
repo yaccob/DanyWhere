@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",
+          "holdFromUp": "Tasten er ikke trykket ned her. For at optage, mens den holdes nede, skal du vælge »{{press}}«, der fører til en særskilt tilstand, ikke til hvile, og derefter »{{release}}«.",
           "holdOver": "Holdetiden er allerede gået her.",
           "holdRecording": "Her kører allerede en optagelse, så at holde tasten nede starter ingen.",
           "twoBoxes": "Uden »Kompakt visning« er det to overgange: tryk ned og slip."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} kører ikke. {{why}}",
         "atBoxThisWay": "Ad denne vej kører {{box}} ikke. {{why}}",
+        "atBoxes": "{{why}} Det gælder {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "I hvile ville {{key}} stadig være trykket ned. Der mangler en tilstand imellem, hvorfra »{{release}}« fører til hvile.",
         "noKeyEnds": "Ingen tast afslutter optagelsen i {{circle}}.",
         "endOfRecording": "Optagelsen ville fortsætte. »{{finish}}« eller »{{discard}}« mangler.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

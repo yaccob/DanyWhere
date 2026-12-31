@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} ya está pulsada aquí.",
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",
+          "holdFromUp": "La tecla no está pulsada aquí. Para grabar mientras se mantiene pulsada, elige «{{press}}», que lleve a un estado propio, no al reposo, y después «{{release}}».",
           "holdOver": "Aquí ya ha pasado el tiempo de mantener pulsado.",
           "holdRecording": "Aquí ya hay una grabación en marcha; mantener pulsado no inicia ninguna.",
           "twoBoxes": "Sin «Vista compacta» son dos transiciones: pulsar y soltar."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} no se ejecuta. {{why}}",
         "atBoxThisWay": "Por este camino, {{box}} no se ejecuta. {{why}}",
+        "atBoxes": "{{why}} Esto afecta a {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "En reposo, {{key}} seguiría pulsada. Falta un estado intermedio desde el que «{{release}}» lleve al reposo.",
         "noKeyEnds": "Ninguna tecla termina la grabación en {{circle}}.",
         "endOfRecording": "La grabación seguiría en marcha. Falta «{{finish}}» o «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",

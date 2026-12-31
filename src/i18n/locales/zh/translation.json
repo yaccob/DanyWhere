@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} 在这里已经按下。",
           "isUp": "按键在这里没有按下。必须先按下它。",
+          "holdFromUp": "按键在这里没有按下。要在按住时录音，请选择“{{press}}”，让它通向一个单独的状态，而不是空闲，然后选择“{{release}}”。",
           "holdOver": "按住时间在这里已经结束。",
           "holdRecording": "这里已经在录音，所以按住不会开始录音。",
           "twoBoxes": "不使用“紧凑视图”时，这是两个转换：按下和松开。"
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} 不会运行。{{why}}",
         "atBoxThisWay": "经由这条路径时，{{box}} 不会运行。{{why}}",
+        "atBoxes": "{{why}}涉及：{{boxes}}。",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "到空闲时，{{key}} 仍会处于按下状态。中间缺少一个状态，从那里“{{release}}”通向空闲。",
         "noKeyEnds": "在{{circle}}中没有按键能结束录音。",
         "endOfRecording": "录音会一直继续。缺少“{{finish}}”或“{{discard}}”。",
         "wayToRest": "No way leads from {{circle}} back to rest.",

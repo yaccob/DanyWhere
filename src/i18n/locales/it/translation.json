@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} è già premuto qui.",
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",
+          "holdFromUp": "Il tasto qui non è premuto. Per registrare finché è tenuto premuto, scegli «{{press}}», che porti a uno stato proprio, non a riposo, e poi «{{release}}».",
           "holdOver": "Qui il tempo di pressione è già trascorso.",
           "holdRecording": "Qui è già in corso una registrazione, quindi tenere premuto non ne avvia un'altra.",
           "twoBoxes": "Senza «Vista compatta» sono due transizioni: premere e rilasciare."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} non funziona. {{why}}",
         "atBoxThisWay": "Per questo percorso {{box}} non funziona. {{why}}",
+        "atBoxes": "{{why}} Riguarda {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "A riposo {{key}} sarebbe ancora premuto. Manca uno stato intermedio da cui «{{release}}» porti a riposo.",
         "noKeyEnds": "Nessun tasto termina la registrazione {{circle}}.",
         "endOfRecording": "La registrazione continuerebbe. Manca «{{finish}}» o «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",

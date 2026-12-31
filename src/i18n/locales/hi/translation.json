@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} यहाँ पहले से दबी हुई है।",
           "isUp": "कुंजी यहाँ दबी हुई नहीं है। पहले उसे दबाना होगा।",
+          "holdFromUp": "कुंजी यहाँ दबी हुई नहीं है। दबाए रखते हुए रिकॉर्ड करने के लिए “{{press}}” चुनें, जो विश्राम पर नहीं, एक अलग स्थिति पर ले जाए, और फिर “{{release}}” चुनें।",
           "holdOver": "दबाए रखने का समय यहाँ पहले ही बीत चुका है।",
           "holdRecording": "यहाँ पहले से एक रिकॉर्डिंग चल रही है, इसलिए दबाए रखने से कोई शुरू नहीं होती।",
           "twoBoxes": "“कॉम्पैक्ट व्यू” के बिना ये दो ट्रांज़िशन हैं: दबाना और छोड़ना।"
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} नहीं चलता। {{why}}",
         "atBoxThisWay": "इस रास्ते पर {{box}} नहीं चलता। {{why}}",
+        "atBoxes": "{{why}} यह इन पर लागू होता है: {{boxes}}।",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "विश्राम में {{key}} अब भी दबी रहेगी। बीच में ऐसी स्थिति की कमी है, जहाँ से “{{release}}” विश्राम पर ले जाए।",
         "noKeyEnds": "{{circle}} में कोई कुंजी रिकॉर्डिंग समाप्त नहीं करती।",
         "endOfRecording": "रिकॉर्डिंग चलती रहेगी। “{{finish}}” या “{{discard}}” नहीं है।",
         "wayToRest": "No way leads from {{circle}} back to rest.",

@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
+          "holdFromUp": "Klawisz nie jest tu wciśnięty. Aby nagrywać, gdy jest przytrzymany, wybierz „{{press}}”, które prowadzi do osobnego stanu, a nie do spoczynku, a potem „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
           "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
           "twoBoxes": "Gdy „Widok kompaktowy” jest wyłączony, to są dwa przejścia: naciśnięcie i puszczenie."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} nie działa. {{why}}",
         "atBoxThisWay": "Tą drogą {{box}} nie działa. {{why}}",
+        "atBoxes": "{{why}} Dotyczy to: {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "W spoczynku {{key}} byłby nadal wciśnięty. Brakuje stanu pośredniego, z którego „{{release}}” prowadzi do spoczynku.",
         "noKeyEnds": "W {{circle}} żaden klawisz nie kończy nagrania.",
         "endOfRecording": "Nagrywanie trwałoby dalej. Brakuje „{{finish}}” lub „{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

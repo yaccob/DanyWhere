@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} тук вече е натиснат.",
           "isUp": "Клавишът тук не е натиснат. Първо трябва да се натисне.",
+          "holdFromUp": "Клавишът тук не е натиснат. За да записваш, докато е задържан, избери „{{press}}“, което води до отделно състояние, а не до покой, и след това „{{release}}“.",
           "holdOver": "Времето за задържане тук вече е изтекло.",
           "holdRecording": "Тук вече тече запис, затова задържането не започва нов.",
           "twoBoxes": "Без „Компактен изглед“ това са два прехода: натискане и пускане."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} не се изпълнява. {{why}}",
         "atBoxThisWay": "По този път {{box}} не се изпълнява. {{why}}",
+        "atBoxes": "{{why}} Това се отнася за {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "В покой {{key}} още щеше да е натиснат. Липсва междинно състояние, от което „{{release}}“ води до покой.",
         "noKeyEnds": "Никой клавиш не завършва записа в {{circle}}.",
         "endOfRecording": "Записът би продължил. Липсва „{{finish}}“ или „{{discard}}“.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

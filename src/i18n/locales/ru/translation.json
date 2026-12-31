@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} здесь уже нажата.",
           "isUp": "Клавиша здесь не нажата. Сначала её нужно нажать.",
+          "holdFromUp": "Клавиша здесь не нажата. Чтобы записывать, пока она удерживается, выбери «{{press}}», ведущее в отдельное состояние, а не в покой, а затем «{{release}}».",
           "holdOver": "Время удержания здесь уже прошло.",
           "holdRecording": "Здесь уже идёт запись, поэтому удержание её не начинает.",
           "twoBoxes": "Без «Компактный вид» это два перехода: нажатие и отпускание."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} не работает. {{why}}",
         "atBoxThisWay": "На этом пути {{box}} не работает. {{why}}",
+        "atBoxes": "{{why}} Это касается: {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "В покое {{key}} была бы ещё нажата. Не хватает промежуточного состояния, из которого «{{release}}» ведёт в покой.",
         "noKeyEnds": "В {{circle}} ни одна клавиша не завершает запись.",
         "endOfRecording": "Запись продолжалась бы. Не хватает «{{finish}}» или «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",

@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} כבר לחוץ כאן.",
           "isUp": "המקש לא לחוץ כאן. קודם צריך ללחוץ עליו.",
+          "holdFromUp": "המקש לא לחוץ כאן. כדי להקליט בזמן שהוא מוחזק, בחר „{{press}}” שמובילה למצב נפרד, לא למנוחה, ואחר כך „{{release}}”.",
           "holdOver": "זמן ההחזקה כבר עבר כאן.",
           "holdRecording": "כבר מתבצעת כאן הקלטה, ולכן החזקה לא מתחילה הקלטה.",
           "twoBoxes": "בלי „תצוגה מצומצמת” אלה שני מעברים: לחיצה ושחרור."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} לא פועל. {{why}}",
         "atBoxThisWay": "בדרך הזו {{box}} לא פועל. {{why}}",
+        "atBoxes": "{{why}} זה חל על {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "במנוחה {{key}} עדיין יהיה לחוץ. חסר מצב ביניים שממנו „{{release}}” מוביל למנוחה.",
         "noKeyEnds": "אף מקש לא מסיים את ההקלטה ב{{circle}}.",
         "endOfRecording": "ההקלטה הייתה ממשיכה. חסר “{{finish}}” או “{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

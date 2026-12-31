@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
+          "holdFromUp": "Tombol ini tidak sedang ditekan di sini. Untuk merekam selama tombol ditahan, pilih “{{press}}” yang menuju keadaan tersendiri, bukan diam, lalu “{{release}}”.",
           "holdOver": "Waktu tahan sudah lewat di sini.",
           "holdRecording": "Sudah ada rekaman yang berjalan di sini, jadi menahan tombol tidak memulai rekaman.",
           "twoBoxes": "Tanpa “Tampilan Ringkas”, ini dua transisi: tekan dan lepas."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} tidak berjalan. {{why}}",
         "atBoxThisWay": "Lewat jalan ini, {{box}} tidak berjalan. {{why}}",
+        "atBoxes": "{{why}} Ini berlaku untuk {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "Dalam keadaan diam, {{key}} masih akan ditekan. Belum ada keadaan di antaranya, yang darinya “{{release}}” menuju diam.",
         "noKeyEnds": "Tidak ada tombol yang mengakhiri rekaman di {{circle}}.",
         "endOfRecording": "Rekaman akan terus berjalan. “{{finish}}” atau “{{discard}}” belum ada.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

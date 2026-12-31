@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
+          "holdFromUp": "Klávesa tady není stisknutá. Chceš-li nahrávat při podržení, vyber „{{press}}“, které vede do samostatného stavu, ne do klidu, a potom „{{release}}“.",
           "holdOver": "Doba podržení tady už uplynula.",
           "holdRecording": "Tady už nahrávání běží, podržení tedy žádné nezačne.",
           "twoBoxes": "Bez volby „Kompaktní zobrazení“ jsou to dva přechody: stisknutí a puštění."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} neběží. {{why}}",
         "atBoxThisWay": "Touto cestou {{box}} neběží. {{why}}",
+        "atBoxes": "{{why}} Týká se to: {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "V klidu by {{key}} byla pořád stisknutá. Chybí mezi tím stav, ze kterého „{{release}}“ vede do klidu.",
         "noKeyEnds": "Žádná klávesa neukončí nahrávání {{circle}}.",
         "endOfRecording": "Nahrávání by běželo dál. Chybí „{{finish}}“ nebo „{{discard}}“.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} is hier al ingedrukt.",
           "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",
+          "holdFromUp": "De toets is hier niet ingedrukt. Om op te nemen zolang hij ingedrukt blijft, kies je „{{press}}”, dat naar een eigen toestand leidt, niet naar rust, en daarna „{{release}}”.",
           "holdOver": "De ingedrukthoudtijd is hier al voorbij.",
           "holdRecording": "Hier loopt al een opname, dus ingedrukt houden start er geen.",
           "twoBoxes": "Zonder „Compacte weergave” zijn dit twee overgangen: indrukken en loslaten."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} werkt niet. {{why}}",
         "atBoxThisWay": "Via deze weg werkt {{box}} niet. {{why}}",
+        "atBoxes": "{{why}} Dit geldt voor {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "In rust zou {{key}} nog ingedrukt zijn. Er ontbreekt een toestand tussenin, van waaruit „{{release}}” naar rust leidt.",
         "noKeyEnds": "Geen toets beëindigt de opname in {{circle}}.",
         "endOfRecording": "De opname zou doorlopen. „{{finish}}” of „{{discard}}” ontbreekt.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

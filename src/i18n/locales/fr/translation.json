@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",
+          "holdFromUp": "La touche n'est pas enfoncée ici. Pour enregistrer pendant qu'elle est maintenue, choisissez « {{press}} », qui mène à un état distinct, pas au repos, puis « {{release}} ».",
           "holdOver": "Le temps de maintien est déjà écoulé ici.",
           "holdRecording": "Un enregistrement est déjà en cours ici, le maintien n'en démarre donc aucun.",
           "twoBoxes": "Sans « Vue compacte », ce sont deux transitions : appui et relâchement."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} ne fonctionne pas. {{why}}",
         "atBoxThisWay": "Par ce chemin, {{box}} ne fonctionne pas. {{why}}",
+        "atBoxes": "{{why}} Cela concerne {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "Au repos, {{key}} serait encore enfoncée. Il manque un état intermédiaire à partir duquel « {{release}} » mène au repos.",
         "noKeyEnds": "Aucune touche ne termine l'enregistrement dans {{circle}}.",
         "endOfRecording": "L'enregistrement continuerait. Il manque « {{finish}} » ou « {{discard}} ».",
         "wayToRest": "No way leads from {{circle}} back to rest.",

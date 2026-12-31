@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "ここでは {{keys}} はすでに押されています。",
           "isUp": "ここではキーは押されていません。先に押す必要があります。",
+          "holdFromUp": "ここではキーは押されていません。押し続けている間に録音するには、待機ではなく専用の状態へ進む「{{press}}」を選び、続けて「{{release}}」を選んでください。",
           "holdOver": "ここでは長押しの時間はすでに過ぎています。",
           "holdRecording": "ここではすでに録音中のため、押し続けても録音は始まりません。",
           "twoBoxes": "「コンパクト表示」なしでは、これは2つの遷移になります: 「押す」と「離す」。"
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} は動作しません。{{why}}",
         "atBoxThisWay": "この経路では {{box}} は動作しません。{{why}}",
+        "atBoxes": "{{why}}対象: {{boxes}}。",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "待機では {{key}} がまだ押されたままになります。その前に、「{{release}}」で待機へ進む状態が必要です。",
         "noKeyEnds": "{{circle}}では録音を終えるキーがありません。",
         "endOfRecording": "録音が続いてしまいます。「{{finish}}」または「{{discard}}」がありません。",
         "wayToRest": "No way leads from {{circle}} back to rest.",

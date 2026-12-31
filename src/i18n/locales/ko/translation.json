@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "여기서는 {{keys}}이(가) 이미 눌려 있습니다.",
           "isUp": "여기서는 키가 눌려 있지 않습니다. 먼저 눌러야 합니다.",
+          "holdFromUp": "여기서는 키가 눌려 있지 않습니다. 누르고 있는 동안 녹음하려면 대기가 아니라 별도의 상태로 이어지는 “{{press}}”를 선택한 다음 “{{release}}”를 선택하세요.",
           "holdOver": "여기서는 길게 누르는 시간이 이미 지났습니다.",
           "holdRecording": "여기서는 이미 녹음 중이어서 길게 눌러도 녹음이 시작되지 않습니다.",
           "twoBoxes": "“컴팩트 보기”가 아니면 전환 두 개입니다: 누르기와 떼기."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}}이(가) 실행되지 않습니다. {{why}}",
         "atBoxThisWay": "이 경로에서는 {{box}}이(가) 실행되지 않습니다. {{why}}",
+        "atBoxes": "{{why}} 해당하는 곳: {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "대기에서 {{key}}이(가) 여전히 눌려 있게 됩니다. “{{release}}”가 대기로 이어지는 중간 상태가 없습니다.",
         "noKeyEnds": "{{circle}}에서 녹음을 끝내는 키가 없습니다.",
         "endOfRecording": "녹음이 계속 진행됩니다. “{{finish}}” 또는 “{{discard}}”이(가) 빠져 있습니다.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

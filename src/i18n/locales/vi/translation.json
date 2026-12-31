@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
           "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",
+          "holdFromUp": "Phím không được nhấn ở đây. Để ghi âm trong lúc giữ phím, hãy chọn “{{press}}” dẫn đến một trạng thái riêng, không phải nghỉ, rồi chọn “{{release}}”.",
           "holdOver": "Thời gian giữ ở đây đã hết.",
           "holdRecording": "Ở đây đã có bản ghi âm đang chạy, nên giữ phím không bắt đầu bản nào.",
           "twoBoxes": "Không có “Chế độ xem gọn” thì đây là hai chuyển tiếp: nhấn xuống và nhả ra."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} không chạy. {{why}}",
         "atBoxThisWay": "Theo đường này, {{box}} không chạy. {{why}}",
+        "atBoxes": "{{why}} Điều này áp dụng cho {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "Khi nghỉ, {{key}} vẫn còn được nhấn. Thiếu một trạng thái ở giữa, từ đó “{{release}}” dẫn đến nghỉ.",
         "noKeyEnds": "Không phím nào kết thúc bản ghi âm trong {{circle}}.",
         "endOfRecording": "Bản ghi âm sẽ tiếp tục chạy. Còn thiếu “{{finish}}” hoặc “{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

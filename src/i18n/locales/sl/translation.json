@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
+          "holdFromUp": "Tipka tukaj ni pritisnjena. Za snemanje med držanjem izberi »{{press}}«, ki vodi v ločeno stanje, ne v mirovanje, in nato »{{release}}«.",
           "holdOver": "Čas držanja je tukaj že potekel.",
           "holdRecording": "Tu snemanje že teče, zato držanje ne začne nobenega.",
           "twoBoxes": "Brez možnosti »Strnjen pogled« sta to dva prehoda: pritisk in spustitev."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} se ne izvede. {{why}}",
         "atBoxThisWay": "Po tej poti se {{box}} ne izvede. {{why}}",
+        "atBoxes": "{{why}} To velja za: {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "V mirovanju bi bila {{key}} še pritisnjena. Vmes manjka stanje, iz katerega »{{release}}« vodi v mirovanje.",
         "noKeyEnds": "V {{circle}} nobena tipka ne konča snemanja.",
         "endOfRecording": "Snemanje bi se nadaljevalo. Manjka »{{finish}}« ali »{{discard}}«.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

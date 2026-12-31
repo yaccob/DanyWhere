@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",
+          "holdFromUp": "Tangenten är inte nedtryckt här. För att spela in medan den hålls nedtryckt väljer du ”{{press}}”, som leder till ett eget tillstånd, inte till vila, och sedan ”{{release}}”.",
           "holdOver": "Hålltiden har redan gått ut här.",
           "holdRecording": "Här pågår redan en inspelning, så att hålla ned tangenten startar ingen.",
           "twoBoxes": "Utan ”Kompakt vy” är det här två övergångar: tryck ned och släpp."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} körs inte. {{why}}",
         "atBoxThisWay": "Den här vägen körs {{box}} inte. {{why}}",
+        "atBoxes": "{{why}} Det gäller {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "I vila skulle {{key}} fortfarande vara nedtryckt. Det saknas ett tillstånd däremellan, från vilket ”{{release}}” leder till vila.",
         "noKeyEnds": "Ingen tangent avslutar inspelningen i {{circle}}.",
         "endOfRecording": "Inspelningen skulle fortsätta. ”{{finish}}” eller ”{{discard}}” saknas.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

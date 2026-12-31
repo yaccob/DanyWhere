@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} burada zaten basılı.",
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",
+          "holdFromUp": "Tuş burada basılı değil. Basılı tutarken kayıt yapmak için beklemeye değil, ayrı bir duruma götüren “{{press}}” seçeneğini, ardından “{{release}}” seçeneğini seç.",
           "holdOver": "Basılı tutma süresi burada zaten doldu.",
           "holdRecording": "Burada zaten bir kayıt sürüyor, bu yüzden basılı tutmak kayıt başlatmaz.",
           "twoBoxes": "“Kompakt Görünüm” olmadan bunlar iki geçiştir: basma ve bırakma."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} çalışmıyor. {{why}}",
         "atBoxThisWay": "Bu yoldan {{box}} çalışmıyor. {{why}}",
+        "atBoxes": "{{why}} Bu, şunlar için geçerli: {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "Beklemede {{key}} hâlâ basılı olurdu. Arada, “{{release}}” ile beklemeye geçilen bir durum eksik.",
         "noKeyEnds": "{{circle}} hiçbir tuş kaydı bitirmiyor.",
         "endOfRecording": "Kayıt sürmeye devam ederdi. “{{finish}}” ya da “{{discard}}” eksik.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

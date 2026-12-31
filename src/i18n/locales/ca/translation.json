@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} aquí ja està premuda.",
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",
+          "holdFromUp": "La tecla aquí no està premuda. Per enregistrar mentre es manté premuda, tria «{{press}}», que porti a un estat propi, no al repòs, i després «{{release}}».",
           "holdOver": "Aquí el temps de manteniment ja ha passat.",
           "holdRecording": "Aquí ja hi ha una gravació en marxa; mantenir premut no n'inicia cap.",
           "twoBoxes": "Sense «Vista compacta» són dues transicions: prémer i deixar anar."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} no funciona. {{why}}",
         "atBoxThisWay": "Per aquest camí, {{box}} no funciona. {{why}}",
+        "atBoxes": "{{why}} Això afecta {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "En repòs, {{key}} encara estaria premuda. Falta un estat intermedi des del qual «{{release}}» porti al repòs.",
         "noKeyEnds": "A {{circle}} cap tecla no acaba l'enregistrament.",
         "endOfRecording": "L'enregistrament continuaria. Falta «{{finish}}» o «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",

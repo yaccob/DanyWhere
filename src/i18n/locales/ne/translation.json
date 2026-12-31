@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} यहाँ पहिल्यै थिचिएको छ।",
           "isUp": "कुञ्जी यहाँ थिचिएको छैन। पहिले थिच्नुपर्छ।",
+          "holdFromUp": "कुञ्जी यहाँ थिचिएको छैन। थिचिराख्दा रेकर्ड गर्न, विश्राममा होइन, छुट्टै अवस्थामा पुर्‍याउने “{{press}}” र त्यसपछि “{{release}}” छान्नुहोस्।",
           "holdOver": "थिचिराख्ने समय यहाँ पहिल्यै सकिएको छ।",
           "holdRecording": "यहाँ पहिल्यै रेकर्डिङ चलिरहेको छ, त्यसैले थिचिराख्दा कुनै सुरु हुँदैन।",
           "twoBoxes": "“कम्प्याक्ट दृश्य” बिना यी दुई ट्रान्जिसन हुन्: थिच्ने र छोड्ने।"
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} चल्दैन। {{why}}",
         "atBoxThisWay": "यस बाटोमा {{box}} चल्दैन। {{why}}",
+        "atBoxes": "{{why}} यो यिनमा लागू हुन्छ: {{boxes}}।",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "विश्राममा {{key}} अझै थिचिएकै हुन्थ्यो। बीचमा एउटा अवस्था छैन, जहाँबाट “{{release}}” ले विश्राममा पुर्‍याओस्।",
         "noKeyEnds": "{{circle}} मा कुनै कुञ्जीले रेकर्डिङ अन्त्य गर्दैन।",
         "endOfRecording": "रेकर्डिङ चलिरहनेछ। “{{finish}}” वा “{{discard}}” छैन।",
         "wayToRest": "No way leads from {{circle}} back to rest.",

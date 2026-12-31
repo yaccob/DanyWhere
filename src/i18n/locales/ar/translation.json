@@ -3574,6 +3574,7 @@
         "cannot": {
           "alreadyDown": "المفتاح {{keys}} مضغوط هنا أصلًا.",
           "isUp": "المفتاح غير مضغوط هنا. يجب ضغطه أولًا.",
+          "holdFromUp": "المفتاح غير مضغوط هنا. للتسجيل أثناء استمرار الضغط، اختر «{{press}}» على أن يقود إلى حالة مستقلة، لا إلى السكون، ثم «{{release}}».",
           "holdOver": "انتهت مدة الضغط المستمر هنا بالفعل.",
           "holdRecording": "هناك تسجيل جارٍ هنا بالفعل، لذلك لا يبدأ استمرار الضغط تسجيلًا.",
           "twoBoxes": "بدون «العرض المضغوط» هذان انتقالان: الضغط والتحرير."
@@ -3606,9 +3607,10 @@
         "says": "Doesn’t run yet: {{why}}",
         "atBox": "{{box}} لا يعمل. {{why}}",
         "atBoxThisWay": "في هذا الطريق لا يعمل {{box}}. {{why}}",
+        "atBoxes": "{{why}} ينطبق هذا على {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state with “{{release}}” is missing before it.",
+        "releaseAtRest": "في السكون سيبقى {{key}} مضغوطًا. تنقص قبل ذلك حالة يقود منها «{{release}}» إلى السكون.",
         "noKeyEnds": "لا يوجد مفتاح ينهي التسجيل في {{circle}}.",
         "endOfRecording": "سيستمر التسجيل. ينقص «{{finish}}» أو «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",
