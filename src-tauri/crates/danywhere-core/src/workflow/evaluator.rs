@@ -915,7 +915,8 @@ impl Evaluator {
 
     /// The exit a press takes that leaves the state by `exit`, the one for any
     /// other key, and has one of its own where that leads: it leaves the state,
-    /// is handed on to nobody and does there what it does there.
+    /// is handed on to nobody, nor pressed by the exit it leaves by, and does
+    /// there what it does there.
     fn behind<'e>(
         &self,
         answer: &mut Answer,
@@ -929,7 +930,8 @@ impl Evaluator {
             return None;
         }
         let hands_it_on = |act: &Act| {
-            act.step.action == Action::PassKey && act.step.key.as_deref() == Some(OTHER_KEY)
+            let passes = act.step.action == Action::PassKey;
+            passes && act.step.key.as_deref() == Some(OTHER_KEY) || act.step.presses_its_key()
         };
         left.acts.retain(|act| !hands_it_on(act));
         *answer = left;

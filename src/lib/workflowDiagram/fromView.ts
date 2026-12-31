@@ -48,9 +48,12 @@ export const OTHER_KEY = "other";
 /** The key of its own box, which "press a key" can press. */
 export const PRESSED_KEY = "pressed";
 
-/** The key a box is on; none for a command and for any other key. */
-export const keyOfBox = (box: { on: string; keys: string | null }) =>
-  box.on === "command" || box.keys === OTHER_KEY ? null : box.keys;
+/** The key a box is on, "" for any other: which one that is nobody knows before
+ * it is pressed; none for a command. */
+export const keyOfBox = (box: { on: string; keys: string | null }) => {
+  if (box.on === "command") return null;
+  return box.keys === OTHER_KEY ? "" : box.keys;
+};
 
 /** The keys as the system names them, as the key fields do. */
 export function keyNames(os: OSType, t: T): KeyNames {

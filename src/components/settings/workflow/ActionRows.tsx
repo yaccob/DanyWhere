@@ -63,7 +63,7 @@ export interface ActionsAround {
   os: OSType;
   /** Whether earlier dictations go along where a step doesn't say. */
   earlier: boolean;
-  /** The key of the box; none for a command and for any other key. */
+  /** The key of the box (`keyOfBox`); none for a command. */
   own: string | null;
   onCapturing: (capturing: boolean) => void;
 }

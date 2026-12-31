@@ -35,7 +35,10 @@ use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
 use crate::workflow::stored::what_runs;
-use crate::workflow::{from_lists, phases_of, Action, Exit, Kept, Made, On, Phases, Trigger};
+use crate::workflow::{
+    from_lists, phases_of, Action, Exit, Kept, Made, On, Phases, Step as WorkflowStep, Trigger,
+    OTHER_KEY,
+};
 
 pub(super) mod beside;
 pub(super) mod control;
@@ -758,6 +761,14 @@ impl ByRules {
                 },
             };
             actions.steps = acts.iter().map(|act| act.step.clone()).collect();
+            // Whichever key that was, where it can be sent.
+            let from = &mut actions.from;
+            if from.keys.as_deref() == Some(OTHER_KEY)
+                && actions.steps.iter().any(WorkflowStep::presses_its_key)
+            {
+                let sent = pressed(event).filter(|keys| crate::end_run::key_of(keys).is_some());
+                from.keys = sent.map(str::to_string);
+            }
             actions.at = self.clock.end_of(at_ms);
             self.asked_in = self.ready.clone();
             orders.extend(self.orders.take(actions));

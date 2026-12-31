@@ -55,9 +55,9 @@ pub(super) fn is_carried_out(exit: &Exit) -> bool {
 }
 
 /// The first key `exit` presses that can't be sent here, its own too, with why;
-/// a command has none of its own, and none follows. Where no one key is named
-/// (none is chosen, or the exit waits for any other), only that it isn't carried
-/// out.
+/// a command has none of its own, and none follows, and which one any other key is
+/// shows only once it is pressed. Where the step names none, only that it isn't
+/// carried out.
 pub(super) fn key_not_sent(exit: Trigger) -> Option<Lacks> {
     let mut sent = exit
         .steps
@@ -65,7 +65,7 @@ pub(super) fn key_not_sent(exit: Trigger) -> Option<Lacks> {
         .filter(|step| step.action == Action::SendKey);
     sent.find_map(|step| {
         let own = step.presses_its_key();
-        if own && exit.on == On::Command {
+        if own && (exit.on == On::Command || exit.is_other()) {
             return None;
         }
         let keys = if own { exit.keys } else { step.key.as_deref() };
