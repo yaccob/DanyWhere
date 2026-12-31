@@ -534,3 +534,70 @@ fn the_tray_lets_go_of_the_state_a_dictation_began_in_as_it_ends() {
     let count = wrong.len();
     assert!(count == 0, "{count} still name it:\n{}", wrong.join("\n"));
 }
+
+/// Where the key's release leads back to the state the dictation began in, the
+/// tray names none until then, and that one again from then on. Over a state
+/// DanyWhere made the dictation ended there already, and the name stays.
+#[test]
+fn a_dictation_that_leads_back_to_its_state_is_named_again_once_the_key_is_up() {
+    let one = Some("State: One".to_string());
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            for between in [Between::Drawn, Between::Named, Between::Made] {
+                let (system, library_) = (system_name(platform), library_name(library));
+                let name = format!("{system} with {library_}, {between:?}");
+                let mut seen = from_one(between, Target::New(1), platform, library);
+                seen.taps(NEXT);
+                let begins_in = seen.desk.in_circle();
+                seen.does(|desk| desk.press(DICTATES));
+                assert!(seen.desk.records(), "{name}");
+                seen.does(|desk| desk.press(ENDS));
+                seen.text_is_in();
+                seen.does(|desk| desk.release(ENDS));
+                assert!(!seen.desk.records() && !seen.desk.is_at_work(), "{name}");
+                let down = one.clone().filter(|_| between == Between::Made);
+                assert_eq!(seen.overlay.tray_line(), down, "{name}: the key is down");
+
+                seen.lets_go();
+                assert_eq!(seen.desk.in_circle(), begins_in, "{name}: up");
+                assert_eq!(seen.overlay.tray_line(), one, "{name}: the key is up");
+                assert_eq!(seen.said, ["One", "-", "One"], "{name}");
+            }
+        }
+    }
+}
+
+/// A dictation from a named state that ends on the way to rest: the overlay
+/// says "rest" for a moment, over a drawn state once the key is up, over one
+/// DanyWhere made as soon as the text is in.
+#[test]
+fn rest_is_said_for_a_moment_after_a_dictation_from_a_named_state() {
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            for between in [Between::Drawn, Between::Named, Between::Made] {
+                let (system, library_) = (system_name(platform), library_name(library));
+                let name = format!("{system} with {library_}, {between:?}");
+                let mut seen = from_one(between, REST_, platform, library);
+                seen.taps(NEXT);
+                seen.does(|desk| desk.press(DICTATES));
+                assert!(seen.desk.records(), "{name}");
+                seen.does(|desk| desk.press(ENDS));
+                seen.text_is_in();
+                seen.does(|desk| desk.release(ENDS));
+                let down: &[&str] = match between {
+                    Between::Made => &["One", "-", "rest"],
+                    _ => &["One", "-"],
+                };
+                assert_eq!(seen.said, down, "{name}: the key is down");
+
+                seen.lets_go();
+                assert_eq!(seen.desk.in_circle(), Some(REST), "{name}: up");
+                assert_eq!(seen.said, ["One", "-", "rest"], "{name}: the key is up");
+                assert_eq!(seen.overlay.tray_line(), None, "{name}: the key is up");
+                seen.time_passes();
+                let nothing = seen.overlay.screen.says().is_none();
+                assert!(nothing, "{name}: only for a moment");
+            }
+        }
+    }
+}
