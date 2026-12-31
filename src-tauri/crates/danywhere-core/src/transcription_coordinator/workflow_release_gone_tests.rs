@@ -1,7 +1,7 @@
 //! A hold shortcut whose box for letting go of it a person took away on the
-//! page "Workflow": no recording begins that could only be dropped
-//! (`workflow::runnable`). On every system with every keyboard library,
-//! whatever system the tests run on.
+//! page "Workflow": no recording begins that no way brings the text of
+//! (`workflow::runnable`), and one its key drops is told of. On every system with
+//! every keyboard library, whatever system the tests run on.
 
 use super::*;
 use crate::workflow::{Action, Exit};
@@ -128,12 +128,24 @@ fn drops_what_showed(
     shows && keyboard.did.iter().any(|did| did == "discard_recording")
 }
 
+/// Whether the page says of `key` that letting go of it drops the recording.
+fn says_it_drops(
+    settings: &AppSettings,
+    key: &str,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> bool {
+    let hints = Shown::of(settings, platform, library).view.hints;
+    let mut hints = hints.iter().filter(|hint| hint.code == "release-drops");
+    hints.any(|hint| hint.keys.as_deref() == Some(key))
+}
+
 /// Whichever box for letting go of a key or for its hold time a person takes
-/// away of the factory's keys and of a hold shortcut's, alone and beside other
-/// ends: that key held past its hold time and let go of drops no recording that
-/// showed.
+/// away of the factory's keys and of a hold shortcut's: that key held past its
+/// hold time and let go of drops a recording that showed only beside another
+/// end, and the page says so.
 #[test]
-fn whichever_box_is_gone_a_held_key_drops_no_recording_that_shows() {
+fn whichever_box_is_gone_a_held_key_that_drops_what_shows_is_told_of() {
     let (mut steps, mut wrong) = (0, Vec::new());
     on_every_machine(|platform, library, name| {
         for (case, whole) in with_a_hold(platform, library) {
@@ -144,7 +156,10 @@ fn whichever_box_is_gone_a_held_key_drops_no_recording_that_shows() {
                 steps += 1;
                 let gone = [exit.id.clone()];
                 let settings = without(&whole, &gone, platform).expect("the page takes it");
-                if drops_what_showed(&settings, key, platform, library) {
+                let drops = drops_what_showed(&settings, key, platform, library);
+                let is_told =
+                    case != "a hold alone" && says_it_drops(&settings, key, platform, library);
+                if drops && !is_told {
                     wrong.push(format!(
                         "{name}, {case}, without {:?} {key} in {}",
                         exit.on, exit.from
@@ -178,10 +193,10 @@ fn doing_instead(
 }
 
 /// The release that ends what a held key recorded is drawn and doesn't run,
-/// whatever is wrong with it: no more than without it does the key drop a
-/// recording that showed.
+/// whatever is wrong with it: the key does what it does without that box, and
+/// where that drops a recording that showed, the page says so.
 #[test]
-fn a_release_that_doesnt_run_drops_no_recording_that_shows() {
+fn a_release_that_doesnt_run_is_to_a_held_key_as_one_taken_away() {
     let broken: [(&str, &[&str]); 4] = [
         (
             "something unknown",
@@ -219,10 +234,16 @@ fn a_release_that_doesnt_run_drops_no_recording_that_shows() {
                 let (On::Release, Some(key), true) = (&exit.on, &exit.keys, ends) else {
                     continue;
                 };
+                let gone = without(&whole, &[exit.id.clone()], platform);
+                let gone = gone.expect("the page takes it");
+                let drops = drops_what_showed(&gone, key, platform, library);
                 for (why, does) in broken {
                     steps += 1;
                     let settings = doing_instead(&whole, &exit.id, does, platform);
-                    if drops_what_showed(&settings, key, platform, library) {
+                    let is_told = says_it_drops(&settings, key, platform, library);
+                    if drops_what_showed(&settings, key, platform, library) != drops
+                        || drops && !is_told
+                    {
                         wrong.push(format!("{name}, {case}, {key} in {}: {why}", exit.from));
                     }
                 }
@@ -231,83 +252,6 @@ fn a_release_that_doesnt_run_drops_no_recording_that_shows() {
     });
     assert!(steps > 0);
     none_wrong("held keys whose release doesn't run", steps, &wrong);
-}
-
-/// ⌃X records secretly, and only ⌃Space ends that with its text: drawn where a
-/// press can begin secretly, it goes on there. Read where none can, by another
-/// system or library, what ⌃X records shows at once, so its press begins nothing.
-#[test]
-fn a_secret_start_begins_nothing_it_drops_where_it_would_show() {
-    let (mac, own) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-    let whole = a_start_and_a_hold(mac, own);
-    let exits = exits_of(&whole, mac);
-    let secret = |step: &crate::workflow::Step| step.action == Action::StartSecret;
-    let start = exits.iter().find(|exit| exit.steps.iter().any(secret));
-    let from = start.expect("a secret start").to;
-    let of_it = exits.iter().filter(|exit| exit.from == from);
-    let gone = of_it.filter(|exit| {
-        exit.on == On::Time || exit.on == On::Press && exit.keys.as_deref() == Some("ctrl+space")
-    });
-    let mut edits: Vec<Edit> = gone
-        .map(|exit| Edit::RemoveExit {
-            exit: exit.id.clone(),
-        })
-        .collect();
-    assert_eq!(edits.len(), 2);
-    let ends = [
-        "reveal_recording",
-        "stop_recording",
-        "recognize",
-        "history",
-        "insert",
-    ];
-    let (new, rest) = (
-        |nr: u32| serde_json::json!({ "new": nr }),
-        serde_json::json!({ "circle": REST }),
-    );
-    for (from, on, keys, to, does) in [
-        (
-            serde_json::json!({ "circle": from }),
-            "press",
-            "ctrl+space",
-            new(0),
-            &ends[..],
-        ),
-        (new(0), "release", "ctrl+x", new(1), &[]),
-        (new(0), "release", "ctrl+space", new(2), &[]),
-        (new(1), "release", "ctrl+space", rest.clone(), &[]),
-        (new(2), "release", "ctrl+x", rest.clone(), &[]),
-    ] {
-        let steps: Vec<_> = does
-            .iter()
-            .map(|step| serde_json::json!({ "do": step }))
-            .collect();
-        let edit = serde_json::json!({ "op": "add_exit", "from": from, "on": on, "keys": keys,
-            "to": to, "steps": steps, "like": null });
-        edits.push(serde_json::from_value(edit).expect("an edit"));
-    }
-    let mut drawn = whole.clone();
-    let edit = Edit::Several { edits };
-    stored::edit_layer(&mut drawn, DEFAULT_PROFILE_ID, &edit, mac).expect("the page takes it");
-    on_every_machine(|platform, library, name| {
-        let mut settings = drawn.clone();
-        settings.keyboard_implementation = library;
-        stored::settle(&mut settings, platform, None);
-        let dropped = drops_what_showed(&settings, "ctrl+x", platform, library);
-        assert!(!dropped, "{name}");
-        let is_heard = |library| {
-            let keyboard = Keyboard::new(&settings, platform, library);
-            keyboard.hears("ctrl+x").is_some()
-        };
-        assert_eq!(
-            is_heard(library),
-            (platform, library) == (mac, own),
-            "{name}"
-        );
-        // Tauri's stands in for the library in use while a password field has the
-        // keys (macOS Secure Input), and holds none back.
-        assert!(!is_heard(KeyboardImplementation::Tauri), "{name}");
-    });
 }
 
 /// No microphone stays open unseen: a key let go of before its hold time drops

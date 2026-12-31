@@ -6,12 +6,15 @@
 // What the page does, and nothing beside it.
 use super::super::workflow_states::{drawn_on_the_page as edited, SWITCH};
 use super::*;
+use crate::profile_layers::Scope;
+use crate::workflow::view::view;
 
 const KEY: &str = "ctrl+f7";
 const END: &str = "ctrl+f6";
 const FOUR: Target = Target::New(3);
 const FIVE: Target = Target::New(4);
 const SIX: Target = Target::New(5);
+const SEVEN: Target = Target::New(6);
 
 fn starts(from: Target, keys: &str, to: Target) -> Edit {
     doing(exit(from, On::Press, keys, to), &[Action::StartRecording])
@@ -416,6 +419,91 @@ fn an_end_that_one_order_of_letting_go_leads_nowhere_from_waits_for_the_first_ke
             dictates(&mut desk, ordinary, name);
         },
     );
+}
+
+/// [`KEY`] records while it is held, and going up drops that.
+fn dropped_going_up() -> Vec<Edit> {
+    let drops = exit(TWO, On::Release, KEY, REST_);
+    vec![
+        starts(REST_, KEY, TWO),
+        doing(drops, &[Action::DiscardRecording]),
+    ]
+}
+
+/// [`dropped_going_up`], where `other` brings the text while [`KEY`] is held, or
+/// leads to where that one drops nothing more, and ends it the next time.
+fn or_ended_by(other: &str, next_time: bool) -> Vec<Edit> {
+    let both_up = if next_time { SIX } else { REST_ };
+    let mut edits = dropped_going_up();
+    edits.push(match next_time {
+        true => exit(TWO, On::Press, other, THREE),
+        false => ends(TWO, On::Press, other, THREE),
+    });
+    edits.extend([
+        exit(THREE, On::Release, KEY, FOUR),
+        exit(THREE, On::Release, other, FIVE),
+        exit(FOUR, On::Release, other, both_up),
+        exit(FIVE, On::Release, KEY, both_up),
+    ]);
+    if next_time {
+        edits.push(ends(SIX, On::Press, other, SEVEN));
+        edits.push(exit(SEVEN, On::Release, other, REST_));
+    }
+    edits
+}
+
+/// Held to speak, another key brings the text and letting go drops it: what is
+/// drawn leads to rest with no key down and nothing recorded, so it runs, and the
+/// page only gives a hint (user, 2026-12-29: DanyWhere assumes nothing).
+#[test]
+fn a_held_key_that_drops_going_up_records_where_another_way_brings_the_text() {
+    everywhere(|platform, library, name| {
+        let whole = factory(platform, library);
+        let other = known(&whole, platform).key;
+        for next_time in [false, true] {
+            let name = format!("{name}, the next time: {next_time}");
+            let edits = or_ended_by(&other, next_time);
+            let settings = edited(&whole, DEFAULT_PROFILE_ID, edits, platform);
+            let mut desk = Desk::new(&settings, platform, library);
+            let holds = |desk: &mut Desk| {
+                desk.press(KEY);
+                desk.until(desk.now + 2 * 300);
+                assert_eq!(came(desk), (1, 0), "{name}: it records");
+            };
+            holds(&mut desk);
+            desk.tap(&other);
+            assert_eq!(desk.records(), next_time, "{name}");
+            desk.release(KEY);
+            if next_time {
+                desk.tap(&other);
+            }
+            assert_eq!(came(&mut desk), (0, 1), "{name}: its text comes");
+            assert_eq!(desk.circle(), REST, "{name}");
+            holds(&mut desk);
+            desk.release(KEY);
+            assert!(!desk.records(), "{name}: dropped");
+            assert_eq!(came(&mut desk), (0, 0), "{name}: with no text");
+            assert_eq!(desk.circle(), REST, "{name}");
+            dictates(&mut desk, &other, &name);
+
+            let page = view(&settings, &Scope::Defaults, platform, false).expect("a picture");
+            assert_eq!(page.not_running, [], "{name}: nothing is missing");
+            let hints = page.hints.iter();
+            let hints = hints.map(|hint| (hint.code.as_str(), hint.error, hint.keys.as_deref()));
+            let hints: Vec<_> = hints.filter(|(_, _, keys)| *keys == Some(KEY)).collect();
+            assert_eq!(hints, [("release-drops", false, Some(KEY))], "{name}");
+        }
+    });
+}
+
+/// Where no way at all brings the text, nothing begins, and the key is the app's
+/// in front.
+#[test]
+fn a_held_key_that_every_way_drops_what_it_records_of_begins_nothing() {
+    each(dropped_going_up, |mut desk, ordinary, name| {
+        passes(&mut desk, KEY, name);
+        dictates(&mut desk, ordinary, name);
+    });
 }
 
 /// Held past its hold time, the key ends as it goes up, but nothing is drawn
