@@ -807,8 +807,9 @@ pub fn previous(
 /// changes were made in, whatever the clock said then. A workflow the lists
 /// replaced goes among them by its time, where a state counts as no earlier
 /// than the ones before it, and not at all where a state holds the same
-/// workflow, which has its lists too; one kept without its time is from before states
-/// were kept.
+/// workflow, which has its lists too; one kept without its time is from before
+/// states were kept. A value that doesn't read stays in the file alone: nothing
+/// could bring it back, and it would stand before one that can come back.
 fn in_order(layer: &KeptLayer, templates: &Templates) -> Vec<Previous> {
     let named = |value: &Value| {
         let digest = Sha256::digest(value.to_string().as_bytes());
@@ -830,11 +831,10 @@ fn in_order(layer: &KeptLayer, templates: &Templates) -> Vec<Previous> {
             })
         })
         .collect();
-    let replaced = layer
-        .earlier
-        .iter()
-        .chain(&layer.older)
-        .filter(|earlier| !earlier.workflow.is_null());
+    let replaced =
+        layer.earlier.iter().chain(&layer.older).filter(|earlier| {
+            !matches!(Stored::read(&earlier.workflow), Stored::Unreadable { .. })
+        });
     let is_state = |workflow: &Value| {
         layer.before.iter().any(|kept| {
             read_state(&kept.state)

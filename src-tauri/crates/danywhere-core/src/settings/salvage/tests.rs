@@ -293,8 +293,8 @@ fn following_the_defaults(store: &Value, index: usize, field: &str) -> Value {
 
 /// The profile values of a type of their own: every one but the workflow,
 /// which is kept as whatever JSON it is, so no value is unreadable to the
-/// serde read; one that doesn't read as a workflow is made anew from the
-/// lists (`workflow::stored`, whose tests hold it).
+/// serde read; one that doesn't read as a workflow counts as none
+/// (`workflow::stored`, whose tests hold it).
 fn typed_value_names() -> Vec<&'static String> {
     profiles::value_names()
         .iter()

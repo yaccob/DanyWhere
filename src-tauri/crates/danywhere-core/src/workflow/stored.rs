@@ -20,14 +20,16 @@
 //!   [`super::Stored`]), except one noted lossless that isn't what the
 //!   lists make in this build, which is stale; one whose checksum isn't (the
 //!   lists were changed, here or by an older app, the keyboard library or
-//!   the system is another) is made anew from the lists ([`settle`]), as is
-//!   a value that can't be read, and one a person changed is kept to
-//!   restore. Where only the hold time, the library or the system is
-//!   another, one a person changed stays, noted anew ([`beside_lists_of`]):
-//!   back there it is byte for byte what it was. A change of the lists made
-//!   here never makes it anew: what they say otherwise goes into it
-//!   ([`keep_changed`], [`told_by_lists`]), and a change that can't be said
-//!   in it isn't made ([`refusal`]).
+//!   the system is another) is made anew from the lists ([`settle`]), and
+//!   one a person changed is kept to restore. One a person changed whose note
+//!   is missing or doesn't read stays and is noted anew ([`stands`]); a value
+//!   that doesn't read is kept beside the settings, and its layer goes on as
+//!   one that came without a workflow (below). Where only the hold time, the library
+//!   or the system is another, one a person changed stays, noted anew
+//!   ([`beside_lists_of`]): back there it is byte for byte what it was. A
+//!   change of the lists made here never makes it anew: what they say
+//!   otherwise goes into it ([`keep_changed`], [`told_by_lists`]), and a
+//!   change that can't be said in it isn't made ([`refusal`]).
 //! - A change ([`edit_layer`], [`super::edit`]) is checked, then stored at
 //!   once ([`store_edited`]): where the lists, changed as the workflow was
 //!   (a key renamed, an end or instruction shortcut removed), say all of
@@ -52,9 +54,9 @@
 //! - Every workflow is kept beside the settings in `workflows.json`
 //!   ([`Kept`], through the port's `SettingsFile::kept_workflows`), with the
 //!   checksum it came from. A layer that comes without a workflow (an older
-//!   app wrote the file) gets the kept one back where the checksums match;
-//!   else the lists apply, and where the kept one said something else it
-//!   can be brought back.
+//!   app wrote the file, or what stood there doesn't read) gets the kept one
+//!   back where the checksums match; else the lists apply, and where the kept
+//!   one said something else it can be brought back.
 //! - The state before each change of a layer's workflow is kept there too,
 //!   with its lists and the time ([`note_changes`]), and the page brings
 //!   the newest back ([`previous`](previous()), [`restore`]).
@@ -147,12 +149,24 @@ pub fn lists_checksum(values: &ProfileValues) -> String {
 /// from values of `sha256` ([`changed_checksum`]) whose lists are those of
 /// `values`, its steps saying which end checks the names.
 pub fn changed_form(workflow: &Workflow, sha256: &str, values: &ProfileValues) -> Value {
-    let mut stored = stored_form(workflow, sha256, false);
-    if let Some(note) = stored.get_mut(FROM_LISTS).and_then(Value::as_object_mut) {
-        note.insert("lists".to_string(), Value::String(lists_checksum(values)));
-        note.insert("names_check".to_string(), values.word_list_llm_check.into());
-    }
+    let mut stored = workflow.to_json();
+    note_changed(&mut stored, sha256, values);
     stored
+}
+
+/// Notes `stored` as [`changed_form`] does, whatever it noted before.
+fn note_changed(stored: &mut Value, sha256: &str, values: &ProfileValues) {
+    let note = FromLists {
+        sha256: sha256.to_string(),
+        lossless: false,
+        lists: lists_checksum(values),
+        names_check: Some(values.word_list_llm_check),
+        extra: Extra::new(),
+    };
+    if let Some(stored) = stored.as_object_mut() {
+        let note = serde_json::to_value(note).unwrap_or(Value::Null);
+        stored.insert(FROM_LISTS.to_string(), note);
+    }
 }
 
 /// Whether `stored`, a workflow a person changed, was changed beside the
@@ -182,15 +196,21 @@ fn beside_lists_of(stored: &Value, values: &ProfileValues, hold_ms: u64) -> bool
 
 /// `stored`, a workflow a person changed beside the lists of `values`
 /// ([`beside_lists_of`]), noted as made from values of `sha256`, where the
-/// hold time, the system or the keyboard library changed; `None` otherwise.
+/// hold time, the system or the keyboard library changed; one without a note
+/// that reads is noted as changed beside them now. `None` otherwise.
 fn renoted(stored: &Value, values: &ProfileValues, hold_ms: u64, sha256: &str) -> Option<Value> {
-    if !beside_lists_of(stored, values, hold_ms) {
+    let noted = from_lists_of(stored).is_some();
+    if noted && !beside_lists_of(stored, values, hold_ms) {
         return None;
     }
     if !matches!(Stored::read(stored), Stored::Known(_)) {
         return None;
     }
     let mut stored = stored.clone();
+    if !noted {
+        note_changed(&mut stored, sha256, values);
+        return Some(stored);
+    }
     let note = stored.get_mut(FROM_LISTS)?.as_object_mut()?;
     note.insert("sha256".to_string(), Value::String(sha256.to_string()));
     Some(stored)
@@ -355,6 +375,7 @@ fn made_from(stored: &Value, sha256: &str) -> bool {
 
 /// Whether `stored` is the workflow of a layer with `values` here: the one that
 /// stays in the file ([`settle`]) and runs ([`runs`]); else the lists make one.
+/// It is unless a note that reads says that it was made from other values.
 fn stands(
     stored: &Value,
     values: &ProfileValues,
@@ -362,10 +383,10 @@ fn stands(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> bool {
-    if lossless(stored) {
-        made_from(stored, &checksum(values, hold_ms, platform, library))
-    } else {
-        beside_lists_of(stored, values, hold_ms)
+    match from_lists_of(stored) {
+        None => true,
+        Some(note) if note.lossless => note.sha256 == checksum(values, hold_ms, platform, library),
+        Some(_) => beside_lists_of(stored, values, hold_ms),
     }
 }
 
@@ -633,10 +654,7 @@ fn current_noted(
     match &values.workflow {
         Some(stored) => {
             let (hold_ms, sha256) = (making.hold_ms, making.changed_checksum(values));
-            // A value that doesn't read is made anew, whatever it notes.
-            let read = Stored::read_through(making.json, stored);
-            let reads = !matches!(read, Stored::Unreadable { .. });
-            (reads && stands(stored, values, hold_ms, making.platform, making.library)).then(|| {
+            stands(stored, values, hold_ms, making.platform, making.library).then(|| {
                 renoted(stored, values, hold_ms, &sha256).unwrap_or_else(|| stored.clone())
             })
         }
@@ -650,12 +668,12 @@ fn current_noted(
 
 /// The workflow the lists make for a layer that holds no current one, and
 /// what it replaced where that said something the lists don't: a
-/// workflow the lists couldn't say, one that doesn't read or is of a newer
-/// form; for a layer an older app wrote without one, the one `kept` keeps,
-/// where it is such. One the old lists said all of is what they said: the
-/// lists as they are now replace it, as a change of them here does. Its
-/// circles keep the numbers they had in the workflow before, `followed` for a
-/// profile that followed the defaults' until now ([`lists_make_after`]).
+/// workflow the lists couldn't say or one of a newer form; for a layer that
+/// came without one that reads, the one `kept` keeps, where it is such. One
+/// the old lists said all of is what they said: the lists as they are now
+/// replace it, as a change of them here does. Its circles keep the numbers
+/// they had in the workflow before, `followed` for a profile that followed
+/// the defaults' until now ([`lists_make_after`]).
 fn made_anew(
     making: &Making<impl JsonConversion>,
     values: &ProfileValues,
@@ -911,9 +929,10 @@ fn settle_with(
     compare_lossless: bool,
 ) -> Settled {
     let making = Making::through(json, settings, platform);
+    let unread = taken_unread(json, settings);
     let kept_layer = |id: &str| kept.and_then(|kept| kept.layers.get(id));
     let mut layers: BTreeMap<String, Layer> = BTreeMap::new();
-    let mut changed = false;
+    let mut changed = !unread.is_empty();
     let kept_default = kept_layer(DEFAULT_PROFILE_ID);
 
     let Some(defaults) = settings.default_values.as_ref() else {
@@ -1043,16 +1062,41 @@ fn settle_with(
     }
     Settled {
         changed,
-        kept: kept_now(kept, layers),
+        kept: kept_now(kept, layers, unread),
     }
 }
 
+/// Takes every layer's workflow that doesn't read out of `settings`, each with
+/// its layer's id: [`settle`] then finds the layer as one that came without a
+/// workflow, and keeps what stood there beside the settings ([`kept_now`]).
+fn taken_unread(json: impl JsonConversion, settings: &mut AppSettings) -> Vec<(String, Value)> {
+    let Some(defaults) = settings.default_values.as_mut() else {
+        return Vec::new();
+    };
+    let profiles = settings.profiles.iter_mut();
+    let profiles = profiles.map(|profile| (profile.id.as_str(), &mut profile.values));
+    let layers = std::iter::once((DEFAULT_PROFILE_ID, defaults)).chain(profiles);
+    let unread = layers.filter_map(|(id, values)| {
+        let stored = values.workflow.take_if(|stored| {
+            let read = Stored::read_through(json, stored);
+            matches!(read, Stored::Unreadable { .. })
+        })?;
+        log::warn!("The workflow of layer {id} doesn't read");
+        Some((id.to_string(), stored))
+    });
+    unread.collect()
+}
+
 /// The workflows to keep after [`settle`]: each layer's that holds its
-/// own, with what it replaced, or what was restorable before until it is
-/// replaced; a profile that follows the defaults' keeps nothing but what
-/// it replaced (its `workflow` null), since there is nothing of its own to
-/// bring back.
-fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
+/// own, with what it replaced and what of `unread` stood there, or what was
+/// restorable before until it is replaced; a profile that follows the
+/// defaults' keeps nothing but what it replaced (its `workflow` null), since
+/// there is nothing of its own to bring back.
+fn kept_now(
+    kept: Option<&Kept>,
+    layers: BTreeMap<String, Layer>,
+    unread: Vec<(String, Value)>,
+) -> Kept {
     let mut now = Kept {
         format: KEPT_FORMAT,
         layers: BTreeMap::new(),
@@ -1060,33 +1104,32 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
     };
     for (id, layer) in layers {
         let before = kept.and_then(|kept| kept.layers.get(&id));
+        let unread = unread.iter().filter(|(of, _)| *of == id);
+        let unread = unread.map(|(_, stored)| stored.clone());
+        let replaced: Vec<Value> = unread.chain(layer.earlier).collect();
         if layer.workflow.is_none()
-            && layer.earlier.is_none()
+            && replaced.is_empty()
             && before
                 .is_none_or(|b| b.earlier.is_none() && b.older.is_empty() && b.before.is_empty())
         {
             continue;
         }
         let mut older = before.map(|b| b.older.clone()).unwrap_or_default();
-        let earlier = match layer.earlier {
-            Some(workflow) => {
-                log::info!("The workflow of layer {id} follows its lists; the one before is kept to restore");
-                // The one kept before stays restorable behind it.
-                if let Some(previous) = before.and_then(|before| before.earlier.clone()) {
-                    if previous.workflow != workflow {
-                        older.insert(0, previous);
-                    }
-                }
-                older.retain(|kept| kept.workflow != workflow);
-                before.inspect(|before| previous::keep_few_older(&mut older, &before.before));
-                Some(Earlier {
-                    workflow,
-                    at_ms: Some(chrono::Utc::now().timestamp_millis()),
-                    extra: Extra::new(),
-                })
+        let mut earlier = before.and_then(|before| before.earlier.clone());
+        for workflow in replaced {
+            log::info!("The workflow of layer {id} is another one now; the one before is kept");
+            // The one kept before stays restorable behind it.
+            if let Some(previous) = earlier.filter(|previous| previous.workflow != workflow) {
+                older.insert(0, previous);
             }
-            None => before.and_then(|before| before.earlier.clone()),
-        };
+            older.retain(|kept| kept.workflow != workflow);
+            before.inspect(|before| previous::keep_few_older(&mut older, &before.before));
+            earlier = Some(Earlier {
+                workflow,
+                at_ms: Some(chrono::Utc::now().timestamp_millis()),
+                extra: Extra::new(),
+            });
+        }
         let workflow = layer.workflow.unwrap_or(Value::Null);
         now.layers.insert(
             id,
