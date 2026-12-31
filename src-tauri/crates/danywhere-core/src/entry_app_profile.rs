@@ -19,7 +19,7 @@
 //! is asked again on every way of History's ([`ask_as_its_end`]).
 
 use crate::dictation_record::RecordedEnd;
-use crate::end_keys::{choice_of_id, find_end, EndKey};
+use crate::end_keys::{choice_of_id, find_end_on, EndKey};
 use crate::history_entry::HistoryEntry;
 use crate::profiles::{values_of, Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
@@ -164,8 +164,7 @@ pub fn ask_as_its_end(
     let (dictated_with, end) = (record.profile.as_ref(), record.end.as_ref()?);
     let profile = picked.or(dictated_with.map(|profile| profile.id.as_str()))?;
     let values = followed(stored, values_of(stored, profile)?);
-    let same = |there: &EndKey| crate::key_sides::same_press(&there.shortcut, &end.shortcut);
-    let there = find_end(&values, &end.id).filter(same)?;
+    let there = find_end_on(&values, &end.id, &end.shortcut)?;
     let (choice, taken) = (choice_of_id(&values, &there.id), end.ended_through.as_ref());
     let spoken = entry.spoken_instruction.is_some();
     let exit = crate::dictation_snapshot::changed_exit(stored, &values, &choice, spoken, taken)?;

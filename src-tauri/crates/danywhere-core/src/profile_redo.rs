@@ -41,7 +41,7 @@ use std::sync::Mutex;
 use log::{info, warn};
 
 use crate::dictation_context::{ContextQuery, EntryContextOutcome, WordReplacement};
-use crate::end_keys::EndKey;
+use crate::end_keys::{find_end_on, EndChoice, EndKey};
 use crate::history_entry::{HistoryEntry, TranscribedWith};
 use crate::history_versions::{HistoryVersion, PostProcessTarget, PostProcessed, VersionAuthor};
 use crate::notice_board::NoticeBoard;
@@ -755,7 +755,17 @@ fn redo_for_insert(
             carried: None,
         });
     };
-    let target_end = end_in(&target_values, &made.end);
+    let mut target_end = end_in(&target_values, &made.end);
+    // DanyWhere: a box's own end is the target's only on the key the dictation
+    // ended by; one of its number on another key isn't there for it.
+    let mut choice = made.choice.clone();
+    if let Some(EndChoice::OfBox(exit)) = &mut choice {
+        let there = crate::workflow::stored::followed(&settings, target_values.clone());
+        if find_end_on(&there, &made.end.id, &made.end.shortcut).is_none() {
+            target_end = made.end.clone();
+            exit.clear();
+        }
+    }
     // DanyWhere: after an instruction key a dictation post-processes
     // wherever it goes, with its spoken instruction, unless the target never
     // post-processes.
@@ -765,7 +775,7 @@ fn redo_for_insert(
     // would decide a dictation's end: its own values, its prompt and what
     // goes along, whether it post-processes and how the text goes in.
     let through = made.ended_through.as_ref();
-    let exit = made.choice.as_ref().and_then(|choice| {
+    let exit = choice.as_ref().and_then(|choice| {
         crate::dictation_snapshot::changed_exit(
             &settings,
             &target_values,
@@ -798,7 +808,7 @@ fn redo_for_insert(
     let step = crate::dictation_snapshot::names_step(
         &settings,
         &target_values,
-        match &made.choice {
+        match &choice {
             Some(choice) => End::Choice(choice),
             None => End::Id(&target_end.id),
         },

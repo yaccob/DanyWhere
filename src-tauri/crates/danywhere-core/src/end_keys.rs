@@ -847,6 +847,14 @@ pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
     find(values, id).cloned()
 }
 
+/// The end of id `id` in `values` ([`find_end`]) where it lies on `keys`, the
+/// key a dictation ended by: an end drawn on another key, in another profile or
+/// since then, may have the number of that dictation's and is none of it.
+/// `values` with the workflow they follow (`workflow::stored::followed`).
+pub fn find_end_on(values: &ProfileValues, id: &str, keys: &str) -> Option<EndKey> {
+    find_end(values, id).filter(|there| crate::key_sides::same_press(&there.shortcut, keys))
+}
+
 /// The choice a dictation whose History entry keeps the end `id`
 /// ([`find_end`]) ended by, as far as the id says it: a start shortcut's
 /// press or a command that ended it by that end reads as the end itself.
