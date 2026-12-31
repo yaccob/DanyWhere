@@ -234,7 +234,7 @@ fn a_release_that_doesnt_run_is_to_a_held_key_as_one_taken_away() {
                 let (On::Release, Some(key), true) = (&exit.on, &exit.keys, ends) else {
                     continue;
                 };
-                let gone = without(&whole, &[exit.id.clone()], platform);
+                let gone = without(&whole, std::slice::from_ref(&exit.id), platform);
                 let gone = gone.expect("the page takes it");
                 let drops = drops_what_showed(&gone, key, platform, library);
                 for (why, does) in broken {
