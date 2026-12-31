@@ -697,6 +697,45 @@ fn two_keys_typed_over_each_other_leave_no_line() {
     assert!(lines.is_empty(), "{lines:#?}");
 }
 
+/// The same while the last dictation is worked on, where a start waits.
+#[test]
+fn keys_typed_over_each_other_while_a_start_waits_leave_no_line() {
+    let mut typing = Typing::new(DecidedBy::Rules, users_keys(), KeyPlatform::Macos);
+    let (space, enter) = ("hold_key:hold_space", "hold_key:hold_return");
+    typing.report(space, "space", TapThroughPhase::Pressed);
+    typing.report(space, "space", TapThroughPhase::Held);
+    typing.report(space, "space", TapThroughPhase::Released);
+    let at_work = |told: &Told| matches!(told, Told::Phase(DictationPhase::Processing { .. }));
+    typing.wait_until(at_work, "that a dictation is worked on");
+    let of = |typing: &Typing, name: &str| {
+        let lines = typing.lines().into_iter();
+        let lines: Vec<String> = lines.map(|(_, line)| line).collect();
+        lines.into_iter().filter(|line| line.contains(name)).count()
+    };
+    return_over_space(&mut typing);
+    // Its first press came after everything the last dictation logged.
+    let before = of(&typing, "");
+    for _ in 0..3 {
+        typing.report(enter, "return", TapThroughPhase::Tapped);
+        return_over_space(&mut typing);
+    }
+    typing.wait_for_the_press();
+    assert_eq!(of(&typing, ""), before, "{:#?}", typing.lines());
+    // Held, that key's dictation has its lines, and none of the typed one.
+    let spaces = of(&typing, "space");
+    typing.report(enter, "return", TapThroughPhase::Held);
+    typing.coordinator.notify_processing_finished();
+    let shown = DictationPhase::Recording {
+        locked: false,
+        shown: true,
+    };
+    typing.wait_for(Told::Phase(shown));
+    typing.coordinator.cancel();
+    typing.wait_for(Told::Phase(DictationPhase::Idle));
+    assert!(of(&typing, "") > before);
+    assert_eq!(of(&typing, "space"), spaces, "{:#?}", typing.lines());
+}
+
 #[test]
 fn a_dictation_that_begins_over_a_typed_key_has_its_lines_and_none_of_that_key() {
     let shown = |locked| {

@@ -597,6 +597,12 @@ impl ByRules {
 
     /// `event` happens in the workflow at `at_ms`.
     fn happens(&mut self, event: &Happening, at_ms: u64, effects: &mut Vec<Effect>) {
+        // While a start waits nothing is recorded yet, and the keys are those of
+        // where it was asked for (`needs`): one that another key's press makes a
+        // tap, as the library says next (`made_it_a_tap`), is up before that press.
+        if let Some(keys) = pressed(event).and_then(|keys| self.made_a_tap(keys)) {
+            self.happens(&Happening::Release(keys), at_ms, effects);
+        }
         self.waits_no_more_for(event);
         let Some(ready) = self.ready.clone() else {
             // Whoever cancels is heard before any key was, too.
@@ -649,6 +655,16 @@ impl ByRules {
             effects.remove(at);
         }
         self.hold_together(effects);
+    }
+
+    /// The key held back that a start waits with, where a press of `keys` makes
+    /// it a tap.
+    fn made_a_tap(&self, keys: &str) -> Option<String> {
+        let waits = matches!(self.orders.recorder(), Recorder::Waits(_));
+        let mut down = self.place.down.iter().filter(|_| waits);
+        let first = down.find(|down| down.began && down.held_back && !down.held)?;
+        let another = !crate::workflow::keys::same_key(&first.keys, keys);
+        another.then(|| first.reported.clone())
     }
 
     /// Whether the keyboard library holds the key of `keys` back from the app

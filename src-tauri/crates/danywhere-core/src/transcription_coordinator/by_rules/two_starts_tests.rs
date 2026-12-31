@@ -31,6 +31,15 @@ const PASS_MS: u64 = 15;
 /// The lists' workflow with the transition at rest taken away of [`TAPPED`] and
 /// [`HELD`], whose ones beside [`FIRST`] stay.
 fn settings(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
+    settings_but(&[TAPPED, HELD], platform, library)
+}
+
+/// The same with that of `gone` taken away.
+fn settings_but(
+    gone: &[&str],
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> AppSettings {
     let mut lists = stored_on(platform, library);
     lists.start_keys = vec![start("tapped", TAPPED)];
     lists.hold_keys = vec![
@@ -41,7 +50,7 @@ fn settings(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettin
     lists.end_keys = vec![end("end", END)];
     let whole = settled(lists, platform);
     let at_rest = boxes_at_rest(&whole, platform).into_iter();
-    let gone = at_rest.filter(|(_, keys)| [TAPPED, HELD].contains(&keys.as_str()));
+    let gone = at_rest.filter(|(_, keys)| gone.contains(&keys.as_str()));
     gone.fold(whole, |settings, (exit, _)| {
         without_box(&settings, &exit, platform)
     })
@@ -374,26 +383,21 @@ fn a_key_holds_beside_another_as_at_rest() {
     }
 }
 
-/// A transition beside the first key that goes on with its recording: the tap,
-/// told right behind the press, doesn't end it, nor does the first key's real
-/// release, which nobody tells. The next press and release of that key do, and so
-/// does whatever else ends it, and then every key is as it was at rest.
-#[test]
-fn a_recording_another_key_goes_on_with_outlasts_the_tap() {
-    const GOES_ON: &str = "ctrl+f5";
-    type Ends = (&'static str, fn(&mut Desk), &'static str);
-    let (platform, library) = (KeyPlatform::Macos, LIBRARIES[0]);
-    let settings = settings(platform, library);
-    let known = exits(&settings, platform);
-    let to = |from: u32, on: On| {
-        let mut exits = known.iter();
-        let is_it = |exit: &&Exit| {
-            exit.from == from && exit.on == on && exit.keys.as_deref() == Some(FIRST)
-        };
-        exits.find(is_it).expect("it is drawn").to
-    };
-    let down = to(REST, On::Press);
-    let held = to(down, On::Time);
+/// The transition of `settings` that `keys` have in the state `from`.
+fn drawn(settings: &AppSettings, from: u32, on: On, keys: &str) -> Exit {
+    let is_it =
+        |exit: &Exit| exit.from == from && exit.on == on && exit.keys.as_deref() == Some(keys);
+    let mut exits = exits(settings, KeyPlatform::Macos).into_iter();
+    exits.find(is_it).expect("it is drawn")
+}
+
+/// The recording of [`FIRST`] shows and goes on with its press beside that key.
+const GOES_ON: &str = "ctrl+f5";
+
+/// `settings` with [`GOES_ON`] drawn beside [`FIRST`].
+fn with_one_that_goes_on(settings: &AppSettings) -> AppSettings {
+    let down = drawn(settings, REST, On::Press, FIRST).to;
+    let held = drawn(settings, down, On::Time, FIRST).to;
     let press = exit(
         Target::Circle(down),
         On::Press,
@@ -401,7 +405,125 @@ fn a_recording_another_key_goes_on_with_outlasts_the_tap() {
         Target::Circle(held),
     );
     let edits = vec![doing(press, &[Action::RevealRecording])];
-    let settings = drawn_on_the_page(&settings, DEFAULT_PROFILE_ID, edits, platform);
+    drawn_on_the_page(settings, DEFAULT_PROFILE_ID, edits, KeyPlatform::Macos)
+}
+
+/// While the last dictation is worked on a start waits, and a secret one is taken
+/// back once another key makes its key a tap: what begins after the last
+/// dictation is what that key's press asks for at rest, whichever of the two the
+/// library says first. The keys are those at rest meanwhile (`KeysNow::at`): one
+/// that is drawn beside the first key alone stays with the app in front.
+#[test]
+fn what_another_key_asks_for_while_the_first_waits_begins_after_the_last_dictation() {
+    let (platform, library) = (KeyPlatform::Macos, LIBRARIES[0]);
+    let settings = settings_but(&[HELD], platform, library);
+    let down = drawn(&settings, REST, On::Press, FIRST).to;
+    let beside = drawn(&settings, down, On::Press, AT_REST).id;
+    let at_rest_alone = without_box(&settings, &beside, platform);
+    let goes_on = with_one_that_goes_on(&settings);
+    /// [`FIRST`] is a tap by the press of the other key.
+    const OVERLAPS: [u64; 2] = [40, 40];
+    /// It went up before that.
+    const FOLLOWS: [u64; 2] = [40, 0];
+    let begins = "pass start reveal stop: ctrl+f10";
+    let at_once = "pass start stop: ctrl+f10";
+    let (f8_typed, f5_typed) = ("pass: ctrl+f10 ctrl+f8", "pass: ctrl+f10 ctrl+f5");
+    let cases = [
+        ("to tap", &settings, TAPPED, OVERLAPS, at_once),
+        ("to tap", &settings, TAPPED, FOLLOWS, at_once),
+        ("to hold", &settings, AT_REST, OVERLAPS, begins),
+        ("to hold", &settings, AT_REST, FOLLOWS, begins),
+        ("at rest alone", &at_rest_alone, AT_REST, OVERLAPS, begins),
+        ("at rest alone", &at_rest_alone, AT_REST, FOLLOWS, begins),
+        ("beside alone", &settings, HELD, OVERLAPS, f8_typed),
+        ("goes on", &goes_on, GOES_ON, OVERLAPS, f5_typed),
+    ];
+    let mut wrong = Vec::new();
+    for (name, settings, keys, [after, up], expected) in cases {
+        let mut desk = holding_back(settings);
+        let at_rest = desk.keys();
+        // The last dictation, worked on until the desk says that it is done.
+        desk.busy = true;
+        desk.press_after(100, AT_REST);
+        desk.release_after(500, AT_REST);
+        desk.until(desk.now + 100);
+        assert_eq!(came(&mut desk), "start reveal stop: ", "{name}");
+        desk.press_after(100, FIRST);
+        match up {
+            0 => {
+                desk.release_after(after, FIRST);
+                desk.press_after(0, keys);
+            }
+            up => {
+                desk.press_after(after, keys);
+                desk.release_after(up, FIRST);
+            }
+        }
+        desk.until(desk.now + 40);
+        desk.finish();
+        desk.until(desk.now + 500);
+        desk.release_after(0, keys);
+        desk.until(desk.now + 100);
+        if keys == TAPPED {
+            // It runs on without its key.
+            desk.press_after(0, END);
+            desk.release_after(80, END);
+            desk.until(desk.now + 100);
+        }
+        let found = came(&mut desk);
+        desk.finish();
+        let torn = desk.control.as_ref().map(|control| control.rules.torn);
+        println!("{name}, {after} and {up} ms | {found} | torn {torn:?}");
+        if found != expected || torn != Some(0) || desk.keys() != at_rest {
+            wrong.push(format!(
+                "{name}, {after} and {up} ms: {found} instead of {expected}"
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A key that is held by then is no tap: the start that waits with it stays. And
+/// of two keys typed over each other none begins anything.
+#[test]
+fn a_start_that_waits_with_a_held_key_stays_and_two_typed_keys_begin_none() {
+    let mut desk = holding_back(&settings(KeyPlatform::Macos, LIBRARIES[0]));
+    desk.busy = true;
+    desk.press_after(100, AT_REST);
+    desk.release_after(500, AT_REST);
+    desk.until(desk.now + 100);
+    desk.did();
+    let mut held = desk.clone();
+    held.press_after(100, FIRST);
+    held.press_after(HOLD_MS + 50, TAPPED);
+    held.release_after(40, TAPPED);
+    held.finish();
+    assert!(held.records());
+    held.release_after(500, FIRST);
+    let stays = format!("start stop: {TAPPED}");
+    assert_eq!(later(&mut held, 100), stays);
+    for keys in [HELD, AT_REST] {
+        let mut typed = desk.clone();
+        typed.press_after(100, FIRST);
+        typed.press_after(40, keys);
+        typed.release_after(40, FIRST);
+        typed.release_after(40, keys);
+        typed.finish();
+        typed.until(typed.now + 500);
+        let did = typed.did();
+        assert!(!did.iter().any(|did| did.starts_with("start")), "{did:?}");
+        assert_eq!(typed.reached(), [FIRST, keys]);
+    }
+}
+
+/// A transition beside the first key that goes on with its recording: the tap,
+/// told right behind the press, doesn't end it, nor does the first key's real
+/// release, which nobody tells. The next press and release of that key do, and so
+/// does whatever else ends it, and then every key is as it was at rest.
+#[test]
+fn a_recording_another_key_goes_on_with_outlasts_the_tap() {
+    type Ends = (&'static str, fn(&mut Desk), &'static str);
+    let settings = with_one_that_goes_on(&settings(KeyPlatform::Macos, LIBRARIES[0]));
     let ends: [Ends; 3] = [
         ("the first key again", |desk| desk.tap(FIRST), "stop: "),
         ("an end key", |desk| desk.tap(END), "stop: "),
