@@ -10,6 +10,7 @@ import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
 import { KeysOfState } from "./KeysOfState";
 import type { NewExitProps } from "./NewCommandField";
+import type { LacksAt } from "./notRunning";
 import { standsHere } from "./pictureSentence";
 import { ReadyToFill } from "./ReadyToFill";
 import { StateExitField, type Releasing } from "./StateExitField";
@@ -71,6 +72,8 @@ export const CircleField: React.FC<
     onOpen: (part: Chosen) => void;
     prompts: { id: string; name: string }[];
     valueWords?: ValueWords;
+    /** What a command from outside lacks to run (`lacksIn`). */
+    lacksAt: LacksAt;
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
     /** Opened by "Delete Box": the exits that didn't run before that. */
@@ -86,6 +89,7 @@ export const CircleField: React.FC<
   onOpen,
   prompts,
   valueWords,
+  lacksAt,
   commandsOpen,
   onCommandsOpen,
   stoppedBefore,
@@ -198,6 +202,7 @@ export const CircleField: React.FC<
       <CircleCommands
         {...props}
         {...pickingFor("command")}
+        lacksAt={lacksAt}
         open={commandsOpen}
         onOpen={onCommandsOpen}
       />

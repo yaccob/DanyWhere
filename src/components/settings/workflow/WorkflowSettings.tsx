@@ -72,7 +72,7 @@ import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowPanel } from "./WorkflowPanel";
 import { KeepsHeight } from "./KeepsHeight";
-import { notRunningSentence } from "./notRunning";
+import { lacksIn, notRunningSentence } from "./notRunning";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
@@ -238,6 +238,14 @@ export const WorkflowSettings: React.FC = () => {
   const view = read?.scopeKey === scopeKey ? read.view : undefined;
   const editing = read?.scopeKey === scopeKey ? read.editing : null;
   const drawn = shown?.drawn ?? null;
+  /** What each command from outside lacks, in the workflow read and in the one
+   * the picture shows. */
+  const lacksNow = useMemo(() => view && lacksIn(view), [view]);
+  const viewShown = shown?.view;
+  const lacksShown = useMemo(
+    () => (viewShown ? lacksIn(viewShown) : () => []),
+    [viewShown],
+  );
   /** The box or circle whose button in the list has the focus. */
   const [focused, setFocused] = useState<Chosen | null>(null);
 
@@ -744,6 +752,7 @@ export const WorkflowSettings: React.FC = () => {
             onOpen={openPart}
             commandsOpen={opened.commands}
             onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
+            lacksAt={lacksShown}
             stoppedBefore={stoppedBefore}
             onUndo={undoable ? () => void undo() : null}
             onCancel={() => {
@@ -908,7 +917,7 @@ export const WorkflowSettings: React.FC = () => {
           </KeepsHeight>
           {/* Without a picture no circle opens a field, so the commands, which
               may be the only way to dictate, stand in its place. */}
-          {view && failed && !drawn && editing?.editable && (
+          {lacksNow && failed && !drawn && editing?.editable && (
             <div className="space-y-2 text-sm" data-testid="workflow-commands">
               <p className="font-semibold">
                 {t("settings.workflow.edit.commandsCount", {
@@ -923,6 +932,7 @@ export const WorkflowSettings: React.FC = () => {
                 drawn={null}
                 onEdit={onCommandEdit}
                 exits={commandsOf(editing)}
+                lacksAt={lacksNow}
                 named
               />
               {saidIn === "commands" && (

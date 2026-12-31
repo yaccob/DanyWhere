@@ -5,9 +5,15 @@
  * there says `possibleHere.ts`. Read from the
  * stored workflow (`get_workflow_editing`), never from the picture.
  */
-import type { EditableExit, StatePhase, WorkflowEditing } from "@/bindings";
+import type {
+  EditableExit,
+  Lacks,
+  StatePhase,
+  WorkflowEditing,
+} from "@/bindings";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { hasTypingGuard } from "@/lib/keyRegistration";
+import { phaseThrough } from "./boxActions";
 import { stepsOf } from "./stepsOfExit";
 
 /** What runs in a circle. */
@@ -69,18 +75,24 @@ export const canBeLedTo = (
   );
 
 /** Whether a recording runs `here` and no command from outside ends it. Which
- * exit ends one the program says (`EditableExit.end`); a command that only
- * leads on in a recording ends none. */
+ * exit ends one the program says (`EditableExit.end`), and whether it runs here:
+ * not where it lacks something (`lacks`). One that carries the name of an end
+ * and lets the recording go on, for want of an action, ends none either. */
 export const noCommandEnds = (
   { exits }: Pick<WorkflowEditing, "exits">,
   { circles, phase }: Here,
+  lacks: (exit: string) => readonly Lacks[],
 ): boolean =>
   phase !== "idle" &&
   circles.every(
     (circle) =>
       !exits.some(
         (exit) =>
-          exit.from === circle && exit.on === "command" && exit.end !== null,
+          exit.from === circle &&
+          exit.on === "command" &&
+          exit.end !== null &&
+          lacks(exit.id).length === 0 &&
+          phaseThrough(stepsOf(exit), phase) === "idle",
       ),
   );
 

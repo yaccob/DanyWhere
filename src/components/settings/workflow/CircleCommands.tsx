@@ -7,6 +7,7 @@ import { noCommandEnds } from "./circleFacts";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { NewCommandField, type NewExitProps } from "./NewCommandField";
 import { useNewExitName } from "./newExitDrafts";
+import type { LacksAt } from "./notRunning";
 import { COMMANDS } from "./workflowEdits";
 
 /** A closed row of the field that opens what stands below it. */
@@ -71,8 +72,10 @@ export const CircleCommands: React.FC<
   Omit<NewExitProps, "onAdded" | "onClose"> & {
     open: readonly CommandRow[];
     onOpen: (open: CommandRow[]) => void;
+    /** What a command lacks to run (`lacksIn`). */
+    lacksAt: LacksAt;
   }
-> = ({ open, onOpen, ...props }) => {
+> = ({ open, onOpen, lacksAt, ...props }) => {
   const { t } = useTranslation();
   const { circle, drawn, editing, onEdit } = props;
   // The row closed and opened again, the form is there again.
@@ -99,7 +102,7 @@ export const CircleCommands: React.FC<
           n: String(here.length),
         })}
         why={t(
-          noCommandEnds(editing, circle)
+          noCommandEnds(editing, circle, (exit) => lacksAt(exit, circle))
             ? "settings.workflow.edit.commandsDontEnd"
             : "settings.workflow.edit.commandsWhy",
         )}
@@ -115,7 +118,10 @@ export const CircleCommands: React.FC<
             <p className="text-ink-2">
               {t("settings.workflow.edit.commandsHow")}
             </p>
-            <CommandRows {...{ editing, drawn, onEdit }} exits={here} />
+            <CommandRows
+              {...{ editing, drawn, onEdit, circle, lacksAt }}
+              exits={here}
+            />
           </>
         )}
         {adding ? (
@@ -146,7 +152,7 @@ export const CircleCommands: React.FC<
           {...row("elsewhere")}
         >
           <CommandRows
-            {...{ editing, drawn, onEdit }}
+            {...{ editing, drawn, onEdit, lacksAt }}
             exits={elsewhere}
             named
           />

@@ -1,11 +1,14 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import { useOsType } from "@/hooks/useOsType";
+import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { canBeLedTo } from "./circleFacts";
 import { circleName } from "./circleNames";
+import { commandAt, notRunningSentence, type LacksAt } from "./notRunning";
+import { WarningSign } from "./WarningSign";
 import {
   COMMANDS,
   commandAsTyped,
@@ -16,6 +19,20 @@ import {
 /** The commands from outside among a workflow's exits. */
 export const commandsOf = (editing: WorkflowEditing): EditableExit[] =>
   editing.exits.filter((exit) => exit.on === "command");
+
+/** Where none could be drawn. */
+const NO_PICTURE: Drawn = {
+  svg: "",
+  width: 0,
+  height: 0,
+  circles: [],
+  boxes: [],
+  missing: [],
+  states: [],
+  lines: [],
+  heads: { line: "", dead: "" },
+  problems: [],
+};
 
 /** What the rows change a workflow with. */
 export interface CommandRowsProps {
@@ -29,12 +46,27 @@ export interface CommandRowsProps {
  * DanyWhere: commands from outside, one row each: which command, where it
  * leads and its removal. `named` says before each which circle it leaves,
  * where that isn't said around them. A circle of the picture that stands for
- * several of the workflow has the same command once for all of them.
+ * several of the workflow has the same command once for all of them. Below one
+ * that doesn't run stands why, as a box says it (`notRunning.ts`).
  */
 export const CommandRows: React.FC<
-  CommandRowsProps & { exits: EditableExit[]; named?: boolean }
-> = ({ editing, drawn, onEdit, exits, named = false }) => {
-  const { t } = useTranslation();
+  CommandRowsProps & {
+    exits: EditableExit[];
+    /** The circle of the picture they leave; none for those it doesn't show. */
+    circle?: DrawnCircle;
+    lacksAt: LacksAt;
+    named?: boolean;
+  }
+> = ({ editing, drawn, onEdit, exits, circle: at, lacksAt, named = false }) => {
+  const { t, i18n } = useTranslation();
+  const os = useOsType();
+  const around = {
+    drawn: drawn ?? NO_PICTURE,
+    editing,
+    os,
+    t,
+    language: i18n.language,
+  };
   const rows = new Map<string, EditableExit[]>();
   for (const exit of exits) {
     const same = JSON.stringify([exit.keys, exit.to, named && exit.from]);
@@ -44,6 +76,13 @@ export const CommandRows: React.FC<
     <ul className="space-y-2">
       {[...rows.values()].map((alike) => {
         const [first] = alike;
+        const says = alike.flatMap(
+          (exit) =>
+            notRunningSentence(
+              commandAt(exit, at, lacksAt(exit.id, at)),
+              around,
+            ) ?? [],
+        );
         const command = commandAsTyped(first.keys ?? "");
         const circle = circleName(first.from, drawn, t, "in");
         const forAll = (edit: (exit: string) => WorkflowEdit) =>
@@ -98,6 +137,11 @@ export const CommandRows: React.FC<
             >
               {t("settings.workflow.edit.removeCommand", { command })}
             </Button>
+            {[...new Set(says)].map((why) => (
+              <p key={why} className="w-full" data-testid="command-not-running">
+                <WarningSign /> {why}
+              </p>
+            ))}
           </li>
         );
       })}
