@@ -64,7 +64,9 @@ fn a_state_keeps_its_number_whatever_is_added_before_between_or_behind() {
             let at = format!("{platform:?} {library:?}");
             adds(&mut page, 0, "ctrl+alt+f7", &at);
             // Each state in which nothing is recorded and no key is down: the
-            // first is in the middle of its branch now, the last at the end.
+            // first is in the middle of its branch now, the last at the end. One
+            // that waits for a key to go up is none, whichever combination a
+            // command came there with.
             adds(&mut page, 0, "ctrl+alt+f8", &at);
             let open = |page: &Page| -> Vec<u32> {
                 let read = page.reads();
@@ -74,7 +76,8 @@ fn a_state_keeps_its_number_whatever_is_added_before_between_or_behind() {
                 };
                 let states = read.keys_at.iter();
                 states
-                    .filter(|state| state.circle != 0 && !state.down.iter().any(|key| key.always))
+                    .filter(|state| !rests(&read.exits, state.circle))
+                    .filter(|state| !state.down.iter().any(|key| key.always))
                     .filter(|state| !ends(state.circle))
                     .map(|state| state.circle)
                     .collect()

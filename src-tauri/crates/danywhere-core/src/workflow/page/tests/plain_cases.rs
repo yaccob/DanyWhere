@@ -299,17 +299,33 @@ fn a_shared_release_deleted_stops_what_leads_to_it_and_nothing_else_changes() {
         });
         let shared = shared.expect("a release several boxes lead to").clone();
         let ways: Vec<&str> = into(shared.from).map(|exit| exit.id.as_str()).collect();
+        // A command comes with the key held where it leaves, which may be
+        // another combination on the same main key.
+        let main = |keys: &str| keys.rsplit('+').next().map(str::to_string);
+        let of_shared = shared.keys.as_deref().and_then(main);
+        let keys_at = page.reads().keys_at;
+        let left_down = |way: &EditableExit| -> Option<String> {
+            if way.on != "command" {
+                return shared.keys.clone();
+            }
+            let mut at = keys_at.iter().filter(|at| at.circle == way.from);
+            let mut down = at.next()?.down.iter().filter(|key| key.always);
+            let held = down.find(|key| main(&key.keys) == of_shared)?;
+            Some(held.keys.clone())
+        };
         let gone = json!({ "op": "remove_exit", "exit": shared.id });
 
         let done = page.made(gone);
         let mut less = was.clone();
         less.retain(|exit| exit.id != shared.id);
         assert_eq!(boxes(&page), less, "{name}: only it is gone");
-        let lacks = json!([{ "kind": "release", "keys": [shared.keys], "state": shared.from }]);
         let told = not_running(&page, platform);
-        for way in &ways {
-            let of_it = told.iter().find(|(id, _)| id == way);
-            assert_eq!(of_it.map(|(_, lacks)| lacks), Some(&lacks), "{name}: {way}");
+        for way in into(shared.from) {
+            let keys = left_down(way);
+            let lacks = json!([{ "kind": "release", "keys": [keys], "state": shared.from }]);
+            let of_it = told.iter().find(|(id, _)| *id == way.id);
+            let of_it = of_it.map(|(_, lacks)| lacks);
+            assert_eq!(of_it, Some(&lacks), "{name}: {}", way.id);
         }
         page.made(done.undo.expect("an undo"));
         assert_eq!(boxes(&page), was, "{name}");
