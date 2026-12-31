@@ -1267,6 +1267,7 @@ mod tests {
             is_key_down,
             changed_modifier: None,
             at: std::time::Instant::now(),
+            is_repeat: false,
         }
     }
 

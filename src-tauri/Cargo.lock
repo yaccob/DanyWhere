@@ -2892,7 +2892,7 @@ dependencies = [
 [[package]]
 name = "handy-keys"
 version = "0.3.5"
-source = "git+https://github.com/yaccob/handy-keys?rev=72d4572109c20a3729ac1fe4ca4e862342500a4f#72d4572109c20a3729ac1fe4ca4e862342500a4f"
+source = "git+https://github.com/yaccob/handy-keys?rev=216a1389a176a9bb92209cef6d255b843de3a72d#216a1389a176a9bb92209cef6d255b843de3a72d"
 dependencies = [
  "bitflags 2.11.0",
  "block2",
