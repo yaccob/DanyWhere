@@ -22,6 +22,8 @@ use std::path::Path;
 use std::time::Instant;
 use TranscriptionJobStatus::{Finished, PostProcessing, Queued};
 
+mod own_provider;
+
 const OUTLOOK: &str = "com.microsoft.Outlook";
 const MAIL: &str = "profile_1795300000001";
 const FORMAL: &str = "prompt_1797000000001";
