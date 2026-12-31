@@ -721,6 +721,8 @@ mod no_end_key_tests;
 #[cfg(test)]
 mod no_exit_tests;
 #[cfg(test)]
+mod taken_exit_tests;
+#[cfg(test)]
 mod workflow_defaults_tests;
 
 #[cfg(test)]

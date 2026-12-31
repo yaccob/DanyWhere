@@ -416,3 +416,77 @@ fn what_goes_along_follows_that_profile_s_workflow() {
         assert!(!run(&changed, spoken).sends_pieces());
     }
 }
+
+/// Where F9 out of two states ends a text and a spoken instruction alike, an
+/// entry's job takes the prompt of the one its dictation took.
+mod of_the_transition_taken {
+    use super::*;
+    use crate::dictation_snapshot::build_followed_spoken;
+    use crate::workflow::edit::Edit;
+    use crate::workflow::stored::taken::testing::{
+        edited, exit, followed, states, two_states, END,
+    };
+    use crate::workflow::{Action, On};
+
+    /// Outlook's profile follows the defaults' workflow, where F9 out of the
+    /// first state post-processes with `prompt`.
+    fn stored(prompt: &str) -> AppSettings {
+        let mut settings = crate::settings::get_default_settings();
+        settings.post_process_mode = PostProcessMode::WithInstructionKey;
+        settings.post_process_prompts.extend(library());
+        ensure_profiles(&mut settings);
+        let mut settings = two_states(settings, true);
+        settings.profile_auto_by_app = true;
+        let mut mail = profile_for_test(&settings, MAIL, "Mail", |_| {});
+        mail.apps = vec![OUTLOOK.to_string()];
+        settings.profiles.push(mail);
+        with_prompt(&settings, prompt)
+    }
+
+    /// `settings` where F9 out of the first state names `prompt`.
+    fn with_prompt(settings: &AppSettings, prompt: &str) -> AppSettings {
+        let (first, _) = states(settings);
+        let mut taken = exit(settings, first, On::Press, "f9");
+        for step in &mut taken.steps {
+            if step.action == Action::PostProcessWithInstruction {
+                step.prompt_id = Some(prompt.to_string());
+            }
+        }
+        let (exit, steps) = (taken.id, taken.steps);
+        edited(settings, vec![Edit::SetStepsOfEnd { exit, steps }])
+    }
+
+    /// The end History keeps of a dictation F9 ended out of the first state,
+    /// after a spoken instruction.
+    fn kept(settings: &AppSettings) -> RecordedEnd {
+        let (first, _) = states(settings);
+        let taken = exit(settings, first, On::Press, "f9");
+        let inputs = SnapshotInputs {
+            stored: settings,
+            own_profile: None,
+            end: &EndChoice::Key(END.to_string()),
+            binding_id: "start_key:start",
+            transcribed_with_end_values: false,
+            streaming: false,
+            session: 1,
+            cancel_generation: 0,
+            collected: &NoCollection,
+            recording_began_ms: 0,
+        };
+        let snapshot =
+            build_followed_spoken(inputs, Some(&followed(settings)), true, Some(&taken.id));
+        snapshot.with_spoken_instruction(false).recorded_end()
+    }
+
+    /// The prompt the job goes with for `recorded` with what is stored now.
+    fn prompt(stored: &AppSettings, recorded: &RecordedEnd) -> String {
+        let run = resolve(stored, Some(OUTLOOK), MAIL, Some(recorded), true).expect("runs");
+        run.end.expect("the end is there").prompt_id
+    }
+
+    #[test]
+    fn a_job_goes_with_the_prompt_of_the_transition_the_dictation_took() {
+        let stored = stored(FORMAL);
+        assert_eq!(prompt(&stored, &kept(&stored)), FORMAL);
+    }
+}
