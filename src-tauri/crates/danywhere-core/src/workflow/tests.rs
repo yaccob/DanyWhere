@@ -83,6 +83,10 @@ pub(crate) fn switched_off(made: &Workflow, lists: &Made) -> Workflow {
     for exit in &mut own.exits {
         append_typed(&mut exit.steps, false);
     }
+    // What is expected is made as the program makes it: that it has the
+    // step nowhere is said apart from that.
+    let mut steps = own.exits.iter().flat_map(|exit| &exit.steps);
+    assert!(steps.all(|step| step.action != Action::AppendTyped));
     own
 }
 

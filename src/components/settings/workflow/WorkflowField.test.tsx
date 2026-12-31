@@ -647,7 +647,9 @@ describe("the field at the box", () => {
     const after = { box: box(), field: fieldLies() };
     expect(after.box.x === before.box.x).toBe(false);
     const beside = ({ field, box }: typeof before) => field.x - box.x;
-    expect(Math.abs(beside(after) - beside(before)) < 1).toBe(true);
+    // Not to the same number: measured, the field lies 0.189 px beside its
+    // box before and -0.0000003 px after, which rounds to 0 and -0.
+    expect(Math.abs(beside(after) - beside(before)) < 0.2).toBe(true);
     // Larger and in a window of another size it is beside the box again.
     await press(screen.getByRole("button", { name: "Larger" }));
     expect(meet(fieldLies(), box())).toBe(false);
@@ -729,8 +731,13 @@ describe("the field at the box", () => {
       const before = drawing();
       await close();
       expect(isClosed()).toBe(true);
-      const steps = (edits()[asked] as { steps?: { text?: string }[] }).steps!;
+      const steps = (
+        edits()[asked] as { steps?: { do: string; text?: string }[] }
+      ).steps!;
+      // Last but for what was typed meanwhile, which stays the end of it.
       expect(steps.flatMap(({ text }) => text ?? [])).toEqual([" – sent"]);
+      expect(steps.at(-2)!.text).toBe(" – sent");
+      expect(steps.at(-1)!.do).toBe("append_typed");
       await drawnAgain(before);
       // The hold time.
       await click(boxOf("hold ⌃ Space"));
