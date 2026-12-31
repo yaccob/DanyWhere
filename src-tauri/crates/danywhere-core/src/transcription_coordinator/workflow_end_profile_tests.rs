@@ -7,6 +7,7 @@ use super::*;
 use crate::app_profiles::{settle_at_end, CurrentDictation, DictationProfile};
 use crate::dictation_snapshot::{build_at_end, DictationSnapshot, SnapshotInputs};
 use crate::settings::PostProcessMode;
+use crate::workflow::Origin;
 
 const WORKS_APP: &str = "org.example.work";
 const OTHER_APP: &str = "org.example.other";
@@ -232,5 +233,200 @@ fn an_end_only_the_profile_in_front_has_does_what_is_drawn_there() {
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
         is_the_hold_key_s(&snapshot, front, asks, name);
+    });
+}
+
+/// The key of a dictation, and the one it lies on in another profile.
+const HERE: &str = "ctrl+f9";
+const ELSEWHERE: &str = "ctrl+f10";
+
+/// What the end a person drew in a profile says.
+const REWORKED: [Action; 6] = [
+    Action::StopRecording,
+    Action::Recognize,
+    Action::PostProcess,
+    Action::History,
+    Action::Insert,
+    Action::SendKey,
+];
+
+/// An end `on` the key `keys` out of `from`, like no other of the lists; one
+/// that `asks` a language model presses ↩ after it.
+fn drawn_end(from: Target, on: On, keys: &str, asks: bool) -> Edit {
+    let mut edit = exit(from, on, keys, REST_);
+    let Edit::AddExit { steps, .. } = &mut edit else {
+        unreachable!()
+    };
+    let does = REWORKED.iter().filter(|action| {
+        let only_reworked = matches!(action, Action::PostProcess | Action::SendKey);
+        asks || !only_reworked
+    });
+    steps.extend(does.cloned().map(WorkflowStep::of));
+    for step in steps
+        .iter_mut()
+        .filter(|step| step.action == Action::SendKey)
+    {
+        step.key = Some("return".to_string());
+    }
+    edit
+}
+
+/// The profiles `began` and `front`, each with the boxes `drawn` in it.
+fn drawn_in_both(
+    library: KeyboardImplementation,
+    [began, front]: [Option<&str>; 2],
+    [here, there]: [Vec<Edit>; 2],
+) -> AppSettings {
+    let on_request = |values: &mut ProfileValues| {
+        values.post_process_mode = PostProcessMode::WithInstructionKey;
+    };
+    let mut settings = two_profiles(library, on_request, on_request);
+    let mut drawn = [(began, here), (front, there)];
+    // The defaults' last: a profile that follows them would get them as well.
+    drawn.sort_by_key(|(layer, _)| layer.is_none());
+    for (layer, edits) in drawn {
+        let layer = layer.unwrap_or(DEFAULT_PROFILE_ID);
+        settings = edited(&settings, layer, edits, KeyPlatform::current());
+    }
+    settings
+}
+
+/// `key` held records, and letting go of it is an end of its own.
+fn held(key: &str, asks: bool) -> Vec<Edit> {
+    let start = exit(REST_, On::Press, key, TWO);
+    vec![
+        doing(start, &[Action::StartRecording]),
+        drawn_end(TWO, On::Release, key, asks),
+    ]
+}
+
+/// `key` tapped records, and pressing it again is an end of its own.
+fn tapped(key: &str, asks: bool) -> Vec<Edit> {
+    let start = exit(REST_, On::Press, key, TWO);
+    vec![
+        doing(start, &[Action::StartRecording]),
+        drawn_end(THREE, On::Press, key, asks),
+        exit(TWO, On::Release, key, THREE),
+    ]
+}
+
+/// The end of its own on `key` in `layer`.
+fn own_end_on(settings: &AppSettings, layer: Option<&str>, key: &str) -> String {
+    let (platform, library) = (KeyPlatform::current(), settings.keyboard_implementation);
+    let kept = app::workflow_for(rules(), &keys_of(settings, layer), platform, library);
+    let mut exits = kept.made.workflow.exits.iter();
+    let end = exits.find(|exit| {
+        let origin = kept.made.origins.get(&exit.id);
+        let own = matches!(origin, Some(Origin::Ends(EndChoice::OfBox(_))));
+        own && exit.keys.as_deref() == Some(key)
+    });
+    end.unwrap_or_else(|| panic!("an end of its own on {key}"))
+        .id
+        .clone()
+}
+
+/// The profile it ends in, its end, whether a language model gets the text,
+/// and whether a key is pressed after it.
+fn does(snapshot: &DictationSnapshot) -> (&str, &str, bool, bool) {
+    let mut carried = snapshot.carried.iter().flatten();
+    let presses = carried.any(|step| step.action == Action::SendKey);
+    let (profile, end) = (&snapshot.profile_id, &snapshot.end.id);
+    (profile, end, snapshot.post_process, presses)
+}
+
+/// A profile and its copy, where the dictation lies on another key: the ends
+/// have the same number, and are two. The key means nothing in the profile in
+/// front, so it ends as drawn in the one it began in.
+#[test]
+fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
+    each_way(|library, ways, asks, name| {
+        let [began, front] = ways;
+        let settings = drawn_in_both(library, ways, [held(HERE, asks), held(ELSEWHERE, !asks)]);
+        let end = own_end_on(&settings, began, HERE);
+        assert_eq!(
+            end,
+            own_end_on(&settings, front, ELSEWHERE),
+            "{name}: a copy"
+        );
+        let mut desk = Desk::new(&settings, KeyPlatform::current(), library);
+        desk.profile(began);
+        desk.press(HERE);
+        desk.until(desk.now + 2 * HOLD_MS);
+        desk.profile(front);
+        desk.release(HERE);
+        assert_eq!(desk.differed(), 0, "{name}");
+        let snapshot = ends_with(&desk, began, front);
+        let (profile, end) = (began.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
+        assert_eq!(does(&snapshot), (profile, &*end, asks, asks), "{name}");
+    });
+}
+
+/// The same where the start waited in the one and begins in the other, whose
+/// dictation it is: no end there is the key's, so the text goes in as it was
+/// spoken, to no language model the key's own end doesn't send it to, and no
+/// key is pressed.
+#[test]
+fn a_start_that_waits_ends_as_no_other_key_of_the_profile_it_begins_in() {
+    each_way(|library, ways, asks, name| {
+        let [pressed_in, front] = ways;
+        let settings = drawn_in_both(library, ways, [held(HERE, asks), held(ELSEWHERE, !asks)]);
+        let mut desk = while_one_is_worked_on(&settings, KeyPlatform::current(), library);
+        desk.profile(pressed_in);
+        desk.press(HERE);
+        desk.until(desk.now + 2 * HOLD_MS);
+        desk.profile(front);
+        desk.finish();
+        desk.release(HERE);
+        assert_eq!(desk.differed(), 0, "{name}");
+        let snapshot = ends_with(&desk, front, front);
+        let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
+        let expected = (profile, crate::end_keys::AS_SPOKEN_ID, false, false);
+        assert_eq!(does(&snapshot), expected, "{name}");
+    });
+}
+
+/// Right after copying, the two ends are on one key: the profile in front says
+/// what it does.
+#[test]
+fn an_end_drawn_on_the_same_key_in_a_copy_ends_as_drawn_there() {
+    each_way(|library, ways, asks, name| {
+        let [began, front] = ways;
+        let settings = drawn_in_both(library, ways, [held(HERE, asks), held(HERE, !asks)]);
+        let mut desk = Desk::new(&settings, KeyPlatform::current(), library);
+        desk.profile(began);
+        desk.press(HERE);
+        desk.until(desk.now + 2 * HOLD_MS);
+        desk.profile(front);
+        desk.release(HERE);
+        assert_eq!(desk.differed(), 0, "{name}");
+        let snapshot = ends_with(&desk, began, front);
+        let end = format!("box:{}", own_end_on(&settings, front, HERE));
+        let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
+        assert_eq!(does(&snapshot), (profile, &*end, !asks, !asks), "{name}");
+    });
+}
+
+/// One that ends at another event of the same key is another end, too: the
+/// recording goes on as drawn in front, and ends as drawn there.
+#[test]
+fn an_end_drawn_at_another_event_in_front_ends_as_drawn_there() {
+    each_way(|library, ways, asks, name| {
+        let [began, front] = ways;
+        let drawn = [held(HERE, asks), tapped(HERE, !asks)];
+        let settings = drawn_in_both(library, ways, drawn);
+        let end = own_end_on(&settings, front, HERE);
+        assert_eq!(end, own_end_on(&settings, began, HERE), "{name}: a number");
+        let mut desk = Desk::new(&settings, KeyPlatform::current(), library);
+        desk.profile(began);
+        desk.press(HERE);
+        desk.until(desk.now + 2 * HOLD_MS);
+        desk.profile(front);
+        desk.release(HERE);
+        assert!(desk.records(), "{name}: it runs on");
+        desk.tap(HERE);
+        assert_eq!(desk.differed(), 0, "{name}");
+        let snapshot = ends_with(&desk, began, front);
+        let (profile, end) = (front.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
+        assert_eq!(does(&snapshot), (profile, &*end, !asks, !asks), "{name}");
     });
 }
