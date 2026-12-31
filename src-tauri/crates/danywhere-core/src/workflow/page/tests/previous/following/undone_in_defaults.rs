@@ -982,3 +982,71 @@ fn whatever_is_undone_leaves_every_profile_what_it_held_for_long() {
     let counts = sequences(100..148, 20);
     println!("{} undone", counts.undone);
 }
+
+/// A change made in the profile of `memory` and undone leaves it as it was,
+/// its lists too, though they could say its workflow with another shortcut or
+/// without one.
+fn undone_in_the_profile(memory: &MemoryFile) {
+    let before = held(memory);
+    assert_eq!(before[PROFILE].lossless, Some(false));
+    let end = end_in(memory, &profile_scope()).id;
+    for edit in [
+        json!({ "op": "set_hold_ms", "ms": 700 }),
+        json!({ "op": "remove_exit", "exit": end }),
+    ] {
+        let done = edited(memory, &profile_scope(), edit.clone());
+        edited(memory, &profile_scope(), done.undo.unwrap());
+        unchanged(&before, memory, &edit.to_string());
+    }
+}
+
+#[test]
+fn an_undo_in_a_profile_leaves_its_instruction_shortcut_on_after_a_template_of_the_defaults() {
+    // The template's choice when a dictation is post-processed gives the
+    // shortcut something to do, which the profile's drawing doesn't have.
+    let memory = with_profile();
+    let lists = defaults_hold(&memory);
+    hold_ms(&memory, &profile_scope(), 900);
+    hold_ms(&memory, &profile_scope(), lists);
+    let template = PlannedChange::ApplyTemplate {
+        scope: Scope::Defaults,
+        template: Template::OneKeyAsSpoken,
+    };
+    made(&memory, template).unwrap();
+    let listed = &held(&memory)[PROFILE].rest["values"]["instruction_keys"];
+    assert_eq!(listed.as_array().map(Vec::len), Some(1));
+    undone_in_the_profile(&memory);
+}
+
+#[test]
+fn an_undo_in_a_profile_leaves_a_shortcut_of_its_lists_the_keys_it_has_there() {
+    // The hold time the lists go by becomes the drawing's.
+    let memory = with_second_end();
+    hold_ms(&memory, &profile_scope(), 900);
+    edited(&memory, &profile_scope(), renamed("f6", "f9"));
+    crate::settings::update(&memory, |settings| {
+        settings.hold_threshold_ms = 900;
+        Ok(())
+    })
+    .unwrap();
+    undone_in_the_profile(&memory);
+}
+
+#[test]
+fn an_undo_goes_in_though_the_lists_can_t_have_the_old_key_back() {
+    // The drawing of a profile has the new key by now, its cancel the old one.
+    let memory = with_second_end();
+    hold_ms(&memory, &profile_scope(), 900);
+    let done = edited(&memory, &Scope::Defaults, renamed("f6", "f10"));
+    crate::settings::update(&memory, |settings| {
+        let mut cancel = crate::profiles::default_values(settings).bindings["cancel"].clone();
+        cancel.current_binding = "f6".to_string();
+        let cancel = serde_json::to_value(cancel).unwrap();
+        crate::profile_layers::set_entry(settings, &profile_scope(), "bindings", "cancel", cancel)
+    })
+    .unwrap();
+    let before = held(&memory);
+    edited(&memory, &Scope::Defaults, done.undo.unwrap());
+    assert!(has_key(&memory, &Scope::Defaults, "f6") && !has_key(&memory, &Scope::Defaults, "f10"));
+    assert_eq!(held(&memory)[PROFILE], before[PROFILE]);
+}
