@@ -875,3 +875,48 @@ fn a_key_no_action_can_press_here_is_stored_and_its_box_says_which_and_why() {
 }
 
 // ---- An action taken away ----------------------------------------------------
+
+/// A transition stands for a start of its own wherever among its actions it
+/// begins a recording, whatever becomes of the one before; not where it stops
+/// that one, whose spoken instruction it then goes on to, and not where it begins
+/// none.
+#[test]
+fn a_transition_that_begins_a_recording_is_a_start_of_its_own() {
+    let (lists, _) = on_macos();
+    let stands_for = |from: u32, steps: &str| {
+        let steps: Vec<_> = steps.split(' ').map(|step| json!({ "do": step })).collect();
+        let workflow: Workflow = serde_json::from_value(json!({
+            "format": 1, "hold_ms": 300, "exits": [{
+                "id": "drawn", "from": from, "on": "press", "keys": "f9", "to": 2,
+                "steps": steps,
+            }],
+        }))
+        .unwrap();
+        origins_of(&workflow, &lists).remove("drawn")
+    };
+    let starts = |binding_id: String| Some(Origin::Starts { binding_id });
+    for steps in [
+        "start_recording",
+        "start_secret",
+        "discard_recording start_recording",
+        "discard_recording start_secret",
+        "discard_recording pass_key start_recording",
+        "discard_recording pass_key start_secret",
+        "send_key discard_recording start_recording",
+    ] {
+        let own = starts(decide::binding_in_state("drawn"));
+        assert_eq!(stands_for(1, steps), own, "{steps}");
+    }
+    let own = starts(decide::binding_of_exit("drawn"));
+    assert_eq!(stands_for(REST, "send_key start_recording"), own);
+    for steps in [
+        "discard_recording",
+        "discard_recording pass_key",
+        "reveal_recording",
+        "append_typed",
+        "stop_recording recognize start_instruction",
+        "stop_recording recognize post_process start_instruction",
+    ] {
+        assert_eq!(stands_for(1, steps), None, "{steps}");
+    }
+}

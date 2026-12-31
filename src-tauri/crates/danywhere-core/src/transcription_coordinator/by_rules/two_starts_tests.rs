@@ -599,3 +599,6 @@ fn a_second_start_after_the_application_in_front_changed_ends_as_drawn() {
     assert_eq!(later(&mut desk, 500), "stop: ");
     assert_eq!(desk.keys(), at_work);
 }
+
+#[path = "two_starts_by_hand_tests.rs"]
+mod by_hand;

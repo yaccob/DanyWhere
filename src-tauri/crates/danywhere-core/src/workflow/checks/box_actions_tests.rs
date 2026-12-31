@@ -206,3 +206,91 @@ fn the_checks_take_what_the_page_offers_and_nothing_else_of_the_table() {
         wrong.join("\n")
     );
 }
+
+/// How a transition out of a state is triggered: the ways to state 1, where the
+/// table's phase is, and the start of the one that does its actions there.
+const TRIGGERS: [(&str, &[&str], &str); 4] = [
+    ("press", &[], "1 press f8 2:"),
+    ("release", &["1 press f8 3:"], "3 release f8 2:"),
+    (
+        "time",
+        &["1 press f8 3:", "3 release f8 1:"],
+        "3 time f8 2:",
+    ),
+    ("command", &[], "1 command toggle 2:"),
+];
+
+/// Everything the page offers, in every state it offers it in, drawn on a way
+/// that brings a text and tied to no entry of the lists: the app carries it out.
+/// Not without an entry are what goes on to a spoken instruction, and a command
+/// that ends a recording; the page ties both to one (`needsEntry` in
+/// `boxActions.ts`).
+#[test]
+fn the_app_carries_out_what_the_page_offers() {
+    use crate::workflow::{edit, stored, Made};
+    let made = |workflow: Workflow| Made {
+        workflow,
+        left_out: Vec::new(),
+        origins: HashMap::new(),
+        not_carried_out: HashMap::new(),
+    };
+    let runs = |ways: &[String], does: &str| {
+        let drawn = workflow(ways);
+        let named = edit::named(&drawn, &context(), |running| made(running.clone()));
+        let mut running = stored::what_runs(named).0.workflow.exits.into_iter();
+        let at = ways.iter().position(|way| way == does).expect("its way");
+        running.any(|exit| exit.id == format!("w{at}"))
+    };
+    let home = |runs: &str| match runs {
+        "idle" => "",
+        "secret" => "reveal_recording stop_recording recognize history insert",
+        "text" => "stop_recording recognize history insert",
+        _ => "stop_recording recognize post_process_with_instruction history insert",
+    };
+    let begun = |phase: &str| match phase {
+        "idle" => "",
+        "secret" => "start_secret",
+        "text" => "start_recording",
+        _ => "start_instruction",
+    };
+    let mut wrong = Vec::new();
+    let mut drawn = 0;
+    for row in rows() {
+        let Row::Has(case) = row else { continue };
+        let Some(after) = case.runs.as_deref().filter(|_| case.stands) else {
+            continue;
+        };
+        let to_it = format!("0 press f7 1:{}", begun(&case.phase));
+        let mut each: Vec<(&str, Vec<String>, String)> = Vec::new();
+        for (trigger, before, way) in TRIGGERS {
+            let mut ways = vec![to_it.clone()];
+            ways.extend(before.iter().map(|way| way.to_string()));
+            each.push((trigger, ways, format!("{way} {}", case.steps)));
+        }
+        if case.phase == "idle" {
+            let does = format!("0 press f8 2:{}", case.steps);
+            each.push(("press at rest", Vec::new(), does));
+        }
+        for (trigger, mut ways, does) in each {
+            ways.push(does.clone());
+            ways.push(format!("2 press f9 4:{}", home(after)));
+            ways.push("4 release f9 0:".to_string());
+            // And another way home, beside the actions.
+            ways.push(format!("1 press f10 5:{}", home(&case.phase)));
+            if does.starts_with('3') {
+                ways.push(format!("3 press f10 5:{}", home(&case.phase)));
+            }
+            ways.push("5 release f10 0:".to_string());
+            drawn += 1;
+            let stops = case.steps.contains("stop_recording");
+            let cuts = stops && case.steps.contains("start_instruction");
+            let expected = !(cuts || stops && trigger == "command");
+            if runs(&ways, &does) != expected {
+                wrong.push(format!("{trigger}, {}: {}", case.phase, case.steps));
+            }
+        }
+    }
+    assert!(drawn > 400, "{drawn}");
+    let count = wrong.len();
+    assert!(wrong.is_empty(), "{count} of {drawn}: {wrong:#?}");
+}
