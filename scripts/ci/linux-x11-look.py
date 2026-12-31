@@ -968,6 +968,11 @@ def keep_data(name):
     return folder
 
 
+# The parts that update, each with the post-processing mode 0.11.1 has before: "never" takes no instruction shortcut, so
+# the workflow made of the shortcuts has none; the factory's mode, "On Request" on the page, does.
+UPDATES = {"update": "never", "update-on-request": "with_instruction_key"}
+
+
 def update(options, speech):
     work = os.path.join(HOME, "look")
     app = App(options.kind)
@@ -979,6 +984,7 @@ def update(options, speech):
         "custom_words": ["Zirbenholz"],
         "append_trailing_space": True,
         "whats_new_last_seen_version": "0.11.1",
+        "post_process_mode": UPDATES[options.part],
     }
     first_settings(options.speech, **chosen)
     check("u1-old-starts", "0.11.1 starts", old_version, app.start())
@@ -1015,6 +1021,8 @@ def update(options, speech):
     with open(os.path.join(before, "settings_store.json"), encoding="utf-8") as source:
         lines = len(source.read().splitlines())
     check("u3-own-file", "0.11.1 wrote the settings itself, and no workflow", f"{lines} lines, {sorted(os.listdir(before))}", lines > 100 and "workflows.json" not in os.listdir(before) and "workflow" not in kept)
+    modes = [layer.get("post_process_mode") for layer in (kept, kept.get("default_values") or {})]
+    check("u3-mode", f"0.11.1 post-processes by {chosen['post_process_mode']}", modes, modes == [chosen["post_process_mode"]] * 2)
     new_version = app.version()
     check("u4-version", "another version than before", f"{old_version} → {new_version}", new_version != old_version and options.expect in new_version)
     check("u4-starts", "the new version starts", new_version, app.start())
@@ -1026,7 +1034,7 @@ def update(options, speech):
         json.dump(now, target, indent=1, sort_keys=True)
     changed = {k: (v if len(str(v)) < 90 else "…", now.get(k, "<gone>") if len(str(now.get(k))) < 90 else "…") for k, v in kept.items() if now.get(k, "<gone>") != v}
     say(f"settings that differ: {changed}")
-    for name in ("hold_threshold_ms", "custom_words", "append_trailing_space", "selected_model", "spoken_languages", "onboarding_completed"):
+    for name in ("hold_threshold_ms", "custom_words", "append_trailing_space", "selected_model", "spoken_languages", "onboarding_completed", "post_process_mode"):
         check(f"u5-setting-{name}", kept.get(name), now.get(name), kept.get(name) == now.get(name))
     excluded = now["dictation_context"]["excluded_apps"]
     check("u5-setting-excluded", "Made Up Vault still excluded", "Made Up Vault" in excluded, "Made Up Vault" in excluded)
@@ -1063,7 +1071,7 @@ def update(options, speech):
 def main():
     global out, desk
     parser = argparse.ArgumentParser()
-    parser.add_argument("part", choices=["look", "update", "keys"])
+    parser.add_argument("part", choices=["look", *UPDATES, "keys"])
     parser.add_argument("--kind", required=True, choices=["deb", "appimage"])
     parser.add_argument("--package", required=True)
     parser.add_argument("--released")

@@ -72,6 +72,8 @@ jobs:
         exclude:
           - part: "update"
             wm: "openbox"
+          - part: "update-on-request"
+            wm: "openbox"
           - part: "keys"
             kind: "deb"
             wm: "openbox"
