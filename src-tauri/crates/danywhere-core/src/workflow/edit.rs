@@ -27,7 +27,7 @@
 //! keys follow, in that order; only the values its steps run with may
 //! differ.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
