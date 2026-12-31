@@ -9,6 +9,9 @@ use crate::dictation_snapshot::{build_at_end, DictationSnapshot, SnapshotInputs}
 use crate::settings::PostProcessMode;
 use crate::workflow::Origin;
 
+#[path = "workflow_end_renamed_tests.rs"]
+mod renamed;
+
 const WORKS_APP: &str = "org.example.work";
 const OTHER_APP: &str = "org.example.other";
 
