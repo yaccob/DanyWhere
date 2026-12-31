@@ -149,3 +149,46 @@ fn a_release_during_a_recording_leads_where_one_in_another_profile_does() {
     run.does(Happening::Cancel);
     assert_eq!(run.place, elsewhere);
 }
+
+/// Whatever the order of the keys, the hold times, a cancel and a change of
+/// the profile: nothing recorded and every key up, the workflow is in a state
+/// a key leads on from. Also where the tap only presses a key.
+#[test]
+fn no_order_of_the_keys_leaves_a_state_waiting_for_one_that_is_up() {
+    let mut presses = tapped_or_held();
+    for exit in &mut presses.exits {
+        if let Some(at) = exit.id.strip_prefix("tapped ") {
+            exit.steps = vec![Step::with_key(Action::SendKey, "return")];
+            exit.to = at.parse().unwrap();
+        }
+    }
+    for workflow in [tapped_or_held(), presses] {
+        let evaluator = run_of(&workflow).evaluator;
+        let mut known = HashSet::from([Place::rest()]);
+        let mut open = vec![Place::rest()];
+        while let Some(place) = open.pop() {
+            let mut next = Vec::new();
+            for keys in ["f7", "f8", "f9"].map(str::to_string) {
+                let is_down = place.down.iter().any(|down| down.keys == keys);
+                if is_down && !place.records() {
+                    next.push(evaluator.leads_on(&place, &keys, 0));
+                }
+                let events = match is_down {
+                    true => vec![Happening::Hold(keys.clone()), Happening::Release(keys)],
+                    false => vec![Happening::Press(keys)],
+                };
+                for event in events.iter().chain([&Happening::Cancel]) {
+                    next.push(evaluator.step(&place, event, 0).place);
+                }
+            }
+            for next in next {
+                let waits = !next.records() && next.down.is_empty() && next.state % 10 != 0;
+                assert!(!waits, "{place:?} leads to {next:?}");
+                if known.insert(next.clone()) {
+                    open.push(next);
+                }
+            }
+        }
+        assert!(known.len() > 10, "{}", known.len());
+    }
+}

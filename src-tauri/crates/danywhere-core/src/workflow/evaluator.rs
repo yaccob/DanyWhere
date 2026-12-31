@@ -452,22 +452,29 @@ impl Evaluator {
             shows: false,
             ..down.clone()
         });
-        origin.state = self.led_on(origin.stood, &origin.gone);
+        let led = self.led_on(origin.stood, &origin.gone);
+        if led.is_none() {
+            origin.down.clear();
+        }
+        origin.state = led.unwrap_or(place.quiet);
     }
 
-    /// Where the releases of `gone` lead from `state`, where nothing is
-    /// recorded, as far as they only lead on ([`only_led`]).
-    fn led_on(&self, state: u32, gone: &[Down]) -> u32 {
-        gone.iter().enumerate().fold(state, |state, (at, down)| {
-            let place = Place {
-                state,
-                down: gone[at..].to_vec(),
-                ..Place::rest()
-            };
+    /// Where the releases of `gone`, whose actions nobody carries out, lead
+    /// from `state`, where nothing is recorded. None where one of them does
+    /// more than lead on ([`only_led`]): that is the last state without a
+    /// recording and with no key down ([`Place::quiet`]).
+    fn led_on(&self, state: u32, gone: &[Down]) -> Option<u32> {
+        let mut place = Place {
+            state,
+            down: gone.to_vec(),
+            ..Place::rest()
+        };
+        for down in gone {
             let mut answer = Answer::nothing_at(&place);
             self.release(&mut answer, &down.reported);
-            only_led(answer).map_or(state, |place| place.state)
-        })
+            place = only_led(answer)?;
+        }
+        Some(place.state)
     }
 
     /// Where `place`, where nothing is recorded, is once `keys` went up at
@@ -495,7 +502,8 @@ impl Evaluator {
 
     /// Where a recording at `place` came from with `keys` down there again,
     /// and that key, where its release led on from there: a state that lasts
-    /// while a key is down is back with it (`origin_again`).
+    /// while a key is down is back with it (`origin_again`), but none whose
+    /// key would do more as it goes up again.
     fn origin_again(&self, place: &Place, keys: &str) -> Option<(Origin, Down)> {
         if matches!(place.recording, Recording::None | Recording::Secret) {
             return None;
@@ -503,9 +511,9 @@ impl Evaluator {
         let mut origin = place.origin.clone();
         let is_it = |down: &Down| crate::key_sides::identical_press(&down.reported, keys);
         let at = origin.gone.iter().rposition(is_it)?;
+        let before = self.led_on(origin.stood, &origin.gone)?;
         let down = origin.gone.remove(at);
-        let before = origin.state;
-        origin.state = self.led_on(origin.stood, &origin.gone);
+        origin.state = self.led_on(origin.stood, &origin.gone)?;
         origin.down.push(down.reported.clone());
         (origin.state != before).then_some((origin, down))
     }
@@ -1191,7 +1199,13 @@ impl Evaluator {
                     .iter()
                     .any(|down| self.same(&down.keys, &gone.keys))
             });
-            place.state = self.led_on(place.state, &gone);
+            match self.led_on(place.state, &gone) {
+                Some(state) => place.state = state,
+                None => {
+                    place.state = place.quiet;
+                    let_go_but(answer, Some(KeyIs::Up), &[]);
+                }
+            }
         }
         let begins = before == Recording::None && after != Recording::None;
         if begins {
