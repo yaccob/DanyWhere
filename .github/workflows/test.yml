@@ -126,7 +126,7 @@ jobs:
         if: runner.os == 'Linux' && matrix.part == 'every other crate'
         timeout-minutes: 15
         run: |
-          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libgtk-layer-shell-dev xvfb xclip sway wl-clipboard wtype python3-gi gir1.2-gtk-3.0
+          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libgtk-layer-shell-dev xvfb xclip sway wl-clipboard wtype xdotool python3-gi gir1.2-gtk-3.0
 
       # The app's test programs need the Windows manifest tauri-build gives
       # the binaries only (src-tauri/build.rs, windows_test_manifest).
@@ -199,6 +199,30 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'Linux' && matrix.part == 'every other crate' }}
         timeout-minutes: 20
         run: bash scripts/ci/wtype-gtk3-tests.sh --exclude danywhere-core --locked --config ../scripts/ci/full-tests.toml
+
+      # The app's tests that need an X server, `ignore`d above, among them a
+      # dictation's text that waits while a shortcut's key is held (BUILD.md,
+      # "The X11 shortcut test"). Without xdotool they leave its way out and
+      # say nothing, so it is asked for first. As many have to pass as the
+      # app ignores for this reason: a filter that finds no test, or misses
+      # one, is red. After failed tests too.
+      - name: Run the shortcuts' tests on X11 (Linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' && matrix.part == 'every other crate' }}
+        timeout-minutes: 10
+        working-directory: src-tauri
+        shell: bash
+        run: |
+          command -v xdotool || { echo "error: no xdotool"; exit 1; }
+          xvfb-run -a -s -noreset \
+            cargo test --config ../scripts/ci/full-tests.toml ${{ matrix.crates }} --lib --locked on_x11 -- --include-ignored --test-threads=1 |
+            tee "$RUNNER_TEMP/on-x11.txt"
+          passed=$(awk '/^test result:/ { sum += $4 } END { print sum + 0 }' "$RUNNER_TEMP/on-x11.txt")
+          ignored=$(grep -rF '#[ignore = "needs an X server"]' src | wc -l)
+          echo "On X11 $passed of the app's $ignored tests that need an X server passed"
+          if [ "$passed" -eq 0 ] || [ "$passed" -ne "$ignored" ]; then
+            echo "error: not every test of the app that needs an X server ran"
+            exit 1
+          fi
 
       # Clippy runs after failed tests too, for the same reason. A lint
       # denied in one crate would leave the crates built on it unchecked, so
