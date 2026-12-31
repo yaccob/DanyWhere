@@ -20,6 +20,7 @@ import { drawView } from "@/lib/workflowDiagram/drawView";
 import RecordingOverlay from "@/overlay/RecordingOverlay";
 import i18n from "@/i18n";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { drawnTexts } from "@/test/drawnTexts";
 import { binding, settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import stored from "@/components/settings/workflow/testdata/views.json";
@@ -152,8 +153,14 @@ describe("the page Workflow", () => {
     mockCommand("getWorkflowView", async () => ok(view));
     await renderPage(<WorkflowSettings />, { settings: settingsWith({}) });
     const picture = () =>
-      screen.queryByTestId("workflow-picture")?.querySelector("svg")
-        ?.textContent ?? "";
+      [
+        ...(screen
+          .queryByTestId("workflow-svg")
+          ?.querySelectorAll("[data-box]") ?? []),
+      ]
+        .flatMap(drawnTexts)
+        .map(({ textContent }) => textContent)
+        .join("\n");
     await waitFor(() => expect(picture()).toContain("press ⌥⌃Z"), {
       timeout: 10_000,
     });
