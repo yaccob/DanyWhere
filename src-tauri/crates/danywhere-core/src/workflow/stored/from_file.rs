@@ -17,7 +17,7 @@ use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::checks::{faults, CheckContext, POST_PROCESS_NEVER};
 use crate::workflow::complete::{circles_of, COMPLETE};
 use crate::workflow::edit::of_end::{ended_as, ENDED_AS};
-use crate::workflow::edit::{HOLD_MS_MAX, HOLD_MS_MIN, LIKE, STANDS_FOR};
+use crate::workflow::edit::{is_on, HOLD_MS_MAX, HOLD_MS_MIN, LIKE, STANDS_FOR};
 use crate::workflow::model::{Action, Stored, Workflow, OTHER_KEY};
 use crate::workflow::numbers::drawn::{keep_known, DRAWN};
 
@@ -164,10 +164,8 @@ fn readable(
         return refused("hold-time-out-of-range");
     }
     let mut steps = workflow.exits.iter().flat_map(|exit| &exit.steps);
-    let waits_for = |key: &str| {
-        let mut keys = workflow.exits.iter().filter_map(|exit| exit.keys.as_ref());
-        key == OTHER_KEY || keys.any(|keys| crate::key_sides::identical_press(keys, key))
-    };
+    let waits_for =
+        |key: &str| key == OTHER_KEY || workflow.exits.iter().any(|exit| is_on(exit, key));
     if steps
         .any(|step| step.action == Action::PassKey && !step.key.as_deref().is_some_and(waits_for))
     {

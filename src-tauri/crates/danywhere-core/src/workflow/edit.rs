@@ -552,38 +552,15 @@ pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> R
             }
         }
         Edit::RenameKey { from, to } => {
-            let mut found = false;
-            for exit in workflow.exits.iter_mut() {
-                if exit.on == On::Command {
-                    continue;
-                }
-                if exit
-                    .keys
-                    .as_deref()
-                    .is_some_and(|keys| identical_press(keys, from))
-                {
-                    exit.keys = Some(to.trim().to_string());
-                    found = true;
-                }
-            }
-            if !found {
+            let exits = workflow.exits.iter();
+            let on_it = exits.filter(|exit| exit.on != On::Command && is_on(exit, from));
+            let exits: Vec<String> = on_it.map(|exit| exit.id.clone()).collect();
+            if exits.is_empty() {
                 return Err(Refused::new(format!("key-not-found:{from}")));
             }
-            // The key a step hands on is the one that was pressed.
-            for step in workflow.exits.iter_mut().flat_map(|exit| &mut exit.steps) {
-                let named = step.key.as_deref();
-                if step.action == Action::PassKey
-                    && named.is_some_and(|key| identical_press(key, from))
-                {
-                    step.key = Some(to.trim().to_string());
-                }
-            }
+            change_key(workflow, &exits, to)?;
         }
-        Edit::ChangeKey { exits, keys } => {
-            for exit in exits {
-                exit_mut(workflow, exit)?.keys = Some(keys.trim().to_string());
-            }
-        }
+        Edit::ChangeKey { exits, keys } => change_key(workflow, exits, keys)?,
         Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
         Edit::SetPieces { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
         Edit::SetTarget { exit, to } => {
@@ -775,6 +752,42 @@ fn hold_ms_in_range(ms: u64) -> Result<(), Refused> {
             "hold-time-out-of-range:{HOLD_MS_MIN}-{HOLD_MS_MAX}"
         )))
     }
+}
+
+/// Whether `exit` waits for the key `keys`.
+pub(super) fn is_on(exit: &Exit, keys: &str) -> bool {
+    let on = exit.keys.as_deref();
+    on.is_some_and(|on| identical_press(on, keys))
+}
+
+/// Puts `to` in the place of the key the boxes `exits` are on, also where one
+/// of them lets that key through, and where any other box does once none waits
+/// for it any more.
+fn change_key(workflow: &mut Workflow, exits: &[String], to: &str) -> Result<(), Refused> {
+    let to = Some(to.trim().to_string());
+    let mut had = Vec::new();
+    for exit in exits {
+        had.extend(std::mem::replace(
+            &mut exit_mut(workflow, exit)?.keys,
+            to.clone(),
+        ));
+    }
+    let waits = |key: &String| workflow.exits.iter().any(|exit| is_on(exit, key));
+    let gone: Vec<String> = had.iter().filter(|key| !waits(key)).cloned().collect();
+    for exit in &mut workflow.exits {
+        let old = if exits.contains(&exit.id) {
+            &had
+        } else {
+            &gone
+        };
+        for step in &mut exit.steps {
+            let is_old = |key: &String| old.iter().any(|old| identical_press(old, key));
+            if step.action == Action::PassKey && step.key.as_ref().is_some_and(is_old) {
+                step.key = to.clone();
+            }
+        }
+    }
+    Ok(())
 }
 
 fn exit_mut<'w>(workflow: &'w mut Workflow, id: &str) -> Result<&'w mut Exit, Refused> {
