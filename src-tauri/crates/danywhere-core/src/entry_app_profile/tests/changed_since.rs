@@ -573,6 +573,9 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
             let there = there.map(|run| run.end.is_some());
             // One that is gone gives a job in the application's profile nothing either.
             let mistaken = since.starts_with("gone,") && !follows && there == Ok(true);
+            // Nor does a drawn one that lies in the defaults the profile follows.
+            let elsewhere = kind == Kind::Drawn && since.starts_with("nothing, the profile");
+            let mistaken = mistaken || elsewhere && there != Ok(false);
             let right = asked == expected && right_old && known && !mistaken;
             wrong += usize::from(!right);
             table.push(format!(

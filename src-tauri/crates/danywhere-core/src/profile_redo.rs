@@ -17,8 +17,8 @@
 //!
 //! Context and "Append" come from the end shortcut the dictation ended with
 //! (`end_keys`); in the target profile the end shortcut with the same id
-//! applies ([`end_in`]), a box's own end only on the same key
-//! (`end_keys::find_end_on`): without it the text asks nobody there it didn't
+//! applies ([`end_in`]), a box's own end only where it is that one
+//! (`end_keys::find_end_taken`): without it the text asks nobody there it didn't
 //! ask as it was dictated. Whether it post-processes follows the target's mode,
 //! whether an instruction key was pressed during the recording (variant b,
 //! 2026-11-26) and the box "Post-process" of that end in the target
@@ -43,7 +43,7 @@ use std::sync::Mutex;
 use log::{info, warn};
 
 use crate::dictation_context::{ContextQuery, EntryContextOutcome, WordReplacement};
-use crate::end_keys::{find_end_on, EndChoice, EndKey};
+use crate::end_keys::{find_end_taken, EndChoice, EndKey};
 use crate::history_entry::{HistoryEntry, TranscribedWith};
 use crate::history_versions::{HistoryVersion, PostProcessTarget, PostProcessed, VersionAuthor};
 use crate::notice_board::NoticeBoard;
@@ -758,11 +758,12 @@ fn redo_for_insert(
             carried: None,
         });
     };
-    // DanyWhere: a box's own end is the target's only on the key the dictation
-    // ended by; one of its number on another key isn't it.
+    // DanyWhere: a box's own end is the target's only where it is the one the
+    // dictation took; another of its number isn't it.
     let there = crate::workflow::stored::followed(&settings, target_values.clone());
+    let through = made.ended_through.as_ref();
     let is_there = !matches!(made.choice, Some(EndChoice::OfBox(_)))
-        || find_end_on(&there, &made.end.id, &made.end.shortcut).is_some();
+        || find_end_taken(&there, &made.end.id, &made.end.shortcut, through).is_some();
     let mut target_end = end_in(&target_values, &made.end);
     if !is_there {
         target_end = made.end.clone();
@@ -775,7 +776,6 @@ fn redo_for_insert(
     // target's workflow, where a person changed it, decides there as it
     // would decide a dictation's end: its own values, its prompt and what
     // goes along, whether it post-processes and how the text goes in.
-    let through = made.ended_through.as_ref();
     let its_exit = made.choice.as_ref().filter(|_| is_there);
     let exit = its_exit.and_then(|choice| {
         crate::dictation_snapshot::changed_exit(
