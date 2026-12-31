@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use crate::key_reports::Waits;
 
 use super::checks::{phase_after, phases_of, Phase, Phases};
+use super::down::is_as_pressed;
 use super::keys::Keys;
 use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
 use super::rules::{
@@ -1069,10 +1070,11 @@ impl Evaluator {
             return;
         };
         let recording = self.recorded_at(place);
-        let mut ways = self.ways_from(place.state).iter();
-        let way = ways.find(|way| {
+        let ways = self.ways_from(place.state).iter();
+        let ways = ways.filter(|way| {
             self.waits(way, &On::Release, &place.down[at]) && self.runs(place, &way.exit)
         });
+        let way = ways.min_by_key(|way| !is_as_pressed(&way.exit, &place.down[at].keys));
         let down = place.down.remove(at);
         self.leads_the_origin_on(place, &down);
         if let Some(way) = way {

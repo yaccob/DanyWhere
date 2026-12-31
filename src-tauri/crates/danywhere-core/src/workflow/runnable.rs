@@ -39,7 +39,7 @@ use specta::Type;
 use crate::append_text::CantSend;
 
 use super::checks::{first_lacking, phase_by_steps, Need};
-use super::down::{named, Down, Held};
+use super::down::{is_as_pressed, named, Down, Held};
 use super::evaluator::Place;
 use super::keys::Keys;
 use super::keys_at::StatePhase;
@@ -614,7 +614,7 @@ impl Arrivals {
                 };
                 out.exits.push((at, leads));
             }
-            for &key in from.held.keys() {
+            for (&key, pressed) in &from.held {
                 let mut without = from.clone();
                 without.held.remove(&key);
                 without.passed.remove(&key);
@@ -623,9 +623,13 @@ impl Arrivals {
                 let by = |at: &&usize| {
                     boxes.exits[**at].on == On::Release && boxes.key_of[**at] == Some(key)
                 };
-                // Of several the one that runs.
+                // Of several the one that runs, as the evaluator takes them.
                 let by = boxes.out[&from.state].iter().filter(by).copied();
-                let by = by.min_by_key(|at| boxes.stopped.contains_key(&boxes.exits[*at].id));
+                let by = by.min_by_key(|at| {
+                    let exit = &boxes.exits[*at];
+                    let stopped = boxes.stopped.contains_key(&exit.id);
+                    (stopped, !is_as_pressed(exit, &pressed.name))
+                });
                 if let Some(without) = add(without) {
                     out.ups.push(Up { key, by, without });
                 }

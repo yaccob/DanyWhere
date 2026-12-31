@@ -138,3 +138,10 @@ pub(super) fn named(exit: &Exit) -> Option<&str> {
     let of_a_key = matches!(exit.on, On::Press | On::Release | On::Time);
     (of_a_key && name != OTHER_KEY).then_some(name)
 }
+
+/// Whether `exit` waits for the very combination `pressed`. Of several releases
+/// of one main key in a state that one counts as the key goes up, and only where
+/// none is drawn for it the first one.
+pub(super) fn is_as_pressed(exit: &Exit, pressed: &str) -> bool {
+    named(exit).is_some_and(|name| crate::key_sides::same_press(name, pressed))
+}
