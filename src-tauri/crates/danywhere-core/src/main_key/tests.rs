@@ -867,3 +867,42 @@ fn a_main_key_is_held_while_it_is_down_since_a_press_or_before_its_shortcut() {
     keys.lose(Key::F8);
     assert!(!holds(Key::F8), "nobody can say");
 }
+
+/// The library reports a press up to 50 ms late, and the key has the keyboard
+/// from its press on.
+#[test]
+fn any_shortcuts_key_counts_as_held_before_its_press_is_reported() {
+    let keys = Arc::new(FakeKeys::default());
+    let gate = gate_of(&keys, Reported::WithItsMainKey);
+    gate.registers("ctrl+alt+space");
+    gate.registers("ctrl+shift");
+    assert!(!gate.holds_any(), "nothing is down");
+    keys.press(Key::F9);
+    assert!(!gate.holds_any(), "no shortcut's key");
+    keys.press(Key::Space);
+    assert!(gate.holds_any(), "down, not reported yet");
+    let (tx, _rx) = mpsc::channel();
+    assert!(gate.pressed("ctrl+alt+space", Instant::now(), telling(&tx, "pressed")));
+    assert!(gate.holds_any());
+    // Unregistered while it is down it still has the keyboard.
+    gate.ends_with_its_key("ctrl+alt+space");
+    gate.let_go("ctrl+alt+space");
+    assert!(gate.holds_any());
+    keys.lift(Key::Space);
+    assert!(!gate.holds_any(), "up");
+    gate.look(Instant::now());
+    keys.press(Key::Space);
+    assert!(!gate.holds_any(), "no shortcut's key any more");
+}
+
+#[test]
+fn a_shortcut_that_is_gone_or_cannot_be_read_holds_nothing_back() {
+    let keys = Arc::new(FakeKeys::default());
+    keys.press(Key::F9);
+    keys.lose(Key::F9);
+    let unread = gate_of(&keys, Reported::WithItsMainKey);
+    for gate in [unread, MainKeyReleases::by_hand(None)] {
+        gate.registers("f9");
+        assert!(!gate.holds_any());
+    }
+}

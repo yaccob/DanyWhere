@@ -698,3 +698,62 @@ fn on_a_keyboard_that_cannot_be_read_no_shortcut_takes_our_key_for_the_persons()
         }
     }
 }
+
+/// The keys down, and whether they can be read.
+struct Down(&'static [Key], bool);
+
+impl crate::main_key::KeyState for Down {
+    fn down(&self, key: Key) -> Option<bool> {
+        self.1.then(|| self.0.contains(&key))
+    }
+}
+
+/// What waits while the person holds `down` with shortcuts on Ctrl+Alt+Space
+/// and F9: a text, an Enter, an F9.
+fn waiting(
+    down: Down,
+    platform: KeyPlatform,
+    implementation: KeyboardImplementation,
+    modifier: bool,
+) -> [bool; 3] {
+    let held = MainKeyReleases::by_hand(Some(Arc::new(down)));
+    if implementation == KeyboardImplementation::Tauri {
+        held.registers("ctrl+alt+space");
+        held.registers("f9");
+    }
+    let here = KeysHere::new(platform, implementation, None);
+    let f9 = AppendKey::Other("f9".parse().unwrap());
+    [Going::Text, Going::Key(AppendKey::Enter), Going::Key(f9)]
+        .map(|going| held_down(&held, going, &here, || modifier))
+}
+
+/// One rule for everything DanyWhere sends: with Tauri's shortcuts under X11
+/// it waits for any shortcut's key, elsewhere a key of ours for that very one.
+#[test]
+fn what_goes_out_waits_for_a_key_it_would_be_lost_to() {
+    use KeyPlatform::{Linux, Macos, Windows};
+    use KeyboardImplementation::{HandyKeys, Tauri};
+    let space = || Down(&[Key::Space], true);
+    assert_eq!(waiting(space(), Linux, Tauri, false), [true; 3]);
+    for platform in [Macos, Windows] {
+        assert_eq!(waiting(space(), platform, Tauri, false), [false; 3]);
+        let f9 = Down(&[Key::F9], true);
+        let waits = waiting(f9, platform, Tauri, true);
+        assert_eq!(waits, [false, false, true], "{platform:?}: as it was");
+    }
+    for platform in [Linux, Macos, Windows] {
+        let waits = waiting(
+            Down(&[Key::Space, Key::F9], true),
+            platform,
+            HandyKeys,
+            true,
+        );
+        assert_eq!(waits, [false; 3], "{platform:?}: no key of ours is there");
+    }
+    let other = || Down(&[Key::A], true);
+    assert_eq!(waiting(other(), Linux, Tauri, false), [false; 3]);
+    // A key of ours waits for the modifiers by itself, and not for ever.
+    assert_eq!(waiting(other(), Linux, Tauri, true), [true, false, false]);
+    let unread = Down(&[Key::Space], false);
+    assert_eq!(waiting(unread, Linux, Tauri, false), [false; 3]);
+}

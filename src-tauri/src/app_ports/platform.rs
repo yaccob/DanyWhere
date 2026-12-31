@@ -164,6 +164,16 @@ impl PlatformHost for AppSide {
         Box::new(super::own_keys::ShortcutsAside::new(&self.0))
     }
 
+    fn while_a_key_is_held(&self, wait: &mut dyn FnMut()) {
+        match self
+            .0
+            .try_state::<danywhere_core::dictation_state::DictationState>()
+        {
+            Some(state) => state.delivery_turn().while_a_key_is_held(wait),
+            None => wait(),
+        }
+    }
+
     fn shortcuts_on_key(&self, key: danywhere_core::append_text::AppendKey) -> Option<bool> {
         super::own_keys::shortcuts_on_key(&self.0, key)
     }

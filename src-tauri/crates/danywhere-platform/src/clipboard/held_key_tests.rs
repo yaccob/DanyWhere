@@ -4,7 +4,7 @@
 //! its keys and fails there; at a real X server they arrive
 //! (`shortcut::tauri_impl::tests::on_x11::pasting` in the app).
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -80,25 +80,53 @@ fn a_text_touches_nothing_until_the_persons_key_is_up() {
     assert_eq!(written(&fake), [Clip::Text("Hallo".into()), before()]);
 }
 
-/// The person holds the key for the next dictation: they copy something, a
-/// second text gets ready, and both go in, in their order.
+/// The person holds the key for the next dictation and copies something
+/// meanwhile: at once, and it is what the paste puts back.
 #[test]
-fn while_a_text_waits_the_person_copies_and_the_next_text_stays_behind_it() {
+fn while_a_text_waits_the_person_can_copy() {
     let (fake, host) = held_host(0);
-    let first = pastes(&host, "one");
+    let pasting = pastes(&host, "Hallo");
     waits(&fake);
-    let second = pastes(&host, "two");
-    until("the second in line", || paste_lock().waiting() >= 1);
+    let turn = paste_lock().take_plain_within(Waits {
+        at_least: Duration::from_secs(2),
+        beyond: Duration::ZERO,
+    });
+    assert!(turn.is_some(), "the text waits out of its turn");
+    drop(turn);
     crate::clipboard_copy::copy_now(&host, "copied").unwrap();
     assert_eq!(fake.clip(), Clip::Text("copied".into()));
     fake.person_holds.store(false, Ordering::SeqCst);
-    assert_eq!(first.join().unwrap(), at_its_keys());
-    assert_eq!(second.join().unwrap(), at_its_keys());
-    let copied = || Clip::Text("copied".into());
+    assert_eq!(pasting.join().unwrap(), at_its_keys());
     let text = |text: &str| Clip::Text(text.into());
     assert_eq!(
         written(&fake),
-        [copied(), text("one"), copied(), text("two"), copied()]
+        [text("copied"), text("Hallo"), text("copied")]
+    );
+}
+
+/// An earlier paste holds the turn, and past its word, as the key goes down:
+/// the text doesn't give up on it while the person holds the key.
+#[test]
+fn a_text_that_waits_for_the_key_doesnt_wait_for_its_turn_yet() {
+    let (fake, host) = held_host(0);
+    let earlier = paste_lock().take_plain();
+    let pasting = pastes(&host, "Hallo");
+    waits(&fake);
+    drop(earlier);
+    fake.person_holds.store(false, Ordering::SeqCst);
+    assert_eq!(pasting.join().unwrap(), at_its_keys());
+}
+
+/// A text that is only copied sends nothing a key could take.
+#[test]
+fn a_text_that_isnt_inserted_waits_for_no_key() {
+    let mut settings = get_default_settings();
+    settings.paste_method = PasteMethod::None;
+    let (fake, host) = FakeHost::with_settings(&settings).host();
+    fake.person_holds.store(true, Ordering::SeqCst);
+    assert_eq!(
+        pastes(&host, "Hallo").join().unwrap(),
+        Ok(PasteOutcome::Pasted)
     );
 }
 
@@ -123,27 +151,24 @@ fn a_key_that_goes_down_before_the_pastes_keys_sends_the_text_back_to_its_wait()
 }
 
 /// An Enter of a workflow's, on its way into the chat.
-fn presses_enter(host: &Host) -> JoinHandle<Result<(), String>> {
+fn presses_enter(
+    host: &Host,
+    caller: impl PasteCaller + Send + 'static,
+) -> JoinHandle<Result<(), String>> {
     let host = host.clone();
     let chat = Some(FrontWindow::named("chat"));
     std::thread::spawn(move || {
-        press_keys(&host, vec![AppendKey::Enter], chat, After::Text, &|_| {})
+        press_keys(&host, vec![AppendKey::Enter], chat, After::Text, &caller)
     })
 }
 
-/// A key of a workflow's waits as the text does, out of the pastes' turn.
+/// A key of a workflow's waits as the text does.
 #[test]
-fn a_key_of_ours_that_waits_holds_up_nobody_either() {
+fn a_key_of_ours_waits_too() {
     let (fake, host) = held_host(0);
-    let pressing = presses_enter(&host);
+    let pressing = presses_enter(&host, |_| {});
     waits(&fake);
     assert!(!pressing.is_finished());
-    let copy = paste_lock().take_plain_within(Waits {
-        at_least: Duration::from_secs(2),
-        beyond: Duration::ZERO,
-    });
-    assert!(copy.is_some(), "a copy goes on");
-    drop(copy);
     fake.person_holds.store(false, Ordering::SeqCst);
     // Past the wait, on its way out.
     let stay = "1 key not sent: the shortcuts on it couldn't step aside \
@@ -151,40 +176,75 @@ fn a_key_of_ours_that_waits_holds_up_nobody_either() {
     assert_eq!(pressing.join().unwrap(), Err(stay.to_string()));
 }
 
-/// "Copy to Clipboard" is on, and the key after the text waits for the
-/// person's: what they copy meanwhile stays, not the dictation.
-#[cfg(unix)]
+/// One whose dictation can be cancelled, by its flag.
+struct Cancellable(Arc<AtomicBool>);
+
+impl PasteCaller for Cancellable {
+    fn waits(&self, _limit: Duration) {}
+    fn cancelled(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
 #[test]
-fn what_the_person_copies_while_a_key_after_the_text_waits_stays() {
-    use danywhere_core::settings::ClipboardHandling;
-    let mut settings = get_default_settings();
-    settings.keyboard_implementation = KeyboardImplementation::Tauri;
-    settings.paste_method = PasteMethod::ExternalScript;
-    settings.external_script_path = Some("true".into());
-    settings.clipboard_handling = ClipboardHandling::CopyToClipboard;
-    for copies in [false, true] {
-        let (fake, host) = FakeHost::with_settings(&settings).host();
-        // Down right before the text goes in, once it waited for nothing.
-        let mut goes_down = Some(fake.clone());
-        *fake.front.lock().unwrap() = Some(Box::new(move || {
-            if let Some(fake) = goes_down.take() {
-                fake.person_holds.store(true, Ordering::SeqCst);
-            }
-            Some(FrontWindow::named("chat"))
-        }));
-        let script = host.clone();
-        let pasting = std::thread::spawn(move || {
-            danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
-                paste_with_values("Hallo".into(), script, None, "{Enter}", &|_| {})
-            })
+fn a_dictation_cancelled_while_its_text_waits_puts_nothing_in() {
+    for up_first in [false, true] {
+        let (fake, host) = held_host(0);
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let pasting = std::thread::spawn({
+            let caller = Cancellable(cancelled.clone());
+            let host = host.clone();
+            move || paste_with_values("Hallo".into(), host, None, "", &caller)
         });
         waits(&fake);
-        if copies {
-            crate::clipboard_copy::copy_now(&host, "copied").unwrap();
+        cancelled.store(true, Ordering::SeqCst);
+        if up_first {
+            fake.person_holds.store(false, Ordering::SeqCst);
         }
+        assert_eq!(pasting.join().unwrap(), Ok(PasteOutcome::Cancelled));
+        assert_eq!(written(&fake), []);
         fake.person_holds.store(false, Ordering::SeqCst);
-        assert_eq!(pasting.join().unwrap(), Ok(PasteOutcome::Pasted));
-        let stays = if copies { "copied" } else { "Hallo" };
-        assert_eq!(fake.clip(), Clip::Text(stays.into()));
+        // Its turn is the next one's.
+        assert_eq!(pastes(&host, "Welt").join().unwrap(), at_its_keys());
     }
+}
+
+/// Of a cancel that comes while no key is held the paste knows nothing, as
+/// before.
+#[test]
+fn a_text_that_waits_for_nothing_isnt_asked_whether_it_was_cancelled() {
+    let (fake, host) = held_host(0);
+    fake.person_holds.store(false, Ordering::SeqCst);
+    let caller = Cancellable(Arc::new(AtomicBool::new(true)));
+    let pasted = paste_with_values("Hallo".into(), host, None, "", &caller);
+    assert_eq!(pasted, at_its_keys());
+}
+
+#[test]
+fn a_key_of_a_dictation_cancelled_while_it_waits_goes_nowhere() {
+    let (fake, host) = held_host(0);
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let pressing = presses_enter(&host, Cancellable(cancelled.clone()));
+    waits(&fake);
+    cancelled.store(true, Ordering::SeqCst);
+    let why = "1 key not sent: the dictation was cancelled";
+    assert_eq!(pressing.join().unwrap(), Err(why.to_string()));
+}
+
+/// The same key before the text: its paste says so, so that the text after it
+/// stays out, too.
+#[test]
+fn an_append_of_keys_alone_says_that_it_was_cancelled() {
+    let (fake, host) = held_host(0);
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let caller = Cancellable(cancelled.clone());
+    let chat = Some(FrontWindow::named("chat"));
+    let appending = std::thread::spawn(move || {
+        danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
+            paste_append_with_values(host, None, "{Tab}", chat, After::Nothing, &caller)
+        })
+    });
+    waits(&fake);
+    cancelled.store(true, Ordering::SeqCst);
+    assert_eq!(appending.join().unwrap(), Ok(PasteOutcome::Cancelled));
 }

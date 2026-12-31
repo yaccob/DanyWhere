@@ -191,6 +191,13 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
         ))
     }
 
+    /// Runs `wait`, which waits until the person lets go of a key, however
+    /// long: what counts how long a dictation's end takes leaves that out
+    /// (`end_run::DeliveryTurn::while_a_key_is_held`).
+    fn while_a_key_is_held(&self, wait: &mut dyn FnMut()) {
+        wait();
+    }
+
     /// The place in front now, as a text goes in there and a key after it
     /// is compared with it (`own_keys_out::front_window`).
     fn front_window(&self) -> Option<danywhere_core::own_keys::FrontWindow> {
@@ -236,7 +243,7 @@ pub mod testing {
     #[cfg(target_os = "macos")]
     use crate::insert_service::ServiceKind;
     use danywhere_core::append_text::AppendKey;
-    use danywhere_core::own_keys::StepAside;
+    use danywhere_core::own_keys::{Going, StepAside};
     use danywhere_core::settings::testing::MemoryFile;
     use danywhere_core::settings::{AppSettings, SettingsFile};
     use danywhere_core::settings_access::SettingsAccess;
@@ -412,7 +419,7 @@ pub mod testing {
     struct Aside<'a>(&'a FakeHost);
 
     impl StepAside for Aside<'_> {
-        fn held(&mut self, _key: AppendKey) -> bool {
+        fn held(&mut self, _going: Going) -> bool {
             let holds = self.0.person_holds.load(Ordering::SeqCst);
             self.0.holds_asked.fetch_add(1, Ordering::SeqCst);
             holds

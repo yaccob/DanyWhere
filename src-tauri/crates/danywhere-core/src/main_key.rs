@@ -33,9 +33,10 @@
 //! X11 hands the grab the key's next repeat as a press, and what Carbon and
 //! `RegisterHotKey` do with it no documentation says. Unregistered while the
 //! key is down ([`MainKeyReleases::ends_with_its_key`]), no library reports
-//! the release any more, so it is handed on once the key reads as up. A key
+//! the release any more, so it is handed on once the key reads as up. What
 //! DanyWhere sends itself waits as long as the person holds that very key
-//! ([`MainKeyReleases::holds`], `own_keys`).
+//! ([`MainKeyReleases::holds`]) or, under X11, any shortcut's
+//! ([`MainKeyReleases::holds_any`]; which, `own_keys` says).
 //!
 //! Where the system can't say (a key it has no code for, a mouse button, no
 //! X server), a release counts at once and a press as it is reported. A
@@ -100,6 +101,8 @@ pub struct MainKeyReleases {
 
 #[derive(Default)]
 struct Waiting {
+    /// The combinations registered now.
+    registered: Vec<Hotkey>,
     /// The combination each main key belongs to, as long as it does.
     owners: Vec<Owner>,
     /// Presses that went nowhere: their releases are their main key's.
@@ -361,6 +364,12 @@ impl MainKeyReleases {
         let Ok(bound) = combination.parse::<Hotkey>() else {
             return;
         };
+        {
+            let mut waiting = self.waiting();
+            if !waiting.registered.contains(&bound) {
+                waiting.registered.push(bound);
+            }
+        }
         let Some(main) = bound.key.filter(|main| self.down(*main) == Some(true)) else {
             return;
         };
@@ -395,14 +404,34 @@ impl MainKeyReleases {
         mains.any(|main| self.down(main) == Some(true))
     }
 
-    /// The shortcut on `combination` was let go of: the backend reports
-    /// nothing more of a press of it, so its main key no longer belongs to
-    /// it. A release it held back still goes once the key is up.
+    /// Whether the main key of any shortcut is down: held as
+    /// [`MainKeyReleases::holds`] knows it, or down on the keyboard with its
+    /// shortcut registered. Its press may not be reported yet (global-hotkey
+    /// looks for one every 50 ms), and nothing says before that whether it was
+    /// one.
+    pub fn holds_any(&self) -> bool {
+        self.holds(|_| true) || {
+            let registered = self.waiting().registered.clone();
+            let mut mains: Vec<Key> = Vec::new();
+            for main in registered.iter().filter_map(|bound| bound.key) {
+                if !mains.contains(&main) {
+                    mains.push(main);
+                }
+            }
+            mains.into_iter().any(|main| self.down(main) == Some(true))
+        }
+    }
+
+    /// The shortcut on `combination` was let go of, or never registered after
+    /// all: the backend reports nothing more of a press of it, so its main key
+    /// no longer belongs to it. A release it held back still goes once the key
+    /// is up.
     pub fn let_go(&self, combination: &str) {
         let Ok(bound) = combination.parse::<Hotkey>() else {
             return;
         };
         let mut waiting = self.waiting();
+        waiting.registered.retain(|registered| *registered != bound);
         waiting
             .owners
             .retain(|owner| owner.held_back || owner.combination != bound);

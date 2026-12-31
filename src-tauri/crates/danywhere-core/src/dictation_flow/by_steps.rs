@@ -89,6 +89,7 @@ fn went_of(
             | Delivered::OnClipboard
             | Delivered::KeptInHistory,
         ) => Went::Elsewhere,
+        Ok(Delivered::AsBefore(PasteOutcome::Cancelled)) => Went::Cancelled,
         Ok(Delivered::MayHaveArrived | Delivered::AsBefore(PasteOutcome::Blocked)) | Err(_) => {
             Went::Failed
         }
@@ -174,6 +175,7 @@ impl<P: Deliver + Session> PartPorts for Adapter<'_, P> {
         {
             PasteOutcome::Pasted => Ok(()),
             PasteOutcome::Blocked => Err("the window in front takes no input".into()),
+            PasteOutcome::Cancelled => Err("the dictation was cancelled".into()),
         }
     }
 
@@ -252,6 +254,9 @@ pub(super) fn deliver_by_steps<P: Deliver + Session>(
                 "No step of this dictation's end puts its text anywhere; it stays in History"
             );
             return (Ok(Delivered::KeptInHistory), None);
+        }
+        if matches!(ran.stopped, Some((_, Stop::Cancelled))) {
+            return (Ok(Delivered::AsBefore(PasteOutcome::Cancelled)), None);
         }
         (
             Err(match &ran.stopped {

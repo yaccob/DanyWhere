@@ -42,3 +42,26 @@ fn a_paste_the_system_refused_is_the_person_s_one_our_keys_broke_ours() {
         ]
     );
 }
+
+/// Cancelled while its text waited for a key the person held: it ends as a
+/// dictation cancelled before its paste, without a sound or a notice, and
+/// History keeps its entry.
+#[test]
+fn a_dictation_cancelled_while_its_text_waited_ends_as_one_cancelled_before_its_paste() {
+    let ports = FakePorts::new(Script {
+        cancel_at: Some(CancelAt::Pasting),
+        paste: Ok(PasteOutcome::Cancelled),
+        ..Script::default()
+    });
+    finish(&ports, snapshot_with(get_default_settings()));
+    let events = ports.take_events();
+    let paste = events
+        .iter()
+        .position(|event| matches!(event, Event::Paste { .. }))
+        .expect("a paste");
+    assert_eq!(
+        events[paste + 1..],
+        [Event::Overlay(Overlay::Hide), Event::Finished]
+    );
+    assert_eq!(ports.entries().len(), 1);
+}

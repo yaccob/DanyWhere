@@ -662,6 +662,8 @@ fn paste_last_as_before<P: PasteLastPorts>(
             error!("Couldn't paste the last transcript: the focused window takes no input");
             PasteLastOutcome::Blocked
         }
+        // Nothing cancels it.
+        Ok(PasteOutcome::Cancelled) => PasteLastOutcome::Failed("cancelled".to_string()),
         Err(err) => {
             error!("Failed to paste the last transcript: {}", err);
             PasteLastOutcome::Failed(err)

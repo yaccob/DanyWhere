@@ -1827,6 +1827,10 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 .or(notice);
             (TranscriptionOutcome::Typed, notice)
         }
+        Ok(Delivered::AsBefore(PasteOutcome::Cancelled)) => {
+            debug!("Transcription operation cancelled while its text waited for the person's key");
+            return end_cancelled_handed_over(ports, &handed_over.saving);
+        }
         Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => (
             TranscriptionOutcome::Failed,
             Some(Notice::new(

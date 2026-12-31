@@ -51,6 +51,7 @@ use danywhere_core::own_keys::{
 };
 use enigo::{Direction, Enigo, InputError, Key, Keyboard, Settings};
 
+use crate::clipboard::PasteCaller;
 use crate::platform_host::{Host, PlatformHost};
 
 /// The value handy-keys' event tap (macOS) and keyboard hook (Windows) let
@@ -63,15 +64,6 @@ use crate::platform_host::{Host, PlatformHost};
 /// library doesn't export it; a test reads it from the pinned fork's
 /// source.
 pub const HANDY_KEYS_PASS_MARK: u32 = 0x484B_5454;
-
-/// Sends `keys` after a dictation's text, as `host`'s reach lets them pass
-/// the shortcuts (`own_keys`), only into `place`, the window
-/// [`PlatformHost::front_window`] named right before the text went in, and
-/// tells `host` what came of it. Call from a worker thread, never the main
-/// thread.
-pub fn send(host: &Host, keys: &[AppendKey], place: Place) -> Result<(), Unsent> {
-    send_after(host, keys, place, TextWay::Other)
-}
 
 /// How a dictation's text went in, as far as the keys after it go.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -126,17 +118,24 @@ fn x11_window_in_front() -> bool {
     }
 }
 
-/// [`send`] after a text that went in by `text` ([`ways_after`]).
-pub fn send_after(
+/// Sends `keys` after a dictation's text that went in by `text`
+/// ([`ways_after`]), as `host`'s reach lets them pass the shortcuts
+/// (`own_keys`), only into `place`, the window [`PlatformHost::front_window`]
+/// named right before the text went in, and tells `host` what came of it;
+/// `caller` may cancel them while they wait for a key of the person's. Call
+/// from a worker thread, never the main thread.
+pub fn send(
     host: &Host,
     keys: &[AppendKey],
     place: Place,
     text: TextWay,
+    caller: &dyn PasteCaller,
 ) -> Result<(), Unsent> {
     let own = host.own_keys().unwrap_or_default();
     let x11_in_front = text == TextWay::Kwtype && x11_window_in_front();
     let mut sender = WorkerKeys {
         host,
+        caller,
         mark: None,
         ways: ways_after(host.key_ways(), text, x11_in_front),
     };
@@ -266,6 +265,8 @@ fn noted_key<T>(own: Option<&OwnKeys>, heard: bool, key: AppendKey, send: impl F
 /// The keys from a worker thread: each press on the main thread.
 struct WorkerKeys<'a> {
     host: &'a Host,
+    /// Whose keys they are.
+    caller: &'a dyn PasteCaller,
     /// Whether an Enigo with the mark can be made, once asked.
     mark: Option<bool>,
     /// The ways a key may leave by (`PlatformHost::key_ways`).
@@ -349,6 +350,10 @@ impl KeySender for WorkerKeys<'_> {
 
     fn pause(&mut self, time: Duration) {
         std::thread::sleep(time);
+    }
+
+    fn wait_while(&mut self, held: &mut dyn FnMut() -> bool) -> Result<(), Why> {
+        crate::clipboard::until_up(self.host, self.caller, held)
     }
 }
 

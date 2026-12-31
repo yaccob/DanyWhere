@@ -41,6 +41,15 @@ impl Pace {
     };
 }
 
+/// What DanyWhere is about to send.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Going {
+    /// A key of its own.
+    Key(AppendKey),
+    /// A text: the paste's keys, or the text typed.
+    Text,
+}
+
 /// The system as a key DanyWhere sends meets it: the platform's side.
 pub trait KeySender {
     /// How a key DanyWhere sends reaches the application now
@@ -76,16 +85,25 @@ pub trait KeySender {
     fn held_modifiers_join(&mut self) -> bool;
     /// Waits `time`.
     fn pause(&mut self, time: Duration);
+    /// Waits as long as `held` says that the person holds a key, however
+    /// long; the error where nothing is to be sent any more after it.
+    fn wait_while(&mut self, held: &mut dyn FnMut() -> bool) -> Result<(), Why> {
+        while held() {
+            self.pause(MODIFIER_POLL);
+        }
+        Ok(())
+    }
 }
 
 /// The shortcuts registered now, as a key of DanyWhere's meets them on the
 /// way of [`Reach::Taken`].
 pub trait StepAside {
-    /// Whether the person holds `key` down now, as the press of a shortcut
-    /// or since before one was registered on it: it waits then
-    /// ([`OwnKeys::send`]). Not known by default.
-    fn held(&mut self, key: AppendKey) -> bool {
-        let _ = key;
+    /// Whether the person holds a key now that `going` has to wait for
+    /// ([`held_down`](super::held_down)): the one place a key of
+    /// DanyWhere's ([`OwnKeys::send`]), the paste and a typed text ask. Not
+    /// known by default.
+    fn held(&mut self, going: Going) -> bool {
+        let _ = going;
         false
     }
     /// Takes off every shortcut registered now that would hear `key`, for
@@ -327,6 +345,9 @@ pub enum Why {
     /// (`InsertError::origin`), so the same failure is sorted alike on
     /// both ways (`NoticeCode::cause`).
     PasteFailed(Option<crate::notices::NoticeOrigin>),
+    /// The dictation was cancelled while they waited for a key of the
+    /// person's: nobody is told.
+    Cancelled,
     /// The system refused it.
     Failed(String),
 }
@@ -364,6 +385,7 @@ impl std::fmt::Display for Unsent {
                 f,
                 "the paste keys before them couldn't be sent, so the text isn't in"
             ),
+            Why::Cancelled => write!(f, "the dictation was cancelled"),
             Why::Failed(error) => write!(f, "{error}"),
         }
     }
@@ -385,8 +407,8 @@ impl OwnKeys {
     /// (see the module), paced by `pace`, and only into `place`'s window,
     /// the one that was in front when the text went in (`None` where the
     /// system doesn't say), after a wait or a pause of the text's way
-    /// ([`Place::paused`]). A key the person holds as a shortcut's waits until
-    /// it is up, however long ([`StepAside::held`]). Stops at the first key
+    /// ([`Place::paused`]). It waits as long as the person holds a key it has
+    /// to wait for ([`StepAside::held`]). Stops at the first key
     /// that can't go out, and says which weren't sent.
     pub fn send(
         &self,
@@ -409,18 +431,21 @@ impl OwnKeys {
                 keys: keys[index..].to_vec(),
                 why,
             };
+            let going = Going::Key(*key);
             loop {
-                while aside.held(*key) {
-                    sender.pause(MODIFIER_POLL);
-                    front.waited = true;
-                }
+                let mut held = || {
+                    let held = aside.held(going);
+                    front.waited |= held;
+                    held
+                };
+                sender.wait_while(&mut held).map_err(unsent)?;
                 if sender.held_modifiers_join() {
                     match modifiers_up(sender, pace.modifiers_wait) {
                         Some(waited) => front.waited |= waited,
                         None => return Err(unsent(Why::ModifiersHeld)),
                     }
                 }
-                if !aside.held(*key) {
+                if !aside.held(going) {
                     break;
                 }
             }

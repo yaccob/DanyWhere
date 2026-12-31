@@ -27,6 +27,8 @@ pub(super) fn delivery_way(
         Ok(Delivered::OnClipboard) => DeliveryWay::Clipboard,
         Ok(Delivered::KeptInHistory) => DeliveryWay::Kept,
         Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => DeliveryWay::Blocked,
+        // Such a dictation ends before anything asks.
+        Ok(Delivered::AsBefore(PasteOutcome::Cancelled)) => DeliveryWay::Kept,
         Ok(Delivered::AsBefore(PasteOutcome::Pasted)) => match insertion {
             Insertion::Paste => DeliveryWay::Pasted,
             _ if inserted_by_service => DeliveryWay::Service,

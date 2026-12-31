@@ -171,7 +171,7 @@ impl KeySender for Script {
 struct Aside(Script);
 
 impl StepAside for Aside {
-    fn held(&mut self, _key: AppendKey) -> bool {
+    fn held(&mut self, _going: Going) -> bool {
         let held = *self.0.key_held.borrow() > 0;
         if held {
             self.0.note(Key);
@@ -273,7 +273,7 @@ fn a_key_the_person_holds_waits_until_it_is_up_however_long() {
 fn a_key_pressed_again_during_the_wait_for_a_modifier_is_waited_for_too() {
     struct Again(Script);
     impl StepAside for Again {
-        fn held(&mut self, _key: AppendKey) -> bool {
+        fn held(&mut self, _going: Going) -> bool {
             // Down from the look at the modifiers on, for one pause.
             let calls = self.0.calls();
             matches!(calls.as_slice(), [.., Modifiers])
@@ -301,6 +301,54 @@ fn a_key_pressed_again_during_the_wait_for_a_modifier_is_waited_for_too() {
             AskReach
         ]
     );
+}
+
+/// The sender gives the wait up: neither that key nor one after it goes out.
+#[test]
+fn a_dictation_cancelled_while_its_key_waits_sends_none() {
+    struct Cancelled(Script);
+    impl KeySender for Cancelled {
+        fn reach(&mut self) -> Reach {
+            self.0.reach()
+        }
+        fn keys_here(&mut self) -> KeysHere {
+            self.0.keys_here()
+        }
+        fn front_window(&mut self) -> Option<FrontWindow> {
+            self.0.front_window()
+        }
+        fn can_mark(&mut self) -> bool {
+            false
+        }
+        fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String> {
+            self.0.press(key, marked)
+        }
+        fn modifiers_held(&mut self) -> bool {
+            false
+        }
+        fn held_modifiers_join(&mut self) -> bool {
+            true
+        }
+        fn pause(&mut self, time: Duration) {
+            self.0.pause(time);
+        }
+        fn wait_while(&mut self, held: &mut dyn FnMut() -> bool) -> Result<(), Why> {
+            if held() {
+                Err(Why::Cancelled)
+            } else {
+                Ok(())
+            }
+        }
+    }
+    let script = Script::default();
+    *script.key_held.borrow_mut() = 1;
+    let keys = [AppendKey::Tab, AppendKey::Enter];
+    let (mut sender, mut aside) = (Cancelled(script.clone()), Aside(script.clone()));
+    let sent = OwnKeys::new().send(&keys, chat(), &mut sender, &mut aside, PACE);
+    let unsent = sent.expect_err("cancelled");
+    assert_eq!((unsent.keys, unsent.why), (keys.to_vec(), Why::Cancelled));
+    let pressed = |call: &Call| matches!(call, Press(..) | TakeOff(_));
+    assert!(!script.calls().iter().any(pressed), "{:?}", script.calls());
 }
 
 #[test]
@@ -1669,6 +1717,7 @@ fn what_the_log_says_of_keys_not_sent_names_none() {
         (Why::WindowChanged, "another window came to the front"),
         (Why::WindowUnknown, "doesn't say whether the same window"),
         (Why::PasteFailed(None), "the text isn't in"),
+        (Why::Cancelled, "the dictation was cancelled"),
         (Why::Failed("refused".into()), "refused"),
     ] {
         let keys = vec![AppendKey::Enter, f9, AppendKey::Tab];

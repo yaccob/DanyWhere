@@ -14,6 +14,10 @@ use danywhere_core::own_keys::After;
 
 mod external_script;
 use external_script::paste_via_external_script;
+mod held_key;
+pub(crate) use held_key::until_up;
+pub use held_key::PasteCaller;
+use held_key::{text_can_go, text_held};
 mod paste_turn;
 use paste_turn::PasteTurn;
 pub(crate) use paste_turn::PASTE_WAITS;
@@ -324,17 +328,22 @@ fn restore_now(host: &dyn PlatformHost, saved: &SavedClipboard) {
 /// up the dictation (`clipboard_restore`), and the paste returns as soon as
 /// the keys are out; elsewhere (GNOME on Wayland) after
 /// `paste_delay_after_ms`, as before.
+///
+/// DanyWhere: `false` where the person's key would take the paste's keys
+/// ([`text_held`]), gone down since the text was put on the clipboard: nothing
+/// went out, and the clipboard holds the old content again.
 fn paste_via_clipboard(
     text: &str,
     host: &Host,
     paste_method: &PasteMethod,
     paste_delay_ms: u64,
     paste_delay_after_ms: u64,
-) -> Result<(), InsertError> {
+) -> Result<bool, InsertError> {
     // DanyWhere: whether the paste keys broke inside DanyWhere, which the
     // clipboard's steps around them never do.
     let mut keys_ours = false;
-    paste_via_clipboard_with(
+    let mut kept_back = false;
+    let pasted = paste_via_clipboard_with(
         text,
         host,
         paste_method,
@@ -342,13 +351,20 @@ fn paste_via_clipboard(
         paste_delay_after_ms,
         crate::clipboard_restore::PICKUP_WINDOW,
         |method| {
+            kept_back = text_held(host);
+            if kept_back {
+                return Err("the person holds a key now".to_string());
+            }
             send_paste_keys(host, method).map_err(|error| {
                 keys_ours = error.ours;
                 error.message
             })
         },
-    )
-    .map_err(|message| InsertError {
+    );
+    if kept_back {
+        return Ok(false);
+    }
+    pasted.map(|()| true).map_err(|message| InsertError {
         message,
         ours: keys_ours,
     })
@@ -601,11 +617,12 @@ fn send_keys(
     place: danywhere_core::own_keys::Place,
     text: TextWay,
     after: After,
-) -> Result<(), String> {
+    caller: &dyn PasteCaller,
+) -> Result<(), danywhere_core::own_keys::Unsent> {
     if let Some(own) = host.own_keys() {
         own.go_after(after);
     }
-    crate::own_keys_out::send_after(host, keys, place, text).map_err(|unsent| unsent.to_string())
+    crate::own_keys_out::send(host, keys, place, text, caller)
 }
 
 fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool {
@@ -623,13 +640,14 @@ use danywhere_core::insertion::{sends_keys, PasteOutcome};
 /// DanyWhere: with the profile values of the dictation whose text it is,
 /// taken while it ran (its profile ends when the transcription task
 /// returns, which can be before this paste reads the settings), and the
-/// "Append" text of the end shortcut it ended with (`end_keys`).
+/// "Append" text of the end shortcut it ended with (`end_keys`). `caller`
+/// hears of its waits and may cancel it (`held_key`).
 pub fn paste_with_values(
     text: String,
     host: Host,
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
-    told: &dyn Fn(Duration),
+    caller: &dyn PasteCaller,
 ) -> Result<PasteOutcome, InsertError> {
     paste_into(
         text,
@@ -637,7 +655,7 @@ pub fn paste_with_values(
         values,
         append_text,
         KeyWindow::BeforeThePaste,
-        told,
+        caller,
     )
 }
 
@@ -645,6 +663,7 @@ pub fn paste_with_values(
 /// (`own_keys_out`): the place in front right before the paste, or the one
 /// the caller took before, for what an end appends before the dictation's text
 /// or after it.
+#[derive(Clone)]
 enum KeyWindow {
     BeforeThePaste,
     Taken(Option<danywhere_core::own_keys::FrontWindow>, After),
@@ -657,30 +676,50 @@ fn paste_into(
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
     key_window: KeyWindow,
-    told: &dyn Fn(Duration),
+    caller: &dyn PasteCaller,
 ) -> Result<PasteOutcome, InsertError> {
-    let _paste = paste_turn(
-        danywhere_core::delivery::insert_limit(&text, append_text),
-        told,
-    )?;
-    let settings = danywhere_core::app_profiles::with_values(
-        &danywhere_core::settings_access::read(&*host),
-        values.as_ref(),
-    );
+    let settings = || {
+        danywhere_core::app_profiles::with_values(
+            &danywhere_core::settings_access::read(&*host),
+            values.as_ref(),
+        )
+    };
+    loop {
+        // DanyWhere: before its turn, since the person may hold the key for a
+        // whole dictation: they can copy meanwhile.
+        if text_held(&host)
+            && settings().paste_method != PasteMethod::None
+            && !text_can_go(&host, caller)
+        {
+            return Ok(PasteOutcome::Cancelled);
+        }
+        let _paste = paste_turn(
+            danywhere_core::delivery::insert_limit(&text, append_text),
+            &|limit| caller.waits(limit),
+        )?;
+        let settings = settings();
+        if settings.paste_method != PasteMethod::None && text_held(&host) {
+            continue;
+        }
 
-    // Windows drops the keystrokes Handy sends to an elevated window and may
-    // not say so, so ask before pasting instead of trusting the result. The
-    // paste still runs as usual; only what Handy reports changes.
-    let blocked =
-        sends_keys(settings.paste_method) && crate::utils::foreground_window_is_elevated();
-    let result = paste_as_configured(text, host, settings, append_text, key_window);
-    if !blocked {
-        return result.map(|()| PasteOutcome::Pasted);
+        // Windows drops the keystrokes Handy sends to an elevated window and may
+        // not say so, so ask before pasting instead of trusting the result. The
+        // paste still runs as usual; only what Handy reports changes.
+        let blocked =
+            sends_keys(settings.paste_method) && crate::utils::foreground_window_is_elevated();
+        let (text, host, window) = (text.clone(), host.clone(), key_window.clone());
+        let result = paste_as_configured(text, host, settings, append_text, window, caller);
+        if result == Ok(false) {
+            continue;
+        }
+        if !blocked {
+            return result.map(|_| PasteOutcome::Pasted);
+        }
+        if let Err(e) = result {
+            log::warn!("Paste into an elevated window failed: {e}");
+        }
+        return Ok(PasteOutcome::Blocked);
     }
-    if let Err(e) = result {
-        log::warn!("Paste into an elevated window failed: {e}");
-    }
-    Ok(PasteOutcome::Blocked)
 }
 
 /// DanyWhere: pastes only what an end appends (`append_text`, its text and
@@ -696,7 +735,7 @@ pub fn paste_append_with_values(
     append_text: &str,
     window: Option<danywhere_core::own_keys::FrontWindow>,
     after: After,
-    told: &dyn Fn(Duration),
+    caller: &dyn PasteCaller,
 ) -> Result<PasteOutcome, InsertError> {
     let append = danywhere_core::append_text::for_value(append_text);
     if !append.text.is_empty() {
@@ -706,12 +745,12 @@ pub fn paste_append_with_values(
             values,
             append_text,
             KeyWindow::Taken(window, after),
-            told,
+            caller,
         );
     }
     let _paste = paste_turn(
         danywhere_core::delivery::insert_limit("", append_text),
-        told,
+        &|limit| caller.waits(limit),
     )?;
     let settings = danywhere_core::app_profiles::with_values(
         &danywhere_core::settings_access::read(&*host),
@@ -723,8 +762,11 @@ pub fn paste_append_with_values(
         // DanyWhere: a key that isn't sent is told as such
         // (`own_keys_out::send`, `KeyNotSent`), not as a failed paste.
         let place = danywhere_core::own_keys::Place::before_a_pause(window);
-        if let Err(error) = send_keys(&host, &keys, place, TextWay::Other, after) {
-            log::warn!("The appended key presses weren't sent: {error}");
+        if let Err(unsent) = send_keys(&host, &keys, place, TextWay::Other, after, caller) {
+            log::warn!("The appended key presses weren't sent: {unsent}");
+            if unsent.why == danywhere_core::own_keys::Why::Cancelled {
+                return Ok(PasteOutcome::Cancelled);
+            }
         }
     }
     Ok(PasteOutcome::Pasted)
@@ -760,13 +802,13 @@ pub fn press_keys(
     keys: Vec<danywhere_core::append_text::AppendKey>,
     window: Option<danywhere_core::own_keys::FrontWindow>,
     after: After,
-    told: &dyn Fn(Duration),
+    caller: &dyn PasteCaller,
 ) -> Result<(), String> {
     if keys.is_empty() {
         return Ok(());
     }
-    let _paste =
-        paste_turn(danywhere_core::delivery::insert_limit("", ""), told).map_err(|e| e.message)?;
+    let may_take = danywhere_core::delivery::insert_limit("", "");
+    let _paste = paste_turn(may_take, &|limit| caller.waits(limit)).map_err(|e| e.message)?;
     std::thread::sleep(Duration::from_millis(50));
     send_keys(
         host,
@@ -774,16 +816,20 @@ pub fn press_keys(
         danywhere_core::own_keys::Place::before_a_pause(window),
         TextWay::Other,
         after,
+        caller,
     )
+    .map_err(|unsent| unsent.to_string())
 }
 
+/// DanyWhere: `false` as [`paste_via_clipboard`] says it.
 fn paste_as_configured(
     text: String,
     host: Host,
     settings: AppSettings,
     append_text: &str,
     key_window: KeyWindow,
-) -> Result<(), InsertError> {
+    caller: &dyn PasteCaller,
+) -> Result<bool, InsertError> {
     let paste_method = settings.paste_method;
     let paste_delay_ms = settings.paste_delay_ms;
     let paste_delay_after_ms = settings.paste_delay_after_ms;
@@ -868,19 +914,21 @@ fn paste_as_configured(
                     )
                 });
                 match reliable_result {
-                    Ok(()) => return Ok(()),
+                    Ok(()) => return Ok(true),
                     Err(e) => {
                         log::warn!("Reliable paste unavailable ({e}); falling back to legacy paste")
                     }
                 }
             }
-            paste_via_clipboard(
+            if !paste_via_clipboard(
                 &text,
                 &host,
                 &paste_method,
                 paste_delay_ms,
                 paste_delay_after_ms,
-            )?
+            )? {
+                return Ok(false);
+            }
         }
         PasteMethod::ExternalScript => {
             let script_path = settings
@@ -898,7 +946,7 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        if let Err(error) = send_keys(&host, &append_keys, place, text_way, after) {
+        if let Err(error) = send_keys(&host, &append_keys, place, text_way, after, caller) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }
@@ -918,7 +966,7 @@ fn paste_as_configured(
         }
     }
 
-    Ok(())
+    Ok(true)
 }
 
 #[cfg(test)]

@@ -15,6 +15,9 @@ pub enum PasteOutcome {
     Pasted,
     /// The focused window takes no input from Handy, so nothing arrived.
     Blocked,
+    /// DanyWhere: the dictation was cancelled while its text waited for a key
+    /// the person held (`own_keys::held_down`): nothing went in.
+    Cancelled,
 }
 
 /// DanyWhere: why a text or keys DanyWhere was to put in didn't go in:

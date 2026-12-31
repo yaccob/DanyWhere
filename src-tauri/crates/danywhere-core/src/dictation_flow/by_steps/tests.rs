@@ -523,6 +523,35 @@ fn a_blocked_paste_sends_nothing_after_it() {
     );
 }
 
+/// Escape while something waits for a key the person holds: the text of that
+/// dictation doesn't go in, whether it waited itself or a key before it did.
+#[test]
+fn a_dictation_cancelled_while_a_part_waited_puts_nothing_in() {
+    let cancelled = Ok(Delivered::AsBefore(PasteOutcome::Cancelled));
+    let ports = Ports::new();
+    let answers = |all: &RefCell<VecDeque<_>>| {
+        all.borrow_mut().push_back(Ok(PasteOutcome::Cancelled));
+    };
+    answers(&ports.paste);
+    let steps = [insert(), key("Tab"), text("a"), key("Enter")];
+    let outcome = deliver(&ports, &with_accessibility(), &steps, "");
+    assert_eq!(ports.calls(), [r#"paste "Hello" + "{Tab}""#]);
+    assert_eq!(delivered(&outcome), cancelled);
+
+    let ports = Ports {
+        cancel_after: Some(2),
+        ..Ports::new()
+    };
+    answers(&ports.appends);
+    let steps = [key("Tab"), insert()];
+    let outcome = deliver(&ports, &with_accessibility(), &steps, "");
+    assert_eq!(
+        ports.calls(),
+        ["key_window", r#"paste_append "{Tab}" into the window"#]
+    );
+    assert_eq!(delivered(&outcome), cancelled);
+}
+
 #[test]
 fn an_input_method_that_may_have_inserted_it_sends_nothing_after_it() {
     let ports = Ports::with_input_method(true, Err(InsertFailure::Unanswered));

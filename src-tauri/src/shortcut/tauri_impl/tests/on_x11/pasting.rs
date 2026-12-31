@@ -30,6 +30,8 @@ pub(crate) struct AtX11 {
     enigo: EnigoState,
     clipboard: Mutex<String>,
     way: KeyWay,
+    /// The shortcuts whose keys the person may hold, once there are any.
+    shortcuts: Mutex<Option<MainKeyReleases>>,
 }
 
 impl AtX11 {
@@ -43,6 +45,7 @@ impl AtX11 {
             enigo: EnigoState::new().expect("an X server (DISPLAY)"),
             clipboard: Mutex::new(BEFORE.to_string()),
             way,
+            shortcuts: Mutex::default(),
         })
     }
 
@@ -124,9 +127,28 @@ impl PlatformHost for AtX11 {
     fn key_ways(&self) -> Vec<KeyWay> {
         vec![self.way]
     }
+    fn step_aside(&self) -> Box<dyn StepAside + '_> {
+        Box::new(Shortcuts(self.shortcuts.lock().unwrap().clone()))
+    }
     fn front_window(&self) -> Option<FrontWindow> {
         Some(FrontWindow::named("chat"))
     }
+}
+
+/// The shortcuts there, as the app asks them (`ShortcutsAside`); none lies on
+/// a key DanyWhere sends here.
+struct Shortcuts(Option<MainKeyReleases>);
+
+impl StepAside for Shortcuts {
+    fn held(&mut self, going: Going) -> bool {
+        let modifier_held = danywhere_platform::own_keys_out::modifiers_held;
+        let releases = self.0.as_ref();
+        releases.is_some_and(|held| held_down(held, going, &on_x11(), modifier_held))
+    }
+    fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
+        Ok(false)
+    }
+    fn put_back(&mut self) {}
 }
 
 /// The person at that X server, with a shortcut on [`KEYS`] and an
@@ -149,6 +171,7 @@ impl<'a> Desk<'a> {
     pub(crate) fn with(host: &'a Arc<AtX11>, shortcut: &'a Shortcut) -> Self {
         let app = Window1::open();
         shortcut.register();
+        *host.shortcuts.lock().unwrap() = Some(shortcut.releases.clone());
         Self {
             app,
             host,

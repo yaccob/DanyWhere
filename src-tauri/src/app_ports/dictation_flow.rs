@@ -76,6 +76,17 @@ pub struct AppPorts {
     waiting: Arc<danywhere_core::insert_now::Waiting>,
 }
 
+/// DanyWhere: whose text a paste of this dictation's puts in.
+impl danywhere_platform::clipboard::PasteCaller for AppPorts {
+    fn waits(&self, limit: std::time::Duration) {
+        self.paste_wait_told(limit);
+    }
+
+    fn cancelled(&self) -> bool {
+        Session::cancelled(self)
+    }
+}
+
 impl AppPorts {
     /// DanyWhere: the pastes' turn told how long this dictation's wait for
     /// it may still last, or, once it is its own, how long its paste may
@@ -505,7 +516,7 @@ impl Deliver for AppPorts {
             super::platform::host(&self.app),
             values,
             append_text,
-            &|limit| self.paste_wait_told(limit),
+            self,
         )
     }
 
@@ -531,7 +542,7 @@ impl Deliver for AppPorts {
             append_text,
             window,
             after,
-            &|limit| self.paste_wait_told(limit),
+            self,
         )
     }
 
@@ -616,7 +627,7 @@ impl Deliver for AppPorts {
             keys,
             window,
             after,
-            &|limit| self.paste_wait_told(limit),
+            self,
         )
     }
 

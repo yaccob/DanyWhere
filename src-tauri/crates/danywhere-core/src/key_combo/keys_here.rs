@@ -59,6 +59,13 @@ impl KeysHere {
         self.platform
     }
 
+    /// Whether a key held as one of the library's shortcuts takes every other
+    /// key with it: X11 hands the whole keyboard to the program that
+    /// registered it until that key is up, DanyWhere's own keys too.
+    pub fn held_key_takes_every_key(&self) -> bool {
+        self.platform == KeyPlatform::Linux && self.implementation == KeyboardImplementation::Tauri
+    }
+
     /// The code DanyWhere presses `key` by; `None` where this system has none.
     pub fn pressed(&self, key: Key) -> Option<Code> {
         let by_place = codes_of(key)?.on(self.platform);

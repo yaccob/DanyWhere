@@ -71,15 +71,20 @@
 //! failed paste where the paste's own keys couldn't be sent
 //! ([`Why::PasteFailed`]), since the text isn't in either.
 //!
-//! A key the person holds as the press of a shortcut waits until it is up,
-//! with no limit ([`StepAside::held`]): F9 ends a recording, and the workflow
-//! presses F9 after the text. Sent before, ours goes nowhere under X11, where
-//! a shortcut's key keeps the whole keyboard from the application until it is
-//! up; elsewhere the key's repeats would reach the application once its
-//! shortcut stepped aside, and nobody would report its release. Whether it is
-//! down the system is asked, so nothing waits for a release that never comes;
-//! where the system can't say, nothing waits. It counts as a wait for the
-//! window, too.
+//! What goes out waits for a key the person holds, with no limit, and one
+//! place says for which ([`StepAside::held`], [`held_down`]). With Tauri's
+//! shortcuts under X11 it is any shortcut's: from its press until it is up,
+//! the X server hands every key to the program that registered it, so a key
+//! of ours, the paste's and a typed text would go nowhere, and nobody would
+//! know. A text waits for the modifier keys there, too: the person lets go of
+//! Ctrl+Alt+Space one key after the other, and the paste's Shift+Insert would
+//! arrive as Ctrl+Alt+Shift+Insert. Elsewhere only a key of ours waits, for
+//! that very key: F9 ends a recording, and the workflow presses F9 after the
+//! text; its repeats would reach the application once its shortcut stepped
+//! aside, and nobody would report its release. Whether a key is down the
+//! system is asked, so nothing waits for a release that never comes; where
+//! the system can't say, nothing waits. For a key of ours it counts as a wait
+//! for the window; a text goes into the window in front then.
 //!
 //! Which key of the keyboard a combination means is the shortcut library's to
 //! say ([`KeysHere`]): Tauri's goes by what a key says on Windows and Linux,
@@ -161,7 +166,7 @@ mod window;
 pub use held_back::{HeldKeys, Keyboards, Release};
 
 pub use send::{
-    modifiers_step_aside, with_modifiers_aside, CannotStepAside, KeySender, ModifiersAside,
+    modifiers_step_aside, with_modifiers_aside, CannotStepAside, Going, KeySender, ModifiersAside,
     OnItsWay, Pace, ShortcutsOnKey, StayPut, StepAside, TakenOff, Unsent, WhenOff, Why,
     MODIFIER_POLL,
 };
@@ -859,13 +864,23 @@ pub fn heard_by(combination: &str, key: AppendKey, here: &KeysHere) -> bool {
         .is_ok_and(|bound| heard_as(&bound, &combination_of(key), here))
 }
 
-/// Whether the person holds the main key of DanyWhere's `key` on the keyboard
-/// `here`, as far as `held` knows ([`StepAside::held`]).
-pub fn held_down(held: &MainKeyReleases, key: AppendKey, here: &KeysHere) -> bool {
-    let Some(ours) = combination_of(key).key else {
-        return false;
+/// Whether the person holds a key that `going` waits for on the keyboard
+/// `here`, as far as `held` knows ([`StepAside::held`], the module). Whether a
+/// modifier key is down is asked (`modifier_held`) only where it matters.
+pub fn held_down(
+    held: &MainKeyReleases,
+    going: Going,
+    here: &KeysHere,
+    modifier_held: impl FnOnce() -> bool,
+) -> bool {
+    if here.held_key_takes_every_key() {
+        return held.holds_any() || going == Going::Text && modifier_held();
+    }
+    let ours = match going {
+        Going::Key(key) => combination_of(key).key,
+        Going::Text => None,
     };
-    held.holds(|theirs| here.same_key(theirs, ours))
+    ours.is_some_and(|ours| held.holds(|theirs| here.same_key(theirs, ours)))
 }
 
 /// Whether a shortcut whose combination is `bound` hears the key press

@@ -15,7 +15,7 @@ use danywhere_core::end_run::key_of;
 use danywhere_core::main_key::MainKeyReleases;
 use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
 use danywhere_core::own_keys::{
-    held_down, After, KeyWay, OwnKeys, Reach, StepAside, Tell, Unsent, Why,
+    held_down, After, Going, KeyWay, OwnKeys, Reach, StepAside, Tell, Unsent, Why,
 };
 
 use super::AppSide;
@@ -54,10 +54,12 @@ impl ShortcutsAside {
 impl StepAside for ShortcutsAside {
     /// Whatever registers through Tauri's plugin: the profile's shortcuts and
     /// Escape with Tauri's keyboard library, and the Carbon hot keys.
-    fn held(&mut self, key: AppendKey) -> bool {
+    fn held(&mut self, going: Going) -> bool {
         let releases = self.app.try_state::<MainKeyReleases>();
         releases.is_some_and(|releases| {
-            held_down(&releases, key, &super::key_labels::keys_here(&self.app))
+            let here = super::key_labels::keys_here(&self.app);
+            let modifier_held = danywhere_platform::own_keys_out::modifiers_held;
+            held_down(&releases, going, &here, modifier_held)
         })
     }
 
@@ -162,6 +164,10 @@ fn after_keys<A: NoticeStoreHost>(
                 Some(own) => own.keys_went_out(side),
                 None => notices::clear(side, NoticeSource::Keys),
             }
+            None
+        }
+        Err(unsent) if unsent.why == Why::Cancelled => {
+            log::info!("{unsent}");
             None
         }
         Err(unsent) => {
@@ -372,6 +378,20 @@ mod tests {
                 assert_eq!(notice_for(&why, Some(&own)).code, code, "{why:?}");
             }
         }
+    }
+
+    /// Whoever cancelled a dictation knows why its keys didn't go out.
+    #[test]
+    fn keys_of_a_cancelled_dictation_are_told_to_nobody() {
+        let cancelled = Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::Cancelled,
+        });
+        let own = OwnKeys::new();
+        assert_eq!(
+            after_keys(&FakeApp::default(), Some(&own), &cancelled),
+            None
+        );
     }
 
     // The same failure of the paste keys gets the same answer on the way

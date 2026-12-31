@@ -129,7 +129,8 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
     let (keys, waits_for_main_key) = reported_as(&binding.current_binding);
 
     // DanyWhere: a key that is down already stays the press it is.
-    if let Some(releases) = app.try_state::<MainKeyReleases>() {
+    let releases = app.try_state::<MainKeyReleases>();
+    if let Some(releases) = &releases {
         releases.registers(&binding.current_binding);
     }
     app.global_shortcut()
@@ -164,6 +165,9 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
                 binding.current_binding, e
             );
             error!("register_tauri_shortcut registration error: {}", error_msg);
+            if let Some(releases) = &releases {
+                releases.let_go(&binding.current_binding);
+            }
             error_msg
         })?;
 
@@ -510,8 +514,9 @@ pub(crate) mod tests {
         use danywhere_core::key_combo::keys_here::KeysHere;
         use danywhere_core::main_key::{MainKeyReleases, Release, Reported};
         use danywhere_core::own_keys::{
-            held_down, FrontWindow, KeySender, OwnKeys, Pace, Reach, StepAside,
+            held_down, FrontWindow, Going, KeySender, OwnKeys, Pace, Reach, StepAside,
         };
+        use danywhere_core::settings::KeyboardImplementation;
         use global_hotkey::hotkey::{Code, HotKey};
         use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
         use x11rb::connection::Connection;
@@ -858,6 +863,11 @@ pub(crate) mod tests {
             assert_eq!(shortcut.told_after(MOMENT), ["down", "up"], "a press");
         }
 
+        /// The keys as Tauri's library has them under X11.
+        fn on_x11() -> KeysHere {
+            KeysHere::new(KeyPlatform::Linux, KeyboardImplementation::Tauri, None)
+        }
+
         /// DanyWhere at the X server: it presses F9 itself.
         struct Ours<'a> {
             app: &'a Window1,
@@ -872,7 +882,7 @@ pub(crate) mod tests {
                 Reach::Taken
             }
             fn keys_here(&mut self) -> KeysHere {
-                KeysHere::by_place(KeyPlatform::Linux)
+                on_x11()
             }
             fn front_window(&mut self) -> Option<FrontWindow> {
                 Some(FrontWindow::named("chat"))
@@ -899,9 +909,8 @@ pub(crate) mod tests {
         }
 
         impl StepAside for Ours<'_> {
-            fn held(&mut self, key: AppendKey) -> bool {
-                let here = self.keys_here();
-                held_down(&self.shortcut.releases, key, &here)
+            fn held(&mut self, going: Going) -> bool {
+                held_down(&self.shortcut.releases, going, &on_x11(), || false)
             }
             fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
                 self.shortcut.unregister();

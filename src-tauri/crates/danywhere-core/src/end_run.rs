@@ -39,10 +39,13 @@
 //! the exit said where the text goes.
 //!
 //! Escape after the text went in stops what would still follow it
-//! ([`PartPorts::cancelled`]).
+//! ([`PartPorts::cancelled`]); while something waits for a key the person
+//! holds (`own_keys::held_down`), it stops that and all after it, the text
+//! too.
 //!
 //! The parts of one dictation run in one turn ([`DeliveryTurn`]): a second
-//! dictation that ends meanwhile waits for it, ten seconds at most, so its
+//! dictation that ends meanwhile waits for it, ten seconds at most, and
+//! however long the person holds a key the first one waits for, so its
 //! steps never come between them; the deliveries go in the order their
 //! texts were ready.
 
@@ -312,6 +315,8 @@ pub enum Went {
     Elsewhere,
     /// It failed, was blocked or may only have arrived: nothing after it.
     Failed,
+    /// Nowhere: the dictation was cancelled while it waited.
+    Cancelled,
 }
 
 /// What [`run`] needs of a dictation's delivery.
@@ -331,7 +336,8 @@ pub trait PartPorts {
     fn let_out(&mut self, until: Instant);
     /// Escape came for this dictation: once its text is in, nothing more
     /// is typed or pressed. Before the text it changes nothing, as Escape
-    /// while a paste runs never did.
+    /// while a paste runs never did, unless a part waited for a key the
+    /// person held and gave up for it.
     fn cancelled(&self) -> bool {
         false
     }
@@ -362,7 +368,8 @@ pub enum Stop {
     BeforeTextFailed(crate::insertion::InsertError),
     /// A part after the text failed.
     AfterTextFailed(crate::insertion::InsertError),
-    /// Escape came after the text went in.
+    /// Escape came after the text went in, or while this part waited for a
+    /// key the person held.
     Cancelled,
 }
 
@@ -403,9 +410,17 @@ pub fn run(plan: &Plan, ports: &mut dyn PartPorts) -> Ran {
                     ran.stopped = Some((index, Stop::TextFailed));
                     break;
                 }
+                Went::Cancelled => {
+                    ran.stopped = Some((index, Stop::Cancelled));
+                    break;
+                }
             }
         } else {
             if let Err(error) = ports.append(part) {
+                if ports.cancelled() {
+                    ran.stopped = Some((index, Stop::Cancelled));
+                    break;
+                }
                 log::warn!(
                     "A step of the dictation's end failed ({error}); the steps after it don't run"
                 );
@@ -441,7 +456,9 @@ pub const TURN_WAIT: Duration = Duration::from_secs(10);
 /// holds the turn, without taking it; once that one is done the next in
 /// line takes the turn and may run beside the one that ran out, a third
 /// delivery beside it: past that wait no order is kept, so that a delivery
-/// that hangs never holds every later one.
+/// that hangs never holds every later one. A delivery that waits for a key
+/// the person holds doesn't hang: that time isn't counted
+/// ([`DeliveryTurn::while_a_key_is_held`]).
 #[derive(Debug, Default)]
 pub struct DeliveryTurn {
     state: Mutex<TurnState>,
@@ -454,6 +471,18 @@ struct TurnState {
     /// The tickets of the deliveries that wait, the first one's turn next.
     waiting: VecDeque<u64>,
     next_ticket: u64,
+    /// How many of those under way wait for a key the person holds.
+    held_up: usize,
+}
+
+/// A wait for the person's key, over when dropped.
+struct HeldUp<'a>(&'a DeliveryTurn);
+
+impl Drop for HeldUp<'_> {
+    fn drop(&mut self) {
+        self.0.state().held_up -= 1;
+        self.0.changed.notify_all();
+    }
 }
 
 /// The turn, given back when dropped, however the delivery ends.
@@ -486,8 +515,17 @@ impl DeliveryTurn {
         self.state().waiting.len()
     }
 
+    /// Runs `wait`, which waits until the person lets go of a key, however
+    /// long: no delivery gives up on its turn meanwhile, and each has its
+    /// whole wait again after it.
+    pub fn while_a_key_is_held<R>(&self, wait: impl FnOnce() -> R) -> R {
+        self.state().held_up += 1;
+        let _held_up = HeldUp(self);
+        wait()
+    }
+
     fn take_within<R>(&self, wait: Duration, deliver: impl FnOnce() -> R) -> R {
-        let until = Instant::now() + wait;
+        let mut until = Instant::now() + wait;
         let mut state = self.state();
         let ticket = state.next_ticket;
         state.next_ticket = state.next_ticket.wrapping_add(1);
@@ -499,6 +537,14 @@ impl DeliveryTurn {
                 drop(state);
                 let _turn = HeldTurn(self);
                 return deliver();
+            }
+            if state.held_up > 0 {
+                state = self
+                    .changed
+                    .wait(state)
+                    .unwrap_or_else(PoisonError::into_inner);
+                until = Instant::now() + wait;
+                continue;
             }
             let now = Instant::now();
             if now >= until {

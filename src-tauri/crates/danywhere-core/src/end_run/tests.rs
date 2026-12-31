@@ -16,6 +16,8 @@ struct Recorder {
     appends: usize,
     /// Escape comes once this many calls reached the ports.
     cancel_after: Option<usize>,
+    /// The text waits for the person's key as Escape comes.
+    text_waits: bool,
 }
 
 impl PartPorts for Recorder {
@@ -26,7 +28,9 @@ impl PartPorts for Recorder {
     fn deliver(&mut self, part: &Part) -> Went {
         self.calls
             .push(format!("{:?} + {:?}", part.text.unwrap(), part.value(MAC)));
-        if self.text_fails {
+        if self.text_waits && self.cancelled() {
+            Went::Cancelled
+        } else if self.text_fails {
             Went::Failed
         } else if self.elsewhere || part.text == Some(Goes::Clipboard) {
             Went::Elsewhere
@@ -271,6 +275,34 @@ fn escape_after_the_text_stops_what_follows_it() {
     assert_eq!(ran.stopped, Some((2, Stop::Cancelled)));
 }
 
+/// A part that waits for a key the person holds gives up at an Escape, and
+/// nothing after it runs: the text itself, or a key before it.
+#[test]
+fn escape_while_a_part_waits_for_the_persons_key_ends_the_steps_there() {
+    let steps = [key("Tab"), insert(), key("Tab")];
+    let (text, ran) = calls(
+        &steps,
+        Recorder {
+            cancel_after: Some(2),
+            text_waits: true,
+            ..Recorder::default()
+        },
+    );
+    assert_eq!(text, ["append \"{Tab}\"", "Insert + \"{Tab}\""]);
+    assert_eq!(ran.stopped, Some((1, Stop::Cancelled)));
+    assert_eq!(ran.parts, [0]);
+    let (before, ran) = calls(
+        &steps,
+        Recorder {
+            cancel_after: Some(1),
+            append_fails: Some(0),
+            ..Recorder::default()
+        },
+    );
+    assert_eq!(before, ["append \"{Tab}\""]);
+    assert_eq!(ran.stopped, Some((0, Stop::Cancelled)));
+}
+
 // ---- The keys kept during the recording ----------------------------------
 
 #[test]
@@ -411,6 +443,33 @@ fn a_delivery_that_hangs_holds_the_next_only_so_long() {
     assert!(began.elapsed() < Duration::from_secs(2));
     hold.send(()).unwrap();
     hanging.join().unwrap();
+}
+
+/// The delivery under way waits for a key the person holds, three times as
+/// long as the next one waits for its turn: that one still comes after it.
+#[test]
+fn a_delivery_that_waits_for_the_persons_key_keeps_its_turn() {
+    use std::sync::{mpsc, Arc};
+    let turn = Arc::new(DeliveryTurn::default());
+    let (went, order) = mpsc::channel();
+    let (holds, held) = mpsc::channel();
+    let first = std::thread::spawn({
+        let (turn, went) = (Arc::clone(&turn), went.clone());
+        move || {
+            turn.take(|| {
+                turn.while_a_key_is_held(|| {
+                    holds.send(()).unwrap();
+                    std::thread::sleep(Duration::from_millis(600));
+                });
+                std::thread::sleep(Duration::from_millis(50));
+                went.send("first").unwrap();
+            })
+        }
+    });
+    held.recv().unwrap();
+    turn.take_within(Duration::from_millis(200), || went.send("second").unwrap());
+    first.join().unwrap();
+    assert_eq!(order.try_iter().collect::<Vec<_>>(), ["first", "second"]);
 }
 
 // --- Probe of the reading after the fifth round ---

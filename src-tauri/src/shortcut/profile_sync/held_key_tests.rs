@@ -13,7 +13,7 @@ use danywhere_core::key_combo::keys_here::KeysHere;
 use danywhere_core::key_combo::{Hotkey, Key};
 use danywhere_core::main_key::{KeyState, MainKeyReleases, Release, Reported};
 use danywhere_core::own_keys::{
-    heard_by, held_down, FrontWindow, KeySender, OwnKeys, Pace, Reach, StepAside,
+    heard_by, held_down, FrontWindow, Going, KeySender, OwnKeys, Pace, Reach, StepAside,
 };
 
 use super::*;
@@ -296,9 +296,13 @@ impl KeySender for AtDesk<'_, '_> {
 }
 
 impl StepAside for AtDesk<'_, '_> {
-    fn held(&mut self, key: AppendKey) -> bool {
-        let here = self.keys_here();
-        held_down(&self.0.borrow().desk.releases, key, &here)
+    fn held(&mut self, going: Going) -> bool {
+        let app = self.0.borrow();
+        let here = match app.desk.system {
+            System::X11 => KeysHere::new(KeyPlatform::Linux, KeyboardImplementation::Tauri, None),
+            System::Windows => KeysHere::by_place(KeyPlatform::Windows),
+        };
+        held_down(&app.desk.releases, going, &here, || false)
     }
     fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
         let here = self.keys_here();
