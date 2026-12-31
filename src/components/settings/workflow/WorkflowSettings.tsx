@@ -757,6 +757,25 @@ export const WorkflowSettings: React.FC = () => {
     </WorkflowField>
   );
 
+  /** The compact picture leaves out the state in which a key is down that is
+   * tapped or held there as one. A field open at it goes on at the tap: at its
+   * release, the box that becomes it. What is begun in it goes with the state,
+   * which the page says. */
+  const turnCompact = () => {
+    const release =
+      !compact &&
+      circle &&
+      drawn!.boxes.find(({ from, tap }) => tap && from === circle.number);
+    if (release) {
+      const at: Chosen = { kind: "box", k: release.k };
+      setStand({ at, came: [] });
+      open(at, null);
+      setClicked(false);
+    }
+    writeCompact(!compact);
+    setCompact(!compact);
+  };
+
   /** To what was begun first of what waits; what is begun in the field open
    * now waits behind the others then. */
   const toBegun = () => {
@@ -869,10 +888,7 @@ export const WorkflowSettings: React.FC = () => {
                 size="sm"
                 className="aria-pressed:bg-logo-primary/15 aria-pressed:text-logo-primary"
                 aria-pressed={compact}
-                onClick={() => {
-                  writeCompact(!compact);
-                  setCompact(!compact);
-                }}
+                onClick={turnCompact}
               >
                 {t("settings.workflow.bar.compact")}
               </Button>
