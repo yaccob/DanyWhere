@@ -23,6 +23,7 @@ use crate::append_text::KeyPlatform;
 use crate::delivery::{Insertion, InsertionContext};
 use crate::end_run::{Goes, Part, PartPorts, Plan, Stop, Went};
 use crate::insertion::{InsertError, PasteOutcome};
+use crate::own_keys::After;
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
 
@@ -157,12 +158,19 @@ impl<P: Deliver + Session> PartPorts for Adapter<'_, P> {
         let value = part.value(KeyPlatform::current());
         let window = crate::delivery::key_window_for(&value, || self.ports.key_window());
         if !self.plan.inserts() {
-            let pressed = self.ports.press_keys(part.keys.clone(), window);
+            let pressed = self
+                .ports
+                .press_keys(part.keys.clone(), window, After::Nothing);
             return pressed.map_err(InsertError::from);
         }
+        // Once the text was delivered, it is in: else nothing after it runs.
+        let after = match self.delivered {
+            Some(_) => After::Text,
+            None => After::Nothing,
+        };
         match self
             .ports
-            .paste_append(self.values.clone(), &value, window)?
+            .paste_append(self.values.clone(), &value, window, after)?
         {
             PasteOutcome::Pasted => Ok(()),
             PasteOutcome::Blocked => Err("the window in front takes no input".into()),

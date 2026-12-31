@@ -7395,7 +7395,13 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * or a shortcut took it from the application: a message may stand
  * unsent in its field. Source `Keys`; the reason goes to the log.
  */
-"KeyNotSent"
+"KeyNotSent" | 
+/**
+ * DanyWhere: as [`Self::KeyNotSent`], where no text went in before the
+ * key: one pressed before the text, during the recording, or at an end
+ * that inserts nothing. Source `Keys`.
+ */
+"KeyNotSentWithoutText"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.

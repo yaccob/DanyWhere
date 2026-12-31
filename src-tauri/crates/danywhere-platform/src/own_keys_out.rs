@@ -46,10 +46,10 @@ use danywhere_core::key_combo::{
     Hotkey,
 };
 use danywhere_core::own_keys::{
-    FrontWindow, KeySender, KeyWay, OwnKeys, Pace, Place, Reach, ShortcutsOnKey, StayPut, Unsent,
-    Why,
+    After, FrontWindow, KeySender, KeyWay, OwnKeys, Pace, Place, Reach, ShortcutsOnKey, StayPut,
+    Unsent, Why,
 };
-use enigo::{Direction, Enigo, Key, Keyboard, Settings};
+use enigo::{Direction, Enigo, InputError, Key, Keyboard, Settings};
 
 use crate::platform_host::{Host, PlatformHost};
 
@@ -158,6 +158,7 @@ pub fn send_on_main_thread(
     place: Place,
 ) -> Result<(), Unsent> {
     let own: OwnKeys = host.own_keys().unwrap_or_default();
+    own.go_after(After::Text);
     let mut sender = MainKeys { host, plain: enigo };
     let mut aside = main_thread_aside(host);
     let sent = own.send(keys, place, &mut sender, &mut aside, Pace::MAIN_THREAD);
@@ -183,9 +184,12 @@ impl ShortcutsOnKey for OnKey<'_> {
     }
 }
 
-/// Tells `host` that `keys` weren't sent, for `why`: where a paste never
-/// got as far as [`send`] or [`send_on_main_thread`].
+/// Tells `host` that `keys` after a paste weren't sent, for `why`: where it
+/// never got as far as [`send`] or [`send_on_main_thread`].
 pub fn not_sent(host: &dyn PlatformHost, keys: &[AppendKey], why: Why) {
+    if let Some(own) = host.own_keys() {
+        own.go_after(After::Text);
+    }
     host.own_keys_sent(&Err(Unsent {
         keys: keys.to_vec(),
         why,
@@ -426,6 +430,17 @@ fn marked_settings() -> Settings {
     }
 }
 
+/// That Enigo failed to do `what`, for the log: which kind of failure, never
+/// the key, which two of its errors name.
+fn refused(what: &str, error: &InputError) -> String {
+    let why = match error {
+        InputError::Mapping(_) => "the keyboard's layout takes no key for it".to_string(),
+        InputError::Unmapping(_) => "a key put into the keyboard's layout stays there".to_string(),
+        other => other.to_string(),
+    };
+    format!("Failed to {what}: {why}")
+}
+
 /// Presses and releases `key` with its modifier around it, on the keyboard
 /// `here`.
 fn press(enigo: &mut Enigo, key: AppendKey, here: &KeysHere) -> Result<(), String> {
@@ -440,20 +455,20 @@ fn press(enigo: &mut Enigo, key: AppendKey, here: &KeysHere) -> Result<(), Strin
     if let Some(modifier) = modifier {
         enigo
             .key(modifier, Direction::Press)
-            .map_err(|e| format!("Failed to press {modifier:?}: {e}"))?;
+            .map_err(|e| refused("press a modifier key", &e))?;
     }
     let tapped = enigo
         .key(key, Direction::Press)
-        .map_err(|e| format!("Failed to press {key:?}: {e}"))
+        .map_err(|e| refused("press a key", &e))
         .and_then(|()| {
             enigo
                 .key(key, Direction::Release)
-                .map_err(|e| format!("Failed to release {key:?}: {e}"))
+                .map_err(|e| refused("release a key", &e))
         });
     if let Some(modifier) = modifier {
         enigo
             .key(modifier, Direction::Release)
-            .map_err(|e| format!("Failed to release {modifier:?}: {e}"))?;
+            .map_err(|e| refused("release a modifier key", &e))?;
     }
     tapped
 }
@@ -467,7 +482,14 @@ fn press_codes(enigo: &mut Enigo, keys: &Hotkey, here: &KeysHere) -> Result<(), 
             Code::Virtual(key) => enigo.key(Key::Other(u32::from(key)), direction),
             Code::Place(place) => enigo.raw(place, direction),
         }
-        .map_err(|e| format!("Failed to {direction:?} a key: {e}"))
+        .map_err(|e| {
+            let what = match direction {
+                Direction::Press => "press a key",
+                Direction::Release => "release a key",
+                Direction::Click => "press and release a key",
+            };
+            refused(what, &e)
+        })
     };
     let mut down = 0;
     let mut sent = Ok(());
@@ -632,6 +654,23 @@ mod platform {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    /// Enigo names the key in two of its errors under X11 (`keymap.rs`).
+    #[test]
+    fn a_key_enigo_refused_is_said_without_the_key() {
+        let mapping = InputError::Mapping("XK_F9".to_string());
+        let unmapping = InputError::Unmapping("XK_F9".to_string());
+        let simulate = InputError::Simulate("no permission");
+        for (error, says) in [
+            (mapping, "takes no key"),
+            (unmapping, "stays there"),
+            (simulate, "no permission"),
+        ] {
+            let line = refused("press a key", &error);
+            assert!(line.starts_with("Failed to press a key: "), "{line}");
+            assert!(line.contains(says) && !line.contains("F9"), "{line}");
+        }
+    }
 
     #[test]
     fn the_marked_settings_carry_the_mark() {

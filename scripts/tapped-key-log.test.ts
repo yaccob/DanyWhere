@@ -16,7 +16,10 @@
 //   run by the workflow's rules, whose registrations are as quiet;
 // - on the way from the keyboard to the coordinator's step (`WAY`) no line
 //   below Warn is logged at all: a warning says something went wrong, never
-//   which key was typed or when. A new `debug!` there fails here.
+//   which key was typed or when. A new `debug!` there fails here;
+// - where DanyWhere presses a key itself for an action (`PRESSING`), no line
+//   and no error a line may give names it, a warning neither: how many weren't
+//   sent and why, never which.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -197,6 +200,48 @@ for (const file of ["key_reports.rs", "workflow/evaluator.rs"]) {
       `${name} runs on handy-keys' thread, which holds no lines`,
     );
   }
+}
+
+// The keys DanyWhere presses itself, and those of the plan they come from.
+{
+  const PRESSING = [
+    "src-tauri/crates/danywhere-core/src/own_keys/send.rs",
+    "src-tauri/crates/danywhere-platform/src/own_keys_out.rs",
+    "src-tauri/crates/danywhere-platform/src/paste_tx/mod.rs",
+    "src-tauri/src/app_ports/own_keys.rs",
+  ];
+  /** The texts of `source` above its tests that show a key: one of the names
+   * keys go by there, between the braces of a format or behind it. */
+  const keysNamed = (source: string): string[] => {
+    const [code] = source.split(
+      /^#\[cfg\(test\)\]\s*(?:pub\(crate\) )?mod tests/m,
+    );
+    const texts = code.matchAll(
+      /\b(?:(?:log::)?(?:error|warn|info|debug|trace)|format|write)!\s*\(([^;]*?)\)(?:;|\)|\?|,?\n)/g,
+    );
+    return [...texts]
+      .map(([, text]) => text.replace(/\s+/g, " "))
+      .filter(
+        (text) =>
+          /\{(?:key|keys|modifier|unsent\.keys)(?::[^}]*)?\}/.test(text) ||
+          /", (?:.*, )?&?(?:self\.)?(?:key|keys|modifier)\b(?!\.len)/.test(
+            text,
+          ),
+      );
+  };
+  // It finds a line it is meant to find.
+  assert.equal(keysNamed('warn!("{keys:?} not sent");\n').length, 1);
+  assert.equal(
+    keysNamed('format!("Failed to press {key:?}: {e}")\n').length,
+    1,
+  );
+  assert.equal(keysNamed('warn!("{:?} not sent", keys);\n').length, 1);
+  assert.deepEqual(keysNamed('warn!("{count} keys not sent: {why}");\n'), []);
+  for (const path of PRESSING)
+    assert.deepEqual(keysNamed(read(path)), [], `${path} names a key it sends`);
+  // The refusal of a plan is logged by its words (`Display`), which name none.
+  const flow = "src-tauri/crates/danywhere-core/src/dictation_flow/mod.rs";
+  assert.ok(!read(flow).includes("{refused:?}"), `${flow} names a plan's key`);
 }
 
 console.log("tapped-key-log: the way of a typed key logs nothing below Warn");

@@ -178,6 +178,18 @@ pub enum Refused {
     TwoDeliveries,
 }
 
+/// For the log, which names no key.
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnknownStep(name) => write!(f, "unknown action '{name}'"),
+            Self::UnknownKey(_) => write!(f, "a key that can't be sent here"),
+            Self::TextWithoutDelivery => write!(f, "a text typed where none goes in"),
+            Self::TwoDeliveries => write!(f, "the text delivered twice"),
+        }
+    }
+}
+
 /// The key `name` stands for, in the names of the exits' keys.
 pub fn key_of(name: &str) -> Option<AppendKey> {
     sent_here(name).ok()

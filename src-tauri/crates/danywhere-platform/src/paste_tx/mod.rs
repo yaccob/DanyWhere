@@ -247,7 +247,7 @@ pub(crate) fn keys_at_settle(
         return;
     }
     if settled.chord_failed {
-        log::warn!("[reliable-paste] {keys:?} not sent: the paste keys couldn't be sent");
+        log::warn!("[reliable-paste] The keys after the text are not sent: the paste keys couldn't be sent");
         crate::own_keys_out::not_sent(
             host,
             keys,
@@ -260,11 +260,13 @@ pub(crate) fn keys_at_settle(
         return;
     }
     if !settled.receipt {
-        log::info!("[reliable-paste] {keys:?} not sent: the target never read the text");
+        log::info!(
+            "[reliable-paste] The keys after the text are not sent: the target never read the text"
+        );
         return;
     }
     if let Err(why) = send(Place::before_a_pause(window)) {
-        log::warn!("[reliable-paste] {keys:?} not sent: {why}");
+        log::warn!("[reliable-paste] The keys after the text are not sent: {why}");
         crate::own_keys_out::not_sent(host, keys, Why::Failed(why));
     }
 }

@@ -3906,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "Open DanyWhere Again",
     "packageReplacedNoRestart": "DanyWhere {{version}} was installed while DanyWhere kept running, and DanyWhere couldn't start again as the new version by itself. Quit DanyWhere and open it again.",
     "keyNotSentTitle": "Text Inserted, Key Not Sent",
-    "keyNotSent": "The text is in, but DanyWhere couldn't press the key that follows it, so a message may not have been sent. Press the key yourself."
+    "keyNotSent": "The text is in, but DanyWhere couldn't press the key that follows it, so a message may not have been sent. Press the key yourself.",
+    "keyNotSentWithoutTextTitle": "Key Not Sent",
+    "keyNotSentWithoutText": "DanyWhere couldn't press a key that an action was to press. Press the key yourself."
   },
   "notices": {
     "errorOne": "{{n}} error",

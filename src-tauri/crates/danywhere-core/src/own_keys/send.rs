@@ -339,30 +339,32 @@ pub struct Unsent {
     pub why: Why,
 }
 
+/// For the log, which says how many and why, never which: what a person presses
+/// isn't written down there.
 impl std::fmt::Display for Unsent {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let keys = &self.keys;
+        let count = self.keys.len();
+        write!(
+            f,
+            "{count} key{} not sent: ",
+            if count == 1 { "" } else { "s" }
+        )?;
         match &self.why {
-            Why::ModifiersHeld => write!(f, "{keys:?} not sent: a modifier key was held"),
-            Why::ShortcutsStay(error) => write!(
-                f,
-                "{keys:?} not sent: the shortcuts on it couldn't step aside ({error})"
-            ),
-            Why::WindowChanged => write!(
-                f,
-                "{keys:?} not sent: another window came to the front after the text"
-            ),
+            Why::ModifiersHeld => write!(f, "a modifier key was held"),
+            Why::ShortcutsStay(error) => {
+                write!(f, "the shortcuts on it couldn't step aside ({error})")
+            }
+            Why::WindowChanged => write!(f, "another window came to the front meanwhile"),
             Why::WindowUnknown => write!(
                 f,
-                "{keys:?} not sent: a modifier key was waited for or the paste paused, \
-                 and the system doesn't say whether the same window is still in front"
+                "a modifier key was waited for or the paste paused, and the system doesn't \
+                 say whether the same window is still in front"
             ),
             Why::PasteFailed(_) => write!(
                 f,
-                "{keys:?} not sent: the paste keys before them couldn't be sent, so the \
-                 text isn't in"
+                "the paste keys before them couldn't be sent, so the text isn't in"
             ),
-            Why::Failed(error) => write!(f, "{keys:?} not sent: {error}"),
+            Why::Failed(error) => write!(f, "{error}"),
         }
     }
 }
@@ -424,7 +426,7 @@ impl OwnKeys {
             }
             let reach = match sender.reach() {
                 Reach::Marked if !sender.can_mark() => {
-                    log::warn!("{key:?} can't carry the mark; its shortcuts step aside for it");
+                    log::warn!("A key can't carry the mark; its shortcuts step aside for it");
                     Reach::Taken
                 }
                 reach => reach,

@@ -514,6 +514,7 @@ impl Deliver for AppPorts {
         values: Option<ProfileValues>,
         append_text: &str,
         window: Option<danywhere_core::own_keys::FrontWindow>,
+        after: danywhere_core::own_keys::After,
     ) -> Result<PasteOutcome, danywhere_core::insertion::InsertError> {
         #[cfg(debug_assertions)]
         if crate::shortcut::door::paste_noted(
@@ -529,6 +530,7 @@ impl Deliver for AppPorts {
             values,
             append_text,
             window,
+            after,
             &|limit| self.paste_wait_told(limit),
         )
     }
@@ -600,6 +602,7 @@ impl Deliver for AppPorts {
         &self,
         keys: Vec<AppendKey>,
         window: Option<danywhere_core::own_keys::FrontWindow>,
+        after: danywhere_core::own_keys::After,
     ) -> Result<(), String> {
         #[cfg(debug_assertions)]
         if crate::shortcut::door::paste_noted(
@@ -612,6 +615,7 @@ impl Deliver for AppPorts {
             &super::platform::host(&self.app),
             keys,
             window,
+            after,
             &|limit| self.paste_wait_told(limit),
         )
     }

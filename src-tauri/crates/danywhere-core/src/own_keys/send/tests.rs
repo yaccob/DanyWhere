@@ -1658,3 +1658,25 @@ fn shortcuts_on_modifiers_alone_step_aside_around_a_send() {
         ]
     );
 }
+
+/// The log says how many weren't sent and why, never which key.
+#[test]
+fn what_the_log_says_of_keys_not_sent_names_none() {
+    let f9 = AppendKey::sent_as("f9", KeyPlatform::Linux, false).unwrap();
+    for (why, says) in [
+        (Why::ModifiersHeld, "a modifier key was held"),
+        (Why::ShortcutsStay("busy".into()), "busy"),
+        (Why::WindowChanged, "another window came to the front"),
+        (Why::WindowUnknown, "doesn't say whether the same window"),
+        (Why::PasteFailed(None), "the text isn't in"),
+        (Why::Failed("refused".into()), "refused"),
+    ] {
+        let keys = vec![AppendKey::Enter, f9, AppendKey::Tab];
+        let line = Unsent { keys, why }.to_string();
+        assert!(line.starts_with("3 keys not sent: "), "{line}");
+        assert!(line.contains(says), "{line}");
+        for named in ["Enter", "Tab", "F9", "f9", "Other"] {
+            assert!(!line.contains(named), "{named} in {line}");
+        }
+    }
+}

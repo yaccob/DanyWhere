@@ -284,8 +284,8 @@ fn sent_by_danywhere(
     match heard {
         Heard::Persons => false,
         Heard::Own => true,
-        Heard::OwnTaken(key) => {
-            crate::app_ports::own_keys::taken(app, key, binding_id);
+        Heard::OwnTaken(_) => {
+            crate::app_ports::own_keys::taken(app, binding_id);
             true
         }
     }

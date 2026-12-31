@@ -483,3 +483,10 @@ fn any_key_follows_the_text() {
         assert_eq!(part.recorded().keys, [], "{name}");
     }
 }
+
+#[test]
+fn what_the_log_says_of_a_plan_refused_names_no_key() {
+    let refused = plan(&[key("Hyper+Q"), insert()]).unwrap_err();
+    assert_eq!(refused, Refused::UnknownKey("Hyper+Q".to_string()));
+    assert_eq!(refused.to_string(), "a key that can't be sent here");
+}

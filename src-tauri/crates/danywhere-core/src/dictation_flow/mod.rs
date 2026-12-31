@@ -1474,7 +1474,7 @@ fn deliver_text<P: Deliver>(
                 );
                 if then_keys {
                     crate::delivery::press_append_keys(append_text, |keys| {
-                        ports.press_keys(keys, window)
+                        ports.press_keys(keys, window, crate::own_keys::After::Text)
                     });
                 }
                 if then_copy {
@@ -1783,8 +1783,8 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             // Never for an end of the settings; a workflow with a step this
             // version can't run doesn't run at all.
             Err(refused) => {
-                error!("The steps after this dictation can't run ({refused:?}); its text stays in History");
-                (Err(InsertError::from(format!("{refused:?}"))), None)
+                error!("The steps after this dictation can't run ({refused}); its text stays in History");
+                (Err(InsertError::from(refused.to_string())), None)
             }
         }
     };

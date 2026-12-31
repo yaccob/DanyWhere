@@ -30,7 +30,7 @@ fn a_paste_the_system_refused_is_the_person_s_one_our_keys_broke_ours() {
     );
 
     let broke = paste_failing_with(InsertError::ours(
-        "[Enter] not sent: Main thread dropped the input request",
+        "1 key not sent: Main thread dropped the input request",
     ));
     let ours = notice(NoticeCode::PasteFailed).with_origin(NoticeOrigin::KeysInside);
     assert_eq!(ours.cause, NoticeCause::App);

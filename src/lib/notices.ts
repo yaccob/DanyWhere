@@ -200,6 +200,12 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.keyNotSentTitle",
     explanation: (t) => t("errors.keyNotSent"),
   },
+  // DanyWhere: as KeyNotSent, where no text went in before the key: one before
+  // the text, during the recording, or at an end that inserts none.
+  KeyNotSentWithoutText: {
+    title: "errors.keyNotSentWithoutTextTitle",
+    explanation: (t) => t("errors.keyNotSentWithoutText"),
+  },
   // DanyWhere: that server was to post-process the dictation and didn't,
   // and the profile's provider did from this computer, as the setting
   // `server_post_processing_fallback` allows

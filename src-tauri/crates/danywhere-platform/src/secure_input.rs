@@ -859,7 +859,7 @@ mod imp {
                         binding.id
                     );
                 }
-                Err(e) => return Err(format!("'{}': {e}", binding.current_binding)),
+                Err(e) => return Err(format!("'{}': {e}", binding.id)),
             }
         }
         Ok(any)

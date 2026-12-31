@@ -14,7 +14,9 @@ use danywhere_core::dictation_state::DictationState;
 use danywhere_core::end_run::key_of;
 use danywhere_core::main_key::MainKeyReleases;
 use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
-use danywhere_core::own_keys::{held_down, KeyWay, OwnKeys, Reach, StepAside, Tell, Unsent, Why};
+use danywhere_core::own_keys::{
+    held_down, After, KeyWay, OwnKeys, Reach, StepAside, Tell, Unsent, Why,
+};
 
 use super::AppSide;
 
@@ -137,10 +139,10 @@ fn any_lies_on(answers: [Option<bool>; 3]) -> Option<bool> {
 }
 
 /// What came of DanyWhere's keys after a text: a key that wasn't sent is
-/// told (`KeyNotSent`, or `PasteFailed` where the paste keys before it
-/// couldn't be sent and the text isn't in), and keys that went out end that
-/// notice, unless it still waits for the overlay and the person hasn't seen
-/// it (`OwnKeys::went_out`).
+/// told (`KeyNotSent`, `KeyNotSentWithoutText` where no text went in before it,
+/// or `PasteFailed` where the paste keys before it couldn't be sent), and keys
+/// that went out end that notice, unless it still waits for the overlay and the
+/// person hasn't seen it (`OwnKeys::went_out`).
 pub fn sent(app: &AppHandle, sent: &Result<(), Unsent>) {
     if let Some(notice) = after_keys(&AppSide::of(app), own_keys(app).as_ref(), sent) {
         tell_not_sent(app, notice);
@@ -164,22 +166,29 @@ fn after_keys<A: NoticeStoreHost>(
         }
         Err(unsent) => {
             log::warn!("{unsent}");
-            Some(notice_for(&unsent.why))
+            Some(notice_for(&unsent.why, own))
         }
     }
 }
 
 /// The notice for keys not sent for `why`: the paste failed where its own
 /// keys couldn't be sent, since the text isn't in, sorted by where that
-/// came from as the dictation's own paste is; else the text is in and the
-/// key isn't.
-fn notice_for(why: &Why) -> Notice {
+/// came from as the dictation's own paste is; else the key alone isn't, after a
+/// text that is or with none.
+fn notice_for(why: &Why, own: Option<&OwnKeys>) -> Notice {
     match why {
         Why::PasteFailed(origin) => {
             Notice::new(NoticeCode::PasteFailed, NoticeSource::Keys).with_origin(*origin)
         }
-        _ => Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys),
+        _ => not_there(own),
     }
+}
+
+/// The notice that a key of DanyWhere's isn't in the application, by what `own`
+/// says went in before it.
+fn not_there(own: Option<&OwnKeys>) -> Notice {
+    let code = own.map_or(NoticeCode::KeyNotSent, OwnKeys::code_not_sent);
+    Notice::new(code, NoticeSource::Keys)
 }
 
 /// Presses `keys`, a workflow's, in the app in front, which has to be the same
@@ -189,7 +198,9 @@ pub fn press_now(app: &AppHandle, keys: &[String]) {
     let (host, app) = (super::platform::host(app), app.clone());
     let window = danywhere_platform::own_keys_out::front_window();
     std::thread::spawn(move || {
-        let press = || danywhere_platform::clipboard::press_keys(&host, keys, window, &|_| {});
+        let press = || {
+            danywhere_platform::clipboard::press_keys(&host, keys, window, After::Nothing, &|_| {})
+        };
         let pressed = match app.try_state::<DictationState>() {
             Some(state) => state.delivery_turn().take(press),
             None => press(),
@@ -200,17 +211,16 @@ pub fn press_now(app: &AppHandle, keys: &[String]) {
     });
 }
 
-/// DanyWhere's `key` came back as a shortcut's press after all, which took
+/// A key of DanyWhere's came back as a shortcut's press after all, which took
 /// it from the application.
-pub fn taken(app: &AppHandle, key: AppendKey, binding_id: &str) {
-    log::warn!("{key:?}, which DanyWhere sent, was taken by the shortcut '{binding_id}'");
-    tell_not_sent(app, Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys));
+pub fn taken(app: &AppHandle, binding_id: &str) {
+    log::warn!("A key DanyWhere sent was taken by the shortcut '{binding_id}'");
+    tell_not_sent(app, not_there(own_keys(app).as_ref()));
 }
 
-/// The overlay was hidden: a `KeyNotSent` (or `PasteFailed`, source
-/// `Keys`) that a recording kept from it
-/// shows there now, while no recording runs and the person hasn't
-/// dismissed it.
+/// The overlay was hidden: a notice of the keys' (source `Keys`) that a
+/// recording kept from it shows there now, while no recording runs and the
+/// person hasn't dismissed it.
 pub fn overlay_hidden(app: &AppHandle) {
     let Some(own) = own_keys(app) else {
         return;
@@ -229,7 +239,7 @@ pub fn overlay_hidden(app: &AppHandle) {
     }
 }
 
-/// Raises `notice` (`KeyNotSent` or `PasteFailed`) as the keys' notice: on
+/// Raises `notice` (as [`sent`] tells it) as the keys' notice: on
 /// the overlay unless a recording or a dictation's session has it, and
 /// then on the overlay once it is free ([`overlay_hidden`]).
 fn tell_not_sent(app: &AppHandle, notice: Notice) {
@@ -261,7 +271,7 @@ mod tests {
     use danywhere_core::append_text::AppendKey;
     use danywhere_core::fake_app::FakeApp;
     use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource};
-    use danywhere_core::own_keys::{OwnKeys, Unsent, Why};
+    use danywhere_core::own_keys::{After, OwnKeys, Unsent, Why};
 
     #[test]
     fn a_shortcut_on_the_key_decides_and_one_untold_leaves_it_untold() {
@@ -353,7 +363,14 @@ mod tests {
             Why::WindowUnknown,
             Why::Failed("refused".into()),
         ] {
-            assert_eq!(notice_for(&why).code, NoticeCode::KeyNotSent, "{why:?}");
+            for (after, code) in [
+                (After::Text, NoticeCode::KeyNotSent),
+                (After::Nothing, NoticeCode::KeyNotSentWithoutText),
+            ] {
+                let own = OwnKeys::new();
+                own.go_after(after);
+                assert_eq!(notice_for(&why, Some(&own)).code, code, "{why:?}");
+            }
         }
     }
 
@@ -369,7 +386,7 @@ mod tests {
             InsertError::from("the system refused the keys"),
             InsertError::ours("Invalid paste method for clipboard paste: Direct"),
         ] {
-            let keys = notice_for(&Why::PasteFailed(error.origin()));
+            let keys = notice_for(&Why::PasteFailed(error.origin()), None);
             let dictation = Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation)
                 .with_origin(error.origin());
             assert_eq!(keys.code, NoticeCode::PasteFailed);

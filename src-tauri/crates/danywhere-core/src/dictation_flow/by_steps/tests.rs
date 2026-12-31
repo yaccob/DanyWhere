@@ -17,7 +17,7 @@ use crate::dictation_key_inserts::ClipboardReason;
 use crate::end_run::{plan, Plan};
 use crate::insertion::testing::{inserted, FakeInputMethod, ImCall};
 use crate::insertion::{InputMethod, InsertFailure, Inserted, PasteOutcome};
-use crate::own_keys::FrontWindow;
+use crate::own_keys::{After, FrontWindow};
 use crate::profile_redo::ForInsert;
 use crate::profile_redo::Working;
 use crate::profiles::ProfileValues;
@@ -33,6 +33,8 @@ struct Ports {
     paste: RefCell<VecDeque<Result<PasteOutcome, String>>>,
     appends: RefCell<VecDeque<Result<PasteOutcome, String>>>,
     clipboard: Result<(), String>,
+    /// What the keys sent without the text went after, one for each call.
+    after: RefCell<Vec<After>>,
     /// Escape once this many calls reached the ports.
     cancel_after: Option<usize>,
     waiting_call: Cell<bool>,
@@ -62,6 +64,7 @@ impl Ports {
             paste: RefCell::new(VecDeque::new()),
             appends: RefCell::new(VecDeque::new()),
             clipboard: Ok(()),
+            after: RefCell::default(),
             cancel_after: None,
             waiting_call: Cell::new(false),
             typed: None,
@@ -127,7 +130,9 @@ impl Deliver for Ports {
         _values: Option<ProfileValues>,
         append_text: &str,
         window: Option<FrontWindow>,
+        after: After,
     ) -> Result<PasteOutcome, crate::insertion::InsertError> {
+        self.after.borrow_mut().push(after);
         let into = if window.is_some() {
             " into the window"
         } else {
@@ -171,7 +176,13 @@ impl Deliver for Ports {
     fn insertion_place(&self) -> crate::insertion_place::InsertionPlace {
         crate::insertion_place::InsertionPlace::not_known()
     }
-    fn press_keys(&self, keys: Vec<AppendKey>, window: Option<FrontWindow>) -> Result<(), String> {
+    fn press_keys(
+        &self,
+        keys: Vec<AppendKey>,
+        window: Option<FrontWindow>,
+        after: After,
+    ) -> Result<(), String> {
+        self.after.borrow_mut().push(after);
         let into = if window.is_some() {
             " into the window"
         } else {
@@ -305,6 +316,33 @@ fn a_key_before_the_text() {
     // History keeps what followed the text: nothing; the Tab before it
     // has no place there.
     assert_eq!(outcome.record_append, "");
+}
+
+/// The notice of one that isn't sent says that the text is in only where it is.
+#[test]
+fn a_key_goes_after_the_text_only_once_that_is_in() {
+    let on_clipboard = [clipboard(), key("Enter")];
+    let only_history = [key("Enter")];
+    let before = [key("Tab"), insert()];
+    let after = [insert(), key("Tab"), text("Kind regards"), key("Enter")];
+    let around = [key("Tab"), insert(), key("Tab"), text("Bye"), key("Enter")];
+    let cases: [(&[Step], &[After]); 5] = [
+        (&on_clipboard, &[After::Nothing]),
+        (&only_history, &[After::Nothing]),
+        (&before, &[After::Nothing]),
+        (&after, &[After::Text]),
+        (&around, &[After::Nothing, After::Text]),
+    ];
+    for (steps, goes_after) in cases {
+        let ports = Ports::new();
+        deliver(&ports, &with_accessibility(), steps, "");
+        assert_eq!(*ports.after.borrow(), goes_after, "{steps:?}");
+    }
+    // Through the input method, with the text in.
+    let ports = Ports::with_input_method(true, inserted());
+    let settings = with_accessibility();
+    deliver(&ports, &settings, &[insert(), key("Enter")], "{Enter}");
+    assert!(!ports.after.borrow().contains(&After::Nothing));
 }
 
 #[test]

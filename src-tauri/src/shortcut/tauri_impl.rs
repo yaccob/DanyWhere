@@ -171,28 +171,26 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
 }
 
 /// Unregister a shortcut from Tauri's global-shortcut plugin
+///
+/// DanyWhere: a failure names the shortcut by its id. It may be on the key an
+/// action presses just now, which isn't written into the log (`own_keys`), and
+/// the plugin's own errors say nothing but the key.
 fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), String> {
-    let shortcut = match accelerator(&binding.current_binding).parse::<Shortcut>() {
-        Ok(s) => s,
-        Err(e) => {
-            let error_msg = format!(
-                "Failed to parse shortcut '{}' for unregistration: {}",
-                binding.current_binding, e
-            );
-            error!("unregister_tauri_shortcut parse error: {}", error_msg);
-            return Err(error_msg);
-        }
+    let Ok(shortcut) = accelerator(&binding.current_binding).parse::<Shortcut>() else {
+        let error_msg = format!(
+            "The keys of shortcut '{}' can't be read, so it isn't unregistered",
+            binding.id
+        );
+        error!("unregister_tauri_shortcut parse error: {}", error_msg);
+        return Err(error_msg);
     };
 
     let releases = app.try_state::<MainKeyReleases>();
     unregistering(releases.as_deref(), &binding.current_binding, || {
         app.global_shortcut().unregister(shortcut)
     })
-    .map_err(|e| {
-        let error_msg = format!(
-            "Failed to unregister shortcut '{}': {}",
-            binding.current_binding, e
-        );
+    .map_err(|_| {
+        let error_msg = format!("Failed to unregister shortcut '{}'", binding.id);
         error!("unregister_tauri_shortcut error: {}", error_msg);
         error_msg
     })

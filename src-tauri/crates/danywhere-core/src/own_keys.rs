@@ -150,7 +150,7 @@ use crate::append_text::{AppendKey, KeyPlatform};
 use crate::key_combo::keys_here::KeysHere;
 use crate::key_combo::{Hotkey, Key, Modifiers};
 use crate::main_key::MainKeyReleases;
-use crate::notices::{self, NoticeSource, NoticeStoreHost};
+use crate::notices::{self, NoticeCode, NoticeSource, NoticeStoreHost};
 use crate::settings::KeyboardImplementation;
 
 mod held_back;
@@ -255,6 +255,8 @@ struct Ledger {
     /// A notice of a key that wasn't sent waits for the overlay, which a
     /// recording had when it was raised.
     owed: bool,
+    /// What the keys sent last go after.
+    after: After,
     /// Since when the restart's looks found that notice not among the
     /// active ones ([`OwnKeys::notice_owed_while`]).
     owed_missing_since: Option<Instant>,
@@ -280,6 +282,18 @@ struct Ledger {
     /// busy thread works through (handy-keys,
     /// [`OwnKeys::all_heard_until`]); `None` where nothing says so.
     heard_until: Option<Instant>,
+}
+
+/// What went in before keys of DanyWhere's, as far as the notice of one that
+/// wasn't sent goes ([`OwnKeys::go_after`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum After {
+    /// The dictation's text.
+    #[default]
+    Text,
+    /// Nothing in the application in front: a key before the text, during the
+    /// recording, or at an end that inserts none.
+    Nothing,
 }
 
 /// Where the notice of a key that wasn't sent shows now.
@@ -670,6 +684,20 @@ impl OwnKeys {
         self.ledger().heard_until = None;
     }
 
+    /// The keys sent from now on go `after` a text or none.
+    pub fn go_after(&self, after: After) {
+        self.ledger().after = after;
+    }
+
+    /// The code of the notice that a key wasn't sent, or that a shortcut took
+    /// it: only after a text it says that one is in.
+    pub fn code_not_sent(&self) -> NoticeCode {
+        match self.ledger().after {
+            After::Text => NoticeCode::KeyNotSent,
+            After::Nothing => NoticeCode::KeyNotSentWithoutText,
+        }
+    }
+
     /// A key wasn't sent, or a shortcut took it: where its notice shows
     /// now, while a recording runs (`recording`) or not.
     pub fn not_sent(&self, recording: bool) -> Tell {
@@ -715,14 +743,18 @@ impl OwnKeys {
     /// question in between finds it owed and not raised yet.
     pub fn notice_owed_while(
         &self,
-        active: impl Fn(NoticeSource, crate::notices::NoticeCode) -> bool,
+        active: impl Fn(NoticeSource, NoticeCode) -> bool,
         now: Instant,
     ) -> bool {
         let mut ledger = self.ledger();
         if !ledger.owed {
             return false;
         }
-        if active(NoticeSource::Keys, crate::notices::NoticeCode::KeyNotSent) {
+        let codes = [NoticeCode::KeyNotSent, NoticeCode::KeyNotSentWithoutText];
+        if codes
+            .map(|code| active(NoticeSource::Keys, code))
+            .contains(&true)
+        {
             ledger.owed_missing_since = None;
             return true;
         }

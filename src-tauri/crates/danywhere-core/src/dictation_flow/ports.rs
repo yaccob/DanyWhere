@@ -26,7 +26,7 @@ use crate::dictation_key_inserts::ClipboardReason;
 use crate::history_entry::{HistoryEntry, NewEntry};
 use crate::insertion::{InputMethod, PasteOutcome};
 use crate::notices::Notice;
-use crate::own_keys::FrontWindow;
+use crate::own_keys::{After, FrontWindow};
 use crate::post_processing::ProcessedTranscription;
 use crate::profile_redo::on_its_way::OnItsWay;
 use crate::profile_redo::{ForInsert, MadeWith, Working};
@@ -603,8 +603,8 @@ pub trait Deliver {
         append_text: &str,
     ) -> Result<PasteOutcome, crate::insertion::InsertError>;
     /// DanyWhere: pastes only what an end appends, its text and then its
-    /// key presses, after the dictation's text went in on its own (a freer
-    /// order of the end's steps, `by_steps`).
+    /// key presses, before the dictation's text or after it went in on its own
+    /// (a freer order of the end's steps, `by_steps`), as `after` says.
     /// The key presses go only into `window`, the place
     /// [`Deliver::key_window`] named before the dictation's text went in;
     /// this default leaves the place to the paste.
@@ -613,8 +613,9 @@ pub trait Deliver {
         values: Option<ProfileValues>,
         append_text: &str,
         window: Option<FrontWindow>,
+        after: After,
     ) -> Result<PasteOutcome, crate::insertion::InsertError> {
-        let _ = window;
+        let _ = (window, after);
         self.paste(String::new(), values, append_text)
     }
     /// DanyWhere: the keys typed while this dictation ran, held by the
@@ -657,10 +658,16 @@ pub trait Deliver {
     /// focus there, for the log's line before a text goes in
     /// (`insertion_place`, `danywhere_platform::insertion_place::now`).
     fn insertion_place(&self) -> crate::insertion_place::InsertionPlace;
-    /// Sends `keys`, the "Append" value's key presses, after the text was
-    /// inserted through the input method into `window`, the place
-    /// [`Deliver::key_window`] named before it (`clipboard::press_keys`).
-    fn press_keys(&self, keys: Vec<AppendKey>, window: Option<FrontWindow>) -> Result<(), String>;
+    /// Sends `keys` into `window`, the place [`Deliver::key_window`] named
+    /// before (`clipboard::press_keys`): the "Append" value's key presses after
+    /// the text was inserted through the input method, or those of an end that
+    /// inserts none, as `after` says.
+    fn press_keys(
+        &self,
+        keys: Vec<AppendKey>,
+        window: Option<FrontWindow>,
+        after: After,
+    ) -> Result<(), String>;
     /// DanyWhere: the turn the steps of a dictation's end run in, one per
     /// app (`end_run::DeliveryTurn`), so two dictations' steps never mix;
     /// `None`: no turn, each dictation's steps run as they come.

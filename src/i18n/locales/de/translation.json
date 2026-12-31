@@ -3906,7 +3906,9 @@
     "packageReplacedNoRestartTitle": "DanyWhere neu öffnen",
     "packageReplacedNoRestart": "DanyWhere {{version}} wurde installiert, während DanyWhere lief, und DanyWhere konnte nicht von selbst als neue Version neu starten. Beende DanyWhere und öffne es wieder.",
     "keyNotSentTitle": "Text eingefügt, Taste nicht gesendet",
-    "keyNotSent": "Der Text steht drin, aber DanyWhere konnte die Taste danach nicht drücken, also ist eine Nachricht vielleicht nicht abgeschickt. Drück die Taste selbst."
+    "keyNotSent": "Der Text steht drin, aber DanyWhere konnte die Taste danach nicht drücken, also ist eine Nachricht vielleicht nicht abgeschickt. Drück die Taste selbst.",
+    "keyNotSentWithoutTextTitle": "Taste nicht gesendet",
+    "keyNotSentWithoutText": "DanyWhere konnte eine Taste nicht drücken, die eine Aktion drücken soll. Drück die Taste selbst."
   },
   "notices": {
     "errorOne": "{{n}} Fehler",

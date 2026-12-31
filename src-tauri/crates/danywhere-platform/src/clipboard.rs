@@ -10,6 +10,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use crate::own_keys_out::TextWay;
+use danywhere_core::own_keys::After;
 
 mod external_script;
 use external_script::paste_via_external_script;
@@ -591,15 +592,19 @@ fn keys_after_paste_for(
 /// Sends the "Append" field's `keys` in their order (DanyWhere,
 /// `append_text`), each the way the host's reach lets it reach the
 /// application in front past the shortcuts (`own_keys_out`), only into
-/// `place`, the window in front before the text went in. Call from a
-/// worker thread, with [`PASTE_LOCK`] held, so it can't fall into the next
-/// text's paste.
+/// `place`, the window in front before the text went in; `after` is what went
+/// in before them. Call from a worker thread, with [`PASTE_LOCK`] held, so it
+/// can't fall into the next text's paste.
 fn send_keys(
     host: &Host,
     keys: &[danywhere_core::append_text::AppendKey],
     place: danywhere_core::own_keys::Place,
     text: TextWay,
+    after: After,
 ) -> Result<(), String> {
+    if let Some(own) = host.own_keys() {
+        own.go_after(after);
+    }
     crate::own_keys_out::send_after(host, keys, place, text).map_err(|unsent| unsent.to_string())
 }
 
@@ -638,10 +643,11 @@ pub fn paste_with_values(
 
 /// DanyWhere: where the "Append" value's key presses after a text go only
 /// (`own_keys_out`): the place in front right before the paste, or the one
-/// the caller took before an earlier part of the same text went in.
+/// the caller took before, for what an end appends before the dictation's text
+/// or after it.
 enum KeyWindow {
     BeforeThePaste,
-    Taken(Option<danywhere_core::own_keys::FrontWindow>),
+    Taken(Option<danywhere_core::own_keys::FrontWindow>, After),
 }
 
 /// [`paste_with_values`] with the place its key presses go to.
@@ -678,17 +684,18 @@ fn paste_into(
 }
 
 /// DanyWhere: pastes only what an end appends (`append_text`, its text and
-/// then its key presses), after a dictation's text went in on its own (a
-/// freer order of the end's steps, `dictation_flow::by_steps`). An "Append"
-/// value without text only presses its keys: an empty paste would put
-/// nothing on the clipboard. The keys go only into `window`, the place
-/// taken before the dictation's text went in; the text went in since, a
-/// pause the person could switch windows in (`own_keys::Place`).
+/// then its key presses), before a dictation's text or after it went in on its
+/// own, as `after` says (a freer order of the end's steps,
+/// `dictation_flow::by_steps`). An "Append" value without text only presses its
+/// keys: an empty paste would put nothing on the clipboard. The keys go only
+/// into `window`, the place taken before; since then the person could switch
+/// windows (`own_keys::Place`).
 pub fn paste_append_with_values(
     host: Host,
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
     window: Option<danywhere_core::own_keys::FrontWindow>,
+    after: After,
     told: &dyn Fn(Duration),
 ) -> Result<PasteOutcome, InsertError> {
     let append = danywhere_core::append_text::for_value(append_text);
@@ -698,7 +705,7 @@ pub fn paste_append_with_values(
             host,
             values,
             append_text,
-            KeyWindow::Taken(window),
+            KeyWindow::Taken(window, after),
             told,
         );
     }
@@ -713,11 +720,11 @@ pub fn paste_append_with_values(
     let keys = keys_after_paste_for(&append, &settings);
     if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        // DanyWhere: the text is in; a key that isn't sent is told as such
+        // DanyWhere: a key that isn't sent is told as such
         // (`own_keys_out::send`, `KeyNotSent`), not as a failed paste.
         let place = danywhere_core::own_keys::Place::before_a_pause(window);
-        if let Err(error) = send_keys(&host, &keys, place, TextWay::Other) {
-            log::warn!("The text is in, but the appended key presses weren't sent: {error}");
+        if let Err(error) = send_keys(&host, &keys, place, TextWay::Other, after) {
+            log::warn!("The appended key presses weren't sent: {error}");
         }
     }
     Ok(PasteOutcome::Pasted)
@@ -741,17 +748,18 @@ pub fn leave_on_clipboard(
     Ok(())
 }
 
-/// DanyWhere: sends `keys`, an "Append" value's key presses, after a text
-/// was inserted through DanyWhere's input method, as `paste_as_configured`
-/// sends them after a paste, and takes its turn with pastes as they do.
-/// They go only into `window`, the place taken before the text went in;
-/// the input method's wait for its answer came since, a pause the person
-/// could switch windows in (`own_keys::Place`). Needs Accessibility
-/// (Enigo). Call from a worker thread.
+/// DanyWhere: sends `keys` as `paste_as_configured` sends them after a paste,
+/// and takes its turn with pastes as they do: an "Append" value's key presses
+/// after a text was inserted through DanyWhere's input method, or a
+/// workflow's without a text, as `after` says. They go only into `window`, the
+/// place taken before; the input method's wait for its answer came since, a
+/// pause the person could switch windows in (`own_keys::Place`). Needs
+/// Accessibility (Enigo). Call from a worker thread.
 pub fn press_keys(
     host: &Host,
     keys: Vec<danywhere_core::append_text::AppendKey>,
     window: Option<danywhere_core::own_keys::FrontWindow>,
+    after: After,
     told: &dyn Fn(Duration),
 ) -> Result<(), String> {
     if keys.is_empty() {
@@ -765,6 +773,7 @@ pub fn press_keys(
         &keys,
         danywhere_core::own_keys::Place::before_a_pause(window),
         TextWay::Other,
+        after,
     )
 }
 
@@ -790,6 +799,11 @@ fn paste_as_configured(
         paste_method, paste_delay_ms, paste_delay_after_ms
     );
 
+    let after = match &key_window {
+        KeyWindow::BeforeThePaste => After::Text,
+        KeyWindow::Taken(_, after) => *after,
+    };
+
     // DanyWhere: the place the text goes into, taken right before the
     // paste, the typing or the script, unless the caller took it before an
     // earlier part of the text went in, a pause since; the keys go only
@@ -803,7 +817,7 @@ fn paste_as_configured(
         KeyWindow::BeforeThePaste => {
             danywhere_core::own_keys::Place::right_before(host.front_window())
         }
-        KeyWindow::Taken(window) => danywhere_core::own_keys::Place::before_a_pause(window),
+        KeyWindow::Taken(window, _) => danywhere_core::own_keys::Place::before_a_pause(window),
     };
 
     // DanyWhere: a copy that stops waiting for this paste meanwhile is what
@@ -884,7 +898,7 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        if let Err(error) = send_keys(&host, &append_keys, place, text_way) {
+        if let Err(error) = send_keys(&host, &append_keys, place, text_way, after) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }
@@ -1086,6 +1100,7 @@ mod tests {
         use crate::platform_host::{ClipboardImage, Host};
         use danywhere_core::append_text::AppendKey;
         use danywhere_core::insertion::PasteOutcome;
+        use danywhere_core::own_keys::After;
         use danywhere_core::settings::{get_default_settings, ClipboardHandling, PasteMethod};
         use std::sync::{Arc, Mutex};
 
@@ -1663,11 +1678,54 @@ mod tests {
             // No shortcuts, and the window the text went into still in
             // front, so the key goes straight to Enigo.
             let (_, host, _) = host_in_front_of(&get_default_settings(), "chat");
-            assert_eq!(press_keys(&host, Vec::new(), chat(), &|_| {}), Ok(()));
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter], chat(), &|_| {}),
-                Err("[Enter] not sent: Enigo state not initialized".to_string())
+                press_keys(&host, Vec::new(), chat(), After::Text, &|_| {}),
+                Ok(())
             );
+            assert_eq!(
+                press_keys(&host, vec![AppendKey::Enter], chat(), After::Text, &|_| {}),
+                Err("1 key not sent: Enigo state not initialized".to_string())
+            );
+        }
+
+        /// The notice of one that wasn't sent says that the text is in only
+        /// where it is.
+        #[test]
+        fn a_key_that_isnt_sent_is_told_without_a_text_where_none_went_in() {
+            use danywhere_core::notices::NoticeCode::{KeyNotSent, KeyNotSentWithoutText};
+            let mut settings = get_default_settings();
+            settings.paste_method = PasteMethod::CtrlV;
+            let (_, host, _) = host_in_front_of(&settings, "chat");
+            let own = host.own_keys().unwrap();
+            for (after, code) in [
+                (After::Text, KeyNotSent),
+                (After::Nothing, KeyNotSentWithoutText),
+                (After::Text, KeyNotSent),
+            ] {
+                let pressed = press_keys(&host, vec![AppendKey::Enter], chat(), after, &|_| {});
+                assert!(pressed.is_err());
+                assert_eq!(own.code_not_sent(), code, "{after:?}, by itself");
+            }
+            danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
+                let append = |after| {
+                    super::super::paste_append_with_values(
+                        host.clone(),
+                        None,
+                        "{Tab}",
+                        chat(),
+                        after,
+                        &|_| {},
+                    )
+                };
+                assert_eq!(append(After::Nothing), Ok(PasteOutcome::Pasted));
+                assert_eq!(
+                    own.code_not_sent(),
+                    KeyNotSentWithoutText,
+                    "before the text"
+                );
+                assert_eq!(append(After::Text), Ok(PasteOutcome::Pasted));
+                assert_eq!(own.code_not_sent(), KeyNotSent, "after it");
+            });
         }
 
         #[test]
@@ -1684,6 +1742,7 @@ mod tests {
                         None,
                         "{Enter}",
                         chat(),
+                        After::Text,
                         &|_| {},
                     )
                 });
@@ -1723,8 +1782,7 @@ mod tests {
             Some(danywhere_core::own_keys::FrontWindow::named("chat"))
         }
 
-        const WINDOW_CHANGED: &str =
-            "[Enter] not sent: another window came to the front after the text";
+        const WINDOW_CHANGED: &str = "1 key not sent: another window came to the front meanwhile";
 
         #[test]
         fn after_the_input_method_a_key_goes_only_into_the_window_the_text_went_into() {
@@ -1732,7 +1790,7 @@ mod tests {
             // to the mail meanwhile.
             let (_, host, asked) = host_in_front_of(&get_default_settings(), "mail");
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter], chat(), &|_| {}),
+                press_keys(&host, vec![AppendKey::Enter], chat(), After::Text, &|_| {}),
                 Err(WINDOW_CHANGED.to_string())
             );
             assert_eq!(*asked.lock().unwrap(), ["mail"]);
@@ -1752,6 +1810,7 @@ mod tests {
                         None,
                         "{Enter}",
                         chat(),
+                        After::Text,
                         &|_| {},
                     )
                 });
@@ -1771,8 +1830,8 @@ mod tests {
             // fake host's missing Enigo refuses.
             let (_, host, asked) = host_in_front_of(&get_default_settings(), "chat");
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter], chat(), &|_| {}),
-                Err("[Enter] not sent: Enigo state not initialized".to_string())
+                press_keys(&host, vec![AppendKey::Enter], chat(), After::Text, &|_| {}),
+                Err("1 key not sent: Enigo state not initialized".to_string())
             );
             assert_eq!(*asked.lock().unwrap(), ["chat"]);
         }
@@ -1908,8 +1967,8 @@ mod tests {
                 danywhere_core::settings::KeyboardImplementation::Tauri;
             let (_, host) = FakeHost::with_settings(&settings).host();
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter], None, &|_| {}),
-                Err("[Enter] not sent: the shortcuts on it couldn't step aside \
+                press_keys(&host, vec![AppendKey::Enter], None, After::Text, &|_| {}),
+                Err("1 key not sent: the shortcuts on it couldn't step aside \
                      (no shortcuts to step aside)"
                     .to_string())
             );

@@ -258,6 +258,10 @@ pub enum NoticeCode {
     /// or a shortcut took it from the application: a message may stand
     /// unsent in its field. Source `Keys`; the reason goes to the log.
     KeyNotSent,
+    /// DanyWhere: as [`Self::KeyNotSent`], where no text went in before the
+    /// key: one pressed before the text, during the recording, or at an end
+    /// that inserts nothing. Source `Keys`.
+    KeyNotSentWithoutText,
 }
 }
 
@@ -368,6 +372,7 @@ impl NoticeCode {
             | Self::AppMissedShortcut
             | Self::RestartAppForInputMethod
             | Self::KeyNotSent
+            | Self::KeyNotSentWithoutText
             // A server that is away, busy or doesn't let the person in.
             | Self::ServerDidNotTranscribe
             | Self::ServerDidNotPostProcess
@@ -447,8 +452,9 @@ impl NoticeCode {
             | Self::PackageReplaced
             // The new version runs once the person opens DanyWhere again.
             | Self::PackageReplacedNoRestart
-            // The text came, without the key after it.
-            | Self::KeyNotSent => NoticeLevel::Warning,
+            // The text came, or comes, without the key.
+            | Self::KeyNotSent
+            | Self::KeyNotSentWithoutText => NoticeLevel::Warning,
         }
     }
 
@@ -495,6 +501,7 @@ impl NoticeCode {
             Self::PackageReplaced => &strings.package_replaced_title,
             Self::PackageReplacedNoRestart => &strings.package_replaced_no_restart_title,
             Self::KeyNotSent => &strings.key_not_sent_title,
+            Self::KeyNotSentWithoutText => &strings.key_not_sent_without_text_title,
         }
     }
 }
@@ -1240,7 +1247,8 @@ mod tests {
             | NoticeCode::ServerNeededForDictation
             | NoticeCode::ModelNoLongerSupported
             | NoticeCode::WrongPackage
-            | NoticeCode::KeyNotSent => Person,
+            | NoticeCode::KeyNotSent
+            | NoticeCode::KeyNotSentWithoutText => Person,
             NoticeCode::SettingsRestored
             | NoticeCode::SettingsReset
             | NoticeCode::SettingsNotSaved

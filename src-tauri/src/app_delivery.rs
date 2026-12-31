@@ -237,6 +237,7 @@ impl PasteLastPorts for AppPasteLast {
             &crate::app_ports::platform::host(&self.app),
             keys,
             window,
+            danywhere_core::own_keys::After::Text,
             &|_| {},
         )
     }
