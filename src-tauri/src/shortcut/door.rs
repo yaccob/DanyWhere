@@ -310,30 +310,40 @@ pub(crate) fn sluice_op_or_back(
     app: &AppHandle,
     op: super::handy_keys::SluiceOp,
 ) -> Option<super::handy_keys::SluiceOp> {
-    use super::handy_keys::SluiceOp;
     let Some(keys) = app.try_state::<DoorKeys>() else {
         return Some(op);
     };
     if !keys.started.load(Ordering::SeqCst) {
         return Some(op);
     }
-    keys.sluice(|s, now| match op {
-        SluiceOp::Close { .. } => ((), s.close(now)),
-        SluiceOp::Refresh => ((), s.refresh(now)),
-        SluiceOp::Release(..) => ((), Vec::new()),
-        SluiceOp::OpenAll => ((), s.open_all(now)),
+    keys.sluice(|s, now| ((), run_on(s, op, now)));
+    None
+}
+
+/// Runs `op` on the sluice in memory, as `handy_keys` does on the real one;
+/// what it changed.
+fn run_on(
+    s: &mut sluice::Sluice,
+    op: super::handy_keys::SluiceOp,
+    now: Instant,
+) -> Vec<sluice::Noted> {
+    use super::handy_keys::SluiceOp;
+    match op {
+        SluiceOp::Close { .. } => s.close(now),
+        SluiceOp::Refresh => s.refresh(now),
+        SluiceOp::Release(release, typed) => s.release(release, typed, now),
+        SluiceOp::OpenAll => s.open_all(now),
         SluiceOp::State(reply) => {
             let (state, noted) = s.state(now);
             let _ = reply.send(Some(state));
-            ((), noted)
+            noted
         }
         // The sluice in memory holds whatever the focus: it has no gate.
         SluiceOp::Gate(reply) => {
             let _ = reply.send(None);
-            ((), Vec::new())
+            Vec::new()
         }
-    });
-    None
+    }
 }
 
 /// The door's `type <n>`: `keys` ordinary keys typed now, into the sluice
@@ -537,7 +547,10 @@ pub(crate) fn listed(app: &AppHandle) -> String {
 #[cfg(test)]
 mod tests {
     use super::super::backend::fake::{binding, CallLog, RecordingBackend};
+    use super::super::handy_keys::SluiceOp;
     use super::*;
+    use handy_keys::{Release, SluiceState};
+    use std::ops::Bound;
 
     fn backend(implementation: KeyboardImplementation, log: &CallLog) -> Box<dyn ShortcutBackend> {
         Box::new(RecordingBackend::new(implementation, log))
@@ -613,6 +626,73 @@ mod tests {
         none.register(&binding("start_key:start", "ctrl+space"))
             .unwrap();
         assert!(seen.all().is_empty());
+    }
+
+    /// Keys typed 0, 1, 2 and 3 s after the closing, 1, 2, 3 and 4 of them,
+    /// then `op`: what went out by it, how many events are held after it, and
+    /// what goes out at the opening.
+    fn released(op: SluiceOp, begins: Instant) -> (Vec<String>, usize, Vec<String>) {
+        let words = |noted: Vec<sluice::Noted>| noted.iter().map(|n| n.words()).collect();
+        let after = begins + Duration::from_secs(4);
+        let mut s = sluice::Sluice::new(Duration::from_secs(10));
+        let close = SluiceOp::Close {
+            switch_keys: Vec::new(),
+        };
+        run_on(&mut s, close, begins);
+        for (keys, second) in (1..).zip(0..4) {
+            s.type_keys(keys, begins + Duration::from_secs(second));
+        }
+        let went = words(run_on(&mut s, op, after));
+        let (reply, state) = std::sync::mpsc::channel();
+        run_on(&mut s, SluiceOp::State(reply), after);
+        let Ok(Some(SluiceState::Closed { held })) = state.recv() else {
+            panic!("the sluice stays closed");
+        };
+        (went, held, words(run_on(&mut s, SluiceOp::OpenAll, after)))
+    }
+
+    #[test]
+    fn an_end_that_throws_away_what_was_typed_throws_it_away_here_too() {
+        let begins = Instant::now();
+        let recording = (
+            Bound::Excluded(begins),
+            Bound::Included(begins + Duration::from_secs(2)),
+        );
+        assert_eq!(
+            released(SluiceOp::Release(Release::Drop, recording), begins),
+            (vec!["out 5 nowhere".into()], 10, vec!["out 5 all".into()])
+        );
+    }
+
+    #[test]
+    fn a_key_behind_what_was_typed_lets_it_out_first_here_too() {
+        let begins = Instant::now();
+        let until = |second| Bound::Included(begins + Duration::from_secs(second));
+        assert_eq!(
+            released(
+                SluiceOp::Release(Release::Replay, (Bound::Unbounded, until(2))),
+                begins
+            ),
+            (vec!["out 6 until".into()], 8, vec!["out 4 all".into()])
+        );
+    }
+
+    #[test]
+    fn a_release_of_nothing_changes_nothing() {
+        let begins = Instant::now();
+        let before = (Bound::Unbounded, Bound::Excluded(begins));
+        for release in [Release::Drop, Release::Replay] {
+            assert_eq!(
+                released(SluiceOp::Release(release, before), begins),
+                (Vec::new(), 20, vec!["out 10 all".into()])
+            );
+        }
+        // Nor does one on an open sluice, which holds nothing.
+        let mut open = sluice::Sluice::new(Duration::from_secs(10));
+        open.type_keys(1, begins);
+        let all = (Bound::Unbounded, Bound::Unbounded);
+        let op = SluiceOp::Release(Release::Drop, all);
+        assert!(run_on(&mut open, op, begins).is_empty());
     }
 
     #[test]
