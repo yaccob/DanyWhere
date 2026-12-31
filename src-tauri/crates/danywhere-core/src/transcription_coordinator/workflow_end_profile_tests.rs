@@ -406,27 +406,167 @@ fn an_end_drawn_on_the_same_key_in_a_copy_ends_as_drawn_there() {
     });
 }
 
-/// One that ends at another event of the same key is another end, too: the
-/// recording goes on as drawn in front, and ends as drawn there.
+/// One that ends at another event of the same key is another end, too: letting
+/// go of the key ends nothing in the profile in front, so it ends the recording
+/// as drawn in the one that began in.
 #[test]
-fn an_end_drawn_at_another_event_in_front_ends_as_drawn_there() {
+fn an_end_drawn_at_another_event_in_front_ends_as_drawn_where_it_began() {
     each_way(|library, ways, asks, name| {
         let [began, front] = ways;
         let drawn = [held(HERE, asks), tapped(HERE, !asks)];
         let settings = drawn_in_both(library, ways, drawn);
-        let end = own_end_on(&settings, front, HERE);
-        assert_eq!(end, own_end_on(&settings, began, HERE), "{name}: a number");
+        let end = own_end_on(&settings, began, HERE);
+        assert_eq!(end, own_end_on(&settings, front, HERE), "{name}: a number");
         let mut desk = Desk::new(&settings, KeyPlatform::current(), library);
         desk.profile(began);
         desk.press(HERE);
         desk.until(desk.now + 2 * HOLD_MS);
         desk.profile(front);
         desk.release(HERE);
-        assert!(desk.records(), "{name}: it runs on");
-        desk.tap(HERE);
+        assert!(!desk.records(), "{name}: it runs on");
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
-        let (profile, end) = (front.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
-        assert_eq!(does(&snapshot), (profile, &*end, !asks, !asks), "{name}");
+        let (profile, end) = (began.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
+        assert_eq!(does(&snapshot), (profile, &*end, asks, asks), "{name}");
     });
+}
+
+/// What [`HERE`] does in the profile in front, a copy of the defaults, where it
+/// starts a recording and holds it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum InFront {
+    /// It only starts one: the copy has no such hold key.
+    OnlyStarts,
+    /// The same, drawn on the page: the next press ends it.
+    DrawnToRunOn,
+    /// What it does in the defaults.
+    Holds,
+}
+
+fn started_and_held(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    in_front: InFront,
+) -> AppSettings {
+    let mut settings = factory(platform, library);
+    settings.profiles.retain(|one| one.id != WORK);
+    let mut values = ProfileValues::from_settings(&settings);
+    values.workflow = None;
+    let mut start = values.start_keys[0].clone();
+    (start.id, start.shortcut) = ("here".to_string(), HERE.to_string());
+    values.start_keys.push(start);
+    let mut hold = values.hold_keys[0].clone();
+    (hold.id, hold.shortcut) = ("here".to_string(), HERE.to_string());
+    values.hold_keys.push(hold);
+    values.apply_to(&mut settings);
+    settings.default_values = Some(ProfileValues::from_settings(&settings));
+    stored::settle(&mut settings, platform, None);
+    let copy = crate::profiles::profile_for_test(&settings, WORK, "Work", |values| {
+        if in_front != InFront::Holds {
+            values.hold_keys.retain(|key| key.shortcut != HERE);
+        }
+        if in_front == InFront::DrawnToRunOn {
+            values.start_keys.retain(|key| key.shortcut != HERE);
+        }
+    });
+    settings.profiles.push(copy);
+    stored::settle(&mut settings, platform, None);
+    match in_front {
+        InFront::DrawnToRunOn => edited(&settings, WORK, tapped(HERE, false), platform),
+        _ => settings,
+    }
+}
+
+/// The layers whose workflows the recordings ended in, one after the other.
+fn ended_in(desk: &Desk) -> Vec<String> {
+    let app = desk.shared.app();
+    let ended = app.ended.iter().map(|(_, through, followed)| {
+        let through = through.as_ref().map(|(followed, _)| followed);
+        let followed = through.or(followed.as_ref());
+        followed.map_or("none", |one| &*one.layer).to_string()
+    });
+    ended.collect()
+}
+
+/// [`HERE`] goes down in the defaults, [`WORK`] comes to the front after
+/// `change` ms, and the key goes up after `up` ms, on every system with every
+/// keyboard library: what `wrong` finds then.
+fn let_go_of_in_front(
+    in_front: InFront,
+    times: &[(u64, u64)],
+    wrong: impl Fn(&mut Desk) -> Option<String>,
+) {
+    let mut found = Vec::new();
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let settings = started_and_held(platform, library, in_front);
+            let desk = Desk::new(&settings, platform, library);
+            for &(change, up) in times {
+                let mut desk = desk.clone();
+                desk.press(HERE);
+                let down = desk.now;
+                desk.until(down + change);
+                desk.profile(Some(WORK));
+                desk.until(down + up);
+                desk.release(HERE);
+                if let Some(what) = wrong(&mut desk) {
+                    let (system, library) = (system_name(platform), library_name(library));
+                    found.push(format!(
+                        "{system} with {library}, {change}, {up} ms: {what}"
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(found, Vec::<String>::new(), "{in_front:?}");
+}
+
+/// The other profile comes to the front before the hold time passed, or after.
+const HELD_ON: [(u64, u64); 2] = [(100, 3 * HOLD_MS), (2 * HOLD_MS, 3 * HOLD_MS)];
+
+/// A key holds the recording, and in the profile that comes to the front the
+/// same key starts one that runs on: letting go of it ends nothing there, so it
+/// ends the recording in the workflow that began in. The next press is the
+/// profile's in front.
+#[test]
+fn a_key_that_only_starts_in_front_ends_the_recording_it_holds_where_that_began() {
+    for in_front in [InFront::OnlyStarts, InFront::DrawnToRunOn] {
+        let_go_of_in_front(in_front, &HELD_ON, |desk| {
+            if desk.records() || ended_in(desk) != [DEFAULT_PROFILE_ID] {
+                let runs = desk.records();
+                return Some(format!("runs on: {runs}, ended in {:?}", ended_in(desk)));
+            }
+            desk.until(desk.now + 500);
+            desk.tap(HERE);
+            (!desk.records()).then(|| "the next press starts none that runs on".to_string())
+        });
+    }
+}
+
+/// Where letting go of it ends the recording in front as well, it ends as the
+/// profile there has it.
+#[test]
+fn a_key_that_holds_in_front_as_well_ends_the_recording_there() {
+    let_go_of_in_front(InFront::Holds, &HELD_ON, |desk| {
+        let (runs, ended) = (desk.records(), ended_in(desk));
+        (runs || ended != [WORK]).then(|| format!("runs on: {runs}, ended in {ended:?}"))
+    });
+}
+
+/// Only tapped, it locks the recording in both: from then on the keys are those
+/// of the profile in front.
+#[test]
+fn a_recording_a_tap_locked_ends_with_the_keys_in_front() {
+    for in_front in [InFront::OnlyStarts, InFront::DrawnToRunOn, InFront::Holds] {
+        let_go_of_in_front(in_front, &[(50, 120)], |desk| {
+            if !desk.records() {
+                return Some("it doesn't run on".to_string());
+            }
+            desk.until(desk.now + 500);
+            let end = desk.shared.app().settings.start_keys[0].shortcut.clone();
+            desk.tap(&end);
+            let (runs, ended) = (desk.records(), ended_in(desk));
+            (runs || ended != [WORK]).then(|| format!("runs on: {runs}, ended in {ended:?}"))
+        });
+    }
 }

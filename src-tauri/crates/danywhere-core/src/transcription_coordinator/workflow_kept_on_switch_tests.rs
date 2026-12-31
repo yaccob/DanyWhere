@@ -71,6 +71,8 @@ fn defaults_and_work_without(
     stored::followed(&settings, values).apply_to(&mut applied);
     let mut work = Keyboard::new(&applied, platform, library);
     work.layer = WORK;
+    // With the profile as it is now.
+    let defaults = Keyboard::new(&settings, platform, library);
     assert_ne!(
         work.kept.made.workflow, defaults.kept.made.workflow,
         "the profile's workflow is its own"
