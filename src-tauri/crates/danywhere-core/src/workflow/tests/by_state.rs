@@ -78,7 +78,9 @@ fn made_of(which: usize, platform: KeyPlatform, library: KeyboardImplementation)
 /// something there, that a key down is, or that a key down will be on once it
 /// went up, and, where letting go of the keys down ends the recording, whose
 /// press does something after that and is none a person types; held back only
-/// where the press begins secretly.
+/// where the press begins secretly. On the main key of one that is down none is
+/// missing that does something once that key is up, and on Linux none of rest
+/// that does something in the recording.
 #[test]
 fn a_place_registers_what_its_presses_do_and_nothing_else() {
     let mut looked = 0;
@@ -91,22 +93,25 @@ fn a_place_registers_what_its_presses_do_and_nothing_else() {
                 let mut settings = crate::settings::get_default_settings();
                 kept.values.apply_to(&mut settings);
                 let presses = pressable(&evaluator.press_names());
+                let registered = |now: &KeysNow| {
+                    let at = At::State(now);
+                    registered_now(Vec::new(), &settings, false, at, platform, library, &kept)
+                };
+                let rests = KeysNow::at(&evaluator, &Place::rest(), &[], platform);
+                let rests = registered(&rests);
                 for place in places(&evaluator, 400) {
                     looked += 1;
                     let told = format!("workflow {which}, {platform:?}, {library:?}, {place:?}");
                     let held: Vec<String> = place.down.iter().map(|one| one.keys.clone()).collect();
                     let now = KeysNow::at(&evaluator, &place, &held, platform);
-                    let is = {
-                        let at = At::State(&now);
-                        registered_now(Vec::new(), &settings, false, at, platform, library, &kept)
-                    };
+                    let is = registered(&now);
                     let hows = how(&is, Some(&now), platform, library);
                     for keys in &presses {
                         expect(
                             (&whole, &evaluator),
                             &place,
                             keys,
-                            (&is, &hows),
+                            (&is, &hows, &rests),
                             (platform, library),
                             &told,
                         );
@@ -125,21 +130,17 @@ fn expect(
     (whole, evaluator): (&Workflow, &Evaluator),
     place: &Place,
     keys: &str,
-    (is, hows): (&Is, &Hows),
+    (is, hows, rests): (&Is, &Hows, &Is),
     (platform, library): (KeyPlatform, KeyboardImplementation),
     told: &str,
 ) {
-    let there = is
-        .values()
-        .find(|one| identical_press(&one.current_binding, keys));
+    let among = |of: &Is| {
+        let mut all = of.values();
+        let found = all.find(|one| identical_press(&one.current_binding, keys));
+        found.cloned()
+    };
+    let there = among(is);
     let same = |down: &evaluator::Down| super::super::keys::same_key(&down.keys, keys);
-    let mut down = place.down.iter().filter(|down| same(down));
-    if let Some(down) = down.next() {
-        if identical_press(&down.keys, keys) {
-            assert!(there.is_some(), "{told}: {keys} is down and not registered");
-        }
-        return;
-    }
     // Whether the press does something at a place, begins secretly, and is one
     // of rest.
     let press = |place: &Place| {
@@ -154,6 +155,30 @@ fn expect(
         (own && !answer.to_app, secret, from_rest)
     };
     let recording = place.records();
+    let on_linux_only_rests = platform == KeyPlatform::Linux && recording && among(rests).is_none();
+    let mac = (platform, library) == (KeyPlatform::Macos, HandyKeys);
+    let system = |from_rest: bool| {
+        let types = from_rest && !has_typing_guard(keys);
+        library_takes(keys, library) && (mac || !types)
+    };
+    let mut down = place.down.iter().filter(|down| same(down));
+    if let Some(down) = down.next() {
+        if identical_press(&down.keys, keys) {
+            assert!(there.is_some(), "{told}: {keys} is down and not registered");
+            return;
+        }
+        // Once that key is up. One the state only ignores may be missing.
+        let up = evaluator.let_go(place, &down.reported);
+        let (_, _, from_rest) = press(&up);
+        let exit = evaluator.pressed_exit(&up, keys, |_| false);
+        let acts = exit.is_some_and(|exit| !exit.steps.is_empty());
+        let needed = acts && system(from_rest) && !on_linux_only_rests;
+        assert!(
+            there.is_some() || !needed,
+            "{told}: {keys} once {down:?} is up"
+        );
+        return;
+    }
     let last_first = place.down.iter().rev();
     let after = last_first.fold(place.clone(), |after, down| {
         let release = Happening::Release(down.reported.clone());
@@ -168,14 +193,11 @@ fn expect(
     let does = does_here || does_next && !may_be_typed(keys, platform);
     let secret = secret || secret_next && (!does_here || place.recording != Recording::Secret);
     let from_rest = if does_here { from_rest } else { next_from_rest };
-    let mac = (platform, library) == (KeyPlatform::Macos, HandyKeys);
-    let types = from_rest && !has_typing_guard(keys);
-    let system = library_takes(keys, library) && (mac || !types);
-    if platform == KeyPlatform::Linux && recording {
-        assert!(there.is_none() || does && system, "{told}: {keys}");
+    let wanted = does && system(from_rest);
+    if on_linux_only_rests {
+        assert!(there.is_none() || wanted, "{told}: {keys}");
         return;
     }
-    let wanted = does && system;
     assert_eq!(there.is_some(), wanted, "{told}: {keys}");
     let Some(there) = there else {
         return;

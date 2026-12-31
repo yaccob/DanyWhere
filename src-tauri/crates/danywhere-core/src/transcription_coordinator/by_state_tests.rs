@@ -4,8 +4,8 @@
 //! person presses quickly after another gets lost.
 
 use super::workflow_states::{
-    doing, edited, ending, everywhere, exit, exits, factory, known, letting_go, Desk, Factory,
-    REST_, THREE, TWO, WORK,
+    doing, drawn_on_the_page, edited, ending, everywhere, exit, exits, factory, known, letting_go,
+    Desk, Factory, REST_, THREE, TWO, WORK,
 };
 use super::*;
 use crate::append_text::KeyPlatform;
@@ -1216,6 +1216,91 @@ fn another_profile_in_front_registers_its_keys_at_once() {
         desk.press("tab");
         is("⇥ of both", heard(desk), &["start_instruction"], &[])
     });
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
+// ---- What a changed workflow needs -------------------------------------------
+
+/// The start key renamed everywhere on the page: a recording has the same keys
+/// registered as before, the new one in the old one's place. A state that only
+/// waits for the renamed key is none of a person's own, for which Linux would
+/// register the ends and the cuts as well.
+#[test]
+fn a_renamed_start_key_brings_no_further_key_in_a_recording() {
+    let (old, new) = ("ctrl+space", "ctrl+f11");
+    let main = |keys: &str| keys.rsplit('+').next().map(str::to_string);
+    let mut wrong = Vec::new();
+    let found = std::cell::RefCell::new(&mut wrong);
+    everywhere(|platform, library, name| {
+        let before = users_keys(factory(platform, library), platform);
+        let rename = Edit::RenameKey {
+            from: old.to_string(),
+            to: new.to_string(),
+        };
+        let after = drawn_on_the_page(&before, DEFAULT_PROFILE_ID, vec![rename], platform);
+        // The keys while the start key holds the recording, once it is tapped,
+        // and in one a command began; the others on its main key belong to it.
+        let keys = |settings: &AppSettings, start: &str| {
+            let desk = Desk::new(settings, platform, library);
+            let [mut held, mut tapped, mut commanded] = [(); 3].map(|_| desk.clone());
+            held.press(start);
+            tapped.tap(start);
+            commanded.commanded(TOGGLE);
+            [held, tapped, commanded].map(|mut desk| {
+                desk.until(desk.now + 400);
+                assert!(desk.records(), "{name}");
+                let keys = desk.keys().into_iter();
+                let others = keys.filter(|keys| main(keys) != main(old) && main(keys) != main(new));
+                let own = desk.keys().iter().any(|keys| keys == start);
+                (own, others.collect::<Vec<_>>())
+            })
+        };
+        let (was, is) = (keys(&before, old), keys(&after, new));
+        let count =
+            |of: &[(bool, Vec<String>)]| of.iter().map(|one| one.1.len()).collect::<Vec<_>>();
+        println!(
+            "{name}: {:?} keys before, {:?} after",
+            count(&was),
+            count(&is)
+        );
+        if was != is {
+            let told = format!("{name}: before {was:?}, after {is:?}");
+            found.borrow_mut().push(told);
+        }
+    });
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
+/// ⇥ cuts a recording a command began. In the instruction ⌃⇥ and ⇧⇥ do nothing,
+/// so they are the app's in front from then on, whether ⇥ is still down or up.
+#[test]
+fn a_key_that_cut_leaves_its_combinations_to_the_app_in_front() {
+    let mut wrong = Vec::new();
+    for (more, down_ms) in [("ctrl+tab", 10), ("shift+tab", 10), ("ctrl+tab", 400)] {
+        let made = |platform, library| users_keys(factory(platform, library), platform);
+        wrong.extend(on_each(made, |desk, platform, _| {
+            desk.commanded(TOGGLE);
+            // Linux registers no key for a recording alone.
+            if platform == KeyPlatform::Linux {
+                return match desk.hears("tab").or(desk.hears(more)) {
+                    None => Ok(()),
+                    Some(_) => Err(format!("{:?}", desk.keys())),
+                };
+            }
+            if desk.hears(more).is_none() {
+                return Err(format!("{more} cuts as well: {:?}", desk.keys()));
+            }
+            heard(desk);
+            desk.press("tab");
+            is("⇥", heard(desk), &["start_instruction"], &[])?;
+            if desk.hears(more).is_some() || desk.hears("tab").is_none() {
+                return Err(format!("⇥ is down: {:?}", desk.keys()));
+            }
+            desk.release_after(60, "tab");
+            desk.press_after(down_ms, more);
+            is(more, heard(desk), &[], &[more])
+        }));
+    }
     assert_eq!(wrong, Vec::<String>::new());
 }
 
