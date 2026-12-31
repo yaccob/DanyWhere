@@ -26,6 +26,9 @@
 //! ([`command_as_its_key`]); where the text goes, and a key pressed after
 //! it, stay the command's.
 //!
+//! An end whose key Linux never hears (`view::END_NOT_ON_LINUX`) doesn't run,
+//! but it is drawn and says it all the same ([`with_unheard_ends`]).
+//!
 //! Neither ever sends more than the command's exit alone would, which
 //! follows the profile's mode ([`no_more_than`]): where that asks no model,
 //! or keeps earlier dictations or the pieces back, so do they.
@@ -47,8 +50,12 @@ use super::super::commands;
 use super::super::edit::of_end::ended_as;
 use super::super::edit::{as_carried_out, delivers, read_as};
 use super::super::from_lists::{Made, Origin};
-use super::super::model::{Action, Exit, On, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS};
+use super::super::model::{
+    Action, Exit, On, RuleOverride, Step, Workflow, TOGGLE, TOGGLE_POST_PROCESS,
+};
+use super::super::runnable::Lacks;
 use super::super::step_values::{post_processes, Along};
+use super::super::view::END_NOT_ON_LINUX;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::{choice_of_id, resolve, EndChoice, EndKey};
 use crate::end_steps::{checks_names, delivery_steps, steps_of, ExitSteps};
@@ -199,6 +206,24 @@ fn whose_key_says_it<'a>(
         .chain(holds.map(|hold| EndChoice::Held(hold.id.clone())))
 }
 
+/// `made` with the ends again, as they are drawn, that don't run only because
+/// Linux never hears their keys: a command and the overlay's button end a
+/// dictation there too, and these say what becomes of its text. `None` where
+/// there are none.
+fn with_unheard_ends(made: &Made, values: &ProfileValues) -> Option<Made> {
+    let unheard =
+        |lacks: &Lacks| matches!(lacks, Lacks::Fault { code, .. } if code == END_NOT_ON_LINUX);
+    let stopped = &made.not_carried_out;
+    stopped.values().find(|lacks| unheard(lacks))?;
+    let drawn = Workflow::from_json(values.workflow.as_ref()?).ok()?;
+    let ends = drawn.exits.into_iter();
+    let mut all = made.clone();
+    all.workflow
+        .exits
+        .extend(ends.filter(|exit| stopped.get(&exit.id).is_some_and(unheard)));
+    Some(all)
+}
+
 /// The steps and the pieces' rule the end `choice` takes in `made`, the
 /// changed workflow that runs for `values`, after a spoken instruction where
 /// `spoken` (see the module's head); `None` for an end whose own exit says
@@ -209,7 +234,8 @@ pub(super) fn steps_for(
     choice: &EndChoice,
     spoken: bool,
 ) -> Option<ExitSteps> {
-    let ends = Ends::of(made, spoken);
+    let drawn = with_unheard_ends(made, values);
+    let ends = Ends::of(drawn.as_ref().unwrap_or(made), spoken);
     if !without_an_exit(choice) {
         if let (true, Some(once)) = (
             ends.standing_for(choice).is_empty(),
