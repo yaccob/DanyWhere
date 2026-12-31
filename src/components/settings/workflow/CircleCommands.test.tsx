@@ -582,6 +582,83 @@ describe("the sentence under the closed row", () => {
   });
 });
 
+describe("a command that doesn't run", () => {
+  const factory = viewOf("factory-macos");
+  const one = circleOne(factory);
+  const { held, phase } = factory.diagram.states[1];
+  const GOES_ON =
+    "Doesn’t run yet: The recording would go on. “finish text recording” or “discard text recording” is missing.";
+  /** The workflow with the command `id` lacking an end at state 1. */
+  const stops = (id: string, state = one): WorkflowView => ({
+    ...factory,
+    not_running: [
+      {
+        id,
+        state,
+        down: held,
+        phase,
+        lacks: [{ kind: "end-of-recording", state, keys: [] }],
+      },
+    ],
+  });
+  /** An end by its name, whose actions are gone. */
+  const EMPTY = (id: string, from: number, keys: string): EditableExit => ({
+    ...exit(id, from, "command", keys, 0, []),
+    end: `end-${id}`,
+  });
+  const why = (testId: string) =>
+    within(screen.getByTestId(testId))
+      .queryAllByTestId("command-not-running")
+      .map((line) => line.textContent!.trim());
+
+  test("ends nothing, and its row says why", async () => {
+    await show(stops("c1"), [EMPTY("c1", one, "toggle")]);
+    await drawnThere();
+    await clickCircle("1");
+    expect(said()).toBe(ENDS_NOTHING);
+    await openRow();
+    expect(why("workflow-commands")).toEqual([GOES_ON]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("beside one that ends the recording only its own row says so", async () => {
+    await show(stops("c1"), [
+      EMPTY("c1", one, "toggle"),
+      FINISH("c2", one, "toggle_post_process"),
+    ]);
+    await drawnThere();
+    await clickCircle("1");
+    expect(said()).toBe(CONTROLS);
+    await openRow();
+    expect(why("workflow-commands")).toEqual([GOES_ON]);
+    const rows = row().getAllByRole("listitem");
+    expect(
+      rows.map((li) =>
+        Boolean(within(li).queryByTestId("command-not-running")),
+      ),
+    ).toEqual([true, false]);
+  });
+
+  test("in a state the picture doesn't show, and without a picture, its row says so too", async () => {
+    const view = stops("c9", 99);
+    await show(view, [EMPTY("c9", 99, "toggle")]);
+    await drawnThere();
+    await clickCircle("0");
+    await press(opener(/^Commands in states the picture doesn't show \(1\)/));
+    const line = /^Doesn’t run yet: No key ends the recording in state 99 /;
+    expect(why("workflow-commands-elsewhere")).toEqual([
+      expect.stringMatching(line),
+    ]);
+    cleanup();
+    const broken = structuredClone(view);
+    broken.diagram.transitions[0].steps = null as never;
+    await showSaved(broken);
+    await screen.findByTestId("workflow-commands", {}, { timeout: 20_000 });
+    expect(why("workflow-commands")).toEqual([expect.stringMatching(line)]);
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
 describe("circles the picture doesn't show", () => {
   const view = viewOf("factory-macos");
 

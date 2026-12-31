@@ -429,6 +429,24 @@ test("boxes further on that lack the same are named together, after one reason",
   );
 });
 
+test("a box that lacks the same as others further on stands among them", async () => {
+  await show(made(WITHOUT_START), (now, view) => {
+    const [first, ...more] = threeLackIt(now, view).not_running!;
+    const press = more.find(({ id }) => id === "w2")!;
+    return {
+      not_running: [
+        first,
+        { ...press, lacks: first.lacks },
+        ...more.filter((one) => one !== press),
+      ],
+    };
+  });
+  await open("box", "press F6");
+  expect(said()).toBe(
+    "Doesn’t run yet: “finish text recording” isn’t possible, since no recording runs in state 1. This applies to “press F6” in state 1, “press F7” in state 1, and “release F5” in state 1.",
+  );
+});
+
 test("a command from outside is named with its own state, and only where no box lacks it too", async () => {
   const why =
     "“finish text recording” isn’t possible: depending on the way there, no recording runs in state 1.";
@@ -857,6 +875,35 @@ test("every key that is down is named, and apart what only some ways have down",
   expect(said()).toBe(
     "Doesn’t run yet: F5 is down here, not F9. Depending on the way here, F6 is down too.",
   );
+});
+
+test("a key only a command from outside comes there without is down, and the sentence says so", async () => {
+  const ways: Way[] = [
+    [0, "press", "f5", 1, "start_recording"],
+    [1, "release", "f5", 0, END],
+    [1, "release", "f9", 0, END],
+  ];
+  const drawn = viewOf(made(ways));
+  const down = { keys: "f5", main_key: "f5", held: false, pressable: true };
+  const byWay = async (always: boolean) => {
+    await show(
+      made([...ways, [0, "command", "toggle", 1, "start_recording"]]),
+      // The picture follows the keys alone.
+      () => drawn,
+      [
+        { circle: 0, down: [] },
+        { circle: 1, down: [{ ...down, always }] },
+      ],
+    );
+    await open("box", "release F9");
+  };
+  await byWay(false);
+  expect(said()).toBe(
+    "Doesn’t run yet: F5 is down here, not F9; only after a command from outside is F5 up.",
+  );
+  cleanup();
+  await byWay(true);
+  expect(said()).toBe("Doesn’t run yet: F5 is down here, not F9.");
 });
 
 test("where the diagram draws a state once for each key, only the one down at that place is named", async () => {

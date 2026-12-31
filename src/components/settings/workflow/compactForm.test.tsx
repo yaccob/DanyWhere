@@ -252,7 +252,86 @@ describe("the switch", () => {
   });
 });
 
+describe("the switch with the state open in which a key is down", () => {
+  test("goes on at the tap, with a hold beside it too", async () => {
+    for (const [state, tap] of [
+      [4, "tap F7"],
+      [1, "tap F6"],
+    ] as const) {
+      await show(made(WAYS), false);
+      await openState(state);
+      expect(field().getAttribute("aria-label")).toBe(`State ${state}`);
+      const turned = screen.getByRole("button", { name: "Compact View" });
+      turned.focus();
+      await turn();
+      expect(field().getAttribute("aria-label")).toStartWith(`“${tap}” in `);
+      // The keyboard stays at the switch.
+      expect(document.activeElement === turned).toBe(true);
+      expect(within(field()).getByTestId("workflow-box")).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  test("says that what was begun there is gone", async () => {
+    await show(made(WAYS), false);
+    await openState(4);
+    await press(button("Add a Transition"));
+    await pick(list("Event"), /^press down$/);
+    await turn();
+    expect(field().getAttribute("aria-label")).toStartWith("“tap F7” in ");
+    expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+    expect(document.body.textContent).toContain(
+      "Begun, not added and now gone: state 4.",
+    );
+  });
+
+  test("any other state stays open", async () => {
+    await show(made(WAYS), false);
+    await openState(2);
+    await turn();
+    expect(field().getAttribute("aria-label")).toBe("State 2");
+  });
+});
+
 describe("the form of a key that is tapped", () => {
+  // F6 leads into state 1 from rest and from state 2, and its release is one.
+  const TWO_PRESSES: Way[] = [
+    [0, "press", "f6", 1],
+    [2, "press", "f6", 1],
+    [1, "release", "f6", 2, "discard_recording"],
+    [1, "time", "f6", 3],
+    [2, "press", "f7", 4],
+    [4, "release", "f7", 0],
+    [3, "release", "f6", 0],
+  ];
+  test("another key leaves the press in another state that leads to the same release", async () => {
+    await show(made(TWO_PRESSES), true);
+    const was = ways();
+    const taps = () =>
+      drawnNow().filter((event) => /^(tap|press) F(6|9)$/.test(event));
+    expect(taps()).toEqual(["tap F6", "tap F6"]);
+    await openBox("tap F6");
+    const [, from] = /in (rest|state 2)/.exec(
+      field().getAttribute("aria-label")!,
+    )!;
+    await changeKey("F9");
+    const pressed = from === "rest" ? 0 : 2;
+    expect(since(was)).toEqual({
+      went: [
+        `${pressed} press f6 1`,
+        "1 release f6 2 discard_recording",
+        "1 time f6 3",
+      ].sort(),
+      came: [
+        `${pressed} press f9 1`,
+        "1 release f9 2 discard_recording",
+        "1 time f9 3",
+      ].sort(),
+    });
+    await undo();
+    expect(ways()).toEqual(was);
+  });
+
   test("another key goes for the press and the release, and one Undo takes both back", async () => {
     await show(made(WAYS), true);
     const was = ways();

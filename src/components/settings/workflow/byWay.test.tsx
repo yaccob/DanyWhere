@@ -204,12 +204,12 @@ test("the form says that it is the same state, and what tells the two apart", as
   await show(twoWays("start_recording", ENDS), false);
   await addAt(WITH_RECORDING);
   expect(field().getByTestId("workflow-same-state").textContent).toBe(
-    "The same state as 4, but here: text recording runs, no key held. A new transition is added in all of these places.",
+    "The same state as 4, but here: text recording runs, no key held. A new transition is added in each of these places where its trigger is possible.",
   );
   await press(field().getByRole("button", { name: "Cancel" }));
   await addAt(WITHOUT_RECORDING);
   expect(field().getByTestId("workflow-same-state").textContent).toBe(
-    "The same state as 7, but here: no recording runs, held: F8. A new transition is added in all of these places.",
+    "The same state as 7, but here: no recording runs, held: F8. A new transition is added in each of these places where its trigger is possible.",
   );
   await press(field().getByRole("button", { name: "Cancel" }));
   await addAt(2);
@@ -241,6 +241,41 @@ test("a key held on one way alone is let go of or held only where it is down", a
   await press(field().getByRole("button", { name: "Cancel" }));
   await addAt(WITH_RECORDING);
   expect(await inList("Event")).toEqual(["tap", "press down"]);
+});
+
+test("a transition added at one of them stands at both only where its key can do that at both", async () => {
+  const boxes = (event: string) =>
+    [
+      ...screen
+        .getByTestId("workflow-picture")
+        .querySelectorAll("svg [data-box]"),
+    ].filter((one) => one.querySelector("text")?.textContent === event).length;
+  const add = async (key: string | null, event: string) => {
+    await show(
+      twoWays("start_recording", ENDS).filter(
+        ([from, on]) => from !== 4 || on !== "release",
+      ),
+      false,
+    );
+    await addAt(WITHOUT_RECORDING);
+    expect(field().getByTestId("workflow-same-state").textContent).toMatch(
+      / A new transition is added in each of these places where its trigger is possible\.$/,
+    );
+    await choose(field().getByRole("combobox", { name: "Event" }), event);
+    if (key) {
+      await press(field().getByRole("button", { name: /Key/ }));
+      await pressKeys(key);
+    } else await choose(field().getByRole("combobox", { name: "Key" }), "F8");
+    await press(field().getByRole("combobox", { name: LEADS }));
+    await press(screen.getAllByRole("option")[0]);
+    await press(field().getByRole("button", { name: "Add" }));
+    await settle();
+  };
+  await add("F9", "press down");
+  expect(boxes("press F9")).toBe(2);
+  cleanup();
+  await add(null, "let go");
+  expect(boxes("release F8")).toBe(1);
 });
 
 test("so it is where the state has no transition for its release yet", async () => {

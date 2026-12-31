@@ -24,6 +24,12 @@ import { expectSame } from "@/test/same";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { editingOfView } from "@/test/workflowEditing";
+import {
+  editedBy,
+  editingOf,
+  NOTHING_YET,
+  viewOf,
+} from "./testdata/pretendCore";
 import { WorkflowSettings } from "./WorkflowSettings";
 import off from "./testdata/offState.json";
 import views from "./testdata/views.json";
@@ -271,6 +277,47 @@ test("the factory's own exits without a box, a key that is taken and does nothin
     "nothing, then here again",
     "Saved, but not shown in the diagram.",
   ]);
+});
+
+test("two keys never stand there under one name, also where the diagram shows only one", async () => {
+  // With ⇧F7 down, ⇧F6 moves only F6; F6 alone the state takes and ignores.
+  const ways: [number, string, string, number, string?][] = [
+    [0, "press", "shift+f7", 1, "start_recording"],
+    [1, "press", "shift+f6", 2, "stop_recording recognize history insert"],
+    [1, "press", "f6", 1],
+    [1, "release", "shift+f7", 0, "discard_recording"],
+    [2, "release", "shift+f6", 0],
+  ];
+  const made = editedBy(NOTHING_YET, {
+    op: "several",
+    edits: ways.map(([from, on, keys, to, does]) => ({
+      op: "add_exit",
+      from: { circle: from },
+      on,
+      keys,
+      to: { circle: to },
+      steps: does?.split(" ").map((action) => ({ do: action })) ?? [],
+      like: null,
+    })),
+  });
+  if (typeof made === "string") throw new Error(made);
+  for (const compact of [false, true]) {
+    localStorage.setItem("danywhere.workflow.compact", String(compact));
+    await show({ view: viewOf(made), editing: editingOf(made) });
+    await openState(1);
+    const events = rows().map(([event]) => event);
+    expect(events.slice().sort()).toEqual([
+      "press F6",
+      "press ⇧F6",
+      "release ⇧F7",
+    ]);
+    const unseen = rows().find(([event]) => event === "press F6")!;
+    expect(unseen).toContain("Saved, but not shown in the diagram.");
+    // Each says of itself which it is, for a screen reader too.
+    await press(button("Change “press ⇧F6” in state 1"));
+    expect(title()).toBe("“press F6” in state 1");
+  }
+  localStorage.clear();
 });
 
 test("a state without a key says so, and adding one shows the form alone", async () => {

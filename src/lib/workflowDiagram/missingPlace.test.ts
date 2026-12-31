@@ -3,9 +3,11 @@
 // one of its drawings is the one a box that lacks the release comes to.
 // Run with: bun src/lib/workflowDiagram/missingPlace.test.ts
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Lacks } from "@/bindings";
 import type { Moves } from "./draw";
-import { releasesLacked } from "./fromView";
+import { keysMissed, releasesLacked } from "./fromView";
 
 /** A way of a picture: its state, its event and its key, and where it leads. */
 type Way = [
@@ -104,6 +106,48 @@ assert.deepEqual(
 assert.deepEqual(
   placesOf([0, 1], [[0, "press", "f9", 1, [release(7, "f9")]]]),
   [[]],
+);
+
+// Which lacks miss a release the core says too, where a state in between stays
+// for its place in the compact picture (`diagram/taps.rs`): the same ones.
+const F9 = ["f9"];
+const one: { [K in Lacks["kind"]]: Extract<Lacks, { kind: K }> } = {
+  release: { kind: "release", keys: F9, state: 1 },
+  "end-of-recording": { kind: "end-of-recording", keys: F9, state: 1 },
+  "down-at-rest": { kind: "down-at-rest", keys: F9, exit: "w1" },
+  "way-to-rest": { kind: "way-to-rest", state: 1 },
+  step: {
+    kind: "step",
+    action: "Insert",
+    need: "insert",
+    exit: "w1",
+    recorded: "no",
+  },
+  "not-carried-out": { kind: "not-carried-out", exit: "w1" },
+  "never-happens": { kind: "never-happens" },
+  "nobody-comes": { kind: "nobody-comes" },
+};
+const core = readFileSync(
+  join(
+    import.meta.dir,
+    "../../../src-tauri/crates/danywhere-core/src/workflow/diagram/taps.rs",
+  ),
+  "utf8",
+);
+const [, named = ""] =
+  /let release_missing = [^{]*\{\s*([^=]*)=> \{\s*\*state == shown\.circle && !keys\.is_empty\(\)/.exec(
+    core,
+  ) ?? [];
+const kinds = [...named.matchAll(/Lacks::(\w+) \{ state, keys \}/g)].map(
+  ([, name]) => name.replace(/(?!^)[A-Z]/g, "-$&").toLowerCase(),
+);
+assert.ok(kinds.length > 0, "taps.rs says it otherwise now: read it anew here");
+assert.deepEqual(
+  Object.values(one)
+    .filter((lack) => keysMissed(lack).length > 0)
+    .map(({ kind }) => kind)
+    .sort(),
+  kinds.sort(),
 );
 
 console.log("missingPlace: every release at the drawing it is missing in");

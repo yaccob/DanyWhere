@@ -198,6 +198,11 @@ interface DrawnState extends Place {
   number?: number;
 }
 
+/** Whether `exit` says only that its state ignores the key, which the picture
+ * leaves out (`label_of` in `workflow/diagram.rs`). */
+const ignores = (exit: EditableExit): boolean =>
+  exit.on === "press" && exit.from === exit.to && stepsOf(exit).length === 0;
+
 /** The picture of `exits`: its states and transitions, the places each state is
  * drawn for, and the boxes no key ever comes to, which stand there all the
  * same. */
@@ -244,7 +249,7 @@ const drawnOf = (exits: EditableExit[]) => {
   const ways = drawn.flatMap((place, from) =>
     exits.flatMap((exit) => {
       const next =
-        exit.from === place.circle && exit.on !== "command"
+        exit.from === place.circle && exit.on !== "command" && !ignores(exit)
           ? stepTo(exit, place)
           : null;
       return next
@@ -275,8 +280,10 @@ const drawnOf = (exits: EditableExit[]) => {
     return at >= 0 ? at : states.push({ circle, down: [], phase: "idle" }) - 1;
   };
   const never = exits.filter(
-    ({ id, on }) =>
-      on !== "command" && !transitions.some(({ exit }) => exit === id),
+    (one) =>
+      one.on !== "command" &&
+      !ignores(one) &&
+      !transitions.some(({ exit }) => exit === one.id),
   );
   for (const exit of never)
     transitions.push(
