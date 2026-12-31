@@ -316,14 +316,25 @@ fn drawn_in_both(
 
 /// The two profiles, each asking a language model where that is said.
 fn asking_on_request(library: KeyboardImplementation) -> AppSettings {
+    asking_on_request_on(KeyPlatform::current(), library)
+}
+
+/// [`asking_on_request`] by the rules of `platform`.
+fn asking_on_request_on(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
     let on_request = |values: &mut ProfileValues| {
         values.post_process_mode = PostProcessMode::WithInstructionKey;
     };
-    two_profiles(library, on_request, on_request)
+    two_profiles_on(platform, library, on_request, on_request)
 }
 
 /// `settings` with the boxes `here` in the profile `began`, `there` in `front`.
-fn drawn_in(
+fn drawn_in(settings: AppSettings, ways: [Option<&str>; 2], drawn: [Vec<Edit>; 2]) -> AppSettings {
+    drawn_on(KeyPlatform::current(), settings, ways, drawn)
+}
+
+/// [`drawn_in`] by the rules of `platform`.
+fn drawn_on(
+    platform: KeyPlatform,
     mut settings: AppSettings,
     [began, front]: [Option<&str>; 2],
     [here, there]: [Vec<Edit>; 2],
@@ -333,7 +344,7 @@ fn drawn_in(
     drawn.sort_by_key(|(layer, _)| layer.is_none());
     for (layer, edits) in drawn.into_iter().filter(|(_, edits)| !edits.is_empty()) {
         let layer = layer.unwrap_or(DEFAULT_PROFILE_ID);
-        settings = edited(&settings, layer, edits, KeyPlatform::current());
+        settings = edited(&settings, layer, edits, platform);
     }
     settings
 }
@@ -734,22 +745,41 @@ struct Sent {
     reworked: bool,
 }
 
-/// What becomes of the last recording at `desk`, begun in the profile `began`
-/// and ended with `front` in front, where its text goes in with `into` in front.
-fn sent(desk: &Desk, [began, front, into]: [Option<&str>; 3]) -> Sent {
+/// The last recording at `desk`, begun in the profile `began` and ended with
+/// `front` in front, as its text goes in with `into` in front: what it was made
+/// with, its entry in History, and what makes it again.
+fn put_in(
+    desk: &Desk,
+    [began, front, into]: [Option<&str>; 3],
+) -> (
+    DictationSnapshot,
+    crate::history_entry::HistoryEntry,
+    crate::profile_redo::testing::FakeRedo,
+) {
     use crate::history_versions::{test_entry, test_version, VersionAuthor};
-    use crate::profile_redo::testing::{FakeRedo, RedoCall};
     let snapshot = ends_with(desk, began, front);
-    let (mut to, mut versions) = (Vec::new(), Vec::new());
-    versions.push(test_version("hallo", VersionAuthor::Transcription));
+    let mut versions = vec![test_version("hallo", VersionAuthor::Transcription)];
     if snapshot.post_process {
-        to.push(snapshot.settings.post_process_provider_id.clone());
         versions.push(test_version("Hallo.", VersionAuthor::Ai));
     }
     let entry = test_entry(versions);
     let stored = desk.shared.app().settings.clone();
     let app = into.map_or(OTHER_APP, |_| WORKS_APP);
-    let ports = FakeRedo::new(stored, Some(app), Some(snapshot.made_with(entry.id)));
+    let made = Some(snapshot.made_with(entry.id));
+    let ports = crate::profile_redo::testing::FakeRedo::new(stored, Some(app), made);
+    (snapshot, entry, ports)
+}
+
+/// What becomes of the last recording at `desk`, begun in the profile `ways[0]`
+/// and ended with `ways[1]` in front, where its text goes in with `ways[2]` in
+/// front.
+fn sent(desk: &Desk, ways: [Option<&str>; 3]) -> Sent {
+    use crate::profile_redo::testing::RedoCall;
+    let (snapshot, entry, ports) = put_in(desk, ways);
+    let mut to = Vec::new();
+    if snapshot.post_process {
+        to.push(snapshot.settings.post_process_provider_id.clone());
+    }
     let insert = crate::profile_redo::for_insert(&ports, &entry, &snapshot.settings, &|_| {});
     let redone = insert.and_then(|insert| Some((insert.text?, insert.values)));
     let asked = |call: &RedoCall| {
@@ -1140,6 +1170,103 @@ fn a_text_that_goes_into_another_profile_after_its_end_is_made_again_for_that() 
             .filter(|(asks, _)| *asks)
             .map(|(_, layer)| provider_of(layer))
             .collect();
+        unless(sent(&desk, [began, began, front]), &to, there)
+    });
+}
+
+/// The recording [`HERE`] held in `ways[0]` made, by the rules of each system, where
+/// `ways[1]` has an end of its own on `there` under the same number, which asks a
+/// language model where the one here doesn't, or none drawn: it follows the defaults'
+/// workflow, or is the defaults with the lists'. What `check` finds wrong with it.
+fn each_ended_here(
+    there: Option<&str>,
+    check: impl Fn(&Desk, [Option<&str>; 2], bool) -> Option<String>,
+) {
+    let wrong = std::cell::RefCell::new(Vec::new());
+    for platform in SYSTEMS {
+        each_way(|library, ways, asks, name| {
+            let [began, front] = ways;
+            let settings = asking_on_request_on(platform, library);
+            let its = there.map_or_else(Vec::new, |key| held(key, !asks));
+            let drawn = [held(HERE, asks), its];
+            let settings = asking_apart(drawn_on(platform, settings, ways, drawn));
+            let desk = held_into(&Desk::new(&settings, platform, library), [began, began]);
+            if let Some(what) = check(&desk, [began, front], asks) {
+                wrong
+                    .borrow_mut()
+                    .push(format!("{platform:?}, {name}: {what}"));
+            }
+        });
+    }
+    assert_eq!(wrong.into_inner(), Vec::<String>::new());
+}
+
+/// "Paste Last Transcript" in the application of the other profile, whose end of the
+/// same number lies on another key: nobody took that one, so it says nothing of the
+/// text. One that asked nobody goes to nobody, and one that was reworked is reworked
+/// by the model there.
+#[test]
+fn a_text_put_in_later_is_none_of_another_key_s_end_of_its_number() {
+    each_ended_here(Some(ELSEWHERE), |desk, [began, front], asks| {
+        let to = [provider_of(began), provider_of(front)];
+        let to = &to[..2 * usize::from(asks)];
+        unless(sent(desk, [began, began, front]), to, asks)
+    });
+}
+
+/// On the same key it is the same end, and says there what is drawn there.
+#[test]
+fn a_text_put_in_later_goes_as_its_own_key_s_end_there_says() {
+    each_ended_here(Some(HERE), |desk, [began, front], asks| {
+        let to = if asks { began } else { front };
+        unless(sent(desk, [began, began, front]), &[provider_of(to)], !asks)
+    });
+}
+
+/// Put in a second time in the same application, it stays as it was made again for it:
+/// what remembers that still knows whose end it was.
+#[test]
+fn a_text_put_in_twice_there_is_made_again_once() {
+    each_ended_here(Some(ELSEWHERE), |desk, [began, front], asks| {
+        let (snapshot, entry, ports) = put_in(desk, [began, began, front]);
+        let put_in =
+            || crate::profile_redo::for_insert(&ports, &entry, &snapshot.settings, &|_| {});
+        let texts = [put_in(), put_in()].map(|insert| insert.expect("by application").text);
+        let again = [texts[0].is_some(), texts[1].is_some()];
+        (again != [asks, false]).then(|| format!("{texts:?}"))
+    });
+}
+
+/// Put in later where it was dictated, whatever is drawn elsewhere: as it is.
+#[test]
+fn a_text_put_in_later_where_it_was_dictated_stays_as_it_is() {
+    each_ended_here(Some(ELSEWHERE), |desk, [began, _], asks| {
+        let to = [provider_of(began)];
+        unless(sent(desk, [began; 3]), &to[..usize::from(asks)], asks)
+    });
+}
+
+/// Both profiles follow one workflow, or the one in front has the lists' alone: nothing
+/// there says otherwise than the end it was dictated with.
+#[test]
+fn a_text_put_in_later_goes_as_it_ended_where_nothing_is_drawn_in_front() {
+    each_ended_here(None, |desk, [began, front], asks| {
+        let to = [provider_of(began), provider_of(front)];
+        let to = &to[..2 * usize::from(asks)];
+        unless(sent(desk, [began, began, front]), to, asks)
+    });
+}
+
+/// A hold shortcut of the lists is the one of its id in the other profile, on whichever
+/// key, drawn against the lists or not.
+#[test]
+fn a_held_key_s_text_put_in_later_goes_as_the_hold_shortcut_of_its_id_there_says() {
+    let models = [[true, true], [true, false], [false, true], [false, false]];
+    each_with_a_model(&models, &[true], |desk, [began, front], [here, there]| {
+        let desk = held_into(desk, [began, began]);
+        let to = [(here, began), (there, front)].into_iter();
+        let to = to.filter(|(asks, _)| *asks);
+        let to: Vec<_> = to.map(|(_, layer)| provider_of(layer)).collect();
         unless(sent(&desk, [began, began, front]), &to, there)
     });
 }
