@@ -3,7 +3,9 @@
 //! no entry for it is a place, never a box or a state of its own (user,
 //! 2026-12-29). Only a circle that is come to with different keys down, each
 //! with a box of its own, is drawn once for each, and all but one of those have
-//! a number no circle has (`numbers/drawn.rs`): [`Count::again`].
+//! a number no circle has (`numbers/drawn.rs`): [`Count::again`]. Where a change
+//! takes that one away, the others keep the numbers they were read by, since no
+//! change moves a number: [`without_own`].
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,6 +33,8 @@ struct Count {
     boxes: usize,
     /// Boxes without an entry.
     without_entry: usize,
+    /// States of a circle the file doesn't have.
+    circle_not_there: usize,
     /// States by a number no circle of the file has.
     number_not_there: usize,
     /// Those beyond the first of each circle.
@@ -67,6 +71,7 @@ impl Count {
                 .iter()
                 .filter(|way| !is_entry(&way.exit))
                 .count(),
+            circle_not_there: drawn.iter().filter(|one| !circles.contains(one)).count(),
             number_not_there: states
                 .filter(|state| !circles.contains(&state.number.unwrap_or(state.circle)))
                 .count(),
@@ -80,6 +85,7 @@ impl Count {
             states: self.states + other.states,
             boxes: self.boxes + other.boxes,
             without_entry: self.without_entry + other.without_entry,
+            circle_not_there: self.circle_not_there + other.circle_not_there,
             number_not_there: self.number_not_there + other.number_not_there,
             again: self.again + other.again,
             twice_in_a_state: self.twice_in_a_state + other.twice_in_a_state,
@@ -87,9 +93,18 @@ impl Count {
     }
 }
 
-fn counted(page: &Page, platform: KeyPlatform) -> Count {
-    let picture = view(&page.settings, &DEFAULTS, platform, false).unwrap();
-    Count::of(&picture.diagram, &page.reads())
+/// The states of `picture`, each by its circle and the number it is called by.
+fn numbers_read(picture: &WorkflowDiagram) -> BTreeSet<(u32, u32)> {
+    let states = picture.states.iter();
+    let read = states.map(|state| (state.circle, state.number.unwrap_or(state.circle)));
+    read.collect()
+}
+
+/// Those of `read` whose circle has its own number at none of its states.
+fn without_own(read: &BTreeSet<(u32, u32)>) -> BTreeSet<(u32, u32)> {
+    let states = read.iter().copied();
+    let without = states.filter(|(circle, _)| !read.contains(&(*circle, *circle)));
+    without.collect()
 }
 
 /// A change as somebody makes one on the page, at random; what the page
@@ -158,16 +173,18 @@ fn every_box_is_one_entry_and_every_state_a_circle_of_the_file() {
         let mut all = Count::default();
         let mut numbers = Numbers(0x5eed_2026_1229);
         each(|mut page, platform, at| {
+            let mut before = BTreeSet::new();
             for change in 0..8 {
-                let count = counted(&page, platform);
+                let shown = view(&page.settings, &DEFAULTS, platform, false).unwrap();
+                let count = Count::of(&shown.diagram, &page.reads());
                 let at = format!("{at} after {change}: {count:?}");
-                assert_eq!(
-                    (count.without_entry, count.twice_in_a_state),
-                    (0, 0),
-                    "{at}"
-                );
-                assert!(count.number_not_there <= count.again, "{at}");
+                let astray = (count.without_entry, count.twice_in_a_state);
+                assert_eq!((astray, count.circle_not_there), ((0, 0), 0), "{at}");
+                let read = numbers_read(&shown.diagram);
+                let foreign = without_own(&read);
+                assert!(foreign.is_subset(&before), "{at}: {foreign:?} {before:?}");
                 all = all.and(count);
+                before = read;
                 changed(&mut page, &mut numbers);
             }
         });
