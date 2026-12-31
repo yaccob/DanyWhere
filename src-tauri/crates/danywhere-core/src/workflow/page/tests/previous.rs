@@ -1382,6 +1382,7 @@ fn a_change_taken_back_keeps_a_name_given_to_an_end_since() {
 mod following;
 mod one_box;
 mod typed_meanwhile;
+mod typed_taken_off;
 
 /// The numbers the picture calls the states of `scope`'s workflow by, each
 /// with its circle and the keys down in it.
