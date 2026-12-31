@@ -3628,6 +3628,7 @@
           "one": "Hier ist {{down}} gedrückt, nicht {{key}}.",
           "all": "Hier sind {{down}} gedrückt, nicht {{key}}.",
           "byWay": "Hier ist je nach Weg {{down}} gedrückt, nicht {{key}}.",
+          "byCommand": "Hier ist {{down}} gedrückt, nicht {{key}}; nur nach einem Befehl von außen ist {{down}} oben.",
           "also": "Je nach Weg ist auch {{down}} gedrückt.",
           "none": "Hier ist keine Taste gedrückt, auch {{key}} nicht.",
           "holdOver": "Die Haltezeit von {{key}} ist hier schon abgelaufen.",

@@ -201,7 +201,8 @@ export const neverHappens = (box: DrawnBox, around: Around): string => {
   const { press } = entriesOf(around.drawn, box, editing.exits);
   if (box.on === "press" || press) return never("press", { key });
   // One pressed as two combinations stands there twice.
-  const { called = [] } = circleNumbered(around.drawn, box.from) ?? {};
+  const { called = [], held = [] } =
+    circleNumbered(around.drawn, box.from) ?? {};
   const all = keysDownAt(editing, called, (one, other) =>
     identicalPress(one.keys, other.keys),
   );
@@ -215,6 +216,14 @@ export const neverHappens = (box: DrawnBox, around: Around): string => {
     new Intl.ListFormat(language, { type }).format([
       ...new Set(of.map((one) => formatKeyCombination(one.keys, os, t))),
     ]);
+  // The picture shows a key down only where it is on every way a key leads
+  // there; so a command from outside is the one way without it.
+  const [only] = down;
+  if (down.length === 1 && !only.always && held.includes(only.keys))
+    return never("byCommand", {
+      key,
+      down: formatKeyCombination(only.keys, os, t),
+    });
   const sure = down.filter(({ always }) => always);
   const others = down.filter(({ always }) => !always);
   if (sure.length === 0)

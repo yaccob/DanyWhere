@@ -3628,6 +3628,7 @@
           "one": "{{down}} is down here, not {{key}}.",
           "all": "{{down}} are down here, not {{key}}.",
           "byWay": "Depending on the way here, {{down}} is down, not {{key}}.",
+          "byCommand": "{{down}} is down here, not {{key}}; only after a command from outside is {{down}} up.",
           "also": "Depending on the way here, {{down}} is down too.",
           "none": "No key is down here, so {{key}} isn’t either.",
           "holdOver": "The hold time of {{key}} is already over here.",
