@@ -455,8 +455,8 @@ impl Evaluator {
         origin.state = self.led_on(origin.stood, &origin.gone);
     }
 
-    /// Where the releases of `gone` lead from `state`, by exits that only lead
-    /// from one state without a recording to another.
+    /// Where the releases of `gone` lead from `state`, where nothing is
+    /// recorded, as far as they only lead on ([`only_led`]).
     fn led_on(&self, state: u32, gone: &[Down]) -> u32 {
         gone.iter().enumerate().fold(state, |state, (at, down)| {
             let place = Place {
@@ -464,12 +464,33 @@ impl Evaluator {
                 down: gone[at..].to_vec(),
                 ..Place::rest()
             };
-            let mut ways = self.ways_from(state).iter();
-            let way = ways
-                .find(|way| self.waits(way, &On::Release, down) && self.runs(&place, &way.exit));
-            let only_leads = |way: &&Way| way.exit.steps.is_empty();
-            way.filter(only_leads).map_or(state, |way| way.exit.to)
+            let mut answer = Answer::nothing_at(&place);
+            self.release(&mut answer, &down.reported);
+            only_led(answer).map_or(state, |place| place.state)
         })
+    }
+
+    /// Where `place`, where nothing is recorded, is once `keys` went up at
+    /// `at_ms` and nobody carries out what stands at that: where the release
+    /// leads, and if it does more than lead on, where a recording that it
+    /// begins leads once cancelled, the last state without one and with no key
+    /// down.
+    pub fn leads_on(&self, place: &Place, keys: &str, at_ms: u64) -> Place {
+        let answer = self.step(place, &Happening::Release(keys.to_string()), at_ms);
+        if let Some(place) = only_led(answer) {
+            return place;
+        }
+        if !place.down.iter().any(|down| self.is_down(down, keys)) {
+            // A hold time passed of a key that is still down.
+            return place.clone();
+        }
+        let mut quiet = Place {
+            state: place.quiet,
+            down: Vec::new(),
+            ..place.clone()
+        };
+        self.note_origin(&mut quiet);
+        quiet
     }
 
     /// Where a recording at `place` came from with `keys` down there again,
@@ -1185,6 +1206,12 @@ impl Evaluator {
         }
         begins
     }
+}
+
+/// The place `answer`, to a release, leads to, where it only leads on: none
+/// where it does more.
+fn only_led(answer: Answer) -> Option<Place> {
+    answer.acts.is_empty().then_some(answer.place)
 }
 
 /// Every key down but those in `but` is `now`, where an event says so: one

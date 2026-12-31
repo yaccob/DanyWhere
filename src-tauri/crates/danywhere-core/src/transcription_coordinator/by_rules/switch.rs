@@ -40,11 +40,11 @@ impl Homes {
     /// `event` in the workflows whose keys don't apply: only a key that goes
     /// up means something there, and only where it leads.
     pub(super) fn hears(&mut self, event: &Happening, at_ms: u64) {
-        if !matches!(event, Happening::Release(_)) {
+        let Happening::Release(keys) = event else {
             return;
-        }
+        };
         for (ready, place) in &mut self.homes {
-            leads_on(ready, place, event, at_ms);
+            *place = ready.evaluator.leads_on(place, keys, at_ms);
         }
     }
 
@@ -86,31 +86,6 @@ impl Homes {
     fn put(&mut self, ready: Arc<Ready>, place: Place) {
         self.take(&ready.kept);
         self.homes.push((ready, place));
-    }
-}
-
-/// `place`, where nothing is recorded, goes where `event`, a release, leads
-/// from there. Nothing else is done: a key of its own that would do more as it
-/// goes up is up all the same, and leads where a recording that its release
-/// begins leads once cancelled, the last state without one and with no key
-/// down.
-fn leads_on(ready: &Ready, place: &mut Place, event: &Happening, at_ms: u64) {
-    let evaluator = &ready.evaluator;
-    let answer = evaluator.step(place, event, at_ms);
-    if answer.acts.is_empty() {
-        *place = answer.place;
-        return;
-    }
-    // Else a hold time passed of a key that is still down.
-    let is_its_own = |keys: &str| evaluator.let_go(place, keys).down.len() < place.down.len();
-    if matches!(event, Happening::Release(keys) if is_its_own(keys)) {
-        let quiet = Place {
-            state: place.quiet,
-            recording: Place::rest().recording,
-            down: Vec::new(),
-            ..answer.place
-        };
-        *place = evaluator.step(&quiet, &Happening::TimePassed, at_ms).place;
     }
 }
 
