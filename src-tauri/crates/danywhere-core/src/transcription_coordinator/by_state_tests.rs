@@ -1344,7 +1344,8 @@ fn the_key_of_another_profile_is_there_while_this_one_s_is_down() {
 fn a_hold_key_of_another_profile_holds_on_as_this_one_s_goes_up() {
     const THIS: &str = "ctrl+alt+f7";
     const OTHER: &str = "ctrl+alt+f8";
-    let ends: [(&str, fn(&mut Desk)); 2] = [
+    type End = fn(&mut Desk);
+    let ends: [(&str, End); 2] = [
         ("a command ended", |desk| desk.commanded(TOGGLE)),
         ("cancelled", |desk| desk.command(Command::Cancel)),
     ];
