@@ -13,9 +13,9 @@
 //! Nor does an exit that starts, cuts or ends a recording and stands for nothing
 //! the app can carry out: such an exit stands for the entry of the lists it was
 //! made from, or for the one of the exit it was added like ([`LIKE`]), whose rule
-//! for the pieces it takes too; an exit at rest that starts a recording without either, or
-//! like one whose entry has its key at rest already, starts under a binding
-//! of its own (`decide::binding_of_exit`), and so do those a workflow
+//! for the pieces it takes too; an exit that starts a recording without either
+//! ([`own_start`]), or at rest like one whose entry has its key there already,
+//! starts under a binding of its own (`decide::own_binding`), and so do those a workflow
 //! stored earlier notes one entry for. A changed workflow notes the entry each
 //! exit stands for ([`STANDS_FOR`]), so it stays that entry whatever the
 //! lists' numbering of their exits is later; undo ([`Edit::Replace`])
@@ -294,26 +294,17 @@ pub fn bare(workflow: &Workflow) -> Workflow {
 /// workflow notes them ([`STANDS_FOR`]), as noted, each only while the
 /// lists still have it (an entry another way took away stands for
 /// nothing, and the workflow doesn't run); else by the exit's id in
-/// `lists`, or the one of the exit it was added like. An exit out of a
-/// circle without a recording that starts one without either starts under a
-/// binding of its own, and one that ends a recording like no other is an end
-/// of its own ([`own_end`]).
+/// `lists`, or the one of the exit it was added like. An exit that begins
+/// a recording without either starts under a binding of its own ([`own_start`]),
+/// and one that ends a recording like no other is an end of its own
+/// ([`own_end`]).
 pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> {
     let noted = noted_origins(workflow);
     let listed = |origin: &Origin| lists.origins.values().any(|other| other == origin);
     let mut origins = HashMap::new();
     for exit in &workflow.exits {
         let like = exit.extra.get(LIKE).and_then(Value::as_str);
-        let own_start = || {
-            let starts = matches!(
-                exit.steps.first().map(|step| &step.action),
-                Some(Action::StartRecording | Action::StartSecret | Action::StartInstruction)
-            );
-            starts.then(|| Origin::Starts {
-                binding_id: decide::own_binding(exit),
-            })
-        };
-        let own = || own_start().or_else(|| own_end::of(exit));
+        let own = || own_start(exit).or_else(|| own_end::of(exit));
         // An exit's own note decides, readable here or not; the note of
         // the exit it is like only where it has none of its own.
         let own_noted = noted_at_all(workflow, &exit.id, None);
@@ -345,6 +336,21 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
     }
     tell_starts_apart(workflow, &mut origins);
     origins
+}
+
+/// The start of its own `exit` is: one of its steps begins a recording, whatever
+/// becomes of the one before. Not where it stops that one first: a spoken
+/// instruction begun then is cut from it, as an instruction key's.
+fn own_start(exit: &Exit) -> Option<Origin> {
+    let actions = exit.steps.iter().map(|step| &step.action);
+    let mut before_a_stop = actions.take_while(|action| **action != Action::StopRecording);
+    let starts = before_a_stop.any(|action| {
+        use Action::{StartInstruction, StartRecording, StartSecret};
+        matches!(action, StartRecording | StartSecret | StartInstruction)
+    });
+    starts.then(|| Origin::Starts {
+        binding_id: decide::own_binding(exit),
+    })
 }
 
 /// Gives every further start key of one entry of the lists a binding of its
