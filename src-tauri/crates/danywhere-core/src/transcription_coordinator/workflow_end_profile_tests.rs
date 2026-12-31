@@ -9,6 +9,8 @@ use crate::dictation_snapshot::{build_at_end, DictationSnapshot, SnapshotInputs}
 use crate::settings::PostProcessMode;
 use crate::workflow::{Followed, Origin};
 
+#[path = "workflow_end_own_tests.rs"]
+mod own_ends;
 #[path = "workflow_end_renamed_tests.rs"]
 mod renamed;
 
