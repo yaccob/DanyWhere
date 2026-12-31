@@ -103,7 +103,8 @@ fn paste_modifier_and_v() -> (Key, Key) {
 /// need no hold at all, but applications that poll global keyboard state when
 /// handling the key need the modifier to still be down — the hold insures
 /// against those. Callers that can detect a failed chord (e.g. the
-/// receipt-sequenced paste path) may use a much shorter hold.
+/// receipt-sequenced paste path) may use a much shorter hold. On Windows the
+/// time passes with every key up (`paste_chord`).
 pub fn send_paste_ctrl_v(enigo: &mut Enigo, hold_ms: u64) -> Result<(), String> {
     let (modifier, v) = paste_modifier_and_v();
     paste_chord::send(enigo, &[modifier], v, Duration::from_millis(hold_ms))
@@ -128,8 +129,9 @@ pub fn send_paste_ctrl_shift_v(enigo: &mut Enigo, hold_ms: u64) -> Result<(), St
 pub fn send_paste_shift_insert(enigo: &mut Enigo, hold_ms: u64) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     let insert = Key::Other(0x2D); // VK_INSERT
-                                   // On Linux `Key::Other` is a keysym, and 0x76 is XK_v: that pressed Shift+V
-                                   // and typed "V" instead of pasting. `Key::Insert` maps to XK_Insert.
+
+    // On Linux `Key::Other` is a keysym, and 0x76 is XK_v: that pressed Shift+V
+    // and typed "V" instead of pasting. `Key::Insert` maps to XK_Insert.
     #[cfg(target_os = "linux")]
     let insert = Key::Insert;
     #[cfg(not(any(target_os = "windows", target_os = "linux")))]

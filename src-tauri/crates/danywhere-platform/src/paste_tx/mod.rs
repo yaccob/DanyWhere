@@ -169,7 +169,9 @@ pub fn evaluate(state: &TxState, now: Instant) -> WaitDecision {
 /// Modifier hold for the receipt-sequenced chord, kept at parity with the
 /// legacy path (100ms) for the beta: that hold was added in #165 because real
 /// users' systems dropped chords released too quickly, and the beta should
-/// validate the receipt mechanism without changing a second variable.
+/// validate the receipt mechanism without changing a second variable. On
+/// Windows the keys are up by then and only the time passes
+/// (`input::send_paste_ctrl_v`).
 ///
 /// Once receipts are proven in the field this becomes a safe tuning knob — a
 /// chord the target never recognizes produces no receipt and is logged ("no

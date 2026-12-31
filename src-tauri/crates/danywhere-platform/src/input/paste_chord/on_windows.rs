@@ -7,7 +7,7 @@ use super::*;
 use std::sync::{mpsc, Mutex, PoisonError};
 use std::thread;
 
-use enigo::Settings;
+use enigo::{Keyboard, Settings};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::WindowsAndMessaging::{

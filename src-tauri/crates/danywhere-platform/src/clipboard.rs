@@ -377,7 +377,8 @@ fn paste_via_clipboard(
 fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), InsertError> {
     let enigo = |paste_method: PasteMethod| {
         // The legacy path cannot detect a mistimed chord, so it keeps the
-        // conservative 100ms modifier hold.
+        // conservative 100ms modifier hold (on Windows the keys are up by
+        // then, `input::send_paste_ctrl_v`).
         let send: fn(&mut Enigo, u64) -> Result<(), String> = match paste_method {
             PasteMethod::CtrlV => input::send_paste_ctrl_v,
             PasteMethod::CtrlShiftV => input::send_paste_ctrl_shift_v,

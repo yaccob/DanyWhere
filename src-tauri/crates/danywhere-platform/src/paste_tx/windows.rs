@@ -657,8 +657,8 @@ pub(super) fn run(
     }
     info!("[reliable-paste] published transcript (delayed render)");
 
-    // Mark injection *before* sending: enigo holds the chord for ~100ms and a
-    // fast target may legitimately read while the chord is still held.
+    // Mark injection *before* sending: the call returns ~100ms after the keys
+    // went out, and a fast target may legitimately read before that.
     shared.state.lock().unwrap().injected_at = Some(Instant::now());
     match send_chord(enigo, paste_method) {
         Ok(()) => {
