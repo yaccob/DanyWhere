@@ -8,6 +8,8 @@ export interface Widths {
   per: { normal: Record<string, number>; bold: Record<string, number> };
 }
 
+/** From here on a letter of East Asia is as wide as it is high. */
+const WIDE = "\u1100";
 /** The size of the letters in a box, in pixels. */
 export const FS = 12;
 const SYMBOLS = "⌃⇧↩⇥";
@@ -17,7 +19,7 @@ function dejavu(widths: Widths, s: string, bold: boolean): number {
   if (k in widths.exact) return widths.exact[k];
   const per = widths.per[bold ? "bold" : "normal"];
   let w = 0;
-  for (const c of s) w += per[c] !== undefined ? per[c] : 0.75 * FS;
+  for (const c of s) w += per[c] ?? (c >= WIDE ? 1 : 0.75) * FS;
   return w;
 }
 function tw(s: string, bold: boolean): number {
@@ -34,6 +36,17 @@ function tw(s: string, bold: boolean): number {
   }
   return w * FS * (bold ? 1.07 : 1.0);
 }
+/** About how wide `s` is in whichever font it is shown: between Helvetica and
+ * DejaVu, and in a script whose widths aren't known by the kind of its letters,
+ * the wide ones of East Asia and marks that take no room of their own. */
+export const natural = (widths: Widths, s: string): number =>
+  [...s].reduce((sum, c) => {
+    const known = widths.per.normal[c];
+    if (known !== undefined) return sum + 0.94 * known;
+    if (/\p{M}/u.test(c)) return sum;
+    return sum + (c >= WIDE ? 1 : 0.55) * FS;
+  }, 0);
+
 export function fits(widths: Widths, s: string, bold: boolean): number {
   let sym = 0;
   for (const c of s) if (SYMBOLS.includes(c)) sym += 0.25 * FS;

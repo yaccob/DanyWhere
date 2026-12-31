@@ -552,7 +552,7 @@ describe("a box is one entry", () => {
       // As under Wayland, which sends no Escape.
       mockCommand("appendKeyOptions", async () => ["Enter", "Tab"]);
       await openBox("press F9");
-      await press(button(`• ${label}`));
+      await press(button(`• press a key: ${label}`));
       await press(list("press a key: Key"));
       const listed = screen.getAllByRole("option").map(labelOf);
       expect(listed.includes("⇥")).toBe(true);
@@ -703,7 +703,7 @@ describe("a new box", () => {
     await add("finish text recording, insert");
     await add("press a key");
     await sends("↩");
-    const key = "↩";
+    const key = "press a key: ↩";
     const now = (...all: string[]) =>
       expect(doesNow()).toBe(["finish text recording", ...all].join(", "));
     now("insert", key);

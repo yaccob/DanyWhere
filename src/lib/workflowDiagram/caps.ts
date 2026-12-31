@@ -102,8 +102,11 @@ const CAP_H = 20,
   CLOCK_R = 6;
 /** The height of a line with caps. */
 export const CAP_ROW = CAP_TOP + CAP_H + CAP_DROP + 4;
-/** Where the letters on a cap that is up stand in it. */
-export const CAP_FOOT = CAP_TOP + 14;
+/** Where a cap begins in it: an up key stands on its drop, a key down sits on
+ * the floor. */
+const capTop = ({ level }: Cap) => CAP_TOP + (level === "up" ? 0 : CAP_DROP);
+/** Where the letters on a cap stand in it. */
+export const capFoot = (cap: Cap) => capTop(cap) + 14;
 /** Between a row of caps and the words beside it. */
 export const PART_GAP = 6;
 
@@ -130,7 +133,7 @@ export const lineParts = (names: KeyNames, text: string): LinePart[] =>
 
 const capWidth = (widths: Widths, c: Cap) =>
   c === CLOCK
-    ? 2 * CLOCK_R + CAP_GAP
+    ? 2 * CLOCK_R
     : Math.max(CAP_H, fits(widths, c.label, true) + 2 * CAP_PAD);
 
 export const partWidth = (widths: Widths, part: LinePart, bold = false) =>
@@ -169,8 +172,7 @@ export function drawCaps(
       continue;
     }
     const [fill, ink] = COLOURS[c.level].map((name) => palette[name]);
-    // An up key stands on its drop; a key down sits on the floor.
-    const top = y + CAP_TOP + (c.level === "up" ? 0 : CAP_DROP);
+    const top = y + capTop(c);
     const sw = c.moved ? 2 : 1;
     if (c.level === "up")
       out.push(
@@ -180,7 +182,7 @@ export function drawCaps(
       `<rect data-cap="${c.level}"${c.moved ? ' data-moved="1"' : ""} x="${f1(cx)}" y="${f1(top)}" width="${f1(w)}" height="${CAP_H}" rx="4" fill="${fill}" stroke="${palette.capEdge}" stroke-width="${sw}"${dash}/>`,
     );
     out.push(
-      `<text x="${f1(cx + w / 2)}" y="${f1(top + 14)}" font-size="12" font-weight="bold" text-anchor="middle" fill="${ink}">${esc(c.label)}</text>`,
+      `<text x="${f1(cx + w / 2)}" y="${f1(y + capFoot(c))}" font-size="12" font-weight="bold" text-anchor="middle" fill="${ink}">${esc(c.label)}</text>`,
     );
     cx += w + CAP_GAP;
   }

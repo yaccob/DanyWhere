@@ -22,7 +22,12 @@ export const DRAWING_WORDS: DrawWords = {
   release: (name) => `${name} loslassen`,
   hold: (name) => `${name} festhalten`,
   tap: (name) => `${name} tippen`,
-  tapWord: "tippen",
+  moves: {
+    press: "drücken",
+    release: "loslassen",
+    time: "festhalten",
+    tap: "tippen",
+  },
   otherKey: "andere Taste drücken",
   otherKeyCap: "andere Taste",
   footer:

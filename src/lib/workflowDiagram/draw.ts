@@ -16,8 +16,8 @@
 
 import type { Lacks, StatePhase } from "@/bindings";
 import {
-  CAP_FOOT,
   CAP_ROW,
+  capFoot,
   capsOf,
   CLOCK,
   drawCaps,
@@ -30,7 +30,7 @@ import {
 } from "./caps";
 import { stateNumbers } from "./stateNumbers";
 import { SPACING, straighten, type JumpRoom } from "./straighten";
-import { esc, f1, fits, FS, type Widths } from "./svgText";
+import { esc, f1, fits, FS, natural, type Widths } from "./svgText";
 
 /** What the drawer uses of an ELK instance. */
 export interface Layouter {
@@ -177,8 +177,8 @@ export interface DrawWords {
   hold(name: string): string;
   /** Pressed and let go of, in the compact picture. */
   tap(name: string): string;
-  /** The same without the key, beside its caps. */
-  tapWord: string;
+  /** What happens to the key without its name, beside its caps. */
+  moves: Record<Moves, string>;
   otherKey: string;
   /** The label of the cap that stands for any other key; `otherKey`
    * where not given. */
@@ -693,9 +693,10 @@ interface BoxLine {
   bold?: boolean;
 }
 
-const hasCaps = ({ parts }: BoxLine) =>
-  parts.some((part) => typeof part !== "string");
-const lineHeight = (line: BoxLine) => (hasCaps(line) ? CAP_ROW : LINE);
+/** The last cap in a line, where it has any. */
+const capIn = ({ parts }: BoxLine): Cap | undefined =>
+  parts.flatMap((part) => (typeof part === "string" ? [] : part)).pop();
+const lineHeight = (line: BoxLine) => (capIn(line) ? CAP_ROW : LINE);
 const lineWidth = (widths: Widths, { parts, indent, bold }: BoxLine) =>
   parts.reduce(
     (sum, part) => sum + partWidth(widths, part, bold) + PART_GAP,
@@ -847,8 +848,8 @@ function elkGraph(
         ? new Set<string>()
         : moving(names, b.on, b.key, st.held);
     b.caps = capsOf(names, words, b, st.held, st.long, moves);
-    const event: LinePart[] = [b.on === "time" ? [...b.caps, CLOCK] : b.caps];
-    if (b.on === "tap") event.push(words.tapWord);
+    const row = b.on === "time" ? [...b.caps, CLOCK] : b.caps;
+    const event = [row, words.moves[b.on]];
     const lower = lowerLines(b, names);
     b.lines = [{ parts: event, indent: 0, bold: true }, ...lower];
     const w =
@@ -1184,8 +1185,9 @@ function render(
     weight = "normal",
     anchor = "start",
     fill = palette.ink,
+    length?: number,
   ) =>
-    `<text x="${f1(x)}" y="${f1(y)}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${esc(s)}</text>`;
+    `<text x="${f1(x)}" y="${f1(y)}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}"${length ? ` textLength="${f1(length)}" lengthAdjust="spacingAndGlyphs"` : ""}>${esc(s)}</text>`;
   const boxes = new Map(boxesList.map((b) => [b.k!, b]));
   const children = L.children!;
   const nodes = new Map(children.map((n) => [n.id, n]));
@@ -1408,16 +1410,24 @@ function render(
           parts.push(
             `<line x1="${f1(x)}" y1="${f1(top)}" x2="${f1(x + w)}" y2="${f1(top)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
           );
-        // Words stand as high as those on the caps beside them.
-        const foot = top + (hasCaps(line) ? CAP_FOOT : LINE);
+        // Words stand as high as those on the cap beside them.
+        const cap = capIn(line);
+        const foot = top + (cap ? capFoot(cap) : LINE);
         const weight = line.bold ? "bold" : "normal";
         let at = x + PAD + line.indent;
-        for (const part of line.parts) {
-          if (typeof part === "string")
-            parts.push(T(at, foot, part, FS, weight, "start", ink));
-          else parts.push(...drawCaps(widths, part, at, top, palette, grey));
-          at += partWidth(widths, part, line.bold) + PART_GAP;
-        }
+        line.parts.forEach((part, k) => {
+          let width = partWidth(widths, part, line.bold);
+          if (typeof part !== "string")
+            parts.push(...drawCaps(widths, part, at, top, palette, grey));
+          else {
+            // Caps follow right behind the words, however wide this font is.
+            const next = k + 1 < line.parts.length;
+            if (next) width = natural(widths, part);
+            const long = next ? width : undefined;
+            parts.push(T(at, foot, part, FS, weight, "start", ink, long));
+          }
+          at += width + PART_GAP;
+        });
         top += lineHeight(line);
       });
       if (b.to === null && !empty) {

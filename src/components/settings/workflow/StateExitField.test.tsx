@@ -213,7 +213,7 @@ describe("a state on the page", () => {
     await key("ControlLeft", "F9");
     expect(selected(EVENT)).toContain("press down");
     await choose(EVENT, /^tap/);
-    expect(field().getByRole("img", { name: "⌃F9" })).toBeTruthy();
+    expect(field().getByRole("img", { name: "Ctrl+F9" })).toBeTruthy();
     // Nothing is down at rest: letting go stands there, grey, with why.
     await press(field().getByRole("combobox", { name: EVENT }));
     const release = screen

@@ -9,16 +9,19 @@ export const drawnTexts = (part: Element): { textContent: string }[] => {
   const texts = [...part.querySelectorAll("text")];
   if (event === null)
     return texts.map(({ textContent }) => ({ textContent: textContent ?? "" }));
-  const lines = [{ textContent: event, y: "" }];
+  const lines = [{ textContent: event }];
   // The rule under the event; without one there are no actions.
   const rule = part.querySelector(":scope > line");
+  let wasCap = false;
   for (const text of texts) {
     if (!rule || !(rule.compareDocumentPosition(text) & 4)) continue;
     const last = lines[lines.length - 1];
-    const y = text.getAttribute("y")!;
+    const said = text.textContent ?? "";
     const isCap = !!text.previousElementSibling?.hasAttribute("data-cap");
-    if (isCap || last.y === y) last.textContent += text.textContent ?? "";
-    else lines.push({ textContent: text.textContent ?? "", y });
+    // A row of caps stands apart from the words before it.
+    if (isCap) last.textContent += (wasCap ? "" : " ") + said;
+    else lines.push({ textContent: said });
+    wasCap = isCap;
   }
   return lines;
 };

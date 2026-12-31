@@ -92,7 +92,12 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
     release: (name) => t("settings.workflow.drawing.release", { key: name }),
     hold: (name) => t("settings.workflow.drawing.hold", { key: name }),
     tap: (name) => t("settings.workflow.drawing.tap", { key: name }),
-    tapWord: t("settings.workflow.possible.events.tap"),
+    moves: {
+      press: t("settings.workflow.edit.events.press"),
+      release: t("settings.workflow.edit.events.release"),
+      time: t("settings.workflow.possible.events.time"),
+      tap: t("settings.workflow.possible.events.tap"),
+    },
     otherKey: t("settings.workflow.drawing.otherKey"),
     otherKeyCap: t("settings.workflow.drawing.otherKeyCap"),
   };
@@ -125,6 +130,19 @@ export const sentKeyed = (key: string, own: string | null, t: T): string => {
   if (key !== PRESSED_KEY) return marked(key);
   const pressed = t("settings.workflow.steps.pressedKey");
   return own ? `${pressed} ${marked(own)}` : pressed;
+};
+
+/** What an action does that presses `key`, with that key marked: behind the
+ * action's name, whatever the order of the words. */
+const pressing = (key: string, own: string | null, t: T): string => {
+  const isOwn = key === PRESSED_KEY;
+  const name = t(
+    `settings.workflow.box.actions.${isOwn ? "send_pressed_key" : "send_key"}`,
+  );
+  const keys = isOwn ? own : key;
+  return keys
+    ? t("settings.workflow.box.ownValue", { name, value: marked(keys) })
+    : name;
 };
 
 /** A text a step types, as the box names it. */
@@ -338,9 +356,7 @@ export function actionsOfSteps(
         does,
         with: along,
         ...(step.key &&
-          step.action === "send_key" && {
-            says: sentKeyed(step.key, own, t),
-          }),
+          step.action === "send_key" && { says: pressing(step.key, own, t) }),
       };
     // Its name, where the box says something of it all the same.
     return along.length

@@ -108,7 +108,7 @@ test("the picture draws every key as caps, each box's event in words beside it f
   );
   // The event's, those of the pressed key and those of ⌘↩.
   expect(caps).toEqual(["⇧", "↩", "⇧", "↩", "⌘", "↩"]);
-  expect(svg.textContent).not.toMatch(/⇧↩|⌥ Space|⌘Enter|\bpress\b/);
+  expect(svg.textContent).not.toMatch(/⇧↩|⌥ Space|⌘Enter/);
 });
 
 test("the form at a box: its title, its key, its actions and the keys to choose from", async () => {
@@ -124,8 +124,8 @@ test("the form at a box: its title, its key, its actions and the keys to choose 
     within(field()).getByTestId("box-steps"),
   ).getAllByRole("listitem");
   const line = (row: Element) => said(row.querySelector("button")!);
-  expect(line(pressed)).toBe("• the pressed key [⇧↩]");
-  expect(line(sent)).toBe("• [⌘↩]");
+  expect(line(pressed)).toBe("• append the pressed key: [⇧↩]");
+  expect(line(sent)).toBe("• press a key: [⌘↩]");
   // A sentence keeps the name.
   within(sent).getByRole("button", { name: "Remove “⌘Enter”" });
 
@@ -164,14 +164,16 @@ test("the list below the picture and “Find”", async () => {
     ["release [⌥ Space]", "nothing"],
     [
       "press [⇧↩]",
-      "finish text recording, insert, the pressed key [⇧↩], [⌘↩]",
+      "finish text recording, insert, append the pressed key: [⇧↩], press a key: [⌘↩]",
     ],
   ]);
 
   const panel = await openPanel("find");
   const found = () => panel.getAllByRole("option").map(said).join("\n");
   expect(found()).toContain("press [⇧↩]");
-  expect(found()).toContain("the pressed key [⇧↩], [⌘↩]");
+  expect(found()).toContain(
+    "append the pressed key: [⇧↩], press a key: [⌘↩]",
+  );
   await act(async () => {
     fireEvent.change(panel.getByRole("combobox"), {
       target: { value: "press shift+enter" },

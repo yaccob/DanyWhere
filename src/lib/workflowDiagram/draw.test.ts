@@ -48,7 +48,7 @@ assert.ok(drawn.svg === approved, "the approved picture, byte for byte");
 assert.deepEqual(drawn.problems, []);
 assert.equal(drawn.circles.length, 43);
 assert.equal(drawn.boxes.length, 138);
-assert.equal(drawn.width, 3109);
+assert.equal(drawn.width, 3165);
 assert.equal(drawn.height, 2695);
 
 // Without a footer the picture is that much lower and has no such line.
