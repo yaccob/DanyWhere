@@ -35,6 +35,10 @@ fn kept(with: &[&str], without: &[&str], lost: &[&str]) -> Kept {
         left_out: Vec::new(),
         origins: Default::default(),
         not_carried_out: Default::default(),
+        registered_by: (
+            crate::append_text::KeyPlatform::Macos,
+            crate::settings::KeyboardImplementation::HandyKeys,
+        ),
     };
     Kept::of(made, true, ProfileValues::default(), None)
 }

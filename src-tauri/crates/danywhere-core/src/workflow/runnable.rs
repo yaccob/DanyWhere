@@ -9,6 +9,11 @@
 //! - whichever key that is down goes up, the arrival after it is good: the one
 //!   its box leads to, else the same state without that key. A press can be
 //!   left undone, a release can't.
+//! - the key that began the recording drops it as it goes up only where its hold
+//!   time leads on to a good arrival before: a short press may drop what it
+//!   recorded, and never whatever is recorded while the key is held, though
+//!   another key could end it. Nobody sees a recording that is secret, so that
+//!   one may; which press can begin secretly the caller says.
 //!
 //! A recording has to end kept, and one a key began by a key: a box that drops
 //! it, and a command from outside, do what is drawn for them there too, but are
@@ -78,6 +83,9 @@ pub enum Lacks {
     EndOfRecording { state: u32, keys: Vec<String> },
     /// No way leads to rest from `state`.
     WayToRest { state: u32 },
+    /// `exit`, the release of the key that began the recording, drops it, and
+    /// that key's hold time leads nowhere before.
+    OnlyDrops { exit: String },
     /// `action` of `exit` needs something that neither what is recorded there
     /// nor the steps before it bring.
     Step {
@@ -166,6 +174,8 @@ struct Known {
     recording: Recording,
     /// Whether a command began it; none where nothing is recorded.
     by_command: Option<bool>,
+    /// [`Arrival::began`].
+    began: Option<usize>,
 }
 
 /// A place of the picture: the state, what is recorded there and the keys
@@ -179,6 +189,8 @@ struct Arrival {
     recording: Recording,
     /// Whether a key began that recording, no command.
     by_key: bool,
+    /// The one of `held` that did, as long as it is down.
+    began: Option<usize>,
     held: Held,
     /// Those of `held` whose hold time passed.
     passed: BTreeSet<usize>,
@@ -229,9 +241,10 @@ struct Ways {
 }
 
 impl Runnable {
-    /// The boxes of `workflow`, as it is drawn.
+    /// The boxes of `workflow`, as it is drawn: what is to begin secretly does.
+    #[cfg(test)]
     pub fn of(workflow: &Workflow) -> Self {
-        Self::but(workflow, &Stopped::new())
+        Self::but(workflow, &Stopped::new(), &|_| true)
     }
 
     /// Every box runs but those of `stopped`.
@@ -242,9 +255,10 @@ impl Runnable {
         }
     }
 
-    /// [`Self::of`], where the exits `stopped` don't run.
-    pub fn but(workflow: &Workflow, stopped: &Stopped) -> Self {
-        let boxes = Boxes::of(workflow, stopped);
+    /// The boxes of `workflow`, where the exits `stopped` don't run, and the
+    /// press of a key can begin a recording secretly where `hides` says so.
+    pub fn but(workflow: &Workflow, stopped: &Stopped, hides: &dyn Fn(&str) -> bool) -> Self {
+        let boxes = Boxes::of(workflow, stopped, hides);
         let arrivals = Arrivals::of(&boxes);
         let good = arrivals.good(&boxes);
         let mut states: HashMap<u32, State> = HashMap::new();
@@ -267,6 +281,7 @@ impl Runnable {
                 exits: exits.map(|(at, to)| (*at, runs(to, &good))).collect(),
                 recording: arrival.recording,
                 by_command: arrival.by_command(),
+                began: arrival.began,
             };
             let released = boxes.released.get(&arrival.state).cloned();
             let state = states.entry(arrival.state).or_insert_with(|| State {
@@ -300,23 +315,26 @@ impl Runnable {
         else {
             return true;
         };
-        let down = place.down.iter().filter(|down| !down.other);
-        let down: BTreeSet<(usize, bool)> = down
-            .filter_map(|down| {
-                let keys = Keys::of(&down.keys)?;
-                let key = self.keys.iter().position(|known| known.same_key(&keys))?;
-                state.awaited.contains(&key).then_some((key, down.held))
-            })
-            .collect();
+        let keys = place.down.iter().filter(|down| !down.other);
+        let keys = keys.filter_map(|down| {
+            let keys = Keys::of(&down.keys)?;
+            let key = self.keys.iter().position(|known| known.same_key(&keys))?;
+            state.awaited.contains(&key).then_some((key, down))
+        });
+        let began = keys.clone().find(|(_, down)| down.began);
+        let began = began.map(|(key, _)| key);
+        let down: BTreeSet<(usize, bool)> = keys.map(|(key, down)| (key, down.held)).collect();
         let drawn = state.drawn(&down);
         let recorded = |known: &&Known| known.recording == place.recording;
         let by_all = |known: &&Known| recorded(known) && known.down == down;
         let by_the_drawn = |known: &&Known| recorded(known) && state.drawn(&known.down) == drawn;
+        let by_this_key = |known: &&Known| by_all(known) && known.began == began;
         let began = |known: &&Known| {
             let by_command = known.by_command;
             by_command.is_none_or(|by_command| by_command == place.origin.by_command)
         };
-        let found = state.answers(*at, |known| by_all(known) && began(known));
+        let found = state.answers(*at, |known| by_this_key(known) && began(known));
+        let found = found.or_else(|| state.answers(*at, |known| by_all(known) && began(known)));
         let found = found.or_else(|| state.answers(*at, by_all));
         let found =
             found.or_else(|| state.answers(*at, |known| by_the_drawn(known) && began(known)));
@@ -361,6 +379,8 @@ fn runs(leads: &Leads, good: &[bool]) -> bool {
 struct Boxes<'w> {
     exits: &'w [Exit],
     stopped: &'w Stopped,
+    /// Whether the press of these keys can begin a recording secretly.
+    hides: &'w dyn Fn(&str) -> bool,
     down: Down,
     /// The key each exit names, by its place in [`Down::keys`].
     key_of: Vec<Option<usize>>,
@@ -372,7 +392,7 @@ struct Boxes<'w> {
 }
 
 impl<'w> Boxes<'w> {
-    fn of(workflow: &'w Workflow, stopped: &'w Stopped) -> Self {
+    fn of(workflow: &'w Workflow, stopped: &'w Stopped, hides: &'w dyn Fn(&str) -> bool) -> Self {
         let down = Down::of(workflow);
         let waited_for = WaitedFor::until_rest(workflow);
         let exits = workflow.exits.iter();
@@ -398,6 +418,7 @@ impl<'w> Boxes<'w> {
         Self {
             exits: &workflow.exits,
             stopped,
+            hides,
             down,
             key_of,
             out,
@@ -408,10 +429,24 @@ impl<'w> Boxes<'w> {
 
     /// Whether the exit `at` counts as a way from `from` to rest.
     fn is_way(&self, from: &Arrival, at: usize) -> bool {
-        let exit = &self.exits[at];
-        let mut steps = exit.steps.iter();
-        let drops = steps.any(|step| step.action == Action::DiscardRecording);
-        !drops && (!from.by_key || exit.on != On::Command)
+        !self.drops(at) && (!from.by_key || self.exits[at].on != On::Command)
+    }
+
+    /// Whether the exit `at` drops the recording.
+    fn drops(&self, at: usize) -> bool {
+        let mut steps = self.exits[at].steps.iter();
+        steps.any(|step| step.action == Action::DiscardRecording)
+    }
+
+    /// Whether the exit `by`, the release of `key` in `from`, drops what that
+    /// key recorded, and the person saw it being recorded.
+    fn drops_its_own(&self, from: &Arrival, key: usize, by: usize) -> bool {
+        let shows = || {
+            let pressed = from.held.get(&key);
+            from.recording != Recording::Secret
+                || pressed.is_some_and(|pressed| !(self.hides)(&pressed.name))
+        };
+        from.began == Some(key) && self.drops(by) && shows()
     }
 
     fn has_release(&self, state: u32, key: usize) -> bool {
@@ -462,9 +497,9 @@ impl<'w> Boxes<'w> {
         if let Some(lacks) = stopped {
             return Some(Err(lacks.clone()));
         }
-        let by_key = match from.recording {
-            Recording::None => exit.on != On::Command,
-            _ => from.by_key,
+        let (by_key, began) = match from.recording {
+            Recording::None => (exit.on != On::Command, key),
+            _ => (from.by_key, from.began),
         };
         let state = exit.to;
         if state != REST {
@@ -473,10 +508,12 @@ impl<'w> Boxes<'w> {
             loose.extend(keys.filter(|key| !self.has_release(state, *key)));
             loose.retain(|key| held.contains_key(key));
             passed.retain(|key| held.contains_key(key));
+            let records = recording != Recording::None;
             return Some(Ok(Some(Arrival {
                 state,
                 recording,
-                by_key: by_key && recording != Recording::None,
+                by_key: by_key && records,
+                began: began.filter(|key| records && held.contains_key(key)),
                 held,
                 passed,
                 loose,
@@ -538,6 +575,7 @@ impl Arrivals {
             state: REST,
             recording: Recording::None,
             by_key: false,
+            began: None,
             held: Held::new(),
             passed: BTreeSet::new(),
             loose: BTreeSet::new(),
@@ -574,6 +612,7 @@ impl Arrivals {
                 without.held.remove(&key);
                 without.passed.remove(&key);
                 without.loose.remove(&key);
+                without.began = without.began.filter(|began| *began != key);
                 let by = |at: &&usize| {
                     boxes.exits[**at].on == On::Release && boxes.key_of[**at] == Some(key)
                 };
@@ -607,9 +646,50 @@ impl Arrivals {
         exits.any(|(exit, leads)| *exit == at && runs(leads, good))
     }
 
-    /// Whether the arrival after `up` is good.
-    fn goes_on(&self, from: usize, up: &Up, good: &[bool]) -> bool {
-        up.by.is_some_and(|by| self.runs(from, by, good)) || good[up.without]
+    /// Whether the arrival after `up` is good, and no key drops there what is
+    /// recorded as long as it is held.
+    fn goes_on(&self, boxes: &Boxes, from: usize, up: &Up, good: &[bool]) -> bool {
+        match up.by.filter(|by| self.runs(from, *by, good)) {
+            Some(by) if boxes.drops_its_own(&self.all[from], up.key, by) => {
+                let mut held = self.held_on(boxes, from, up.key);
+                held.any(|(_, leads)| runs(leads, good))
+            }
+            Some(_) => true,
+            None => good[up.without],
+        }
+    }
+
+    /// The ways the hold time of `key` leads on from the arrival `from`.
+    fn held_on<'a>(
+        &'a self,
+        boxes: &'a Boxes,
+        from: usize,
+        key: usize,
+    ) -> impl Iterator<Item = &'a (usize, Leads)> {
+        self.ways[from].exits.iter().filter(move |(at, _)| {
+            let its_time = boxes.exits[*at].on == On::Time && boxes.key_of[*at] == Some(key);
+            its_time && boxes.is_way(&self.all[from], *at)
+        })
+    }
+
+    /// The ways drawn out of the arrival `from` that would have to lead on for
+    /// the key of `up` to go up there ([`Self::goes_on`]): its release, or, where
+    /// that one drops what the key recorded, its hold time.
+    fn would_lead_on<'a>(
+        &'a self,
+        boxes: &'a Boxes,
+        from: usize,
+        up: &Up,
+        good: &[bool],
+    ) -> Vec<&'a (usize, Leads)> {
+        match up.by {
+            None => Vec::new(),
+            Some(by) if self.runs(from, by, good) => self.held_on(boxes, from, up.key).collect(),
+            Some(by) => {
+                let exits = self.ways[from].exits.iter();
+                exits.filter(|(at, _)| *at == by).collect()
+            }
+        }
     }
 
     /// Which arrivals are good.
@@ -652,7 +732,7 @@ impl Arrivals {
             }
             let stays = |at: usize| {
                 let mut ups = self.ways[at].ups.iter();
-                leads_to_rest[at] && ups.all(|up| self.goes_on(at, up, &good))
+                leads_to_rest[at] && ups.all(|up| self.goes_on(boxes, at, up, &good))
             };
             let next: Vec<bool> = (0..good.len()).map(stays).collect();
             if next == good {
@@ -800,21 +880,36 @@ impl Arrivals {
                     // One that leads back into its state goes on for ever.
                     found.push(nothing_ends(from, &held, !ways.exits.is_empty()));
                 }
+                // Where one leads on, it is a key going up that nothing does for.
                 let one_runs = exits.iter().any(|(_, leads)| runs(leads, good));
-                for (exit, leads) in exits {
+                let ups = ways.ups.iter().filter(|_| one_runs);
+                let ups: Vec<&Up> = ups
+                    .filter(|up| !self.goes_on(boxes, from, up, good))
+                    .collect();
+                let mut keys: Vec<String> = Vec::new();
+                let mut wanted = if ups.is_empty() { exits } else { Vec::new() };
+                for up in &ups {
+                    let would = self.would_lead_on(boxes, from, up, good);
+                    match up.by {
+                        None => keys.push(self.all[from].held[&up.key].name.clone()),
+                        Some(by) if would.is_empty() => {
+                            let exit = boxes.exits[by].id.clone();
+                            found.push(Lacks::OnlyDrops { exit });
+                        }
+                        Some(_) => wanted.extend(would),
+                    }
+                }
+                for (exit, leads) in wanted {
                     match leads {
-                        Leads::Lacks(lacks) if !one_runs => found.push(lacks.clone()),
+                        Leads::Lacks(lacks) if !one_runs || !ups.is_empty() => {
+                            found.push(lacks.clone())
+                        }
                         Leads::To(to) if known.insert(*to) && !good[*to] => {
                             next.push_back((*to, down_after(from, &held, *exit)));
                         }
                         _ => {}
                     }
                 }
-                let ups = ways.ups.iter().filter(|_| one_runs);
-                let missing = ups.filter(|up| up.by.is_none() && !good[up.without]);
-                let keys: Vec<String> = missing
-                    .map(|up| self.all[from].held[&up.key].name.clone())
-                    .collect();
                 if !keys.is_empty() {
                     let state = self.all[from].state;
                     found.push(Lacks::Release { keys, state });

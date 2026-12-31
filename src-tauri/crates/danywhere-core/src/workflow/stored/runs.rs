@@ -11,6 +11,7 @@ use crate::workflow::edit::{self, noted_origins};
 use crate::workflow::from_lists::{from_lists, Made, Origin};
 use crate::workflow::model::{Defaults, Stored, Workflow};
 use crate::workflow::numbers::same_but_for_numbers;
+use crate::workflow::registration::can_be_secret;
 use crate::workflow::runnable::Runnable;
 
 /// Where the workflow that runs came from.
@@ -93,8 +94,10 @@ pub fn runs_while(
 /// leaves its key down at rest.
 pub fn runnable(made: &Made) -> Runnable {
     let whole = as_it_runs(&made.workflow);
+    let (platform, library) = made.registered_by;
+    let hides = |keys: &str| can_be_secret(keys, platform, library);
     match is_marked(&whole) {
-        true => Runnable::but(&whole, &made.not_carried_out),
+        true => Runnable::but(&whole, &made.not_carried_out, &hides),
         false => Runnable::all_but(&made.not_carried_out),
     }
 }
@@ -132,7 +135,7 @@ fn runs_as_stored(
     let mut context = CheckContext::new(platform, in_use);
     context.never_post_processes =
         values.post_process_mode == crate::settings::PostProcessMode::Never;
-    Ok(edit::named(workflow, &context, |running| {
+    Ok(edit::named(workflow, &context, library, |running| {
         lists_read_by(running, values, hold_ms, platform, library)
     }))
 }

@@ -3610,6 +3610,7 @@
         "noKeyEnds": "In {{circle}} beendet keine Taste die Aufnahme.",
         "endOfRecording": "Die Aufnahme liefe weiter. Es fehlt „{{finish}}“ oder „{{discard}}“.",
         "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",
+        "onlyDrops": "„{{release}}“ verwirft die Aufnahme in {{circle}}, egal wie lange {{key}} gehalten wird.",
         "noRecording": "„{{action}}“ geht nicht, weil in {{circle}} keine Aufnahme läuft.",
         "notAlwaysRecording": "„{{action}}“ geht nicht: In {{circle}} läuft je nach Weg keine Aufnahme.",
         "recordsAlready": "„{{action}}“ geht nicht, weil in {{circle}} schon eine Aufnahme läuft.",

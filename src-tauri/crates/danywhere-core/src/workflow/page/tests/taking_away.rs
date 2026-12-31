@@ -132,6 +132,7 @@ impl Page {
             | Lacks::EndOfRecording { state, .. }
             | Lacks::WayToRest { state } => *state == circle,
             Lacks::DownAtRest { .. }
+            | Lacks::OnlyDrops { .. }
             | Lacks::Step { .. }
             | Lacks::NotCarriedOut { .. }
             | Lacks::Fault { .. }

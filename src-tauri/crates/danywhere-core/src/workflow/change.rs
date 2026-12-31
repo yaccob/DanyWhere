@@ -164,6 +164,7 @@ pub(super) fn brings_a_fault(
         let workflow = workflow.clone();
         let (Made { workflow, .. }, _) = what_runs(Made {
             workflow,
+            registered_by: (context.checks.platform, context.checks.library),
             ..context.lists.clone()
         });
         let twice = keys_twice(&workflow).into_iter();

@@ -588,6 +588,25 @@ test("a state is not named where the release of the key down there ends the reco
   ]);
 });
 
+test("a start whose key only drops what it recorded says so, and not that this box doesn’t run", async () => {
+  await show(
+    made([
+      [0, "press", "f5", 1, "start_recording"],
+      [1, "release", "f5", 0, "discard_recording"],
+      [1, "press", "f6", 2, END],
+      [2, "release", "f6", 0],
+    ]),
+    lacking({ kind: "only-drops", exit: "w2" }, ["w1"]),
+  );
+  await open("box", "press F5");
+  expect(said()).toBe(
+    "Doesn’t run yet: “release F5” discards the recording in state 1, however long F5 is held.",
+  );
+  await open("box", "release F5");
+  expect(said()).toBe("Runs.");
+  expect(rawTextIn()).toEqual([]);
+});
+
 test("a key left down at rest is said with the box that leads there", async () => {
   await show(
     made([

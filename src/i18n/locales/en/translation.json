@@ -3610,6 +3610,7 @@
         "noKeyEnds": "No key ends the recording in {{circle}}.",
         "endOfRecording": "The recording would go on. “{{finish}}” or “{{discard}}” is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "“{{release}}” discards the recording in {{circle}}, however long {{key}} is held.",
         "noRecording": "“{{action}}” isn’t possible, since no recording runs in {{circle}}.",
         "notAlwaysRecording": "“{{action}}” isn’t possible: depending on the way there, no recording runs in {{circle}}.",
         "recordsAlready": "“{{action}}” isn’t possible, since a recording already runs in {{circle}}.",

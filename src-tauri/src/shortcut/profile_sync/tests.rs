@@ -147,7 +147,7 @@ fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
             },
         )
         .unwrap();
-        kept.made = named(&edited.workflow, &checks, |_| lists.clone());
+        kept.made = named(&edited.workflow, &checks, implementation, |_| lists.clone());
         assert!(kept.made.not_carried_out.is_empty());
         let Some(Origin::Starts { binding_id }) = kept.made.origins.get(&start.id).cloned() else {
             panic!("{platform:?}: the start starts");
@@ -241,7 +241,7 @@ fn a_start_added_at_rest_is_registered_at_rest_and_during_a_recording() {
             },
         )
         .unwrap();
-        kept.made = named(&edited.workflow, &checks, |_| lists.clone());
+        kept.made = named(&edited.workflow, &checks, implementation, |_| lists.clone());
         assert!(kept.made.not_carried_out.is_empty());
         let start = kept
             .made

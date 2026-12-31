@@ -9,7 +9,8 @@ use super::*;
 use crate::append_text::KeyPlatform;
 use crate::profiles::{default_values, values_of, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{loaded_for, AppSettings, KeyboardImplementation, SystemFacts};
-use crate::workflow::stored::{apply_template, runs as what_runs, settle};
+use crate::workflow::from_lists::Made;
+use crate::workflow::stored::{apply_template, runnable, runs as what_runs, settle};
 use crate::workflow::templates::Template;
 
 /// The systems a template can be applied for here: it takes the keys the
@@ -47,7 +48,12 @@ impl Seen {
             let (made, _) = what_runs(values, hold, platform, library);
             self.workflows += 1;
             self.boxes += made.workflow.exits.len();
-            let found = Runnable::of(&made.workflow);
+            // What is asked is how the boxes go together: a file is read with
+            // the keys of other systems too.
+            let found = runnable(&Made {
+                not_carried_out: Stopped::new(),
+                ..made.clone()
+            });
             assert_eq!(found.other_keys, [], "{what} {platform:?}");
             for one in found.not_running() {
                 if matches!(one.lacks[..], [Lacks::NeverHappens | Lacks::NobodyComes]) {

@@ -231,7 +231,8 @@ fn a_box_with_a_delivery_the_app_doesnt_run_stops_alone() {
         its.steps.retain(|step| !delivers(step));
         its.steps.extend(delivery.iter().cloned());
         let context = CheckContext::new(platform(), settings.keyboard_implementation);
-        let made = crate::workflow::edit::named(&changed, &context, |_| lists.clone());
+        let made =
+            crate::workflow::edit::named(&changed, &context, context.library, |_| lists.clone());
         let (running, _) = super::super::super::what_runs(made);
         let runs = |id: &str| running.workflow.exits.iter().any(|exit| exit.id == id);
         assert!(!runs(&exit.id), "{delivery:?}");
