@@ -81,8 +81,9 @@ pub trait KeySender {
 /// The shortcuts registered now, as a key of DanyWhere's meets them on the
 /// way of [`Reach::Taken`].
 pub trait StepAside {
-    /// Whether the person holds `key` down now, and the shortcuts' library
-    /// knows it as held.
+    /// Whether the person holds `key` down now, as the press of a shortcut
+    /// or since before one was registered on it: it waits then
+    /// ([`OwnKeys::send`]). Not known by default.
     fn held(&mut self, key: AppendKey) -> bool {
         let _ = key;
         false
@@ -382,8 +383,9 @@ impl OwnKeys {
     /// (see the module), paced by `pace`, and only into `place`'s window,
     /// the one that was in front when the text went in (`None` where the
     /// system doesn't say), after a wait or a pause of the text's way
-    /// ([`Place::paused`]). Stops at the first key that can't go out, and
-    /// says which weren't sent.
+    /// ([`Place::paused`]). A key the person holds as a shortcut's waits until
+    /// it is up, however long ([`StepAside::held`]). Stops at the first key
+    /// that can't go out, and says which weren't sent.
     pub fn send(
         &self,
         keys: &[AppendKey],
@@ -405,10 +407,19 @@ impl OwnKeys {
                 keys: keys[index..].to_vec(),
                 why,
             };
-            if sender.held_modifiers_join() {
-                match modifiers_up(sender, pace.modifiers_wait) {
-                    Some(waited) => front.waited |= waited,
-                    None => return Err(unsent(Why::ModifiersHeld)),
+            loop {
+                while aside.held(*key) {
+                    sender.pause(MODIFIER_POLL);
+                    front.waited = true;
+                }
+                if sender.held_modifiers_join() {
+                    match modifiers_up(sender, pace.modifiers_wait) {
+                        Some(waited) => front.waited |= waited,
+                        None => return Err(unsent(Why::ModifiersHeld)),
+                    }
+                }
+                if !aside.held(*key) {
+                    break;
                 }
             }
             let reach = match sender.reach() {

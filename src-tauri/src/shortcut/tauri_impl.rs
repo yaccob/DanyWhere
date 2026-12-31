@@ -128,6 +128,10 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
     let binding_id_for_closure = binding.id.clone();
     let (keys, waits_for_main_key) = reported_as(&binding.current_binding);
 
+    // DanyWhere: a key that is down already stays the press it is.
+    if let Some(releases) = app.try_state::<MainKeyReleases>() {
+        releases.registers(&binding.current_binding);
+    }
     app.global_shortcut()
         .on_shortcut(shortcut, move |app_handle, scut, event| {
             if scut == &shortcut {
@@ -195,8 +199,9 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
 }
 
 /// DanyWhere: takes the shortcut on `combination` off with `unregister`, which
-/// then reports nothing more of a press of it, so its main key no longer
-/// belongs to it (`main_key`).
+/// then reports nothing more of a press of it: one still held ends once its
+/// key is up, as the system reads it, and its main key no longer belongs to
+/// the shortcut (`main_key`).
 pub(crate) fn unregistering<E>(
     releases: Option<&MainKeyReleases>,
     combination: &str,
@@ -204,6 +209,9 @@ pub(crate) fn unregistering<E>(
 ) -> Result<(), E> {
     unregister()?;
     if let Some(releases) = releases {
+        // Only now: until then the plugin may still have reported the release
+        // itself.
+        releases.ends_with_its_key(combination);
         releases.let_go(combination);
     }
     Ok(())
@@ -488,8 +496,9 @@ pub(crate) mod tests {
 
     /// Against a real X server: a key pressed right after the shortcut on it
     /// was taken off reaches the window in front, and the shortcut takes the
-    /// key again once it is back. Run with an X server, such as
-    /// `xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored`.
+    /// key again once it is back; and what a key held as its shortcut comes or
+    /// goes does. Run with an X server, such as
+    /// `xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored --test-threads=1`.
     #[cfg(target_os = "linux")]
     pub(crate) mod on_x11 {
         use std::cell::Cell;
@@ -768,7 +777,13 @@ pub(crate) mod tests {
             /// `unregister_shortcut`, and the system lets go.
             fn unregister(&self) {
                 let off = || self.manager.unregister(Self::hotkey());
-                super::super::unregistering(Some(&self.releases), "f9", off).unwrap();
+                super::super::unregistering(Some(&self.releases), "f9", || {
+                    let gone = off();
+                    // The plugin hands each event on before it comes back.
+                    self.told_after(Duration::ZERO);
+                    gone
+                })
+                .unwrap();
                 super::super::let_go(off);
             }
 
@@ -776,10 +791,11 @@ pub(crate) mod tests {
             /// (`handler::handle_shortcut_event`).
             fn told_after(&self, time: Duration) -> Vec<&'static str> {
                 let until = Instant::now() + time;
-                while let Some(left) = until.checked_duration_since(Instant::now()) {
-                    let Ok(event) = GlobalHotKeyEvent::receiver().recv_timeout(left) else {
-                        continue;
-                    };
+                let next = || {
+                    let left = until.saturating_duration_since(Instant::now());
+                    GlobalHotKeyEvent::receiver().recv_timeout(left).ok()
+                };
+                while let Some(event) = next() {
                     let told = self.told.clone();
                     let up: Release = Box::new(move |_| told.lock().unwrap().push("up"));
                     if event.state == HotKeyState::Released {

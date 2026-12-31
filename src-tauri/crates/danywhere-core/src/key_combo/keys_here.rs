@@ -92,7 +92,7 @@ impl KeysHere {
     }
 
     /// The code the library registers `key` by; `None` where it takes none.
-    fn taken(&self, key: Key) -> Option<Code> {
+    pub fn taken(&self, key: Key) -> Option<Code> {
         let Some(sign) = self.sign(key) else {
             return codes_of(key)?.on(self.platform);
         };

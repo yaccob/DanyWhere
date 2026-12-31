@@ -10,12 +10,13 @@
 //! shortcuts (Carbon: Tauri's shortcuts without Accessibility and the
 //! Secure Input fallback) report a combination released as soon as one of
 //! its keys goes up, so with ⌃↩ and ⇥ held a lifted ⌃ ended both at once.
-//! [`MainKeyReleases`] holds such a report back while the system says the
-//! main key is still down ([`KeyState`]: macOS `CGEventSourceKeyState`,
-//! read where no event tap stands between), and hands it on at the moment
-//! it sees the key go up, which is also where the press's time is measured
-//! to. The shortcut handler sends only Tauri's shortcuts through it, by the
-//! combination as DanyWhere stores it (`src-tauri/src/shortcut/handler.rs`).
+//! [`MainKeyReleases`] holds such a report back ([`Reported`]) while the
+//! system says the main key is still down ([`KeyState`]: macOS
+//! `CGEventSourceKeyState`, read where no event tap stands between), and
+//! hands it on at the moment it sees the key go up, which is also where the
+//! press's time is measured to. The shortcut handler sends only Tauri's
+//! shortcuts through it, by the combination as DanyWhere stores it
+//! (`src-tauri/src/shortcut/handler.rs`).
 //!
 //! A main key belongs to one combination at a time, on every system: the
 //! first one pressed on it. A press of another combination on that key while
@@ -26,8 +27,18 @@
 //! combination the key belongs to where the key is up, and nothing where it
 //! still reads as down. The next press that goes on forgets such presses.
 //!
-//! Where the system can't say (a key it has no code for, a mouse button,
-//! every system but macOS), a release counts at once, as before. A
+//! A main key that is down as a shortcut on it comes or goes stays the press
+//! it is until it goes up. Registered while the key is down
+//! ([`MainKeyReleases::registers`]), the shortcut counts from the next press:
+//! X11 hands the grab the key's next repeat as a press, and what Carbon and
+//! `RegisterHotKey` do with it no documentation says. Unregistered while the
+//! key is down ([`MainKeyReleases::ends_with_its_key`]), no library reports
+//! the release any more, so it is handed on once the key reads as up. A key
+//! DanyWhere sends itself waits as long as the person holds that very key
+//! ([`MainKeyReleases::holds`], `own_keys`).
+//!
+//! Where the system can't say (a key it has no code for, a mouse button, no
+//! X server), a release counts at once and a press as it is reported. A
 //! combination of modifiers only has no main key: its release counts at
 //! once too. Nothing hangs: the key is read, never waited for as an event,
 //! so a release the system never reports (the screen locked, Secure Input,
@@ -106,9 +117,11 @@ struct Owner {
     combination: Hotkey,
     main: Key,
     /// What hands its release on: the one its press left, until its own
-    /// release is reported.
+    /// release is reported. None where nobody was told of the press: the key
+    /// was down before its shortcut was registered.
     release: Option<Release>,
-    /// Its release was reported and waits for the main key to go up.
+    /// The main key is looked at until it goes up: its release was reported
+    /// before, or nobody will report it.
     held_back: bool,
 }
 
@@ -187,8 +200,19 @@ impl MainKeyReleases {
         let owner = waiting.owners.iter().position(|owner| owner.main == main);
         let (index, release) = match owner {
             // Reported again while it waits, or a swallowed press's release
-            // while the release of the key's combination waits: once.
-            Some(index) if waiting.owners[index].held_back => return,
+            // while the release of the key's combination waits: once, now
+            // where the report says that the main key went up.
+            Some(index) if waiting.owners[index].held_back => {
+                if self.reported == Reported::WithItsFirstKey {
+                    return;
+                }
+                let owner = waiting.owners.remove(index);
+                drop(waiting);
+                if let Some(release) = owner.release {
+                    release(at);
+                }
+                return;
+            }
             // A swallowed press's release ends the key's combination, whose
             // own release, should it still come, goes nowhere then.
             Some(index) if swallowed => match waiting.owners[index].release.take() {
@@ -219,7 +243,7 @@ impl MainKeyReleases {
     /// The release of `combination` on `main`, which no longer belongs to
     /// it: handed on now where `main` isn't read as down, else held back.
     fn hold_or_hand_on(&self, combination: Hotkey, main: Key, at: Instant, release: Release) {
-        if self.down(main) != Some(true) {
+        if self.reported == Reported::WithItsMainKey || self.down(main) != Some(true) {
             return release(at);
         }
         log::debug!("The release of {combination} waits for its main key to go up");
@@ -267,10 +291,12 @@ impl MainKeyReleases {
                 true
             }
             Some(owner) => {
-                log::debug!(
-                    "A press of {combination} while {} holds its main key goes nowhere",
-                    owner.combination
-                );
+                if owner.release.is_some() {
+                    log::debug!(
+                        "A press of {combination} while {} holds its main key goes nowhere",
+                        owner.combination
+                    );
+                }
                 if !waiting
                     .swallowed
                     .iter()
@@ -299,11 +325,10 @@ impl MainKeyReleases {
         }
     }
 
-    /// The shortcut on `combination` is about to be let go of while it may
-    /// be held, and what registers it in its place didn't see its press (the
-    /// Secure Input fallback's hot key once the keys are free again): a
-    /// press of it that still waits for its release ends when its main key
-    /// goes up, as the key is read. Where it can't be read, nothing changes.
+    /// The shortcut on `combination` is let go of while it may be held, and
+    /// the library reports no release of it from then on: a press of it that
+    /// still waits for its release ends when its main key goes up, as the key
+    /// is read. Where it can't be read, nothing changes.
     pub fn ends_with_its_key(&self, combination: &str) {
         let Ok(bound) = combination.parse::<Hotkey>() else {
             return;
@@ -328,12 +353,46 @@ impl MainKeyReleases {
         }
     }
 
-    /// The shortcut on `combination` is about to be registered.
-    pub fn registers(&self, _combination: &str) {}
+    /// The shortcut on `combination` is about to be registered. A main key
+    /// that is down already belongs to the press it went down with, whoever
+    /// got that: until it goes up, what the library makes of its repeats is
+    /// no press.
+    pub fn registers(&self, combination: &str) {
+        let Ok(bound) = combination.parse::<Hotkey>() else {
+            return;
+        };
+        let Some(main) = bound.key.filter(|main| self.down(*main) == Some(true)) else {
+            return;
+        };
+        let start = {
+            let mut waiting = self.waiting();
+            if waiting.owners.iter().any(|owner| owner.main == main) {
+                return;
+            }
+            waiting.owners.push(Owner {
+                combination: bound,
+                main,
+                release: None,
+                held_back: true,
+            });
+            self.starts_watching(&mut waiting)
+        };
+        if start {
+            self.watch();
+        }
+    }
 
-    /// Whether the person holds a main key that `is_it` names.
-    pub fn holds(&self, _is_it: impl Fn(Key) -> bool) -> bool {
-        false
+    /// Whether the person holds a main key that `is_it` names, pressed as a
+    /// shortcut's or down since before that was registered. Not where the
+    /// key can't be read, or reads as up though its release isn't reported
+    /// yet.
+    pub fn holds(&self, is_it: impl Fn(Key) -> bool) -> bool {
+        let mains: Vec<Key> = {
+            let waiting = self.waiting();
+            waiting.owners.iter().map(|owner| owner.main).collect()
+        };
+        let mut mains = mains.into_iter().filter(|main| is_it(*main));
+        mains.any(|main| self.down(main) == Some(true))
     }
 
     /// The shortcut on `combination` was let go of: the backend reports

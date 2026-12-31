@@ -116,14 +116,14 @@ Everything after `check` or `clippy` goes to cargo; without `--target` it compil
 
 ### 7. The X11 shortcut test
 
-One test of Tauri's shortcut plugin needs a real X server, so `cargo test` skips it (`#[ignore]`): `shortcut::tauri_impl::tests::on_x11` in `src-tauri/src/shortcut/tauri_impl.rs`. It opens a window with the focus, grabs Enter as a shortcut through global-hotkey and presses Enter through XTest, as Enigo does: the shortcut gets the key while it is registered, the window gets the next key at once after the shortcut was unregistered and let go of, and the shortcut gets it again once registered anew. Linux only. It needs Xvfb, which brings `xkbcomp` along (the package `xvfb` on Debian and Ubuntu, `xorg-x11-server-Xvfb` on Fedora):
+Some tests of Tauri's shortcut plugin need a real X server, so `cargo test` skips them (`#[ignore]`): `shortcut::tauri_impl::tests::on_x11` in `src-tauri/src/shortcut/tauri_impl.rs`. The first opens a window with the focus, grabs Enter as a shortcut through global-hotkey and presses Enter through XTest, as Enigo does: the shortcut gets the key while it is registered, the window gets the next key at once after the shortcut was unregistered and let go of, and the shortcut gets it again once registered anew. The others press every key a shortcut can have, and hold F9 as its shortcut is registered and as DanyWhere is about to press F9 itself. Linux only. They need Xvfb, which brings `xkbcomp` along (the package `xvfb` on Debian and Ubuntu, `xorg-x11-server-Xvfb` on Fedora):
 
 ```bash
 cd src-tauri
-xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored
+xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored --test-threads=1
 ```
 
-A second one, `shortcut::work::tests::on_x11` in `src-tauri/src/shortcut/work/tests.rs`, registers through global-hotkey on a thread that plays the main thread, as the plugin does: while a pass of the shortcuts' thread waits for it, that thread chooses another profile, and a press right after is the new profile's. It shares global-hotkey's one receiver of events with the first, so run them one after the other:
+Another one, `shortcut::work::tests::on_x11` in `src-tauri/src/shortcut/work/tests.rs`, registers through global-hotkey on a thread that plays the main thread, as the plugin does: while a pass of the shortcuts' thread waits for it, that thread chooses another profile, and a press right after is the new profile's. It shares global-hotkey's one receiver of events with the others, so run them one after the other:
 
 ```bash
 xvfb-run -a cargo test -p danywhere --lib on_x11 -- --include-ignored --test-threads=1

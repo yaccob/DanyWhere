@@ -71,6 +71,16 @@
 //! failed paste where the paste's own keys couldn't be sent
 //! ([`Why::PasteFailed`]), since the text isn't in either.
 //!
+//! A key the person holds as the press of a shortcut waits until it is up,
+//! with no limit ([`StepAside::held`]): F9 ends a recording, and the workflow
+//! presses F9 after the text. Sent before, ours goes nowhere under X11, where
+//! a shortcut's key keeps the whole keyboard from the application until it is
+//! up; elsewhere the key's repeats would reach the application once its
+//! shortcut stepped aside, and nobody would report its release. Whether it is
+//! down the system is asked, so nothing waits for a release that never comes;
+//! where the system can't say, nothing waits. It counts as a wait for the
+//! window, too.
+//!
 //! Which key of the keyboard a combination means is the shortcut library's to
 //! say ([`KeysHere`]): Tauri's goes by what a key says on Windows and Linux,
 //! so DanyWhere presses the key that says "z" there, and a shortcut hears it

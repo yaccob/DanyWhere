@@ -1364,11 +1364,14 @@ pub fn run(cli_args: CliArgs) {
             }
             state
         })
-        // DanyWhere: the release of one of Tauri's shortcuts waits for its
-        // main key to go up, read from the system on macOS (`main_key`).
-        .manage(danywhere_core::main_key::MainKeyReleases::new(
-            danywhere_platform::key_state::key_state(),
-        ))
+        // DanyWhere: a key of one of Tauri's shortcuts is one press until it
+        // goes up, read from the system (`main_key`).
+        .manage(
+            danywhere_core::main_key::MainKeyReleases::new(
+                danywhere_platform::key_state::key_state(),
+            )
+            .reported(danywhere_platform::key_state::reported()),
+        )
         // DanyWhere: the dictation between its recording's end and its
         // History entry, for History's page (`dictation_flow::in_progress`).
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())

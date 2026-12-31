@@ -12,8 +12,9 @@ use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::append_text::{AppendKey, KeyPlatform};
 use danywhere_core::dictation_state::DictationState;
 use danywhere_core::end_run::key_of;
+use danywhere_core::main_key::MainKeyReleases;
 use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
-use danywhere_core::own_keys::{KeyWay, OwnKeys, Reach, StepAside, Tell, Unsent, Why};
+use danywhere_core::own_keys::{held_down, KeyWay, OwnKeys, Reach, StepAside, Tell, Unsent, Why};
 
 use super::AppSide;
 
@@ -49,6 +50,15 @@ impl ShortcutsAside {
 }
 
 impl StepAside for ShortcutsAside {
+    /// Whatever registers through Tauri's plugin: the profile's shortcuts and
+    /// Escape with Tauri's keyboard library, and the Carbon hot keys.
+    fn held(&mut self, key: AppendKey) -> bool {
+        let releases = self.app.try_state::<MainKeyReleases>();
+        releases.is_some_and(|releases| {
+            held_down(&releases, key, &super::key_labels::keys_here(&self.app))
+        })
+    }
+
     fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
         let profile = crate::shortcut::profile_sync::take_off(&self.app, key)?;
         let cancel = crate::shortcut::take_off_cancel(&self.app, key)?;
