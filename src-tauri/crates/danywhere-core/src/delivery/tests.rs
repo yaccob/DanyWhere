@@ -941,6 +941,66 @@ fn paste_last_pastes_a_redone_text_with_the_values_and_end_of_the_app_in_front()
     );
 }
 
+/// The last dictation was held into Mail, where letting go of its key ends
+/// nothing: it ended as in the defaults, the profile in use, and is Mail's
+/// (`MadeWith::as_it_began`). "Paste Last Transcript" in Mail goes by Mail's
+/// paste method, with the "Append" text of the end it ended with, and asks
+/// nobody again; the dictation itself goes in with the values it was made with.
+#[test]
+fn paste_last_goes_by_the_profile_in_front_after_a_dictation_that_ended_as_it_began() {
+    use crate::profile_redo::testing::FakeRedo;
+    use crate::profile_redo::{for_insert, for_insert_outside_dictation, MadeWith};
+    let pasted = Did::Pasted {
+        text: "Hallo".to_string(),
+        method: PasteMethod::CtrlShiftV,
+        append: r"\nMfG".to_string(),
+    };
+    let copied = Did::OnClipboard {
+        text: "Hallo\nMfG".to_string(),
+        notice_ms: Some(2500),
+    };
+    for (method, goes) in [
+        (PasteMethod::CtrlShiftV, pasted),
+        (PasteMethod::None, copied),
+    ] {
+        let mut ports = FakePasteLast::in_use(PasteMethod::CtrlV);
+        let settings = &mut ports.settings;
+        crate::profiles::ensure_profiles(settings);
+        settings.profile_auto_by_app = true;
+        let mut mail = crate::profiles::profile_for_test(settings, "mail", "Mail", |values| {
+            values.paste_method = method;
+        });
+        mail.apps = vec!["com.apple.mail".to_string()];
+        settings.profiles.push(mail.clone());
+        let entry = last_entry();
+        let made = MadeWith {
+            entry_id: entry.id,
+            profile_id: mail.id,
+            values: mail.values,
+            end: EndKey {
+                append_text: r"\nMfG".to_string(),
+                ..Default::default()
+            },
+            instruction_key: false,
+            misheard: false,
+            session: None,
+            pause: false,
+            choice: None,
+            spoken: false,
+            ended_through: None,
+            post_processed: None,
+            as_it_began: true,
+        };
+        ports.ended_with = Some(made.end.clone());
+        let redo = FakeRedo::new(ports.settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.app_in_front = for_insert_outside_dictation(&redo, &entry);
+        paste_last_with(&ports);
+        assert_eq!(ports.did(), vec![goes], "{method:?}");
+        assert_eq!(for_insert(&redo, &entry, &ports.settings, &|_| {}), None);
+        assert!(redo.take().is_empty(), "{method:?}: nobody is asked");
+    }
+}
+
 #[test]
 fn paste_last_says_when_the_paste_was_blocked_or_failed() {
     let mut ports = FakePasteLast::in_use(PasteMethod::CtrlV);

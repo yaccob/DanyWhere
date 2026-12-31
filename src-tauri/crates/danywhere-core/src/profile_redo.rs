@@ -696,7 +696,9 @@ struct RedoTarget<'a> {
 /// for that application's profile when needed (`show` tells the overlay
 /// what runs; its pills keep the look of `look`, the settings of the
 /// dictation they show or of the one in progress). `None` while choosing
-/// by application is off or the application is unknown: insert as before.
+/// by application is off or the application is unknown, and for a dictation
+/// that ended as it began ([`MadeWith::as_it_began`]) in that application's
+/// profile: insert as before.
 pub fn for_insert(
     ports: &dyn RedoPorts,
     entry: &HistoryEntry,
@@ -748,20 +750,25 @@ fn redo_for_insert(
     let settings = ports.stored_settings();
     let frontmost = crate::app_profiles::frontmost_if_choosing(&settings, ports.frontmost());
     let (target_id, target_values) = target_for(&settings, frontmost.as_deref())?;
-    let Some(made) = ports.made_with(entry.id) else {
-        return Some(ForInsert {
+    let as_it_is = |values, end, other_profile| {
+        Some(ForInsert {
             text: None,
-            end: crate::end_keys::fallback_end(&target_values),
-            values: target_values,
+            values,
+            end,
             post_process_failure: None,
-            other_profile: true,
+            other_profile,
             carried: None,
-        });
+        })
+    };
+    let Some(made) = ports.made_with(entry.id) else {
+        let end = crate::end_keys::fallback_end(&target_values);
+        return as_it_is(target_values, end, true);
     };
     // Its end made it for this very profile, which has no such end to look up,
-    // at most another one of its id.
+    // at most another one of its id. At that end it goes in with its own
+    // values, its steps' among them; later with those of the profile.
     if made.as_it_began && target_id == made.profile_id {
-        return None;
+        return as_it_is(target_values, made.end, false).filter(|_| within != Within::Dictation);
     }
     let target_end = end_in(&target_values, &made.end);
     // DanyWhere: after an instruction key a dictation post-processes

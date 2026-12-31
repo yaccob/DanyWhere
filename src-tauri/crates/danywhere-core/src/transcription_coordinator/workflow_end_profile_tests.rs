@@ -747,6 +747,39 @@ fn a_text_that_ends_as_it_began_goes_to_nobody_where_the_profile_in_front_has_no
     });
 }
 
+/// The end's own paste method is the dictation's, where that ends as it began,
+/// too. "Paste Last Transcript" after it takes the one of the profile in front.
+#[test]
+fn a_text_that_ends_as_it_began_goes_in_as_its_own_step_says() {
+    use crate::profile_redo::{for_insert, for_insert_outside_dictation, testing::FakeRedo};
+    use crate::settings::PasteMethod;
+    each_way(|library, ways, asks, name| {
+        let [began, front] = ways;
+        let mut here = held(HERE, asks);
+        let Some(Edit::AddExit { steps, .. }) = here.last_mut() else {
+            unreachable!()
+        };
+        let insert = steps.iter_mut().find(|step| step.action == Action::Insert);
+        let own = &mut insert.expect("its text goes in").values;
+        own.insert("paste_method".to_string(), "shift_insert".into());
+        let settings = drawn_in_both(library, ways, [here, held(ELSEWHERE, !asks)]);
+        let desk = held_into(&Desk::new(&settings, KeyPlatform::current(), library), ways);
+        let snapshot = ends_with(&desk, began, front);
+        let entry = crate::history_versions::test_entry(Vec::new());
+        let app = front.map_or(OTHER_APP, |_| WORKS_APP);
+        let made = snapshot.made_with(entry.id);
+        let ports = FakeRedo::new(settings.clone(), Some(app), Some(made));
+        let at_its_end = for_insert(&ports, &entry, &snapshot.settings, &|_| {});
+        let goes_with = at_its_end.map_or(snapshot.values.paste_method, |insert| {
+            insert.values.paste_method
+        });
+        assert_eq!(goes_with, PasteMethod::ShiftInsert, "{name}");
+        let later = for_insert_outside_dictation(&ports, &entry).map(|insert| insert.values);
+        assert_eq!(later, Some(values(&settings, front)), "{name}");
+        assert!(ports.take().is_empty(), "{name}: nobody is asked");
+    });
+}
+
 /// Ended in the profile it began in, with the other one in front only as the
 /// text goes in: it is made once more for that one, as ever.
 #[test]
