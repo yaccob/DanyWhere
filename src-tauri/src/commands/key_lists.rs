@@ -218,9 +218,9 @@ pub fn edit_workflow(
     done.ok_or_else(|| "the change wasn't made".to_string())
 }
 
-/// DanyWhere: why `edit_workflow` wouldn't take `edit` now, by the refusal's
-/// code, `None` where it would; nothing is stored
-/// (`danywhere_core::workflow::page::refusal`). Async and on a thread for
+/// DanyWhere: the states `edit_workflow` would take away with `edit` now, or
+/// the refusal's code where it wouldn't take it; nothing is stored
+/// (`danywhere_core::workflow::page::tried`). Async and on a thread for
 /// blocking work, as `get_workflow_view` is.
 #[tauri::command]
 #[specta::specta]
@@ -228,13 +228,13 @@ pub async fn check_workflow_edit(
     app: AppHandle,
     scope: danywhere_core::profile_layers::Scope,
     edit: serde_json::Value,
-) -> Option<String> {
+) -> Result<Vec<u32>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let settings = crate::settings_store::get_settings(&app);
-        danywhere_core::workflow::page::refusal(&settings, &scope, &edit, system_platform())
+        danywhere_core::workflow::page::tried(&settings, &scope, &edit, system_platform())
     })
     .await
-    .unwrap_or_default()
+    .map_err(|error| error.to_string())?
 }
 
 /// DanyWhere: the starting picture of the defaults' or a profile's

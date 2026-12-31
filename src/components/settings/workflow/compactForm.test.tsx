@@ -132,7 +132,7 @@ const show = async (
     ok(stoppedBy(viewOf(stored), stops)),
   );
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
-  mockCommand("checkWorkflowEdit", async () => null);
+  mockCommand("checkWorkflowEdit", async () => ok([]));
   mockCommand("editWorkflow", async (_scope, edit) => {
     const was = stored;
     const next =

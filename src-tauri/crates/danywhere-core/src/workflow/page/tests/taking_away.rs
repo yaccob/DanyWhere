@@ -1,6 +1,7 @@
 //! Taking boxes away as a person does on the page, in any order, until only
-//! rest is left (user, 2026-12-27): never refused, the picture shows what the
-//! file holds after each, and undo gives every state before back.
+//! rest is left (user, 2026-12-27): never refused, only what one doesn't get to
+//! from rest any more goes along, as was said before, the picture shows what
+//! the file holds after each, and undo gives every state before back.
 
 use std::collections::BTreeSet;
 use std::ops::Range;
@@ -275,6 +276,20 @@ enum Order {
     Any,
 }
 
+/// The states one gets to from rest by `exits`.
+pub(super) fn reached_by(exits: &[EditableExit]) -> BTreeSet<u32> {
+    let mut reached = BTreeSet::from([0]);
+    loop {
+        let from = exits.iter().filter(|exit| reached.contains(&exit.from));
+        let to: Vec<u32> = from.map(|exit| exit.to).collect();
+        let before = reached.len();
+        reached.extend(to);
+        if reached.len() == before {
+            return reached;
+        }
+    }
+}
+
 /// Takes every exit of `page` away in `order`, one at a time, and back again.
 fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str) {
     let mut undo: Vec<(Value, Value)> = Vec::new();
@@ -288,7 +303,7 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         .filter(|id| !drawn.contains(id))
         .collect();
     loop {
-        let exits = page.reads().exits;
+        let WorkflowEditing { exits, circles, .. } = page.reads();
         if exits.is_empty() {
             break;
         }
@@ -300,17 +315,24 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         let exit = exits[at].clone();
         let what = format!("{what}, {order:?}, {exit:?}");
         let before = page.holds();
+        let edit = json!({ "op": "remove_exit", "exit": exit.id });
+        let said = tried(&page.settings, &page.scope, &edit, page.platform);
         let done = page
             .remove(&exit.id)
             .unwrap_or_else(|code| panic!("{what}: refused with {code}"));
         let now = page.reads();
-        // No other goes along.
         let ids = |exits: Vec<EditableExit>| -> Vec<String> {
             exits.into_iter().map(|one| one.id).collect()
         };
         let mut others = exits;
         others.remove(at);
+        let reached = reached_by(&others);
+        others.retain(|other| reached.contains(&other.from));
         assert_eq!(ids(now.exits), ids(others), "{what}");
+        let (left, gone): (Vec<u32>, Vec<u32>) =
+            circles.into_iter().partition(|at| reached.contains(at));
+        assert_eq!(said, Ok(gone), "{what}: said before");
+        assert_eq!(BTreeSet::from_iter(now.circles), BTreeSet::from_iter(left));
         assert!(now.runs, "{what}: what is stored runs");
         let shows = page.drawn();
         let new: Vec<String> = page

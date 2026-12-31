@@ -29,7 +29,8 @@
 //!   the person's own already, nobody says which of the two is meant; only in
 //!   a recording of their own one that ends it stays without a question;
 //! - one taken away loses its boxes where they are the lists' own or do what
-//!   another end does in that phase, and one with another key gets it at its boxes;
+//!   another end does in that phase, and with them goes what one no longer gets
+//!   to from rest, as on the page; one with another key gets it at its boxes;
 //! - a start, hold or instruction shortcut that is new or gone, or has
 //!   another key than one it shared it with, changes which states there are:
 //!   only the person can say that, in the drawing.
@@ -49,7 +50,7 @@ use crate::json_conversion::Serde;
 use crate::key_sides::{identical_press, same_press};
 use crate::profiles::ProfileValues;
 use crate::settings::PostProcessMode;
-use crate::workflow::change::brings_a_fault;
+use crate::workflow::change::{brings_a_fault, leave_reached};
 use crate::workflow::checks::{phases_of, CheckContext, Phase, Phases};
 use crate::workflow::complete::{changing::waits, led_through};
 use crate::workflow::edit::of_end::ended_as;
@@ -181,8 +182,7 @@ impl Listed {
 
 /// `workflow`, one a person drew beside the lists of `then`, with what those
 /// of `now` say otherwise; `None` where that can't be said in it (module
-/// comment). `making`: what the lists' workflows are made with. A state nothing
-/// leads to any more stays, as whatever else is drawn does; only an end the
+/// comment). `making`: what the lists' workflows are made with. Only an end the
 /// lists have new, or on another key, is led through its key's release, as
 /// they draw it.
 pub(super) fn carried(
@@ -267,6 +267,9 @@ pub(super) fn carried(
         led.extend(add(&mut next, new, &is)?);
     }
     next = led_through(&next, &led);
+    if !gone.is_empty() {
+        leave_reached(&mut next);
+    }
     keep_origins_of_its_exits(&mut next);
     own.retain(|id, _| next.exits.iter().any(|exit| exit.id == *id));
     note(&mut next, own);

@@ -189,7 +189,6 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
 }) => {
   const { t } = useTranslation();
   const event = exitEvent(exit, os, t);
-  const { edit, ...along } = removal(editing, [exit.id]);
   const does = t("settings.workflow.box.removeStep", { step: event });
   const actions = actionsOfSteps(
     stepsOf(exit).map(asDrawn),
@@ -227,11 +226,11 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
         variant="secondary"
         size="sm"
         className="mx-2 my-0.5"
-        onClick={() => void onEdit(edit)}
+        onClick={() => void onEdit(removal([exit.id]))}
       >
         {does}
       </Button>
-      <GoesAlong {...along} drawn={drawn} />
+      <GoesAlong {...{ scope, editing, drawn }} deleted={[exit.id]} />
     </li>
   );
 };

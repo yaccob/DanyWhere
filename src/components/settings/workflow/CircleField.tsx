@@ -55,7 +55,7 @@ const DrawnElsewhere: React.FC<
  * being added), its name (rest has none of its own; opened to add an exit the
  * field holds no renaming), the button for a new box from it, whose form then takes its place
  * (`StateExitField`), and last the commands from outside (`CircleCommands`).
- * A state is deleted with the last transition that leads to it (`removal`).
+ * A state is deleted with the last transition that leads to it, by the program.
  */
 export const CircleField: React.FC<
   NewExitProps & {

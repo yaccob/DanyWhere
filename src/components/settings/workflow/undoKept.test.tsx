@@ -130,7 +130,7 @@ const answers = () => {
   );
   mockCommand("checkWorkflowEdit", async (scope, edit) => {
     const next = tried(scope, edit);
-    return typeof next === "string" ? next : null;
+    return typeof next === "string" ? err(next) : ok([]);
   });
   mockCommand("editWorkflow", async (scope, edit) => {
     const back = stored[placeOfScope(scope)];

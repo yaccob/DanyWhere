@@ -4,7 +4,7 @@
  * page says after it: what was done (`Told`) or why it was refused (the
  * refusal's code, `Refused`).
  */
-import type { Told, WorkflowEditing } from "@/bindings";
+import type { Told } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import type { LayerName } from "@/lib/shortcutRefusal";
 import { storeLayerName } from "../end-keys/keyRefLabel";
@@ -52,38 +52,10 @@ export type WorkflowEdit =
 export const several = (edits: WorkflowEdit[]): WorkflowEdit =>
   edits.length === 1 ? edits[0] : { op: "several", edits };
 
-/** A box is deleted: each exit it stands for, by their ids. What is left is what
- * one gets to from rest (user, 2026-12-31), so also what was loose before goes;
- * `gone` are the exits that go beside the box, `left` the circles that stay. */
-export const removal = (
-  editing: Pick<WorkflowEditing, "circle_names" | "exits">,
-  deleted: readonly string[],
-): { edit: WorkflowEdit; gone: string[]; left: ReadonlySet<number> } => {
-  const own = editing.exits.filter(({ id }) => deleted.includes(id));
-  const left = editing.exits.filter((exit) => !own.includes(exit));
-  const reached = new Set([0]);
-  for (const at of reached)
-    for (const { from, to } of left) if (from === at) reached.add(to);
-  const along = left.filter(({ from }) => !reached.has(from));
-  return {
-    edit: several([
-      // The core would keep the name of a state that is gone.
-      ...editing.circle_names
-        .filter(({ circle }) => !reached.has(circle))
-        .map(({ circle }) => ({
-          op: "set_circle_name" as const,
-          circle: { circle },
-          name: null,
-        })),
-      ...[...own, ...along].map(({ id }) => ({
-        op: "remove_exit" as const,
-        exit: id,
-      })),
-    ]),
-    gone: along.map(({ id }) => id),
-    left: reached,
-  };
-};
+/** A box is deleted: each exit it stands for, by their ids. What one doesn't get
+ * to from rest any more goes along (`change::apply` in the core). */
+export const removal = (deleted: readonly string[]): WorkflowEdit =>
+  several(deleted.map((exit) => ({ op: "remove_exit", exit })));
 
 /** The commands from outside an exit can stand for (`model.rs`). */
 export const COMMANDS = ["toggle", "toggle_post_process"];

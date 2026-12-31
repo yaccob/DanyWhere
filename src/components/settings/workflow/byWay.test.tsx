@@ -77,7 +77,7 @@ const show = async (ways: Way[], compact: boolean) => {
   localStorage.setItem("danywhere.workflow.compact", String(compact));
   mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
-  mockCommand("checkWorkflowEdit", async () => null);
+  mockCommand("checkWorkflowEdit", async () => ok([]));
   mockCommand("editWorkflow", async (_scope, edit) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
     if (typeof next === "string") return err(next);

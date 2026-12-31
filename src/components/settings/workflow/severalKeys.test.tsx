@@ -23,6 +23,7 @@ import {
   editedBy,
   editingOf,
   NOTHING_YET,
+  triedBy,
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
@@ -88,10 +89,9 @@ const show = async (
     ok({ ...viewOf(stored), ...more }),
   );
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
-  mockCommand("checkWorkflowEdit", async (_scope, edit) => {
-    const next = editedBy(stored, edit as unknown as WorkflowEdit);
-    return typeof next === "string" ? next : null;
-  });
+  mockCommand("checkWorkflowEdit", async (_scope, edit) =>
+    triedBy(stored, edit as unknown as WorkflowEdit),
+  );
   mockCommand("editWorkflow", async (_scope, edit) => {
     const was = stored;
     const next =

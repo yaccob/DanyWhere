@@ -39,7 +39,9 @@ import { EntryName } from "./EntryName";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowSettings } from "./WorkflowSettings";
 import { asDrawn, type Step } from "./stepsOfExit";
+import { leftBy } from "./testdata/pretendCore";
 import stored from "./testdata/views.json";
+import type { WorkflowEdit } from "./workflowEdits";
 
 setDefaultTimeout(60_000);
 
@@ -145,6 +147,11 @@ const show = async (editable = true, os: "macos" | "windows" = "macos") => {
     if (refuses) return err(refuses);
     const before = structuredClone(view);
     change(edit as Record<string, unknown>);
+    const { exits } = editingOf(view);
+    const left = leftBy(edit as unknown as WorkflowEdit, exits!);
+    view.diagram.transitions = view.diagram.transitions.filter(
+      ({ exit }) => !exit || left.some(({ id }) => id === exit),
+    );
     return ok({
       told: { kind: "changed" as const },
       undo: { op: "replace", workflow: before } as never,

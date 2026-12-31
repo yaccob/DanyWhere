@@ -402,8 +402,8 @@ describe("what can happen to a key", () => {
     await show(made(TAPPED, DICTATE));
     mockCommand("checkWorkflowEdit", async (_scope, edit) =>
       JSON.stringify(edit).includes("start_instruction")
-        ? "key-of-shortcut:cancel:e4"
-        : null,
+        ? err("key-of-shortcut:cancel:e4")
+        : ok([]),
     );
     await openNew(0);
     await key("F9");

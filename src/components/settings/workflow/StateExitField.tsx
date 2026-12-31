@@ -36,7 +36,7 @@ import {
   type Releasing,
   type StateExit,
 } from "./stateExit";
-import { useRefusal } from "./useRefusal";
+import { useTried } from "./useTried";
 import { quotedList, refusalSentence } from "./workflowEdits";
 
 /**
@@ -113,10 +113,12 @@ export const StateExitField: React.FC<
   const { on, keys } = now;
   const edit = addingOf(editing, circle, added ?? form);
   // Whatever the lists offer, the program has the last word, before one adds.
-  const code = useRefusal(scope, edit);
+  const tried = useTried(scope, edit, editing);
   const why: Impossible | null = impossible(editing, circle, form);
   const refused =
-    why === null && code !== null ? refusalSentence(code, t) : null;
+    why === null && tried?.status === "error"
+      ? refusalSentence(tried.error, t)
+      : null;
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, called);
   const events = eventsForNew(downHere, keys, runs);

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use super::taking_away::{Page, LIBRARIES, SYSTEMS};
+use super::taking_away::{reached_by, Page, LIBRARIES, SYSTEMS};
 use super::*;
 use crate::workflow::complete::as_it_runs;
 use crate::workflow::diagram::WorkflowState;
@@ -94,8 +94,9 @@ fn starts_again(page: &mut Page, platform: KeyPlatform, name: &str) {
     assert!(page.reads().runs, "{name}: it is what runs");
 }
 
-/// A state nothing leads to any more stays in the file with its boxes, so no new
-/// state gets its number: they would come to life there.
+/// A state nothing leads to any more since a box leads elsewhere stays in the
+/// file with its boxes, so no new state gets its number: they would come to life
+/// there.
 #[test]
 fn a_new_state_gets_the_number_of_none_in_the_file() {
     each(|mut page, _, name| {
@@ -106,10 +107,9 @@ fn a_new_state_gets_the_number_of_none_in_the_file() {
             let boxes = boxes(page).into_iter();
             boxes.map(|exit| exit.id).collect()
         };
-        let mut left = ids(&page);
-        left.retain(|id| *id != press.id);
-        page.remove(&press.id).unwrap();
-        assert_eq!(ids(&page), left, "{name}: that box alone went");
+        let there = ids(&page);
+        page.made(leads(&press, 0));
+        assert_eq!(ids(&page), there, "{name}: every box stays");
 
         page.made(adds(circle(0), "press", OTHER, new(0), &STARTS));
         let next = found(&page, 0, "press", OTHER);
@@ -627,7 +627,8 @@ fn a_box_without_an_action_another_one_needs_is_kept_and_stops_alone() {
 
 /// The starts of a state deleted, only a spoken instruction leads there any
 /// more, and its ends are none of an instruction's. That is said at the boxes;
-/// each deletion is stored, and the key lists never step in.
+/// each deletion is stored, and the key lists never step in. With it goes what
+/// nothing else leads to.
 #[test]
 fn a_start_deleted_is_stored_whatever_is_recorded_behind_it_then() {
     each(|mut page, platform, name| {
@@ -653,13 +654,15 @@ fn a_start_deleted_is_stored_whatever_is_recorded_behind_it_then() {
         while let Some(start) = starts(&page) {
             let mut left = boxes(&page);
             left.retain(|exit| exit.id != start.id);
+            let reached = reached_by(&left);
+            left.retain(|exit| reached.contains(&exit.from));
             let done = page.remove(&start.id);
             let done = done.unwrap_or_else(|code| panic!("{name}, {start:?}: {code}"));
             assert_eq!(done.told, Told::Changed, "{name}");
             let is = boxes(&page).into_iter().map(|exit| exit.id);
             assert!(
                 is.eq(left.into_iter().map(|exit| exit.id)),
-                "{name}: that box alone"
+                "{name}: what one still gets to"
             );
             starts_again(&mut page, platform, name);
         }

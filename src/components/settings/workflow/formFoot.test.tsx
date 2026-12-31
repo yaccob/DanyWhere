@@ -26,6 +26,7 @@ import {
   NOTHING_YET,
   viewOf,
   type Pretended,
+  triedBy,
 } from "./testdata/pretendCore";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -77,10 +78,9 @@ const show = async (workflow: Pretended = PLAN) => {
   setOsType("macos");
   mockCommand("getWorkflowView", async () => ok(viewOf(workflow)));
   mockCommand("getWorkflowEditing", async () => editingOf(workflow));
-  mockCommand("checkWorkflowEdit", async (_scope, edit) => {
-    const next = editedBy(workflow, edit as unknown as WorkflowEdit);
-    return typeof next === "string" ? next : null;
-  });
+  mockCommand("checkWorkflowEdit", async (_scope, edit) =>
+    triedBy(workflow, edit as unknown as WorkflowEdit),
+  );
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),
     scope: DEFAULTS_SCOPE,

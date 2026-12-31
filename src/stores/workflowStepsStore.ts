@@ -162,10 +162,11 @@ const lastOf = (scopeKey: string): WorkflowChange | undefined =>
 const check = async (scopeKey: string) => {
   const newest = lastOf(scopeKey);
   if (!newest || !("edit" in newest)) return;
-  const refused = await commands
+  const tried = await commands
     .checkWorkflowEdit(JSON.parse(scopeKey) as Scope, newest.edit)
     .catch(() => null);
-  if (refused !== CHANGED_SINCE || isChanging(scopeKey)) return;
+  if (tried?.status !== "error" || tried.error !== CHANGED_SINCE) return;
+  if (isChanging(scopeKey)) return;
   if (lastOf(scopeKey) === newest) endSteps(scopeKey, "changed");
 };
 

@@ -646,6 +646,24 @@ const freshId = (exits: EditableExit[]): string => {
   return `w${n}`;
 };
 
+const onlyRemoves = (edit: WorkflowEdit): boolean =>
+  edit.op === "several"
+    ? edit.edits.length > 0 && edit.edits.every(onlyRemoves)
+    : edit.op === "remove_exit";
+
+/** What `edit`, which left `exits`, leaves in the end: where it deletes and does
+ * nothing else, what one gets to from rest (`change::leave_reached`). */
+export const leftBy = (
+  edit: WorkflowEdit,
+  exits: EditableExit[],
+): EditableExit[] => {
+  if (!onlyRemoves(edit)) return exits;
+  const reached = new Set([0]);
+  for (const at of reached)
+    for (const { from, to } of exits) if (from === at) reached.add(to);
+  return exits.filter(({ from }) => reached.has(from));
+};
+
 /** `workflow` after `edit`, or the code it is refused with. */
 export const editedBy = (
   workflow: Pretended,
@@ -776,6 +794,7 @@ export const editedBy = (
   make(edit);
   if (refused !== null) return refused;
   if (missing !== null) return `circle-not-found:${missing}`;
+  exits = leftBy(edit, exits);
   const twice = keyTwice(workflow.exits).length > 0 ? [] : keyTwice(exits);
   const there = twice.find((exit) =>
     workflow.exits.some(
@@ -792,4 +811,19 @@ export const editedBy = (
       exits.some(({ from, to }) => [from, to].includes(name.circle)),
     ),
   };
+};
+
+/** What the program answers where the page has `edit` tried
+ * (`page::tried`): the states that would go, or why it wouldn't go in. */
+export const triedBy = (
+  workflow: Pretended,
+  edit: WorkflowEdit,
+): Result<number[], string> => {
+  const next = editedBy(workflow, edit);
+  if (typeof next === "string") return { status: "error", error: next };
+  const { circles } = editingOf(next);
+  const gone = editingOf(workflow).circles.filter(
+    (circle) => !circles.includes(circle),
+  );
+  return { status: "ok", data: gone };
 };

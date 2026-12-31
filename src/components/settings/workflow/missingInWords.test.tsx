@@ -31,6 +31,7 @@ import {
   NOTHING_YET,
   viewOf,
   type Pretended,
+  triedBy,
 } from "./testdata/pretendCore";
 
 setDefaultTimeout(120_000);
@@ -91,10 +92,9 @@ const show = async (
     const editing = editingOf(stored);
     return { ...editing, keys_at: keysAt ?? editing.keys_at };
   });
-  mockCommand("checkWorkflowEdit", async (_scope, edit) => {
-    const next = editedBy(stored, edit as unknown as WorkflowEdit);
-    return typeof next === "string" ? next : null;
-  });
+  mockCommand("checkWorkflowEdit", async (_scope, edit) =>
+    triedBy(stored, edit as unknown as WorkflowEdit),
+  );
   mockCommand("editWorkflow", async (_scope, edit) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
     if (typeof next === "string") return err(next);

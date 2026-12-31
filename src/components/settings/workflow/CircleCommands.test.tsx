@@ -32,6 +32,7 @@ import { press, pressKeys, renderPage } from "@/test/render";
 import { expectSame } from "@/test/same";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
+import { leftBy } from "./testdata/pretendCore";
 import { WorkflowSettings } from "./WorkflowSettings";
 import type { WorkflowEdit } from "./workflowEdits";
 import stored from "./testdata/views.json";
@@ -168,7 +169,10 @@ const showSaved = async (view: WorkflowView) => {
     const before = saved.exits;
     const back = edit as unknown as { exits_before?: EditableExit[] };
     if (back.exits_before) saved.exits = back.exits_before;
-    else store(edit as WorkflowEdit);
+    else {
+      store(edit as WorkflowEdit);
+      saved.exits = leftBy(edit as WorkflowEdit, saved.exits);
+    }
     return ok({
       told: { kind: "changed" as const },
       undo: { exits_before: before } as never,

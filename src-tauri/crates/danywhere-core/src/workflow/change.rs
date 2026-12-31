@@ -4,7 +4,9 @@
 //! elsewhere, joined with another or taken away beside the one the person
 //! changed, also where something is missing around it then, as the release of a
 //! key that is down at rest, and where nothing leads to a state any more. What
-//! is missing the picture says, and such a box doesn't run.
+//! is missing the picture says, and such a box doesn't run. Only a deletion
+//! takes along what one no longer gets to from rest (user, 2026-12-31,
+//! [`leave_reached`]).
 //!
 //! A box that ends a recording and does something else now stands for itself
 //! ([`of_end::untie`]); every other note of the file stays as it is.
@@ -20,7 +22,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::checks::{faults, same_event, same_key_of, twice, unclear, Problem};
+use super::checks::{faults, phases_of, same_event, same_key_of, twice, unclear, Problem};
 use super::complete::changing::puts_back;
 use super::complete::{circles_of, COMPLETE};
 use super::edit::{
@@ -44,6 +46,9 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     };
     let mut changed = workflow.clone();
     edit::change(&mut changed, edit, &mut news)?;
+    if only_removes(edit) {
+        leave_reached(&mut changed);
+    }
     let back = puts_back(edit);
     if !back {
         in_place_of_ignored(workflow, &mut changed);
@@ -63,6 +68,29 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
         refused(workflow, &changed, context)?;
     }
     Ok(told(workflow, changed))
+}
+
+/// Whether `edit` takes boxes away and does nothing else.
+fn only_removes(edit: &Edit) -> bool {
+    match edit {
+        Edit::Several { edits } => !edits.is_empty() && edits.iter().all(only_removes),
+        _ => matches!(edit, Edit::RemoveExit { .. }),
+    }
+}
+
+/// Leaves of `workflow`, of which something was deleted, what one gets to from
+/// rest, by a command from outside too: every other box goes, also one that was
+/// loose before, with the names of the states that go and their numbers in the
+/// mark ([`COMPLETE`]), which a state drawn later may get.
+pub(super) fn leave_reached(workflow: &mut Workflow) {
+    let reached = phases_of(workflow);
+    let stays = |circle: &u32| reached.get(circle).is_some();
+    workflow.exits.retain(|exit| stays(&exit.from));
+    workflow.circle_names.retain(|circle, _| stays(circle));
+    if let Some(mut marked) = workflow.extra.get(COMPLETE).and_then(circles_of) {
+        marked.retain(stays);
+        workflow.extra.insert(COMPLETE.to_string(), marked.into());
+    }
 }
 
 /// A box the change of `before` drew takes the place of the entry that says that
@@ -94,7 +122,7 @@ fn told(workflow: &Workflow, changed: Workflow) -> Edited {
 /// drew, the state is one like any other, and so is one that leads there. One
 /// that waits for another key now, as with a key renamed, still only waits.
 fn still_waiting(before: &Workflow, changed: &mut Workflow) {
-    let Some(marked) = before.extra.get(COMPLETE).and_then(circles_of) else {
+    let Some(marked) = changed.extra.get(COMPLETE).and_then(circles_of) else {
         return;
     };
     let mut waiting = marked.clone();

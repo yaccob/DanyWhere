@@ -63,7 +63,7 @@ const show = async () => {
   setOsType("macos");
   mockCommand("getWorkflowView", async () => ok(viewOf(workflow)));
   mockCommand("getWorkflowEditing", async () => editingOf(workflow));
-  mockCommand("checkWorkflowEdit", async () => null);
+  mockCommand("checkWorkflowEdit", async () => ok([]));
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),
     scope: DEFAULTS_SCOPE,

@@ -74,7 +74,7 @@ beforeEach(async () => {
   }) as Pretended;
   mockCommand("getWorkflowView", async () => ok(viewOf(made)));
   mockCommand("getWorkflowEditing", async () => editingOf(made));
-  mockCommand("checkWorkflowEdit", async () => null);
+  mockCommand("checkWorkflowEdit", async () => ok([]));
   mockCommand("appendKeyOptions", async () => ["Enter", "Tab", "Escape"]);
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),

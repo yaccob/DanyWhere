@@ -1194,13 +1194,18 @@ async editWorkflow(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowEdite
 }
 },
 /**
- * DanyWhere: why `edit_workflow` wouldn't take `edit` now, by the refusal's
- * code, `None` where it would; nothing is stored
- * (`danywhere_core::workflow::page::refusal`). Async and on a thread for
+ * DanyWhere: the states `edit_workflow` would take away with `edit` now, or
+ * the refusal's code where it wouldn't take it; nothing is stored
+ * (`danywhere_core::workflow::page::tried`). Async and on a thread for
  * blocking work, as `get_workflow_view` is.
  */
-async checkWorkflowEdit(scope: Scope, edit: JsonValue) : Promise<string | null> {
-    return await TAURI_INVOKE("check_workflow_edit", { scope, edit });
+async checkWorkflowEdit(scope: Scope, edit: JsonValue) : Promise<Result<number[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("check_workflow_edit", { scope, edit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 /**
  * DanyWhere: the circle without a recording the workflow whose keys apply

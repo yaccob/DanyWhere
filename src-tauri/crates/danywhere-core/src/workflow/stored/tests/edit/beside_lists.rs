@@ -378,17 +378,27 @@ fn second_end_gone(settings: &AppSettings) -> PlannedChange {
 }
 
 /// How many boxes a change of the lists changes in a drawing is said before it
-/// is made: as many as are gone once it is stored, those of the end alone. The
-/// state its key was let go in stays in the file.
+/// is made: as many as are gone once it is stored, those of the end and those
+/// out of the states only they led to.
 #[test]
 fn an_end_taken_from_the_lists_says_how_many_boxes_go_with_it() {
     let default = DEFAULT_PROFILE_ID;
     let memory = changed_in(default);
     let settings = crate::settings::load(&memory);
-    let ends = workflow_of(&layer(&settings, default)).exits.into_iter();
-    let ends = ends.filter(|exit| exit.on == On::Press && exit.keys.as_deref() == Some("f6"));
-    let on_f6: Vec<String> = ends.map(|exit| exit.id).collect();
-    assert!(!on_f6.is_empty(), "setup: it has boxes");
+    let mut without = workflow_of(&layer(&settings, default));
+    let boxes = without.exits.clone().into_iter();
+    let boxes: Vec<_> = boxes.filter(|exit| exit.on != On::Command).collect();
+    let on_f6 =
+        |exit: &crate::workflow::Exit| exit.on == On::Press && exit.keys.as_deref() == Some("f6");
+    without.exits.retain(|exit| !on_f6(exit));
+    let reached = crate::workflow::phases_of(&without);
+    let goes = |exit: &&crate::workflow::Exit| on_f6(exit) || reached.get(&exit.from).is_none();
+    let expected: Vec<&String> = boxes.iter().filter(goes).map(|exit| &exit.id).collect();
+    let ends = boxes.iter().filter(|exit| on_f6(exit)).count();
+    assert!(
+        0 < ends && ends < expected.len(),
+        "setup: more than its ends"
+    );
     let gone = second_end_gone(&settings);
     let replaced = replaced_by(&settings, None, std::slice::from_ref(&gone), platform());
     assert_eq!(layers_of(&replaced), [default]);
@@ -407,7 +417,7 @@ fn an_end_taken_from_the_lists_says_how_many_boxes_go_with_it() {
     };
     let (was, is) = (ids(&settings), ids(&crate::settings::load(&memory)));
     let away: Vec<&String> = was.iter().filter(|id| !is.contains(id)).collect();
-    assert_eq!(away, on_f6.iter().collect::<Vec<_>>());
+    assert_eq!(away, expected);
     let [boxes] = &replaced.boxes[..] else {
         panic!("{:?}", replaced.boxes);
     };

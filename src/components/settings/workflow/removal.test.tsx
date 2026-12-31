@@ -7,6 +7,7 @@ import {
   cleanup,
   fireEvent,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
@@ -17,14 +18,17 @@ import { LEADS } from "@/test/keyForm";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
+import { useSettingsStore } from "@/stores/settingsStore";
 import {
   editedBy,
   editingOf,
   NOTHING_YET,
+  triedBy,
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
-import { removal, type WorkflowEdit } from "./workflowEdits";
+import removals from "./testdata/removals.json";
+import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 
 setDefaultTimeout(120_000);
@@ -58,66 +62,24 @@ const made = (ways: Way[]): Pretended => {
 const waysOf = ({ exits }: Pretended) =>
   exits.map(({ from, on, keys, to }) => `${from} ${on} ${keys} ${to}`);
 
-describe("what is left, by the file alone", () => {
-  const FIRST: Way = [0, "press", "f5", 1];
-  const SECOND: Way = [1, "press", "f6", 2];
-  /** What is left of `ways` without `deleted`. */
-  const without = (deleted: string, ways: Way[]) => {
-    const workflow = made(ways);
-    const { id } = workflow.exits[waysOf(workflow).indexOf(deleted)];
-    const left = editedBy(workflow, removal(editingOf(workflow), [id]).edit);
-    if (typeof left === "string") throw new Error(left);
-    return waysOf(left);
-  };
-
-  test("where it was the only way, all behind it goes", () => {
-    expect(
-      without("0 press f5 1", [FIRST, SECOND, [2, "press", "f7", 0]]),
-    ).toEqual([]);
-  });
-
-  test("where another way leads there, only the transition goes", () => {
-    const OTHER: Way = [0, "press", "f9", 1];
-    expect(without("0 press f5 1", [FIRST, OTHER, SECOND])).toEqual([
-      "0 press f9 1",
-      "1 press f6 2",
-    ]);
-  });
-
-  test("a command from outside is such a way too", () => {
-    const COMMAND: Way = [0, "command", "toggle", 1];
-    expect(without("0 press f5 1", [FIRST, COMMAND, SECOND])).toEqual([
-      "0 command toggle 1",
-      "1 press f6 2",
-    ]);
-  });
-
-  test("a loop behind it keeps nothing, though each state in it is led to", () => {
-    expect(
-      without("0 press f5 1", [FIRST, SECOND, [2, "press", "f7", 1]]),
-    ).toEqual([]);
-  });
-
-  test("the state in which a key is held goes with the press before it", () => {
-    expect(
-      without("1 press f6 2", [
-        FIRST,
-        SECOND,
-        [2, "time", "f6", 3],
-        [3, "release", "f6", 0],
-      ]),
-    ).toEqual(["0 press f5 1"]);
-  });
-
-  test("what was loose before goes too, and rest stays", () => {
-    expect(
-      without("1 press f6 2", [
-        FIRST,
-        SECOND,
-        [7, "press", "f7", 8],
-        [8, "press", "f8", 0],
-      ]),
-    ).toEqual(["0 press f5 1"]);
+describe("what the program leaves of a file, as these tests pretend it", () => {
+  // The program's own test reads the same table (`edit/tests.rs`).
+  test.each(removals)("$name", ({ ways, deleted, left }) => {
+    const workflow = made(
+      ways.map((way): Way => {
+        const [from, on, keys, to] = way.split(" ");
+        return [Number(from), on, keys, Number(to)];
+      }),
+    );
+    const ids = deleted.map(
+      (way) => workflow.exits[waysOf(workflow).indexOf(way)].id,
+    );
+    const now = editedBy(workflow, {
+      op: "several",
+      edits: ids.map((exit) => ({ op: "remove_exit", exit })),
+    });
+    if (typeof now === "string") throw new Error(now);
+    expect(waysOf(now)).toEqual(left);
   });
 });
 
@@ -139,7 +101,9 @@ const show = async (workflow: Pretended, compact = false) => {
   localStorage.setItem("danywhere.workflow.compact", String(compact));
   mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
-  mockCommand("checkWorkflowEdit", async () => null);
+  mockCommand("checkWorkflowEdit", async (_scope, edit) =>
+    triedBy(stored, edit as unknown as WorkflowEdit),
+  );
   mockCommand("editWorkflow", async (_scope, edit) => {
     const was = stored;
     const next =
@@ -192,7 +156,14 @@ describe("on the page", () => {
     await settle();
     expect(waysOf(stored)).toEqual(["0 press f5 1", "1 release f5 2"]);
     expect(stored.names).toEqual([]);
-    expect(callsOf("editWorkflow").length).toBe(1);
+    // What goes along the program says and does; the page names what was pressed.
+    const pressed = was.exits.filter(({ keys }) => keys === "f7");
+    expect(callsOf("editWorkflow").map(([, edit]) => edit)).toEqual([
+      {
+        op: "several",
+        edits: pressed.map(({ id }) => ({ op: "remove_exit", exit: id })),
+      },
+    ]);
     await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     await settle();
     expect(stored).toEqual(was);
@@ -235,6 +206,40 @@ describe("on the page", () => {
       "also deletes 1 state and 1 transition",
       "also deletes 3 states and 3 transitions",
     ]);
+  });
+
+  test("the number is the program's: where it takes nothing along, none stands there", async () => {
+    for (const answer of [ok([]), err("not-editable")]) {
+      await show(made(TAPS), true);
+      mockCommand("checkWorkflowEdit", async () => answer);
+      await openPart("box", "tap F5");
+      expect(along()).toBe(null);
+      cleanup();
+    }
+  });
+
+  test("the number is the one of the workflow as it is by then", async () => {
+    await show(made(TAPS), true);
+    await openPart("box", "tap F7");
+    expect(along()).toBe("also deletes 1 state and 1 transition");
+    // F9 takes the state behind it along by another way now.
+    const another = editedBy(stored, {
+      op: "add_exit",
+      from: { circle: 2 },
+      on: "press",
+      keys: "f8",
+      to: { circle: 4 },
+      steps: [],
+      like: null,
+    });
+    if (typeof another === "string") throw new Error(another);
+    stored = another;
+    await act(async () => {
+      const { settings } = useSettingsStore.getState();
+      useSettingsStore.setState({ settings: structuredClone(settings) });
+    });
+    await settle();
+    await waitFor(() => expect(along()).toBe(null), { timeout: 60_000 });
   });
 
   test("where the transition goes alone the button says nothing", async () => {

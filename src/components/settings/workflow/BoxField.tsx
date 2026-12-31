@@ -183,9 +183,9 @@ export const BoxField: React.FC<
     void onEdit(edit).then((done) => {
       if (done) onOpened({ ...opened, steps: [] });
     });
-  const { edit: removed, ...along } = removal(editing, idsOf(going));
+  const deleted = idsOf(going);
   const remove = async () => {
-    if (await onEdit(removed)) onRemoved();
+    if (await onEdit(removal(deleted))) onRemoved();
   };
   const stepsProps = {
     runs,
@@ -349,7 +349,7 @@ export const BoxField: React.FC<
               </FieldSection>
             )}
             <RemoveBox
-              says={<GoesAlong {...along} drawn={drawn} />}
+              says={<GoesAlong {...{ scope, editing, drawn, deleted }} />}
               onRemove={() => void remove()}
             >
               <Button

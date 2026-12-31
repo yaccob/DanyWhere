@@ -11,7 +11,7 @@ use super::workflow_states::{everywhere, factory, Desk};
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
-use crate::workflow::page::{edit, editing, refusal, EditableExit};
+use crate::workflow::page::{edit, editing, tried, EditableExit};
 use crate::workflow::{stored, REST};
 
 /// The key into the state "Off", in the place of the user's ⌥ Space, which
@@ -117,8 +117,8 @@ fn letting_go_starts_the_recording_and_a_key_added_there_ends_it() {
 
         let start = of_the_box(&gone, json!([{ "do": "start_recording" }]));
         assert_eq!(
-            refusal(&settings, &Scope::Defaults, &start, platform),
-            None,
+            tried(&settings, &Scope::Defaults, &start, platform),
+            Ok(Vec::new()),
             "{name}: the state it leads to fits"
         );
         changed(&mut settings, platform, start);

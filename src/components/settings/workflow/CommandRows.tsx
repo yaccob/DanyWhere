@@ -100,10 +100,7 @@ export const CommandRows: React.FC<
         );
         const command = commandAsTyped(first.keys ?? "");
         const circle = circleName(first.from, drawn, t, "in");
-        const { edit: removed, ...along } = removal(
-          editing,
-          alike.map(({ id }) => id),
-        );
+        const deleted = alike.map(({ id }) => id);
         const forAll = (edit: (exit: string) => WorkflowEdit) =>
           void onEdit(several(alike.map((exit) => edit(exit.id))));
         return (
@@ -152,11 +149,11 @@ export const CommandRows: React.FC<
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => void onEdit(removed)}
+              onClick={() => void onEdit(removal(deleted))}
             >
               {t("settings.workflow.edit.removeCommand", { command })}
             </Button>
-            <GoesAlong {...along} drawn={drawn} />
+            <GoesAlong {...{ scope, editing, drawn, deleted }} />
             {[...new Set(says)].map((why) => (
               <p key={why} className="w-full" data-testid="command-not-running">
                 <WarningSign /> {why}

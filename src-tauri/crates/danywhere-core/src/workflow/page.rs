@@ -350,18 +350,28 @@ pub fn factory_values() -> ProfileValues {
         .unwrap_or_else(|| ProfileValues::from_settings(&factory))
 }
 
-/// Why [`edit`] wouldn't take `edit` of `scope`'s workflow as it is stored
-/// now, by the refusal's code; `None` where it would. Nothing is changed: the
-/// form of a new exit asks before the person adds it.
-pub fn refusal(
+/// The states [`edit`] would take away with `edit` of `scope`'s workflow as it
+/// is stored now, or why it wouldn't take it, by the refusal's code. Nothing is
+/// changed: the button that deletes says before what goes along, and the form of
+/// a new exit asks before the person adds it.
+pub fn tried(
     settings: &AppSettings,
     scope: &Scope,
     edit: &Value,
     platform: KeyPlatform,
-) -> Option<String> {
+) -> Result<Vec<u32>, String> {
     let mut next = settings.clone();
-    let refused = self::edit(&mut next, scope, edit, platform).err();
-    refused.or_else(|| stored::refusal(settings, &next, platform))
+    self::edit(&mut next, scope, edit, platform)?;
+    if let Some(code) = stored::refusal(settings, &next, platform) {
+        return Err(code);
+    }
+    let circles = |settings: &AppSettings| {
+        let stored = values_of(settings, scope)?.workflow?;
+        Some(Workflow::from_json(&stored).ok()?.circle_numbers())
+    };
+    let left = circles(&next).unwrap_or_default();
+    let before = circles(settings).into_iter().flatten();
+    Ok(before.filter(|circle| !left.contains(circle)).collect())
 }
 
 /// The starting picture of `scope` (`stored::start_over`): the defaults'

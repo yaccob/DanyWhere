@@ -5,9 +5,9 @@
 //! change, each at a place where something once came along with it; after each
 //! the file reads again, and undo gives the file there was.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use super::taking_away::{Page, DEFAULTS};
+use super::taking_away::{reached_by, Page, DEFAULTS};
 use super::*;
 use crate::settings::KeyboardImplementation::HandyKeys;
 use crate::workflow::stored::{runs, Source};
@@ -83,8 +83,8 @@ fn read_again(page: &Page) -> Source {
 fn differs(page: &mut Page, change: Value) -> (Vec<String>, Told) {
     let settings_before = page.settings.default_values.clone();
     let (before, rest) = file(page);
-    let asked = refusal(&page.settings, &DEFAULTS, &change, MACOS);
-    assert_eq!(asked, None, "asked before");
+    let asked = tried(&page.settings, &DEFAULTS, &change, MACOS);
+    assert_eq!(asked.err(), None, "asked before");
     let done = page.made(change);
     let (after, rest_after) = file(page);
     assert_eq!(rest_after, rest, "beside the boxes");
@@ -215,15 +215,21 @@ fn a_release_taken_away_is_that_box_alone() {
     }
 }
 
-/// The start taken away leaves the recording it led into in the file, with
-/// every box in it, which once all went along.
+/// The start taken away takes along what only it led to, and leaves every box one
+/// still gets to from rest as it is, by sign.
 #[test]
-fn a_start_taken_away_is_that_box_alone() {
+fn a_start_taken_away_takes_along_what_only_it_led_to() {
     for mut page in starts() {
         let start = start(&page);
+        let mut exits = page.reads().exits;
+        exits.retain(|exit| exit.id != start.id);
+        let reached = reached_by(&exits);
+        exits.retain(|exit| !reached.contains(&exit.from));
+        let gone = exits.into_iter().map(|exit| exit.id);
+        let gone: BTreeSet<String> = gone.chain([start.id.clone()]).collect();
         let remove = json!({ "op": "remove_exit", "exit": start.id });
         let (other, _) = differs(&mut page, remove);
-        assert_eq!(other, [start.id]);
+        assert_eq!(BTreeSet::from_iter(other), gone);
     }
 }
 
@@ -311,8 +317,8 @@ fn only_what_can_t_be_read_is_turned_down() {
         ];
         let before = page.settings.default_values.clone();
         for (change, code) in cases {
-            let asked = refusal(&page.settings, &DEFAULTS, &change, MACOS);
-            assert_eq!(asked.as_deref(), Some(code), "asked before: {change}");
+            let asked = tried(&page.settings, &DEFAULTS, &change, MACOS).unwrap_err();
+            assert_eq!(asked, code, "asked before: {change}");
             assert_eq!(page.make(&change).unwrap_err(), code, "{change}");
             assert_eq!(page.settings.default_values, before);
         }

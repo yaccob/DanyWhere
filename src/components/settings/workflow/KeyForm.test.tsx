@@ -35,6 +35,7 @@ import {
   NOTHING_YET,
   viewOf,
   type Pretended,
+  triedBy,
 } from "./testdata/pretendCore";
 import { hasBegun } from "./newExitDrafts";
 import { NOTHING_CHOSEN, type StateExit } from "./stateExit";
@@ -107,10 +108,9 @@ const show = async (workflow: Pretended) => {
   before = callsOf("editWorkflow").length;
   mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
-  mockCommand("checkWorkflowEdit", async (_scope, edit) => {
-    const next = editedBy(stored, edit as unknown as WorkflowEdit);
-    return typeof next === "string" ? next : null;
-  });
+  mockCommand("checkWorkflowEdit", async (_scope, edit) =>
+    triedBy(stored, edit as unknown as WorkflowEdit),
+  );
   mockCommand("appendKeyOptions", async () => ["Enter", "Tab", "Escape"]);
   mockCommand("editWorkflow", async (_scope, edit) => {
     const was = stored;
