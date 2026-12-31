@@ -7,7 +7,7 @@ use super::*;
 use crate::app_profiles::{settle_at_end, CurrentDictation, DictationProfile};
 use crate::dictation_snapshot::{build_at_end, DictationSnapshot, SnapshotInputs};
 use crate::settings::PostProcessMode;
-use crate::workflow::Origin;
+use crate::workflow::{Followed, Origin};
 
 #[path = "workflow_end_renamed_tests.rs"]
 mod renamed;
@@ -92,15 +92,24 @@ fn values(settings: &AppSettings, layer: Option<&str>) -> ProfileValues {
 /// in the profile `began`, and `front` is the one of the application in front.
 fn ends_with(desk: &Desk, began: Option<&str>, front: Option<&str>) -> DictationSnapshot {
     let app = desk.shared.app();
-    let stored = app.settings.clone();
-    let (end, ended, followed) = app.ended.last().cloned().expect("a recording ended");
+    let ended = app.ended.last().cloned().expect("a recording ended");
+    ends_by(&app.settings, ended, [began, front], false)
+}
+
+/// The same for an end the run made, after a `spoken` instruction or without.
+fn ends_by(
+    stored: &AppSettings,
+    (end, ended, followed): Ended,
+    [began, front]: [Option<&str>; 2],
+    spoken: bool,
+) -> DictationSnapshot {
     let current = CurrentDictation::default();
     current.set(began.map(|id| DictationProfile {
         id: id.to_string(),
-        values: values(&stored, began),
+        values: values(stored, began),
     }));
     let settled = settle_at_end(
-        &stored,
+        stored,
         &current,
         Some(front.map_or(OTHER_APP, |_| WORKS_APP)),
         &crate::surface::testing::RecordingSurface::default(),
@@ -109,7 +118,7 @@ fn ends_with(desk: &Desk, began: Option<&str>, front: Option<&str>) -> Dictation
     );
     build_at_end(
         SnapshotInputs {
-            stored: &stored,
+            stored,
             own_profile: current.own(),
             end: &settled.end,
             binding_id: "start_key:start",
@@ -122,10 +131,13 @@ fn ends_with(desk: &Desk, began: Option<&str>, front: Option<&str>) -> Dictation
         },
         ended,
         followed,
-        false,
-        settled.as_it_began,
+        spoken,
     )
 }
+
+/// How the run ended a recording: the end, the exit it took in its workflow, and
+/// the workflow it was still in.
+type Ended = (EndChoice, Option<(Followed, String)>, Option<Followed>);
 
 /// With each library, whichever way the profile changes and whatever the hold
 /// key's end says.
@@ -340,8 +352,8 @@ fn does(snapshot: &DictationSnapshot) -> (&str, &str, bool, bool) {
 
 /// A profile and its copy, where the dictation lies on another key: the ends
 /// have the same number, and are two. The key means nothing in the profile in
-/// front, so it ends as drawn in the one it began in, with the values of the one
-/// in front.
+/// front, so letting go of it ends the recording, and nothing drawn at that end
+/// counts: neither in the one it began in nor on the other key in front.
 #[test]
 fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
     each_way(|library, ways, asks, name| {
@@ -362,15 +374,12 @@ fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
         desk.release(HERE);
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
-        let (profile, end) = (front.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
-        assert_eq!(does(&snapshot), (profile, &*end, asks, asks), "{name}");
-        let to = [provider_of(front)];
-        let found = sent(&desk, [began, front, front]);
-        assert_eq!(
-            unless(found, &to[..usize::from(asks)], asks),
-            None,
-            "{name}"
-        );
+        let end = crate::end_keys::fallback_end(&values(&settings, front));
+        let (profile, asks) = (front.unwrap_or(DEFAULT_PROFILE_ID), end.post_processes);
+        assert_eq!(does(&snapshot), (profile, &*end.id, asks, false), "{name}");
+        let (to, found) = ([provider_of(front)], sent(&desk, [began, front, front]));
+        let to = &to[..usize::from(asks)];
+        assert_eq!(unless(found, to, asks), None, "{name}");
     });
 }
 
@@ -420,10 +429,10 @@ fn an_end_drawn_on_the_same_key_in_a_copy_ends_as_drawn_there() {
 }
 
 /// One that ends at another event of the same key is another end, too: letting
-/// go of the key ends nothing in the profile in front, so it ends the recording
-/// as drawn in the one that began in, with the values of the one in front.
+/// go of the key ends nothing in the profile in front, so the recording ends as
+/// that one's do without a key.
 #[test]
-fn an_end_drawn_at_another_event_in_front_ends_as_drawn_where_it_began() {
+fn an_end_drawn_at_another_event_in_front_ends_as_the_one_in_front_does_without_a_key() {
     each_way(|library, ways, asks, name| {
         let [began, front] = ways;
         let drawn = [held(HERE, asks), tapped(HERE, !asks)];
@@ -439,15 +448,12 @@ fn an_end_drawn_at_another_event_in_front_ends_as_drawn_where_it_began() {
         assert!(!desk.records(), "{name}: it runs on");
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
-        let (profile, end) = (front.unwrap_or(DEFAULT_PROFILE_ID), format!("box:{end}"));
-        assert_eq!(does(&snapshot), (profile, &*end, asks, asks), "{name}");
-        let to = [provider_of(front)];
-        let found = sent(&desk, [began, front, front]);
-        assert_eq!(
-            unless(found, &to[..usize::from(asks)], asks),
-            None,
-            "{name}"
-        );
+        let end = crate::end_keys::fallback_end(&values(&settings, front));
+        let (profile, asks) = (front.unwrap_or(DEFAULT_PROFILE_ID), end.post_processes);
+        assert_eq!(does(&snapshot), (profile, &*end.id, asks, false), "{name}");
+        let (to, found) = ([provider_of(front)], sent(&desk, [began, front, front]));
+        let to = &to[..usize::from(asks)];
+        assert_eq!(unless(found, to, asks), None, "{name}");
     });
 }
 
@@ -674,12 +680,22 @@ fn held_only_here(
     [began, _]: [Option<&str>; 2],
     [here, there]: [bool; 2],
     starts: bool,
+    drawn: bool,
 ) -> AppSettings {
     let keys = |values: &mut ProfileValues, holds: bool, asks: bool| {
         values.post_process_mode = match asks {
             true => PostProcessMode::Always,
             false => PostProcessMode::Never,
         };
+        if drawn {
+            // Which the boxes drawn then say otherwise.
+            let (hold, end) = (!asks, !asks);
+            Asks { hold, end }.set(values);
+        }
+        let types = if holds { WHERE_IT_BEGAN } else { IN_FRONT };
+        for key in values.end_keys.iter_mut().chain(&mut values.hold_keys) {
+            key.append_text = types.to_string();
+        }
         let start = if holds || starts { HERE } else { ELSEWHERE };
         values.start_keys[0].shortcut = start.to_string();
         values.hold_keys.truncate(1);
@@ -695,16 +711,75 @@ fn held_only_here(
     asking_apart(settings)
 }
 
+/// What the ends of the profile in front type after the text, and those of the
+/// other one.
+const IN_FRONT: &str = " in front";
+const WHERE_IT_BEGAN: &str = " where it began";
+
+/// `settings` of [`held_only_here`], `drawn` against its lists: every end a key
+/// makes asks a language model where its profile `asks`, and those of the
+/// profile it begins in press ↩ after the text.
+fn drawn_against_the_lists(
+    mut settings: AppSettings,
+    ways: [Option<&str>; 2],
+    asks: [bool; 2],
+) -> AppSettings {
+    let (platform, library) = (KeyPlatform::current(), settings.keyboard_implementation);
+    let mut drawn: Vec<_> = ways.into_iter().zip(asks).collect();
+    // The defaults' last, as in `drawn_in_both`.
+    drawn.sort_by_key(|(layer, _)| layer.is_none());
+    for (layer, asks) in drawn {
+        let kept = app::workflow_for(rules(), &keys_of(&settings, layer), platform, library);
+        let mut edits = Vec::new();
+        for exit in &kept.made.workflow.exits {
+            let has = |action: Action| exit.steps.iter().any(|step| step.action == action);
+            let instructed = has(Action::PostProcessWithInstruction);
+            if exit.on == On::Command || !has(Action::Insert) || instructed {
+                continue;
+            }
+            let mut steps = Vec::new();
+            for step in &exit.steps {
+                if step.action != Action::PostProcess {
+                    steps.push(step.clone());
+                }
+                if asks && step.action == Action::Recognize {
+                    steps.push(WorkflowStep::of(Action::PostProcess));
+                }
+                if layer == ways[0] && step.action == Action::Insert {
+                    steps.push(WorkflowStep::with_key(Action::SendKey, "return"));
+                }
+            }
+            let exit = exit.id.clone();
+            edits.push(Edit::SetSteps { exit, steps });
+        }
+        let id = layer.unwrap_or(DEFAULT_PROFILE_ID);
+        // The run has boxes the page doesn't show.
+        edits.retain(|edit| stored::edit_layer(&mut settings.clone(), id, edit, platform).is_ok());
+        assert!(!edits.is_empty(), "no end of a key");
+        settings = edited(&settings, id, edits, platform);
+    }
+    settings
+}
+
 /// What `check` finds wrong in each way, whether the key only starts in front or
-/// is none there; `models`: which of the two profiles has a language model.
+/// is none there; `models`: which of the two profiles has a language model, by
+/// its mode or, `drawn`, by the boxes of its workflow.
 fn each_with_a_model(
     models: &[[bool; 2]],
+    drawn: &[bool],
     check: impl Fn(&Desk, [Option<&str>; 2], [bool; 2]) -> Option<String>,
 ) {
     let wrong = std::cell::RefCell::new(Vec::new());
-    for &asks in models {
+    let cases = models
+        .iter()
+        .flat_map(|asks| drawn.iter().map(move |drawn| (*asks, *drawn)));
+    for (asks, drawn) in cases {
         each_way(|library, ways, starts, name| {
-            let settings = held_only_here(library, ways, asks, starts);
+            let mut settings = held_only_here(library, ways, asks, starts, drawn);
+            if drawn {
+                settings = drawn_against_the_lists(settings, ways, asks);
+            }
+            let name = format!("{name}, drawn: {drawn}");
             let desk = Desk::new(&settings, KeyPlatform::current(), library);
             if let Some(what) = check(&desk, ways, asks) {
                 wrong.borrow_mut().push(format!(
@@ -723,60 +798,165 @@ fn unless(found: Sent, to: &[&str], reworked: bool) -> Option<String> {
     (found != Sent { to, reworked }).then(|| format!("{found:?}"))
 }
 
-/// Letting go of the key ends nothing in front, so the recording ends by the
-/// workflow it began in; its text is the profile's in front, once: that one's
-/// language model gets it and no other, whether the first has one or not.
+/// Letting go of the key ends nothing in front, so all the profile it began in
+/// says is that it ends the recording. Whether a language model gets the text is
+/// the one's in front to say, and that one's gets it, once; no other does.
 #[test]
-fn a_text_that_ends_as_it_began_goes_to_the_model_of_the_profile_in_front_alone() {
-    each_with_a_model(&[[true, true], [false, true]], |desk, [began, front], _| {
-        let desk = held_into(desk, [began, front]);
-        unless(
-            sent(&desk, [began, front, front]),
-            &[provider_of(front)],
-            true,
-        )
-    });
+fn a_text_whose_key_ends_nothing_in_front_goes_to_the_model_of_the_profile_in_front_alone() {
+    let models = [[true, true], [false, true], [true, false], [false, false]];
+    each_with_a_model(
+        &models,
+        &[false, true],
+        |desk, [began, front], [_, asks]| {
+            let desk = held_into(desk, [began, front]);
+            let to = [provider_of(front)];
+            unless(
+                sent(&desk, [began, front, front]),
+                &to[..usize::from(asks)],
+                asks,
+            )
+        },
+    );
 }
 
-/// The same where the profile in front has no language model: nobody gets it.
+/// What is drawn after the text where it began stays away: no ↩ is pressed. The
+/// text the end in front appends comes, and so does what was typed meanwhile. The paste
+/// method is that of the profile in front, for "Paste Last Transcript" too.
 #[test]
-fn a_text_that_ends_as_it_began_goes_to_nobody_where_the_profile_in_front_has_no_model() {
-    each_with_a_model(&[[true, false]], |desk, [began, front], _| {
-        let desk = held_into(desk, [began, front]);
-        unless(sent(&desk, [began, front, front]), &[], false)
-    });
-}
-
-/// The end's own paste method is the dictation's, where that ends as it began,
-/// too. "Paste Last Transcript" after it takes the one of the profile in front.
-#[test]
-fn a_text_that_ends_as_it_began_goes_in_as_its_own_step_says() {
-    use crate::profile_redo::{for_insert, for_insert_outside_dictation, testing::FakeRedo};
+fn a_text_whose_key_ends_nothing_in_front_goes_in_as_the_profile_in_front_says() {
+    use crate::profile_redo::{for_insert_outside_dictation, testing::FakeRedo};
     use crate::settings::PasteMethod;
-    each_way(|library, ways, asks, name| {
-        let [began, front] = ways;
-        let mut here = held(HERE, asks);
-        let Some(Edit::AddExit { steps, .. }) = here.last_mut() else {
-            unreachable!()
-        };
-        let insert = steps.iter_mut().find(|step| step.action == Action::Insert);
-        let own = &mut insert.expect("its text goes in").values;
-        own.insert("paste_method".to_string(), "shift_insert".into());
-        let settings = drawn_in_both(library, ways, [here, held(ELSEWHERE, !asks)]);
-        let desk = held_into(&Desk::new(&settings, KeyPlatform::current(), library), ways);
+    let models = [[true, true], [true, false]];
+    each_with_a_model(&models, &[true], |desk, [began, front], _| {
+        let mut desk = desk.clone();
+        let mut settings = desk.shared.app().settings.clone();
+        let (here, there) = (PasteMethod::ShiftInsert, PasteMethod::CtrlShiftV);
+        let of = |layer: Option<&str>| if layer == front { there } else { here };
+        settings.paste_method = of(None);
+        if let Some(defaults) = &mut settings.default_values {
+            defaults.paste_method = of(None);
+        }
+        let work = settings.profiles.iter_mut().find(|one| one.id == WORK);
+        work.expect("the other profile").values.paste_method = of(Some(WORK));
+        desk = held_into(&desk, [began, front]);
+        desk.shared.app().settings = settings.clone();
         let snapshot = ends_with(&desk, began, front);
+        let steps = snapshot.carried.clone().expect("a drawn end");
+        let does = |action: Action| steps.iter().any(|step| step.action == action);
+        let types: Vec<_> = steps
+            .iter()
+            .filter_map(|step| step.text.as_deref())
+            .collect();
         let entry = crate::history_versions::test_entry(Vec::new());
         let app = front.map_or(OTHER_APP, |_| WORKS_APP);
-        let made = snapshot.made_with(entry.id);
-        let ports = FakeRedo::new(settings.clone(), Some(app), Some(made));
-        let at_its_end = for_insert(&ports, &entry, &snapshot.settings, &|_| {});
-        let goes_with = at_its_end.map_or(snapshot.values.paste_method, |insert| {
-            insert.values.paste_method
+        let ports = FakeRedo::new(settings, Some(app), Some(snapshot.made_with(entry.id)));
+        let later = for_insert_outside_dictation(&ports, &entry).expect("by application");
+        let found = (
+            (types, does(Action::SendKey), does(Action::AppendTyped)),
+            (snapshot.values.paste_method, later.values.paste_method),
+            (later.text, ports.take().len()),
+        );
+        let expected = ((vec![IN_FRONT], false, true), (there, there), (None, 0));
+        (found != expected).then(|| format!("{found:?}"))
+    });
+}
+
+/// Held and let go of in the profile it began in, drawn as it is: that one's
+/// language model alone.
+#[test]
+fn a_text_that_stays_in_its_profile_goes_to_the_model_drawn_there() {
+    let models = [[true, false], [false, true]];
+    each_with_a_model(&models, &[false, true], |desk, [began, _], [asks, _]| {
+        let desk = held_into(desk, [began, began]);
+        let to = [provider_of(began)];
+        unless(sent(&desk, [began; 3]), &to[..usize::from(asks)], asks)
+    });
+}
+
+/// An instruction key that has none of its press in front: the spoken
+/// instruction still goes to the language model there, unless that profile never
+/// asks one.
+#[test]
+fn an_instruction_whose_key_is_none_in_front_goes_to_the_model_there() {
+    each_way(|library, [began, front], never, name| {
+        let instructs = |values: &mut ProfileValues, shortcut: &str, mode: PostProcessMode| {
+            values.instruction_keys.truncate(1);
+            values.instruction_keys[0].shortcut = shortcut.to_string();
+            values.post_process_mode = mode;
+        };
+        let mode = match never {
+            true => PostProcessMode::Never,
+            false => PostProcessMode::WithInstructionKey,
+        };
+        let of = |values: &mut ProfileValues, layer: Option<&str>| {
+            let on_request = PostProcessMode::WithInstructionKey;
+            match layer == front {
+                true => instructs(values, ELSEWHERE, mode),
+                false => instructs(values, HERE, on_request),
+            }
+        };
+        let settings = two_profiles(
+            library,
+            |values| of(values, None),
+            |values| of(values, Some(WORK)),
+        );
+        let key = values(&settings, began).instruction_keys[0].id.clone();
+        let ended = (EndChoice::Instruction(key), None, None);
+        let snapshot = ends_by(&settings, ended, [began, front], true);
+        let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
+        let found = (&*snapshot.profile_id, snapshot.instruction_key);
+        assert_eq!(found, (profile, true), "{name}");
+        assert_eq!(snapshot.post_process, !never, "{name}");
+    });
+}
+
+/// Letting go of the key throws the recording away in front: it was held
+/// elsewhere, and its text comes all the same.
+#[test]
+fn a_text_whose_key_throws_away_in_front_comes() {
+    each_way(|library, ways, _, name| {
+        let start = exit(REST_, On::Press, HERE, TWO);
+        let throws = exit(TWO, On::Release, HERE, REST_);
+        let there = vec![
+            doing(start, &[Action::StartRecording]),
+            doing(throws, &[Action::DiscardRecording]),
+        ];
+        let settings = drawn_in_both(library, ways, [held(HERE, false), there]);
+        let desk = Desk::new(&settings, KeyPlatform::current(), library);
+        let desk = held_into(&desk, ways);
+        assert_eq!(desk.shared.app().ended.len(), 1, "{name}");
+    });
+}
+
+/// A profile in front all of whose ends of a key are drawn anew, like none of the
+/// lists: none of them says it for an end without a key (`workflow::stored`'s
+/// `no_exit`), so the text goes in as it was spoken, to nobody.
+#[test]
+fn a_text_goes_to_nobody_where_the_profile_in_front_has_nothing_but_ends_of_its_own() {
+    each_way(|library, ways, asks, name| {
+        let [began, front] = ways;
+        let drawn = [held(HERE, !asks), held(ELSEWHERE, asks)];
+        let settings = asking_apart(drawn_in_both(library, ways, drawn));
+        let platform = KeyPlatform::current();
+        let kept = app::workflow_for(rules(), &keys_of(&settings, front), platform, library);
+        let listed = kept.made.workflow.exits.iter().filter(|exit| {
+            let own = matches!(
+                kept.made.origins.get(&exit.id),
+                Some(Origin::Ends(EndChoice::OfBox(_)))
+            );
+            let ends = exit.steps.iter().any(|step| step.action == Action::Insert);
+            exit.on != On::Command && ends && !own
         });
-        assert_eq!(goes_with, PasteMethod::ShiftInsert, "{name}");
-        let later = for_insert_outside_dictation(&ports, &entry).map(|insert| insert.values);
-        assert_eq!(later, Some(values(&settings, front)), "{name}");
-        assert!(ports.take().is_empty(), "{name}: nobody is asked");
+        let gone = listed
+            .map(|exit| Edit::RemoveExit {
+                exit: exit.id.clone(),
+            })
+            .collect();
+        let layer = front.unwrap_or(DEFAULT_PROFILE_ID);
+        let settings = edited(&settings, layer, gone, platform);
+        let desk = held_into(&Desk::new(&settings, platform, library), ways);
+        let found = unless(sent(&desk, [began, front, front]), &[], false);
+        assert_eq!(found, None, "{name}");
     });
 }
 
@@ -785,7 +965,7 @@ fn a_text_that_ends_as_it_began_goes_in_as_its_own_step_says() {
 #[test]
 fn a_text_that_goes_into_another_profile_after_its_end_is_made_again_for_that() {
     let models = [[true, true], [true, false], [false, true]];
-    each_with_a_model(&models, |desk, [began, front], [here, there]| {
+    each_with_a_model(&models, &[false], |desk, [began, front], [here, there]| {
         let desk = held_into(desk, [began, began]);
         let to: Vec<_> = [(here, began), (there, front)]
             .into_iter()

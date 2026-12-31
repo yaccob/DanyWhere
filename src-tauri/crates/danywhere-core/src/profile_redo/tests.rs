@@ -252,7 +252,6 @@ fn made_in_defaults(
         spoken: false,
         ended_through: None,
         post_processed: None,
-        as_it_began: false,
     }
 }
 
@@ -1383,7 +1382,6 @@ fn only_the_last_dictation_is_remembered() {
         spoken: false,
         ended_through: None,
         post_processed: None,
-        as_it_began: false,
     };
     let last = LastDictation::default();
     last.remember(made(41));
@@ -1408,7 +1406,6 @@ fn two_owners_remember_their_own_last_dictation() {
         spoken: false,
         ended_through: None,
         post_processed: None,
-        as_it_began: false,
     };
     let one = LastDictation::default();
     let other = LastDictation::default();

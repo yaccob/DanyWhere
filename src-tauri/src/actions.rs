@@ -1290,14 +1290,15 @@ pub(crate) async fn process_transcription_through(
 /// Takes the snapshot of the dictation whose recording `binding_id` ended as
 /// `end`: reads what `dictation_snapshot::build` needs through `app`. Call it right after
 /// the end chose the dictation's profile again (`app_profiles::choose_at_end`),
-/// which `settled` how it ends;
+/// which says whether the recording is `transcribed_with_end_values`;
 /// `spoken_instruction`: it went on to one, after a cut or from rest;
 /// `ended`: the exit it ended through, in its workflow.
 fn take_dictation_snapshot(
     app: &AppHandle,
     stored: &danywhere_core::settings::AppSettings,
-    settled: &danywhere_core::app_profiles::Settled,
+    end: &danywhere_core::end_keys::EndChoice,
     binding_id: &str,
+    transcribed_with_end_values: bool,
     spoken_instruction: bool,
     ended: Option<(danywhere_core::workflow::Followed, String)>,
 ) -> danywhere_core::dictation_snapshot::DictationSnapshot {
@@ -1316,9 +1317,9 @@ fn take_dictation_snapshot(
             own_profile: app
                 .state::<danywhere_core::app_profiles::CurrentDictation>()
                 .own(),
-            end: &settled.end,
+            end,
             binding_id,
-            transcribed_with_end_values: settled.transcription_differs,
+            transcribed_with_end_values,
             streaming: app.state::<Arc<TranscriptionManager>>().is_streaming(),
             session: current_recording_session(app),
             cancel_generation: app
@@ -1334,7 +1335,6 @@ fn take_dictation_snapshot(
         ended,
         still,
         spoken_instruction,
-        settled.as_it_began,
     )
 }
 
@@ -1404,6 +1404,9 @@ pub fn stop_transcription(
                     end,
                 )
             });
+        // DanyWhere: a held key's end follows its key into the profile the
+        // dictation ends in (`end_keys::followed`).
+        let end = &settled.end;
         // DanyWhere: everything the rest of this dictation runs with, read
         // once now that its profile is settled (`dictation_snapshot`): its
         // profile's settings and values, the end it ends with, whether it
@@ -1413,8 +1416,9 @@ pub fn stop_transcription(
         let snapshot = take_dictation_snapshot(
             app,
             &stored,
-            &settled,
+            end,
             binding_id,
+            settled.transcription_differs,
             instruction.is_some(),
             ended,
         )

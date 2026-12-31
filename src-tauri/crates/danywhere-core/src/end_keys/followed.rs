@@ -4,10 +4,10 @@
 //! the profile it ends in, as the workflow's run follows a key into the
 //! same state of the other profile's workflow (`workflow::same_state`),
 //! never an end that happens to have the same id there; where the key
-//! means nothing there, the recording ends all the same, with the end of
-//! the profile it began in (A239, 4) and the values of the one it ends in
-//! (`app_profiles::Settled::as_it_began`). A recording never stays
-//! hanging, and no text gets lost.
+//! means nothing there, the recording ends all the same (A239, 4), as the
+//! profile it ends in says for an end no key makes
+//! (`app_profiles::settle_at_end`). A recording never stays hanging, and no
+//! text gets lost.
 
 use super::EndChoice;
 use crate::key_sides::same_press;
@@ -51,10 +51,10 @@ pub fn instruction_means_something(values: &ProfileValues, keys: &str) -> bool {
 /// pressed, or by no key, and stays as it is.
 ///
 /// A release is what a hold or instruction shortcut means: a key that is
-/// only a start shortcut in `end` means nothing by its release there, so a
-/// recording its release ends ends with `start`'s end, as the workflow's
-/// run, which goes on in `start`'s workflow where `end`'s has no circle
-/// that means the same (`workflow::same_state`), ends it
+/// only a start shortcut in `end` means nothing by its release there. It ends
+/// the recording by `start`'s end, as the workflow's run does, which goes on
+/// in `start`'s workflow where `end`'s has no circle that means the same
+/// (`workflow::same_state`); what becomes of the text is `end`'s to say
 /// (`transcription_coordinator`'s test
 /// `a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began`).
 pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) -> Followed {

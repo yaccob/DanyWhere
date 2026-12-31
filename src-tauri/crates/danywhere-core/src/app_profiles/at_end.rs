@@ -5,9 +5,9 @@
 //! (`server_sign::told`), and where the transcription differs the
 //! recording is transcribed in one go with that profile's model. The key
 //! the recording ends by is followed into that profile
-//! (`end_keys::followed`): where it means nothing there, the recording ends
-//! as in the profile it began in, and its text is the end's profile's all
-//! the same.
+//! (`end_keys::followed`): where it means nothing there, letting go of it
+//! ends the recording all the same, and what becomes of the text is the end's
+//! profile's alone, as where a service ends one.
 
 use super::{choose_at_end, CurrentDictation, DictationProfile};
 use crate::end_keys::{followed, EndChoice, Followed};
@@ -24,8 +24,8 @@ use crate::workflow::stored::check_names::End;
 /// the recording is transcribed with where the transcription differs (a
 /// live decode made with the start's values no longer fits); `end`, how
 /// the recording ended, is followed into the end's profile by its key
-/// (`end_keys::followed`), and where the key means nothing there it stays
-/// the start's ([`Settled::as_it_began`]).
+/// (`end_keys::followed`), and where the key means nothing there it is the
+/// one that profile has for an end no key makes.
 pub fn settle_at_end(
     stored: &AppSettings,
     current: &CurrentDictation,
@@ -38,10 +38,7 @@ pub fn settle_at_end(
     let Some(change) = choose_at_end(stored, start.as_ref(), frontmost) else {
         return Settled::unchanged(end);
     };
-    let (end, as_it_began) = match key_followed(stored, start.as_ref(), change.own.as_ref(), end) {
-        Followed::In(end) => (end, false),
-        Followed::Began(end) => (end, true),
-    };
+    let end = key_followed(stored, start.as_ref(), change.own.as_ref(), end);
     current.set(change.own.clone());
     // The settings the rest of the dictation runs with
     // (`dictation_snapshot`): the sign asks about the same run.
@@ -62,27 +59,41 @@ pub fn settle_at_end(
     Settled {
         transcription_differs: change.transcription_differs,
         end,
-        as_it_began,
     }
 }
 
 /// The key a dictation that runs with `start` ends by (`end`), followed
 /// into `own`, the profile the end chose (`None` for either: the active
-/// one), A239, 4: where it means nothing there, the recording ends with the
-/// end of the profile it began in.
+/// one), A239, 4. Where it means nothing there, the profile it began in only
+/// said that letting go of it ends the recording: the end is `own`'s as a press
+/// of its first start shortcut (`end_keys::fallback_end`), by no key of it
+/// ([`EndChoice::ByNoKey`]), after an instruction where that key was one.
 fn key_followed(
     stored: &AppSettings,
     start: Option<&DictationProfile>,
     own: Option<&DictationProfile>,
     end: &EndChoice,
-) -> Followed {
+) -> EndChoice {
     let values_of = |profile: Option<&DictationProfile>| {
         profile.map_or_else(
             || ProfileValues::from_settings(stored),
             |profile| profile.values.clone(),
         )
     };
-    followed(&values_of(start), &values_of(own), end)
+    let own = values_of(own);
+    let began = match followed(&values_of(start), &own, end) {
+        Followed::In(end) => return end,
+        Followed::Began(end) => end,
+    };
+    let first = match (own.start_keys.first(), own.hold_keys.first()) {
+        (None, Some(hold)) => EndChoice::Held(hold.id.clone()),
+        (start, _) => EndChoice::Start(start.map_or_else(String::new, |key| key.id.clone())),
+    };
+    if began.after_instruction_key() {
+        first.by_no_key().with_instruction_key()
+    } else {
+        first.by_no_key()
+    }
 }
 
 /// What [`settle_at_end`] settled.
@@ -93,10 +104,6 @@ pub struct Settled {
     pub transcription_differs: bool,
     /// The end, in the profile the dictation ends in.
     pub end: EndChoice,
-    /// That one has no such end: it is the one of the profile the recording
-    /// began in, whose workflow says what it does
-    /// (`dictation_snapshot::build_at_end`).
-    pub as_it_began: bool,
 }
 
 impl Settled {
@@ -104,7 +111,6 @@ impl Settled {
         Self {
             transcription_differs: false,
             end: end.clone(),
-            as_it_began: false,
         }
     }
 }
@@ -280,11 +286,10 @@ mod tests {
     }
 
     #[test]
-    fn a_key_held_that_means_nothing_in_the_new_profile_ends_as_it_began_with_the_new_one_s_values()
-    {
+    fn a_key_held_that_means_nothing_in_the_new_profile_ends_as_that_one_ends_without_a_key() {
         // Mail holds on Space and starts on F5: ⌃Space means nothing there. Its release
-        // ends the recording all the same, with the end of the profile it
-        // began in, and the dictation is Mail's.
+        // ends the recording all the same, and the dictation is Mail's, its
+        // end too.
         let mut space = crate::workflow::tests::users_keys::users_keys().hold_keys;
         space.retain(|hold| !crate::key_sides::same_press(&hold.shortcut, "ctrl+space"));
         assert!(!space.is_empty());
@@ -300,8 +305,9 @@ mod tests {
             &|_| {},
             &EndChoice::Held(held.clone()),
         );
-        assert_eq!(settled.end, EndChoice::Held(held));
-        assert!(settled.as_it_began);
+        let mail = current.own().expect("Mail's").values;
+        let first = EndChoice::Start(mail.start_keys[0].id.clone());
+        assert_eq!(settled.end, first.by_no_key());
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
         assert!(!surface.take().is_empty(), "the pills name it");
         // As they did while the key was down.

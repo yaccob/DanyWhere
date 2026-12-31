@@ -51,7 +51,6 @@ fn made_before(
         spoken: false,
         ended_through: None,
         post_processed: None,
-        as_it_began: false,
     }
 }
 
