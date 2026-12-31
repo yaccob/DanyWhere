@@ -14,12 +14,16 @@
 //! collected pieces it kept. The profile in use, the settings and the
 //! assignments don't change. The frontend's twin of [`offered`] is
 //! `src/components/settings/history/appProfile.ts`.
+//!
+//! Whom the end of the dictation names itself for its post-processing, that one
+//! is asked again on every way of History's ([`ask_as_its_end`]).
 
 use crate::dictation_record::RecordedEnd;
-use crate::end_keys::EndKey;
-use crate::profiles::{Profile, ProfileValues};
+use crate::end_keys::{choice_of_id, find_end, EndKey};
+use crate::history_entry::HistoryEntry;
+use crate::profiles::{values_of, Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
-use crate::workflow::stored::TakenExit;
+use crate::workflow::stored::{followed, TakenExit};
 
 /// The profile the menu offers for an entry dictated into `app`: the one a
 /// dictation into `app` would get today, where that is another profile than
@@ -138,6 +142,39 @@ fn end_there(
             crate::dictation_snapshot::end_taking_along(end, &taken)
         }
     }
+}
+
+/// Has `run`, the settings a job of History post-processes `entry` with, ask
+/// whom the entry's dictation asked where its end names a provider of its own at
+/// its step: that one, with the model, the effort, the address and the key it had
+/// in the profile it was dictated with, as `stored` has them now. The wand, its
+/// item for the application's profile and "Transcribe Again" all go by it, so a
+/// text whose end keeps it on this computer stays here on each of them. `run`
+/// stays as it is, and `None` comes back, where the end names no provider, is gone
+/// or lies on another key now (an end drawn since has its number,
+/// `workflow::edit::own_end`), and for an entry that doesn't say its end.
+pub fn ask_as_its_end(
+    run: &mut AppSettings,
+    stored: &AppSettings,
+    entry: &HistoryEntry,
+) -> Option<()> {
+    let record = entry.dictation.as_ref()?;
+    let (profile, end) = (record.profile.as_ref()?, record.end.as_ref()?);
+    let values = followed(stored, values_of(stored, &profile.id)?);
+    let same = |there: &EndKey| crate::key_sides::same_press(&there.shortcut, &end.shortcut);
+    let there = find_end(&values, &end.id).filter(same)?;
+    let (choice, taken) = (choice_of_id(&values, &there.id), end.ended_through.as_ref());
+    let spoken = entry.spoken_instruction.is_some();
+    let exit = crate::dictation_snapshot::changed_exit(stored, &values, &choice, spoken, taken)?;
+    let mut steps = exit.steps.iter();
+    steps.find(|step| step.values.contains_key("post_process_provider_id"))?;
+    let asked = exit.values_in(&values, &crate::workflow::Defaults::factory());
+    run.post_process_provider_id = asked.values.post_process_provider_id;
+    run.post_process_providers = asked.values.post_process_providers;
+    run.post_process_api_keys = asked.values.post_process_api_keys;
+    run.post_process_models = asked.values.post_process_models;
+    run.post_process_efforts = asked.values.post_process_efforts;
+    Some(())
 }
 
 impl AppProfileRun {
