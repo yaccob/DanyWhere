@@ -212,6 +212,46 @@ fn history_keeps_the_key_of_the_box_a_dictation_ended_at() {
     }
 }
 
+/// An end the lists have, with another key added in the diagram: History keeps the
+/// one that was pressed, and by it, as by the entry's own, the end is found again.
+#[test]
+fn history_keeps_the_key_that_was_pressed_of_an_end_of_the_lists() {
+    let memory = fresh();
+    let settings = crate::settings::load(&memory);
+    let held = layer(&settings, DEFAULT_PROFILE_ID);
+    let entry = held.end_keys[0].clone();
+    let own = entry.shortcut.clone();
+    let mut exits = workflow_of(&held).exits.into_iter();
+    let exit = exits.find(|exit| {
+        let first = exit.steps.first().map(|step| &step.action);
+        exit.keys.as_ref() == Some(&own) && first == Some(&Action::StopRecording)
+    });
+    let exit = exit.expect("the end");
+    let several = json!({ "op": "set_keys", "exit": exit.id, "keys": [own, "f5"] });
+    make(&memory, &several).unwrap();
+    let settings = crate::settings::load(&memory);
+    let end = EndChoice::Key(entry.id.clone());
+    let follows = crate::profiles::values_of(&settings, FOLLOWS).unwrap();
+    let values = crate::workflow::stored::followed(&settings, follows);
+    let found = |keys: &str| crate::end_keys::find_end_on(&values, &entry.id, keys);
+    let kept = |pressed: &str| {
+        let snapshot = ended(&settings, Some(FOLLOWS), &end);
+        snapshot
+            .ended_by(pressed, Default::default())
+            .recorded_end()
+    };
+    for pressed in [&*own, "f5"] {
+        let kept = kept(pressed);
+        assert_eq!((&*kept.id, &*kept.shortcut), (&*entry.id, pressed));
+        let found = found(pressed).expect("the end");
+        assert_eq!((&found.id, &*found.shortcut), (&entry.id, pressed));
+    }
+    // One that isn't the end's says nothing, as where a command ended it.
+    assert_eq!(kept("g").shortcut, own);
+    assert_eq!(kept("toggle").shortcut, own);
+    assert!(found("g").is_none());
+}
+
 /// Of an end on several keys it is the one that was pressed, and the end is found
 /// again by it.
 #[test]

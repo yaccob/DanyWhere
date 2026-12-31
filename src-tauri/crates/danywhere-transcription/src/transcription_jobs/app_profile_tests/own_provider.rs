@@ -282,6 +282,28 @@ fn an_end_on_several_keys_asks_its_provider_whichever_ended_the_dictation() {
     }
 }
 
+/// An end on any other key names none in the entry, and is found again all the
+/// same: a text it keeps on this computer goes nowhere else.
+#[test]
+fn an_end_on_any_other_key_asks_its_provider_too() {
+    let (mut settings, end) = drawn(HERE, true);
+    let platform = KeyPlatform::current();
+    let edit = Edit::SetEvent {
+        exit: end.clone(),
+        on: On::Press,
+        keys: Some(danywhere_core::workflow::OTHER_KEY.to_string()),
+    };
+    edit_layer(&mut settings, MAIL, &edit, platform).expect("it takes any other key");
+    settle(&mut settings, platform, None);
+    let (record, asked) = dictated_by(&settings, &end, "g");
+    assert_eq!(asked, OWN, "the dictation");
+    assert_eq!(record.end.as_ref().expect("its end").shortcut, "");
+    for way in [Way::WandInAppProfile, Way::Wand, Way::TranscribeAgain] {
+        let found = asked_by(way, &settings, record.clone());
+        assert_eq!(found, [OWN, "own-model", "mail-key"], "{way:?}");
+    }
+}
+
 /// The end the entry was made with is gone, and one on another key has its number:
 /// what that one names isn't the entry's.
 #[test]

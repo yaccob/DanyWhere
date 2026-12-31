@@ -149,14 +149,9 @@ impl DictationSnapshot {
     /// names them.
     pub fn ended_by(self, keys: &str, kept: KeptKeys) -> Self {
         let pressed = crate::end_run::key_of(keys);
-        let mut end = self.end;
-        // A box may have several keys; one for any other key says none, and which
-        // that was is nobody's business.
-        if end.id.starts_with(crate::end_keys::OF_BOX_PREFIX) && !end.shortcut.is_empty() {
-            end.shortcut = keys.to_string();
-        }
+        let values = crate::workflow::stored::followed(&self.settings, self.values.clone());
         Self {
-            end,
+            end: crate::end_keys::pressed_as(&values, self.end, keys),
             pressed,
             kept,
             ..self

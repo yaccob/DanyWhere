@@ -848,17 +848,24 @@ pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
 }
 
 /// The end of id `id` in `values` ([`find_end`]) where it lies on `keys`, the
-/// key a dictation ended by, which that of a box names then: an end drawn on
+/// key a dictation ended by, which it names then: an end drawn on
 /// another key, in another profile or since then, may have the number of that
 /// dictation's and is none of it.
 /// `values` with the workflow they follow (`workflow::stored::followed`).
 pub fn find_end_on(values: &ProfileValues, id: &str, keys: &str) -> Option<EndKey> {
-    if let Some(exit) = id.strip_prefix(OF_BOX_PREFIX) {
-        let mut there = of_box(values, exit);
-        there.shortcut = keys.to_string();
-        return crate::workflow::edit::own_end::is_on(values, exit, keys).then_some(there);
+    let there = pressed_as(values, find_end(values, id)?, keys);
+    crate::key_sides::same_press(&there.shortcut, keys).then_some(there)
+}
+
+/// `end` of `values`, as in [`find_end_on`], with `keys` for its combination where
+/// they are among those the workflow has for it. Any other says nothing: a
+/// command's name, or a key that was typed.
+pub fn pressed_as(values: &ProfileValues, mut end: EndKey, keys: &str) -> EndKey {
+    let choice = choice_of_id(values, &end.id);
+    if crate::workflow::edit::own_end::is_on(values, &choice, keys) {
+        end.shortcut = keys.to_string();
     }
-    find_end(values, id).filter(|there| crate::key_sides::same_press(&there.shortcut, keys))
+    end
 }
 
 /// The choice a dictation whose History entry keeps the end `id`

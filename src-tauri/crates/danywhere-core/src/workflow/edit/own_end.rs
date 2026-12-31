@@ -93,14 +93,20 @@ pub(crate) fn is_in(values: &ProfileValues, id: &str) -> bool {
     find(values, id).is_some()
 }
 
-/// Whether a dictation `keys` ended may have ended by the exit `id` of the
-/// workflow of `values`, an end of its own: a release and a hold time go by the
-/// main key.
-pub(crate) fn is_on(values: &ProfileValues, id: &str, keys: &str) -> bool {
-    find(values, id).is_some_and(|exit| {
-        let by_main_key = exit.on != On::Press;
-        let mut own = exit.triggers().filter_map(|key| key.keys);
-        own.any(|own| same_press(own, keys) || by_main_key && same_key(own, keys))
+/// Whether an exit of the workflow of `values` that stands for `end`, one of the
+/// lists or its own, has `keys` among its keys: a release and a hold time go by
+/// the main key.
+pub(crate) fn is_on(values: &ProfileValues, end: &EndChoice, keys: &str) -> bool {
+    let workflow = values.workflow.as_ref();
+    let Some(workflow) = workflow.and_then(|stored| Workflow::from_json(stored).ok()) else {
+        return false;
+    };
+    let noted = super::noted_origins(&workflow).unwrap_or_default();
+    let mut every = workflow.triggers();
+    every.any(|key| {
+        let origin = noted.get(&key.id).cloned().or_else(|| of(&key));
+        let same = |own| same_press(own, keys) || key.on != On::Press && same_key(own, keys);
+        origin == Some(Origin::Ends(end.clone())) && key.keys.is_some_and(same)
     })
 }
 
