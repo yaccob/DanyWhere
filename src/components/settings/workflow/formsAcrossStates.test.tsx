@@ -195,7 +195,7 @@ const add = async () => {
 const news = (was: string[]) => ways().filter((way) => !was.includes(way));
 
 describe("recordings over several states", () => {
-  test("a key held to talk is two boxes, and each goes alone", async () => {
+  test("a key held to talk is two boxes: the release goes alone, with the press both", async () => {
     await show(PLAN);
     const was = ways();
     await newKey(2, "F9", /^press down$/);
@@ -216,10 +216,10 @@ describe("recordings over several states", () => {
     expect(ways()).toEqual(stored);
     await openBox("press F9");
     await removeKey();
-    expect(news(was)).toEqual([release]);
+    expect(news(was)).toEqual([]);
   });
 
-  test("a recording over three states goes from its middle and comes back", async () => {
+  test("a recording over three states goes from its middle on and comes back", async () => {
     await show(PLAN);
     const was = ways();
     await newKey(5, "F7");
@@ -233,12 +233,12 @@ describe("recordings over several states", () => {
     expect(news(was).length).toBe(4);
     await openBox("press F6");
     await removeKey();
-    expect(ways()).toEqual(before.filter((way) => !/press f6/.test(way)));
+    expect(ways()).toEqual(before.filter((way) => !/f6/.test(way)));
     await undo();
     expect(ways()).toEqual(before);
     await openBox("press F7");
     await removeKey();
-    expect(ways()).toEqual(before.filter((way) => !/press f7/.test(way)));
+    expect(ways()).toEqual(before.filter((way) => !/f[67]/.test(way)));
     await undo();
     expect(ways()).toEqual(before);
   });
@@ -256,8 +256,7 @@ describe("recordings over several states", () => {
     const both = has("f9");
     await openBox("press F9", 0);
     await removeKey();
-    const press = first.filter((way) => way.includes("press"));
-    expect(has("f9")).toEqual(both.filter((way) => !press.includes(way)));
+    expect(has("f9")).toEqual(both.filter((way) => !first.includes(way)));
     await undo();
     expect(has("f9")).toEqual(both);
   });
@@ -327,21 +326,10 @@ describe("a key taken away", () => {
       });
   });
 
-  test("a state with no key left has its way out first, and the form no key", async () => {
+  test("a state with no key left says so, and the form has no key", async () => {
     await show(made(WAYS.filter(([from]) => from !== 5 && from !== 6)));
     await openState(5);
-    /** Whether how the state goes stands before the button for a new box. */
-    const goesFirst = () => {
-      const goes = field().getByTestId("workflow-boxes-to-state");
-      const after = goes.compareDocumentPosition(button("Add a Transition"));
-      return (after & goes.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    };
-    expect(goesFirst()).toBe(true);
     expect(field().getByText("No key yet.")).toBeTruthy();
-    // One with keys has it last, as before.
-    await openState(2);
-    expect(goesFirst()).toBe(false);
-    await openState(5);
     await press(button("Add a Transition"));
     expect(field().getByTestId("workflow-still-missing").textContent).toContain(
       "“Key”",

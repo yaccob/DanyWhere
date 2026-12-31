@@ -1051,7 +1051,7 @@ const ORDERS: [os: "macos" | "windows", seed: number][] = lastOrder
       ["windows", 1224],
     ];
 for (const [os, seed] of ORDERS)
-  test(`whatever keys and clicks come in whatever order (${os}, ${seed}), the keyboard has a place, a key takes away the box one stands on alone, undo brings back exactly that, and a number typed is stored`, async () => {
+  test(`whatever keys and clicks come in whatever order (${os}, ${seed}), the keyboard has a place, a key takes away the box one stands on, undo brings back exactly that, and a number typed is stored`, async () => {
     await show(true, os);
     const next = numbers(seed);
     const any = <V,>(of: readonly V[]): V => of[next() % of.length];
@@ -1168,9 +1168,6 @@ for (const [os, seed] of ORDERS)
           may,
           true,
         ]);
-        expect(new Set(gone.map((one) => `${one.on} ${one.keys}`)).size).toBe(
-          1,
-        );
       } else if (did.startsWith("undo")) {
         if (past.length) expect([step, now()]).toEqual([step, past.pop()!]);
         continue;

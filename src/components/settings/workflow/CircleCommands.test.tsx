@@ -813,7 +813,12 @@ describe("where no key is heard", () => {
         2,
       );
       expect(commandsStored().length).toBe(3);
-      expect(saved.exits.filter(({ on }) => on !== "command")).toEqual(keys);
+      // What nothing led to before, as state 10 on Linux, goes along.
+      expect(saved.exits.filter(({ on }) => on !== "command")).toEqual(
+        keys.filter(
+          ({ from }) => from === 0 || keys.some(({ to }) => to === from),
+        ),
+      );
       expect(rawTextIn()).toEqual([]);
     });
 });

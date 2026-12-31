@@ -161,6 +161,9 @@ const change = (edit: Record<string, unknown>) => {
         if ((edit.exits as string[]).includes(transition.exit ?? ""))
           transition.keys = edit.keys as string;
       break;
+    case "several":
+      for (const one of edit.edits as Record<string, unknown>[]) change(one);
+      break;
     case "remove_exit":
       view.diagram.transitions = all.filter((t) => t.exit !== edit.exit);
       break;

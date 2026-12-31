@@ -117,6 +117,17 @@
   },
   {
     "name": "the way in taken away",
-    "edit": { "op": "remove_exit", "exit": "$switch" }
+    "edit": {
+      "op": "several",
+      "edits": [
+        {
+          "op": "set_circle_name",
+          "circle": { "circle": "$state" },
+          "name": null
+        },
+        { "op": "remove_exit", "exit": "$switch" },
+        { "op": "remove_exit", "exit": "$back" }
+      ]
+    }
   }
 ]

@@ -76,6 +76,13 @@ const WAYS: Way[] = [
   [2, "press", "f8", 5],
   [5, "release", "f8", 2],
 ];
+/** What only F6 tapped leads to. */
+const BEHIND_TAP = [
+  "2 press f7 4",
+  "2 press f8 5",
+  `4 release f7 0 ${ENDS}`,
+  "5 release f8 2",
+];
 const SPLIT = [
   "hold F6",
   "press F6",
@@ -408,7 +415,7 @@ describe("the form of a key that is tapped", () => {
     await press(button("Delete Transition"));
     await settle();
     expect(since(was)).toEqual({
-      went: ["1 release f6 2 start_recording"],
+      went: ["1 release f6 2 start_recording", ...BEHIND_TAP],
       came: [],
     });
     // One entry each again: no tap is left that the press could be a part of.
@@ -426,7 +433,7 @@ describe("the form of a key that is tapped", () => {
     await press(button("Delete Transition"));
     await settle();
     expect(since(was)).toEqual({
-      went: ["1 time f6 3 start_recording"],
+      went: ["1 time f6 3 start_recording", `3 release f6 0 ${ENDS}`],
       came: [],
     });
     expect(drawnNow()).toContain("tap F6");
@@ -434,8 +441,8 @@ describe("the form of a key that is tapped", () => {
 
   test("the key that removes in the picture takes what the button takes", async () => {
     for (const [box, went] of [
-      ["tap F6", ["1 release f6 2 start_recording"]],
-      ["hold F6", ["1 time f6 3 start_recording"]],
+      ["tap F6", ["1 release f6 2 start_recording", ...BEHIND_TAP]],
+      ["hold F6", ["1 time f6 3 start_recording", `3 release f6 0 ${ENDS}`]],
       ["tap F7", ["2 press f7 4", `4 release f7 0 ${ENDS}`]],
     ] as const) {
       await show(made(WAYS), true);
