@@ -673,6 +673,7 @@ impl Arrivals {
     /// Which arrivals are good.
     fn good(&self, boxes: &Boxes) -> Vec<bool> {
         let mut into: Vec<Vec<usize>> = vec![Vec::new(); self.all.len()];
+        let none = vec![false; self.all.len()];
         for (from, ways) in self.ways.iter().enumerate() {
             for (exit, leads) in &ways.exits {
                 match leads {
@@ -680,8 +681,12 @@ impl Arrivals {
                     _ => {}
                 }
             }
+            // A key going up leads on without it only where no release for it runs
+            // whatever else does. One that leads on to a state may yet stop.
             for up in &ways.ups {
-                into[up.without].push(from);
+                if !up.by.is_some_and(|by| self.runs(from, by, &none)) {
+                    into[up.without].push(from);
+                }
             }
         }
         let mut good = vec![true; self.all.len()];
