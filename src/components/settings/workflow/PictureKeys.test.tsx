@@ -1031,6 +1031,14 @@ const circlesAfter = async (
   return pairs.filter(([there]) => there === circle).map(([, now]) => now);
 };
 
+/** The circles `exits` lead to from rest. */
+const fromRest = (exits: EditableExit[]) => {
+  const circles = new Set([0]);
+  for (const at of circles)
+    for (const { from, to } of exits) if (from === at) circles.add(to);
+  return circles;
+};
+
 /** Four orders each time; `DANYWHERE_KEY_ORDERS=200:400` goes through the
  * orders from 200 up to 400 on each system instead. */
 const [firstOrder, lastOrder] = (process.env.DANYWHERE_KEY_ORDERS ?? "")
@@ -1156,6 +1164,21 @@ for (const [os, seed] of ORDERS)
           (one) => !kept.includes(JSON.stringify(one)),
         );
         expect(gone.length).toBeGreaterThan(0);
+        // One box went, and all of the others one gets to from rest is left.
+        const [all, left] = [was, view].map((one) => editingOf(one).exits!);
+        const own = all.filter(
+          ({ from, id }) =>
+            fromRest(left).has(from) && !left.some((one) => one.id === id),
+        );
+        expect([
+          step,
+          new Set(own.map((one) => `${one.from} ${one.on} ${one.keys}`)).size,
+        ]).toEqual([step, 1]);
+        const others = all.filter((one) => !own.includes(one));
+        expect([step, left]).toEqual([
+          step,
+          others.filter(({ from }) => fromRest(others).has(from)),
+        ]);
         // One stands on the circle it left, by the number it has now.
         const may = await circlesAfter(was, view, Number(stood[1] ?? 0), os);
         const [, stands] =

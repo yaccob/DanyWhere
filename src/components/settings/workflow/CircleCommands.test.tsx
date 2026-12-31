@@ -813,7 +813,8 @@ describe("where no key is heard", () => {
         2,
       );
       expect(commandsStored().length).toBe(3);
-      // What nothing led to before, as state 10 on Linux, goes along.
+      // Only the four commands above are there: state 10 of Linux, which
+      // others lead to in the factory's workflow, goes along here.
       expect(saved.exits.filter(({ on }) => on !== "command")).toEqual(
         keys.filter(
           ({ from }) => from === 0 || keys.some(({ to }) => to === from),

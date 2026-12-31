@@ -126,7 +126,12 @@
           "name": null
         },
         { "op": "remove_exit", "exit": "$switch" },
-        { "op": "remove_exit", "exit": "$back" }
+        { "op": "remove_exit", "exit": "$back" },
+        { "op": "remove_exit", "exit": "w3" },
+        { "op": "remove_exit", "exit": "w4" },
+        { "op": "remove_exit", "exit": "w5" },
+        { "op": "remove_exit", "exit": "w6" },
+        { "op": "remove_exit", "exit": "w7" }
       ]
     }
   }
