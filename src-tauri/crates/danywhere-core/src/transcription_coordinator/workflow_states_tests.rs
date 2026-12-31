@@ -244,10 +244,23 @@ impl Desk {
         self.down.iter().any(|down| down.combo == combo)
     }
 
-    /// The system repeats `combo`, which is down: another press, to whoever
-    /// has it registered now.
+    /// The system repeats `combo`, which is down. handy-keys knows it for a
+    /// repeat, which presses nothing: not what heard the press, and not what
+    /// is registered only since. Through the system's shortcuts it is another
+    /// press, to whoever has it registered now.
     pub(super) fn comes_again(&mut self, combo: &str) {
         let hears = self.hears(combo);
+        let (platform, library) = self.shared.app().machine();
+        if library == KeyboardImplementation::HandyKeys {
+            let mut down = self.down.iter();
+            let unheard = down.any(|down| down.combo == combo && down.binding.is_none());
+            // macOS and Windows keep it from the app in front once a shortcut
+            // is on it, Linux goes by the press.
+            if unheard && (hears.is_none() || platform == KeyPlatform::Linux) {
+                self.reached.push(combo.to_string());
+            }
+            return;
+        }
         // One pressed before anything heard it is heard from now on.
         let anew = hears.as_ref().map_or(0, |one| self.anew(one));
         let mut down = self.down.iter_mut();

@@ -245,6 +245,77 @@ fn a_key_pressed_before_the_release_that_ends_starts_nothing() {
     });
 }
 
+/// A key that starts, pressed while a recording it does nothing in goes on, and
+/// held past its end, begins nothing, though it is registered again by then:
+/// handy-keys knows a repeat from a press. Let go of and pressed again, it does.
+/// The recording ends with the press of its key, or is canceled.
+#[test]
+fn a_key_held_past_the_end_of_another_recording_starts_nothing() {
+    let library = KeyboardImplementation::HandyKeys;
+    let at = |number: u32| Target::New(number - 1);
+    let mut wrong = Vec::new();
+    for platform in SYSTEMS {
+        let factory_s = factory(platform, library);
+        let ends = |from: Target, on: On, keys: &str, to: Target| Edit::AddExit {
+            from,
+            on,
+            keys: Some(keys.to_string()),
+            ms: None,
+            to,
+            steps: known(&factory_s, platform).end.steps.clone(),
+            like: None,
+        };
+        let starts = |keys: &str, to: Target| {
+            let start = exit(REST_, On::Press, keys, to);
+            doing(start, &[Action::StartRecording])
+        };
+        let drawn = vec![
+            starts(TAP, at(1)),
+            exit(at(1), On::Release, TAP, at(2)),
+            ends(at(2), On::Press, TAP, at(3)),
+            exit(at(3), On::Release, TAP, REST_),
+            starts(HOLD, at(4)),
+            ends(at(4), On::Release, HOLD, REST_),
+        ];
+        let drawn = edited(&factory_s, DEFAULT_PROFILE_ID, drawn, platform);
+        let desk = Desk::new(&drawn, platform, library).by_rules();
+        desk.shared.app().pass_takes_ms = PASS_MS;
+        for (canceled, before) in [(false, 60), (false, 700), (true, 60), (true, 700)] {
+            let mut desk = desk.clone();
+            desk.press_after(100, TAP);
+            desk.release_after(80, TAP);
+            desk.press_after(400, HOLD);
+            let pressed = desk.now;
+            held_until(&mut desk, HOLD, pressed, pressed + before);
+            let name = format!("{}, {canceled}, {before} ms", system_name(platform));
+            assert_eq!(came(&mut desk), (1, 0), "{name}");
+            assert!(desk.records(), "{name}");
+            if canceled {
+                desk.escape();
+            } else {
+                desk.press_after(0, TAP);
+                desk.release_after(80, TAP);
+            }
+            held_until(&mut desk, HOLD, pressed, pressed + before + 1_500);
+            let while_down = (came(&mut desk), desk.records());
+            if while_down != ((0, usize::from(!canceled)), false) {
+                wrong.push(format!("{name}: {while_down:?} while it was down"));
+                continue;
+            }
+            desk.release_after(0, HOLD);
+            desk.until(desk.now + 100);
+            desk.press_after(300, HOLD);
+            let pressed = desk.now;
+            let next = match came(&mut desk) {
+                (1, 0) => ends_as_it_should(&mut desk, HOLD, pressed),
+                came => Err(format!("{came:?} began and ended at its next press")),
+            };
+            wrong.extend(next.err().map(|err| format!("{name}: {err}")));
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
 /// One that begins secretly holds nothing by a tap, also where nothing is held
 /// back because the last recording still shows.
 #[test]
