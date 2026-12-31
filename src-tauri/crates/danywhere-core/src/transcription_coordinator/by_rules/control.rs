@@ -404,8 +404,10 @@ impl<R: EffectRunner> Control<R> {
         let Heard::Key { keys, what } = heard else {
             return;
         };
-        if let Some((refused, binding_id)) = self.refused.take() {
-            if *what == What::Held && crate::key_sides::same_press(&refused, keys) {
+        // That another key was a tap may come after this one's press.
+        let of_it = |one: &mut (String, String)| crate::key_sides::same_press(&one.0, keys);
+        if let Some((_, binding_id)) = self.refused.take_if(of_it) {
+            if *what == What::Held {
                 self.runner.start_held(&binding_id);
             }
         }
