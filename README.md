@@ -27,7 +27,7 @@ Everything DanyWhere can do is listed in the manual under [What DanyWhere can do
 
 DanyWhere has its own app name, settings, process name (`danywhere`) and update channel, so it can be installed next to Handy; give the two apps different shortcuts.
 
-The download links below are for DanyWhere 0.12.0; all releases are on this repository's [releases](https://github.com/yaccob/DanyWhere/releases) page. DanyWhere checks the releases for updates on every platform; updates are signed with DanyWhere's own key.
+The download links below are for DanyWhere 0.12.0; all releases are on this repository's [releases](https://github.com/yaccob/DanyWhere/releases) page. If a download link doesn't work yet, that version isn't published yet; get the newest one from [the latest release](https://github.com/yaccob/DanyWhere/releases/latest). DanyWhere checks the releases for updates on every platform; updates are signed with DanyWhere's own key.
 
 ### macOS
 
