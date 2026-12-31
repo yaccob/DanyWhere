@@ -219,7 +219,8 @@ const atItsBox = (
   const own = editing.exits.find(({ id }) => id === of.exit);
   const at = boxOf(of, box, drawn);
   const isOther = at ? at.k !== box.k : !!own && !box.exits.includes(of.exit);
-  const from = at?.from ?? (isOther ? undefined : box.from);
+  const from =
+    at?.from ?? (isOther || box.from === NO_BOX ? undefined : box.from);
   const places =
     from === undefined
       ? drawnWhere(own!.from, drawn, of.holds)
@@ -322,7 +323,9 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
               { exit: exit.id, holds: ({ phase }) => phase !== "idle" },
               box,
               around,
-              (_, [place]) => recordingGoesOn(exit, place.phase, around),
+              // A state the picture doesn't show has no place in it.
+              (_, [place]) =>
+                recordingGoesOn(exit, place?.phase ?? "idle", around),
             ),
           );
         const circle = nameLacked(lack, box, around, "in");
@@ -407,7 +410,7 @@ export const commandAt = (
   lacks: readonly Lacks[],
 ): Stopped => ({
   k: NO_BOX,
-  from: circle?.number ?? exit.from,
+  from: circle?.number ?? NO_BOX,
   exits: [exit.id],
   lacks: [...lacks],
 });

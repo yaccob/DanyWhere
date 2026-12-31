@@ -696,6 +696,39 @@ describe("a command that doesn't run", () => {
       "Doesn’t run yet: --toggle-transcription checks the names elsewhere than right after the text is recognized.",
     ]);
   });
+
+  describe("in a state the picture doesn't show, whose number another one has there", () => {
+    const elsewhere = async (view: WorkflowView, command: EditableExit) => {
+      view.diagram = structuredClone(view.diagram);
+      Object.assign(view.diagram.states[1], { circle: 98, number: one });
+      await show(view, [command]);
+      await drawnThere();
+      await clickCircle("0");
+      await press(opener(/^Commands in states the picture doesn't show \(1\)/));
+      return why("workflow-commands-elsewhere");
+    };
+
+    test("names its own state", async () => {
+      const lack: Lacks = { kind: "not-carried-out", exit: "c9" };
+      expect(
+        await elsewhere(lacking("c9", lack), FINISH("c9", one, "toggle")),
+      ).toEqual([
+        `Doesn’t run yet: DanyWhere can’t carry out this transition’s actions in state ${one} of the workflow (not in the picture).`,
+      ]);
+    });
+
+    test("that starts a recording and leads to rest, says that it would go on", async () => {
+      for (const state of [one, 99]) {
+        const starts = ["start_recording"];
+        const command = exit("c9", state, "command", "toggle", 0, starts);
+        expect(await elsewhere(stops("c9", state), command)).toEqual([
+          expect.stringMatching(
+            /^Doesn’t run yet: The recording would go on\. /,
+          ),
+        ]);
+      }
+    });
+  });
 });
 
 describe("circles the picture doesn't show", () => {
