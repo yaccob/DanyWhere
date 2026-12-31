@@ -46,6 +46,7 @@ use std::collections::BTreeMap;
 
 use super::*;
 use crate::key_sides::{recorded_string, same_press, without_sides};
+use crate::workflow::ends::ends_a_recording;
 use crate::workflow::evaluator::{Evaluator, Place};
 use crate::workflow::keys::{normalized, of_kinds};
 use crate::workflow::keys_at::StatePhase;
@@ -330,7 +331,7 @@ impl KeyNow {
             combo: combo.trim().to_string(),
             exit: Some(exit.id.clone()),
             secret_ms: does(Action::StartSecret).then(|| evaluator.hold_ms_after(exit)),
-            ends: does(Action::StopRecording) && !cuts,
+            ends: ends_a_recording(exit),
             cuts,
             types: exit.from == REST
                 || (evaluator.ignores(exit) && evaluator.is_pressed_at_rest(combo)),
