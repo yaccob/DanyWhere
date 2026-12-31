@@ -418,7 +418,7 @@ function namedStates(
 
 /** The keys whose release `lack` misses in its state: of a recording that
  * nothing ends too, where keys are down that could. */
-const keysMissed = (lack: Lacks): readonly string[] =>
+export const keysMissed = (lack: Lacks): readonly string[] =>
   lack.kind === "release" || lack.kind === "end-of-recording" ? lack.keys : [];
 
 /** Every state from `first` on, the nearest first. */
@@ -438,8 +438,9 @@ type LackingWay = Pick<DrawTransition, "from" | "to" | "on" | "key" | "lacks">;
 
 /**
  * The releases missing by `lack` of `way`, each with the state of the picture it
- * is missing in. This is the one place that says which: a state of the workflow
- * is drawn once for each recording it is come to with, so it is the one that a
+ * is missing in. This is the one place that says which, asked once for each way
+ * as the graph is made (`DrawTransition.releases`): a state of the workflow is
+ * drawn once for each recording it is come to with, so it is the one that a
  * way with the same lack leads straight into, before others one on which the key
  * goes down, and of several the first that `way` comes to. `shows`: whether a
  * state of the picture shows one of the workflow's.
@@ -477,6 +478,45 @@ export function releasesLacked(
   });
 }
 
+/** What the program says an exit lacks at the state of the picture at `at`, by
+ * its place among the diagram's states; nothing where it runs there. */
+export function lacksOf({
+  diagram: { states, transitions },
+  not_running,
+}: Pick<WorkflowView, "diagram" | "not_running">): (
+  exit: string,
+  at: number,
+) => readonly Lacks[] {
+  const placeOf = (
+    circle: number,
+    down: readonly string[],
+    phase: StatePhase,
+  ) => JSON.stringify([circle, phase, ...[...down].sort()]);
+  // A state no key leads to from rest is drawn as if nothing ran there, whatever
+  // a command that does records.
+  const byKeys = new Set(
+    [...statesFrom(0, transitions)].map((at) => states[at].circle),
+  );
+  const lacks = new Map(
+    not_running.map((one) => [
+      // Where nobody comes no key is down, though the picture may show one.
+      !byKeys.has(one.state) ||
+      one.lacks.some(({ kind }) => kind === "nobody-comes")
+        ? one.id
+        : `${one.id} ${placeOf(one.state, one.down, one.phase)}`,
+      one.lacks,
+    ]),
+  );
+  return (exit, at) => {
+    const { circle, held, phase } = states[at];
+    return (
+      lacks.get(`${exit} ${placeOf(circle, held, phase)}`) ??
+      lacks.get(exit) ??
+      []
+    );
+  };
+}
+
 /** A transition as the drawer takes it, with its lines. */
 export type LinedTransition = DrawTransition & {
   /** What it does, one step per line (the drawer's `steps`). */
@@ -506,6 +546,9 @@ function compacted(
     const own = graph.trans[after].lacks?.filter(
       ({ kind }) => kind !== "nobody-comes",
     );
+    const { lacks, releases } = own?.length
+      ? { ...graph.trans[after], lacks: own }
+      : press;
     return {
       ...graph.trans[after],
       from: press.from,
@@ -514,7 +557,8 @@ function compacted(
       key: press.key,
       muted: press.muted,
       dead: press.dead || graph.trans[after].dead,
-      lacks: own?.length ? own : press.lacks,
+      lacks,
+      releases,
     };
   };
   const begun = new Map(
@@ -538,6 +582,12 @@ function compacted(
         ...way,
         from: place.get(way.from)!,
         to: way.to === null ? null : place.get(way.to)!,
+        ...(way.releases && {
+          releases: way.releases.flatMap(({ from, keys }) => {
+            const at = place.get(from);
+            return at === undefined ? [] : [{ from: at, keys }];
+          }),
+        }),
       })),
   };
 }
@@ -558,31 +608,10 @@ export function graphOf(
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
   const phases = view.diagram.states.map(({ phase }) => phaseShown(phase));
   const named = namedStates(view.diagram.states, names);
-  const placeOf = (
-    circle: number,
-    down: readonly string[],
-    phase: StatePhase,
-  ) => JSON.stringify([circle, phase, ...[...down].sort()]);
-  // A state no key leads to from rest is drawn as if nothing ran there, whatever
-  // a command that does records.
-  const byKeys = new Set(
-    [...statesFrom(0, view.diagram.transitions)].map(
-      (at) => view.diagram.states[at].circle,
-    ),
-  );
-  const lacks = new Map(
-    view.not_running.map((one) => [
-      // Where nobody comes no key is down, though the picture may show one.
-      !byKeys.has(one.state) ||
-      one.lacks.some(({ kind }) => kind === "nobody-comes")
-        ? one.id
-        : `${one.id} ${placeOf(one.state, one.down, one.phase)}`,
-      one.lacks,
-    ]),
-  );
+  const lacks = lacksOf(view);
   const taps = view.taps ?? [];
   const tapped = new Set(taps.map(({ release }) => release));
-  const ways = view.diagram.transitions.map((transition, index) => {
+  const lined = view.diagram.transitions.map((transition, index) => {
     const actions = withPieces(
       stepActions(
         transition.steps,
@@ -602,10 +631,7 @@ export function graphOf(
     );
     const lines = actions.map((action) => inOneLine(action, t));
     const before = phases[transition.from];
-    const { circle, held, phase } = view.diagram.states[transition.from];
-    const lack =
-      lacks.get(`${transition.exit} ${placeOf(circle, held, phase)}`) ??
-      lacks.get(transition.exit ?? "");
+    const lack = [...lacks(transition.exit ?? "", transition.from)];
     const after = transition.steps.reduce(
       (phase, step) => PHASE_AFTER[step.action] ?? phase,
       before,
@@ -626,7 +652,7 @@ export function graphOf(
       actions,
       muted,
       dead: deadTransitions.has(index),
-      ...(lack?.length && { lacks: lack }),
+      ...(lack.length > 0 && { lacks: lack }),
       exit: transition.exit,
       ...(tapped.has(index) && { tap: true }),
       ...((before === "rest") !== (after === "rest") && {
@@ -634,30 +660,34 @@ export function graphOf(
       }),
     };
   });
-  // Each place once, whichever ways lack it.
-  const places = new Map<string, LinedTransition>();
-  for (const way of ways)
-    for (const lack of way.lacks ?? [])
-      for (const { from, keys } of releasesLacked(
+  const ways = lined.map((way): LinedTransition => {
+    const releases = (way.lacks ?? []).flatMap((lack) =>
+      releasesLacked(
         lack,
         way,
-        ways,
+        lined,
         (state, circle) => view.diagram.states[state].circle === circle,
-      ))
-        places.set(`${from} ${keys}`, {
-          from,
-          on: "release",
-          key: keys,
-          other: false,
-          to: null,
-          sig: "missing release",
-          text: "",
-          steps: [],
-          actions: [],
-          muted: false,
-          dead: deadStates.has(from),
-          missing: true,
-        });
+      ),
+    );
+    return releases.length > 0 ? { ...way, releases } : way;
+  });
+  // Each place once, whichever ways lack it.
+  const places = new Map<string, LinedTransition>();
+  for (const { from, keys } of ways.flatMap(({ releases = [] }) => releases))
+    places.set(`${from} ${keys}`, {
+      from,
+      on: "release",
+      key: keys,
+      other: false,
+      to: null,
+      sig: "missing release",
+      text: "",
+      steps: [],
+      actions: [],
+      muted: false,
+      dead: deadStates.has(from),
+      missing: true,
+    });
   const graph: LinedGraph = {
     states: view.diagram.states.map((state, index) => ({
       held: state.held,

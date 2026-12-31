@@ -83,6 +83,12 @@ export interface DrawAction {
   with: string[];
 }
 
+/** A release that isn't there: of which key, and in which state. */
+export interface LackedRelease {
+  from: number;
+  keys: string;
+}
+
 /** One way out of a state. */
 export interface DrawTransition {
   from: number;
@@ -112,6 +118,8 @@ export interface DrawTransition {
   /** What it lacks to run in the state it leaves: drawn grey and dashed
    * with its lines, and marked by the page. */
   lacks?: Lacks[];
+  /** The releases missing by that, each with the state it is missing in. */
+  releases?: LackedRelease[];
   /** The workflow's exit it takes, for a page that changes it. */
   exit?: string | null;
   /** The exit of the press a tap or a hold of the compact picture begins
@@ -494,6 +502,12 @@ export function mergedGraph(
       ...t,
       from: ids.get(t.from)!,
       to: t.to === null ? null : ids.get(t.to)!,
+      ...(t.releases && {
+        releases: t.releases.map(({ from, keys }) => ({
+          from: ids.get(from)!,
+          keys,
+        })),
+      }),
     }));
   const states = allStates.map((s) => s.id);
   const out = new Map<number, Box[]>(states.map((s) => [s, []]));
@@ -580,12 +594,21 @@ export function mergedGraph(
       if (!all.some((one) => key(one) === key(lack)))
         lacking.set(boxKey(b), [...all, lack]);
     }
+  const released = new Map<string, LackedRelease[]>();
+  for (const b of allBoxes)
+    for (const { from, keys } of b.releases ?? []) {
+      const all = released.get(boxKey(b)) ?? [];
+      const one = { from: rep.get(block.get(from)!)!, keys };
+      if (!all.some((other) => key(one) === key(other)))
+        released.set(boxKey(b), [...all, one]);
+    }
   const boxes = allBoxes
     .filter((b) => rep.get(block.get(b.from)!) === b.from)
     .map((b) => ({
       ...b,
       dead: !happens.has(boxKey(b)),
       lacks: lacking.get(boxKey(b)),
+      releases: released.get(boxKey(b)),
       to: b.to === null ? null : rep.get(block.get(b.to)!)!,
     }));
   // What a page changes: the workflow's circles each drawn state shows,
@@ -1085,6 +1108,9 @@ export interface DrawnBox {
   muted: boolean;
   /** What it lacks to run in the state it leaves; none where it runs. */
   lacks?: Lacks[];
+  /** The releases missing by that, each with the circle it is missing at, by its
+   * number: there is its place (`Drawn.missing`). */
+  releases?: LackedRelease[];
   /** Its index, as `data-box` names it in a picture drawn with `ids`. */
   k: number;
   /** The workflow's exits it stands for, a tap or a hold of the compact
@@ -1631,6 +1657,12 @@ async function drawLaidOut(
         to: b.to === null ? null : numbered(b.to),
         muted: isGrey(b),
         ...(stops(b) && { lacks: b.lacks }),
+        ...(b.releases && {
+          releases: b.releases.map(({ from, keys }) => ({
+            from: numbered(from),
+            keys,
+          })),
+        }),
         k: b.k!,
         exits: b.exits ?? [],
         ...(b.tap && { tap: true }),
