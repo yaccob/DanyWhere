@@ -102,7 +102,8 @@ pub struct WorkflowState {
     /// The keys of each transition with several that leads there: beside `held`
     /// the one of them that did is down. One whose release isn't there is left
     /// out, and so is the field where there is no such transition.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    // `default` last: only so specta makes the field optional.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub one_of: Vec<Vec<WorkflowCombo>>,
 }
 
@@ -144,7 +145,8 @@ pub struct WorkflowTransition {
     pub modifiers: Vec<String>,
     /// The further keys, any one of which does the same as `keys`, in the
     /// file's order; left out where there is none.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    // `default` last: only so specta makes the field optional.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub more: Vec<WorkflowCombo>,
     /// The index of the state it leads to; none for rest.
     pub to: Option<u32>,

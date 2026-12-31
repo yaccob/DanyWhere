@@ -41,7 +41,8 @@ pub struct EditableExit {
     pub keys: Option<String>,
     /// Further keys, any one of which does the same; left out where there is
     /// none.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    // `default` last: only so specta makes the field optional.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub more_keys: Vec<String>,
     /// A hold time of its own.
     pub ms: Option<u32>,

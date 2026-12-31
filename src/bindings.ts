@@ -11218,9 +11218,9 @@ held: string[];
  */
 main_keys: string[]; 
 /**
- * Beside `held` exactly one key of each of these is down, the one that led
- * there: the state is one for all keys of a transition. Left out where
- * there is none.
+ * The keys of each transition with several that leads there: beside `held`
+ * the one of them that did is down. One whose release isn't there is left
+ * out, and so is the field where there is no such transition.
  */
 one_of?: WorkflowCombo[][] }
 /**
@@ -11242,8 +11242,8 @@ values: WorkflowStepValue[] }
  */
 export type WorkflowStepValue = { name: string; json: string }
 /**
- * A key that does something only once it is let go of or held, by the
- * indices of the diagram's states and transitions.
+ * A key, or any one of several, that does something only once it is let go of
+ * or held, by the indices of the diagram's states and transitions.
  */
 export type WorkflowTap = { 
 /**

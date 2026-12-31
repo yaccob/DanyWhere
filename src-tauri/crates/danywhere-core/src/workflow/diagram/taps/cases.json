@@ -139,7 +139,10 @@
       "2 press f7 3",
       "3 release f7 0 stop_recording recognize history insert"
     ],
-    "taps": ["0 press f6|shift+f6|f8, 1 release f6|shift+f6|f8", "2 press f7, 3 release f7"]
+    "taps": [
+      "0 press f6|shift+f6|f8, 1 release f6|shift+f6|f8",
+      "2 press f7, 3 release f7"
+    ]
   },
   {
     "what": "a key more at the release does no harm",
@@ -160,7 +163,10 @@
       "2 press f7 3",
       "3 release f7 0"
     ],
-    "taps": ["0 press f9|f10, 2 press f9|f8, 1 release f9|f10|f8", "2 press f7, 3 release f7"]
+    "taps": [
+      "0 press f9|f10, 2 press f9|f8, 1 release f9|f10|f8",
+      "2 press f7, 3 release f7"
+    ]
   },
   {
     "what": "a key without its release keeps them apart",

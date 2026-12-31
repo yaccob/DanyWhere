@@ -45,7 +45,8 @@ pub struct WorkflowView {
     pub unregistered: Vec<String>,
     /// The keys this system doesn't register of exits with others that it does;
     /// left out where there is none.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    // `default` last: only so specta makes the field optional.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub unregistered_keys: Vec<ExitKey>,
     /// The states of [`Self::diagram`] nothing leads to here: no key that
     /// comes to DanyWhere on this system, and no command from outside
