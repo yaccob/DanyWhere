@@ -66,7 +66,10 @@ impl Homes {
     fn take(&mut self, kept: &Arc<Kept>) -> Option<(Arc<Ready>, Place)> {
         let mut homes = self.homes.iter();
         let at = homes.position(|(ready, _)| same_workflow(&ready.kept, kept))?;
-        Some(self.homes.remove(at))
+        let (ready, place) = self.homes.remove(at);
+        // Drawn alike, another profile's names its keys by other ids.
+        let own = (!Arc::ptr_eq(&ready.kept, kept)).then(|| Ready::of(kept));
+        Some((own.flatten().map_or(ready, Arc::new), place))
     }
 
     /// `kept` has a place here, at rest where it had none.
