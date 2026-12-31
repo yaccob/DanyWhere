@@ -719,6 +719,197 @@ fn a_key_a_person_types_reaches_the_app_in_front_while_a_recording_is_held() {
     }
 }
 
+/// Every start key a person types, or types with, taken at once without a hold
+/// time: `check` gets the desk, the recording [`HOLD`] holds about to end, and
+/// says what went wrong with that key.
+fn each_typed(check: impl Fn(&Desk, &str) -> Vec<String>) {
+    let machines = SYSTEMS.map(|platform| LIBRARIES.map(|library| (platform, library)));
+    let mut wrong = Vec::new();
+    for (platform, library) in machines.into_iter().flatten() {
+        let factory_s = factory(platform, library);
+        let end = known(&factory_s, platform).end;
+        let ends = |from: Target, keys: &str, to: Target| Edit::AddExit {
+            from,
+            on: On::Release,
+            keys: Some(keys.to_string()),
+            ms: None,
+            to,
+            steps: end.steps.clone(),
+            like: None,
+        };
+        let starts = |from: Target, keys: &str, to: Target| {
+            doing(exit(from, On::Press, keys, to), &[Action::StartRecording])
+        };
+        // Any system takes a key alone in another state than rest, macOS at
+        // rest, too, but for the system's shortcuts, which need a modifier.
+        let mut played = vec![("space", false), ("a", false)];
+        if platform == KeyPlatform::Macos {
+            played.push(("alt+space", true));
+            played.extend((library == LIBRARIES[0]).then_some(("space", true)));
+        }
+        for (next, at_rest) in played {
+            // The states are numbered as they come.
+            let (holds, waits, dictates) = match at_rest {
+                true => (Target::New(0), REST_, Target::New(1)),
+                false => (Target::New(0), Target::New(1), Target::New(2)),
+            };
+            let drawn = vec![
+                starts(REST_, HOLD, holds),
+                ends(holds, HOLD, waits),
+                starts(waits, next, dictates),
+                ends(dictates, next, REST_),
+            ];
+            let settings = edited(&factory_s, DEFAULT_PROFILE_ID, drawn, platform);
+            let desk = Desk::new(&settings, platform, library).by_rules();
+            desk.shared.app().pass_takes_ms = PASS_MS;
+            let mut desk = about_to_end(&desk, HOLD, 0);
+            desk.reached();
+            let machine = (system_name(platform), library_name(library));
+            let name = format!("{machine:?}, {next}, at rest: {at_rest}");
+            let found = check(&desk, next).into_iter();
+            wrong.extend(found.map(|found| format!("{name}: {found}")));
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
+/// A key a person types starts the next dictation at once, too, though it is the
+/// app's in front as long as the recording is held: it is taken from the release
+/// that ends on, so not before a pass of the shortcuts is done ([`PASS_MS`]).
+#[test]
+fn a_key_a_person_types_pressed_after_the_release_that_ends_starts_at_once() {
+    each_typed(|ends, next| {
+        let after = |gap: u64| {
+            let mut desk = ends.clone();
+            desk.release_after(0, HOLD);
+            desk.press_after(gap, next);
+            let pressed = desk.now;
+            match came(&mut desk) {
+                (1, 1) => ends_as_it_should(&mut desk, next, pressed),
+                came => Err(format!("{came:?} began and ended at the press")),
+            }
+        };
+        let wrong = |gap: u64| after(gap).err().map(|err| format!("{gap} ms: {err}"));
+        GAPS[1..].iter().filter_map(|gap| wrong(*gap)).collect()
+    });
+}
+
+/// What a person types reaches the app in front as long as a key holds the
+/// recording, also once that key slipped for a moment, and up to the release
+/// that ends it. Pressed before that and held on, such a key starts nothing
+/// with handy-keys.
+#[test]
+fn what_a_person_types_until_the_release_that_ends_reaches_the_app_in_front() {
+    each_typed(|holds, typed| {
+        let mut desk = holds.clone();
+        let mut wrong = Vec::new();
+        for slip in [None, Some(5), Some(20), Some(45)] {
+            if let Some(slip) = slip {
+                desk.release_after(100, HOLD);
+                desk.press_after(slip, HOLD);
+            }
+            for _ in 0..6 {
+                desk.press_after(60, typed);
+                desk.release_after(40, typed);
+            }
+            let reached = desk.reached();
+            if reached != [typed; 6] || !desk.did().is_empty() || !desk.records() {
+                wrong.push(format!("a slip of {slip:?}: {} of 6", reached.len()));
+            }
+        }
+        // The desk's system shortcuts take a repeat for a press.
+        let (_, library) = desk.shared.app().machine();
+        let gaps: &[u64] = if library == LIBRARIES[0] {
+            &[1, 10, 30]
+        } else {
+            &[]
+        };
+        for gap in gaps {
+            let mut desk = desk.clone();
+            desk.press_after(100, typed);
+            let pressed = desk.now;
+            desk.release_after(*gap, HOLD);
+            held_until(&mut desk, typed, pressed, pressed + 1_000);
+            desk.release_after(0, typed);
+            desk.until(desk.now + 100);
+            let reached = desk.reached();
+            if came(&mut desk) != (0, 1) || desk.records() || reached.is_empty() {
+                wrong.push(format!("down {gap} ms before: {reached:?}"));
+            }
+        }
+        wrong
+    });
+}
+
+/// A key a person types that is held back at rest, on macOS alone, is the app's
+/// in front until the release counts: nothing is held back while a recording
+/// shows, and its tap would reach nobody. Taken at once, it starts at once.
+#[test]
+fn a_typed_key_held_back_is_the_apps_in_front_until_the_release_counts() {
+    let library = KeyboardImplementation::HandyKeys;
+    let (holds, waits) = (Target::New(0), Target::New(1));
+    let (secret, shown) = (Target::New(2), Target::New(3));
+    let mut wrong = Vec::new();
+    for platform in SYSTEMS {
+        let factory_s = factory(platform, library);
+        let end = known(&factory_s, platform).end;
+        let up = |from: Target, keys: &str, to: Target, steps: &[Step]| Edit::AddExit {
+            from,
+            on: On::Release,
+            keys: Some(keys.to_string()),
+            ms: None,
+            to,
+            steps: steps.to_vec(),
+            like: None,
+        };
+        let drops = [
+            Step::of(Action::DiscardRecording),
+            Step::with_key(Action::PassKey, "a"),
+        ];
+        let drawn = vec![
+            doing(
+                exit(REST_, On::Press, HOLD, holds),
+                &[Action::StartRecording],
+            ),
+            up(holds, HOLD, waits, &end.steps),
+            doing(exit(waits, On::Press, "a", secret), &[Action::StartSecret]),
+            doing(
+                exit(secret, On::Time, "a", shown),
+                &[Action::RevealRecording],
+            ),
+            up(secret, "a", REST_, &drops),
+            up(shown, "a", REST_, &end.steps),
+        ];
+        let settings = edited(&factory_s, DEFAULT_PROFILE_ID, drawn, platform);
+        let desk = Desk::new(&settings, platform, library).by_rules();
+        desk.shared.app().pass_takes_ms = PASS_MS;
+        let mut ends = about_to_end(&desk, HOLD, 0);
+        ends.reached();
+        for gap in [20, 50] {
+            let mut desk = ends.clone();
+            desk.release_after(0, HOLD);
+            desk.press_after(gap, "a");
+            let pressed = desk.now;
+            let went = if platform == KeyPlatform::Macos {
+                desk.release_after(80, "a");
+                desk.until(desk.now + 500);
+                match (came(&mut desk), desk.reached()) {
+                    ((0, 1), reached) if reached == ["a"] => Ok(()),
+                    went => Err(format!("{went:?}")),
+                }
+            } else {
+                match came(&mut desk) {
+                    (1, 1) => ends_as_it_should(&mut desk, "a", pressed),
+                    came => Err(format!("{came:?} began and ended at the press")),
+                }
+            };
+            let name = system_name(platform);
+            wrong.extend(went.err().map(|err| format!("{name}, {gap} ms: {err}")));
+        }
+    }
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
 /// One way leads into a state with a recording and one without: whether the
 /// next key is heard there goes by the recording, not by the state. The key
 /// that holds it ends it there, and leads to rest or stays in that state, which
