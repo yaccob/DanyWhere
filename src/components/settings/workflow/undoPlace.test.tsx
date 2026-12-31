@@ -1,7 +1,8 @@
 // DanyWhere: a transition deleted from a large workflow and brought back lies
 // in the window where it lay before, whatever the diagram did meanwhile: the
 // form that goes on at its state brings that in sight, and the diagram without
-// it is drawn otherwise. The program's side is `pretendCore.ts`.
+// it is drawn otherwise. Only where that form would cover it the diagram moves
+// on beside the form, which stays. The program's side is `pretendCore.ts`.
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
   act,
@@ -19,6 +20,7 @@ import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { openPanel } from "@/test/workflowPanels";
+import { EDGE, GAP } from "./placeField";
 import { LARGE } from "./testdata/largeWorkflow";
 import {
   editedBy,
@@ -49,22 +51,24 @@ const readsAgain = async () => {
   while (screen.getByTestId("workflow-svg").innerHTML === now)
     await new Promise((resolve) => setTimeout(resolve, 5));
 };
-const show = async (compact: boolean) => {
-  setOsType("macos");
-  stored = LARGE;
-  toldFirst = false;
-  localStorage.setItem("danywhere.workflow.compact", String(compact));
+const frameHas = ({ width, height }: typeof FRAME) =>
   withSizes({
     '[data-testid="workflow-picture"]': {
-      clientWidth: FRAME.width,
-      clientHeight: FRAME.height,
-      width: FRAME.width,
+      clientWidth: width,
+      clientHeight: height,
+      width: width,
     },
     ".absolute:has(> [data-testid='workflow-field'])": {
       offsetWidth: CARD.width,
       offsetHeight: CARD.height,
     },
   });
+const show = async (compact: boolean) => {
+  setOsType("macos");
+  stored = LARGE;
+  toldFirst = false;
+  localStorage.setItem("danywhere.workflow.compact", String(compact));
+  frameHas(FRAME);
   mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
   mockCommand("editWorkflow", async (_scope, edit) => {
@@ -160,6 +164,33 @@ const click = async (part: Element) => {
   });
   await settle();
 };
+/** Where the form lies in the frame. */
+const formLies = (): Lies => {
+  const { style } = field()!.closest<HTMLElement>(".absolute")!;
+  return {
+    left: px(style.left) - 1,
+    top: px(style.top) - 1,
+    width: CARD.width,
+    height: Math.min(CARD.height, px(style.maxHeight) || Infinity),
+  };
+};
+const isCovered = (a: Lies, by: Lies) =>
+  a.left < by.left + by.width &&
+  by.left < a.left + a.width &&
+  a.top < by.top + by.height &&
+  by.top < a.top + a.height;
+/** Puts the form there by its title. */
+const drag = async (left: number, top: number) => {
+  const title = field()!.querySelector("[data-field-title]")!;
+  const now = formLies();
+  const to = { clientX: left - now.left, clientY: top - now.top };
+  await act(async () => {
+    fireEvent.pointerDown(title, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(title, to);
+    fireEvent.pointerUp(title, to);
+  });
+  await settle();
+};
 /** Has the box at `left`, `top` of the frame and opens its form. */
 const open = async (k: number, left: number, top: number) => {
   const now = lies(k);
@@ -212,6 +243,49 @@ for (const compact of [true, false])
         }
         expect(wrong).toEqual([]);
       });
+
+    test("under the form put over its place meanwhile, the diagram moves as little as has it beside the form, which stays", async () => {
+      await show(compact);
+      for (const [k, left, top] of PLACES) {
+        await open(k, left, top);
+        const before = lies(k);
+        await deletes();
+        await drag(before.left - 60, before.top - 60);
+        const [at, form] = [field()!.getAttribute("aria-label"), formLies()];
+        expect(isCovered(before, form)).toBe(true);
+        await undoes(all(compact));
+        const [now, then] = [lies(k), formLies()];
+        expect(field()!.getAttribute("aria-label")).toBe(at);
+        expect([then.left, then.top]).toEqual([form.left, form.top]);
+        expect(isCovered(now, then)).toBe(false);
+        expect(isInSight(now)).toBe(true);
+        // Straight out from under it, and no further than beside it.
+        const [dx, dy] = [now.left - before.left, now.top - before.top];
+        expect(Math.min(Math.abs(dx), Math.abs(dy))).toBeLessThan(10);
+        const gap = Math.max(
+          form.left - now.left - now.width,
+          now.left - then.left - then.width,
+          form.top - now.top - now.height,
+          now.top - then.top - then.height,
+        );
+        expect(Math.abs(gap - GAP)).toBeLessThan(2);
+        await key("Escape");
+      }
+    });
+
+    test("in a frame without room for it beside the form, the form stays all the same", async () => {
+      await show(compact);
+      await open(7, 559, 121);
+      const before = lies(7);
+      await deletes();
+      frameHas({ width: 480, height: 260 });
+      await drag(70, 10);
+      const form = formLies();
+      await undoes(all(compact));
+      const now = formLies();
+      expect([now.left, now.top]).toEqual([form.left, form.top]);
+      expect(before.width).toBeGreaterThan(480 - 340 - 70 - GAP - EDGE);
+    });
 
     test("two taken back one after the other lie where each one lay", async () => {
       await show(compact);
