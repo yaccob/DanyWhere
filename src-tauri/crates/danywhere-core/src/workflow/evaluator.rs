@@ -56,7 +56,8 @@ pub struct Origin {
     /// The keys, as they were reported ([`Down::reported`]).
     pub down: Vec<String>,
     /// Those of them that a cancel lets go of, since one that went up would do
-    /// more than lead on: still down, and none of [`Self::down`] any more.
+    /// more than lead on, as the one whose release began the recording: still
+    /// down, and none of [`Self::down`] any more.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub let_go: Vec<String>,
     /// The state without what the keys did that went up since.
@@ -1076,10 +1077,14 @@ impl Evaluator {
         self.leads_the_origin_on(place, &down);
         if let Some(way) = way {
             if self.take(answer, &way.exit) {
-                // The state it left has the key down, which it isn't any more.
-                answer.place.origin = Origin {
-                    state: answer.place.quiet,
-                    stood: answer.place.quiet,
+                // The state it left has the key down, which it isn't any more;
+                // the others still down are noted as they go up.
+                let place = &mut answer.place;
+                let still_down = place.down.iter().map(|down| down.reported.clone());
+                place.origin = Origin {
+                    state: place.quiet,
+                    let_go: still_down.collect(),
+                    stood: place.quiet,
                     ..Origin::default()
                 };
             }
