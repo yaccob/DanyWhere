@@ -230,7 +230,7 @@ describe("the steps of a box", () => {
     expect(stepItems().map((s) => s.getAttribute("aria-label"))).toEqual([
       "Action 1: finish text recording",
       "Action 2: insert",
-      "Action 3: enter",
+      "Action 3: press a key: ↩",
     ]);
     // Recognizing and History stand in no box: one line says that they go
     // with the end, and what they hold lies folded away.
@@ -284,15 +284,23 @@ describe("the steps of a box", () => {
       ],
     });
     expect(
-      stepItems().map((s) => s.getAttribute("aria-label")?.split(": ")[1]),
-    ).toEqual(["finish text recording", "insert", "space", "enter", "space"]);
+      stepItems().map((s) =>
+        s.getAttribute("aria-label")?.split(": ").slice(1).join(": "),
+      ),
+    ).toEqual([
+      "finish text recording",
+      "insert",
+      "space",
+      "press a key: ↩",
+      "space",
+    ]);
   });
 
   test("what the box says beside its steps stands there too", async () => {
     await show(END, 1, SETTINGS, [
       "finish text recording",
       { does: "insert", with: ["without text pieces"] },
-      "enter",
+      "press a key: ↩",
       "disable context",
     ]);
     const lines = within(screen.getByTestId("box-steps"))
@@ -310,7 +318,7 @@ describe("the steps of a box", () => {
   test("a step removed goes for the whole end", async () => {
     await show();
     await press(
-      within(field()).getByRole("button", { name: "Remove “enter”" }),
+      within(field()).getByRole("button", { name: "Remove “press a key: ↩”" }),
     );
     expect(edits.length).toBe(1);
     expect(edits[0].op).toBe("set_steps_of_end");
@@ -325,7 +333,9 @@ describe("the steps of a box", () => {
   test("a step moves among those that deliver, never before the fixed ones", async () => {
     await show();
     await press(
-      within(field()).getByRole("button", { name: "Move “enter” up" }),
+      within(field()).getByRole("button", {
+        name: "Move “press a key: ↩” up",
+      }),
     );
     expect(stepsOf(edits[0])).toEqual([
       "stop_recording",
@@ -457,7 +467,7 @@ describe("the steps of a box", () => {
   test("the keyboard reaches every step's buttons", async () => {
     await show();
     const remove = within(field()).getByRole("button", {
-      name: "Remove “enter”",
+      name: "Remove “press a key: ↩”",
     });
     act(() => remove.focus());
     expect(document.activeElement === remove).toBe(true);

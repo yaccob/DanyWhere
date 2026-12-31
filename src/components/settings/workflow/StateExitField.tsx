@@ -243,11 +243,7 @@ export const StateExitField: React.FC<
       // Rest takes no letter alone where it could never be typed again
       // (`key_combo::registration`); any other state does.
       captureId={(at) => `${atRest ? "workflow" : "workflow_state"}:new:${at}`}
-      onKey={(next, from) =>
-        putKeys(
-          from ? now.all.map((one) => (one === from ? next : one)) : [next],
-        )
-      }
+      onKey={(next) => putKeys([next])}
       onKeys={putKeys}
       events={events}
       on={on}

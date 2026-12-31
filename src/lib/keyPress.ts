@@ -286,12 +286,6 @@ export const keysOfExit = ({
   more_keys?: string[];
 }): string[] => (keys === null ? [] : [keys, ...more_keys]);
 
-/** `all` as an exit of the file has them. */
-export const asExitKeys = ([keys, ...more_keys]: readonly string[]) => ({
-  keys,
-  ...(more_keys.length > 0 && { more_keys }),
-});
-
 /** Whether `keys` is among `all`, however it is written. */
 export const isAmong = (all: readonly string[], keys: string): boolean =>
   all.some((one) => identicalPress(one, keys));

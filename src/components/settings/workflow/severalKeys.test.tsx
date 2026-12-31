@@ -40,25 +40,27 @@ type Way = [from: number, on: string, keys: string, to: number, does?: string];
 const made = (ways: Way[]): Pretended => {
   const result = editedBy(NOTHING_YET, {
     op: "several",
-    edits: ways.map(([from, on, all, to, does = ""]): WorkflowEdit => {
-      const [keys, ...more_keys] = all.split(" ");
-      return {
-        op: "add_exit",
-        from: { circle: from },
-        on,
-        keys,
-        ...(more_keys.length > 0 && { more_keys }),
-        to: { circle: to },
-        steps: does
-          .split(" ")
-          .filter(Boolean)
-          .map((name) =>
-            name === "pressed"
-              ? { do: "send_key", key: "pressed" }
-              : { do: name },
-          ),
-        like: null,
-      };
+    edits: ways.flatMap(([from, on, all, to, does = ""]): WorkflowEdit[] => {
+      const keys = all.split(" ");
+      return [
+        {
+          op: "add_exit",
+          from: { circle: from },
+          on,
+          keys: keys[0],
+          to: { circle: to },
+          steps: does
+            .split(" ")
+            .filter(Boolean)
+            .map((name) =>
+              name === "pressed"
+                ? { do: "send_key", key: "pressed" }
+                : { do: name },
+            ),
+          like: null,
+        },
+        { op: "set_keys", keys },
+      ];
     }),
   });
   if (typeof result === "string") throw new Error(result);
@@ -185,8 +187,8 @@ test("a click on a key changes that one alone", async () => {
   await settle();
   expect(keysOn(2, "press")).toEqual(["return f7 space", "f8"]);
   expect(callsOf("editWorkflow")[0][1]).toMatchObject({
-    op: "change_key",
-    from: "shift+return",
+    op: "set_keys",
+    keys: ["return", "f7", "space"],
   });
   expect(rows()).toHaveLength(3);
 });

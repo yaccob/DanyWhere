@@ -11,7 +11,7 @@
  * added along (user, 2026-12-29), the page says which one is missing.
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
-import { asExitKeys, isAmong, keysOfExit } from "@/lib/keyPress";
+import { isAmong, keysOfExit } from "@/lib/keyPress";
 import { effect, effectsOf, passing, SWITCH, type Effect } from "./boxActions";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import type { AddedExit } from "./NewCommandField";
@@ -172,21 +172,29 @@ export const impossible = (
   return null;
 };
 
+/** The change that puts the exit added before it on `all`, where that is more
+ * than the one key it was added with. */
+const onAll = (all: readonly string[]): WorkflowEdit[] =>
+  all.length > 1 ? [{ op: "set_keys", keys: [...all] }] : [];
+
 const exit = (
   from: WorkflowTarget,
   on: string,
   all: readonly string[],
   to: WorkflowTarget,
   does: Pick<Effect, "steps" | "like"> | null,
-): WorkflowEdit => ({
-  op: "add_exit",
-  from,
-  on,
-  ...asExitKeys(all),
-  to,
-  steps: passing(does?.steps ?? [], "", all[0]),
-  like: does?.like ?? null,
-});
+): WorkflowEdit[] => [
+  {
+    op: "add_exit",
+    from,
+    on,
+    keys: all[0],
+    to,
+    steps: passing(does?.steps ?? [], "", all[0]),
+    like: does?.like ?? null,
+  },
+  ...onAll(all),
+];
 
 /** A tap as it is stored: one of `keys` goes down out of each of `starts` into
  * `pressed`, which does nothing, and up again to `to`, which does what the tap
@@ -198,8 +206,8 @@ export const tapping = (
   to: WorkflowTarget,
   does: Effect,
 ): WorkflowEdit[] => [
-  ...starts.map((from) => exit(from, "press", keys, pressed, null)),
-  exit(pressed, "release", keys, to, does),
+  ...starts.flatMap((from) => exit(from, "press", keys, pressed, null)),
+  ...exit(pressed, "release", keys, to, does),
 ];
 
 const target = (to: string): WorkflowTarget =>
@@ -236,7 +244,7 @@ export const addingOf = (
   const to = target(now.to);
   const edits = isBothHalves(now.on)
     ? tapping(starts, now.all, { new: 1 }, to, now.does)
-    : starts.map((start) => exit(start, now.on, now.all, to, now.does));
+    : starts.flatMap((start) => exit(start, now.on, now.all, to, now.does));
   if (now.to === NEW) edits.push(...newState(form.name));
   return several(edits);
 };
@@ -267,12 +275,12 @@ export const doingNow = (
           from: { circle: of.from },
           on: of.on,
           keys: of.keys,
-          more_keys: of.more_keys,
           ms: of.ms,
           to: to ?? { circle: of.to },
           steps: does.steps,
           like: does.like,
         },
+        ...onAll(keysOfExit(of)),
         { op: "remove_exit", exit: of.id },
       ]);
 

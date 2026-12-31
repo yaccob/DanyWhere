@@ -20,7 +20,6 @@ import type {
   WorkflowView,
 } from "@/bindings";
 import {
-  asExitKeys,
   keysOfExit,
   mainKeyOf as readMainKey,
   samePress,
@@ -225,6 +224,12 @@ interface DrawnState extends Place {
  * leaves out (`label_of` in `workflow/diagram.rs`). */
 const ignores = (exit: EditableExit): boolean =>
   exit.on === "press" && exit.from === exit.to && stepsOf(exit).length === 0;
+
+/** `all` as an exit of the file has them. */
+const asExitKeys = ([keys, ...more_keys]: readonly string[]) => ({
+  keys,
+  ...(more_keys.length > 0 && { more_keys }),
+});
 
 const comboOf = (keys: string): WorkflowCombo => ({
   keys,
@@ -623,7 +628,6 @@ export const editedBy = (
           from,
           on: one.on,
           keys: one.keys,
-          ...(one.more_keys && { more_keys: one.more_keys }),
           ms: null,
           to,
           steps: one.steps as JsonValue,
@@ -647,12 +651,7 @@ export const editedBy = (
       case "set_event":
         exits = exits.map((exit) =>
           exit.id === one.exit
-            ? {
-                ...exit,
-                on: one.on,
-                keys: one.keys,
-                more_keys: one.more_keys,
-              }
+            ? { ...exit, on: one.on, keys: one.keys, more_keys: undefined }
             : exit,
         );
         return;
@@ -697,17 +696,19 @@ export const editedBy = (
           exit.keys === one.from ? { ...exit, keys: one.to } : exit,
         );
         return;
+      case "set_keys": {
+        const of = one.exit ?? exits[exits.length - 1].id;
+        exits = exits.map((exit) =>
+          exit.id === of
+            ? { ...exit, more_keys: undefined, ...asExitKeys(one.keys) }
+            : exit,
+        );
+        return;
+      }
       case "change_key":
         exits = exits.map((exit) =>
           one.exits.includes(exit.id)
-            ? {
-                ...exit,
-                ...asExitKeys(
-                  keysOfExit(exit).map((key) =>
-                    one.from === undefined || key === one.from ? one.keys : key,
-                  ),
-                ),
-              }
+            ? { ...exit, keys: one.keys, more_keys: undefined }
             : exit,
         );
         return;

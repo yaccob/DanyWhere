@@ -189,7 +189,7 @@ test("actions taken away one right after the other all stay away", async () => {
   try {
     await show(PLAN);
     await openBox("press Space", 1);
-    const all = ["post-process", "Enter"].map((name) =>
+    const all = ["post-process", "press a key: ↩"].map((name) =>
       button(`Remove “${name}”`),
     );
     await act(async () => {
@@ -227,7 +227,7 @@ test("another target and back, an action less, and Undo step by step gives each 
     () => pick(list("Leads to"), /^state 2/),
     async () => {
       await openBox("press Space", 1);
-      await press(button("Remove “Enter”"));
+      await press(button("Remove “press a key: ↩”"));
     },
     async () => {
       await openBox("release Space", 1);

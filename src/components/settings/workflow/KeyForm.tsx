@@ -32,9 +32,10 @@ export const KeyForm: React.FC<{
   /** Keys that can be meant without pressing one: those down there. */
   among?: readonly string[];
   captureId?: (now: number) => string;
-  /** The key chosen, in the place of `from` where there was one. */
-  onKey: (keys: string, from?: string) => void;
-  /** Gives it these; none where it is on "any other key". */
+  /** Its one key chosen. */
+  onKey: (keys: string) => void;
+  /** Gives it these, one changed, gone or added; none where it is on "any other
+   * key". */
   onKeys?: (all: string[]) => void;
   /** What is to be said of one of several, at its row. */
   noteOf?: (keys: string) => React.ReactNode;
@@ -118,7 +119,7 @@ export const KeyForm: React.FC<{
               text: named(value),
             }))}
             selectedValue={keys}
-            onSelect={(value) => onKey(value, keys)}
+            onSelect={onKey}
           />
         )}
         {(keys ? all : [""]).map((one) => (
@@ -151,7 +152,11 @@ export const KeyForm: React.FC<{
                     : undefined
                 }
                 pressKeys={pressKeys}
-                onAdd={(next) => onKey(next, one)}
+                onAdd={(next) => {
+                  if (all.length < 2) onKey(next);
+                  else if (!isAmong(all, next))
+                    onKeys?.(all.map((key) => (key === one ? next : key)));
+                }}
                 onCapturingChange={onCapturing}
               />
             ) : (
