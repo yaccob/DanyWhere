@@ -26,9 +26,12 @@
 //!
 //! A key counts as surely down at rest where it came there down without a
 //! state that has no box for its release: from such a one on it may be up, as
-//! that of a start that isn't held ([`super::down`]). A box that does nothing
-//! and stays in its state is no way. Only boxes are ways: that Escape drops
-//! any recording is no box, unless it is drawn.
+//! that of a start that isn't held ([`super::down`]). A press that stays at rest
+//! and records nothing leaves no key down there either ([`stays_at_rest`]): it is
+//! over with the press, and a state in between would have nothing to wait for. So
+//! no box at rest for a key's release or hold time ever comes. A box that does
+//! nothing and stays in its state is no way. Only boxes are ways: that Escape
+//! drops any recording is no box, unless it is drawn.
 
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
@@ -314,7 +317,7 @@ impl Runnable {
     /// way of the workflow leads to (a key more is down, the profile changed) is
     /// asked for by the keys the state has a box for the release of; where that
     /// is none either, the box runs where its steps lack nothing, so that no
-    /// dictation loses one.
+    /// dictation loses one. At rest no key counts as down, as in the picture.
     pub fn runs(&self, place: &Place, exit: &Exit) -> bool {
         if self.stopped.contains_key(&exit.id) {
             return false;
@@ -323,7 +326,11 @@ impl Runnable {
         else {
             return true;
         };
-        let keys = place.down.iter().filter(|down| !down.other);
+        let at_rest = place.state == REST;
+        if at_rest && matches!(exit.on, On::Release | On::Time) && named(exit).is_some() {
+            return false;
+        }
+        let keys = place.down.iter().filter(|down| !at_rest && !down.other);
         let keys = keys.filter_map(|down| {
             let keys = Keys::of(&down.keys)?;
             let key = self.keys.iter().position(|known| known.same_key(&keys))?;
@@ -372,6 +379,17 @@ impl Runnable {
         let states = self.states.values();
         states.map(|state| state.arrivals.len()).sum()
     }
+}
+
+/// Whether `exit` is a press that stays at rest and records nothing, not even
+/// something it ends itself.
+pub(super) fn stays_at_rest(exit: &Exit) -> bool {
+    let mut steps = exit.steps.iter();
+    (exit.on == On::Press && exit.from == REST && exit.to == REST)
+        && !steps.any(|step| {
+            use Action::{StartInstruction, StartRecording, StartSecret};
+            matches!(step.action, StartRecording | StartSecret | StartInstruction)
+        })
 }
 
 /// Whether an exit that leads there runs.
@@ -532,7 +550,7 @@ impl<'w> Boxes<'w> {
             return Some(Err(Lacks::EndOfRecording { state, keys }));
         }
         held.retain(|key, _| !loose.contains(key) && !rules().at_rest(KeyIs::Down));
-        if held.is_empty() {
+        if held.is_empty() || stays_at_rest(exit) {
             return Some(Ok(None));
         }
         let keys = held.into_values().map(|pressed| pressed.name).collect();

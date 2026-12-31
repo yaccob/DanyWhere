@@ -625,13 +625,14 @@ test("a key left down at rest is said with the box that leads there", async () =
   );
 });
 
-test("a press from rest to rest lacks the state in between, also with its release drawn at rest", async () => {
+test("an end into rest lacks the state in between, also with its key's release drawn at rest", async () => {
   await show(
     made([
-      [0, "press", "f9", 0, "send_key"],
+      [0, "press", "f5", 1, "start_recording"],
+      [1, "press", "f9", 0, END],
       [0, "release", "f9", 0],
     ]),
-    lacking({ kind: "down-at-rest", keys: ["f9"], exit: "w1" }, ["w1"]),
+    lacking({ kind: "down-at-rest", keys: ["f9"], exit: "w2" }, ["w1", "w2"]),
   );
   await open("box", "press F9");
   expect(said()).toBe(
@@ -640,13 +641,33 @@ test("a press from rest to rest lacks the state in between, also with its releas
   cleanup();
   await switchTestLanguage("de");
   await show(
-    made([[0, "press", "f9", 0, "send_key"]]),
-    lacking({ kind: "down-at-rest", keys: ["f9"], exit: "w1" }, ["w1"]),
+    made([
+      [0, "press", "f5", 1, "start_recording"],
+      [1, "press", "f9", 0, END],
+    ]),
+    lacking({ kind: "down-at-rest", keys: ["f9"], exit: "w2" }, ["w1", "w2"]),
   );
   await open("box", "F9");
   expect(said()).toBe(
     "Läuft noch nicht: In der Ruhe wäre F9 noch gedrückt. Dazwischen fehlt ein Zustand, von dem „F9 loslassen“ in die Ruhe führt.",
   );
+});
+
+test("a release drawn at rest beside a press that stays there says that its key isn't down", async () => {
+  await show(
+    made([
+      [0, "press", "f9", 0, "send_key"],
+      [0, "release", "f9", 0, "send_key"],
+    ]),
+    lacking({ kind: "never-happens" }, ["w2"]),
+  );
+  await open("box", "press F9");
+  expect(said()).toBe("Runs.");
+  await open("box", "release F9");
+  expect(said()).toBe(
+    "Doesn’t run yet: No key is down here, so F9 isn’t either.",
+  );
+  expect(rawTextIn()).toEqual([]);
 });
 
 // ---- after "Delete Transition" --------------------------------------------------------

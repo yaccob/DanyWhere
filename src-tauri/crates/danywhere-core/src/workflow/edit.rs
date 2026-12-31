@@ -39,7 +39,7 @@ use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
 use super::numbers::drawn;
 use super::registration::ends_never_heard;
-use super::runnable::{Lacks, Stopped};
+use super::runnable::{stays_at_rest, Lacks, Stopped};
 use super::stored::NotedInProfiles;
 use super::view::END_NOT_ON_LINUX;
 use crate::key_sides::identical_press;
@@ -387,7 +387,9 @@ fn starts_openly(steps: &[Step]) -> bool {
 /// drawn, and every other box runs. First what is wrong with a box by itself
 /// ([`faults`]); then, asked of what is left, since what doesn't run anyway
 /// is in nobody's way, what the app can't carry out, an end Linux never hears,
-/// and two boxes on one key in one state, neither of which is the one meant.
+/// and two boxes on one key in one state, neither of which is the one meant; but
+/// beside one that leads somewhere or records, a press that stays at rest
+/// ([`stays_at_rest`]) isn't, and stops alone.
 pub fn named(
     workflow: &Workflow,
     context: &CheckContext,
@@ -428,10 +430,17 @@ fn stopping(running: &Made, lists: &Made, context: &CheckContext) -> Stopped {
     let unheard = ends_never_heard(running, context.platform, context.library).into_iter();
     found.extend(unheard.map(|(exit, _)| (exit.to_string(), fault(exit, END_NOT_ON_LINUX))));
     if found.is_empty() {
+        let exits = running.workflow.exits.iter();
+        let staying = exits.filter(|exit| stays_at_rest(exit));
+        let staying: HashSet<&str> = staying.map(|exit| &*exit.id).collect();
         for problem in keys_twice(&running.workflow) {
             let code = problem.code();
             if let Problem::KeyTwice { exits, .. } = problem {
-                found.extend(exits.map(|exit| (exit.clone(), fault(&exit, code))));
+                let [one, other] = &exits;
+                let alike = staying.contains(&**one) == staying.contains(&**other);
+                let stop = exits.iter();
+                let stop = stop.filter(|exit| alike || staying.contains(&***exit));
+                found.extend(stop.map(|exit| (exit.clone(), fault(exit, code))));
             }
         }
     }
