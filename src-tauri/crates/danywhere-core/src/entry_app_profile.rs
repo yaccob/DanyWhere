@@ -19,7 +19,7 @@
 //! is asked again on every way of History's ([`ask_as_its_end`]).
 
 use crate::dictation_record::RecordedEnd;
-use crate::end_keys::{choice_of_id, find_end_on, EndKey};
+use crate::end_keys::{choice_of_id, find_end_taken, EndKey};
 use crate::history_entry::HistoryEntry;
 use crate::profiles::{values_of, Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
@@ -56,8 +56,8 @@ pub struct AppProfileRun {
     /// The stored settings with that profile's values in their profile
     /// fields (`app_profiles::with_values`). Never store these.
     pub settings: AppSettings,
-    /// The end with the id the dictation took, in that profile
-    /// (`end_keys::find_end`); `None`: that profile has none, or the entry
+    /// The end the dictation took, in that profile
+    /// (`end_keys::find_end_taken`); `None`: that profile has none, or the entry
     /// kept no end, and the entry's own applies as for the plain click.
     pub end: Option<EndKey>,
 }
@@ -93,8 +93,9 @@ pub fn resolve(
         .map(|profile| profile.name.clone())
         .unwrap_or_default();
     let end = recorded_end.and_then(|recorded| {
-        let end = crate::end_keys::find_end(&values, &recorded.id)?;
         let taken = recorded.ended_through.as_ref();
+        let there = followed(stored, values.clone());
+        let end = find_end_taken(&there, &recorded.id, &recorded.shortcut, taken)?;
         Some(end_there(stored, &values, end, spoken, taken))
     });
     Ok(AppProfileRun {
@@ -151,9 +152,8 @@ fn end_there(
 /// dictated with, as `stored` has them now. The wand, its item for the
 /// application's profile (`picked`) and "Transcribe Again" all go by it, so a
 /// text whose end keeps it on this computer stays here on each of them. `run`
-/// stays as it is, and `None` comes back, where the end names no provider, is gone
-/// or lies on another key now (an end drawn since has its number,
-/// `workflow::edit::own_end`), and for an entry that doesn't say its end.
+/// stays as it is, and `None` comes back, where the end names no provider or is gone
+/// (`end_keys::find_end_taken`), and for an entry that doesn't say its end.
 pub fn ask_as_its_end(
     run: &mut AppSettings,
     stored: &AppSettings,
@@ -164,8 +164,9 @@ pub fn ask_as_its_end(
     let (dictated_with, end) = (record.profile.as_ref(), record.end.as_ref()?);
     let profile = picked.or(dictated_with.map(|profile| profile.id.as_str()))?;
     let values = followed(stored, values_of(stored, profile)?);
-    let there = find_end_on(&values, &end.id, &end.shortcut)?;
-    let (choice, taken) = (choice_of_id(&values, &there.id), end.ended_through.as_ref());
+    let taken = end.ended_through.as_ref();
+    let there = find_end_taken(&values, &end.id, &end.shortcut, taken)?;
+    let choice = choice_of_id(&values, &there.id);
     let spoken = entry.spoken_instruction.is_some();
     let exit = crate::dictation_snapshot::changed_exit(stored, &values, &choice, spoken, taken)?;
     let mut steps = exit.steps.iter();

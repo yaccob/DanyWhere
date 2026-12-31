@@ -16,6 +16,7 @@ use crate::workflow::checks::{phase_after, Phase};
 use crate::workflow::from_lists::Origin;
 use crate::workflow::model::{Action, Exit, On, Step, Workflow, OTHER_KEY};
 use crate::workflow::runnable::Lacks;
+use crate::workflow::stored::TakenExit;
 
 /// The end of its own `exit` is, where it ends a recording by a key and is
 /// like no other.
@@ -91,15 +92,23 @@ pub(crate) fn is_in(values: &ProfileValues, id: &str) -> bool {
     find(values, id).is_some()
 }
 
+/// Whether the exit `id` of the workflow of `values` is the end of its own a
+/// recording ended by on `keys`: it lies on the same press, or, on another key
+/// since, it still does what that end did (`taken`). Every workflow counts its
+/// exits alike, a copy takes them all and the number of one that is gone is given
+/// again, so the number alone says nothing.
+pub(crate) fn is(values: &ProfileValues, id: &str, keys: &str, taken: Option<&TakenExit>) -> bool {
+    let there = key_of(values, id).unwrap_or_default();
+    find(values, id).is_some_and(|exit| {
+        crate::key_sides::same_press(&there, keys) || taken.is_some_and(|taken| taken.is(&exit))
+    })
+}
+
 /// Whether the exit `id` is the same end of its own in the workflows of `a` and
-/// `b`: at the same event of the same press. Every workflow counts its exits
-/// alike and a copy takes them all, so the number alone says nothing.
+/// `b` for the key that ends a recording ([`is`]): at the same event too.
 pub(crate) fn is_same_in(a: &ProfileValues, b: &ProfileValues, id: &str) -> bool {
-    let (Some(a), Some(b)) = (find(a, id), find(b, id)) else {
-        return false;
-    };
-    let keys = |exit: &Exit| exit.keys.clone().unwrap_or_default();
-    a.on == b.on && crate::key_sides::same_press(&keys(&a), &keys(&b))
+    let on = |values: &ProfileValues| find(values, id).map(|exit| exit.on);
+    on(a) == on(b) && is(b, id, &key_of(a, id).unwrap_or_default(), None)
 }
 
 /// The key the exit `id` of the workflow of `values` ends a recording by,
