@@ -11,6 +11,7 @@
 use super::EndChoice;
 use crate::key_sides::same_press;
 use crate::profiles::ProfileValues;
+use crate::workflow::edit::own_end;
 
 /// How a recording that began with `start`'s values and ends with `end`'s
 /// ends by `choice`.
@@ -81,10 +82,10 @@ pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) 
                 None => Followed::In(choice.clone()),
             }
         }
-        // A box only the workflow it began in has ends it as it says there.
+        // A box the other workflow doesn't have, or whose number is another
+        // end there, ends it as it says in the one it began in.
         EndChoice::OfBox(exit) => {
-            let has = |values| crate::workflow::edit::own_end::is_in(values, exit);
-            if has(start) && !has(end) {
+            if is_another(start, end, exit) {
                 Followed::Began(choice.clone())
             } else {
                 Followed::In(choice.clone())
@@ -99,6 +100,12 @@ pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) 
     }
 }
 
+/// Whether the end of a box's own `exit` of `start` isn't one of `other`,
+/// though that may have another of its number.
+fn is_another(start: &ProfileValues, other: &ProfileValues, exit: &str) -> bool {
+    own_end::is_in(start, exit) && !own_end::is_same_in(start, other, exit)
+}
+
 /// `choice`, an end in the ids of `now` (the workflow's run decided it in
 /// the workflow of the profile whose keys apply now), in the ids of
 /// `start`, the profile the recording began in, as the dictation's end
@@ -106,7 +113,11 @@ pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) 
 /// instruction shortcut is the same press's in `start`, else its id as it
 /// is where `start` has no entry of that id; `None` where no choice of
 /// `start` follows into `choice` (an id of `start` on another key, and the
-/// key no entry there). Every other choice stays as it is.
+/// key no entry there). A box's own end whose number is another end of `start`
+/// has no name there: the text goes in as it was spoken, to no language model,
+/// unless the dictation ends in the profile of `now`, where the exit it took
+/// says the end itself (`dictation_snapshot::build_at_end`). Every other choice
+/// stays as it is.
 pub fn as_begun(
     start: &ProfileValues,
     now: &ProfileValues,
@@ -115,6 +126,7 @@ pub fn as_begun(
     let (list_start, list_now, id): (&[super::EndKey], &[super::EndKey], &String) = match choice {
         EndChoice::Held(id) => (&start.hold_keys, &now.hold_keys, id),
         EndChoice::Instruction(id) => (&start.instruction_keys, &now.instruction_keys, id),
+        EndChoice::OfBox(exit) if is_another(start, now, exit) => return Some(EndChoice::AsSpoken),
         _ => return Some(choice.clone()),
     };
     let wrap = |id: String| match choice {

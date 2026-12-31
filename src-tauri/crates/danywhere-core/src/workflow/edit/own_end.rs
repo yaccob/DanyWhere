@@ -91,6 +91,17 @@ pub(crate) fn is_in(values: &ProfileValues, id: &str) -> bool {
     find(values, id).is_some()
 }
 
+/// Whether the exit `id` is the same end of its own in the workflows of `a` and
+/// `b`: at the same event of the same press. Every workflow counts its exits
+/// alike and a copy takes them all, so the number alone says nothing.
+pub(crate) fn is_same_in(a: &ProfileValues, b: &ProfileValues, id: &str) -> bool {
+    let (Some(a), Some(b)) = (find(a, id), find(b, id)) else {
+        return false;
+    };
+    let keys = |exit: &Exit| exit.keys.clone().unwrap_or_default();
+    a.on == b.on && crate::key_sides::same_press(&keys(&a), &keys(&b))
+}
+
 /// The key the exit `id` of the workflow of `values` ends a recording by,
 /// where it is an end of its own. None is known where any other key does.
 pub(crate) fn key_of(values: &ProfileValues, id: &str) -> Option<String> {
