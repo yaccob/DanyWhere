@@ -3610,6 +3610,7 @@
         "noKeyEnds": "В {{circle}} ни одна клавиша не завершает запись.",
         "endOfRecording": "Запись продолжалась бы. Не хватает «{{finish}}» или «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "«{{release}}» отбрасывает запись в {{circle}}, как бы долго ни удерживалась {{key}}.",
         "noRecording": "«{{action}}» невозможно, потому что в {{circle}} запись не идёт.",
         "notAlwaysRecording": "«{{action}}» невозможно: в зависимости от пути в {{circle}} запись не идёт.",
         "recordsAlready": "«{{action}}» невозможно, потому что в {{circle}} уже идёт запись.",

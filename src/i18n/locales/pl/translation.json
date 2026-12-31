@@ -3610,6 +3610,7 @@
         "noKeyEnds": "W {{circle}} żaden klawisz nie kończy nagrania.",
         "endOfRecording": "Nagrywanie trwałoby dalej. Brakuje „{{finish}}” lub „{{discard}}”.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "„{{release}}” odrzuca nagranie w {{circle}}, niezależnie od tego, jak długo {{key}} jest przytrzymany.",
         "noRecording": "„{{action}}” nie jest możliwe, bo w {{circle}} nie trwa nagrywanie.",
         "notAlwaysRecording": "„{{action}}” nie jest możliwe: zależnie od drogi w {{circle}} nie trwa nagrywanie.",
         "recordsAlready": "„{{action}}” nie jest możliwe, bo w {{circle}} już trwa nagrywanie.",

@@ -3610,6 +3610,7 @@
         "noKeyEnds": "{{circle}} मा कुनै कुञ्जीले रेकर्डिङ अन्त्य गर्दैन।",
         "endOfRecording": "रेकर्डिङ चलिरहनेछ। “{{finish}}” वा “{{discard}}” छैन।",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "{{circle}} मा {{key}} जति बेर थिचिराखे पनि “{{release}}” ले रेकर्डिङ खारेज गर्छ।",
         "noRecording": "“{{action}}” सम्भव छैन, किनकि {{circle}} मा कुनै रेकर्डिङ चलिरहेको छैन।",
         "notAlwaysRecording": "“{{action}}” सम्भव छैन: त्यहाँसम्मको बाटोअनुसार {{circle}} मा कुनै रेकर्डिङ चलिरहेको हुँदैन।",
         "recordsAlready": "“{{action}}” सम्भव छैन, किनकि {{circle}} मा पहिल्यै रेकर्डिङ चलिरहेको छ।",

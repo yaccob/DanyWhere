@@ -3610,6 +3610,7 @@
         "noKeyEnds": "{{circle}}では録音を終えるキーがありません。",
         "endOfRecording": "録音が続いてしまいます。「{{finish}}」または「{{discard}}」がありません。",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "{{circle}}では、{{key}} をどれだけ長く押し続けても「{{release}}」で録音が破棄されます。",
         "noRecording": "{{circle}}では録音していないため、「{{action}}」はできません。",
         "notAlwaysRecording": "「{{action}}」はできません: そこへの経路によっては、{{circle}}で録音していません。",
         "recordsAlready": "{{circle}}ではすでに録音中のため、「{{action}}」はできません。",

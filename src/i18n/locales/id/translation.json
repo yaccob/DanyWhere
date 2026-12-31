@@ -3610,6 +3610,7 @@
         "noKeyEnds": "Tidak ada tombol yang mengakhiri rekaman di {{circle}}.",
         "endOfRecording": "Rekaman akan terus berjalan. “{{finish}}” atau “{{discard}}” belum ada.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "“{{release}}” membuang rekaman di {{circle}}, selama apa pun {{key}} ditahan.",
         "noRecording": "“{{action}}” tidak bisa, karena tidak ada rekaman yang berjalan di {{circle}}.",
         "notAlwaysRecording": "“{{action}}” tidak bisa: tergantung jalan ke sana, tidak ada rekaman yang berjalan di {{circle}}.",
         "recordsAlready": "“{{action}}” tidak bisa, karena sudah ada rekaman yang berjalan di {{circle}}.",

@@ -3610,6 +3610,7 @@
         "noKeyEnds": "Nessun tasto termina la registrazione {{circle}}.",
         "endOfRecording": "La registrazione continuerebbe. Manca «{{finish}}» o «{{discard}}».",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "«{{release}}» scarta la registrazione {{circle}}, per quanto a lungo {{key}} sia tenuto premuto.",
         "noRecording": "«{{action}}» non è possibile, perché {{circle}} non è in corso alcuna registrazione.",
         "notAlwaysRecording": "«{{action}}» non è possibile: a seconda del percorso, {{circle}} non è in corso alcuna registrazione.",
         "recordsAlready": "«{{action}}» non è possibile, perché {{circle}} è già in corso una registrazione.",

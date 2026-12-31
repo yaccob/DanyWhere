@@ -3610,6 +3610,7 @@
         "noKeyEnds": "Ingen tangent avslutar inspelningen i {{circle}}.",
         "endOfRecording": "Inspelningen skulle fortsätta. ”{{finish}}” eller ”{{discard}}” saknas.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "”{{release}}” kastar inspelningen i {{circle}}, hur länge {{key}} än hålls nedtryckt.",
         "noRecording": "”{{action}}” går inte, eftersom ingen inspelning pågår i {{circle}}.",
         "notAlwaysRecording": "”{{action}}” går inte: beroende på vägen dit pågår ingen inspelning i {{circle}}.",
         "recordsAlready": "”{{action}}” går inte, eftersom en inspelning redan pågår i {{circle}}.",

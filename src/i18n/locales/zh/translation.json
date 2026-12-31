@@ -3610,6 +3610,7 @@
         "noKeyEnds": "在{{circle}}中没有按键能结束录音。",
         "endOfRecording": "录音会一直继续。缺少“{{finish}}”或“{{discard}}”。",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "在{{circle}}中，无论按住 {{key}} 多久，“{{release}}”都会舍弃录音。",
         "noRecording": "无法“{{action}}”，因为{{circle}}中没有录音在进行。",
         "notAlwaysRecording": "无法“{{action}}”：取决于到达的路径，{{circle}}中可能没有录音在进行。",
         "recordsAlready": "无法“{{action}}”，因为{{circle}}中已经在录音。",

@@ -3610,6 +3610,7 @@
         "noKeyEnds": "Aucune touche ne termine l'enregistrement dans {{circle}}.",
         "endOfRecording": "L'enregistrement continuerait. Il manque « {{finish}} » ou « {{discard}} ».",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "« {{release}} » écarte l'enregistrement dans {{circle}}, quelle que soit la durée pendant laquelle {{key}} est maintenue.",
         "noRecording": "« {{action}} » n'est pas possible, car aucun enregistrement n'est en cours dans {{circle}}.",
         "notAlwaysRecording": "« {{action}} » n'est pas possible : selon le chemin suivi, aucun enregistrement n'est en cours dans {{circle}}.",
         "recordsAlready": "« {{action}} » n'est pas possible, car un enregistrement est déjà en cours dans {{circle}}.",

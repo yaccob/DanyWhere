@@ -3610,6 +3610,7 @@
         "noKeyEnds": "Никой клавиш не завършва записа в {{circle}}.",
         "endOfRecording": "Записът би продължил. Липсва „{{finish}}“ или „{{discard}}“.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
+        "onlyDrops": "„{{release}}“ отхвърля записа в {{circle}}, колкото и дълго да се задържа {{key}}.",
         "noRecording": "„{{action}}“ не е възможно, защото в {{circle}} не тече запис.",
         "notAlwaysRecording": "„{{action}}“ не е възможно: в зависимост от пътя дотам в {{circle}} не тече запис.",
         "recordsAlready": "„{{action}}“ не е възможно, защото в {{circle}} вече тече запис.",
