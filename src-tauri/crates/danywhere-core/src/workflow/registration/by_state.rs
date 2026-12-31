@@ -432,20 +432,22 @@ fn own_binding(combo: &str) -> ShortcutBinding {
 }
 
 /// `how`, with each of `registered` that is down, one of `held`, and stays
-/// ([`keep_held`]) as it is registered ([`how`] of then, `was`).
+/// ([`keep_held`]) as it is registered ([`how`] of then, `was`), whichever
+/// binding `how` has its combination under. Empty where nobody says how, it
+/// stays so.
 pub fn keep_how(
     registered: &BTreeMap<String, ShortcutBinding>,
     was: &BTreeMap<String, How>,
     held: &[String],
     how: &mut BTreeMap<String, How>,
 ) {
-    for (id, how) in how.iter_mut() {
-        let down = registered.get(id).is_some_and(|one| {
-            let mut held = held.iter();
-            held.any(|keys| same_press(keys, &one.current_binding))
-        });
-        if down {
-            *how = was.get(id).copied().unwrap_or_default();
+    if how.is_empty() {
+        return;
+    }
+    for (id, one) in registered.iter().filter(|(id, _)| is_a_dictations(id)) {
+        let mut held = held.iter();
+        if held.any(|keys| same_press(keys, &one.current_binding)) {
+            how.insert(id.clone(), was.get(id).copied().unwrap_or_default());
         }
     }
 }

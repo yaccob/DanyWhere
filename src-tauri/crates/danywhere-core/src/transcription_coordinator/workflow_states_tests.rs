@@ -121,6 +121,9 @@ pub(super) struct Desk {
     pub reached: Vec<String>,
     /// A key down may be taken off: its release isn't reported then.
     pub may_be_taken_off: bool,
+    /// A key down may be registered anew, and is told then as handy-keys tells
+    /// it: its release still, its hold only while it is held back.
+    pub may_be_registered_anew: bool,
     /// How long ago the edge handed in was ([`Self::release_heard_late`]).
     late_ms: u64,
     /// Keys follow each other as they are told, no time between that isn't
@@ -159,6 +162,7 @@ impl Desk {
             busy: false,
             reached: Vec::new(),
             may_be_taken_off: false,
+            may_be_registered_anew: false,
             late_ms: 0,
             fast: false,
             tells_passes: false,
@@ -374,7 +378,9 @@ impl Desk {
                 (Some(at), due) if at <= ms && due.as_ref().is_none_or(|due| at <= due.0) => {
                     self.now = self.now.max(at);
                     let combo = self.held_back.take().expect("held back");
-                    self.tap_through(&combo, TapThroughPhase::Held);
+                    if self.is_still_held_back(&combo) {
+                        self.tap_through(&combo, TapThroughPhase::Held);
+                    }
                 }
                 (_, Some((at, step))) if at <= ms => {
                     self.now = at;
@@ -386,6 +392,13 @@ impl Desk {
         }
         self.now = self.now.max(ms);
         self.shared.app().passes_until(self.now);
+    }
+
+    /// Whether `combo`, held back as it went down, is registered so still.
+    fn is_still_held_back(&self, combo: &str) -> bool {
+        let now = self.hears(combo);
+        let held_back = |now| self.shared.app().holds_back(&now).is_some();
+        !self.may_be_registered_anew || now.is_some_and(held_back)
     }
 
     pub(super) fn binding_of(&self, combo: &str) -> Option<ShortcutBinding> {
@@ -540,7 +553,8 @@ impl Desk {
                 let now = app.registered.get(&binding.id);
                 let is = |now: &ShortcutBinding| now.current_binding == binding.current_binding;
                 let since = app.anew.get(&binding.id).copied().unwrap_or_default();
-                let there = now.is_some_and(is) && since == self.down[at].anew;
+                let as_it_was = self.may_be_registered_anew || since == self.down[at].anew;
+                let there = now.is_some_and(is) && as_it_was;
                 (there, has_states)
             };
             // An end shortcut's press takes it off with the recording, as
@@ -559,10 +573,11 @@ impl Desk {
             let down = &self.down[at];
             let is_held = |ms| down.since + ms <= self.now;
             let is_a_hold = down.held_back_for.is_some_and(is_held);
-            if self.held_back.as_deref() == Some(combo) {
-                self.held_back = None;
+            let still = self.is_still_held_back(combo);
+            let is_a_tap = self.held_back.take_if(|back| back == combo).is_some();
+            if is_a_tap && still {
                 self.tap_through(combo, TapThroughPhase::Tapped);
-            } else if is_a_hold {
+            } else if is_a_hold && still {
                 self.tap_through(combo, TapThroughPhase::Released);
             } else {
                 self.edge(&binding, combo, false);

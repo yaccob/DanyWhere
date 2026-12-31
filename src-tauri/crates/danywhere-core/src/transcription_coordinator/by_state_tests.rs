@@ -1238,6 +1238,25 @@ fn one_key(values: &mut ProfileValues, keys: &str, holds: bool) {
     values.end_keys = vec![key];
 }
 
+/// The defaults with [`one_key`] on `this`, and another profile with it on
+/// `other`.
+fn one_key_each(
+    [this, other]: [&str; 2],
+    holds: bool,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> AppSettings {
+    let settings = factory(platform, library);
+    let mut settings = with_values(settings, platform, |values| one_key(values, this, holds));
+    let work = crate::profiles::profile_for_test(&settings, WORK, "Work", |values| {
+        one_key(values, other, holds);
+        values.workflow = None;
+    });
+    settings.profiles.push(work);
+    stored::settle(&mut settings, platform, None);
+    settings
+}
+
 /// What it is called, whether something is recorded then, and how it is done.
 type Way<'w> = (&'w str, bool, &'w dyn Fn(&mut Desk));
 
@@ -1273,18 +1292,7 @@ fn the_key_of_another_profile_is_there_while_this_one_s_is_down() {
         ("ctrl+shift+f8", false),
         ("ctrl+shift+f7", true),
     ] {
-        let made = |platform, library| {
-            let settings = factory(platform, library);
-            let this = |values: &mut ProfileValues| one_key(values, THIS, holds);
-            let mut settings = with_values(settings, platform, this);
-            let work = crate::profiles::profile_for_test(&settings, WORK, "Work", |values| {
-                one_key(values, other, holds);
-                values.workflow = None;
-            });
-            settings.profiles.push(work);
-            stored::settle(&mut settings, platform, None);
-            settings
-        };
+        let made = |platform, library| one_key_each([THIS, other], holds, platform, library);
         // Held down, a key that holds the recording keeps its profile's keys
         // until it is up (`app_profiles::HeldKey`).
         let ways = ways
@@ -1323,6 +1331,66 @@ fn the_key_of_another_profile_is_there_while_this_one_s_is_down() {
             let told = |one| format!("{other}, holds: {holds}, {what}: {one}");
             wrong.extend(found.into_iter().map(told));
         }
+    }
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
+/// Two profiles hold the recording with different keys. This one's is still down
+/// once its recording is over, the other profile comes to the front, and its key
+/// goes down before this one's is up: neither is registered anew while it is
+/// down, so the other one's hold and its release are heard, and its dictation
+/// ends with its text.
+#[test]
+fn a_hold_key_of_another_profile_holds_on_as_this_one_s_goes_up() {
+    const THIS: &str = "ctrl+alt+f7";
+    const OTHER: &str = "ctrl+alt+f8";
+    let ends: [(&str, fn(&mut Desk)); 2] = [
+        ("a command ended", |desk| desk.commanded(TOGGLE)),
+        ("cancelled", |desk| desk.command(Command::Cancel)),
+    ];
+    let made = |platform, library| one_key_each([THIS, OTHER], true, platform, library);
+    let mut wrong = Vec::new();
+    for (what, end) in ends {
+        let found = on_each(made, |desk, platform, library| {
+            // One registered anew while it is down is told below.
+            desk.may_be_registered_anew = true;
+            desk.press(THIS);
+            desk.until(desk.now + 500);
+            end(desk);
+            heard(desk);
+            let mut anew = Vec::new();
+            let mut taken_off = |desk: &Desk, keys: &str| {
+                let id = desk.binding_of(keys).map(|binding| binding.id);
+                let passes = std::mem::take(&mut desk.shared.app().passes);
+                let mut off = passes.into_iter().flat_map(|(off, _)| off);
+                if off.any(|off| Some(off) == id) {
+                    anew.push(keys.to_string());
+                }
+            };
+            desk.shared.app().passes.clear();
+            desk.profile(Some(WORK));
+            taken_off(desk, THIS);
+            desk.press_after(100, OTHER);
+            taken_off(desk, THIS);
+            desk.release_after(60, THIS);
+            desk.until(desk.now + 500);
+            taken_off(desk, OTHER);
+            desk.release(OTHER);
+            let does: &[&str] = match (platform, library) {
+                (KeyPlatform::Macos, KeyboardImplementation::HandyKeys) => {
+                    &["start_secret", "reveal_recording", "stop_recording"]
+                }
+                _ => &["start_recording", "stop_recording"],
+            };
+            let dictation = is("the other one's key", heard(desk), does, &[]);
+            match (dictation, anew.is_empty()) {
+                (Ok(()), true) => Ok(()),
+                (dictation, _) => Err(format!(
+                    "registered anew while down {anew:?}; {dictation:?}"
+                )),
+            }
+        });
+        wrong.extend(found.into_iter().map(|one| format!("{what}: {one}")));
     }
     assert_eq!(wrong, Vec::<String>::new());
 }

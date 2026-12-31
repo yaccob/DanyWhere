@@ -680,6 +680,54 @@ fn another_profile_s_start_key_is_registered_beside_one_that_is_down() {
     );
 }
 
+/// The hold keys of two profiles share one binding. This one's is down as the
+/// other profile comes to the front, and the other's as this one's goes up: a
+/// pass registers neither anew while it is down, since the library tells the
+/// hold only of a key registered as held back from its press on.
+#[test]
+fn a_hold_key_that_is_down_is_not_registered_anew_as_the_profile_changes() {
+    let id = danywhere_core::start_keys::hold_binding_id("hold");
+    let (this, other) = ("ctrl+shift+f7", "ctrl+shift+f8");
+    let beside = danywhere_core::workflow::decide::binding_in_state(&format!("key:{other}"));
+    for (implementation, how, told) in [
+        (
+            KeyboardImplementation::HandyKeys,
+            How::HeldBack(300),
+            ", held back for 300 ms",
+        ),
+        (KeyboardImplementation::Tauri, How::AtOnce, ""),
+    ] {
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(implementation, &log);
+        let mut following = Following::new();
+        let mut pass = |keys: &str, held: &[&str]| {
+            let before = log.lines().len();
+            following.sync(&backend, || Target {
+                how: [(id.clone(), how)].into(),
+                held: held.iter().map(|keys| keys.to_string()).collect(),
+                ..target(&[(&id, keys)])
+            });
+            log.lines().split_off(before)
+        };
+        let does = |what: &str, id: &str, keys: &str| {
+            let library = crate::shortcut::backend::fake::name(implementation);
+            let told = if what == "register" { told } else { "" };
+            format!("{library}: {what} {id} {keys}{told}")
+        };
+        assert_eq!(pass(this, &[]), [does("register", &id, this)]);
+        let in_front = pass(other, &[this]);
+        assert_eq!(in_front, [does("register", &beside, other)], "{this} down");
+        assert_eq!(pass(other, &[this, other]), [""; 0], "both down");
+        let up = pass(other, &[other]);
+        assert_eq!(up, [does("unregister", &id, this)], "{other} down");
+        let at_rest = [
+            does("unregister", &beside, other),
+            does("register", &id, other),
+        ];
+        assert_eq!(pass(other, &[]), at_rest, "none down");
+    }
+}
+
 #[test]
 fn a_refused_registration_is_reported_and_a_refused_unregistration_forgotten() {
     let log = CallLog::default();
