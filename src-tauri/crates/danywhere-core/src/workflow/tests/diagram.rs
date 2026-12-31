@@ -1260,3 +1260,44 @@ fn a_circle_reached_before_and_after_its_hold_time_is_two_states() {
     let found = against_run(&workflow, &one);
     assert!(!found.drawn_not_run.is_empty(), "{found:?}");
 }
+
+/// ↩ and ⇧↩ lead to one state, which has a release for each: the picture shows
+/// it once with each key down, and there the release of that one alone, whichever
+/// is drawn first. So the compact picture has a tap of each.
+#[test]
+fn two_combinations_on_one_key_each_have_their_own_release() {
+    let mut releases = ["return", "shift+return"];
+    for _ in 0..2 {
+        let mut workflow = Workflow::new(300);
+        let start = vec![Step::of(Action::StartRecording)];
+        workflow.exits = vec![
+            exit("start", 0, On::Press, Some("f8"), 1, start),
+            exit("a", 1, On::Press, Some("return"), 2, vec![]),
+            exit("b", 1, On::Press, Some("shift+return"), 2, vec![]),
+        ];
+        let up = |keys: &&str| exit(keys, 2, On::Release, Some(keys), 0, ending());
+        workflow.exits.extend(releases.iter().map(up));
+        let drawn = diagram(&workflow);
+        let found = against_run(&workflow, &drawn);
+        assert!(found.is_empty(), "{found:?}");
+        let end = "stop_recording · recognize · history · insert";
+        let expected = [
+            "0[] press f8 -> 1[]: start_recording".to_string(),
+            "1[] press return -> 2[return]: ".to_string(),
+            "1[] press shift+return -> 2[shift+return]: ".to_string(),
+            format!("2[return] release return -> rest: {end}"),
+            format!("2[shift+return] release shift+return -> rest: {end}"),
+        ];
+        assert_eq!(sorted(lines(&drawn)), expected, "{releases:?}");
+        let taps = super::super::diagram::taps(&workflow, &drawn, &[]);
+        let keys = |at: u32| drawn.transitions[at as usize].keys.as_str();
+        let mut taps: Vec<_> = taps
+            .iter()
+            .map(|tap| (keys(tap.presses[0]), keys(tap.release)))
+            .collect();
+        taps.sort();
+        let each = [("return", "return"), ("shift+return", "shift+return")];
+        assert_eq!(taps, each, "{releases:?}");
+        releases.reverse();
+    }
+}

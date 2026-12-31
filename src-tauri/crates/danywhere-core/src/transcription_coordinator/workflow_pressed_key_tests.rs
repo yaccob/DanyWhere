@@ -13,7 +13,7 @@ use crate::end_run::{key_of, plan_after};
 use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::transcription_coordinator::Command;
-use crate::workflow::edit::Edit;
+use crate::workflow::edit::{Edit, Target};
 use crate::workflow::orders::KeptKeys;
 use crate::workflow::{Action, On, Step as WorkflowStep, PRESSED_KEY};
 
@@ -534,5 +534,118 @@ fn the_key_that_ends_a_recording_a_service_began_is_named_too() {
         desk.tap("space");
         assert!(!desk.records(), "{name}");
         assert_eq!(desk.shared.app().ended_with, ["space"], "{name}");
+    });
+}
+
+// ---- Two combinations on one key ---------------------------------------------
+
+/// Drawn box by box, each key with its release: F8 begins a dictation in the
+/// state [`SWITCH`] leads to. During it ↩ and ⇧↩ lead to one state, which has a
+/// release for each of `releases`, in their order: its text goes in, and the key
+/// of that exit follows.
+fn releasing(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    releases: &[&str],
+) -> AppSettings {
+    let [on, begins, down, off] = [3, 4, 5, 6].map(Target::New);
+    let mut edits = vec![
+        exit(REST_, On::Press, SWITCH, on),
+        exit(on, On::Release, SWITCH, TWO),
+        exit(TWO, On::Press, SWITCH, off),
+        exit(off, On::Release, SWITCH, REST_),
+        doing(
+            exit(TWO, On::Press, "f8", begins),
+            &[Action::StartRecording],
+        ),
+        exit(begins, On::Release, "f8", THREE),
+        exit(THREE, On::Press, "return", down),
+        exit(THREE, On::Press, "shift+return", down),
+    ];
+    let ends = [
+        Action::StopRecording,
+        Action::Recognize,
+        Action::History,
+        Action::Insert,
+    ];
+    edits.extend(releases.iter().map(|keys| {
+        let up = exit(down, On::Release, keys, TWO);
+        sending(doing(up, &ends))
+    }));
+    let settings = factory(platform, library);
+    drawn_on_the_page(&settings, DEFAULT_PROFILE_ID, edits, platform)
+}
+
+/// What follows the text of a dictation during which each of `keys` goes down
+/// in this order and then up, the last one first: the second one is the same key
+/// held on, with ⇧ gone or added.
+fn let_go_of(
+    at: (KeyPlatform, KeyboardImplementation),
+    releases: &[&str],
+    keys: &[&str],
+) -> Vec<Vec<AppendKey>> {
+    let settings = releasing(at.0, at.1, releases);
+    let mut desk = Desk::new(&settings, at.0, at.1);
+    desk.may_be_taken_off = true;
+    desk.tap(SWITCH);
+    desk.tap("f8");
+    assert!(desk.records(), "{at:?}: begun");
+    desk.until(desk.now + 1_000);
+    for key in keys {
+        desk.press(key);
+        assert!(desk.records(), "{at:?}, {keys:?}: goes on while it is down");
+    }
+    for key in keys.iter().rev() {
+        desk.release(key);
+    }
+    desk.until(desk.now + 3_000);
+    assert!(!desk.records(), "{at:?}, {keys:?}: ended");
+    desk.finish();
+    followed(&desk, &settings, at.0)
+}
+
+/// A key that goes with the text may send a message, so it is the one that was
+/// pressed.
+#[test]
+fn of_two_combinations_on_one_key_the_one_that_was_pressed_follows_the_text() {
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let at = (platform, library);
+        for releases in [["return", "shift+return"], ["shift+return", "return"]] {
+            for keys in [
+                &["return"][..],
+                &["shift+return"],
+                // ⇧ goes up first, and the system repeats the key without it.
+                &["shift+return", "return"],
+                // ⇧ comes only once the key is down.
+                &["return", "shift+return"],
+            ] {
+                let pressed = key_of(keys[0]).expect(keys[0]);
+                let follows = let_go_of(at, &releases, keys);
+                assert_eq!(
+                    follows,
+                    [vec![pressed]],
+                    "{name}, {releases:?}: {keys:?} down"
+                );
+            }
+        }
+    });
+}
+
+/// It is the key's then, whatever modifiers were down.
+#[test]
+fn a_release_drawn_for_one_combination_alone_follows_the_text_for_either() {
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let at = (platform, library);
+        for keys in ["return", "shift+return"] {
+            let drawn = key_of("return").expect("return");
+            let follows = let_go_of(at, &["return"], &[keys]);
+            assert_eq!(follows, [vec![drawn]], "{name}, ↩ alone: {keys}");
+        }
     });
 }

@@ -7,6 +7,7 @@ use super::super::diagram::main_key;
 use super::super::tests::{ending, exit};
 use super::*;
 
+mod as_pressed;
 mod beside_a_key_down;
 mod not_running;
 mod up_meanwhile;

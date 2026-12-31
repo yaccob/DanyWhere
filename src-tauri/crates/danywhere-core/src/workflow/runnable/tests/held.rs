@@ -212,3 +212,29 @@ fn a_key_pressed_to_drop_the_recording_drops_it_going_up() {
         assert_all_run_and_drop(&[&DICTATION[..], &tap].concat(), &[]);
     }
 }
+
+/// F6 and ⇧F6 lead to one state, which has a release for each: what the one
+/// lacks further on is nothing to the other, whichever is drawn first.
+#[test]
+fn of_two_releases_of_one_key_the_one_of_the_combination_pressed_counts() {
+    let mut releases = [
+        (2, On::Release, "f6", 3, NOTHING),
+        (2, On::Release, "shift+f6", 0, END),
+    ];
+    for _ in 0..2 {
+        let boxes = [
+            &[
+                (0, On::Press, "f5", 1, START),
+                (1, On::Press, "f6", 2, NOTHING),
+                (1, On::Press, "shift+f6", 2, NOTHING),
+            ][..],
+            &releases,
+        ]
+        .concat();
+        assert!(runs_at(&boxes, "1 press shift+f6", &[]), "{releases:?}");
+        let shift = [("shift+f6", false)];
+        assert!(runs_at(&boxes, "2 release shift+f6", &shift));
+        assert!(!runs_at(&boxes, "1 press f6", &[]), "{releases:?}");
+        releases.reverse();
+    }
+}
