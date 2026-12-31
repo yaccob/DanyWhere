@@ -22,7 +22,7 @@ import type {
   WorkflowTransition,
   WorkflowView,
 } from "@/bindings";
-import { mainKeyOf } from "@/lib/keyPress";
+import { mainKeyOf, shareMainKey } from "@/lib/keyPress";
 import { either, marked, unmarked } from "@/lib/keyedText";
 import {
   formatKeyCombination,
@@ -428,15 +428,13 @@ export const pressedTogether = (
   ways: readonly Pick<DrawTransition, "on" | "key" | "more">[],
 ): string[][] => {
   if (keys.length === 0) return [];
-  const [together] = [
-    ...ways
-      .filter(({ on }) => on !== "release")
-      .map((way) => keys.filter((key) => combosOf(way).includes(key)))
-      .filter((those) => those.includes(keys[0])),
-    [keys[0]],
-  ].sort((a, b) => b.length - a.length);
-  const rest = keys.filter((key) => !together.includes(key));
-  return [together, ...pressedTogether(rest, ways)];
+  const together = ways
+    .filter(({ on }) => on !== "release")
+    .map((way) => keys.filter((key) => combosOf(way).includes(key)))
+    .sort((a, b) => b.length - a.length)
+    .find((those) => those.includes(keys[0])) ?? [keys[0]];
+  const isLeft = (key: string) => !together.includes(key);
+  return [together, ...pressedTogether(keys.filter(isLeft), ways)];
 };
 
 /** Every state from `first` on, the nearest first. */
@@ -490,9 +488,7 @@ export function releasesLacked(
     const down = into.filter(
       ({ on, key, more }) =>
         (on === "press" || on === "time") &&
-        combosOf({ key, more }).some(
-          (one) => mainKeyOf(one) === mainKeyOf(keys),
-        ),
+        shareMainKey(combosOf({ key, more }), [keys]),
     );
     const first = (those: LackingWay[]) =>
       comesTo.find((state) => those.some(({ to }) => to === state));
@@ -745,44 +741,39 @@ export function graphOf(
   );
   // Each place once, whichever ways lack it, and one for all the keys any of
   // which one press is on.
-  const places = [...new Set(missed.flat().map(({ from }) => from))].flatMap(
-    (from) => {
-      const there = missed.flat().filter((one) => one.from === from);
-      const keys = [...new Set(there.map(({ keys }) => keys))];
-      return pressedTogether(keys, lined).map(
-        ([keys, ...more]): LackedRelease => ({
-          from,
-          keys,
-          ...(more.length > 0 && { more }),
-        }),
-      );
-    },
-  );
-  const ways = lined.map((way, at): LinedTransition => {
-    const releases = places.filter(({ from, keys, more = [] }) =>
-      missed[at].some(
-        (one) => one.from === from && [keys, ...more].includes(one.keys),
-      ),
+  const all = missed.flat();
+  const places = [...new Set(all.map(({ from }) => from))].flatMap((from) => {
+    const there = all.filter((one) => one.from === from);
+    const keys = [...new Set(there.map(({ keys }) => keys))];
+    return pressedTogether(keys, lined).map(
+      ([key, ...more]): LinedTransition => ({
+        from,
+        on: "release",
+        key,
+        ...(more.length > 0 && { more }),
+        other: false,
+        to: null,
+        sig: "missing release",
+        text: "",
+        steps: [],
+        actions: [],
+        muted: false,
+        dead: deadStates.has(from),
+        missing: true,
+      }),
     );
+  });
+  const ways = lined.map((way, at): LinedTransition => {
+    const releases = places
+      .filter((place) =>
+        missed[at].some(
+          ({ from, keys }) =>
+            from === place.from && combosOf(place).includes(keys),
+        ),
+      )
+      .map(({ from, key, more }) => ({ from, keys: key, more }));
     return releases.length > 0 ? { ...way, releases } : way;
   });
-  const lacking = places.map(
-    ({ from, keys, more }): LinedTransition => ({
-      from,
-      on: "release",
-      key: keys,
-      ...(more && { more }),
-      other: false,
-      to: null,
-      sig: "missing release",
-      text: "",
-      steps: [],
-      actions: [],
-      muted: false,
-      dead: deadStates.has(from),
-      missing: true,
-    }),
-  );
   const graph: LinedGraph = {
     states: view.diagram.states.map((state, index) => ({
       held: state.held,
@@ -793,7 +784,7 @@ export function graphOf(
       phase: state.phase,
       dead: deadStates.has(index),
     })),
-    trans: [...ways, ...lacking],
+    trans: [...ways, ...places],
   };
   return compact ? compacted(graph, taps) : graph;
 }

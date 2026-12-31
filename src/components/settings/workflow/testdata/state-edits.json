@@ -36,11 +36,11 @@
   },
   {
     "name": "another key",
-    "edit": { "op": "change_key", "exits": ["$switch"], "keys": "ctrl+f8" }
+    "edit": { "op": "set_keys", "exit": "$switch", "keys": ["ctrl+f8"] }
   },
   {
     "name": "another key back, too",
-    "edit": { "op": "change_key", "exits": ["$back"], "keys": "ctrl+f8" }
+    "edit": { "op": "set_keys", "exit": "$back", "keys": ["ctrl+f8"] }
   },
   {
     "name": "a dictation on a letter, back in the state",

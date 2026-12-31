@@ -128,7 +128,11 @@ const renamed = picture(
   ],
 );
 {
-  const followed = followPicture(before, renamed, { from: "a", to: "f6" });
+  const followed = followPicture(before, renamed, {
+    from: "a",
+    to: "f6",
+    only: ["x1", "x2", "x3"],
+  });
   assert.deepEqual(chosenThere(box(2), followed), box(2));
   assert.deepEqual([...changedBoxes(before, renamed, followed)], [0, 1, 2]);
   // Nobody said so: another key is another box.

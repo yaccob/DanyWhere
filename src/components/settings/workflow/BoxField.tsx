@@ -2,10 +2,10 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, OtherKey, WorkflowEditing } from "@/bindings";
 import type { Scope } from "@/lib/profileScope";
-import { keysOfExit, shareKeys } from "@/lib/keyPress";
+import { keysOfExit, shareMainKey } from "@/lib/keyPress";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
-import { OTHER_KEY, type ValueWords } from "@/lib/workflowDiagram/fromView";
+import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { Button } from "../../ui/Button";
 import { useLayerValues } from "./ActionRows";
 import { AddRelease } from "./AddRelease";
@@ -154,7 +154,10 @@ export const BoxField: React.FC<
   const atRest =
     first.on === "press"
       ? first.from === 0
-      : editing.exits.some((one) => one.from === 0 && shareKeys(one, exit));
+      : editing.exits.some(
+          (one) =>
+            one.from === 0 && shareMainKey(keysOfExit(one), keysOfExit(exit)),
+        );
   const on = press && exit.on === "release" ? "tap" : (exit.on as FormEvent);
   const runs = phaseAt(drawn, box.from);
   const called = press
@@ -211,21 +214,11 @@ export const BoxField: React.FC<
    * each half of a tap or a hold, which are shown as one. */
   const setKeys = (next: string[]) => {
     const halves = onKey.map((one) => ({
+      op: "set_keys" as const,
       exit: one.id,
       keys: keysNow(one, next, { all, onKey, exits: editing.exits }),
     }));
-    const isOne = [next, ...halves.map(({ keys }) => keys)].every(
-      (keys) => keys.length === 1,
-    );
-    void onEdit(
-      isOne && all.length === 1
-        ? { op: "change_key", exits: idsOf(onKey), keys: next[0] }
-        : several(
-            halves
-              .filter(({ keys }) => keys.length > 0)
-              .map((half) => ({ op: "set_keys", ...half })),
-          ),
-    );
+    void onEdit(several(halves.filter(({ keys }) => keys.length > 0)));
   };
   /** What each of several lacks, and what they all do. */
   const stopped = stoppedKeys(box, around);
@@ -276,8 +269,7 @@ export const BoxField: React.FC<
                 `${atRest ? "workflow" : "workflow_state"}:${first.id}:${now}`
             : undefined
         }
-        onKey={(keys) => setKeys([keys])}
-        onKeys={all.includes(OTHER_KEY) ? undefined : setKeys}
+        onKeys={setKeys}
         noteOf={noteOf}
         events={press ? eventsOfWhole(events) : events}
         on={on}

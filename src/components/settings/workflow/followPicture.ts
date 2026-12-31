@@ -8,7 +8,7 @@
  * new key of a box put on another alone.
  */
 import type { WorkflowEditing } from "@/bindings";
-import { keysOfExit, mainKeyOf } from "@/lib/keyPress";
+import { keysOfExit, shareMainKey } from "@/lib/keyPress";
 import {
   combosOf,
   type Drawn,
@@ -27,9 +27,8 @@ export type Chosen =
 export interface Renamed {
   from: string;
   to: string;
-  /** At these exits alone, by their ids before it; everywhere where there
-   * are none. */
-  only?: string[];
+  /** At these exits, by their ids before it. */
+  only: string[];
 }
 
 export const boxOf = (
@@ -107,9 +106,7 @@ export const followPicture = (
   renamed?: Renamed | null,
 ): Followed => {
   const now = ({ key, exits }: DrawnBox) =>
-    renamed &&
-    key === renamed.from &&
-    (!renamed.only || share(renamed.only, exits))
+    renamed && key === renamed.from && share(renamed.only, exits)
       ? renamed.to
       : key;
   const waysBefore = waysOf(before, now);
@@ -129,11 +126,9 @@ export const followPicture = (
   /** Whether the keys down at both are the same. Where only some boxes got
    * the new key, a circle may have either down. */
   const heldAlike = (a: DrawnCircle, b: DrawnCircle) => {
-    const { from, to, only } = renamed ?? {};
+    const { from, to } = renamed ?? {};
     const held = a.held.map((key) => (key === from && to ? to : key));
-    return (
-      sameKeys(held, b.held) || (only !== undefined && sameKeys(a.held, b.held))
-    );
+    return sameKeys(held, b.held) || sameKeys(a.held, b.held);
   };
   /** Whether a key does the same at both, or leads to both: a deleted
    * circle's number and its exits' ids go to the next new one, so these alone
@@ -186,10 +181,7 @@ export const followPicture = (
   // first, before its press.
   const sameExit = (a: DrawnBox, b: DrawnBox) =>
     share(a.exits, b.exits) &&
-    share(
-      combosOf({ ...a, key: now(a) }).map(mainKeyOf),
-      combosOf(b).map(mainKeyOf),
-    );
+    shareMainKey(combosOf({ ...a, key: now(a) }), combosOf(b));
   pairBoxes((a, b) => sameExit(a, b) && a.exits[0] === b.exits[0]);
   pairBoxes(sameExit);
   for (const a of before.boxes) {
@@ -262,9 +254,7 @@ export const renumbered = (
   const exitNow = (id: string): string | null => {
     const was = before.editing?.exits.find((exit) => exit.id === id);
     if (!was) return null;
-    const isRenamed =
-      was.keys === renamed?.from &&
-      (!renamed?.only || renamed.only.includes(id));
+    const isRenamed = was.keys === renamed?.from && renamed?.only.includes(id);
     // Two exits of a state share none, whichever of them came or went.
     const keys = [...keysOfExit(was), ...(isRenamed ? [renamed.to] : [])];
     const from = circles.get(was.from);

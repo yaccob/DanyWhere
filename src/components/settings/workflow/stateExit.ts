@@ -11,7 +11,7 @@
  * added along (user, 2026-12-29), the page says which one is missing.
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
-import { isAmong, keysOfExit, shareKeys } from "@/lib/keyPress";
+import { isAmong, keysOfExit, shareMainKey } from "@/lib/keyPress";
 import { effect, effectsOf, passing, SWITCH, type Effect } from "./boxActions";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import type { AddedExit } from "./NewCommandField";
@@ -76,18 +76,14 @@ export const releaseBeside = (
   { circles }: Pick<DrawnCircle, "circles">,
   { keys, more = [] }: Releasing,
 ): WorkflowEdit | null => {
-  const presses = exits.filter(
-    (one) =>
-      one.on === "press" &&
-      circles.includes(one.to) &&
-      isAmong(keysOfExit(one), keys),
-  );
-  const [beside, another] = exits.filter(
-    (one) =>
-      one.on === "release" &&
-      circles.includes(one.from) &&
-      presses.some((press) => shareKeys(press, one)),
-  );
+  const pressed = exits
+    .filter(({ on, to }) => on === "press" && circles.includes(to))
+    .map(keysOfExit)
+    .filter((all) => isAmong(all, keys))
+    .flat();
+  const [beside, another] = exits
+    .filter(({ on, from }) => on === "release" && circles.includes(from))
+    .filter((one) => shareMainKey(pressed, keysOfExit(one)));
   if (!beside || another || isAmong(keysOfExit(beside), keys)) return null;
   return {
     op: "set_keys",

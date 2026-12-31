@@ -332,10 +332,9 @@ describe("changing the workflow", () => {
     const before = button.getAttribute("aria-label");
     await press(button);
     await pressKeys("ControlLeft", "KeyE");
-    const edit = lastEdit()[1] as { op: string; exits: string[]; keys: string };
-    expect(edit.op).toBe("change_key");
-    expect(edit.exits.length).toBe(1);
-    expect(edit.keys).toBe("ctrl+e");
+    const edit = lastEdit()[1] as { op: string; keys: string[] };
+    expect(edit.op).toBe("set_keys");
+    expect(edit.keys).toEqual(["ctrl+e"]);
     expect(before).toContain("Space");
   });
 
@@ -348,7 +347,7 @@ describe("changing the workflow", () => {
     const panel = screen.getByTestId("workflow-box");
     await press(within(panel).getByRole("button", { name: CHANGE_KEY }));
     await pressKeys("ControlLeft", "ShiftLeft", "KeyV");
-    expect((lastEdit()[1] as { op: string }).op).toBe("change_key");
+    expect((lastEdit()[1] as { op: string }).op).toBe("set_keys");
     expect(message()).toBe(
       "Not saved: that key belongs to the shortcut “Paste Last Transcript”; one press would set off both.",
     );

@@ -117,7 +117,6 @@ export const StateExitField: React.FC<
   const why: Impossible | null = impossible(editing, circle, form);
   const refused =
     why === null && code !== null ? refusalSentence(code, t) : null;
-  const putKeys = ([first, ...more]: string[]) => put({ keys: first, more });
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, called);
   const events = eventsForNew(downHere, keys, runs);
@@ -244,11 +243,10 @@ export const StateExitField: React.FC<
       // Rest takes no letter alone where it could never be typed again
       // (`key_combo::registration`); any other state does.
       captureId={(at) => `${atRest ? "workflow" : "workflow_state"}:new:${at}`}
-      onKey={(next) => putKeys([next])}
       // One it has already stands there.
       onKeys={(next) => {
         if (next.every((key, at) => !isAmong(next.slice(0, at), key)))
-          putKeys(next);
+          put({ keys: next[0], more: next.slice(1) });
       }}
       events={events}
       on={on}

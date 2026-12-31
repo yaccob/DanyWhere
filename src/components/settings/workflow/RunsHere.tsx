@@ -21,6 +21,7 @@ import type { FieldProps } from "./BoxField";
 import { drawnName } from "./circleNames";
 import type { Chosen } from "./followPicture";
 import type { Missing } from "./notRunning";
+import { several } from "./workflowEdits";
 import { WarningSign } from "./WarningSign";
 import { boxEvent } from "./wayWords";
 
@@ -104,7 +105,11 @@ export const RunsHere: React.FC<{
               size="sm"
               className="max-w-full text-start"
               onClick={() =>
-                void onEdit({ op: "rename_key", from: keys[0], to: own })
+                void onEdit(
+                  several(
+                    all.map((exit) => ({ op: "set_keys", exit, keys: [own] })),
+                  ),
+                )
               }
             >
               <KeyedText

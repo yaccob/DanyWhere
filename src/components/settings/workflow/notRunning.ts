@@ -303,28 +303,23 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
     switch (lack.kind) {
       case "release": {
         const circle = nameLacked(lack, box, around, "in");
-        const says = (keys: readonly string[]) =>
-          t(`${N}.release`, { ...releaseOf(...keys), circle });
-        const releases = releasesOf(lack, box, around);
-        return releases.length > 0
-          ? releases.map((one) => ({
-              text: says([one.keys, ...(one.more ?? [])]),
-              releases: [one],
-            }))
-          : { text: says(lack.keys), releases };
+        const found = releasesOf(lack, box, around);
+        const all = found.map(({ keys, more = [] }) => [keys, ...more]);
+        return (all.length > 0 ? all : [[...lack.keys]]).map((keys, at) => ({
+          text: t(`${N}.release`, { ...releaseOf(...keys), circle }),
+          releases: found.slice(at, at + 1),
+        }));
       }
       case "down-at-rest": {
         // The program names each key by itself.
         const down = said.flatMap((one) =>
           one.kind === lack.kind && one.exit === lack.exit ? one.keys : [],
         );
-        return pressedTogether(down, drawn.boxes)
-          .filter((keys) => keys.some((key) => lack.keys.includes(key)))
-          .map((keys) =>
-            atItsBox(ofLack(lack), box, around, () =>
-              t(`${N}.releaseAtRest`, releaseOf(...keys)),
-            ),
-          );
+        return pressedTogether(down, drawn.boxes).map((keys) =>
+          atItsBox(ofLack(lack), box, around, () =>
+            t(`${N}.releaseAtRest`, releaseOf(...keys)),
+          ),
+        );
       }
       case "way-to-rest": {
         const circle = nameLacked(lack, box, around, "from");

@@ -21,8 +21,6 @@ export type WorkflowEdit =
   | { op: "set_event"; exit: string; on: string; keys: string | null }
   /** All the combinations of `exit`, or of the one added right before it. */
   | { op: "set_keys"; exit?: string; keys: string[] }
-  | { op: "rename_key"; from: string; to: string }
-  | { op: "change_key"; exits: string[]; keys: string }
   | { op: "set_target"; exit: string; to: WorkflowTarget }
   | {
       op: "add_exit";

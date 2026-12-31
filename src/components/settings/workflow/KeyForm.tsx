@@ -4,6 +4,7 @@ import { KeyedText } from "@/components/shared/KeyedText";
 import { marked } from "@/lib/keyedText";
 import { identicalPress } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { FieldSection } from "./FieldSection";
@@ -32,11 +33,8 @@ export const KeyForm: React.FC<{
   /** Keys that can be meant without pressing one: those down there. */
   among?: readonly string[];
   captureId?: (now: number) => string;
-  /** Its one key chosen. */
-  onKey: (keys: string) => void;
-  /** Gives it these, one changed, gone or added; none where it is on "any other
-   * key". */
-  onKeys?: (all: string[]) => void;
+  /** Gives it these, one chosen, changed, gone or added. */
+  onKeys: (all: string[]) => void;
   /** What is to be said of one of several, at its row. */
   noteOf?: (keys: string) => React.ReactNode;
   events: readonly EventHere[];
@@ -57,7 +55,6 @@ export const KeyForm: React.FC<{
   all,
   among = [],
   captureId,
-  onKey,
   onKeys,
   noteOf,
   events,
@@ -72,7 +69,8 @@ export const KeyForm: React.FC<{
   foot,
 }) => {
   const { t } = useTranslation();
-  const [keys = ""] = all;
+  const shown = all.length > 0 ? all : [""];
+  const [keys] = shown;
   const named = (which: string) => formatKeyCombination(which, os, t);
   const options = events.map(({ on: value, cannot }) => ({
     value,
@@ -119,10 +117,10 @@ export const KeyForm: React.FC<{
               text: named(value),
             }))}
             selectedValue={keys}
-            onSelect={onKey}
+            onSelect={(next) => onKeys([next])}
           />
         )}
-        {(keys ? all : [""]).map((one) => (
+        {shown.map((one) => (
           <div
             key={one}
             role={one ? "group" : undefined}
@@ -153,16 +151,15 @@ export const KeyForm: React.FC<{
                 }
                 pressKeys={pressKeys}
                 onAdd={(next) => {
-                  if (all.length < 2) onKey(next);
-                  else if (!identicalPress(one, next))
-                    onKeys?.(all.map((key) => (key === one ? next : key)));
+                  if (!identicalPress(one, next))
+                    onKeys(shown.map((key) => (key === one ? next : key)));
                 }}
                 onCapturingChange={onCapturing}
               />
             ) : (
               <KeyedText text={marked(one)} />
             )}
-            {onKeys && all.length > 1 && (
+            {all.length > 1 && (
               <button
                 type="button"
                 className={FIELD_BUTTON}
@@ -177,7 +174,7 @@ export const KeyForm: React.FC<{
             {noteOf?.(one)}
           </div>
         ))}
-        {keys && captureId && onKeys && (
+        {keys && captureId && keys !== OTHER_KEY && (
           <AddKeyButton
             captureId={captureId}
             label={`+ ${t("settings.workflow.list.key")}`}

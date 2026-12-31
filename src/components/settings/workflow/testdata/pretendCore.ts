@@ -709,11 +709,6 @@ export const editedBy = (
             : exit,
         );
         return;
-      case "rename_key":
-        exits = exits.map((exit) =>
-          exit.keys === one.from ? { ...exit, keys: one.to } : exit,
-        );
-        return;
       case "set_keys": {
         const of = one.exit ?? exits[exits.length - 1].id;
         exits = exits.map((exit) =>
@@ -723,13 +718,6 @@ export const editedBy = (
         );
         return;
       }
-      case "change_key":
-        exits = exits.map((exit) =>
-          one.exits.includes(exit.id)
-            ? { ...exit, keys: one.keys, more_keys: undefined }
-            : exit,
-        );
-        return;
       default:
         throw new Error(`The pretended program knows no ${one.op}`);
     }

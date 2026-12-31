@@ -622,3 +622,44 @@ test("what each of several keys lacks is said once for all of them", async () =>
   ).toHaveLength(1);
   expect(within(runs).getAllByRole("button")).toHaveLength(1);
 });
+
+test("the key of the next transition too is given to those the button means, and to no list", async () => {
+  const ways: Way[] = [
+    ...HIS.slice(0, 2),
+    [2, "press", "f7", 3],
+    [3, "release", "f10", 0, ENDS],
+    [2, "press", "f8", 4],
+    [4, "press", "f10 f11", 0, ENDS],
+  ];
+  const [, , own, next] = made(ways).exits;
+  await show(ways, {
+    more: {
+      other_keys: [
+        {
+          id: own.id,
+          next: [next.id],
+          before: false,
+          keys: ["f10"],
+          all: [next.id],
+        },
+      ],
+    },
+  });
+  await open("press F7");
+  await press(button(/^Use F7 Also/));
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["f7"]);
+  expect(keysOn(4, "press")).toEqual(["f10 f11"]);
+});
+
+test("the release of the main key alone takes a key that is missing there, whatever is held at the press", async () => {
+  await show([
+    ...HIS.slice(0, 2),
+    [2, "press", "shift+return space", 3],
+    [3, "release", "return", 0, ENDS],
+  ]);
+  await open("press ⇧↩ or Space");
+  await press(button("Add the Release"));
+  await settle();
+  expect(keysOn(3, "release")).toEqual(["return space"]);
+});

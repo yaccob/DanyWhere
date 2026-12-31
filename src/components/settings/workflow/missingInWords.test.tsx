@@ -805,9 +805,9 @@ const keyChanged = async (
   keysAt?: WorkflowEditing["keys_at"],
 ) => {
   const next = editedBy(made(ways), {
-    op: "change_key",
-    exits: ["w2"],
-    keys,
+    op: "set_keys",
+    exit: "w2",
+    keys: [keys],
   }) as Pretended;
   await show(next, undefined, keysAt);
 };

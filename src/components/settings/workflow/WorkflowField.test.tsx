@@ -152,15 +152,10 @@ const change = (edit: Record<string, unknown>) => {
     case "set_hold_ms":
       view.hold_ms = edit.ms as number;
       break;
-    case "rename_key":
-      view = JSON.parse(
-        JSON.stringify(view).split(`"${edit.from}"`).join(`"${edit.to}"`),
-      );
-      break;
-    case "change_key":
+    case "set_keys":
       for (const transition of all)
-        if ((edit.exits as string[]).includes(transition.exit ?? ""))
-          transition.keys = edit.keys as string;
+        if (transition.exit === edit.exit)
+          transition.keys = (edit.keys as string[])[0];
       break;
     case "several":
       for (const one of edit.edits as Record<string, unknown>[]) change(one);
@@ -1004,7 +999,7 @@ describe("what stands in the field", () => {
         await button(/^Change Key/);
         await pressKeys("ControlLeft", "KeyE");
       }),
-    ).toEqual([2, "change_key"]);
+    ).toEqual([2, "set_keys"]);
     expect(
       await taken(async () => {
         await on(tapped());

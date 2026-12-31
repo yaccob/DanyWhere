@@ -240,8 +240,8 @@ const needsEntry = (steps: readonly Step[], byCommand: boolean): boolean =>
   (byCommand || steps.some((step) => step.do === "start_instruction"));
 
 /** `steps` of a transition on the key `was` for one on `now`: the key it lets
- * through itself is that one, as the program has it where a key gets another
- * name (`rename_key`); one held down beside it stays. In the form of a new
+ * through itself is that one, as the program has it where a transition gets
+ * another key (`set_keys`); one held down beside it stays. In the form of a new
  * transition its own is "", whichever key is chosen there in the end. */
 export const passing = (steps: Step[], was: string, now: string): Step[] =>
   steps.map((step) =>

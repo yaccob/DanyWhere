@@ -68,26 +68,21 @@ const askBeside = async (scope: Scope, change: PlannedChange) =>
     ? askBeforeReplacing([change])
     : { layers: [], follows: [], undo: [] };
 
-/** The key an edit gives another name, everywhere or at some boxes; `keyOf`:
+/** The key an edit gives another name at some boxes; `keyOf`:
  * the key those are on, of several the first, which may go or change among the
  * others. */
 const renamedBy = (
   edit: WorkflowEdit,
   keyOf: (exits: string[]) => string | null,
 ): Renamed | null => {
-  if (edit.op === "rename_key") return { from: edit.from, to: edit.to };
   const made = (edit.op === "several" ? edit.edits : [edit]).flatMap((one) =>
-    one.op === "change_key"
-      ? [{ to: [one.keys], only: one.exits }]
-      : one.op === "set_keys" && one.exit
-        ? [{ to: one.keys, only: [one.exit] }]
-        : [],
+    one.op === "set_keys" ? one : [],
   );
-  const only = made.flatMap((one) => one.only);
+  const only = made.flatMap(({ exit }) => exit ?? []);
   const from = keyOf(only);
-  return from === null || made.some(({ to }) => to.includes(from))
+  return from === null || made.some(({ keys }) => keys.includes(from))
     ? null
-    : { from, to: made[0].to[0], only };
+    : { from, to: made[0].keys[0], only };
 };
 
 /** Where on the page a change is made: in the field at a box or circle, in

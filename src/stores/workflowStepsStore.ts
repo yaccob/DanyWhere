@@ -43,7 +43,7 @@ export type WorkflowChange = Change &
     | {
         edit: JsonValue;
         /** The key it gives another name; `only`: at these boxes alone. */
-        renamed: { from: string; to: string; only?: string[] } | null;
+        renamed: { from: string; to: string; only: string[] } | null;
       }
     | { replaced: JsonValue }
   );

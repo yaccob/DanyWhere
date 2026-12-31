@@ -408,7 +408,10 @@ test("the next boxes on the old key are named first, and one press gives the new
   await press(runs().getByRole("button", { name: give }));
   await settle();
   expect(callsOf("editWorkflow").map(([, edit]) => edit)).toEqual([
-    { op: "rename_key", from: "f8", to: START.keys },
+    {
+      op: "several",
+      edits: all.map((exit) => ({ op: "set_keys", exit, keys: [START.keys] })),
+    },
   ]);
 });
 
