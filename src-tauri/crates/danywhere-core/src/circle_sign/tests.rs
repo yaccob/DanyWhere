@@ -225,7 +225,7 @@ impl App {
         tray_circle(&sign, KeyPlatform::Macos, &english())
     }
 
-    fn tray_line(&self) -> Option<String> {
+    pub(crate) fn tray_line(&self) -> Option<String> {
         self.tray().map(|tray| tray.line)
     }
 }

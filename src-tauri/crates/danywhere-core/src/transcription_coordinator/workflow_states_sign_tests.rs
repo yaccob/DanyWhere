@@ -2,10 +2,11 @@
 //! switches: the coordinator at its [`Desk`], and what it tells taken to the
 //! overlay as `app_ports::workflow_circle` does.
 
+use super::super::workflow_proof::{library_name, system_name, LIBRARIES, SYSTEMS};
 use super::*;
 use crate::circle_sign::tests::App as Overlay;
 use crate::circle_sign::CircleSign;
-use crate::workflow::WorkflowCircleNow;
+use crate::workflow::{WorkflowCircleNow, TOGGLE};
 
 /// Goes on to the next named state, and from the last one to rest.
 const NEXT: &str = SWITCH;
@@ -22,6 +23,8 @@ struct Seen {
     told: Standing,
     said: Vec<String>,
     key: String,
+    /// The key that cancels a dictation [`over`] a state.
+    drops: String,
 }
 
 impl Seen {
@@ -59,14 +62,24 @@ impl Seen {
         let own = vec![Edit::SetHoldMs { ms: 700 }];
         let settings = edited(&settings, WORK, own, platform);
         let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
-        let mut desk = Desk::new(&settings, platform, library);
+        Self::at(&settings, platform, library, known.key)
+    }
+
+    fn at(
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+        key: String,
+    ) -> Self {
+        let mut desk = Desk::new(settings, platform, library);
         desk.busy = true;
         Self {
             desk,
             overlay: Overlay::new(true, true),
             told: Standing::default(),
             said: Vec::new(),
-            key: known.key,
+            key,
+            drops: String::new(),
         }
     }
 
@@ -122,6 +135,14 @@ impl Seen {
         let key = self.key.clone();
         self.does(|desk| desk.press(&key));
         assert!(!self.desk.records(), "{key} ends it");
+    }
+
+    /// A dictation from rest that its key holds past the hold time.
+    fn holds(&mut self) {
+        let key = self.key.clone();
+        self.does(|desk| desk.press(&key));
+        self.does(|desk| desk.until(desk.now + 2 * HOLD_MS));
+        assert!(self.desk.records(), "held");
     }
 
     fn lets_go(&mut self) {
@@ -286,4 +307,146 @@ fn whatever_leads_to_rest_is_said_for_a_moment() {
         }
         assert!(wrong.is_empty(), "{name}:\n{}", wrong.join("\n"));
     });
+}
+
+/// Begins a dictation at rest. Tapped, it is pressed again to end it; held, a
+/// command ends it, or another key cancels it.
+const DICTATES: &str = "ctrl+f10";
+
+/// The state between a dictation's end and rest, which waits for [`DICTATES`]
+/// to go up.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Between {
+    /// Drawn by a person, without a name.
+    Drawn,
+    /// Drawn, and the person gave it a name.
+    Named,
+    /// Made by DanyWhere to complete the workflow.
+    Made,
+}
+
+/// The factory's workflow with a dictation from rest, whose ends all lead over
+/// `between`.
+fn over(between: Between, platform: KeyPlatform, library: KeyboardImplementation) -> Seen {
+    let settings = factory(platform, library);
+    let known = known(&settings, platform);
+    let (secret, holds) = (Target::New(1), Target::New(2));
+    let (records, waits) = (Target::New(3), Target::New(4));
+    let to = match between {
+        Between::Made => REST_,
+        _ => waits,
+    };
+    let mut by_command = ending(holds, TOGGLE, to, &known.end);
+    if let Edit::AddExit { on, .. } = &mut by_command {
+        *on = On::Command;
+    }
+    let mut edits = vec![
+        doing(
+            exit(REST_, On::Press, DICTATES, secret),
+            &[Action::StartSecret],
+        ),
+        doing(
+            exit(secret, On::Release, DICTATES, records),
+            &[Action::RevealRecording],
+        ),
+        doing(
+            exit(secret, On::Time, DICTATES, holds),
+            &[Action::RevealRecording],
+        ),
+        ending(records, DICTATES, to, &known.end),
+        letting_go(holds, DICTATES, REST_, &known.end),
+        by_command,
+        doing(
+            exit(holds, On::Press, &known.key, to),
+            &[Action::DiscardRecording],
+        ),
+    ];
+    if between != Between::Made {
+        edits.push(exit(waits, On::Release, DICTATES, REST_));
+    }
+    if between == Between::Named {
+        edits.push(Edit::SetCircleName {
+            circle: waits,
+            name: Some("Waits".to_string()),
+        });
+    }
+    let draws = match between {
+        Between::Made => edited,
+        _ => drawn_on_the_page,
+    };
+    let settings = draws(&settings, DEFAULT_PROFILE_ID, edits, platform);
+    let mut seen = Seen::at(&settings, platform, library, DICTATES.to_string());
+    seen.drops = known.key;
+    seen
+}
+
+/// What a person does up to the dictation's end, with [`DICTATES`] down then.
+type Way = (&'static str, fn(&mut Seen));
+
+/// Leads to where the dictation began, over no state.
+const ESCAPE: &str = "cancelled with Escape";
+
+const WAYS: &[Way] = &[
+    ("tapped", |seen| {
+        seen.dictates(DICTATES);
+        seen.text_is_in();
+    }),
+    ("held", |seen| {
+        seen.holds();
+        seen.does(|desk| desk.commanded(TOGGLE));
+        seen.text_is_in();
+    }),
+    ("cancelled by a key", |seen| {
+        seen.holds();
+        let drops = seen.drops.clone();
+        seen.taps(&drops);
+    }),
+    (ESCAPE, |seen| {
+        seen.holds();
+        seen.does(Desk::escape);
+    }),
+];
+
+/// A dictation from rest leads back to rest over a state that lasts while its
+/// key is down. Over one that is drawn, with a name or without, the overlay
+/// says "rest" for a moment once the key is up; over one DanyWhere made it was
+/// rest all along, and nothing is said. Escape leads over none. The tray names no
+/// state on the way.
+#[test]
+fn rest_is_said_for_a_moment_after_a_drawn_state_that_waited_for_the_key() {
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            for between in [Between::Drawn, Between::Named, Between::Made] {
+                for (way, does) in WAYS {
+                    let system = system_name(platform);
+                    let library_ = library_name(library);
+                    let name = format!("{system} with {library_}, {between:?}, {way}");
+                    let mut seen = over(between, platform, library);
+                    does(&mut seen);
+                    assert!(!seen.desk.records() && !seen.desk.is_at_work(), "{name}");
+                    let waits = seen.desk.in_circle() != Some(REST);
+                    assert_eq!(
+                        waits,
+                        *way != ESCAPE,
+                        "{name}: whether a state lies between"
+                    );
+                    assert_eq!(seen.said, [""; 0], "{name}: the key is down");
+                    assert_eq!(seen.overlay.tray_line(), None, "{name}: the key is down");
+
+                    seen.lets_go();
+                    assert_eq!(seen.desk.in_circle(), Some(REST), "{name}: up");
+                    let said: &[&str] = match between {
+                        Between::Drawn | Between::Named if waits => &["rest"],
+                        _ => &[],
+                    };
+                    assert_eq!(seen.said, said, "{name}: the key is up");
+                    assert_eq!(seen.overlay.tray_line(), None, "{name}: the key is up");
+
+                    seen.time_passes();
+                    let nothing = seen.overlay.screen.says().is_none();
+                    assert!(nothing, "{name}: only for a moment");
+                }
+            }
+        }
+    }
 }
