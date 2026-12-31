@@ -3580,7 +3580,7 @@
         "notSaved": "Belum disimpan",
         "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
         "sameEntry": "Transisi yang sama ada di {{n}} tempat dalam diagram.",
-        "sameState": "Keadaan yang sama dengan {{numbers}}, tetapi di sini: {{here}}. Transisi baru ditambahkan di semua tempat ini.",
+        "sameState": "Keadaan yang sama dengan {{numbers}}, tetapi di sini: {{here}}. Transisi baru ditambahkan di setiap tempat ini yang memungkinkan pemicunya.",
         "noKeyHeld": "tidak ada tombol yang ditahan"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Di sini yang ditekan {{down}}, bukan {{key}}.",
           "all": "Di sini yang ditekan {{down}}, bukan {{key}}.",
           "byWay": "Tergantung jalan ke sini, yang ditekan {{down}}, bukan {{key}}.",
+          "byCommand": "Di sini yang ditekan {{down}}, bukan {{key}}; hanya setelah perintah dari luar {{down}} tidak ditekan.",
           "also": "Tergantung jalan ke sini, {{down}} juga ditekan.",
           "none": "Di sini tidak ada tombol yang ditekan, jadi {{key}} juga tidak.",
           "holdOver": "Waktu tahan {{key}} sudah habis di sini.",

@@ -3580,7 +3580,7 @@
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
         "sameEntry": "To samo przejście występuje na diagramie w {{n}} miejscach.",
-        "sameState": "Ten sam stan co w {{numbers}}, ale tutaj: {{here}}. Nowe przejście zostaje dodane we wszystkich tych miejscach.",
+        "sameState": "Ten sam stan co w {{numbers}}, ale tutaj: {{here}}. Nowe przejście zostaje dodane w każdym z tych miejsc, w którym jego wyzwalacz jest możliwy.",
         "noKeyHeld": "żaden klawisz nie jest przytrzymany"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Tu wciśnięty jest {{down}}, a nie {{key}}.",
           "all": "Tu wciśnięte są {{down}}, a nie {{key}}.",
           "byWay": "Zależnie od drogi tutaj wciśnięty jest {{down}}, a nie {{key}}.",
+          "byCommand": "Tu wciśnięty jest {{down}}, a nie {{key}}; tylko po poleceniu z zewnątrz {{down}} nie jest wciśnięty.",
           "also": "Zależnie od drogi tutaj wciśnięty jest też {{down}}.",
           "none": "Tu nie jest wciśnięty żaden klawisz, więc {{key}} też nie.",
           "holdOver": "Czas przytrzymania {{key}} już tu minął.",

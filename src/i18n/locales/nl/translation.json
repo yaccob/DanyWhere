@@ -3580,7 +3580,7 @@
         "notSaved": "Nog niet opgeslagen",
         "savedAtOnce": "Opgeslagen. Wijzigingen gelden meteen.",
         "sameEntry": "Dezelfde overgang staat op {{n}} plaatsen in het diagram.",
-        "sameState": "Dezelfde toestand als {{numbers}}, maar hier: {{here}}. Een nieuwe overgang komt op al deze plaatsen.",
+        "sameState": "Dezelfde toestand als {{numbers}}, maar hier: {{here}}. Een nieuwe overgang komt op elk van deze plaatsen waar zijn trigger mogelijk is.",
         "noKeyHeld": "geen toets ingedrukt"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Hier is {{down}} ingedrukt, niet {{key}}.",
           "all": "Hier zijn {{down}} ingedrukt, niet {{key}}.",
           "byWay": "Afhankelijk van de weg hierheen is {{down}} ingedrukt, niet {{key}}.",
+          "byCommand": "Hier is {{down}} ingedrukt, niet {{key}}; alleen na een opdracht van buiten is {{down}} niet ingedrukt.",
           "also": "Afhankelijk van de weg hierheen is ook {{down}} ingedrukt.",
           "none": "Hier is geen toets ingedrukt, dus {{key}} ook niet.",
           "holdOver": "De houdtijd van {{key}} is hier al voorbij.",

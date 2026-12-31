@@ -3580,7 +3580,7 @@
         "notSaved": "Še ni shranjeno",
         "savedAtOnce": "Shranjeno. Spremembe veljajo takoj.",
         "sameEntry": "Isti prehod je v diagramu na več mestih: {{n}}.",
-        "sameState": "Isto stanje kot pri {{numbers}}, a tukaj: {{here}}. Nov prehod se doda na vseh teh mestih.",
+        "sameState": "Isto stanje kot pri {{numbers}}, a tukaj: {{here}}. Nov prehod se doda na vsakem od teh mest, kjer je njegov sprožilec mogoč.",
         "noKeyHeld": "nobena tipka ni pridržana"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Tu je pritisnjena {{down}}, ne {{key}}.",
           "all": "Tu so pritisnjene {{down}}, ne {{key}}.",
           "byWay": "Odvisno od poti je tu pritisnjena {{down}}, ne {{key}}.",
+          "byCommand": "Tu je pritisnjena {{down}}, ne {{key}}; samo po ukazu od zunaj {{down}} ni pritisnjena.",
           "also": "Odvisno od poti je pritisnjena tudi {{down}}.",
           "none": "Tu ni pritisnjena nobena tipka, torej tudi {{key}} ne.",
           "holdOver": "Čas držanja za {{key}} je tu že potekel.",

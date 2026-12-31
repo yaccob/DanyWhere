@@ -3580,7 +3580,7 @@
         "notSaved": "Encara no s'ha desat",
         "savedAtOnce": "Desat. Els canvis s'apliquen de seguida.",
         "sameEntry": "La mateixa transició apareix en {{n}} llocs del diagrama.",
-        "sameState": "El mateix estat que a {{numbers}}, però aquí: {{here}}. Una transició nova s'afegeix a tots aquests llocs.",
+        "sameState": "El mateix estat que a {{numbers}}, però aquí: {{here}}. Una transició nova s'afegeix a cadascun d'aquests llocs on el seu activador és possible.",
         "noKeyHeld": "cap tecla premuda"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Aquí està premuda {{down}}, no {{key}}.",
           "all": "Aquí estan premudes {{down}}, no {{key}}.",
           "byWay": "Segons el camí fins aquí, està premuda {{down}}, no {{key}}.",
+          "byCommand": "Aquí està premuda {{down}}, no {{key}}; només després d'una ordre externa {{down}} no està premuda.",
           "also": "Segons el camí fins aquí, també està premuda {{down}}.",
           "none": "Aquí no hi ha cap tecla premuda, i per tant {{key}} tampoc.",
           "holdOver": "Aquí el temps de manteniment de {{key}} ja ha passat.",

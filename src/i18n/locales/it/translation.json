@@ -3580,7 +3580,7 @@
         "notSaved": "Non ancora salvato",
         "savedAtOnce": "Salvato. Le modifiche valgono subito.",
         "sameEntry": "La stessa transizione si trova in {{n}} punti del diagramma.",
-        "sameState": "Lo stesso stato di {{numbers}}, ma qui: {{here}}. Una nuova transizione viene aggiunta in tutti questi punti.",
+        "sameState": "Lo stesso stato di {{numbers}}, ma qui: {{here}}. Una nuova transizione viene aggiunta in ognuno di questi punti in cui il suo attivatore è possibile.",
         "noKeyHeld": "nessun tasto tenuto premuto"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Qui è premuto {{down}}, non {{key}}.",
           "all": "Qui sono premuti {{down}}, non {{key}}.",
           "byWay": "A seconda del percorso fin qui, è premuto {{down}}, non {{key}}.",
+          "byCommand": "Qui è premuto {{down}}, non {{key}}; solo dopo un comando dall'esterno {{down}} non è premuto.",
           "also": "A seconda del percorso fin qui, è premuto anche {{down}}.",
           "none": "Qui non è premuto alcun tasto, quindi nemmeno {{key}}.",
           "holdOver": "Qui il tempo di pressione di {{key}} è già trascorso.",

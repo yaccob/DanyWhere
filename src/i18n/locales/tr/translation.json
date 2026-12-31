@@ -3580,7 +3580,7 @@
         "notSaved": "Henüz kaydedilmedi",
         "savedAtOnce": "Kaydedildi. Değişiklikler hemen geçerli olur.",
         "sameEntry": "Aynı geçiş şemada {{n}} yerde duruyor.",
-        "sameState": "{{numbers}} ile aynı durum, ancak burada: {{here}}. Yeni bir geçiş bu yerlerin hepsine eklenir.",
+        "sameState": "{{numbers}} ile aynı durum, ancak burada: {{here}}. Yeni bir geçiş, bu yerlerden tetikleyicisinin mümkün olduğu her birine eklenir.",
         "noKeyHeld": "basılı tuş yok"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Burada {{key}} değil, {{down}} basılı.",
           "all": "Burada {{key}} değil, {{down}} basılı.",
           "byWay": "Buraya gelinen yola göre {{key}} değil, {{down}} basılı.",
+          "byCommand": "Burada {{key}} değil, {{down}} basılı; yalnızca dışarıdan gelen bir komuttan sonra {{down}} basılı değil.",
           "also": "Buraya gelinen yola göre ayrıca {{down}} basılı.",
           "none": "Burada hiçbir tuş basılı değil, {{key}} tuşu da değil.",
           "holdOver": "{{key}} tuşunun basılı tutma süresi burada zaten doldu.",

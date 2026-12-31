@@ -3580,7 +3580,7 @@
         "notSaved": "Ainda não salvo",
         "savedAtOnce": "Salvo. As alterações valem na hora.",
         "sameEntry": "A mesma transição está em {{n}} lugares do diagrama.",
-        "sameState": "O mesmo estado que em {{numbers}}, mas aqui: {{here}}. Uma nova transição é adicionada em todos estes lugares.",
+        "sameState": "O mesmo estado que em {{numbers}}, mas aqui: {{here}}. Uma nova transição é adicionada em cada um destes lugares onde o seu gatilho é possível.",
         "noKeyHeld": "nenhuma tecla pressionada"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Aqui {{down}} está pressionada, não {{key}}.",
           "all": "Aqui {{down}} estão pressionadas, não {{key}}.",
           "byWay": "Dependendo do caminho até aqui, {{down}} está pressionada, não {{key}}.",
+          "byCommand": "Aqui {{down}} está pressionada, não {{key}}; só depois de um comando de fora {{down}} não está pressionada.",
           "also": "Dependendo do caminho até aqui, {{down}} também está pressionada.",
           "none": "Nenhuma tecla está pressionada aqui, então {{key}} também não.",
           "holdOver": "O tempo de segurar de {{key}} já acabou aqui.",

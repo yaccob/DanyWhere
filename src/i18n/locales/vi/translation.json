@@ -3580,7 +3580,7 @@
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
         "sameEntry": "Cùng một chuyển tiếp nằm ở {{n}} chỗ trong sơ đồ.",
-        "sameState": "Cùng trạng thái với {{numbers}}, nhưng ở đây: {{here}}. Chuyển tiếp mới được thêm vào tất cả những chỗ này.",
+        "sameState": "Cùng trạng thái với {{numbers}}, nhưng ở đây: {{here}}. Chuyển tiếp mới được thêm vào mọi chỗ trong số này mà trình kích hoạt của nó có thể xảy ra.",
         "noKeyHeld": "không giữ phím nào"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Ở đây {{down}} đang được nhấn, không phải {{key}}.",
           "all": "Ở đây {{down}} đang được nhấn, không phải {{key}}.",
           "byWay": "Tùy đường đến đây, {{down}} đang được nhấn, không phải {{key}}.",
+          "byCommand": "Ở đây {{down}} đang được nhấn, không phải {{key}}; chỉ sau một lệnh từ bên ngoài thì {{down}} mới không được nhấn.",
           "also": "Tùy đường đến đây, {{down}} cũng đang được nhấn.",
           "none": "Ở đây không có phím nào được nhấn, nên {{key}} cũng không.",
           "holdOver": "Ở đây thời gian giữ của {{key}} đã hết.",

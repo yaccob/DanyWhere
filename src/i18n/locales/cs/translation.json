@@ -3580,7 +3580,7 @@
         "notSaved": "Zatím neuloženo",
         "savedAtOnce": "Uloženo. Změny platí okamžitě.",
         "sameEntry": "Stejný přechod je v diagramu na {{n}} místech.",
-        "sameState": "Stejný stav jako v {{numbers}}, ale tady: {{here}}. Nový přechod se přidá na všech těchto místech.",
+        "sameState": "Stejný stav jako v {{numbers}}, ale tady: {{here}}. Nový přechod se přidá na každém z těchto míst, kde je jeho spouštěč možný.",
         "noKeyHeld": "žádná klávesa není podržena"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "Tady je stisknutá {{down}}, ne {{key}}.",
           "all": "Tady jsou stisknuté {{down}}, ne {{key}}.",
           "byWay": "Podle toho, kudy se sem přijde, je stisknutá {{down}}, ne {{key}}.",
+          "byCommand": "Tady je stisknutá {{down}}, ne {{key}}; jen po příkazu zvenčí {{down}} stisknutá není.",
           "also": "Podle toho, kudy se sem přijde, je stisknutá i {{down}}.",
           "none": "Tady není stisknutá žádná klávesa, ani {{key}}.",
           "holdOver": "Doba držení klávesy {{key}} tady už uplynula.",

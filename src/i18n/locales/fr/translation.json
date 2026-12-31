@@ -3580,7 +3580,7 @@
         "notSaved": "Pas encore enregistré",
         "savedAtOnce": "Enregistré. Les modifications s'appliquent aussitôt.",
         "sameEntry": "La même transition se trouve à {{n}} endroits du schéma.",
-        "sameState": "Le même état qu'en {{numbers}}, mais ici : {{here}}. Une nouvelle transition est ajoutée à tous ces endroits.",
+        "sameState": "Le même état qu'en {{numbers}}, mais ici : {{here}}. Une nouvelle transition est ajoutée à chacun de ces endroits où son déclencheur est possible.",
         "noKeyHeld": "aucune touche maintenue"
       },
       "undo": {
@@ -3628,6 +3628,7 @@
           "one": "{{down}} est enfoncée ici, pas {{key}}.",
           "all": "{{down}} sont enfoncées ici, pas {{key}}.",
           "byWay": "Selon le chemin suivi, {{down}} est enfoncée ici, pas {{key}}.",
+          "byCommand": "{{down}} est enfoncée ici, pas {{key}} ; ce n'est qu'après une commande venue de l'extérieur que {{down}} n'est pas enfoncée.",
           "also": "Selon le chemin suivi, {{down}} est aussi enfoncée ici.",
           "none": "Aucune touche n'est enfoncée ici, donc {{key}} non plus.",
           "holdOver": "La durée de maintien de {{key}} est déjà écoulée ici.",
