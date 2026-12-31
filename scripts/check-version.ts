@@ -2,10 +2,10 @@
 //
 // DanyWhere's version stands in many files, and a release raises it in all
 // of them in one commit. A place that was forgotten builds a package whose
-// name, updater entry or `--version` says the old number, or a README whose
-// download links lead to the last release but one. This check compares every
-// place with the version that counts, the one in src-tauri/tauri.conf.json
-// (Tauri names the packages and the updater's entries after it):
+// name, updater entry or `--version` says the old number. This check compares
+// every place with the version that counts, the one in
+// src-tauri/tauri.conf.json (Tauri names the packages and the updater's
+// entries after it):
 //
 //   - package.json's `version`;
 //   - the `version` in the Cargo.toml of each crate of the Cargo workspace:
@@ -13,18 +13,17 @@
 //     `members` names, a glob such as `crates/*` read on disk, so that a new
 //     crate is covered without a list to extend;
 //   - each of those crates' entry in src-tauri/Cargo.lock (the entry without
-//     a `source`; a registry crate of the same name is another crate);
-//   - in README.md, the sentence that says which version the download links
-//     are for, the release tag in every download link, and every package
-//     file name (`DanyWhere_<version>_…`, `DanyWhere-<version>-…`).
+//     a `source`; a registry crate of the same name is another crate).
 //
 // A place that names no version, a crate with no entry or with two in the
 // lockfile, and a `version` in a platform's tauri.<os>.conf.json (which
 // would win over the one that counts on that platform) are messages of
 // their own. Every place that differs is named, not only the first.
 //
-// README.md follows in the same commit: every version raise in the history
-// changed it together with tauri.conf.json, so it may not name an older one.
+// README.md is no such place: it names no version, neither a release
+// (`DanyWhere 1.2.3`, `danywhere-v1.2.3`) nor a package's file
+// (`DanyWhere_1.2.3_…`), and its download links lead into the release
+// `stable` (scripts/stable-downloads.ts), so no release has to change it.
 //
 // Run with:
 //   bun run check:version
@@ -32,6 +31,7 @@
 import { TOML } from "bun";
 import { existsSync, readdirSync, readFileSync } from "fs";
 import { join, resolve } from "path";
+import { downloadLinks, problem } from "./stable-downloads";
 
 /** What the check reads of a repository, by paths from its root. */
 export type Repo = {
@@ -46,7 +46,8 @@ export type VersionCheck = {
   version: string | null;
   /** How many places were compared with it. */
   places: number;
-  /** One line per place that differs or is missing. */
+  /** One line per place that differs or is missing, and per problem of the
+   * README. */
   problems: string[];
 };
 
@@ -103,34 +104,19 @@ function membersOf(repo: Repo, pattern: string): string[] {
   );
 }
 
-/** The README's places that name a version: the sentence the downloads are
- * for, the release tags in links, the packages' file names. */
-function readmePlaces(
-  text: string,
-): { line: number; text: string; version: string }[] {
-  const places: { line: number; text: string; version: string }[] = [];
-  text.split("\n").forEach((line, index) => {
-    const seen = new Set<string>();
-    const add = (shown: string, version: string) => {
-      if (seen.has(shown)) return;
-      seen.add(shown);
-      places.push({ line: index + 1, text: shown, version });
-    };
-    for (const m of line.matchAll(/\bfor DanyWhere (\d+\.\d+\.\d+)\b/g)) {
-      add(`"${m[0]}"`, m[1]);
-    }
-    for (const m of line.matchAll(
-      /\/releases\/download\/([\w.-]*?v(\d+\.\d+\.\d+))\//g,
-    )) {
-      add(`release tag ${m[1]}`, m[2]);
-    }
-    for (const m of line.matchAll(
-      /\bDanyWhere[_-](\d+\.\d+\.\d+)[_-][^\s/()[\]`'"]*/g,
-    )) {
-      add(m[0], m[1]);
-    }
+/** What is wrong with the README: a version it names, a download link that
+ * doesn't lead into the release `stable`, or no such link at all. */
+function readmeProblems(text: string): string[] {
+  const versions = text.split("\n").flatMap((line, index) => {
+    const named = line.match(
+      /\bDanyWhere[ _-]v?\d+\.\d+\.\d+(?:[_-][^\s/()[\]`'"]*)?/i,
+    );
+    return named ? [`${README}:${index + 1}: ${named[0]} names a version`] : [];
   });
-  return places;
+  const links = downloadLinks(README, text);
+  if (links.length === 0)
+    versions.push(`${README}: names no release to download`);
+  return [...versions, ...links.flatMap((link) => problem(link) ?? [])];
 }
 
 /** Every place of `repo` compared with tauri.conf.json's version. */
@@ -244,18 +230,7 @@ export function checkVersions(repo: Repo): VersionCheck {
     }
   }
 
-  const readme = readmePlaces(repo.read(README) ?? "");
-  if (!readme.some((place) => place.text.startsWith("release tag"))) {
-    problems.push(`${README}: names no release to download`);
-  }
-  for (const place of readme) {
-    places++;
-    if (place.version !== version) {
-      problems.push(
-        `${README}:${place.line}: ${place.text} names ${differs(place.version)}`,
-      );
-    }
-  }
+  problems.push(...readmeProblems(repo.read(README) ?? ""));
 
   return { version, places, problems };
 }
@@ -276,7 +251,7 @@ function main() {
   if (problems.length > 0) {
     for (const problem of problems) console.error(problem);
     console.error(
-      `\ncheck-version: ${problems.length} place(s) differ from ${TAURI_CONF}${version ? ` (${version})` : ""}. The places and why are at the top of scripts/check-version.ts.`,
+      `\ncheck-version: ${problems.length} problem(s); the version that counts is ${version ?? "missing"} in ${TAURI_CONF}. The places and why are at the top of scripts/check-version.ts.`,
     );
     process.exit(1);
   }
