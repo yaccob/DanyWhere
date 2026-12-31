@@ -8,6 +8,9 @@ use super::*;
 
 const A: &str = "ctrl+f8";
 const FOUR: Target = Target::New(3);
+/// Starts a dictation at rest and does nothing in the one of [`two_at_once`].
+const NEXT: &str = "ctrl+f7";
+
 impl Desk {
     /// `combo` goes up now, without the wait for its grace.
     fn up(&mut self, combo: &str) {
@@ -68,7 +71,8 @@ fn the_same_key_pressed_again_ends_going_up_and_not_by_its_repeat() {
 }
 
 /// A circle only while a key is held, and in it a dictation whose key locks
-/// it going up: the first of two keys that go up at once counts first.
+/// it going up: the first of two keys that go up at once counts first. A third
+/// key starts one at rest.
 fn two_at_once(platform: KeyPlatform, library: KeyboardImplementation) -> Desk {
     let settings = factory(platform, library);
     let known = known(&settings, platform);
@@ -79,6 +83,8 @@ fn two_at_once(platform: KeyPlatform, library: KeyboardImplementation) -> Desk {
         letting_go(THREE, SWITCH, REST_, &known.end),
         exit(THREE, On::Release, A, FOUR),
         ending(FOUR, A, REST_, &known.end),
+        start(REST_, NEXT, Target::New(4)),
+        letting_go(Target::New(4), NEXT, REST_, &known.end),
     ];
     let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
     let mut desk = Desk::new(&settings, platform, library);
@@ -108,18 +114,18 @@ fn the_key_that_locks_let_go_of_first_keeps_the_recording() {
 
 /// A release that ends a recording waits 50 ms, every other one 15 ms, and
 /// each counts in the state there is then (`bounce` in `workflow-rules.json`):
-/// the key that locks, let go of within 35 ms after the one that ends, counts
+/// the key that locks, let go of up to 35 ms after the one that ends, counts
 /// before it, and the recording runs on, locked, until its end key.
 #[test]
 fn the_key_that_ends_let_go_of_first_ends_the_recording_unless_the_other_locks_it_at_once() {
     everywhere(|platform, library, name| {
-        for apart in [0, 1, 20, 34, 36, 49] {
+        for apart in [0, 1, 20, 34, 35, 36, 49] {
             let mut desk = two_at_once(platform, library);
             desk.up(SWITCH);
             desk.until(desk.now + apart);
             desk.up(A);
             desk.settled();
-            assert_eq!(desk.records(), apart < 35, "{name}, {apart} ms");
+            assert_eq!(desk.records(), apart <= 35, "{name}, {apart} ms");
             if desk.records() {
                 desk.tap(A);
             }
@@ -130,6 +136,62 @@ fn the_key_that_ends_let_go_of_first_ends_the_recording_unless_the_other_locks_i
             assert_ne!(desk.circle(), REST, "{name}, {apart} ms");
             desk.press(A);
             assert!(desk.records(), "{name}, {apart} ms");
+        }
+    });
+}
+
+/// A third key goes up between the two and does nothing: it holds up neither.
+#[test]
+fn a_third_key_let_go_of_between_the_two_changes_nothing() {
+    everywhere(|platform, library, name| {
+        for (third, locks, goes_on) in [
+            (10, 34, true),
+            (20, 35, true),
+            (34, 36, false),
+            (35, 36, false),
+        ] {
+            let mut desk = two_at_once(platform, library);
+            desk.press(NEXT);
+            desk.until(desk.now + 200);
+            desk.up(SWITCH);
+            desk.until(desk.now + third);
+            desk.up(NEXT);
+            desk.until(desk.now + locks - third);
+            desk.up(A);
+            desk.settled();
+            let name = format!("{name}, {third} and {locks} ms");
+            assert_eq!(desk.records(), goes_on, "{name}");
+            if goes_on {
+                desk.tap(A);
+            }
+            assert!(!desk.records(), "{name}: it ended");
+            assert_eq!(desk.circle(), REST, "{name}");
+        }
+    });
+}
+
+/// The key that locks goes up 5 ms after the one that ends, and the next
+/// dictation's key down so long after that: once 15 ms are over the recording
+/// is locked, and that key does nothing in it; before that the order of the
+/// fingers counts, and the next dictation begins.
+#[test]
+fn the_next_key_ends_no_recording_the_other_one_locked_before_it() {
+    everywhere(|platform, library, name| {
+        for (gap, goes_on) in [(14, false), (15, true), (24, true)] {
+            let mut desk = two_at_once(platform, library);
+            desk.did();
+            desk.up(SWITCH);
+            desk.until(desk.now + 5);
+            desk.up(A);
+            desk.press_after(gap, NEXT);
+            desk.settled();
+            let did = desk.did();
+            let name = format!("{name}, {gap} ms: {did:?}");
+            assert!(desk.records(), "{name}");
+            match goes_on {
+                true => assert!(did.is_empty(), "{name}"),
+                false => assert!(did.len() == 2 && did[1] == STARTS, "{name}"),
+            }
         }
     });
 }
@@ -163,6 +225,35 @@ fn a_release_after_a_change_of_the_profile_ends_nothing_that_isnt_drawn() {
         desk.profile(Some(WORK));
         desk.up(SWITCH);
         desk.settled();
+        assert!(desk.records(), "{name}");
+    });
+}
+
+/// A dictation that begins as a key goes up begins 15 ms after that, or 25 ms
+/// where a report may come 10 ms late: until then the key may only bounce.
+#[test]
+fn a_dictation_that_begins_as_its_key_goes_up_waits_only_for_a_bounce() {
+    everywhere(|platform, library, name| {
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        let edits = vec![
+            exit(REST_, On::Press, A, TWO),
+            doing(exit(TWO, On::Release, A, THREE), &[Action::StartRecording]),
+            ending(THREE, A, REST_, &known.end),
+        ];
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        let mut desk = Desk::new(&settings, platform, library);
+        let waits = match library {
+            KeyboardImplementation::HandyKeys => 25,
+            _ => 15,
+        };
+        desk.press(A);
+        desk.until(desk.now + 200);
+        desk.up(A);
+        desk.until(desk.now + waits - 1);
+        assert!(!desk.records(), "{name}: it may bounce");
+        desk.until(desk.now + 1);
+        assert_eq!(desk.did(), [STARTS], "{name}");
         assert!(desk.records(), "{name}");
     });
 }

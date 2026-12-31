@@ -10,8 +10,10 @@ enum Does {
     Types(&'static str),
     /// The exit on this key, with these steps.
     Takes(&'static str, Vec<Step>),
+    /// The recording is cancelled.
+    Cancels,
 }
-use Does::{Takes, Types};
+use Does::{Cancels, Takes, Types};
 
 /// The application in front, and what the keyboard library holds for it.
 #[derive(Default)]
@@ -74,6 +76,12 @@ fn played(all: Vec<Does>) -> (String, usize) {
                 continue;
             }
             Takes(keys, steps) => (keys, steps),
+            // All of it goes out at once (`typed_keys::Keeper::on_cancelled`).
+            Cancels => {
+                orders.cancel();
+                front.let_out(now);
+                continue;
+            }
         };
         let (from, at) = (on(keys), Some(now));
         for order in orders.take(Actions { from, steps, at }) {
@@ -162,6 +170,49 @@ fn what_an_exit_appended_goes_in_before_the_keys_of_the_end() {
     let copies = [Action::StopRecording, Action::Clipboard].map(Step::of);
     let copies = Takes("Enter", [&copies[..], &[enter()]].concat());
     assert_eq!(ending(&appends, copies), "Text a Enter");
+}
+
+/// Two exits on the way that append it, before an end with ↩: each stands for
+/// what was typed since the one before it, once, and ↩ comes after both.
+#[test]
+fn what_two_exits_appended_goes_in_before_the_enter_of_the_end() {
+    let ending = |last: &[Step]| {
+        let (first, second) = (vec![typed()], vec![typed(), its_key()]);
+        played(vec![
+            starts(),
+            Types("a"),
+            Takes("f9", first),
+            Types("b"),
+            Takes("tab", second),
+            Types("c"),
+            ends(last),
+        ])
+        .0
+    };
+    assert_eq!(ending(&[enter()]), "Text a b Tab Enter");
+    assert_eq!(ending(&[enter(), typed()]), "Text a b Tab Enter c");
+}
+
+/// Cancelled after such an exit: what was typed goes where it was meant to go,
+/// the key the exit pressed goes nowhere, and the next dictation takes neither
+/// along.
+#[test]
+fn a_cancel_after_an_exit_that_appends_leaves_nothing_to_the_next_dictation() {
+    let next = |last: &[Step]| {
+        played(vec![
+            starts(),
+            Types("a"),
+            Takes("tab", vec![typed(), its_key()]),
+            Types("b"),
+            Cancels,
+            starts(),
+            Types("c"),
+            ends(last),
+        ])
+        .0
+    };
+    assert_eq!(next(&[enter()]), "a b Text Enter");
+    assert_eq!(next(&[enter(), typed()]), "a b Text Enter c");
 }
 
 /// Without the action in the recording: each part of the plan with the

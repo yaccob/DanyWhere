@@ -34,6 +34,8 @@ struct App {
     typed: Option<bool>,
     /// What each start that showed was told.
     held: Vec<Option<bool>>,
+    /// The moment each cut was asked for at.
+    cut_at: Vec<Instant>,
 }
 
 impl App {
@@ -88,8 +90,9 @@ impl EffectRunner for App {
     fn drop_typed(&mut self, since: Instant, until: Instant) {
         self.dropped.push((since, until));
     }
-    fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
+    fn begin_instruction(&mut self, _: &str, _: &str, pressed_at: Instant) -> bool {
         self.did.push("cut".to_string());
+        self.cut_at.push(pressed_at);
         !self.refuses
     }
     fn stopped_session(&mut self) -> Option<u64> {
@@ -158,6 +161,7 @@ impl Thread {
             comes: None,
             typed: None,
             held: Vec::new(),
+            cut_at: Vec::new(),
         };
         Self {
             control: Control::new(app, PhaseBoard::default()),
@@ -329,6 +333,36 @@ fn a_service_s_recording_that_is_not_cut_goes_on() {
     thread.take(Some(Command::Finish { end: None }));
     let did = thread.did();
     assert!(did.len() == 1 && did[0].starts_with("stop"), "{did:?}");
+}
+
+/// The instruction key's press is heard of only once time went on: the recording
+/// is cut where the key was pressed, one of the workflow as well as a service's.
+#[test]
+fn a_recording_is_cut_at_the_moment_its_key_was_pressed() {
+    for by_a_service in [false, true] {
+        let mut thread = Thread::new();
+        match by_a_service {
+            true => thread.take(Some(Command::StartLocked {
+                binding_id: "start".to_string(),
+            })),
+            false => thread.tap(),
+        }
+        thread.take(None);
+        let id = thread.control.runner.kept.values.instruction_keys[0]
+            .id
+            .clone();
+        let pressed = thread.now - Duration::from_millis(8);
+        thread.take(Some(Command::InstructionKey {
+            instruction_id: id,
+            key: "tab".to_string(),
+            is_pressed: true,
+            hold_threshold: Duration::from_millis(300),
+            received_at: pressed,
+        }));
+        let app = &thread.control.runner;
+        assert_eq!(app.did, ["start", "cut"], "by a service: {by_a_service}");
+        assert_eq!(app.cut_at, [pressed], "by a service: {by_a_service}");
+    }
 }
 
 /// A dictation begins in one profile, another comes to the front, whose hold

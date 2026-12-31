@@ -112,6 +112,39 @@ fn a_bounce_is_no_second_press_whatever_the_release_does() {
     }
 }
 
+/// F9 goes up 30 ms after F1, whose release ends the recording, and counts with
+/// that at the latest. What is reported of it only then counts by its own time,
+/// too: pressed again within 15 ms it only bounced.
+#[test]
+fn a_bounce_reported_after_the_release_counted_with_the_end_is_no_press() {
+    for (again, is_press) in [(1_044, false), (1_045, true)] {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.comes_within(TAKEN_EVERY_MS);
+        reports.set_waits([("f1", Waits::Long), ("f9", Waits::Short)]);
+        for report in [
+            down(0, "f1"),
+            down(100, "f9"),
+            up(1_000, "f1"),
+            up(1_030, "f9"),
+        ] {
+            reports.report(report);
+        }
+        assert_eq!(take(&mut reports, 1_049, None).len(), 2, "{again}");
+        let both = ["1030 release f9", "1000 release f1"];
+        assert_eq!(take(&mut reports, 1_050, None), both, "{again}");
+        reports.report(down(again, "f9"));
+        let mut events = take(&mut reports, 1_054, None);
+        reports.report(up(1_500, "f9"));
+        events.extend(take(&mut reports, 2_000, None));
+        let expected = match is_press {
+            true => vec![format!("{again} press f9"), "1500 release f9".to_string()],
+            false => Vec::new(),
+        };
+        assert_eq!(events, expected, "{again}");
+        assert_eq!(reports.down(), Vec::<&str>::new(), "{again}");
+    }
+}
+
 /// ⌃Space, whose release ends the recording, and ⇥ as fast hands move them.
 #[test]
 fn a_release_that_ends_a_recording_waits_whatever_another_key_does() {

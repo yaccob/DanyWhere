@@ -420,6 +420,34 @@ fn a_tap_that_bounces_is_one_however_late_it_is_heard() {
     assert_eq!(wrong, Vec::<String>::new());
 }
 
+/// A key that starts is down while another one ends the dictation, goes up 30 ms
+/// after that one and bounces 14 ms later, which is reported only once the
+/// dictation is over: it begins none, and its next press does.
+#[test]
+fn a_key_that_bounces_as_the_dictation_ends_starts_nothing() {
+    let library = LIBRARIES[0];
+    for platform in SYSTEMS {
+        let factory_s = factory(platform, library);
+        let drawn = workflow(&known(&factory_s, platform).end);
+        let drawn = edited(&factory_s, DEFAULT_PROFILE_ID, drawn, platform);
+        let desk = Desk::new(&drawn, platform, library).by_rules();
+        desk.shared.app().pass_takes_ms = PASS_MS;
+        let mut desk = about_to_end(&desk, HOLD, 0);
+        let name = system_name(platform);
+        desk.press_after(100, TAP);
+        desk.release_after(200, HOLD);
+        desk.release_after(30, TAP);
+        desk.until(desk.now + 24);
+        assert_eq!(came(&mut desk), (0, 1), "{name}: it is over");
+        desk.press_heard_late(TAP, 10);
+        desk.until(desk.now + 500);
+        assert_eq!(came(&mut desk), (0, 0), "{name}: a bounce");
+        desk.release_after(0, TAP);
+        desk.press_after(100, TAP);
+        assert_eq!(came(&mut desk), (1, 0), "{name}: its next press");
+    }
+}
+
 /// Nor does it where the next key went down between.
 #[test]
 fn a_key_that_bounces_beside_the_next_one_leaves_that_alone() {
