@@ -10,6 +10,10 @@ tauri-plugin-updater 2.14.1 (install_inner, updater_parameters) writes the packa
 and ends the app right after that. This does the same with the older app running, once for each way another program may
 hold danywhere.exe, and writes down what Windows Installer said, whether a restart was begun or waits, which version
 runs, and whether the settings and History are what they were.
+
+The app's data folder is kept beside it, data/<case>/before, after1 and after2: with the older version running, after the
+new version's first start (the installer's) and after a second one. So what became of the shortcuts can be looked at
+afterwards. Everything in it was made in the run.
 """
 
 import argparse
@@ -150,6 +154,15 @@ ForEach-Object { "$($_.DisplayVersion) $($_.PSChildName)" }""").splitlines()
             sound = repr(error)
         return settings, rows, sound
 
+    def keep_data(self, app, name, when):
+        """The app's data folder as it is now, without speech models, as data/<name>/<when>; what kept a file out."""
+        try:
+            shutil.copytree(app.folder, os.path.join(self.out, "data", name, when), ignore=shutil.ignore_patterns("models"))
+        except (OSError, shutil.Error) as error:  # every other file is copied all the same
+            print(f"data folder {when}: {error}", flush=True)
+            return repr(error)[:300]
+        return None
+
     def updater(self, package, extra=""):
         """Starts msiexec as the updater does; its process's handle."""
         folder = tempfile.mkdtemp(prefix=f"DanyWhere-{self.new_version}-updater-")
@@ -177,6 +190,7 @@ ForEach-Object { "$($_.DisplayVersion) $($_.PSChildName)" }""").splitlines()
         while time.monotonic() < window_wait:
             time.sleep(1)
         before, rows_before, _ = self.kept(app)
+        not_kept = {"before": self.keep_data(app, name, "before")}
         old_version, running = self.version(app.program), self.desk.alive(app.running)
         holder = None
         if hold:
@@ -225,6 +239,13 @@ ForEach-Object { "$($_.DisplayVersion) $($_.PSChildName)" }""").splitlines()
         still = powershell("(Get-Process danywhere -ErrorAction SilentlyContinue | Measure-Object).Count")
         app.end()
         after, rows_after, sound = self.kept(app)
+        not_kept["after1"] = self.keep_data(app, name, "after1")
+        # A second start of the new version: it has to leave everything as its first one did.
+        app.start("--start-hidden", port=None)
+        time.sleep(20)
+        second = self.desk.alive(app.running)
+        app.end()
+        not_kept["after2"] = self.keep_data(app, name, "after2")
         gone = sorted(k for k in before if k not in after)
         changed = {k: [before[k], after[k]] for k in before if k in after and before[k] != after[k]}
         if holder:
@@ -251,6 +272,7 @@ ForEach-Object { "$($_.DisplayVersion) $($_.PSChildName)" }""").splitlines()
                 "servicing/update wait": [waits_after.get("cbs"), waits_after.get("update")],
             },
             "started by itself": came, "processes at the end": still, "version it says": now_version,
+            "runs 20 s after a second start": second, "data folder not kept": {k: v for k, v in not_kept.items() if v},
             "version of the file": file_version, "products": self.products(),
             "settings": {"names before": len(before), "names after": len(after), "gone": gone,
                          "changed": {k: v for k, v in changed.items() if len(json.dumps(v)) < 400},
