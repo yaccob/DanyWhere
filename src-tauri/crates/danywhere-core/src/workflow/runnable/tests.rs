@@ -7,6 +7,7 @@ use crate::workflow::model::{On, Step};
 use crate::workflow::tests::exit;
 
 mod all_run;
+mod held;
 mod other_key;
 
 /// The steps of an end with its text.
