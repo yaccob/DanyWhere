@@ -34,6 +34,7 @@ OTHER_HOLD = "ctrl+alt+j"
 SECOND_HOLD = "ctrl+alt+k"
 SWITCH = "ctrl+alt+n"
 INSTRUCTION = "ctrl+alt+shift+space"
+FACTORY_MODE = "with_instruction_key"
 STATE_NAME = "Letters"
 CLIP = "what the clipboard held before"
 
@@ -262,6 +263,11 @@ class Model:
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
+    def about(self, text):
+        """The requests with the beginning of `text` in them. As a recording starts the app also has a model on this
+        computer warm up, which holds nothing of the dictation."""
+        return [body for body in self.asked if text and text[:20] in body]
+
     def chosen(self, layer):
         """The provider of one's own, at this address."""
         layer["post_process_provider_id"] = "custom"
@@ -346,11 +352,12 @@ def x5(app, speech):
 
 
 def old_version_loses(app, speech):
-    """The counter-check of X4 and X5: 0.11.1 with the same keys, where the text is lost."""
+    """The counter-check of X4 and X5: 0.11.1 with the same keys, where the text is lost. And what X10 is compared with."""
     got = end_key_held(app, speech, "-control")
     look.check("x4-control-0.11.1", "0.11.1 recognizes the text and loses it", got, bool(got["said"]) and got["said"] not in got["text"])
     got = quick_next(app, speech, "-control")
     look.check("x5-control-0.11.1", "0.11.1 recognizes the first text and loses it", got, bool(got["first"]) and got["first"] not in got["text"])
+    typed_while_held(app, speech, "-0.11.1")
 
 
 def hold_and_say(app, keys, file):
@@ -392,8 +399,8 @@ def x7(app, speech):
         look.check(
             "x7-control",
             "held alone, the start key asks no model",
-            f"{len(model.asked)} requests, instruction {instruction!r}, {text!r}",
-            not instruction and bool(plain) and text == plain and Model.ANSWER not in text,
+            f"{len(model.about(plain))} of {len(model.asked)} requests with the dictation, instruction {instruction!r}, {text!r}",
+            not model.about(plain) and not instruction and bool(plain) and text == plain,
         )
         model.asked.clear()
         empty_gedit()
@@ -416,7 +423,7 @@ def x7(app, speech):
         look.check("x7-ended", "the recording ended as the key went up, one entry", f"{len(found)} entries, recording {still}", len(found) == 1 and not still)
         instruction = found[0][1] if found else ""
         look.check("x7-instruction", "the words spoken while it was held", repr(instruction), "country" in instruction.lower())
-        with_it = [body for body in model.asked if instruction and instruction[:20] in body]
+        with_it = model.about(instruction)
         look.check("x7-asked", "the model got the instruction", f"{len(with_it)} of {len(model.asked)} requests", bool(with_it))
         look.check("x7-in-gedit", Model.ANSWER, repr(text), text == Model.ANSWER)
     finally:
@@ -490,30 +497,36 @@ def x12(app, speech):
 
 
 def x9(app, speech):
-    """X9: a short press drops the recording and passes the key on."""
+    """X9: a short press drops the recording, and "Pass the key on" does nothing here: only macOS with handy-keys can
+    hand a key on (`passes_keys` in src-tauri/crates/danywhere-core/src/workflow/checks.rs)."""
     pad = KeyPad()
     pad.start()
     time.sleep(1)
     try:
-        for tag, passed in (("-control", 0), ("", 3)):
-            tap = [{"do": "discard_recording"}] + ([{"do": "pass_key", "key": OTHER_HOLD}] if passed else [])
-            exits = [
-                (0, "press", OTHER_HOLD, 1, RECORD),
-                (1, "release", OTHER_HOLD, 0, tap),
-                (1, "time", OTHER_HOLD, 2, []),
-                (2, "release", OTHER_HOLD, 0, END),
-            ]
-            draw(app, f"x9{tag}", exits)
-            look.activate("keypad")
-            number = len(rows())
+        exits = [
+            (0, "press", OTHER_HOLD, 1, RECORD),
+            (1, "release", OTHER_HOLD, 0, [{"do": "discard_recording"}, {"do": "pass_key", "key": OTHER_HOLD}]),
+            (1, "time", OTHER_HOLD, 2, []),
+            (2, "release", OTHER_HOLD, 0, END),
+        ]
+        draw(app, "x9", exits)
+        look.activate("keypad")
+        number, at = len(rows()), len(app.log())
+        # The control is a key DanyWhere doesn't have: it reaches the window, or the window would show nothing.
+        for tag, keys, sign, arrive in (("-control", SECOND_HOLD, "k", 3), ("", OTHER_HOLD, "j", 0)):
             pad.seen.clear()
             for _ in range(3):
-                look.key(OTHER_HOLD)
+                look.key(keys)
                 time.sleep(1.5)
-            presses = pad.presses("j")
+            # A recording is dropped once its microphone is open, which may take longer than the press.
+            time.sleep(3)
+            presses = pad.presses(sign)
             whole = all(row[3] == "ctrl+alt" for row in presses)
-            look.check(f"x9{tag}", f"three short presses, {passed} of them passed on, each once with its modifiers", pad.seen, len(presses) == passed and whole)
-            look.check(f"x9{tag}-history", "no entry", len(rows()) - number, len(rows()) == number)
+            look.check(f"x9{tag}", f"three short presses of {keys}, {arrive} of them in the window in front", pad.seen, len(presses) == arrive and whole)
+        log = app.log()[at:]
+        began, dropped, still = log.count("TranscribeAction::start called"), log.count("Operation cancellation completed"), records()
+        look.check("x9-dropped", "three recordings began, each was dropped", f"{began} began, {dropped} dropped, recording {still}", began == dropped == 3 and not still)
+        look.check("x9-history", "no entry", len(rows()) - number, len(rows()) == number)
     finally:
         pad.close()
 
@@ -537,7 +550,12 @@ def x10(app, speech):
     text = in_gedit().strip()
     look.check("x10-at-once", f"“{typed}” stands there while the recording runs", f"recording {recording}, {meanwhile!r}", recording and meanwhile == typed)
     look.check("x10-both", "what was typed, then the text", repr(text), bool(said) and text == typed + said)
-    # The main key held, its modifiers up: the keyboard is DanyWhere's until it goes up. Nobody has said what is right.
+    typed_while_held(app, speech)
+
+
+def typed_while_held(app, speech, tag=""):
+    """X10: the main key held, its modifiers up: the keyboard is DanyWhere's until it goes up. Nobody has said what is
+    right."""
     empty_gedit()
     number = len(rows())
     down(HOLD)
@@ -549,7 +567,7 @@ def x10(app, speech):
     look.xdo("keyup", "space")
     said = text_of(number)
     time.sleep(3)
-    look.observe("x10-while-held", "“abc” and the text; the same in 0.11.1 is no step back", f"{in_gedit().strip()!r}, spoken {said!r}")
+    look.observe(f"x10-while-held{tag}", "“abc” and the text; the same in 0.11.1 is no step back", f"{in_gedit().strip()!r}, spoken {said!r}")
 
 
 def x13(app, speech):
@@ -650,8 +668,13 @@ def fresh(app, package, version):
     shutil.rmtree(look.DATA, ignore_errors=True)
     app.install(package)
     said = app.version()
-    look.first_settings(look.options.speech, whats_new_last_seen_version=version)
+    # The mode is named, since the app takes a file without it for one from before there was a mode and reads "never",
+    # where it has no instruction shortcut at all.
+    look.first_settings(look.options.speech, whats_new_last_seen_version=version, post_process_mode=FACTORY_MODE)
     look.check(f"start-{version}", f"{version} starts", said, version in said and app.start())
+    layers = look.settings()["settings"]
+    modes = [layer.get("post_process_mode") for layer in (layers, layers.get("default_values") or {})]
+    look.check(f"mode-{version}", "post-processing as in a new installation: on request", modes, modes == [FACTORY_MODE] * 2)
     look.place(look.desk.find("danywhere"), 760, 60, 820, 560)
 
 
