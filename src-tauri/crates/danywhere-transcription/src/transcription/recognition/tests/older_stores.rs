@@ -161,3 +161,27 @@ fn the_first_dictation_after_transcribe_cpp_does_not_wait_for_the_gpu() {
         assert_eq!(test.dictate(2).unwrap(), RecordingRuns::TEXT, "{store}");
     }
 }
+
+/// No model chosen by hand and no server in use at the update: a server set
+/// up afterwards, which offers the model, gets no sound.
+#[test]
+fn a_server_set_up_after_the_update_gets_no_sound_unasked() {
+    let older = json!({
+        "server_model_switch_due": true,
+        "speech_model_places_known": false,
+    });
+    let mut settings = started_with(ULTRA, &older);
+    // The app has an access key to ask with, be a server in use or not.
+    danywhere_core::server_model_choice::places_from_before(&mut settings, true, &|_| true);
+    settings.server_address = "speech.home.test:7311".to_string();
+    settings.server_access_key = settings::Secret::new("made-up");
+    let with = with_server_and(settings);
+    with.server_is_there();
+
+    let model = &with.test.settings.selected_model;
+    with.test.manager.load_model(model).unwrap();
+    let text = with.test.dictate(2).unwrap();
+
+    assert_eq!(with.remote.runs().len(), 0, "runs at the server");
+    assert_eq!(text, RecordingRuns::TEXT);
+}

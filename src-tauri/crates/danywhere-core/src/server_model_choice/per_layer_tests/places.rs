@@ -6,6 +6,7 @@
 use super::*;
 use crate::model_choice::on_this_computer as here;
 use crate::server_offer::{removable, Downloaded};
+use crate::sharplight_server::{ServerKind, FACTORY_ADDRESS};
 use crate::speech_server::testing::{offered, FakeLink};
 use crate::speech_server::{place_of, ServerModelPlace};
 
@@ -204,6 +205,126 @@ fn an_older_store_without_a_server_is_this_computer_s_whoever_chose() {
         link_opens_where(&app, true);
         assert_eq!(choice(&app, DEFAULTS), app_id(SERVER));
     }
+}
+
+/// A DanyWhere server of the person's own.
+const OWN_SERVER: &str = "speech.home.test:7311";
+
+/// Settings of 0.9.7, opened by this version: no model chosen by hand since
+/// and no server in use, so the switch nobody asked for is still due.
+fn set_up_before_the_switch() -> FakeApp {
+    let file = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../danywhere-storage/settings-files/0.9.7/defaults.json"
+    );
+    let text = std::fs::read_to_string(file).unwrap();
+    let mut stored: serde_json::Value = serde_json::from_str(&text).unwrap();
+    for at in ["", "/default_values"] {
+        let model = stored.pointer_mut(&format!("/settings{at}/selected_model"));
+        *model.expect("the model") = app_id(HERE).into();
+    }
+    let file = crate::settings::testing::MemoryFile::holding(stored["settings"].clone());
+    let app = FakeApp::with(&crate::settings::load(&file));
+    let settings = app.settings();
+    assert!(settings.server_model_switch_due && !settings.speech_model_places_known);
+    assert_eq!(settings.server_kind, ServerKind::Danywhere);
+    assert_eq!(crate::speech_server::server_in_use(&settings), None);
+    app
+}
+
+/// The app has an access key to ask a DanyWhere server with, be one in use
+/// or not (`signed_in`). Without one in use the models are this computer's,
+/// also once the person sets up a server.
+#[test]
+fn an_older_store_without_a_server_in_use_sends_nothing_to_one_set_up_later() {
+    for switched_off in ["", OWN_SERVER] {
+        let app = set_up_before_the_switch();
+        change(&app, |s| {
+            s.server_address = switched_off.to_string();
+            s.server_enabled = switched_off.is_empty();
+            Ok(())
+        });
+        at_start(&app, true);
+        change(&app, |s| {
+            s.server_address = OWN_SERVER.to_string();
+            s.server_enabled = true;
+            Ok(())
+        });
+        at_start(&app, true);
+        let link = FakeLink::default();
+        link.connected(vec![offered(HERE, false, true)]);
+        assert_eq!(
+            place_of(&link, &choice(&app, DEFAULTS)),
+            Some(ServerModelPlace::ChosenHere),
+            "'{switched_off}'"
+        );
+        // Nor to a Sharplight server asked with an access key.
+        change(&app, |s| {
+            s.server_kind = ServerKind::Sharplight;
+            s.sharplight_address = SERVERS[0].to_string();
+            Ok(())
+        });
+        link_opens_where(&app, true);
+        assert_eq!(choice(&app, DEFAULTS), here(&app_id(HERE)));
+    }
+}
+
+#[test]
+fn an_older_store_with_a_server_in_use_stays_on_it() {
+    for (kind, address) in [
+        (ServerKind::Danywhere, OWN_SERVER),
+        (ServerKind::Sharplight, FACTORY_ADDRESS),
+        (ServerKind::Sharplight, SERVERS[0]),
+    ] {
+        for due in [false, true] {
+            let mut settings = on_the_server(&["de"], &app_id(BOTH));
+            profiles::ensure_profiles(&mut settings);
+            settings.server_kind = kind;
+            settings.server_model_switch_due = due;
+            match kind {
+                ServerKind::Danywhere => settings.server_address = address.to_string(),
+                ServerKind::Sharplight => settings.sharplight_address = address.to_string(),
+            }
+            let app = FakeApp::with(&settings);
+            from_before(&app);
+            at_start(&app, true);
+            offer_known(&app);
+            link_opens_where(&app, true);
+            assert!(app.settings().speech_model_places_known);
+            let link = FakeLink::default();
+            link.connected(vec![offered(BOTH, false, true)]);
+            assert_eq!(
+                place_of(&link, &choice(&app, DEFAULTS)),
+                Some(ServerModelPlace::Server),
+                "{address}, due: {due}"
+            );
+        }
+    }
+}
+
+/// Signed in and "Use Server" off: the app has nothing to ask with, so the
+/// models are this computer's. Switched on again they stay so until the
+/// person chooses the server's.
+#[test]
+fn an_older_store_signed_in_with_the_server_switched_off_is_this_computer_s() {
+    let app = waiting();
+    let switch = |on: bool| {
+        change(&app, |s| {
+            s.server_enabled = on;
+            Ok(())
+        });
+    };
+    switch(false);
+    from_before(&app);
+    at_start(&app, false);
+    assert_eq!(choice(&app, DEFAULTS), here(&app_id(HERE)));
+    switch(true);
+    at_start(&app, true);
+    link_opens_where(&app, true);
+    assert_eq!(choice(&app, DEFAULTS), here(&app_id(HERE)));
+    choose(&app, DEFAULTS, SERVER);
+    link_opens_where(&app, true);
+    assert_eq!(choice(&app, DEFAULTS), app_id(SERVER));
 }
 
 #[test]

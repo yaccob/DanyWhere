@@ -542,7 +542,11 @@ pub fn places_from_before(
     if settings.speech_model_places_known || goes_to_a_server(settings, signed_in) {
         return false;
     }
-    let moves_soon = signed_in && settings.server_model_switch_due;
+    // Only a Sharplight server's sign-in waits to be let in; an access key
+    // for a DanyWhere server is there without one in use too.
+    let moves_soon = signed_in
+        && settings.server_model_switch_due
+        && crate::sharplight_server::sharplight_in_use(settings).is_some();
     for layer in Layer::all(settings) {
         if (layer.noted(settings) || !moves_soon) && runs_here(&layer.model) {
             let here = model_choice::on_this_computer(&layer.model);
