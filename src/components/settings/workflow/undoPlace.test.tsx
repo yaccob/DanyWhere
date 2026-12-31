@@ -19,10 +19,10 @@ import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { openPanel } from "@/test/workflowPanels";
+import { LARGE } from "./testdata/largeWorkflow";
 import {
   editedBy,
   editingOf,
-  NOTHING_YET,
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
@@ -37,38 +37,6 @@ afterEach(() => {
 
 const FRAME = { width: 1000, height: 600 };
 const CARD = { width: 340, height: 330 };
-
-/** F1 to F9 tapped lead from rest to a state each; there A, B and C lead on to
- * one from which X leads back, and Y leads back at once: 144 transitions. */
-const LARGE = ((): Pretended => {
-  const edits: WorkflowEdit[] = [];
-  let last = 0;
-  const add = (from: number, on: string, keys: string, to: number) =>
-    edits.push({
-      op: "add_exit",
-      from: { circle: from },
-      on,
-      keys,
-      to: { circle: to },
-      steps: [],
-      like: null,
-    });
-  const tap = (from: number, key: string, back = false) => {
-    const down = ++last;
-    const to = back ? 0 : ++last;
-    add(from, "press", key, down);
-    add(down, "release", key, to);
-    return to;
-  };
-  for (let n = 1; n <= 9; n++) {
-    const state = tap(0, `f${n}`);
-    for (const key of ["a", "b", "c"]) tap(tap(state, key), "x", true);
-    tap(state, "y", true);
-  }
-  const made = editedBy(NOTHING_YET, { op: "several", edits });
-  if (typeof made === "string") throw new Error(made);
-  return made;
-})();
 
 let stored = LARGE;
 /** The window hears of a change before its answer, as from the program, and
