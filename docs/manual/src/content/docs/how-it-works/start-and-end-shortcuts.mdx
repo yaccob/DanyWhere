@@ -20,7 +20,7 @@ On the page **Workflow**, under **Defaults** and in each profile, the diagram sh
 - **Instruction shortcuts** switch a running recording from the text to an instruction: what you say next tells post-processing what to do with the text, such as “translate this into Polish”. [The spoken instruction](../spoken-instruction/) explains them.
 - **End shortcuts** end a running recording with their actions.
 
-Each of them is a transition in the diagram, and what it does are its actions, such as **finish**, **recognize speech**, **post-process**, **insert**, **append a text** and **press a key**.
+Each of them is a transition in the diagram, and what it does are its actions, such as **finish text recording**, **recognize speech**, **post-process**, **insert**, **append a text** and **press a key**.
 
 DanyWhere takes the start and hold shortcuts all the time. The instruction and end shortcuts it takes only while a recording runs, as it does with <kbd>Esc</kbd>, and the instruction shortcuts only while **Post Processing** isn't set to **Never**. That's why <kbd>↩</kbd> can end a dictation and <kbd>⇥</kbd> can switch to the instruction without getting in your way: the rest of the time, the keys do what they always do.
 
@@ -54,7 +54,7 @@ A held combination counts as released as soon as you release its main key, the k
 
 ## What an end does
 
-What follows the end of a recording are the actions of the transition that ended it, in their order, such as **finish, recognize speech, post-process, with earlier dictations, save to History, insert, space**. Click a transition on the page **Workflow** to see them in the field at it, where the actions every end has, such as **recognize speech**, are under **More Settings for This Key…**:
+What follows the end of a recording are the actions of the transition that ended it, in their order, such as **finish text recording, recognize speech, post-process, with earlier dictations, save to History, insert, space**. Click a transition on the page **Workflow** to see them in the field at it, where the actions every end has, such as **recognize speech**, are under **More Settings for This Key…**:
 
 - **finish text recording** ends the recording. **recognize speech** and **save to History** are always part of it; they are grey and can't be taken away by themselves.
 - **post-process:** the text goes to a language model before it goes in, as after an instruction shortcut, with no instruction to speak. After an instruction shortcut, the action is **post-process with the instruction**. A dictation is post-processed by this action only while **Post Processing**, above the diagram, is **On Request**; with **Never** nothing is, and with **Always** every dictation is. Out of the box, only the end on the start shortcut's combination has it.

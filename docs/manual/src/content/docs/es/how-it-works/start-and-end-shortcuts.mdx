@@ -20,7 +20,7 @@ En la página **Flujo de trabajo**, en **Configuración básica** y en cada perf
 - Los **atajos de instrucción** cambian una grabación en curso del texto a una instrucción: lo que dices después le dice al posprocesamiento qué hacer con el texto, por ejemplo «tradúcelo al polaco». [La instrucción hablada](../spoken-instruction/) los explica.
 - Los **atajos de fin** terminan una grabación en curso con sus acciones.
 
-Cada uno es una transición del diagrama, y lo que hace son sus acciones, como **terminar**, **reconocer la voz**, **postprocesar**, **insertar**, **añadir un texto** y **pulsar una tecla**.
+Cada uno es una transición del diagrama, y lo que hace son sus acciones, como **completar la grabación del texto**, **reconocer la voz**, **postprocesar**, **insertar**, **añadir un texto** y **pulsar una tecla**.
 
 DanyWhere ocupa los atajos de inicio y de mantener todo el tiempo. Los de instrucción y de fin solo los ocupa mientras se graba, igual que <kbd>Esc</kbd>, y los de instrucción solo mientras **Post procesamiento** no esté en **Nunca**. Por eso <kbd>↩</kbd> puede terminar un dictado y <kbd>⇥</kbd> cambiar a la instrucción sin estorbarte: el resto del tiempo, las teclas hacen lo de siempre.
 
@@ -54,7 +54,7 @@ Una combinación mantenida cuenta como soltada en cuanto sueltas su tecla princi
 
 ## Qué hace un final
 
-Lo que sigue al final de una grabación son las acciones de la transición que la terminó, en su orden, como **terminar, reconocer la voz, postprocesar, con dictados anteriores, guardar en el historial, insertar, espacio**. Haz clic en una transición de la página **Flujo de trabajo** para verlas en el campo que se abre al lado; las acciones que tiene todo final, como **reconocer la voz**, están allí en **Más ajustes para esta tecla…**:
+Lo que sigue al final de una grabación son las acciones de la transición que la terminó, en su orden, como **completar la grabación del texto, reconocer la voz, postprocesar, con dictados anteriores, guardar en el historial, insertar, espacio**. Haz clic en una transición de la página **Flujo de trabajo** para verlas en el campo que se abre al lado; las acciones que tiene todo final, como **reconocer la voz**, están allí en **Más ajustes para esta tecla…**:
 
 - **completar la grabación del texto** termina la grabación. **reconocer la voz** y **guardar en el historial** siempre forman parte de ello; están en gris y no se pueden quitar por separado.
 - **postprocesar:** el texto va a un modelo de lenguaje antes de entrar, como después de un atajo de instrucción, sin que digas ninguna instrucción. Después de un atajo de instrucción, la acción es **postprocesar con la instrucción**. Un dictado se posprocesa con esta acción solo mientras **Post procesamiento**, encima del diagrama, esté en **A petición**; con **Nunca** no se posprocesa ninguno, y con **Siempre** todos. De fábrica, solo lo tiene el final con la combinación del atajo de inicio.

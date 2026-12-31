@@ -20,7 +20,7 @@ Sur la page **Flux de travail**, sous **Paramètres de base** et dans chaque pro
 - Les **raccourcis d'instruction** font passer un enregistrement en cours du texte à une instruction : ce que vous dites ensuite indique au post-traitement quoi faire du texte, par exemple « traduis ceci en polonais ». [L'instruction orale](../spoken-instruction/) les explique.
 - Les **raccourcis de fin** terminent un enregistrement en cours avec leurs actions.
 
-Chacun d'eux est une transition du schéma, et ce qu'il fait, ce sont ses actions, comme **achever**, **reconnaître la parole**, **post-traiter**, **insérer**, **ajouter un texte** et **appuyer sur une touche**.
+Chacun d'eux est une transition du schéma, et ce qu'il fait, ce sont ses actions, comme **achever l'enregistrement du texte**, **reconnaître la parole**, **post-traiter**, **insérer**, **ajouter un texte** et **appuyer sur une touche**.
 
 DanyWhere prend les raccourcis de début et de maintien en permanence. Les raccourcis d'instruction et de fin, il ne les prend que pendant un enregistrement, comme pour <kbd>Esc</kbd>, et les raccourcis d'instruction seulement tant que **Post-traitement** n'est pas sur **Jamais**. C'est pourquoi <kbd>↩</kbd> peut terminer une dictée et <kbd>⇥</kbd> passer à l'instruction sans vous gêner : le reste du temps, les touches font ce qu'elles font toujours.
 
@@ -54,7 +54,7 @@ Une combinaison maintenue compte comme relâchée dès que vous relâchez sa tou
 
 ## Ce que fait une fin
 
-Ce qui suit la fin d'un enregistrement, ce sont les actions de la transition qui l'a terminé, dans leur ordre, comme **achever, reconnaître la parole, post-traiter, avec les dictées précédentes, conserver dans l'historique, insérer, espace**. Cliquez sur une transition de la page **Flux de travail** pour les voir dans le champ qui s'ouvre à côté ; les actions que toute fin possède, comme **reconnaître la parole**, s'y trouvent sous **Autres réglages pour cette touche…** :
+Ce qui suit la fin d'un enregistrement, ce sont les actions de la transition qui l'a terminé, dans leur ordre, comme **achever l'enregistrement du texte, reconnaître la parole, post-traiter, avec les dictées précédentes, conserver dans l'historique, insérer, espace**. Cliquez sur une transition de la page **Flux de travail** pour les voir dans le champ qui s'ouvre à côté ; les actions que toute fin possède, comme **reconnaître la parole**, s'y trouvent sous **Autres réglages pour cette touche…** :
 
 - **achever l'enregistrement du texte** termine l'enregistrement. **reconnaître la parole** et **conserver dans l'historique** en font toujours partie ; elles sont grises et ne se retirent pas séparément.
 - **post-traiter** : le texte part vers un modèle de langage avant d'entrer, comme après un raccourci d'instruction, sans que vous disiez d'instruction. Après un raccourci d'instruction, l'action est **post-traiter avec l'instruction**. Une dictée n'est post-traitée par cette action que tant que **Post-traitement**, au-dessus du schéma, est sur **Sur demande** ; avec **Jamais**, aucune ne l'est, et avec **Toujours**, toutes. D'usine, seule la fin sur la combinaison du raccourci de début l'a.
