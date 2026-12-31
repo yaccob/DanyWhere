@@ -124,6 +124,7 @@ const one: { [K in Lacks["kind"]]: Extract<Lacks, { kind: K }> } = {
     recorded: "no",
   },
   "not-carried-out": { kind: "not-carried-out", exit: "w1" },
+  fault: { kind: "fault", exit: "w1", code: "unknown-step" },
   "never-happens": { kind: "never-happens" },
   "nobody-comes": { kind: "nobody-comes" },
 };
