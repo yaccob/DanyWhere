@@ -462,13 +462,13 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
   // is drawn, what is missing is its end.
   const lacking = transitions.flatMap(({ exit, from, to }) => {
     const at = states[from];
-    const lacks = (one: Lacks) => [
+    const lacks = (...all: Lacks[]) => [
       {
         id: exit,
         state: at.circle,
         down: heldIn(at),
         phase: at.phase,
-        lacks: [one],
+        lacks: all,
       },
     ];
     if (to === null) {
@@ -498,18 +498,25 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
       states[to].phase !== "idle" && isEmpty ? "end-of-recording" : "release";
     return keys.length === 0 || at.circle === circle
       ? []
-      : lacks({ kind, keys, state: circle });
+      : lacks(
+          ...keys.map((key): Lacks => ({ kind, keys: [key], state: circle })),
+        );
   });
+  // Said of the keys whose way goes on there, where that are several.
+  const oneOfIn = (circle: number, down: Place["down"]) => {
+    const groups = down
+      .map((one) => allOf(one).filter((key) => letsGo(exits, circle, key)))
+      .filter((keys) => keys.length > 1);
+    return groups.length > 0
+      ? { one_of: groups.map((keys) => keys.map(comboOf)) }
+      : {};
+  };
   const diagram = {
     states: states.map(({ down, ...state }) => ({
       ...state,
       held: heldIn({ down }),
       main_keys: heldIn({ down }).map(mainName),
-      ...(down.some(({ more }) => more) && {
-        one_of: down
-          .filter(({ more }) => more)
-          .map((one) => allOf(one).map(comboOf)),
-      }),
+      ...oneOfIn(state.circle, down),
     })),
     transitions,
   };
@@ -616,7 +623,14 @@ export const editedBy = (
     news.set(target.new, next);
     return next;
   };
+  /** What a part of the change is refused with by itself. */
+  let refused: string | null = null;
   const make = (one: WorkflowEdit): void => {
+    if ("exit" in one && one.exit && !exits.some(({ id }) => id === one.exit))
+      refused ??= `exit-not-found:${one.exit}`;
+    if (one.op === "set_keys" && one.keys.length === 0)
+      refused ??= "exit-without-key";
+    if (refused !== null) return;
     switch (one.op) {
       case "several":
         return one.edits.forEach(make);
@@ -721,6 +735,7 @@ export const editedBy = (
     }
   };
   make(edit);
+  if (refused !== null) return refused;
   if (missing !== null) return `circle-not-found:${missing}`;
   const twice = keyTwice(workflow.exits).length > 0 ? [] : keyTwice(exits);
   const there = twice.find((exit) =>

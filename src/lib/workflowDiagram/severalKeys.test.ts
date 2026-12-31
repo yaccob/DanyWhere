@@ -288,6 +288,36 @@ assert.deepEqual(
   alike.boxes.flatMap(({ stopped }) => stopped?.map(({ keys }) => keys) ?? []),
   ["space"],
 );
+// The program names each key that lacks its release by itself, and the start,
+// which nothing ends then, only the first: it is one place all the same.
+const eachAlone = await draw(
+  lacking(
+    [],
+    [
+      {
+        lacks: THREE.map((key) => ({
+          kind: "end-of-recording",
+          keys: [key],
+          state: 2,
+        })),
+      },
+      {
+        id: "0 press f9",
+        state: 0,
+        phase: "idle",
+        lacks: [{ kind: "end-of-recording", keys: ["return"], state: 2 }],
+      },
+    ],
+  ),
+);
+assert.deepEqual(
+  eachAlone.missing.map(({ key, more }) => [key, more]),
+  [["return", THREE.slice(1)]],
+);
+assert.deepEqual(
+  eachAlone.boxes.map(({ releases }) => releases?.length),
+  [1, 1],
+);
 // None of them has its release: one place for the three.
 const none = await draw(
   lacking([], [{ lacks: [{ kind: "release", keys: THREE, state: 2 }] }]),

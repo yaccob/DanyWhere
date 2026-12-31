@@ -421,6 +421,24 @@ function namedStates(
 export const keysMissed = (lack: Lacks): readonly string[] =>
   lack.kind === "release" || lack.kind === "end-of-recording" ? lack.keys : [];
 
+/** `keys` as the presses of `ways` have them: together those any of which one
+ * press is on. */
+export const pressedTogether = (
+  keys: readonly string[],
+  ways: readonly Pick<DrawTransition, "on" | "key" | "more">[],
+): string[][] => {
+  if (keys.length === 0) return [];
+  const [together] = [
+    ...ways
+      .filter(({ on }) => on !== "release")
+      .map((way) => keys.filter((key) => combosOf(way).includes(key)))
+      .filter((those) => those.includes(keys[0])),
+    [keys[0]],
+  ].sort((a, b) => b.length - a.length);
+  const rest = keys.filter((key) => !together.includes(key));
+  return [together, ...pressedTogether(rest, ways)];
+};
+
 /** Every state from `first` on, the nearest first. */
 function statesFrom(
   first: number,
@@ -712,8 +730,8 @@ export function graphOf(
       }),
     };
   });
-  const ways = lined.map((way): LinedTransition => {
-    const lacked = [
+  const missed = lined.map((way) =>
+    [
       ...(way.lacks ?? []),
       ...(way.stopped ?? []).flatMap(({ lacks }) => lacks),
     ].flatMap((lack) =>
@@ -723,23 +741,33 @@ export function graphOf(
         lined,
         (state, circle) => states[state].circle === circle,
       ),
-    );
-    // Of those one of which is down there one release alone is missing.
-    const releases = lacked.reduce<LackedRelease[]>((all, { from, keys }) => {
-      const group = oneOf[from]?.find((those) => those.includes(keys));
-      const same = all.find(
-        (one) => one.from === from && group?.includes(one.keys),
+    ),
+  );
+  // Each place once, whichever ways lack it, and one for all the keys any of
+  // which one press is on.
+  const places = [...new Set(missed.flat().map(({ from }) => from))].flatMap(
+    (from) => {
+      const there = missed.flat().filter((one) => one.from === from);
+      const keys = [...new Set(there.map(({ keys }) => keys))];
+      return pressedTogether(keys, lined).map(
+        ([keys, ...more]): LackedRelease => ({
+          from,
+          keys,
+          ...(more.length > 0 && { more }),
+        }),
       );
-      if (same) same.more = [...(same.more ?? []), keys];
-      else all.push({ from, keys });
-      return all;
-    }, []);
+    },
+  );
+  const ways = lined.map((way, at): LinedTransition => {
+    const releases = places.filter(({ from, keys, more = [] }) =>
+      missed[at].some(
+        (one) => one.from === from && [keys, ...more].includes(one.keys),
+      ),
+    );
     return releases.length > 0 ? { ...way, releases } : way;
   });
-  // Each place once, whichever ways lack it.
-  const places = new Map<string, LinedTransition>();
-  for (const { from, keys, more } of ways.flatMap((way) => way.releases ?? []))
-    places.set(JSON.stringify([from, keys, more]), {
+  const lacking = places.map(
+    ({ from, keys, more }): LinedTransition => ({
       from,
       on: "release",
       key: keys,
@@ -753,7 +781,8 @@ export function graphOf(
       muted: false,
       dead: deadStates.has(from),
       missing: true,
-    });
+    }),
+  );
   const graph: LinedGraph = {
     states: view.diagram.states.map((state, index) => ({
       held: state.held,
@@ -764,7 +793,7 @@ export function graphOf(
       phase: state.phase,
       dead: deadStates.has(index),
     })),
-    trans: [...ways, ...places.values()],
+    trans: [...ways, ...lacking],
   };
   return compact ? compacted(graph, taps) : graph;
 }

@@ -189,13 +189,18 @@ export const recordingGoesOn = (
 const isKey = (a: string, b: string) => mainKeyOf(a) === mainKeyOf(b);
 
 /** Why what `box` waits for never happens there: which keys are down instead,
- * as the program knows them, and never which one was meant. */
-export const neverHappens = (box: DrawnBox, around: Around): string => {
+ * as the program knows them, and never which one was meant; `of`: of one of its
+ * keys alone. */
+export const neverHappens = (
+  box: DrawnBox,
+  around: Around,
+  of?: string,
+): string => {
   const { editing, os, t, language } = around;
   const never = (name: string, words: Record<string, string>) =>
     t(`${N}.never.${name}`, words);
   const exit = exitOf(box.exits, editing);
-  const keys = exit?.keys ?? box.key;
+  const keys = of ?? exit?.keys ?? box.key;
   const key = formatKeyCombination(keys, os, t);
   // Once it is pressed, it is let go of or held for sure.
   const { press } = entriesOf(around.drawn, box, editing.exits);

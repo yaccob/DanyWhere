@@ -593,3 +593,32 @@ test("a letter alone is no key for a release whose press is at rest, whichever o
   // The program takes no letter alone for what is recorded as at rest.
   expect(callsOf("checkKeyChoice")[0][0]).toMatch(/^workflow:/);
 });
+
+test("what each of several keys lacks is said once for all of them", async () => {
+  const [, , end] = made([
+    ...HIS.slice(0, 2),
+    [2, "press", "return space", 0, ENDS],
+  ]).exits;
+  const lacks = ["return", "space"].map((key) => ({
+    kind: "down-at-rest" as const,
+    keys: [key],
+    exit: end.id,
+  }));
+  await show([...HIS.slice(0, 2), [2, "press", "return space", 0, ENDS]], {
+    more: {
+      not_running: [{ id: end.id, state: 2, down: [], phase: "text", lacks }],
+    },
+  });
+  await open("press ↩ or Space");
+  expect(field().getByTestId("box-runs").textContent!.trim()).toBe(
+    "Doesn’t run yet: At rest ↩ or Space would still be down. A state in between is missing, from which “release ↩ or Space” leads to rest.",
+  );
+  cleanup();
+  await show(HIS.slice(0, 3));
+  await open(PRESS);
+  const runs = field().getByTestId("box-runs");
+  expect(
+    runs.textContent!.match(/is missing|ends the recording/g),
+  ).toHaveLength(1);
+  expect(within(runs).getAllByRole("button")).toHaveLength(1);
+});

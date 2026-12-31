@@ -12,7 +12,12 @@ import type {
   DrawnBox,
   DrawnCircle,
 } from "@/lib/workflowDiagram/draw";
-import { keysMissed, lacksOf, type T } from "@/lib/workflowDiagram/fromView";
+import {
+  keysMissed,
+  lacksOf,
+  pressedTogether,
+  type T,
+} from "@/lib/workflowDiagram/fromView";
 import { either } from "@/lib/keyedText";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { phaseThrough } from "./boxActions";
@@ -134,12 +139,12 @@ const releasesOf = (
     : (box.releases ?? [])
   ).flatMap(({ from, keys, more = [] }) => {
     const circle = circleNumbered(drawn, from);
-    const [first, ...others] = [keys, ...more].filter((key) =>
-      keysMissed(lack).includes(key),
-    );
-    return first && circle?.circles.includes(lack.state)
-      ? [{ circle, keys: first, more: others }]
-      : [];
+    const isLacked = (key: string) => keysMissed(lack).includes(key);
+    const all = [keys, ...more];
+    if (!circle?.circles.includes(lack.state) || !all.some(isLacked)) return [];
+    // At one of several keys, that one's release alone.
+    const [first, ...others] = box.only ? all.filter(isLacked) : all;
+    return [{ circle, keys: first, more: others }];
   });
 
 /** Where the picture draws what `lack` of `box` names: the state with the place
@@ -279,21 +284,6 @@ const leavesRunning = (
   return [...new Set(same.flatMap(of))];
 };
 
-/** The keys whose release `lack` misses, those together of which only one is
- * down there: they have one release. */
-const downTogether = (
-  { keys, state }: Extract<Lacks, { kind: "release" }>,
-  { states }: Drawn,
-): string[][] => {
-  const groups = states
-    .filter(({ circles }) => circles.includes(state))
-    .flatMap(({ oneOf = [] }) => oneOf);
-  const of = (key: string) => groups.findIndex((group) => group.includes(key));
-  return together(keys, (key) => (of(key) < 0 ? key : `${of(key)}`)).map(
-    ([, those]) => those,
-  );
-};
-
 /** What `box` lacks, one for each key whose release is missing. */
 export const missingOf = (box: Stopped, around: Around): Missing[] => {
   const { drawn, os, t, language } = around;
@@ -311,21 +301,31 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
   const said = inPicture.length > 0 ? inPicture : lacks;
   const all = said.flatMap((lack): Missing[] | Missing => {
     switch (lack.kind) {
-      case "release":
-        return downTogether(lack, drawn).map((keys) => {
-          const one = { ...lack, keys };
-          const circle = nameLacked(one, box, around, "in");
-          return {
-            text: t(`${N}.release`, { ...releaseOf(...keys), circle }),
-            releases: releasesOf(one, box, around),
-          };
-        });
-      case "down-at-rest":
-        return lack.keys.map((keys) =>
-          atItsBox(ofLack(lack), box, around, () =>
-            t(`${N}.releaseAtRest`, releaseOf(keys)),
-          ),
+      case "release": {
+        const circle = nameLacked(lack, box, around, "in");
+        const says = (keys: readonly string[]) =>
+          t(`${N}.release`, { ...releaseOf(...keys), circle });
+        const releases = releasesOf(lack, box, around);
+        return releases.length > 0
+          ? releases.map((one) => ({
+              text: says([one.keys, ...(one.more ?? [])]),
+              releases: [one],
+            }))
+          : { text: says(lack.keys), releases };
+      }
+      case "down-at-rest": {
+        // The program names each key by itself.
+        const down = said.flatMap((one) =>
+          one.kind === lack.kind && one.exit === lack.exit ? one.keys : [],
         );
+        return pressedTogether(down, drawn.boxes)
+          .filter((keys) => keys.some((key) => lack.keys.includes(key)))
+          .map((keys) =>
+            atItsBox(ofLack(lack), box, around, () =>
+              t(`${N}.releaseAtRest`, releaseOf(...keys)),
+            ),
+          );
+      }
       case "way-to-rest": {
         const circle = nameLacked(lack, box, around, "from");
         return { text: t(`${N}.wayToRest`, { circle }), releases: [] };
@@ -363,7 +363,9 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
       case "never-happens": {
         // A command from outside always can.
         const own = drawn.boxes.find(({ k }) => k === box.k);
-        return own ? { text: neverHappens(own, around), releases: [] } : [];
+        return own
+          ? { text: neverHappens(own, around, box.only), releases: [] }
+          : [];
       }
       case "nobody-comes": {
         const circle = drawnName(box.from, drawn, t, "to");
@@ -390,7 +392,10 @@ export const missingOf = (box: Stopped, around: Around): Missing[] => {
   return same.map(([why, those]) => {
     const own = those.find(({ at }) => !at?.isOther);
     const others = those.flatMap(({ at }) => (at?.isOther ? at.box : []));
-    const releases = those.flatMap((one) => one.releases);
+    const releases = together(
+      those.flatMap((one) => one.releases),
+      ({ circle, keys }) => `${circle.id} ${keys}`,
+    ).map(([, [one]]) => one);
     if (new Set(others).size < 2) return { ...(own ?? those[0]), releases };
     // The box asked of stands first among them.
     const named = [...new Set([own?.at?.box ?? [], others].flat())];
