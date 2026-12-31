@@ -143,7 +143,8 @@ export const AddToNew: React.FC<
   const { editing, os, prompts } = told;
   const { phase: runs } = here;
   const own = {
-    keys: keys || null,
+    keys: "",
+    ownKey: keys || null,
     passesKeys: os === "macos",
     neverPostProcesses:
       useLayerValues(told.scope).post_process_mode === "never",

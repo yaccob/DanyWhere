@@ -13,6 +13,7 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { STEP as CHECK_NAMES } from "@/lib/checkNames";
+import { identicalPress } from "@/lib/keyPress";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import type { CirclePhase, Here } from "./circleFacts";
 import {
@@ -238,15 +239,27 @@ const needsEntry = (steps: readonly Step[], byCommand: boolean): boolean =>
   steps.some((step) => step.do === "stop_recording") &&
   (byCommand || steps.some((step) => step.do === "start_instruction"));
 
-/** What `exit` does, to do the same: its actions, and nothing that ties the two,
- * so that each changes alone from then on; its entry only where they can't be
- * without one (`needsEntry`). */
+/** `steps` of a transition on the key `was` for one on `now`: the key it lets
+ * through itself is that one, as the program has it where a key gets another
+ * name (`rename_key`); one held down beside it stays. In the form of a new
+ * transition its own is "", whichever key is chosen there in the end. */
+export const passing = (steps: Step[], was: string, now: string): Step[] =>
+  steps.map((step) =>
+    step.do === "pass_key" && identicalPress(String(step.key), was)
+      ? { ...step, key: now }
+      : step,
+  );
+
+/** What `exit` does, to do the same on `keys`: its actions, and nothing that
+ * ties the two, so that each changes alone from then on; its entry only where
+ * they can't be without one (`needsEntry`). */
 export const like = (
   editing: WorkflowEditing,
   exit: EditableExit,
   byCommand = false,
+  keys = exit.keys,
 ): Effect => {
-  const steps = stepsOf(exit);
+  const steps = passing(stepsOf(exit), exit.keys ?? "", keys ?? "");
   const { earlier_dictations: earlier } = editing.defaults;
   return needsEntry(steps, byCommand)
     ? effect(steps, earlier, exit.id, exit.pieces)
@@ -300,12 +313,13 @@ export const endingsOf = (
     ...endsOf(editing, phase).map((exit) => like(editing, exit)),
   ]);
 
-/** What a key can do `here`: only lead on, start a recording where none runs,
- * end the one that does, and what the other keys of this workflow do that can
- * be there. */
+/** What a key, `keys`, can do `here`: only lead on, start a recording where
+ * none runs, end the one that does, and what the other keys of this workflow
+ * do that can be there. */
 export const effectsOf = (
   editing: WorkflowEditing,
   { circles, phase }: Here,
+  keys?: string,
 ): Effect[] => {
   const others = editing.exits
     .filter(
@@ -322,7 +336,7 @@ export const effectsOf = (
         exit.end === null &&
         stepsOf(exit).length > 0,
     )
-    .map((exit) => like(editing, exit));
+    .map((exit) => like(editing, exit, false, keys));
   const leads: Effect = { id: SWITCH, steps: [], like: null, earlier: null };
   const also = ownEffects(editing, ownSteps(editing, ALSO, phase));
   if (phase !== "idle")
@@ -407,6 +421,7 @@ export const offersAt = (
     passesKeys = false,
     neverPostProcesses = false,
   }: {
+    /** "" in the form of a new transition (`passing`). */
     keys?: string | null;
     /** The key a step of it can press (`keyOfBox`). */
     ownKey?: string | null;
@@ -449,7 +464,7 @@ export const offersAt = (
       ? "start_instruction"
       : whole[0].do;
   if (steps.length === 0) {
-    for (const one of effectsOf(editing, here))
+    for (const one of effectsOf(editing, here, keys ?? undefined))
       if (one.id !== SWITCH) offer(leading(one.steps), one);
   } else if (ends) {
     const spoken = now === "idle" && spokenAt(steps, phase);

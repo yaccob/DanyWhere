@@ -12,7 +12,7 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
-import { effect, effectsOf, SWITCH, type Effect } from "./boxActions";
+import { effect, effectsOf, passing, SWITCH, type Effect } from "./boxActions";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import type { AddedExit } from "./NewCommandField";
 import {
@@ -143,7 +143,7 @@ export const filled = (
     keys,
     does,
     down: on
-      ? downAfter(down, on, keys, does.steps)
+      ? downAfter(down, on, keys, passing(does.steps, "", keys))
       : down.map((key) => key.keys),
     to,
   };
@@ -179,7 +179,7 @@ const exit = (
   on,
   keys,
   to,
-  steps: does?.steps ?? [],
+  steps: passing(does?.steps ?? [], "", keys),
   like: does?.like ?? null,
 });
 
