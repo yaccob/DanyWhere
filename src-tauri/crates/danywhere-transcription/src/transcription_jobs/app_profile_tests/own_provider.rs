@@ -266,3 +266,42 @@ fn an_end_drawn_since_under_the_same_number_names_nobody_for_the_entry() {
         assert_eq!(found, as_ever(way), "{way:?}");
     }
 }
+
+/// Mail, the profile of the entry's application today, its end drawn on [`HERE`]
+/// and naming [`OWN`] where `mail`; and an entry dictated with another profile,
+/// whose end is the same one but for that and names [`OWN`] where `then`.
+fn dictated_with_another_profile(mail: bool, then: bool) -> (AppSettings, DictationRecord) {
+    let ((mut settings, end), (before, same)) = (drawn(HERE, mail), drawn(HERE, then));
+    assert_eq!(end, same, "the same number");
+    let mut other = before.profiles.iter().find(|one| one.id == MAIL).cloned();
+    let other = other.as_mut().expect("Mail");
+    (other.id, other.name) = ("another".to_string(), "Another".to_string());
+    settings.profiles.push(other.clone());
+    let (mut record, _) = dictated(&before, &end);
+    record.profile.as_mut().expect("its profile").id = other.id.clone();
+    (settings, record)
+}
+
+/// The person picks the application's profile of today: whom the end named in the
+/// one it was dictated with doesn't count there.
+#[test]
+fn the_application_s_profile_isn_t_asked_with_the_provider_of_the_one_dictated_with() {
+    let (settings, record) = dictated_with_another_profile(false, true);
+    let way = Way::WandInAppProfile;
+    assert_eq!(asked_by(way, &settings, record.clone()), as_ever(way));
+    for way in [Way::Wand, Way::TranscribeAgain] {
+        let found = asked_by(way, &settings, record.clone());
+        assert_eq!(found, [OWN, "own-model", "mail-key"], "{way:?}");
+    }
+}
+
+#[test]
+fn the_application_s_profile_asks_the_provider_its_own_end_names() {
+    let (settings, record) = dictated_with_another_profile(true, false);
+    let found = asked_by(Way::WandInAppProfile, &settings, record.clone());
+    assert_eq!(found, [OWN, "own-model", "mail-key"]);
+    for way in [Way::Wand, Way::TranscribeAgain] {
+        let found = asked_by(way, &settings, record.clone());
+        assert_eq!(found, as_ever(way), "{way:?}");
+    }
+}
