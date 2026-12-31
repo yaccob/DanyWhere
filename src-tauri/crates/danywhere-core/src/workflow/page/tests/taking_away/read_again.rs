@@ -34,7 +34,7 @@ impl Page {
         lacks.any(|lacks| matches!(lacks, Lacks::Fault { .. }))
     }
 
-    pub(super) fn copy(&self) -> Page {
+    pub(in crate::workflow::page::tests) fn copy(&self) -> Page {
         Page {
             settings: self.settings.clone(),
             scope: self.scope.clone(),
