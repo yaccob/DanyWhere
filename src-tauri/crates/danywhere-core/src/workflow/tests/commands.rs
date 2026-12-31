@@ -1,12 +1,18 @@
 //! The commands from outside as the workflow has them
 //! (`workflow::commands`).
 
+use super::super::change::apply;
 use super::super::commands::{remote, toggle, Toggle};
 use super::super::complete::complete;
+use super::super::complete::testing::switched_on;
 use super::super::diagram::{diagram, that_happens, WorkflowDiagram};
-use super::super::from_lists::Origin;
+use super::super::edit::EditContext;
+use super::super::from_lists::{Made, Origin};
 use super::super::kept::make;
+use super::super::templates::tests::values_of;
+use super::super::templates::Template;
 use super::super::{from_lists, On, REST, TOGGLE, TOGGLE_POST_PROCESS};
+use super::every_context;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
 use crate::profiles::ProfileValues;
@@ -20,32 +26,72 @@ fn factory(platform: KeyPlatform) -> ProfileValues {
     ProfileValues::from_settings(&crate::settings::get_default_settings_for(&facts))
 }
 
-/// Where only a command from outside leads to a state of the factory's picture,
-/// it stands there without a line into it, since no command is drawn: on Linux
-/// the wait for a hold key that is down as the command ends its dictation.
+/// The circles of `drawn` but rest that no line leads into.
+fn without_a_line(drawn: &WorkflowDiagram) -> Vec<u32> {
+    let led_to = |at: u32| drawn.transitions.iter().any(|way| way.to == Some(at));
+    let states = (0u32..).zip(&drawn.states).skip(1);
+    let loose = states.filter(|(at, _)| !led_to(*at));
+    loose.map(|(_, state)| state.circle).collect()
+}
+
+/// A line leads into every state of what DanyWhere makes itself, the factory's
+/// workflow and each template's, on every system with every library: a command
+/// that ends a recording with a key down leads to a state one of its lines
+/// leads to, since no command is drawn.
+#[test]
+fn a_line_leads_into_every_state_danywhere_makes() {
+    let mut looked_at = 0;
+    for context in every_context() {
+        let (platform, library) = (context.platform, context.library);
+        let whole = |values: &ProfileValues| {
+            let made = from_lists(values, 300, platform, library);
+            let workflow = complete(&made.workflow);
+            Made { workflow, ..made }
+        };
+        let mut all = vec![("factory".to_string(), whole(&factory(platform)).workflow)];
+        for template in Template::ALL {
+            let made = whole(&values_of(template, platform));
+            // Without a keyboard library there is no instruction to send by.
+            if let Some(extra) = template.extra(&made) {
+                let lists = &made;
+                let checks = context.clone();
+                let context = EditContext { checks, lists };
+                let with_extra = switched_on(|| apply(&made.workflow, &extra, &context));
+                let with_extra = with_extra.unwrap().workflow;
+                all.push((format!("{template:?} with its own key"), with_extra));
+            }
+            all.push((format!("{template:?}"), made.workflow));
+        }
+        for (name, workflow) in all {
+            let name = format!("{name} on {platform:?} with {library:?}");
+            let loose = without_a_line(&diagram(&workflow));
+            assert_eq!(loose, Vec::<u32>::new(), "{name}");
+            looked_at += 1;
+        }
+    }
+    assert_eq!(looked_at, 3 * (2 * 7 + 4));
+}
+
+/// A person's own lists can still make one: where no key of the picture ends a
+/// recording while the hold key is down, only a command leads to the state that
+/// waits for it to go up, and that one is drawn like every box of the file.
 #[test]
 fn a_state_without_a_line_into_it_is_one_a_command_leads_to() {
-    let without = |drawn: &WorkflowDiagram| -> Vec<u32> {
-        let led_to = |at: u32| drawn.transitions.iter().any(|way| way.to == Some(at));
-        let states = (0u32..).zip(&drawn.states).skip(1);
-        let loose = states.filter(|(at, _)| !led_to(*at));
-        loose.map(|(_, state)| state.circle).collect()
-    };
-    for (platform, many) in [
-        (KeyPlatform::Macos, 0),
-        (KeyPlatform::Windows, 0),
-        (KeyPlatform::Linux, 1),
-    ] {
-        let library = KeyboardImplementation::HandyKeys;
-        let lists = from_lists(&factory(platform), 500, platform, library).workflow;
-        let workflow = complete(&lists);
-        let loose = without(&diagram(&workflow));
-        assert_eq!(loose.len(), many, "{platform:?}");
-        let with_commands = that_happens(&workflow, true);
-        assert_eq!(without(&with_commands), Vec::<u32>::new(), "{platform:?}");
-        let mut circles = with_commands.states.iter().map(|state| state.circle);
-        assert!(loose.iter().all(|one| circles.any(|circle| circle == *one)));
-    }
+    let platform = KeyPlatform::Linux;
+    let mut values = factory(platform);
+    values.start_keys.clear();
+    values.hold_keys.truncate(1);
+    values.end_keys.clear();
+    values.instruction_keys.clear();
+    values.hold_keys[0].shortcut = "ctrl+f9".to_string();
+    let library = KeyboardImplementation::HandyKeys;
+    let workflow = complete(&from_lists(&values, 500, platform, library).workflow);
+    let loose = without_a_line(&diagram(&workflow));
+    assert_eq!(loose.len(), 1);
+    let with_commands = that_happens(&workflow, true);
+    assert_eq!(without_a_line(&with_commands), Vec::<u32>::new());
+    let mut circles = with_commands.states.iter().map(|state| state.circle);
+    assert!(circles.any(|circle| circle == loose[0]));
 }
 
 /// The factory's commands, on each system with each library, are the
