@@ -703,12 +703,19 @@ impl ByRules {
 
     /// `exit` with its steps, as the queue takes it.
     fn actions(&self, exit: &Exit) -> Actions {
+        let named = exit.keys.as_deref().filter(|_| exit.on == On::Release);
+        let is_it =
+            |keys: &str| named.is_some_and(|one| crate::workflow::keys::same_key(keys, one));
+        let down = self.place.down.iter().find(|down| is_it(&down.keys));
+        // One that can't be sent leaves it to the exit's.
+        let sent = down.filter(|down| crate::end_run::key_of(&down.keys).is_some());
         Actions {
             from: Source {
                 layer: self.layer.clone(),
                 exit: exit.id.clone(),
                 on: exit.on.clone(),
                 keys: exit.keys.clone(),
+                pressed: sent.map(|down| down.keys.clone()),
                 start: self.start_of(exit),
             },
             steps: exit.steps.clone(),
@@ -736,6 +743,7 @@ impl ByRules {
                         exit: String::new(),
                         on: On::Unknown("none".to_string()),
                         keys: pressed(event).map(str::to_string),
+                        pressed: None,
                         start: None,
                     },
                     steps: Vec::new(),
@@ -853,7 +861,7 @@ impl ByRules {
                 });
                 Some(Effect::Stop {
                     binding_id,
-                    hotkey_string: from.keys.unwrap_or_default(),
+                    hotkey_string: from.pressed.or(from.keys).unwrap_or_default(),
                     kept,
                     // Whatever is unclear, what was spoken goes in.
                     end: end.unwrap_or(EndChoice::InsertOnly),

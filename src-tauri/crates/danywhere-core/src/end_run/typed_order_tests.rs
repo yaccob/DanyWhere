@@ -55,6 +55,7 @@ fn on(keys: &str) -> Source {
         exit: keys.to_string(),
         on: On::Press,
         keys: Some(keys.to_string()),
+        pressed: None,
         start: None,
     }
 }

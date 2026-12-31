@@ -67,6 +67,9 @@ pub struct Source {
     /// The combination, or the command's name; `None` for an event that has
     /// neither.
     pub keys: Option<String>,
+    /// The combination its key went down as, where it is let go of: the one that
+    /// is pressed after a text, however the release is drawn.
+    pub pressed: Option<String>,
     /// The start that is asked for with it where nothing is recorded, by its
     /// name: a key and a command may ask for the same one.
     pub start: Option<String>,
@@ -77,7 +80,8 @@ impl Source {
     /// none.
     fn key_of(&self, step: &Step) -> Option<String> {
         if step.presses_its_key() {
-            self.keys.clone().filter(|_| self.on != On::Command)
+            let keys = self.pressed.clone().or(self.keys.clone());
+            keys.filter(|_| self.on != On::Command)
         } else {
             step.key.clone()
         }

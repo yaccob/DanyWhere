@@ -328,6 +328,7 @@ impl ByRules {
                 exit: String::new(),
                 on: On::Command,
                 keys: None,
+                pressed: None,
                 start: None,
             },
             steps: steps.map(crate::workflow::Step::of).collect(),

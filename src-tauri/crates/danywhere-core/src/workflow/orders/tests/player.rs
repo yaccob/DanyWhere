@@ -136,6 +136,7 @@ impl Player {
                 exit: exit.id,
                 on: exit.on,
                 keys: exit.keys,
+                pressed: None,
                 start,
             },
             steps: exit.steps,
