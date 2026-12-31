@@ -55,6 +55,20 @@ fn held_and_let_go(run: &mut Run) {
     assert!(run.place.records(), "it records on");
 }
 
+/// `run` with F7 tapped, whose release begins the recording.
+fn tapped(run: &mut Run) {
+    run.press("f7");
+    assert!(!run.place.records());
+    run.release("f7");
+    assert!(run.place.records());
+}
+
+/// Presses F7 until a run records, and lets go of it.
+type Starts = fn(&mut Run);
+
+/// The two ways F7 begins a recording it doesn't hold.
+const STARTS: [(Starts, &str); 2] = [(held_and_let_go, "held"), (tapped, "tapped")];
+
 #[test]
 fn a_recording_dropped_after_its_key_went_up_leaves_no_key_dead() {
     let workflow = tapped_or_held();
@@ -155,27 +169,34 @@ fn ends_beside_a_key_down() -> Workflow {
 }
 
 /// The key of the recording goes up first, one that was down before it second:
-/// a state that lasts while that one is down is left for it all the same.
+/// a state that lasts while that one is down is left for it all the same,
+/// whether the hold time or the release began the recording.
 #[test]
 fn an_end_beside_a_key_that_went_up_second_leads_on_by_its_release() {
-    let mut run = run_of(&ends_beside_a_key_down());
-    for second_is_up in [true, false] {
-        run.press("f9");
-        held_and_let_go(&mut run);
-        if second_is_up {
-            run.release("f9");
+    for (starts, began) in STARTS {
+        let mut run = run_of(&ends_beside_a_key_down());
+        for second_is_up in [true, false] {
+            run.press("f9");
+            starts(&mut run);
+            if second_is_up {
+                run.release("f9");
+            }
+            let ended = run.press("f8");
+            assert_eq!(ended.taken, ["ends"]);
+            assert_eq!(ended.acts.len(), ending().len(), "nothing gets lost");
+            run.release("f8");
+            if !second_is_up {
+                assert_eq!(stands(&run), (1, false, vec!["f9"]), "it is still down");
+                assert_eq!(run.release("f9").taken, ["alone"]);
+            }
+            assert_eq!(
+                stands(&run),
+                (0, false, vec![]),
+                "{began}, up meanwhile: {second_is_up}"
+            );
         }
-        let ended = run.press("f8");
-        assert_eq!(ended.taken, ["ends"]);
-        assert_eq!(ended.acts.len(), ending().len(), "nothing gets lost");
-        run.release("f8");
-        if !second_is_up {
-            assert_eq!(stands(&run), (1, false, vec!["f9"]), "it is still down");
-            assert_eq!(run.release("f9").taken, ["alone"]);
-        }
-        assert_eq!(stands(&run), (0, false, vec![]), "{second_is_up}");
+        assert_eq!(run.press("f9").taken, ["beside"]);
     }
-    assert_eq!(run.press("f9").taken, ["beside"]);
 }
 
 /// Cancelled meanwhile, a key still down is let go of: the state that comes
@@ -186,17 +207,20 @@ fn a_key_still_down_begins_nothing_after_a_cancel() {
     let start = vec![Step::of(Action::StartRecording)];
     let by_itself = exit("by itself", 0, On::Time, Some("f9"), 3, start);
     workflow.exits.push(by_itself);
-    let mut run = Run::of(&workflow);
-    run.press("f9");
-    held_and_let_go(&mut run);
-    let cancelled = run.does(Happening::Cancel);
-    assert_eq!(
-        (&*cancelled.let_go, cancelled.next_hold),
-        (&["f9".to_string()][..], None)
-    );
-    run.now_ms += 1_000;
-    assert_eq!(run.does(Happening::TimePassed).acts, []);
-    assert_eq!(stands(&run), (0, false, vec![]));
+    for (starts, began) in STARTS {
+        let mut run = Run::of(&workflow);
+        run.press("f9");
+        starts(&mut run);
+        let cancelled = run.does(Happening::Cancel);
+        assert_eq!(
+            (&*cancelled.let_go, cancelled.next_hold),
+            (&["f9".to_string()][..], None),
+            "{began}"
+        );
+        run.now_ms += 1_000;
+        assert_eq!(run.does(Happening::TimePassed).acts, [], "{began}");
+        assert_eq!(stands(&run), (0, false, vec![]), "{began}");
+    }
 }
 
 /// The same whether the key goes up during the recording or, nothing

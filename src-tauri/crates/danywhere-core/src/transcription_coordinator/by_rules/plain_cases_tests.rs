@@ -832,8 +832,9 @@ fn a_key_that_starts_tapped_and_held_starts_again_after_a_cancel() {
 
 /// The state lasts while [`SWITCH`] is down, and the recording ends directly in
 /// it: let go of meanwhile, after the key of the recording, it isn't down there
-/// any more, and the next press of each key does what it did before. Another
-/// way leads on from there too, or nothing would run that ends in it.
+/// any more, and the next press of each key does what it did before, whether
+/// holding [`KEY`] began the recording or a tap. Another way leads on from
+/// there too, or nothing would run that ends in it.
 #[test]
 fn an_end_in_a_state_whose_key_went_up_second_leads_out_of_it() {
     let edits = || {
@@ -851,12 +852,14 @@ fn an_end_in_a_state_whose_key_went_up_second_leads_out_of_it() {
     };
     each(edits, |mut desk, _, name| {
         let keys = desk.keys();
-        for round in 0..2 {
-            let name = format!("{name}, {round}");
+        for (round, held) in [true, false, true, false].into_iter().enumerate() {
+            let name = format!("{name}, {round}, held: {held}");
             desk.press(SWITCH);
             assert_ne!(desk.circle(), REST, "{name}");
             desk.press(KEY);
-            desk.until(desk.now + 2 * 300);
+            if held {
+                desk.until(desk.now + 2 * 300);
+            }
             desk.release(KEY);
             desk.release(SWITCH);
             assert!(desk.records(), "{name}: it records on");
