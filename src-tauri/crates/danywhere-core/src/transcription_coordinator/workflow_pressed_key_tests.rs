@@ -634,18 +634,46 @@ fn of_two_combinations_on_one_key_the_one_that_was_pressed_follows_the_text() {
     });
 }
 
-/// It is the key's then, whatever modifiers were down.
+/// One release drawn for either combination: the key follows as it was pressed,
+/// not as the release is drawn.
 #[test]
-fn a_release_drawn_for_one_combination_alone_follows_the_text_for_either() {
+fn a_key_let_go_of_follows_the_text_as_it_was_pressed() {
     everywhere(|platform, library, name| {
         if library == KeyboardImplementation::None {
             return;
         }
-        let at = (platform, library);
-        for keys in ["return", "shift+return"] {
-            let drawn = key_of("return").expect("return");
-            let follows = let_go_of(at, &["return"], &[keys]);
-            assert_eq!(follows, [vec![drawn]], "{name}, ↩ alone: {keys}");
+        for drawn in ["return", "shift+return"] {
+            for keys in ["shift+return", "return"] {
+                let pressed = key_of(keys).expect(keys);
+                let follows = let_go_of((platform, library), &[drawn], &[keys]);
+                assert_eq!(follows, [vec![pressed]], "{name}, {drawn} up: {keys} down");
+            }
         }
+    });
+}
+
+/// The same where the recording goes on: it goes in with its text.
+#[test]
+fn a_key_let_go_of_during_a_recording_goes_in_as_it_was_pressed() {
+    let down = Target::New(3);
+    let also = || {
+        vec![
+            exit(THREE, On::Press, "shift+return", down),
+            sending(exit(down, On::Release, "return", THREE)),
+        ]
+    };
+    at_the_desk(also, |mut desk, name| {
+        desk.tap("f8");
+        if desk.hears("shift+return").is_none() {
+            // Taken there only where the press sends a key or its release ends
+            // the recording (`registration::pressed_to_end`).
+            assert!(name.starts_with("linux"), "{name}");
+            return;
+        }
+        desk.tap("shift+return");
+        assert!(desk.records(), "{name}");
+        desk.tap("f8");
+        let kept = r#"keys with the text ["shift+return"]"#;
+        assert_eq!(with_keys(&mut desk), [kept, "stop"], "{name}");
     });
 }
