@@ -24,7 +24,7 @@ import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import { press, renderPage, settle } from "@/test/render";
+import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
@@ -52,11 +52,16 @@ afterEach(async () => {
   await switchTestLanguage("en");
 });
 
+/** The steps `does` names, each with its key where it says one:
+ * `pass_key:space`. */
 const steps = (does: string) =>
   does
     .split(" ")
     .filter(Boolean)
-    .map((action) => ({ do: action }));
+    .map((step) => {
+      const [action, key] = step.split(":");
+      return key ? { do: action, key } : { do: action };
+    });
 type Way = [from: number, on: string, keys: string, to: number, does?: string];
 const made = (ways: Way[], names: [number, string][] = []): Pretended => {
   const result = editedBy(NOTHING_YET, {
@@ -750,6 +755,134 @@ test("a key is let through only out of a recording started ahead, whatever other
   ]);
   expect(passing(2, "text")).toEqual([]);
   expect(passing(2, "instruction")).toEqual([]);
+});
+
+// ---- the key it lets through ----------------------------------------------------------------
+
+/** Two keys that each start a recording ahead; let go of early, ↩ goes to the
+ * app, and so do both where another one is pressed meanwhile. What the space
+ * bar does then is still to be said. */
+const AHEAD = made(
+  [
+    [0, "press", "return", 1, "start_secret"],
+    [1, "release", "return", 0, "discard_recording pass_key:return"],
+    [1, "press", "f8", 0, "discard_recording pass_key:return pass_key:f8"],
+    [0, "press", "space", 2, "start_secret"],
+  ],
+  [
+    [1, "Return Ahead"],
+    [2, "Space Ahead"],
+  ],
+);
+const ITS_KEY = "discard text recording, let the key through";
+const BOTH_KEYS = "discard text recording, let both keys through";
+const form = () => within(screen.getByTestId("workflow-add"));
+const newAt = async (state: string) => {
+  await openState(state);
+  await press(field().getByRole("button", { name: "Add a Transition" }));
+};
+const captured = async (code: string) => {
+  await press(form().getByRole("button", { name: /^(Choose|Change) Key/ }));
+  await pressKeys(code);
+};
+/** Adds what the form says, `event` of its key back to rest. */
+const addedOn = async (event: string) => {
+  await pick(form().getByRole("combobox", { name: "Event" }), event);
+  await pick(form().getByRole("combobox", { name: "Leads to" }), "rest (0)");
+  await press(form().getByRole("button", { name: "Add" }));
+  await settle();
+};
+/** The keys the transition on `keys` lets through as it is stored. */
+const letThrough = (from: number, on: string, keys: string) =>
+  (
+    stored.exits.find(
+      (one) => one.from === from && one.on === on && one.keys === keys,
+    )!.steps as { do: string; key?: string }[]
+  ).flatMap((step) => (step.do === "pass_key" ? [step.key] : []));
+
+test("a new transition lets its own key through, not that of the one it does the same as", async () => {
+  await show(AHEAD);
+  await newAt("Space Ahead");
+  await captured("Space");
+  await act1(ITS_KEY);
+  await addedOn("let go");
+  expect(letThrough(2, "release", "space")).toEqual(["space"]);
+  // The other one stays what it is.
+  expect(letThrough(1, "release", "return")).toEqual(["return"]);
+});
+
+test("of two keys the one held down stays, and only its own is another one", async () => {
+  await show(AHEAD);
+  await newAt("Return Ahead");
+  await captured("F9");
+  await act1(BOTH_KEYS);
+  await addedOn("press down");
+  expect(letThrough(1, "press", "f9")).toEqual(["return", "f9"]);
+  expect(letThrough(1, "press", "f8")).toEqual(["return", "f8"]);
+});
+
+test.each([
+  [ITS_KEY, ["f9"]],
+  [BOTH_KEYS, ["return", "f9"]],
+])(
+  "the key chosen after the actions, and another one after that, is the one let through: %s",
+  async (does, keys) => {
+    await show(AHEAD);
+    await newAt("Return Ahead");
+    await act1(does);
+    await captured("F7");
+    await captured("F9");
+    await addedOn("press down");
+    expect(letThrough(1, "press", "f9")).toEqual(keys);
+  },
+);
+
+test("the action added by its name lets the key through that is chosen in the end", async () => {
+  await show(AHEAD);
+  await newAt("Return Ahead");
+  await captured("F7");
+  await act1("discard text recording");
+  await act1("let the key through");
+  await captured("F9");
+  await addedOn("press down");
+  expect(letThrough(1, "press", "f9")).toEqual(["f9"]);
+});
+
+test("a transition there is that did nothing yet lets its own key through too", async () => {
+  await show(
+    made(
+      [
+        [0, "press", "return", 1, "start_secret"],
+        [1, "release", "return", 0, "discard_recording pass_key:return"],
+        [0, "press", "f9", 2, "start_secret"],
+        [2, "release", "f9", 0],
+      ],
+      [],
+    ),
+  );
+  await openBox("release F9");
+  await act1(ITS_KEY);
+  expect(letThrough(2, "release", "f9")).toEqual(["f9"]);
+});
+
+test("two that only let another key through each are one offer", async () => {
+  const workflow = made(
+    [
+      [0, "press", "return", 1, "start_secret"],
+      [1, "release", "return", 0, "discard_recording pass_key:return"],
+      [0, "press", "f8", 2, "start_secret"],
+      [2, "release", "f8", 0, "discard_recording pass_key:f8"],
+      [0, "press", "space", 3, "start_secret"],
+    ],
+    [[3, "Space Ahead"]],
+  );
+  await show(workflow);
+  await newAt("Space Ahead");
+  const lets = async () =>
+    (await offered()).can.filter((one) => one === ITS_KEY).length;
+  expect(await lets()).toBe(1);
+  await captured("Space");
+  expect(await lets()).toBe(1);
 });
 
 test("in German, with no raw text", async () => {
