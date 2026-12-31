@@ -13,6 +13,7 @@ use crate::workflow::tests::switched_off;
 use crate::workflow::{check, errors, Action, CheckContext, Problem, Step};
 
 mod another_library;
+mod damaged;
 mod edit;
 mod not_running;
 mod older_file;
