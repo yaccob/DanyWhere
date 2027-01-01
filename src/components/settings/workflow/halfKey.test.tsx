@@ -488,7 +488,7 @@ describe("a key that has a transition that does nothing and stays", () => {
     await pressKeys("F6");
     await settle();
     expect(screen.getByTestId("workflow-message").textContent).toContain(
-      "“press F6” in rest (0) already has that key",
+      "“press F6: no action, key is caught” in rest (0) already has that key",
     );
     expect(stored).toEqual(IGNORED);
   });

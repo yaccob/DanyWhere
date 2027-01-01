@@ -154,7 +154,7 @@ for (const [name, view] of keptViews())
     const stand = new Set(boxes.flatMap(({ exits }) => exits));
     for (const { exit, on, from, to, steps } of view.diagram.transitions) {
       assert.ok(stand.has(exit!), `${name}: ${exit}`);
-      if (on !== "press" || to !== from || steps.length > 0) continue;
+      if (on !== "press" || (to ?? 0) !== from || steps.length > 0) continue;
       const own = boxes.filter(({ exits }) => exits.includes(exit!));
       for (const box of own) {
         assert.ok(ignoresKey(box), `${name}: ${exit}`);
