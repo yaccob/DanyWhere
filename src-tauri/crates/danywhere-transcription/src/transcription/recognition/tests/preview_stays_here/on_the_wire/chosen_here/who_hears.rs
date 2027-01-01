@@ -13,6 +13,8 @@ use danywhere_core::profiles;
 use danywhere_core::settings::system_platform;
 use danywhere_core::workflow::{page, Action, Exit, Followed, KeptWorkflows, On, Origin, REST};
 
+mod again;
+
 /// What a dictation with the server's line goes by, in a new installation and
 /// with the built-in end shortcuts.
 fn set_up() -> [(&'static str, AppSettings); 2] {
@@ -36,10 +38,18 @@ fn set_up() -> [(&'static str, AppSettings); 2] {
 /// The page gives every box of a key that recognizes speech the model of this
 /// computer.
 fn every_key_here(settings: &mut AppSettings) {
+    keys_here(settings, |_| true);
+}
+
+/// The same for the boxes of a key whose kind of transition is `which`.
+fn keys_here(settings: &mut AppSettings, which: impl Fn(&str) -> bool) {
     let shown = page::editing(settings, &Scope::Defaults, system_platform());
     let boxes = shown.expect("a workflow").exits;
     let mut edits = Vec::new();
-    for exit in boxes.into_iter().filter(|exit| exit.on != "command") {
+    for exit in boxes
+        .into_iter()
+        .filter(|exit| exit.on != "command" && which(&exit.on))
+    {
         let mut steps = exit.steps;
         let recognizing = steps.as_array_mut().into_iter().flatten();
         for step in recognizing.filter(|step| step["do"] == "recognize") {

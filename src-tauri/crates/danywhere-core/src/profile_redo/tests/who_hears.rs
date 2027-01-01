@@ -1,0 +1,179 @@
+//! Who hears a recording again that goes into an application with another profile
+//! than it ended in: what that profile's page says for the same end. The server of
+//! a profile gets the recording also where it was recognized on this computer
+//! before: the application in front at the end chooses the profile (user,
+//! 2026-11-16).
+
+use super::*;
+use crate::append_text::KeyPlatform;
+use crate::model_choice::on_this_computer;
+use crate::workflow::edit::Edit;
+use crate::workflow::ends::ends_a_recording;
+use crate::workflow::stored::taken::testing::followed;
+use crate::workflow::stored::{edit_layer, of_layer, settle};
+use crate::workflow::{Action, Exit, On, Origin, Workflow};
+use testing::{FakeRedo, RedoCall};
+
+const MAIL: &str = "mail";
+
+/// The boxes of a profile that recognize on this computer; the others name no
+/// model, so that the profile's counts, which is a server's. A profile of which
+/// nothing is said follows the defaults' boxes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Here {
+    None,
+    /// Those of a key let go of.
+    LetGo,
+    Every,
+    /// None, and every box of a key names Mail's server model itself.
+    AtServer,
+}
+
+fn model(name: &str) -> String {
+    let id = crate::catalog::app_model_id(name);
+    id.expect("in the catalog").to_string()
+}
+
+/// The server's model of Mail, and that of the boxes on this computer.
+fn mails() -> String {
+    model("whisper-large-v3-turbo")
+}
+
+fn on_this() -> String {
+    on_this_computer(&model("canary-1b-v2"))
+}
+
+fn give_boxes(settings: &mut AppSettings, layer: &str, here: Here) {
+    let workflow = of_layer(settings, layer).expect("its workflow");
+    let workflow = Workflow::from_json(workflow).expect("it reads");
+    let named = |exit: &&Exit| match here {
+        Here::None => false,
+        Here::LetGo => exit.on == On::Release,
+        Here::Every | Here::AtServer => exit.on != On::Command,
+    };
+    let ends = workflow.exits.iter().filter(|exit| ends_a_recording(exit));
+    let edits = ends.filter(named).map(|exit| {
+        let mut steps = exit.steps.clone();
+        for step in steps.iter_mut() {
+            if step.action == Action::Recognize {
+                let model = if here == Here::AtServer {
+                    mails()
+                } else {
+                    on_this()
+                };
+                let own = ("selected_model".to_string(), model.into());
+                step.values.extend([own]);
+            }
+        }
+        let exit = exit.id.clone();
+        Edit::SetStepsOfEnd { exit, steps }
+    });
+    let edits: Vec<Edit> = edits.collect();
+    if !edits.is_empty() {
+        let edit = Edit::Several { edits };
+        edit_layer(settings, layer, &edit, KeyPlatform::current()).expect("the page takes it");
+    }
+}
+
+/// The defaults with the boxes `here`, and Mail with `there`; each names a server's
+/// model of its own.
+fn two(here: Here, there: Here) -> AppSettings {
+    let mut settings = crate::settings::load(&crate::settings::testing::MemoryFile::default());
+    let own = model("parakeet-ultra");
+    settings.selected_model = own.clone();
+    let held = settings.default_values.as_mut().expect("the defaults");
+    held.selected_model = own;
+    let mut mail = crate::profiles::profile_for_test(&settings, MAIL, "Mail", |values| {
+        values.selected_model = mails();
+    });
+    mail.apps = strings(&["com.apple.mail"]);
+    settings.profiles.push(mail);
+    settings.profile_auto_by_app = true;
+    let platform = KeyPlatform::current();
+    settle(&mut settings, platform, None);
+    give_boxes(&mut settings, DEFAULT_PROFILE_ID, here);
+    give_boxes(&mut settings, MAIL, there);
+    settle(&mut settings, platform, None);
+    let held = settings.default_values.clone();
+    crate::app_profiles::with_values(&settings, held.as_ref())
+}
+
+/// What a dictation in the defaults remembers that ended `on` that, `spoken` with
+/// an instruction or without.
+fn made(settings: &AppSettings, on: On, spoken: bool) -> MadeWith {
+    let followed = followed(settings);
+    let made = &followed.kept.made;
+    let exits = &made.workflow.exits;
+    let begins = |exit: &&Exit| {
+        let mut steps = exit.steps.iter();
+        steps.any(|step| step.action == Action::StartInstruction)
+    };
+    let instruction: Vec<u32> = exits.iter().filter(begins).map(|exit| exit.to).collect();
+    let taken = exits.iter().find_map(|exit| {
+        let it = exit.on == on && ends_a_recording(exit);
+        match made.origins.get(&exit.id) {
+            Some(Origin::Ends(end)) if it && instruction.contains(&exit.from) == spoken => {
+                Some((end.clone(), exit.id.clone()))
+            }
+            _ => None,
+        }
+    });
+    let (end, exit) = taken.expect("an end");
+    let inputs = crate::dictation_snapshot::SnapshotInputs {
+        stored: settings,
+        own_profile: None,
+        end: &end,
+        binding_id: "start_key:start",
+        transcribed_with_end_values: false,
+        streaming: false,
+        session: 1,
+        cancel_generation: 0,
+        collected: &crate::context_collection::NoCollection,
+        recording_began_ms: 0,
+    };
+    let ended = Some((followed.clone(), exit));
+    let snapshot = crate::dictation_snapshot::build_at_end(inputs, ended, None, spoken);
+    let snapshot = match spoken {
+        true => snapshot.with_spoken_instruction(false),
+        false => snapshot,
+    };
+    snapshot.made_with(1)
+}
+
+#[rustfmt::skip]
+#[test]
+fn a_recording_heard_again_for_the_profile_in_front_goes_where_that_one_s_page_says() {
+    use Here::*;
+    let server = mails();
+    let here = on_this();
+    let rows = [
+        (Every, AtServer, On::Press, false, &server, "recognized here, Mail's page names its server"),
+        (None, Every, On::Press, false, &here, "every box of Mail is here: pressed"),
+        (None, Every, On::Release, false, &here, "every box of Mail is here: let go of"),
+        (None, Every, On::Press, true, &here, "every box of Mail is here: with an instruction"),
+        (None, Every, On::Command, false, &here, "every box of Mail is here: a command"),
+        (None, LetGo, On::Release, false, &here, "only letting go is here in Mail: let go of"),
+        (None, LetGo, On::Press, false, &server, "only letting go is here in Mail: pressed"),
+    ];
+    let mut wrong = Vec::new();
+    for (first, mail, on, spoken, said, why) in rows {
+        let settings = two(first, mail);
+        let made = made(&settings, on, spoken);
+        let mut e = entry(vec![transcription("hallo")]);
+        (e.id, e.spoken_instruction) = (made.entry_id, spoken.then(|| "kurz".to_string()));
+        let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+        assert!(insert.other_profile, "{why}");
+        let calls = ports.take().into_iter();
+        let heard: Vec<String> = calls
+            .filter_map(|call| match call {
+                RedoCall::Transcribe(model) => Some(model),
+                _ => Option::None,
+            })
+            .collect();
+        if heard != [said.clone()] {
+            wrong.push(format!("{why}: {heard:?}, not {said}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{} of 7:\n{}", wrong.len(), wrong.join("\n"));
+}

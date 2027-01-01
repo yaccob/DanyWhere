@@ -266,3 +266,63 @@ fn a_command_sends_nothing_out_that_it_keeps_here_itself() {
         ([(NEW, ALL), (THERE, NONE)], Tapped, During, TOGGLES, AFTER, "the profile in front is none here"),
     ]);
 }
+
+/// How the instruction goes on as the command comes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Spoken {
+    /// Its key is still down.
+    Held,
+    Tapped,
+}
+
+/// A recording whose instruction is being spoken when `command` ends it.
+fn heard_with_an_instruction(settings: &AppSettings, by: Spoken, command: &str) -> Heard {
+    let (platform, library) = (KeyPlatform::current(), settings.keyboard_implementation);
+    let (a, mut desk) = (Some(WORK), Desk::new(settings, platform, library));
+    desk.profile(a);
+    desk.tap(HERE);
+    desk.until(desk.now + 2 * HOLD_MS);
+    match by {
+        Spoken::Held => desk.press(INSTRUCT_HERE),
+        Spoken::Tapped => desk.tap(INSTRUCT_HERE),
+    }
+    desk.until(desk.now + 2 * HOLD_MS);
+    assert!(desk.records(), "the instruction is being spoken");
+    desk.commanded(command);
+    let ended = desk.shared.app().ended.clone();
+    assert_eq!((desk.records(), ended.len()), (false, 1), "{command}");
+    let ended = ends_by(settings, ended[0].clone(), [a, a], true);
+    let spoken = with_values(settings, Some(&values(settings, a)));
+    [
+        hears(stays_while_spoken(&spoken)),
+        hears(only_here(&ended.settings.selected_model)),
+    ]
+}
+
+#[test]
+fn a_command_while_the_instruction_is_spoken_keeps_it_here_where_the_boxes_do() {
+    let here = Models {
+        profile: Names::Here,
+        ..NONE
+    };
+    let mut wrong = Vec::new();
+    for (models, said) in [(ALL, STAYS), (here, STAYS), (NONE, GOES)] {
+        let settings = with_models([(returns(NEW, true), models); 2]);
+        for by in [Spoken::Held, Spoken::Tapped] {
+            for command in [TOGGLE, TOGGLE_POST_PROCESS] {
+                let found = heard_with_an_instruction(&settings, by, command);
+                if found != said {
+                    wrong.push(format!(
+                        "{models:?}, {by:?}, {command}: {found:?}, not {said:?}"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} of 12:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
