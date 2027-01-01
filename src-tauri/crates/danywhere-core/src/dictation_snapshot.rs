@@ -30,7 +30,6 @@ use crate::settings::{AppSettings, OverlayStyle};
 use crate::workflow::orders::KeptKeys;
 use crate::workflow::stored::check_names::{End, MadeBy};
 use crate::workflow::stored::TakenExit;
-use crate::workflow::{On, Origin};
 
 /// What the end of one dictation runs with.
 #[derive(Debug, Clone)]
@@ -501,18 +500,6 @@ pub fn build_at_end(
     build_followed_spoken(inputs, followed.as_ref(), spoken, exit.as_deref())
 }
 
-/// The end the exit `ended` of `kept` stands for, in the ids of `kept`, where a
-/// key took it. None for a command from outside, whose end the app read in the
-/// profile in front.
-fn end_of_exit<'a>(kept: &'a crate::workflow::Kept, ended: &str) -> Option<&'a EndChoice> {
-    let mut exits = kept.made.workflow.exits.iter();
-    let exit = exits.find(|exit| exit.id == ended)?;
-    match kept.made.origins.get(ended) {
-        Some(Origin::Ends(end)) if exit.on != On::Command => Some(end),
-        _ => None,
-    }
-}
-
 fn build_from(
     inputs: SnapshotInputs<'_>,
     exit: Option<crate::end_steps::ExitSteps>,
@@ -541,12 +528,7 @@ fn build_from(
     // from its profile's, with the workflow that profile follows, which says
     // the key of a box's own end.
     let kept_here = followed.filter(|followed| followed.layer == profile_id);
-    // The end in the ids of the values it is looked up in: the exit it took in
-    // that very workflow says it, whatever ids it was told in on the way.
-    let choice = kept_here
-        .zip(ended)
-        .and_then(|(followed, exit)| end_of_exit(&followed.kept, exit))
-        .unwrap_or(inputs.end);
+    let choice = inputs.end;
     let with_its_workflow;
     let entry_from = match kept_here {
         Some(followed) => &followed.kept.values,

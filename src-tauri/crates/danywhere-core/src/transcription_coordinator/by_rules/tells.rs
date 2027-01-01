@@ -226,7 +226,7 @@ impl ByRules {
         kept: Option<&Arc<Kept>>,
         layer: Option<&str>,
         at: Instant,
-    ) -> Option<EndChoice> {
+    ) -> Option<(EndChoice, Option<(Followed, String)>)> {
         let mut run = self.clone();
         run.follows(kept, layer, false, at);
         let down: Vec<String> = run
@@ -241,7 +241,7 @@ impl ByRules {
             let mut effects = Vec::new();
             run.happens(&Happening::Release(keys), now, &mut effects);
             effects.into_iter().find_map(|effect| match effect {
-                Effect::Stop { end, .. } => Some(end),
+                Effect::Stop { end, exit, .. } => Some((end, exit)),
                 _ => None,
             })
         })

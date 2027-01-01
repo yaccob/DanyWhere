@@ -210,7 +210,7 @@ fn a_recording_whose_microphone_closed_ends_with_what_it_holds() {
     thread.control.runner.open = false;
     thread.take(None);
     let did = thread.did();
-    assert!(did.len() == 1 && did[0].ends_with("InsertOnly"), "{did:?}");
+    assert!(did.len() == 1 && did[0].ends_with("AsSpoken"), "{did:?}");
     assert!(matches!(
         thread.control.phase(),
         DictationPhase::Processing { .. }
@@ -232,7 +232,7 @@ fn a_microphone_open_at_rest_is_closed_and_its_text_comes() {
     thread.control.runner.open = true;
     thread.take(None);
     let did = thread.did();
-    assert!(did.len() == 1 && did[0].ends_with("InsertOnly"), "{did:?}");
+    assert!(did.len() == 1 && did[0].ends_with("AsSpoken"), "{did:?}");
     thread.worked();
     assert_eq!(thread.did(), Vec::<String>::new());
     assert!(!thread.control.runner.open);

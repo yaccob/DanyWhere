@@ -151,21 +151,6 @@ impl ByRules {
         (is_other && self.layer.as_deref() == layer).then_some(before)
     }
 
-    /// `end`, which the app read in the profile whose keys apply, in the ids
-    /// of the one the recording began in, where the dictation's end looks it
-    /// up.
-    pub(super) fn end_as_begun(&self, end: EndChoice) -> EndChoice {
-        let own = self.ready.as_ref().map(|ready| &ready.kept);
-        let here = self.homes.applying().or(own);
-        let began = self.runs.as_ref().map(|runs| &runs.began);
-        match (began, here) {
-            (Some(began), Some(here)) if !Arc::ptr_eq(began, here) => {
-                crate::end_keys::as_begun(&began.values, &here.values, &end).unwrap_or(end)
-            }
-            _ => end,
-        }
-    }
-
     /// A run at rest, in the workflow whose keys apply.
     pub(super) fn anew(&self) -> Self {
         let mut orders = self.orders.clone();

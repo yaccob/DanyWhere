@@ -192,7 +192,8 @@ impl Desk {
                 hold_threshold: Duration::from_millis(HOLD_MS),
             }
         };
-        self.board.end_if_let_go(keys, self.at())
+        let end = self.board.end_if_let_go(keys, self.at());
+        end.map(|(end, _)| end)
     }
 
     /// The desk with a board nobody else writes on.

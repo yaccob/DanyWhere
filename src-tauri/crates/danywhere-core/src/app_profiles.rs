@@ -28,6 +28,8 @@ use crate::surface::Surface;
 
 mod at_end;
 mod held_key;
+#[cfg(test)]
+pub(crate) use at_end::in_the_profile_it_ends_in;
 pub use at_end::{settle_at_end, Settled};
 pub use held_key::HeldKey;
 

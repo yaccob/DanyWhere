@@ -229,10 +229,6 @@ struct Runs {
     binding_id: String,
     /// Nothing shows yet.
     hidden: bool,
-    /// The workflow whose keys applied as it began, of the profile the
-    /// dictation is of, though it waited in another one: an end is said in its
-    /// ids, since the dictation's end looks it up there.
-    began: Arc<Kept>,
     /// A key asked for it, no command.
     by_key: bool,
     /// Letting go of what was down as it began ends it; else it was locked
@@ -795,7 +791,6 @@ impl ByRules {
                     nr,
                     binding_id: binding_id.clone(),
                     hidden,
-                    began: self.homes.applying().unwrap_or(&ready.kept).clone(),
                     by_key: from.on != On::Command,
                     held: self.is_held(),
                     waited: false,
@@ -845,7 +840,7 @@ impl ByRules {
             }
             Order::End { nr, from, kept, .. } => {
                 let exit = self.followed().zip(Some(from.exit.clone()));
-                let began = self.runs.take().map(|runs| runs.began);
+                self.runs = None;
                 self.at_work = Some(nr);
                 let end = decided(&from)
                     .into_iter()
@@ -853,12 +848,6 @@ impl ByRules {
                         Decision::Stop(end) => Some(end),
                         _ => None,
                     });
-                let end = end.and_then(|end| match began {
-                    Some(began) if !Arc::ptr_eq(&began, &ready.kept) => {
-                        crate::end_keys::as_begun(&began.values, &ready.kept.values, &end)
-                    }
-                    _ => Some(end),
-                });
                 Some(Effect::Stop {
                     binding_id,
                     hotkey_string: from.pressed.or(from.keys).unwrap_or_default(),

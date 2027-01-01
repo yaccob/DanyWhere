@@ -137,6 +137,7 @@ fn ends_by(
         &crate::surface::testing::RecordingSurface::default(),
         &|_| {},
         &end,
+        ended.as_ref(),
     );
     build_at_end(
         SnapshotInputs {

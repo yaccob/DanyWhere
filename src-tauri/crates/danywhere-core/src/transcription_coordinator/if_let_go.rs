@@ -15,7 +15,7 @@
 //! copy logs below Warn is dropped.
 
 use super::*;
-use crate::workflow::Kept;
+use crate::workflow::{Followed, Kept};
 
 /// The keys that apply now, as a key's edge hands them to the coordinator
 /// ([`EffectRunner::workflow`], [`EffectRunner::workflow_layer`]).
@@ -63,8 +63,8 @@ impl PhaseBoard {
     }
 
     /// The end the key that holds the recording would make if it were let
-    /// go of at `at`, in the ids of the profile the recording began in, as
-    /// the dictation's end gets it; `None` where no key holds it, or where
+    /// go of at `at`, with the exit it would take, as the dictation's end gets
+    /// them ([`Effect::Stop`]); `None` where no key holds it, or where
     /// its release would end nothing (a tap, which locks the recording, or
     /// a workflow in which it goes on). `keys_now` is asked only where a
     /// key holds it.
@@ -72,11 +72,11 @@ impl PhaseBoard {
         &self,
         keys_now: impl FnOnce() -> KeysNow,
         at: Instant,
-    ) -> Option<EndChoice> {
+    ) -> Option<(EndChoice, Option<(Followed, String)>)> {
         let state = self.published().held.0.clone()?;
         let keys = keys_now();
         crate::tapped_key_log::without_lines(|| match state {
-            Held::Coordinator(state) => state.end_if_let_go(keys, at),
+            Held::Coordinator(state) => state.end_if_let_go(keys, at).map(|end| (end, None)),
             Held::Rules(rules) => {
                 rules.end_if_let_go(keys.workflow.as_ref(), keys.layer.as_deref(), at)
             }

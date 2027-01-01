@@ -1402,10 +1402,9 @@ pub fn stop_transcription(
                         tm.initiate_model_load(model, true);
                     },
                     end,
+                    ended.as_ref(),
                 )
             });
-        // DanyWhere: a held key's end follows its key into the profile the
-        // dictation ends in (`end_keys::followed`).
         let end = &settled.end;
         // DanyWhere: everything the rest of this dictation runs with, read
         // once now that its profile is settled (`dictation_snapshot`): its

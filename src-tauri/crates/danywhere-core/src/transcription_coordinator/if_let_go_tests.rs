@@ -203,6 +203,7 @@ fn ends_and_names(settings: &AppSettings) -> (Option<String>, Option<OverlayProf
     let named = shown_if_it_ended_now(settings, None, Some(MAIL));
 
     let end = let_go(state, &keys_now, at);
+    let would = would.map(|(end, _)| end);
     assert_eq!(would, Some(end.clone()), "asked before, it said its end");
     let current = CurrentDictation::default();
     crate::app_profiles::settle_at_end(
@@ -212,6 +213,7 @@ fn ends_and_names(settings: &AppSettings) -> (Option<String>, Option<OverlayProf
         &RecordingSurface::default(),
         &|_| {},
         &end,
+        None,
     );
     (current.own().map(|own| own.id), named)
 }

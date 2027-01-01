@@ -28,9 +28,8 @@ use super::super::today::{outcome_in, Outcome};
 use super::super::workflow_states::app::{worked_out, App};
 use super::super::*;
 use super::{Flow, Recorded, Seen, Setup, Shown, Stands, What, HOLD_MS};
-use crate::app_profiles::HeldKey;
+use crate::app_profiles::{in_the_profile_it_ends_in, DictationProfile, HeldKey};
 use crate::append_text::KeyPlatform;
-use crate::end_keys::Followed as FollowedEnd;
 use crate::key_combo::rules::heard_under_secure_input;
 use crate::key_sides::identical_press;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
@@ -114,6 +113,8 @@ struct Side {
     /// The layer the recording began in, and the binding it runs under.
     began: String,
     binding: String,
+    /// The exit the recording ends through, told before its end.
+    ended: Option<(Followed, String)>,
     opens: bool,
     /// Whether a recording can be cut for its instruction.
     cuts: bool,
@@ -201,19 +202,32 @@ impl Side {
 
     /// What the dictation does with `end`: as `app_profiles::settle_at_end`
     /// and `actions::stop_transcription` read it.
-    fn outcome(&self, binding_id: &str, end: &EndChoice) -> Outcome {
+    fn outcome(
+        &self,
+        binding_id: &str,
+        end: &EndChoice,
+        ended: Option<&(Followed, String)>,
+    ) -> Outcome {
         let (began, front) = (self.began.clone(), self.front());
-        let key = format!("{began} {front} {binding_id} {end:?} {}", self.instruction);
+        let way = (
+            ended.map(|(ran, exit)| (&ran.layer, exit)),
+            self.instruction,
+        );
+        let key = format!("{began} {front} {binding_id} {end:?} {way:?}");
         if let Some(known) = self.outcomes.lock().unwrap().get(&key) {
             return known.clone();
         }
-        let (began, front) = (self.values_of(&began), self.values_of(&front));
-        let (values, end) = match crate::end_keys::followed(&began, &front, end) {
-            FollowedEnd::In(end) => (front, end),
-            FollowedEnd::Began(end) => (began, end),
+        let profile = |id: String| DictationProfile {
+            values: self.values_of(&id),
+            id,
         };
+        let (began, front) = (profile(began), profile(front));
+        let end = worked_out(self.app.by_rules, || {
+            let ways = [Some(&began), Some(&front)];
+            in_the_profile_it_ends_in(&self.app.settings, ways, end, ended)
+        });
         let platform = self.app.platform;
-        let outcome = outcome_in(&values, platform, binding_id, &end, self.instruction);
+        let outcome = outcome_in(&front.values, platform, binding_id, &end, self.instruction);
         self.outcomes.lock().unwrap().insert(key, outcome.clone());
         outcome
     }
@@ -289,12 +303,16 @@ impl EffectRunner for Side {
     fn instruction_key_let_go(&mut self) {
         self.hears(Told::InstructionLetGo);
     }
+    fn ended_through(&mut self, followed: Followed, exit: String) {
+        self.ended = Some((followed, exit));
+    }
     fn stop(&mut self, binding_id: &str, _hotkey: &str, end: &EndChoice) {
         self.let_go();
         if self.secret {
             self.reveal(binding_id);
         }
-        let outcome = self.outcome(binding_id, end);
+        let ended = self.ended.take();
+        let outcome = self.outcome(binding_id, end, ended.as_ref());
         self.ends();
         self.sees(Seen::Ends(outcome));
     }
@@ -702,7 +720,8 @@ impl Today {
             hold_threshold: Duration::from_millis(HOLD_MS),
         };
         let end = self.board.end_if_let_go(|| keys, self.at());
-        let end = end.map(|end| self.side.outcome(&self.side.binding, &end));
+        let side = &self.side;
+        let end = end.map(|(end, ended)| side.outcome(&side.binding, &end, ended.as_ref()));
         self.side.sees(Seen::WouldEnd(end));
     }
 
@@ -732,6 +751,7 @@ impl Flow for Today {
                 outcomes: setup.outcomes.clone(),
                 began: DEFAULT_PROFILE_ID.to_string(),
                 binding: String::new(),
+                ended: None,
                 opens: true,
                 cuts: true,
                 microphone: false,

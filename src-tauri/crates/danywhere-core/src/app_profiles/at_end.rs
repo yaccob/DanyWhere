@@ -3,29 +3,31 @@
 //! the end's profile from now on, its pills name it, the overlay's sign of
 //! a server asks about the run with that profile's settings
 //! (`server_sign::told`), and where the transcription differs the
-//! recording is transcribed in one go with that profile's model. The key
-//! the recording ends by is followed into that profile
-//! (`end_keys::followed`): where it means nothing there, letting go of it
-//! ends the recording all the same, and what becomes of the text is the end's
-//! profile's alone, as where a service ends one.
+//! recording is transcribed in one go with that profile's model.
+//!
+//! An end counts as it was read, in the profile whose workflow said it. Only
+//! where a key made it in the workflow of another profile than the one the
+//! dictation ends in is it followed there, once, by its key
+//! (`end_keys::followed`, [`in_the_profile_it_ends_in`]).
 
 use super::{choose_at_end, CurrentDictation, DictationProfile};
 use crate::end_keys::{followed, EndChoice, Followed};
 use crate::profiles::ProfileValues;
 use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
+use crate::start_keys::service_end;
 use crate::surface::Surface;
+use crate::workflow::complete::switched_on;
 use crate::workflow::stored::check_names::End;
+use crate::workflow::{Followed as Ran, On};
 
 /// Chooses the dictation's profile again from the stored settings and the
 /// application in front at its end (`frontmost`), and carries out a
 /// change: `current` takes the end's profile, `surface` hears its pills and
 /// the run its sign asks about, and `transcribe_whole_with` gets the model
 /// the recording is transcribed with where the transcription differs (a
-/// live decode made with the start's values no longer fits); `end`, how
-/// the recording ended, is followed into the end's profile by its key
-/// (`end_keys::followed`), and where the key means nothing there it is the
-/// one that profile has for an end no key makes.
+/// live decode made with the start's values no longer fits). `end` is how the
+/// recording ended, `ended` the exit it took, in the workflow the run was in.
 pub fn settle_at_end(
     stored: &AppSettings,
     current: &CurrentDictation,
@@ -33,12 +35,18 @@ pub fn settle_at_end(
     surface: &dyn Surface,
     transcribe_whole_with: &dyn Fn(&str),
     end: &EndChoice,
+    ended: Option<&(Ran, String)>,
 ) -> Settled {
     let start = current.own();
-    let Some(change) = choose_at_end(stored, start.as_ref(), frontmost) else {
-        return Settled::unchanged(end);
+    let change = choose_at_end(stored, start.as_ref(), frontmost);
+    let own = (change.as_ref()).map_or(start.as_ref(), |change| change.own.as_ref());
+    let end = in_the_profile_it_ends_in(stored, [start.as_ref(), own], end, ended);
+    let Some(change) = change else {
+        return Settled {
+            transcription_differs: false,
+            end,
+        };
     };
-    let end = key_followed(stored, start.as_ref(), change.own.as_ref(), end);
     current.set(change.own.clone());
     // The settings the rest of the dictation runs with
     // (`dictation_snapshot`): the sign asks about the same run.
@@ -62,17 +70,20 @@ pub fn settle_at_end(
     }
 }
 
-/// The key a dictation that runs with `start` ends by (`end`), followed
-/// into `own`, the profile the end chose (`None` for either: the active
-/// one), A239, 4. Where it means nothing there, the profile it began in only
-/// said that letting go of it ends the recording: the end is `own`'s as a press
-/// of its first start shortcut (`end_keys::fallback_end`), by no key of it
-/// ([`EndChoice::ByNoKey`]), after an instruction where that key was one.
-fn key_followed(
+/// `end` in the profile `own`, which the dictation ends in; it began in
+/// `start` (`None` for either: the active one). It was read there where no key
+/// made it (a command, a service, a button), or where the workflow it took its
+/// exit in (`ended`) is that profile's: then it counts as it is. Else it is the
+/// end of the same key there (A239, 4). Where that means nothing there, the
+/// profile it was read in only said that the key ends the recording: the end is
+/// `own`'s as a press of its first start shortcut (`end_keys::fallback_end`), by
+/// no key of it ([`EndChoice::ByNoKey`]), after an instruction where that key
+/// was one.
+pub(crate) fn in_the_profile_it_ends_in(
     stored: &AppSettings,
-    start: Option<&DictationProfile>,
-    own: Option<&DictationProfile>,
+    [start, own]: [Option<&DictationProfile>; 2],
     end: &EndChoice,
+    ended: Option<&(Ran, String)>,
 ) -> EndChoice {
     // With the workflow a profile that follows the defaults' stores no copy of.
     let values_of = |profile: Option<&DictationProfile>| {
@@ -82,19 +93,28 @@ fn key_followed(
         );
         crate::workflow::stored::followed(stored, values)
     };
+    let its = own.map_or(&stored.active_profile_id, |own| &own.id);
+    let elsewhere = ended.filter(|(ran, exit)| {
+        let mut exits = ran.kept.made.workflow.exits.iter();
+        ran.layer != *its && exits.any(|one| one.id == *exit && one.on != On::Command)
+    });
+    // The older way says an end in the ids of the profile it began in, a pressed
+    // end shortcut in those of the one in front.
+    let older = !switched_on() && start != own && !matches!(end, EndChoice::Key(_));
+    let read = match elsewhere {
+        Some((ran, _)) => ran.kept.values.clone(),
+        None if older => values_of(start),
+        None => return end.clone(),
+    };
     let own = values_of(own);
-    let began = match followed(&values_of(start), &own, end) {
+    let began = match followed(&read, &own, end) {
         Followed::In(end) => return end,
         Followed::Began(end) => end,
     };
-    let first = match (own.start_keys.first(), own.hold_keys.first()) {
-        (None, Some(hold)) => EndChoice::Held(hold.id.clone()),
-        (start, _) => EndChoice::Start(start.map_or_else(String::new, |key| key.id.clone())),
-    };
-    if began.after_instruction_key() {
-        first.by_no_key().with_instruction_key()
-    } else {
-        first.by_no_key()
+    let first = service_end(&own, false).unwrap_or(EndChoice::Start(String::new()));
+    match began.after_instruction_key() {
+        true => first.by_no_key().with_instruction_key(),
+        false => first.by_no_key(),
     }
 }
 
@@ -106,15 +126,6 @@ pub struct Settled {
     pub transcription_differs: bool,
     /// The end, in the profile the dictation ends in.
     pub end: EndChoice,
-}
-
-impl Settled {
-    fn unchanged(end: &EndChoice) -> Self {
-        Self {
-            transcription_differs: false,
-            end: end.clone(),
-        }
-    }
 }
 
 #[cfg(test)]
@@ -198,6 +209,7 @@ mod tests {
                 &surface,
                 &|model| loaded.borrow_mut().push(model.to_string()),
                 &EndChoice::InsertOnly,
+                None,
             );
             assert!(settled.transcription_differs);
             assert_eq!(loaded.into_inner(), vec![mail.clone()]);
@@ -220,6 +232,7 @@ mod tests {
             &surface,
             &|_| panic!("nothing loads"),
             &EndChoice::InsertOnly,
+            None,
         );
         assert!(!settled.transcription_differs);
         assert_eq!(board.told(), vec![]);
@@ -255,6 +268,18 @@ mod tests {
             .unwrap_or_else(|| panic!("a hold shortcut on {keys}"))
     }
 
+    /// The exit a key takes in the workflow of the profile in use that ends as `end`.
+    fn taken(settings: &AppSettings, end: &EndChoice) -> Option<(Ran, String)> {
+        let ran = crate::workflow::stored::taken::testing::followed(settings);
+        let mut exits = ran.kept.made.workflow.exits.iter();
+        let is_it = |exit: &&crate::workflow::Exit| {
+            let origin = ran.kept.made.origins.get(&exit.id);
+            exit.on != On::Command && origin == Some(&crate::workflow::Origin::Ends(end.clone()))
+        };
+        let exit = exits.find(is_it).expect("an exit that ends so").id.clone();
+        Some((ran, exit))
+    }
+
     #[test]
     fn a_key_held_while_the_profile_changes_ends_as_what_it_means_in_the_new_one() {
         // The user's keys in Mail: `hold_space` is Space there, with
@@ -281,7 +306,8 @@ mod tests {
             Some(MAIL),
             &RecordingSurface::default(),
             &|_| {},
-            &EndChoice::Held(held),
+            &EndChoice::Held(held.clone()),
+            taken(&settings, &EndChoice::Held(held)).as_ref(),
         );
         assert_eq!(settled.end, EndChoice::Held(there));
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
@@ -306,6 +332,7 @@ mod tests {
             &surface,
             &|_| {},
             &EndChoice::Held(held.clone()),
+            taken(&settings, &EndChoice::Held(held)).as_ref(),
         );
         let mail = current.own().expect("Mail's").values;
         let first = EndChoice::Start(mail.start_keys[0].id.clone());
@@ -343,6 +370,7 @@ mod tests {
             &RecordingSurface::default(),
             &|_| {},
             &held,
+            taken(&settings, &held).as_ref(),
         );
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
     }

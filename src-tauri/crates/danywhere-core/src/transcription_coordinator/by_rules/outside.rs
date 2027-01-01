@@ -96,7 +96,6 @@ impl ByRules {
             .end
             .clone()
             .filter(|_| read_here.as_ref() != Some(command));
-        let end = end.map(|end| self.end_as_begun(end));
         let at = effects.len();
         let happens = Happening::Command(command.name.to_string());
         self.happens(&happens, self.now_ms, effects);
@@ -127,7 +126,7 @@ impl ByRules {
         }
         match (ends, records) {
             (Some(_), true) if waits => self.own = None,
-            (Some(end), true) => self.end_from_outside(self.end_as_begun(end), None, effects),
+            (Some(end), true) => self.end_from_outside(end, None, effects),
             (None, true) => {}
             // Only what a person asks for again is waited for.
             (None, false) if self.orders.at_work() => {}
@@ -259,14 +258,14 @@ impl ByRules {
     /// ends with what it holds, also one the run knows nothing of.
     pub(super) fn ends_by_itself(&mut self, binding_id: String, effects: &mut Vec<Effect>) {
         self.past = None;
-        self.end_from_outside(EndChoice::InsertOnly, None, effects);
+        self.end_from_outside(EndChoice::AsSpoken, None, effects);
         if effects.is_empty() {
             self.at_work = Some(self.orders.at_work_from_outside());
             effects.push(Effect::Stop {
                 binding_id,
                 hotkey_string: String::new(),
                 kept: crate::workflow::orders::KeptKeys::default(),
-                end: EndChoice::InsertOnly,
+                end: EndChoice::AsSpoken,
                 exit: None,
             });
         }
@@ -362,7 +361,7 @@ impl ByRules {
         self.torn += 1;
         if runs {
             let place = self.place.clone();
-            self.end_from_outside(EndChoice::InsertOnly, None, effects);
+            self.end_from_outside(EndChoice::AsSpoken, None, effects);
             self.stands_at(place);
         } else {
             self.orders.give_up_waiting();

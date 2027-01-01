@@ -45,10 +45,9 @@ pub fn instruction_means_something(values: &ProfileValues, keys: &str) -> bool {
 }
 
 /// How `choice`, made by the keys of `start`, ends a recording in the
-/// profile of `end`: a released hold or instruction shortcut as the hold or
-/// instruction shortcut of the same press there, else in `start`; every
-/// other choice was made by a key of the profile in use when it was
-/// pressed, or by no key, and stays as it is.
+/// profile of `end`: a released hold or instruction shortcut, or a pressed end
+/// shortcut, as the one of the same press there, else in `start`; every other
+/// choice was made by no key, and stays as it is.
 ///
 /// A release is what a hold or instruction shortcut means: a key that is
 /// only a start shortcut in `end` means nothing by its release there. It ends
@@ -58,46 +57,35 @@ pub fn instruction_means_something(values: &ProfileValues, keys: &str) -> bool {
 /// (`transcription_coordinator`'s test
 /// `a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began`).
 pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) -> Followed {
-    let same_key = |list_start: &[super::EndKey], list_end: &[super::EndKey], id: &str| {
-        let keys = &list_start.iter().find(|key| key.id == id)?.shortcut;
-        Some(
-            list_end
-                .iter()
-                .find(|key| !key.shortcut.trim().is_empty() && same_press(&key.shortcut, keys))
-                .map(|key| key.id.clone()),
-        )
-    };
-    match choice {
-        EndChoice::Held(id) => {
-            match same_key(&start.hold_keys, &end.hold_keys, id) {
-                Some(Some(there)) => Followed::In(EndChoice::Held(there)),
-                Some(None) => Followed::Began(choice.clone()),
-                // Not a key of the start's profile: found by its id as before.
-                None => Followed::In(choice.clone()),
-            }
-        }
+    let (here, there, id, of): (_, _, _, fn(String) -> EndChoice) = match choice {
+        EndChoice::Held(id) => (&start.hold_keys, &end.hold_keys, id, EndChoice::Held),
+        EndChoice::Key(id) => (&start.end_keys, &end.end_keys, id, EndChoice::Key),
         EndChoice::Instruction(id) => {
-            match same_key(&start.instruction_keys, &end.instruction_keys, id) {
-                Some(Some(there)) => Followed::In(EndChoice::Instruction(there)),
-                Some(None) => Followed::Began(choice.clone()),
-                None => Followed::In(choice.clone()),
+            let (here, there) = (&start.instruction_keys, &end.instruction_keys);
+            (here, there, id, EndChoice::Instruction)
+        }
+        // Followed as what it says, and still made by no key.
+        EndChoice::ByNoKey(said) => {
+            return match followed(start, end, said) {
+                Followed::In(there) => Followed::In(there.by_no_key()),
+                Followed::Began(said) => Followed::Began(said.by_no_key()),
             }
         }
         // A box the other workflow doesn't have, or whose number is another
         // end there, ends it as it says in the one it began in.
-        EndChoice::OfBox(exit) => {
-            if is_another(start, end, exit) {
-                Followed::Began(choice.clone())
-            } else {
-                Followed::In(choice.clone())
-            }
+        EndChoice::OfBox(exit) if is_another(start, end, exit) => {
+            return Followed::Began(choice.clone())
         }
-        // Followed as what it says, and still made by no key.
-        EndChoice::ByNoKey(said) => match followed(start, end, said) {
-            Followed::In(there) => Followed::In(there.by_no_key()),
-            Followed::Began(said) => Followed::Began(said.by_no_key()),
-        },
-        _ => Followed::In(choice.clone()),
+        _ => return Followed::In(choice.clone()),
+    };
+    // Not a key of the start's profile: found by its id.
+    let Some(key) = here.iter().find(|key| key.id == *id) else {
+        return Followed::In(choice.clone());
+    };
+    let keys = |keys: &str| !keys.trim().is_empty() && same_press(keys, &key.shortcut);
+    match there.iter().find(|one| keys(&one.shortcut)) {
+        Some(there) => Followed::In(of(there.id.clone())),
+        None => Followed::Began(choice.clone()),
     }
 }
 
@@ -166,6 +154,37 @@ mod tests {
             ..SystemFacts::default()
         };
         ProfileValues::from_settings(&crate::settings::get_default_settings_for(&facts))
+    }
+
+    #[test]
+    fn a_pressed_end_shortcut_is_the_one_of_the_same_press_in_the_profile_switched_to() {
+        let on = |ends: &[(&str, &str)]| {
+            let mut values = mac_factory();
+            let ends = ends.iter().map(|(id, keys)| crate::end_keys::EndKey {
+                id: id.to_string(),
+                shortcut: keys.to_string(),
+                ..Default::default()
+            });
+            values.end_keys = ends.collect();
+            values
+        };
+        let key = |id: &str| EndChoice::Key(id.to_string());
+        let read = on(&[("press", "ctrl+space"), ("return", "return")]);
+        let own = on(&[("return", "ctrl+space"), ("there", "return")]);
+        assert_eq!(
+            followed(&read, &own, &key("return")),
+            Followed::In(key("there"))
+        );
+        assert_eq!(
+            followed(&read, &own, &key("press")),
+            Followed::In(key("return"))
+        );
+        // No end shortcut there, though one has its id.
+        let own = on(&[("return", "ctrl+space")]);
+        assert_eq!(
+            followed(&read, &own, &key("return")),
+            Followed::Began(key("return"))
+        );
     }
 
     fn hold_on(values: &ProfileValues, keys: &str) -> String {
