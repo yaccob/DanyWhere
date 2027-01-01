@@ -8,6 +8,7 @@ use crate::prompt_library::PromptOrderEntry;
 use crate::settings::PostProcessMode;
 
 mod changed_since;
+mod drawn_ends;
 
 const OUTLOOK: &str = "com.microsoft.Outlook";
 const NOTES: &str = "com.apple.Notes";

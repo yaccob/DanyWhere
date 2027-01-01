@@ -1426,3 +1426,63 @@ fn a_text_that_asked_nobody_is_remembered_so_after_its_recording_is_transcribed_
         },
     );
 }
+
+/// Put in a second time, in a third profile: made again for the one before, the text
+/// still knows by which of the end's keys it ended, and what the third has drawn on
+/// that key says what becomes of it. Here that asks nobody.
+#[test]
+fn a_text_made_again_for_an_end_on_several_keys_goes_on_as_the_key_that_ended_it() {
+    use crate::profile_redo::{for_insert, testing::FakeRedo, RedoPorts};
+    const THIRD: &str = "third";
+    const THIRDS_APP: &str = "org.example.third";
+    for library in LIBRARIES {
+        let platform = KeyPlatform::current();
+        let mut settings = asking_on_request(library);
+        let mut third = crate::profiles::profile_for_test(&settings, THIRD, "Third", |values| {
+            values.post_process_provider_id = "groq".to_string();
+        });
+        third.apps = vec![THIRDS_APP.to_string()];
+        settings.profiles.push(third);
+        // Another end than the dictation's: it asks nobody either, and presses a key.
+        let mut another = held(HERE, false);
+        let Edit::AddExit { steps, .. } = &mut another[1] else {
+            unreachable!()
+        };
+        steps.push(WorkflowStep {
+            key: Some("tab".to_string()),
+            ..WorkflowStep::of(Action::SendKey)
+        });
+        let drawn = [
+            (THIRD, another),
+            (WORK, held(HERE, true)),
+            (DEFAULT_PROFILE_ID, held(HERE, false)),
+        ];
+        for (layer, edits) in drawn {
+            settings = edited(&settings, layer, edits, platform);
+        }
+        let end = own_end_on(&settings, Some(WORK), HERE);
+        let several = Edit::SetKeys {
+            exit: Some(end),
+            keys: vec![ELSEWHERE.to_string(), HERE.to_string()],
+        };
+        let settings = edited(&settings, WORK, vec![several], platform);
+        let desk = held_into(&Desk::new(&settings, platform, library), [None, None]);
+        let (snapshot, entry, ports) = put_in(&desk, [None, None, Some(WORK)], &settings);
+        assert!(!snapshot.post_process, "its own end asks nobody");
+        let insert = for_insert(&ports, &entry, &snapshot.settings, &|_| {});
+        assert!(insert.expect("by application").text.is_some(), "reworked");
+
+        let made = ports.made_with(entry.id).expect("the last dictation");
+        let polished = crate::history_versions::test_version(
+            "Hallo.",
+            crate::history_versions::VersionAuthor::Ai,
+        );
+        let mut entry = entry;
+        entry.versions.push(polished);
+        let ports = FakeRedo::new(settings.clone(), Some(THIRDS_APP), Some(made));
+        let insert = for_insert(&ports, &entry, &snapshot.settings, &|_| {});
+        let text = insert.expect("by application").text;
+        let name = library_name(library);
+        assert_eq!(text.as_deref(), Some("hallo"), "{name}: as it was spoken");
+    }
+}
