@@ -337,6 +337,11 @@ const BOUNCE_MS: u64 = 15;
 /// "Insert" is offered as soon as the release counts after which no key ends
 /// the recording: one that ends nothing itself waits for a bounce by the rules
 /// ([`BOUNCE_MS`]), and as long as every other one for the coordinator.
+///
+/// What letting go would end as is said as it is read, so by the rules in the ids
+/// of the other profile once that is in front, and by the coordinator in those of
+/// the one the recording began in. What becomes of the text is the same: the table
+/// of every end (`workflow_all_ends_tests.rs`) has it.
 fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
     let field = || done.iter().filter(|does| **does == Does::Field).count() > 1;
     let cut = |word: &(u64, Word)| matches!(word.1, Word::KeyHolds(_));
@@ -361,6 +366,7 @@ fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
     };
     match kind {
         "insert_offered" => a_little_earlier(),
+        "end_if_let_go" => done.contains(&Does::Switch),
         "hold_back_server_audio" => both.waited && at_once(),
         "server_audio_may_go" if both.waited && at_once() => true,
         "workflow_followed" => both.waited || field(),
