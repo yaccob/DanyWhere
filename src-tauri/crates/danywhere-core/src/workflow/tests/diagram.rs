@@ -3,8 +3,15 @@
 use super::super::diagram::{
     diagram, that_happens, WorkflowDiagram, WorkflowMoves, WorkflowTransition,
 };
+use super::super::templates::Template;
+use super::super::view::that_runs;
 use super::super::*;
+use super::ignored_presses::{ignored, settings_of};
+use super::users_keys::users_keys;
 use super::{ending, exit};
+use crate::append_text::KeyPlatform::{Linux, Macos, Windows};
+use crate::profile_layers::Scope;
+use crate::settings::KeyboardImplementation::{HandyKeys, Tauri};
 
 /// A transition as one line: `<from> <on> <keys> -> <to or rest>: <steps>`,
 /// each state as its circle and keys down.
@@ -118,14 +125,70 @@ fn the_shortest_hold_time_is_drawn_as_a_longer_one() {
     }
 }
 
+/// Every entry of `workflow` stands in the picture, once at least, and nothing
+/// else does: by its key, its event, its actions and where it leads. The
+/// commands from outside alone are left out. The entries that do nothing and
+/// stay are returned.
+fn every_entry_is_drawn(workflow: &Workflow, name: &str) -> usize {
+    let diagram = diagram(workflow);
+    let circle = |at: Option<u32>| at.map_or(REST, |at| diagram.states[at as usize].circle);
+    let drawn = diagram.transitions.iter().map(|way| {
+        let more = way.more.iter().map(|combo| combo.keys.clone());
+        let keys: Vec<String> = [way.keys.clone()].into_iter().chain(more).collect();
+        let on = match way.on {
+            WorkflowMoves::Press => On::Press,
+            WorkflowMoves::Release => On::Release,
+            WorkflowMoves::Time => On::Time,
+        };
+        let steps: Vec<String> = way.steps.iter().map(|step| step.action.clone()).collect();
+        let id = way.exit.clone().unwrap_or_default();
+        (id, circle(Some(way.from)), on, keys, steps, circle(way.to))
+    });
+    let drawn: Vec<_> = drawn.collect();
+    let stored = workflow.exits.iter().filter(|exit| exit.on != On::Command);
+    let stored: Vec<_> = stored
+        .map(|exit| {
+            let keys = exit.triggers().filter_map(|key| key.keys);
+            let keys: Vec<String> = keys.map(str::to_string).collect();
+            let steps = exit.steps.iter().map(|step| step.action.name().to_string());
+            let on = exit.on.clone();
+            (exit.id.clone(), exit.from, on, keys, steps.collect(), exit.to)
+        })
+        .collect();
+    for entry in &stored {
+        assert!(drawn.contains(entry), "{name}: not drawn: {entry:?}");
+    }
+    for way in &drawn {
+        assert!(stored.contains(way), "{name}: no entry: {way:?}");
+    }
+    ignored(workflow).len()
+}
+
 #[test]
-fn a_press_that_does_nothing_and_a_command_from_outside_are_not_drawn() {
-    let diagram = diagram(&hold_space());
-    assert!(diagram
-        .transitions
-        .iter()
-        .all(|transition| transition.exit.as_deref() != Some("again")
-            && transition.exit.as_deref() != Some("toggle")));
+fn every_entry_of_the_file_stands_in_the_picture_and_nothing_else_does() {
+    use Template::{OneKeyAsSpoken, OneKeyTapPostProcesses, SeparateKeys};
+    let templates = [
+        None,
+        Some(OneKeyAsSpoken),
+        Some(OneKeyTapPostProcesses),
+        Some(SeparateKeys),
+    ];
+    let mut ignored = 0;
+    for platform in [Macos, Windows, Linux] {
+        for library in [HandyKeys, Tauri] {
+            for template in templates {
+                let settings = settings_of(template, platform, library);
+                let (_, made) = that_runs(&settings, &Scope::Defaults, platform).unwrap();
+                let name = format!("{template:?} on {platform:?} with {library:?}");
+                ignored += every_entry_is_drawn(&made.workflow, &name);
+            }
+        }
+    }
+    let made = from_lists(&users_keys(), 300, Macos, HandyKeys);
+    let users = every_entry_is_drawn(&made.workflow, "the user's keys");
+    every_entry_is_drawn(&hold_space(), "by hand");
+    // Those that do nothing and stay are among them.
+    assert!(ignored > 0 && users > 0, "{ignored}, {users}");
 }
 
 #[test]

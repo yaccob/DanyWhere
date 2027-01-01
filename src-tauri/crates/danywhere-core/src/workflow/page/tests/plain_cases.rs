@@ -421,11 +421,11 @@ fn the_old_release_stays_in_the_picture_until_it_gets_the_new_key() {
     });
 }
 
-/// The lists of keys give a state an entry for each key it ignores, which no
-/// picture shows. A box somebody draws on that key takes its place, so nobody
-/// is refused for what he can't see; a box that does something stays.
+/// An entry that says that its state ignores a key has that key as any other box
+/// has its own: whoever draws on it, or gives it to another box, is led to the
+/// one that is there, and nothing is taken away.
 #[test]
-fn a_box_drawn_on_a_key_its_state_ignores_takes_that_entry_s_place() {
+fn a_key_its_state_ignores_is_taken_and_nothing_goes_in_its_place() {
     each(|mut page, _, name| {
         page.made(json!({ "op": "several", "edits": [
             adds(circle(0), "press", KEY, new(0), &STARTS),
@@ -433,24 +433,26 @@ fn a_box_drawn_on_a_key_its_state_ignores_takes_that_entry_s_place() {
         ]}));
         let state = found(&page, 0, "press", KEY).to;
         page.made(adds(circle(state), "press", OTHER, circle(state), &[]));
+        page.made(adds(circle(state), "press", NEW, circle(0), &ENDS));
         let ignored = found(&page, state, "press", OTHER);
+        let end = found(&page, state, "press", NEW);
         let was = boxes(&page);
-
-        let done = page.made(adds(circle(state), "press", OTHER, new(0), &[]));
-        let mine = found(&page, state, "press", OTHER);
-        assert_ne!((&mine.id, mine.to), (&ignored.id, state), "{name}");
-        let but = |boxes: &[EditableExit], id: &str| -> Vec<EditableExit> {
-            let others = boxes.iter().filter(|exit| exit.id != id);
-            others.cloned().collect()
-        };
-        let now = but(&boxes(&page), &mine.id);
-        assert_eq!(now, but(&was, &ignored.id), "{name}: that entry alone");
-        let again = page.make(&adds(circle(state), "press", OTHER, circle(0), &[]));
-        let there = format!("key-in-state:{}", mine.id);
-        assert_eq!(again.err(), Some(there), "{name}");
-
-        page.made(done.undo.expect("an undo"));
-        assert_eq!(boxes(&page), was, "{name}: undone");
+        for edit in [
+            adds(circle(state), "press", OTHER, new(0), &[]),
+            adds(circle(state), "press", OTHER, circle(0), &ENDS),
+            json!({ "op": "set_keys", "exit": end.id, "keys": [OTHER] }),
+            json!({ "op": "set_keys", "exit": end.id, "keys": [NEW, OTHER] }),
+            json!({ "op": "set_event", "exit": end.id, "on": "press", "keys": OTHER }),
+        ] {
+            let there = format!("key-in-state:{}", ignored.id);
+            assert_eq!(page.make(&edit).err(), Some(there), "{name}: {edit}");
+            assert_eq!(boxes(&page), was, "{name}: {edit}");
+        }
+        // It is changed as any other is, or makes room for one.
+        page.made(json!({ "op": "set_target", "exit": ignored.id, "to": circle(0) }));
+        assert_eq!(found(&page, state, "press", OTHER).to, 0, "{name}");
+        page.made(json!({ "op": "remove_exit", "exit": ignored.id }));
+        page.made(adds(circle(state), "press", OTHER, circle(0), &ENDS));
     });
 }
 
