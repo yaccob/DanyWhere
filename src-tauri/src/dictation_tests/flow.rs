@@ -1802,6 +1802,10 @@ mod offered_recording_flow;
 // (`flow/own_end_flow.rs`).
 mod own_end_flow;
 
+// DanyWhere: a spoken instruction ended in an application whose profile
+// doesn't have its key (`flow/instruction_elsewhere_flow.rs`).
+mod instruction_elsewhere_flow;
+
 // DanyWhere: "Insert" while a language model's answer is waited for
 // (`flow/insert_now_flow.rs`).
 mod insert_now_flow;
