@@ -13,7 +13,7 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { STEP as CHECK_NAMES } from "@/lib/checkNames";
-import { mainKeyOf } from "@/lib/keyPress";
+import { keysOfExit, shareMainKey } from "@/lib/keyPress";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import type { CirclePhase, Here } from "./circleFacts";
 import { heldBeside } from "./possibleHere";
@@ -240,16 +240,16 @@ const needsEntry = (steps: readonly Step[], byCommand: boolean): boolean =>
   steps.some((step) => step.do === "stop_recording") &&
   (byCommand || steps.some((step) => step.do === "start_instruction"));
 
+/** Whether `step` lets one of `keys` through, however it is written. */
+const passes = ({ do: does, key }: Step, ...keys: string[]): boolean =>
+  does === "pass_key" && shareMainKey([String(key)], keys);
+
 /** `steps` of a transition on the key `was` for one on `now`: the key it lets
  * through itself is that one, as the program has it where a transition gets
  * another key (`set_keys`); one held down beside it stays. In the form of a new
  * transition its own is "", whichever key is chosen there in the end. */
 export const passing = (steps: Step[], was: string, now: string): Step[] =>
-  steps.map((step) =>
-    step.do === "pass_key" && mainKeyOf(String(step.key)) === mainKeyOf(was)
-      ? { ...step, key: now }
-      : step,
-  );
+  steps.map((step) => (passes(step, was) ? { ...step, key: now } : step));
 
 /** What `exit` does, to do the same elsewhere: its actions, and nothing that
  * ties the two, so that each changes alone from then on; its entry only where
@@ -351,6 +351,7 @@ export const effectsOf = (
   const { phase } = here;
   const isTaken = ({ do: does }: Step) =>
     keys === null || does.startsWith("start_");
+  // That very combination: another one of the same key is held elsewhere.
   const canPass = ({ do: does, key }: Step) =>
     does !== "pass_key" || (holdsBack(phase) && key === held);
   const others = editing.exits.filter(
@@ -446,12 +447,15 @@ export const offersAt = (
   steps: Step[],
   {
     keys = null,
+    more_keys,
     ownKey = keys,
     passesKeys = false,
     neverPostProcesses = false,
   }: {
     /** "" in the form of a new transition (`passing`). */
     keys?: string | null;
+    /** Further ones, any of which does the same. */
+    more_keys?: string[];
     /** The key a step of it can press (`keyOfBox`). */
     ownKey?: string | null;
     /** Whether a key can go on to the app in front here (`passes_keys`). */
@@ -484,9 +488,9 @@ export const offersAt = (
 
   const possible: { action: string; effect: Effect }[] = [];
   const offer = (action: string, one: Effect) => {
-    if (neverPostProcesses && postProcess(one.steps) && !has(POST_PROCESS))
-      return;
-    if (!passesKeys && one.steps.some((step) => step.do === "pass_key")) return;
+    const more = one.steps.filter((step) => !steps.includes(step));
+    if (neverPostProcesses && postProcess(more)) return;
+    if (!passesKeys && more.some((step) => step.do === "pass_key")) return;
     if (stands(one.steps, phase)) possible.push({ action, effect: one });
   };
   /** The action a whole effect is for: what it does first. */
@@ -515,9 +519,12 @@ export const offersAt = (
         ),
       );
   } else if (drops) {
-    const isOwn = (step: Step) => step.do === "pass_key" && step.key === keys;
-    if (holdsBack(phase) && keys !== null && !steps.some(isOwn))
-      offer("pass_key", effect([...steps, passKey(keys)], false));
+    // Its own key, as `alsoAt` has it, unless it lets one of its own through.
+    const isOwn = (step: Step) =>
+      passes(step, ...keysOfExit({ keys, more_keys }));
+    const own = alsoAt(editing, here, keys, null).flat().find(isOwn);
+    if (own && !steps.some(isOwn))
+      offer("pass_key", effect([...steps, own], false));
   } else if (!starts && !cuts) {
     // It only shows the recording or presses a key: what a box can do there
     // without that. Or its actions lack the one they need: that one, before

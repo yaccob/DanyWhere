@@ -214,6 +214,7 @@ export const AddAction: React.FC<{
     steps,
     {
       keys: own.keys,
+      more_keys: own.more_keys,
       ownKey: keyOfBox(own),
       passesKeys: os === "macos",
       neverPostProcesses: useLayerValues(scope).post_process_mode === "never",
