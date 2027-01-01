@@ -96,7 +96,7 @@ const sources = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return sources(path);
-    if (name.endsWith(".test.ts")) return [];
+    if (/\.test\.tsx?$/.test(name)) return [];
     return /\.(tsx?|css|html)$/.test(name) ? [path] : [];
   });
 
