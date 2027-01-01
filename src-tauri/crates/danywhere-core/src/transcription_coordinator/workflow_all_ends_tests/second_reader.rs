@@ -43,8 +43,14 @@ fn by_state(
     let has = |exit: &Exit, action: Action| exit.steps.iter().any(|step| step.action == action);
     let spoken = |exit: &Exit| has(exit, Action::PostProcessWithInstruction);
     let mut ends: Vec<_> = made.workflow.exits.iter().filter(is_end).collect();
-    assert!(ends.iter().any(|exit| spoken(exit)), "one of the instruction");
-    assert!(ends.iter().any(|exit| !spoken(exit)), "one of the dictation");
+    assert!(
+        ends.iter().any(|exit| spoken(exit)),
+        "one of the instruction"
+    );
+    assert!(
+        ends.iter().any(|exit| !spoken(exit)),
+        "one of the dictation"
+    );
     ends.sort_by_key(|exit| spoken(exit) != turned);
     let does = |exit: &Exit, asks: bool| -> Vec<WorkflowStep> {
         let model = match spoken(exit) {
@@ -63,23 +69,26 @@ fn by_state(
     if how == How::Changed {
         let changed = ends.iter().map(|exit| Edit::SetSteps {
             exit: exit.id.clone(),
-            steps: does(exit, asks[usize::from(spoken(exit))].expect("it ends there")),
+            steps: does(
+                exit,
+                asks[usize::from(spoken(exit))].expect("it ends there"),
+            ),
         });
         return changed.collect();
     }
-    let drawn = |exit: &Exit, keys: &str, asks: bool| {
-        Edit::AddExit {
-            from: Target::Circle(exit.from),
-            on: if keys == *key { on.clone() } else { On::Press },
-            keys: Some(keys.to_string()),
-            ms: None,
-            to: Target::Circle(exit.to),
-            steps: does(exit, asks),
-            like: None,
-        }
+    let drawn = |exit: &Exit, keys: &str, asks: bool| Edit::AddExit {
+        from: Target::Circle(exit.from),
+        on: if keys == *key { on.clone() } else { On::Press },
+        keys: Some(keys.to_string()),
+        ms: None,
+        to: Target::Circle(exit.to),
+        steps: does(exit, asks),
+        like: None,
     };
     let moves = ["ctrl+f5", "ctrl+f6", "ctrl+f7"];
-    let moved = moves[..later].iter().map(|keys| drawn(ends[0], keys, false));
+    let moved = moves[..later]
+        .iter()
+        .map(|keys| drawn(ends[0], keys, false));
     let own = ends.iter().filter_map(|exit| {
         let asks = asks[usize::from(spoken(exit))]?;
         Some(drawn(exit, key, asks))
@@ -136,7 +145,10 @@ fn ended(settings: &AppSettings, held: bool, comes: Comes, spoken: bool, end: En
         End::Press(key) => desk.press(key),
         _ => unreachable!("only a key"),
     }
-    assert!(!desk.records(), "{held}, {comes:?}, {spoken}, {end:?}: it runs on");
+    assert!(
+        !desk.records(),
+        "{held}, {comes:?}, {spoken}, {end:?}: it runs on"
+    );
     let app = desk.shared.app();
     assert_eq!(app.ended.len(), before + 1, "once");
     let last = app.ended.last().cloned().expect("an end");
@@ -210,7 +222,11 @@ fn all_right(key: &(On, &'static str), end: End, there: AskIn, press: bool) {
     let (wrong, in_a) = wrong_ends(key, end, there, press);
     assert!(in_a > 0, "none ended in the other workflow");
     let all = wrong.len();
-    assert!(wrong.is_empty(), "{all} wrong, {in_a} in A:\n{}", wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "{all} wrong, {in_a} in A:\n{}",
+        wrong.join("\n")
+    );
 }
 
 const BY_RETURN: (On, &str) = (On::Press, RETURN);
@@ -218,12 +234,22 @@ const BY_LETTING_GO: (On, &str) = (On::Release, HERE);
 
 #[test]
 fn return_asks_only_in_the_instruction_in_front() {
-    all_right(&BY_RETURN, End::Press(RETURN), [Some(false), Some(true)], false);
+    all_right(
+        &BY_RETURN,
+        End::Press(RETURN),
+        [Some(false), Some(true)],
+        false,
+    );
 }
 
 #[test]
 fn return_asks_only_in_the_dictation_in_front() {
-    all_right(&BY_RETURN, End::Press(RETURN), [Some(true), Some(false)], false);
+    all_right(
+        &BY_RETURN,
+        End::Press(RETURN),
+        [Some(true), Some(false)],
+        false,
+    );
 }
 
 #[test]
