@@ -1019,14 +1019,14 @@ export interface DrawnBox {
   at: DrawnAt;
 }
 
-/** Whether a press does nothing and stays in its state. */
+/** Whether a press does nothing and stays in its state, rest among them (`to` null). */
 export const ignoresKey = ({
   on,
   from,
   to,
   actions,
 }: Pick<DrawnBox, "on" | "from" | "to" | "actions">): boolean =>
-  on === "press" && to === from && actions.length === 0;
+  on === "press" && (to ?? 0) === from && actions.length === 0;
 
 /** A circle as a page that changes the workflow reads it. */
 export interface DrawnCircle {
