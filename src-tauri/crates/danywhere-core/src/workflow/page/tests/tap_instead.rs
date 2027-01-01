@@ -75,6 +75,9 @@ fn what_the_page_hands_over_makes_a_tap_that_runs_and_changes_no_other_box() {
                 boxes(&holding(&case.after, platform)),
                 "{what}"
             );
+            // The diagram says the rule for the pieces where the actions are.
+            let view = view(&now.settings, &DEFAULTS, platform, false).unwrap();
+            assert_eq!(view.exit_pieces.len(), 1, "{what}");
             // On Linux no end is heard on a key that starts nothing, tapped or not.
             let mut stopped = stopped(&now, platform);
             stopped.retain(|one| !one.lacks.iter().all(is_unheard));
@@ -92,6 +95,7 @@ fn tapped(press: &EditableExit) -> Value {
         { "op": "add_exit", "from": pressed, "on": "release", "keys": press.keys,
           "to": { "circle": press.to }, "steps": press.steps, "like": press.id },
         { "op": "set_steps_of_end", "exit": press.id, "steps": [] },
+        { "op": "set_pieces_of_end", "exit": press.id, "pieces": null },
         { "op": "set_target", "exit": press.id, "to": pressed },
         { "op": "set_event", "exit": press.id, "on": "press", "keys": press.keys },
     ] })
@@ -133,8 +137,8 @@ fn at_every_box_the_release_stands_for_the_entry_the_press_stood_for_and_runs() 
                 let mut is = boxes(&now);
                 let pressed = is.remove(&press.id).unwrap();
                 assert_eq!(
-                    (&pressed.steps, &pressed.on),
-                    (&json!([]), &its.on),
+                    (&pressed.steps, &pressed.pieces, &pressed.on),
+                    (&json!([]), &Value::Null, &its.on),
                     "{what}"
                 );
                 assert_eq!(pressed.entry, None, "{what}");

@@ -90,6 +90,11 @@
           "steps": []
         },
         {
+          "op": "set_pieces_of_end",
+          "exit": "w3",
+          "pieces": null
+        },
+        {
           "op": "set_target",
           "exit": "w3",
           "to": {
@@ -129,12 +134,7 @@
         "from": 2,
         "on": "press",
         "keys": "return",
-        "to": 3,
-        "pieces": {
-          "text": {
-            "along": false
-          }
-        }
+        "to": 3
       },
       {
         "id": "w4",
@@ -263,6 +263,11 @@
           "steps": []
         },
         {
+          "op": "set_pieces_of_end",
+          "exit": "w3",
+          "pieces": null
+        },
+        {
           "op": "set_target",
           "exit": "w3",
           "to": {
@@ -308,12 +313,7 @@
         "on": "press",
         "keys": "return",
         "more_keys": ["space"],
-        "to": 3,
-        "pieces": {
-          "text": {
-            "along": false
-          }
-        }
+        "to": 3
       },
       {
         "id": "w4",
@@ -471,6 +471,11 @@
           "steps": []
         },
         {
+          "op": "set_pieces_of_end",
+          "exit": "w3",
+          "pieces": null
+        },
+        {
           "op": "set_target",
           "exit": "w3",
           "to": {
@@ -510,12 +515,7 @@
         "from": 2,
         "on": "press",
         "keys": "return",
-        "to": 6,
-        "pieces": {
-          "text": {
-            "along": false
-          }
-        }
+        "to": 6
       },
       {
         "id": "w4",
@@ -710,6 +710,11 @@
           "steps": []
         },
         {
+          "op": "set_pieces_of_end",
+          "exit": "w3",
+          "pieces": null
+        },
+        {
           "op": "set_target",
           "exit": "w3",
           "to": {
@@ -755,12 +760,7 @@
         "on": "press",
         "keys": "return",
         "more_keys": ["space"],
-        "to": 6,
-        "pieces": {
-          "text": {
-            "along": false
-          }
-        }
+        "to": 6
       },
       {
         "id": "w4",
