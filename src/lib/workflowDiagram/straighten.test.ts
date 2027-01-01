@@ -73,10 +73,16 @@ assert.deepEqual(
 /** What may be left in a picture that isn't without any, as measured. Every
  * state that waits for a key to come up is drawn as a circle of its own, which
  * gives these two lines ELK lays out crossing twice; drawing states that do
- * the same as one circle (#843) lowers the limits again. */
+ * the same as one circle (#843) lowers the limits again. The presses that do
+ * nothing and stay have boxes of their own since the picture shows all that is
+ * stored. They stand between the others, and ELK leads a few of the long lines
+ * around them: in the picture of the user's keys three pairs of 1002 crossings
+ * instead of one, and two lines of pictures without one of their starts keep a
+ * step they don't need. */
 const MAY_BE_LEFT: Record<string, { needless: number; twice: number }> = {
   "users-keys": { needless: 0, twice: 3 },
-  "users-keys, start 4 away": { needless: 0, twice: 5 },
+  "users-keys, start 4 away": { needless: 1, twice: 5 },
+  "template-separate_keys-macos, start 2 away": { needless: 1, twice: 0 },
 };
 
 const elk = new ELK();
