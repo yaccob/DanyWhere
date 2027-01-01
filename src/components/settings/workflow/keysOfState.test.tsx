@@ -240,7 +240,7 @@ test("held past its hold time and let go of: the two moments of one key", async 
   );
 });
 
-/** F9 starts a recording that ↩ drops; ⇥ does nothing there. */
+/** F9 starts a recording that ↩ drops; ⇥ and G do nothing there. */
 const IGNORED = editedBy(NOTHING_YET, {
   op: "several",
   edits: (
@@ -248,6 +248,7 @@ const IGNORED = editedBy(NOTHING_YET, {
       [0, "f9", 1, "start_recording"],
       [1, "return", 0, "discard_recording"],
       [1, "tab", 1],
+      [1, "g", 1],
     ] as [number, string, number, string?][]
   ).map(([from, keys, to, does]) => ({
     op: "add_exit",
@@ -321,6 +322,14 @@ test("its field says what becomes of the key, and which end it keeps off", async
       keeps_off ? 2 : 1,
     );
   }
+});
+
+test("where a letter goes that does nothing and stays, its field says once", async () => {
+  await ignoredShown();
+  await openState(1);
+  await press(button("Change “press G” in state 1"));
+  expect(field().textContent!.split("doesn't get the key").length).toBe(2);
+  expect(field().textContent).not.toContain("doesn't reach other apps");
 });
 
 test("two keys never stand there under one name, also where one of them does nothing", async () => {

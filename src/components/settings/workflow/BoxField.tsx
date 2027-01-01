@@ -278,7 +278,13 @@ export const BoxField: React.FC<
         on={on}
         palette={drawn.palette}
         onEvent={(to) => changeEvent(eventEdit(to))}
-        taken={first.on === "press" && first.from !== 0 && !!first.keys}
+        // Of one that does nothing and stays, `notesOf` says where it goes.
+        taken={
+          first.on === "press" &&
+          first.from !== 0 &&
+          !!first.keys &&
+          (first.to !== first.from || stepsOf(first).length > 0)
+        }
         os={os}
         onCapturing={onCapturing}
         notes={
