@@ -38,6 +38,8 @@ struct Models {
     profile: Names,
     /// The boxes of a key pressed.
     press: Names,
+    /// That of [`RETURN`], where it names another one than those do.
+    on_return: Option<Names>,
     /// Those of a key let go of.
     hold: Names,
     /// What the file still says at the commands, which the page doesn't show, and
@@ -50,6 +52,7 @@ struct Models {
 const NONE: Models = Models {
     profile: Names::Server,
     press: Names::Nothing,
+    on_return: None,
     hold: Names::Nothing,
     commands: Names::Nothing,
     commands_ask: false,
@@ -77,8 +80,14 @@ fn boxes(settings: &AppSettings, layer: Option<&str>, models: Models) -> Vec<Edi
     let of_keys = workflow.exits.iter().filter(|exit| exit.on != On::Command);
     let edits = of_keys.filter(|exit| ends_a_recording(exit));
     let edits = edits.filter_map(|exit| {
-        let pressed = exit.on == On::Press;
-        let model = if pressed { models.press } else { models.hold }.model()?;
+        let of_return = models
+            .on_return
+            .filter(|_| exit.keys.as_deref() == Some(RETURN));
+        let names = match exit.on {
+            On::Press => of_return.unwrap_or(models.press),
+            _ => models.hold,
+        };
+        let model = names.model()?;
         let mut steps = exit.steps.clone();
         for step in steps
             .iter_mut()
@@ -374,4 +383,34 @@ fn a_command_while_the_instruction_is_spoken_keeps_it_here_where_the_boxes_do() 
         wrong.len(),
         wrong.join("\n")
     );
+}
+
+/// The box of [`RETURN`], an end Linux never hears, is drawn there all the same. What the
+/// other boxes keep here stays here beside one that asks the server; the overlay's button
+/// goes by it where it is the first end shortcut, and by it alone.
+#[rustfmt::skip]
+#[test]
+fn an_end_linux_never_hears_sends_out_nothing_another_box_keeps_here() {
+    use {Begun::*, Comes::*, End::*};
+    let but_return = Models { on_return: Some(Names::Nothing), ..ALL };
+    let return_alone = Models { on_return: Some(Names::Here), ..NONE };
+    let first = Has { return_first: true, ..returns(NEW, true) };
+    let [beside, before] = [returns(NEW, true), first].map(|has| [(has, but_return); 2]);
+    let alone = [(returns(NEW, true), return_alone); 2];
+    check(&[
+        (beside, Tapped, Alone, Press(RETURN), AFTER, "all but Return's box is here: an end shortcut"),
+        (beside, Tapped, Alone, Press(HERE), STAYS, "the same: pressed again"),
+        (beside, Held, Alone, LetGo, STAYS, "the same: let go of"),
+        (beside, Tapped, Alone, TOGGLES, STAYS, "the same: the command"),
+        (beside, ByCommand, Alone, REWORKS, STAYS, "the same: the command that asks by itself"),
+        (beside, Tapped, Alone, Button, STAYS, "the same: the button"),
+        (beside, Tapped, Alone, Copy, STAYS, "the same: copied"),
+        (beside, Tapped, Alone, MicrophoneClosed, STAYS, "the same: the microphone closed by itself"),
+        (before, Tapped, Alone, Button, AFTER, "the same, Return the first end shortcut: the button"),
+        (before, Tapped, Alone, Press(HERE), STAYS, "the same, Return the first: pressed again"),
+        (before, Tapped, Alone, TOGGLES, STAYS, "the same, Return the first: the command"),
+        (before, Tapped, Alone, MicrophoneClosed, STAYS, "the same, Return the first: the microphone closed by itself"),
+        (alone, Tapped, Alone, Press(HERE), AFTER, "only Return's box is here: pressed again"),
+        (alone, Tapped, Alone, MicrophoneClosed, STAYS, "the same: the microphone closed by itself"),
+    ]);
 }
