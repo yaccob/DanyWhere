@@ -64,9 +64,9 @@ libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # `secure_input`: the Carbon equivalent of a keyed shortcut. DanyWhere's fork
-# (branch fix/sluice-rests at 0125389c), the same commit as the
+# (branch fix/cancel-key-waits at 6e6960e7), the same commit as the
 # app's.
-handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "0125389cd094cd51b548a25f202e091c4f152935" }
+handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "6e6960e773ff5ae82bbd41bb2fffef9a97ab1013" }
 # `exception`: an Objective-C exception an access to a pasteboard raises is
 # caught (`pasteboard_turn`); already in the tree through tao.
 objc2 = { version = "0.6", features = ["exception"] }

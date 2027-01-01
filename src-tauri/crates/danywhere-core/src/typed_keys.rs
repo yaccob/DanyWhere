@@ -7,11 +7,12 @@
 //!
 //! The rule is the user's (question 280, restated on 2026-12-11): every key
 //! comes after the text in the order pressed, whatever the key and the
-//! system, ⌘, ⌃ and the arrows included. Only DanyWhere's own keys (Escape
-//! among them), a mouse click and a switch of the window in front act at
-//! once; at a window switch what was held so far goes to the old window, and
-//! the text arrives in the new one. Which keys switch the window is settled
-//! per system ([`switch_keys`]).
+//! system, ⌘, ⌃ and the arrows included, and the cancel shortcut (Escape)
+//! once the recording has ended. Only DanyWhere's own keys (the cancel
+//! shortcut while a recording shows), a mouse click and a switch of the
+//! window in front act at once; at a window switch what was held so far goes
+//! to the old window, and the text arrives in the new one. Which keys switch
+//! the window is settled per system ([`switch_keys`]).
 //!
 //! Out of the box the step is the last of every end: everything typed comes
 //! after all of DanyWhere's work (the user's words of 2026-12-18: "nach

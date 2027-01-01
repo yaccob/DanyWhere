@@ -13,8 +13,8 @@
 //! hold time without a word. A typed key is its press and its release, two
 //! events, as the sluice counts them. What it leaves out: the replay's way
 //! back through the tap (a key let out is out at once, so it never drains),
-//! and the keys that act at once: a command, a window switch, a click and a
-//! release key (every key typed here is an ordinary one).
+//! and what acts at once: a window switch and a click (every key typed here
+//! is an ordinary one).
 
 use handy_keys::{Release, SluiceState};
 use std::ops::{Bound, RangeBounds};
