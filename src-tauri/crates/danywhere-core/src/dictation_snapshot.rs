@@ -29,7 +29,7 @@ use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
 use crate::workflow::orders::KeptKeys;
 use crate::workflow::stored::check_names::{End, MadeBy};
-use crate::workflow::stored::{heard_as, TakenExit};
+use crate::workflow::stored::{model_at_end, TakenExit};
 
 /// What the end of one dictation runs with.
 #[derive(Debug, Clone)]
@@ -580,8 +580,12 @@ fn build_from(
         None => crate::workflow::stored::defaults_for(inputs.stored, &layer),
     };
     let mut taken = exit.values_in(&layer, &defaults);
-    let boxes = || heard_as(inputs.stored, entry_from, choice, spoken, through);
-    crate::step_models::keep_here(&mut taken, entry_from, boxes);
+    if !given {
+        let model = model_at_end(inputs.stored, entry_from, choice, spoken, through);
+        let model = model.unwrap_or_else(|| layer.selected_model.clone());
+        taken.own |= model != taken.values.selected_model;
+        taken.values.selected_model = model;
+    }
     let mut settings = if taken.own {
         crate::app_profiles::with_values(inputs.stored, Some(&taken.values))
     } else {

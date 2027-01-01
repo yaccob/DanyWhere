@@ -56,7 +56,7 @@ use crate::settings::{AppSettings, LLMPrompt};
 use crate::surface::Surface;
 use crate::transcription_result::Transcription;
 use crate::workflow::stored::check_names::End;
-use crate::workflow::stored::TakenExit;
+use crate::workflow::stored::{model_at_end, TakenExit};
 
 /// The first step of a dictation whose settings differ between the profile
 /// it was made with and the profile of the application it goes into.
@@ -804,9 +804,14 @@ fn redo_for_insert(
             (target_values, end, None)
         }
     };
+    let mut target_values = target_values;
+    // Who recognizes it there, by the one rule a dictation's end follows; an end
+    // that isn't there counts as one nobody chose.
+    let asked = its_exit.unwrap_or(&EndChoice::AsSpoken);
+    let model = model_at_end(&settings, &there, asked, made.spoken, through);
+    target_values.selected_model = model.unwrap_or(there.selected_model);
     // Whether the target's end checks the names, by the one rule a
     // dictation's end follows (`word_list_check::names_checked`).
-    let mut target_values = target_values;
     let step = crate::dictation_snapshot::names_step(
         &settings,
         &target_values,

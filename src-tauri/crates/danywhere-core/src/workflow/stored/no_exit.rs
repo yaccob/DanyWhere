@@ -61,8 +61,10 @@ use super::{what_runs, TakenExit};
 use crate::append_text::KeyPlatform;
 use crate::end_keys::{choice_of_id, resolve, EndChoice, EndKey};
 use crate::end_steps::{checks_names, delivery_steps, steps_of, ExitSteps};
+use crate::model_choice::only_here;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, PostProcessMode};
+use crate::step_models::{named_by, named_in};
 
 /// Whether `choice` ends a recording by no key and no command, so that no
 /// exit stands for it; after an instruction shortcut too.
@@ -281,30 +283,49 @@ pub(super) fn steps_for(
     })
 }
 
-/// The boxes that say where the end `choice` of a dictation with `values`,
-/// their workflow among them, is recognized (`step_models::keep_here`): those that stand for it and, where no
-/// key's does, the key's whose box says what it does. Any box where there is
-/// none, and where nobody chose the end, as where the microphone closes by
-/// itself. `None` where the lists' workflow runs.
-pub(crate) fn heard_as(
-    settings: &AppSettings,
+/// The speech model a dictation with `values`, their workflow among them, is
+/// recognized with once it ended as `choice`, through `taken`, after a spoken
+/// instruction where `spoken`; `None`: the profile's. The one place that says
+/// it, for the end itself and for each later look at it (`profile_redo`).
+///
+/// - The model of the box that stands for the end. A command, and an end
+///   without a box, go by the key's box that says what they do; a command that
+///   keeps the recording on this computer itself sends nothing out.
+/// - Where the end has no box there, or nobody chose it, as where the
+///   microphone closes by itself: this computer, as long as any box there
+///   recognizes here. A command that does something else there than where it
+///   was taken counts as its key, which [`TakenExit`] doesn't tell it from.
+pub(crate) fn model_at_end(
+    stored: &AppSettings,
     values: &ProfileValues,
     choice: &EndChoice,
     spoken: bool,
     taken: Option<&TakenExit>,
-) -> Option<Vec<Exit>> {
-    let (made, _) = what_runs(changed(values, &MadeBy::of(settings))?);
-    let made = with_unheard_ends(&made, values).unwrap_or(made);
-    let mut boxes = standing_for(&made, choice, spoken, taken);
-    if boxes.iter().all(|exit| exit.on == On::Command) {
-        let entry = resolve(values, choice, "");
-        let key = Ends::of(&made, spoken).of_a_key(whose_key_says_it(values, &entry));
-        match key.filter(|_| *choice != EndChoice::AsSpoken) {
-            Some(key) => boxes.push(key),
-            None => boxes.extend(&made.workflow.exits),
-        }
+) -> Option<String> {
+    // First, and cheap: most workflows name no model at all.
+    if named_in(values.workflow.as_ref()?).is_empty() {
+        return None;
     }
-    Some(boxes.into_iter().cloned().collect())
+    let (made, _) = what_runs(changed(values, &MadeBy::of(stored))?);
+    let made = with_unheard_ends(&made, values).unwrap_or(made);
+    let mut ends = Ends::of(&made, spoken || matches!(choice, EndChoice::Instruction(_)));
+    ends.taken = taken;
+    let mut boxes = ends.saying(choice);
+    ends.taken = None;
+    let commanded = |exit: &Exit| exit.on == On::Command && taken.is_some_and(|it| it.is(exit));
+    if without_an_exit(choice) || boxes.iter().any(|exit| commanded(exit)) {
+        let entry = resolve(values, choice, "");
+        boxes.splice(0..0, ends.of_a_key(whose_key_says_it(values, &entry)));
+    } else {
+        boxes.retain(|exit| exit.on != On::Command);
+    }
+    let says = boxes.first().copied();
+    if says.is_none() {
+        boxes.extend(&made.workflow.exits);
+    }
+    let named = |exit: &Exit| named_by(&exit.steps).next().map(str::to_string);
+    let here = |exit: &&Exit| only_here(named(exit).as_ref().unwrap_or(&values.selected_model));
+    boxes.into_iter().find(here).or(says).and_then(named)
 }
 
 /// What `exit` says itself.
