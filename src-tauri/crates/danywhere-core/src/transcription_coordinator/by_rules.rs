@@ -427,7 +427,7 @@ impl ByRules {
     /// or once their hold times passed, ends it.
     fn is_held(&self) -> bool {
         let ready = self.ready.as_ref();
-        ready.is_some_and(|ready| ready.is_held(&self.place, false))
+        ready.is_some_and(|ready| ready.is_held(&self.place, false, None))
     }
 
     /// The state it is in, one that only waits for a release too.
