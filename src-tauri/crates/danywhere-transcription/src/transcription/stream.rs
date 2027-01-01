@@ -19,6 +19,7 @@ use danywhere_core::audio_stream::LiveFrames;
 use danywhere_core::events::{CoreEvent, EventSink, StreamPhase, StreamWorkKind};
 use danywhere_core::history_versions::StepServer;
 use danywhere_core::live_preview::PreviewStream;
+use danywhere_core::recognition::Engine;
 use danywhere_core::settings::AppSettings;
 
 /// Commands sent to the streaming worker thread. Audio frames and the finalize
@@ -173,13 +174,21 @@ impl StreamRouter {
                 );
             }
             for frame in &frames {
-                preview.feed(frame);
+                self.show(preview.as_mut(), frame);
             }
         }
         self.holding.store(false, Ordering::Release);
         *slot = Some(preview);
         self.previewing.store(true, Ordering::Release);
         true
+    }
+
+    /// DanyWhere: hands `frame` to `preview`, but for one in a server while the
+    /// recording may end on this computer.
+    fn show(&self, preview: &mut dyn PreviewStream, frame: &[f32]) {
+        if !(self.may_end_here.load(Ordering::Acquire) && preview.through_server()) {
+            preview.feed(frame);
+        }
     }
 
     /// DanyWhere: takes the preview out, after the route was taken; dropping
@@ -243,7 +252,7 @@ impl LiveFrames for StreamRouter {
         // frame for its helper.
         if !kept && self.previewing.load(Ordering::Relaxed) {
             if let Some(preview) = self.preview.lock().unwrap().as_mut() {
-                preview.feed(frame);
+                self.show(preview.as_mut(), frame);
             }
         }
         if !self.open.load(Ordering::Relaxed) {
@@ -433,6 +442,11 @@ impl TranscriptionManager {
         self.touch_activity();
 
         while let Ok(cmd) = rx.recv() {
+            // DanyWhere: no piece goes to a server any more, nor the last one at
+            // the end: all of the recording is transcribed then, where it says.
+            if self.may_end_here() && self.holding_engine() == Some(Engine::Server) {
+                session = None;
+            }
             match cmd {
                 StreamCmd::Feed(pcm) => {
                     // Audio queued ahead of a cancel is dropped, not decoded.
@@ -581,10 +595,17 @@ impl TranscriptionManager {
     }
 
     /// DanyWhere: `settings` are those of the profile in front, which a
-    /// recording that ended now would end with.
+    /// recording that ended now would end with. While that may be on this
+    /// computer, a server gets no more of it, whichever profile it began in.
     pub fn profile_in_front(&self, settings: &AppSettings) {
         let here = danywhere_core::step_models::stays_while_spoken(settings);
         self.router.may_end_here.store(here, Ordering::Release);
+    }
+
+    /// DanyWhere: whether the recording that runs may end on this computer by
+    /// the profile in front ([`profile_in_front`](Self::profile_in_front)).
+    pub fn may_end_here(&self) -> bool {
+        self.router.may_end_here.load(Ordering::Acquire)
     }
 
     /// DanyWhere: waits on the stream worker until the held-back recording
