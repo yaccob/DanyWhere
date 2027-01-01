@@ -8,7 +8,7 @@ use crate::append_text::KeyPlatform;
 use crate::dictation_record::DictationRecord;
 use crate::dictation_snapshot::{build_followed_spoken, DictationSnapshot};
 use crate::history_versions::{test_entry, test_version, VersionAuthor};
-use crate::profile_layers::Scope;
+use crate::profile_layers::{set_value, Scope};
 use crate::profile_redo::testing::{FakeRedo, RedoCall};
 use crate::start_keys::StartKey;
 use crate::workflow::edit::{Edit, Target};
@@ -348,9 +348,12 @@ fn moved(settings: &AppSettings, layer: &str, kind: Kind) -> Changed {
 /// change of them is (`settings::update`): a drawn workflow is told it.
 fn listed(settings: &AppSettings, change: impl FnOnce(&mut ProfileValues)) -> Changed {
     let mut now = settings.clone();
-    let mut profiles = now.profiles.iter_mut();
-    let mail = profiles.find(|profile| profile.id == MAIL).expect("Mail");
-    change(&mut mail.values);
+    let mut values = values_of(settings, MAIL).expect("Mail");
+    change(&mut values);
+    let lists = serde_json::to_value(&values).expect("it is written");
+    for list in ["start_keys", "end_keys", "hold_keys", "instruction_keys"] {
+        set_value(&mut now, &mail(), list, lists[list].clone())?;
+    }
     let blocked = keep_changed(settings, &mut now, platform()).blocked;
     assert!(blocked.is_empty(), "the workflow stays");
     settle(&mut now, platform(), None);
