@@ -129,8 +129,8 @@ fn the_shortest_hold_time_is_drawn_as_a_longer_one() {
 
 /// Every entry of `workflow` stands in the picture, once at least, and nothing
 /// else does: by its key, its event, its actions and where it leads. The
-/// commands from outside alone are left out. The entries that do nothing and
-/// stay are returned.
+/// commands from outside alone are left out, but not the states they leave and
+/// lead to. The entries that do nothing and stay are returned.
 fn every_entry_is_drawn(workflow: &Workflow, name: &str) -> usize {
     let diagram = diagram(workflow);
     let circle = |at: Option<u32>| at.map_or(REST, |at| diagram.states[at as usize].circle);
@@ -169,6 +169,11 @@ fn every_entry_is_drawn(workflow: &Workflow, name: &str) -> usize {
     }
     for way in &drawn {
         assert!(stored.contains(way), "{name}: no entry: {way:?}");
+    }
+    for circle in workflow.exits.iter().flat_map(|exit| [exit.from, exit.to]) {
+        let mut states = diagram.states.iter();
+        let is_drawn = circle == REST || states.any(|state| state.circle == circle);
+        assert!(is_drawn, "{name}: no state for {circle}");
     }
     ignored(workflow).len()
 }

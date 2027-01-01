@@ -660,6 +660,32 @@ describe("a command that doesn't run", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("a state without a line into it: above the picture stands that commands lead there, and whether one runs", async () => {
+    const view = stops("c9");
+    view.diagram = structuredClone(view.diagram);
+    view.diagram.states.push({
+      ...view.diagram.states[0],
+      circle: 99,
+      number: 99,
+    });
+    const lines = async (commands: EditableExit[]) => {
+      await show(view, commands);
+      await drawnThere();
+      const all = screen.getByTestId("workflow-messages").children;
+      return [...all]
+        .map((line) => line.textContent!)
+        .filter((text) => text.includes("Commands"));
+    };
+    const stopped = exit("c9", one, "command", "toggle", 99, []);
+    expect(await lines([stopped, START("c1", "toggle", one)])).toEqual([
+      "State 99: Commands from outside (1) (doesn’t run yet)",
+    ]);
+    expect(await lines([stopped, START("c1", "toggle", 99)])).toEqual([
+      "State 99: Commands from outside (2)",
+    ]);
+    expect(await lines([])).toEqual([]);
+  });
+
   test("that post-processes where nothing ever is, says so at its row wherever that stands", async () => {
     const NEVER =
       "Doesn’t run yet: Post-processing is off in the defaults. Switch it on first.";

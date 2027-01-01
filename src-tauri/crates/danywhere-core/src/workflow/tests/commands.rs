@@ -6,7 +6,7 @@ use super::super::complete::complete;
 use super::super::diagram::{diagram, that_happens, WorkflowDiagram};
 use super::super::from_lists::Origin;
 use super::super::kept::make;
-use super::super::{from_lists, On, REST, TOGGLE, TOGGLE_POST_PROCESS};
+use super::super::{from_lists, Exit, On, REST, TOGGLE, TOGGLE_POST_PROCESS};
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
 use crate::profiles::ProfileValues;
@@ -46,6 +46,34 @@ fn a_state_without_a_line_into_it_is_one_a_command_leads_to() {
         let mut circles = with_commands.states.iter().map(|state| state.circle);
         assert!(loose.iter().all(|one| circles.any(|circle| circle == *one)));
     }
+}
+
+/// A state only a command leads to and nothing leads out of stands in the
+/// picture once, without a line, behind all the others.
+#[test]
+fn a_state_only_a_command_leads_to_stands_in_the_picture_by_itself() {
+    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let lists = from_lists(&factory(platform), 500, platform, library).workflow;
+    let mut workflow = complete(&lists);
+    let before = diagram(&workflow);
+    let mut commands = workflow.exits.iter().filter(|exit| exit.on == On::Command);
+    let command = commands.next().expect("a command").clone();
+    for (id, from) in [("one", command.from), ("two", before.states[1].circle)] {
+        let (id, to) = (id.to_string(), 99);
+        let exit = Exit {
+            id,
+            from,
+            to,
+            ..command.clone()
+        };
+        workflow.exits.insert(0, exit);
+    }
+    let after = diagram(&workflow);
+    let circles = |drawn: &WorkflowDiagram| -> Vec<u32> {
+        drawn.states.iter().map(|state| state.circle).collect()
+    };
+    assert_eq!(circles(&after), [circles(&before), vec![99]].concat());
+    assert_eq!(after.transitions, before.transitions);
 }
 
 /// The factory's commands, on each system with each library, are the
