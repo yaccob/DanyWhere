@@ -433,6 +433,7 @@ for (const [view, os] of [
   ["users-keys", "macos"],
 ] as const) {
   const drawn = await drawnOf(VIEWS[view], os);
+  const nothing = new Set(VIEWS[view].ignored?.map(({ exit }) => exit));
   for (const box of drawn.boxes) {
     const text = says(view, drawn, { kind: "box", k: box.k }, os, english);
     // No symbol is left that a screen reader may have no name for.
@@ -446,8 +447,11 @@ for (const [view, os] of [
       text,
     );
     // Where all there is to do there is to let go of the key, it is where
-    // that leads, and the state in between as the one while the key is down.
-    const next = box.to === null ? [] : boxesFrom(drawn, box.to);
+    // that leads, and the state in between as the one while the key is down. A
+    // key that does nothing there and stays, as the core says, is nothing to do.
+    const next = (box.to === null ? [] : boxesFrom(drawn, box.to)).filter(
+      (one) => one === box || !one.exits.every((exit) => nothing.has(exit)),
+    );
     const passes =
       box.on !== "release" &&
       next.length === 1 &&

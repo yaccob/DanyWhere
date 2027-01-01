@@ -167,7 +167,8 @@ for (const [language, one, expected] of [
 }
 
 // Every way the core draws stands in the picture, and each of these says what
-// becomes of its key.
+// becomes of its key. The boxes that do nothing and stay, as the page tells them
+// (`keyWayOf`), are those the core names.
 let ignored = 0;
 for (const [name, view] of keptViews())
   for (const compact of [false, true]) {
@@ -184,6 +185,13 @@ for (const [name, view] of keptViews())
       }
       ignored += own.length;
     }
+    const named = new Set((view.ignored ?? []).map(({ exit }) => exit));
+    for (const { from, to, actions, exits } of boxes)
+      if (to === from && actions.length === 0)
+        assert.ok(
+          exits.every((exit) => named.has(exit)),
+          `${name}: ${exits}`,
+        );
   }
 assert.ok(ignored > 0);
 
