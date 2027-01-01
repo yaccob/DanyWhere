@@ -28,6 +28,8 @@ export const WorkflowField: React.FC<{
   title: string;
   /** The title as it is shown, with the keys in it marked. */
   shown?: string;
+  /** What those look like. */
+  look?: React.CSSProperties;
   /** Holds a new box, which is there only with "Add": its edge is dashed. */
   draft: boolean;
   onClose: () => void;
@@ -48,6 +50,7 @@ export const WorkflowField: React.FC<{
 }> = ({
   title,
   shown = title,
+  look,
   draft,
   onClose,
   line = null,
@@ -168,7 +171,7 @@ export const WorkflowField: React.FC<{
         className={`${line ? "hidden" : "flex"} touch-none cursor-move select-none items-start justify-between gap-2 px-3 pt-2 pb-1`}
       >
         <p className="min-w-0 font-semibold break-words">
-          <KeyedText text={shown} />
+          <KeyedText text={shown} look={look} />
         </p>
         <button
           type="button"

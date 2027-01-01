@@ -47,6 +47,7 @@ import { entryInWorkflow } from "@/lib/settingsIndex";
 import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import type { AddedExit } from "./NewCommandField";
+import { capStyle } from "@/lib/workflowDiagram/caps";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { releaseBeside, type Releasing } from "./stateExit";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
@@ -666,6 +667,7 @@ export const WorkflowSettings: React.FC = () => {
             : drawnTitle(circle!.number, drawn!, t)
       }
       shown={box ? boxTitle(box, drawn!, t, true) : undefined}
+      look={box && capStyle(drawn!.palette, box.on)}
       draft={adds}
       onClose={dismiss}
       line={

@@ -173,6 +173,8 @@ for (const [colours, theme, file] of [
       expect(drawn.length).toBe(event.includes("F9") ? 3 : 1);
       await open(boxOf(event).querySelector("rect")!);
       expect(keyRows().flatMap(inForm)).toEqual(drawn);
+      const title = field().querySelector("[data-field-title]")!;
+      expect(inForm(title)).toEqual(drawn);
       const [{ left, right, up }] = drawn;
       seen.push([left, right, up].join(" "));
       if (file) expect(right === left || right === "#ffffee").toBe(true);
