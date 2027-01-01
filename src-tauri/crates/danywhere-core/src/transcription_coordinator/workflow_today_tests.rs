@@ -375,7 +375,7 @@ pub(super) struct Today {
     instruction: bool,
     secret: bool,
     /// The profile in use when the recording began, whose keys made the
-    /// end (`end_keys::followed`).
+    /// end ([`in_front`]).
     began: Option<Rc<ProfileValues>>,
     /// The profile whose keys are registered: the one in use, unless a key
     /// that holds the recording means nothing in it
@@ -496,10 +496,9 @@ impl Today {
     }
 
     /// The profile in use changes to `values` (the application in front
-    /// changed): `shortcut::profile_sync` registers its keys, and the end
-    /// takes its values where its key means something there, else the
-    /// values of the profile it began in (`app_profiles::settle_at_end`,
-    /// `end_keys::followed`).
+    /// changed): `shortcut::profile_sync` registers its keys, and what becomes
+    /// of the text is its to say, whether it has the end's key or not
+    /// ([`in_front`]).
     fn switch_to(&mut self, values: ProfileValues, layer: usize) {
         self.values = Rc::new(values);
         self.values_layer = layer;
@@ -597,13 +596,13 @@ impl Today {
     /// whose post-processing notice was never told (`not_set_up_notice`
     /// decides outside the keys).
     fn outcome(&self, binding_id: &str, end: &EndChoice) -> Outcome {
-        // The end follows its key into the profile in use now, which has it in
-        // every case here (`app_profiles::settle_at_end`).
-        let began = self.began.as_ref().unwrap_or(&self.values);
-        let end = match end.is_a_press() {
-            true => end.clone(),
-            false => crate::end_keys::followed(began, &self.values, end).expect("the same key"),
+        // A release is said in the ids of the profile the recording began in, a
+        // press in those of the profile whose keys are registered.
+        let read = match end.is_a_press() {
+            true => &self.keys,
+            false => self.began.as_ref().unwrap_or(&self.values),
         };
+        let end = in_front(read, &self.values, end);
         outcome_in(
             &self.values,
             self.platform,
@@ -1145,6 +1144,68 @@ impl Today {
         let mut today = self.clone();
         today.time_until(u64::MAX / 2);
         today.did
+    }
+}
+
+/// The end `end`, made by a key of `read`, in `front`, the profile in use as the
+/// recording ends. The rule in the tests' own words: the same key does there what
+/// it does there. Where `front` doesn't have it, held stays held: letting go of a
+/// key ends as letting go of the first hold shortcut of `front`, and only without
+/// one as a press of its first start shortcut, as a press does (without a start
+/// shortcut as its first hold shortcut). What of it was an instruction key's stays
+/// one's. An end no key made is what it is.
+pub(super) fn in_front(read: &ProfileValues, front: &ProfileValues, end: &EndChoice) -> EndChoice {
+    let same =
+        |one: &str, other: &str| !one.trim().is_empty() && crate::key_sides::same_press(one, other);
+    let hold = |keys: &str| {
+        let mut holds = front.hold_keys.iter();
+        let there = holds.find(|one| same(&one.shortcut, keys));
+        there.map(|one| EndChoice::Held(one.id.clone()))
+    };
+    let first_hold = || Some(EndChoice::Held(front.hold_keys.first()?.id.clone()));
+    let first_start = || {
+        let first = front.start_keys.first();
+        let first = first.map(|one| EndChoice::Start(one.id.clone()));
+        let first = first.or_else(first_hold).expect("a key that starts");
+        EndChoice::ByNoKey(Box::new(first))
+    };
+    match end {
+        EndChoice::Held(id) => match read.hold_keys.iter().find(|one| one.id == *id) {
+            Some(key) => hold(&key.shortcut)
+                .or_else(first_hold)
+                .unwrap_or_else(first_start),
+            None => end.clone(),
+        },
+        EndChoice::Instruction(id) => {
+            let Some(key) = read.instruction_keys.iter().find(|one| one.id == *id) else {
+                return end.clone();
+            };
+            let mut there = front.instruction_keys.iter();
+            match there.find(|one| same(&one.shortcut, &key.shortcut)) {
+                Some(there) => EndChoice::Instruction(there.id.clone()),
+                None => {
+                    let first = first_hold().unwrap_or_else(first_start);
+                    EndChoice::AfterInstructionKey(Box::new(first))
+                }
+            }
+        }
+        EndChoice::Key(id) => match read.end_keys.iter().find(|one| one.id == *id) {
+            Some(key) => {
+                let mut there = front.end_keys.iter();
+                let there = there.find(|one| same(&one.shortcut, &key.shortcut));
+                there.map_or_else(first_start, |one| EndChoice::Key(one.id.clone()))
+            }
+            None => end.clone(),
+        },
+        EndChoice::Start(id) => match read.start_keys.iter().find(|one| one.id == *id) {
+            Some(key) => {
+                let mut there = front.start_keys.iter();
+                let there = there.find(|one| same(&one.shortcut, &key.shortcut));
+                there.map_or_else(first_start, |one| EndChoice::Start(one.id.clone()))
+            }
+            None => end.clone(),
+        },
+        _ => end.clone(),
     }
 }
 

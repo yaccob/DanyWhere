@@ -45,7 +45,7 @@ pub fn instruction_means_something(values: &ProfileValues, keys: &str) -> bool {
 /// in `read`'s workflow where `own`'s has no circle that means the same
 /// (`workflow::same_state`); what becomes of the text is `own`'s to say
 /// (`transcription_coordinator`'s test
-/// `a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began`).
+/// `a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_the_start_shortcut_there`).
 pub fn followed(read: &ProfileValues, own: &ProfileValues, end: &EndChoice) -> Option<EndChoice> {
     let same = |one: &str, keys: &str| !one.trim().is_empty() && same_press(one, keys);
     let (here, there, id, of): (_, _, _, fn(String) -> EndChoice) = match end {
@@ -205,7 +205,7 @@ mod tests {
     }
 
     #[test]
-    fn a_held_key_that_means_nothing_in_the_profile_switched_to_ends_as_it_began() {
+    fn a_held_key_that_means_nothing_in_the_profile_switched_to_is_followed_to_no_end() {
         let a = mac_factory();
         let mut b = a.clone();
         b.hold_keys
@@ -216,7 +216,7 @@ mod tests {
     }
 
     #[test]
-    fn a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began() {
+    fn a_held_key_that_only_starts_in_the_profile_switched_to_is_followed_to_no_end() {
         // Its release means nothing in `b`, whose start shortcut on the
         // same press ends by a press, not a release.
         let a = mac_factory();

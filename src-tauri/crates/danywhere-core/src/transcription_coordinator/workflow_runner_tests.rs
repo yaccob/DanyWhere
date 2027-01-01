@@ -28,11 +28,14 @@
 
 use super::today::{key_name, Did, Key, Outcome, Post, HOLD_MS, OTHER};
 use crate::append_text::KeyPlatform;
+use crate::end_keys::EndChoice;
 use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::decide::{decisions, Decision};
 use crate::workflow::run::{next_due, step, Event, Position, Ran};
-use crate::workflow::{Action, Exit, Made, On, Phase, Workflow, OTHER_KEY, REST};
+use crate::workflow::{
+    phases_of, Action, Exit, Made, On, Origin, Phase, Workflow, OTHER_KEY, REST,
+};
 
 /// The key a tap of another key presses: one no list of the cases names,
 /// nor shares a main key with (a settings file holds ⌃⌥⇧X, and a press of
@@ -69,6 +72,41 @@ pub(super) fn did_of(made: &Made, exit: &Exit) -> Vec<Did> {
             }
         })
         .collect()
+}
+
+/// What a recording comes to that `exit` ended in the workflow of `read` while the
+/// profile of `front` was in front, which has no circle that means the same: what
+/// the same event of the same key ends one as there; a release without one as that
+/// of the first hold shortcut there, and without a hold shortcut, like a press, as
+/// the press of the first start shortcut (A526, A569, A578). `hold`: the id of that
+/// first hold shortcut, which a workflow doesn't say.
+fn in_front(read: &Made, exit: &Exit, front: &Made, hold: Option<&str>) -> Outcome {
+    let spoken = |made: &Made, one: &Exit| phases_of(&made.workflow).spoken(one.from);
+    let here = spoken(read, exit);
+    let ends = |one: &Exit| match front.origins.get(&one.id) {
+        Some(Origin::Ends(end)) if spoken(front, one) == here => Some(end),
+        _ => None,
+    };
+    let first = |is: &dyn Fn(&Exit, &EndChoice) -> bool| {
+        let mut exits = front.workflow.exits.iter();
+        exits.find(|one| ends(one).is_some_and(|end| is(one, end)))
+    };
+    let keys = exit.keys.as_deref().unwrap_or_default();
+    let same_key = |one: &Exit| {
+        let its = one.keys.as_deref().unwrap_or_default();
+        its == keys || (exit.on != On::Command && crate::key_sides::same_press(its, keys))
+    };
+    let let_go = exit.on == On::Release;
+    let first_hold = || first(&|_, end| matches!(end, EndChoice::Held(id) if Some(&**id) == hold));
+    let first_start = || first(&|_, end| matches!(end, EndChoice::Start(_)));
+    let there = first(&|one, _| one.on == exit.on && same_key(one))
+        .or_else(|| first_hold().filter(|_| let_go))
+        .or_else(first_start)
+        .or_else(first_hold);
+    outcome_of(
+        &front.workflow,
+        there.expect("a profile with a key that ends"),
+    )
 }
 
 /// What an ending exit does, read from its steps and its pieces.
@@ -120,6 +158,8 @@ pub(super) struct Runner<'w> {
     workflows: &'w [Made],
     platform: KeyPlatform,
     library: KeyboardImplementation,
+    /// The first hold shortcut of each workflow's profile, where they change.
+    first_holds: Vec<Option<String>>,
     at: usize,
     /// The workflow to take once the run is at rest: the application in
     /// front changed while a key down meant nothing in its workflow.
@@ -140,8 +180,15 @@ impl<'w> Runner<'w> {
     fn took(&mut self, ran: Ran<'w>) {
         assert_eq!(ran.refused, None, "an exit with a step unknown here");
         let made = &self.workflows[self.at];
+        let front = self
+            .then
+            .map(|to| (&self.workflows[to], self.first_holds[to].as_deref()));
         for exit in &ran.taken {
-            self.did.extend(did_of(made, exit));
+            let did = did_of(made, exit).into_iter();
+            self.did.extend(did.map(|did| match (did, front) {
+                (Did::End(_), Some((front, hold))) => Did::End(in_front(made, exit, front, hold)),
+                (did, _) => did,
+            }));
         }
         self.position = ran.position;
         if self.position.circle == REST {
@@ -293,6 +340,7 @@ impl<'w> Runner<'w> {
             workflows,
             platform,
             library,
+            first_holds: vec![None; workflows.len()],
             at: 0,
             then: None,
             switched: None,
@@ -319,6 +367,23 @@ pub(super) fn run_workflows(
     keys: &[Key],
 ) -> Vec<Did> {
     let mut runner = Runner::starting(workflows, platform, library);
+    for key in keys {
+        runner.feed(*key);
+    }
+    runner.finished()
+}
+
+/// As [`run_workflows`], with the workflows the lists of `values` make.
+pub(super) fn run_profiles(
+    values: &[ProfileValues],
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    keys: &[Key],
+) -> Vec<Did> {
+    let workflows = workflows_of(values, platform, library);
+    let mut runner = Runner::starting(&workflows, platform, library);
+    let first = |one: &ProfileValues| Some(one.hold_keys.first()?.id.clone());
+    runner.first_holds = values.iter().map(first).collect();
     for key in keys {
         runner.feed(*key);
     }

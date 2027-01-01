@@ -11,7 +11,7 @@
 //! `workflow_proof_tests.rs`. The places where the workflow differs from
 //! today on purpose are tests of their own.
 
-use super::runner::{run_workflows, workflows_of};
+use super::runner::{run_profiles, run_workflows, workflows_of};
 use super::today::{Did, Key, Leave, Today};
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
@@ -541,12 +541,7 @@ fn both_lines(values: &[ProfileValues], keys: &[Key]) -> Vec<(String, String)> {
         .map(|library| {
             let today =
                 Today::run_leaving(values, KeyPlatform::Macos, library, Leave::default(), keys);
-            let workflow = run_workflows(
-                &workflows_of(values, KeyPlatform::Macos, library),
-                KeyPlatform::Macos,
-                library,
-                keys,
-            );
+            let workflow = run_profiles(values, KeyPlatform::Macos, library, keys);
             (
                 super::workflow_proof::line(keys, &today),
                 super::workflow_proof::line(keys, &workflow),
@@ -577,57 +572,61 @@ fn a_held_key_ends_as_what_it_means_in_the_profile_switched_to() {
 }
 
 #[test]
-fn a_held_key_that_means_nothing_in_the_profile_switched_to_ends_as_it_began() {
+fn a_held_key_that_means_nothing_in_the_profile_switched_to_ends_as_the_first_hold_shortcut_there()
+{
     // B has nothing on ⌃Space. Its release ends the recording all the same, and
-    // the run says the end of A, where it was read; what becomes of the text is
-    // B's to say (`app_profiles::settle_at_end`, A526, A569). No recording stays
-    // hanging.
+    // what becomes of the text is B's to say: held stays held, so it ends as
+    // letting go of B's first hold shortcut does (A526, A569). No recording
+    // stays hanging.
     let mut b = crate::workflow::tests::users_keys::users_keys();
     b.start_keys[0].shortcut = "f5".to_string();
     b.hold_keys
         .retain(|hold| !crate::key_sides::same_press(&hold.shortcut, "ctrl+space"));
     let values = vec![mac_factory(), b];
     let keys = [Down(0, "ctrl+space"), Switch(150, 1), Up(600, "ctrl+space")];
-    let as_in_a = super::workflow_proof::line(
-        &[Down(0, "ctrl+space"), Up(600, "ctrl+space")],
-        &Today::run_leaving(
-            &values[..1],
-            KeyPlatform::Macos,
-            HANDY_KEYS,
-            Leave::default(),
-            &[Down(0, "ctrl+space"), Up(600, "ctrl+space")],
-        ),
+    let comes_to = |profile: &ProfileValues, hold: &'static str| {
+        let held = [Down(0, hold), Up(600, hold)];
+        let alone = std::slice::from_ref(profile);
+        let (platform, leave) = (KeyPlatform::Macos, Leave::default());
+        let did = Today::run_leaving(alone, platform, HANDY_KEYS, leave, &held);
+        let line = super::workflow_proof::line(&held, &did);
+        line[line.find("end(").expect("it ends")..].to_string()
+    };
+    assert_eq!(values[1].hold_keys[0].shortcut, "space");
+    let (in_a, in_b) = (
+        comes_to(&values[0], "ctrl+space"),
+        comes_to(&values[1], "space"),
     );
-    let as_in_a = as_in_a.replacen("600 up", "150 switch 1, 600 up", 1);
-    assert!(as_in_a.contains("end("), "{as_in_a}");
+    assert_ne!(in_a, in_b);
     for (today, workflow) in both_lines(&values, &keys) {
-        assert_eq!(workflow, as_in_a);
-        assert_eq!(today, as_in_a);
+        assert!(
+            workflow.ends_with(&format!("=> start, {in_b}")),
+            "{workflow}, not {in_b}"
+        );
+        assert_eq!(today, workflow);
     }
 }
 
 #[test]
-fn a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began() {
+fn a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_the_start_shortcut_there() {
     // What the key means in B: B has only a start shortcut on
     // ⌃Space, no hold, and the release of a start shortcut means nothing.
     // The coordinator hears of the change at the key's next edge, its
     // release: held past its hold time by then, the press was a hold in A,
-    // where it began, and the run says its release as A's end, whose text is
-    // B's to say (`app_profiles::settle_at_end`, A526, A569), as the workflow's run, which finds no circle
-    // in B that means the same, ends it in A's workflow. Let go of before
-    // its hold time, it was a tap: the recording goes on, locked, and B's
-    // start shortcut, pressed again, ends it with B's end. No recording
-    // hangs.
+    // where it began, and its release ends the recording. What becomes of the
+    // text is B's to say, and B has no hold shortcut, so it ends as its first
+    // start shortcut does (A526, A569). Let go of before its hold time, it was
+    // a tap: the recording goes on, locked, and B's start shortcut, pressed
+    // again, ends it with B's end. No recording hangs.
     let mut b = mac_factory();
     b.hold_keys.clear();
     b.start_keys[0].id = "start_there".to_string();
     let values = vec![mac_factory(), b];
-    let a_s_hold = "=> start, end(insert text:\" \" text-pieces:disabled context:kept)";
     let b_s_press = "=> start, end(post+earlier+context insert text:\" \" \
          text-pieces:disabled context:kept)";
     let held = [Down(0, "ctrl+space"), Switch(150, 1), Up(600, "ctrl+space")];
     for (today, workflow) in both_lines(&values, &held) {
-        assert!(today.ends_with(a_s_hold), "{today}");
+        assert!(today.ends_with(b_s_press), "{today}");
         assert_eq!(workflow, today);
     }
     let tapped = [Down(0, "ctrl+space"), Switch(100, 1), Up(200, "ctrl+space")];
@@ -649,6 +648,72 @@ fn a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began() {
         assert!(today.ends_with(b_s_press), "{today}");
         assert_eq!(workflow, today);
     }
+}
+
+#[test]
+fn the_app_ends_by_every_key_of_another_profile_as_the_rule_says() {
+    // The rule in the tests' words (`today::in_front`) against the app's answer
+    // (`app_profiles::in_the_profile_it_ends_in`): each end a key of one profile
+    // makes, as it comes out with another profile in front.
+    use super::today::{in_front, outcome_in};
+    use crate::app_profiles::{in_the_profile_it_ends_in, DictationProfile};
+    use crate::workflow::{On, Origin};
+    use std::sync::Arc;
+    let platform = KeyPlatform::current();
+    let library = KeyboardImplementation::factory_on(platform);
+    let mut no_hold = mac_factory();
+    no_hold.hold_keys.clear();
+    let profiles = [
+        mac_factory(),
+        crate::workflow::tests::users_keys::users_keys(),
+        mac_hold_only(),
+        mac_nothing_on_the_keys(),
+        no_hold,
+    ];
+    let stored = crate::settings::get_default_settings();
+    let (mut compared, mut differ) = (0, Vec::new());
+    for (a, read) in profiles.iter().enumerate() {
+        let hold_ms = stored.hold_threshold_ms;
+        let kept = Arc::new(crate::workflow::make(read, hold_ms, platform, library));
+        let phases = crate::workflow::phases_of(&kept.made.workflow);
+        for (b, front) in profiles.iter().enumerate().filter(|(b, _)| *b != a) {
+            let own = DictationProfile {
+                id: "front".to_string(),
+                values: front.clone(),
+            };
+            for exit in &kept.made.workflow.exits {
+                let Some(Origin::Ends(end)) = kept.made.origins.get(&exit.id) else {
+                    continue;
+                };
+                if !matches!(exit.on, On::Press | On::Release) {
+                    continue;
+                }
+                let layer = "read".to_string();
+                let kept = kept.clone();
+                let ended = (crate::workflow::Followed { layer, kept }, exit.id.clone());
+                let app = in_the_profile_it_ends_in(&stored, [None, Some(&own)], end, Some(&ended));
+                let rule = in_front(read, front, end);
+                for spoken in phases.spoken(exit.from) {
+                    let comes_to = |end| outcome_in(front, platform, "", end, spoken);
+                    let (app, rule) = (comes_to(&app), comes_to(&rule));
+                    compared += 1;
+                    if app != rule {
+                        let (on, keys) = (&exit.on, &exit.keys);
+                        differ.push(format!(
+                            "{a} to {b}, {on:?} {keys:?}, {end:?}, spoken {spoken}:\n  app  {app:?}\n  rule {rule:?}"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(compared > 100, "{compared}");
+    let (no, first) = (differ.len(), differ.iter().take(12).cloned());
+    let first = first.collect::<Vec<_>>().join("\n");
+    assert!(
+        differ.is_empty(),
+        "{no} of {compared}, the first ones:\n{first}"
+    );
 }
 
 #[test]
@@ -1193,7 +1258,6 @@ fn what_a_dictation_comes_to_while_the_profile_changes_is_the_workflow_s_alone()
     let mut numbers = Numbers(0x5717_c4ed);
     let (mut compared, mut differ) = (0, Vec::new());
     for library in [HANDY_KEYS, KeyboardImplementation::Tauri] {
-        let workflows = workflows_of(&values, KeyPlatform::Macos, library);
         for _ in 0..1500 {
             let mut keys = Vec::new();
             for key in random_keys(&mut numbers, &combos, true) {
@@ -1214,7 +1278,7 @@ fn what_a_dictation_comes_to_while_the_profile_changes_is_the_workflow_s_alone()
                 Leave::default(),
                 &keys,
             );
-            let workflow = run_workflows(&workflows, KeyPlatform::Macos, library, &keys);
+            let workflow = run_profiles(&values, KeyPlatform::Macos, library, &keys);
             if today != workflow {
                 differ.push(format!(
                     "{library:?}\n  app      {}\n  workflow {}",
