@@ -170,7 +170,11 @@ fn heard(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> Heard 
     ]
 }
 
-fn check(rows: &[([(Has, Models); 2], Begun, Comes, End, Heard, &str)]) {
+/// The profiles with their models, how the recording begins and ends, who hears it, and
+/// what the row is about.
+type HeardRow = ([(Has, Models); 2], Begun, Comes, End, Heard, &'static str);
+
+fn check(rows: &[HeardRow]) {
     let mut wrong = Vec::new();
     for (profiles, begun, comes, end, said, why) in rows {
         let found = heard(&with_models(*profiles), *begun, *comes, *end);
