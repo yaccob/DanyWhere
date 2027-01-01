@@ -203,8 +203,17 @@ fn profiles(a: Has, b: Has) -> AppSettings {
     )
 }
 
-/// What becomes of the text of a recording begun and ended so.
-fn played(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> To {
+/// A recording played to its end.
+struct Played {
+    desk: Desk,
+    /// The profile it began in, and the one in front at its end.
+    ways: [Option<&'static str>; 2],
+    /// How many recordings that ended.
+    ended: usize,
+}
+
+/// A recording begun and ended so.
+fn play(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> Played {
     let (platform, library) = (KeyPlatform::current(), settings.keyboard_implementation);
     let (a, b) = (Some(WORK), None);
     let mut desk = match comes {
@@ -267,6 +276,21 @@ fn played(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> To {
         }
     }
     let ended = desk.shared.app().ended.len() - before;
+    Played {
+        desk,
+        ways: [began, front],
+        ended,
+    }
+}
+
+/// What becomes of the text of a recording begun and ended so.
+fn played(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> To {
+    let Played {
+        desk,
+        ways: [began, front],
+        ended,
+    } = play(settings, begun, comes, end);
+    let (a, b) = (Some(WORK), None);
     match (desk.records(), ended) {
         (true, 0) => To::RunsOn,
         (false, 1) => {
@@ -478,3 +502,6 @@ fn an_end_without_a_key_ends_as_the_profile_in_front_says() {
         (plain, always(asks), Tapped, During, MicrophoneOpen, Nobody, "the microphone open without a recording, B always asks"),
     ]);
 }
+
+#[path = "workflow_who_hears_tests.rs"]
+mod who_hears;
