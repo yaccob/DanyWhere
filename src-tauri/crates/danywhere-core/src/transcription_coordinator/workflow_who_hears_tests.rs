@@ -220,12 +220,18 @@ fn a_recording_stays_here_however_it_ends_where_every_key_s_box_recognizes_here(
 fn an_end_the_page_shows_no_model_for_follows_the_key_s_box_that_says_what_it_does() {
     use {Begun::*, Comes::*, End::*};
     let (press, hold, none) = ([(NEW, PRESS); 2], [(NEW, HOLD); 2], [(NEW, NONE); 2]);
+    let no_start = [(only_holds(NEW), HOLD); 2];
     // In NEW the command inserts the plain text, as letting go does; the button ends as
     // the first end shortcut, which is a press.
     check(&[
         (press, Tapped, Alone, Press(HERE), STAYS, "only a press is here: pressed"),
         (press, Held, Alone, LetGo, AFTER, "only a press is here: let go of"),
         (press, Tapped, Alone, TOGGLES, AFTER, "only a press is here: the command"),
+        // The command that asks by itself ends as a press of the first start shortcut,
+        // without one as letting go of the first hold shortcut (`remote_toggle`).
+        (press, Tapped, Alone, REWORKS, STAYS, "only a press is here: the command that asks by itself"),
+        (hold, Tapped, Alone, REWORKS, AFTER, "only letting go is here: the same"),
+        (no_start, ByCommand, Alone, REWORKS, STAYS, "only letting go is here, no start shortcut: the same"),
         (press, Tapped, Alone, Button, STAYS, "only a press is here: the button"),
         (press, Tapped, Alone, Copy, STAYS, "only a press is here: copied"),
         (hold, Held, Alone, LetGo, STAYS, "only letting go is here: let go of"),

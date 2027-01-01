@@ -161,10 +161,20 @@ fn made_by(settings: &AppSettings, it: impl Fn(&Exit) -> bool, spoken: bool) -> 
         }
     });
     let (end, exit) = taken.expect("an end");
+    ended_as(settings, &end, Some((followed.clone(), exit)), spoken)
+}
+
+/// [`made`], ended as `end`, through the transition `ended` where it took one.
+fn ended_as(
+    settings: &AppSettings,
+    end: &EndChoice,
+    ended: Option<(crate::workflow::Followed, String)>,
+    spoken: bool,
+) -> MadeWith {
     let inputs = crate::dictation_snapshot::SnapshotInputs {
         stored: settings,
         own_profile: None,
-        end: &end,
+        end,
         binding_id: "start_key:start",
         transcribed_with_end_values: false,
         streaming: false,
@@ -173,13 +183,57 @@ fn made_by(settings: &AppSettings, it: impl Fn(&Exit) -> bool, spoken: bool) -> 
         collected: &crate::context_collection::NoCollection,
         recording_began_ms: 0,
     };
-    let ended = Some((followed.clone(), exit));
     let snapshot = crate::dictation_snapshot::build_at_end(inputs, ended, None, spoken);
     let snapshot = match spoken {
         true => snapshot.with_spoken_instruction(false),
         false => snapshot,
     };
     snapshot.made_with(1)
+}
+
+/// The same profile, chosen by the application in front: nothing is heard again, at
+/// the end of the dictation or as its text goes in later ("Paste Last Transcript"
+/// and the service), where every box of a key recognizes here.
+#[test]
+fn a_recording_that_stayed_here_goes_to_no_server_as_it_goes_in_in_the_same_profile() {
+    let settings = two(Here::Every, Here::None);
+    let mut wrong = Vec::new();
+    for (made, why) in [
+        (made(&settings, On::Press, false), "pressed"),
+        (made(&settings, On::Release, false), "let go of"),
+        (made(&settings, On::Command, false), "a command"),
+        (
+            ended_as(&settings, &EndChoice::InsertOnly, None, false),
+            "the button",
+        ),
+        (
+            ended_as(&settings, &EndChoice::AsSpoken, None, false),
+            "the microphone closed by itself",
+        ),
+    ] {
+        let first = made.values.selected_model.clone();
+        let mut e = entry(vec![transcription("hallo")]);
+        e.id = made.entry_id;
+        for later in [false, true] {
+            let front = Some("com.example.editor");
+            let ports = FakeRedo::new(settings.clone(), front, Some(made.clone()));
+            let insert = match later {
+                true => for_insert_outside_dictation(&ports, &e),
+                false => for_insert(&ports, &e, &settings, &|_| {}),
+            };
+            assert!(!insert.expect("choosing").other_profile, "{why}");
+            let again: Vec<_> = ports
+                .take()
+                .into_iter()
+                .filter(|call| matches!(call, RedoCall::Transcribe(_)))
+                .collect();
+            if first != on_this() || !again.is_empty() {
+                wrong.push(format!("{why}, later {later}: {first}, then {again:?}"));
+            }
+        }
+    }
+    let no = wrong.len();
+    assert!(wrong.is_empty(), "{no} of 10:\n{}", wrong.join("\n"));
 }
 
 #[rustfmt::skip]
