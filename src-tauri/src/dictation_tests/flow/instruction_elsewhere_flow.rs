@@ -117,6 +117,7 @@ fn profiles(url: &str, drawn: Drawn, model: Model, enters: bool, own_ids: bool) 
         values.instruction_keys[0].append_text = String::new();
     };
     let provider = settings.post_process_provider_id.clone();
+    let instructs = settings.instruction_keys.clone();
     let mut b = ProfileValues::from_settings(&settings);
     keys(&mut b, KEYS_OF_B, enters);
     let mut on_return = b.end_keys[0].clone();
@@ -133,6 +134,7 @@ fn profiles(url: &str, drawn: Drawn, model: Model, enters: bool, own_ids: bool) 
     b.apply_to(&mut settings);
     let mut settings = as_held(settings);
     let mut a = danywhere_core::profiles::profile_for_test(&settings, A, "A", |values| {
+        values.instruction_keys = instructs;
         keys(values, KEYS_OF_A, false);
         values.post_process_mode = PostProcessMode::WithInstructionKey;
         values.post_process_provider_id = provider;
