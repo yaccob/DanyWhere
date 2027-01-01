@@ -105,9 +105,10 @@ pub(crate) fn is(values: &ProfileValues, id: &str, keys: &str, taken: Option<&Ta
 }
 
 /// Whether the exit `id` is the same end of its own in the workflows of `a` and
-/// `b` for the key that ends a recording ([`is`]): at the same event too.
+/// `b` for the key that ends a recording ([`is`]): at the same event too, and any
+/// other key isn't none.
 pub(crate) fn is_same_in(a: &ProfileValues, b: &ProfileValues, id: &str) -> bool {
-    let on = |values: &ProfileValues| find(values, id).map(|exit| exit.on);
+    let on = |values: &ProfileValues| find(values, id).map(|exit| (exit.on, exit.keys.is_some()));
     on(a) == on(b) && is(b, id, &key_of(a, id).unwrap_or_default(), None)
 }
 

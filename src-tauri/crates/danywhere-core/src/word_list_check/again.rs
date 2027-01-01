@@ -3,6 +3,7 @@
 
 use super::names_checked;
 use crate::dictation_record::DictationRecord;
+use crate::end_keys::{find_end_taken, OF_BOX_PREFIX};
 use crate::profiles::{values_of, ProfileValues};
 use crate::settings::AppSettings;
 use crate::workflow::stored::check_names::{at_any_end, at_end, End, MadeBy};
@@ -13,6 +14,8 @@ use crate::workflow::stored::followed;
 /// where the end it was dictated through checks them, in the profile it
 /// was dictated with and, where another one is in use, which the job runs
 /// with, in that one too, so that no text goes out that either keeps here.
+/// Where that end is gone (`end_keys::find_end_taken`), also where another has
+/// its number now, the switch says it while every end checks.
 /// `spoken`: a spoken instruction belongs to it. An entry that doesn't say
 /// its end (one from before, a recording without a dictation) goes by the
 /// switch of the profile in use, as before there was the step; where a
@@ -25,16 +28,12 @@ pub fn checked_again(stored: &AppSettings, record: Option<&DictationRecord>, spo
         return in_use.word_list_llm_check && at_any_end(&in_use, &by).unwrap_or(true);
     };
     let checks = |values: &ProfileValues| {
-        names_checked(
-            at_end(
-                values,
-                End::Id(&end.id),
-                spoken,
-                end.ended_through.as_ref(),
-                &by,
-            ),
-            values.word_list_llm_check,
-        )
+        let taken = end.ended_through.as_ref();
+        let there = find_end_taken(values, &end.id, &end.shortcut, taken);
+        // One that is gone is asked for by a number no box has.
+        let id = there.map_or(OF_BOX_PREFIX, |_| end.id.as_str());
+        let step = at_end(values, End::Id(id), spoken, taken, &by);
+        names_checked(step, values.word_list_llm_check)
     };
     let dictated_with = record
         .and_then(|record| record.profile.as_ref())
