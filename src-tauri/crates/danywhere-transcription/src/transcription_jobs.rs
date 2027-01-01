@@ -20,7 +20,7 @@ use std::time::Duration;
 use crate::transcription::{panic_payload_message, ChunkControl, TranscriptionManager};
 use danywhere_audio::audio_toolkit::decode_audio_file;
 use danywhere_core::dictation_context::{ContextQuery, EntryContextOutcome};
-use danywhere_core::entry_app_profile::{ask_as_its_end, AppProfileRun, NotRun};
+use danywhere_core::entry_app_profile::{ask_as_its_end, hear_as_its_end, AppProfileRun, NotRun};
 use danywhere_core::events::TranscriptionJobStatus;
 use danywhere_core::events::{CoreEvent, EventSink};
 use danywhere_core::failed_request::FailedRequest;
@@ -1072,13 +1072,16 @@ impl TranscriptionJobManager {
         // spoken stay its own, and go in again with the new transcript, each
         // where its dictation had it.
         let text_pieces = hm.text_pieces(entry.id);
+        // DanyWhere: recognized where the end it was dictated through says now.
+        let mut with = stored.clone();
+        hear_as_its_end(&mut with, &entry);
         let heard = hear_again_in_parts(
             &entry,
             &*hm,
             &text_pieces,
             &mut |samples, part| match part {
-                Part::Text => tm.transcribe_in_chunks(samples, &stored, &control),
-                Part::Instruction => tm.transcribe_in_chunks(samples, &stored, &Quiet(&control)),
+                Part::Text => tm.transcribe_in_chunks(samples, &with, &control),
+                Part::Instruction => tm.transcribe_in_chunks(samples, &with, &Quiet(&control)),
             },
             &|| cancelled.load(Ordering::Acquire),
         );

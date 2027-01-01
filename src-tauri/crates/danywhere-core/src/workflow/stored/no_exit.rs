@@ -286,7 +286,9 @@ pub(super) fn steps_for(
 /// The speech model a dictation with `values`, their workflow among them, is
 /// recognized with once it ended as `choice`, through `taken`, after a spoken
 /// instruction where `spoken`; `None`: the profile's. The one place that says
-/// it, for the end itself and for each later look at it (`profile_redo`).
+/// it, for the end itself and for each later look at it (`profile_redo`, and
+/// `entry_app_profile::hear_as_its_end`, where the model in use stands for the
+/// profile's).
 ///
 /// - The model of the box that stands for the end. A command, and an end
 ///   without a box, go by the key's box that says what they do; a command that

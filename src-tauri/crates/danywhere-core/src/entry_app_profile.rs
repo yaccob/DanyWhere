@@ -16,14 +16,16 @@
 //! `src/components/settings/history/appProfile.ts`.
 //!
 //! Whom the end of the dictation names itself for its post-processing, that one
-//! is asked again on every way of History's ([`ask_as_its_end`]).
+//! is asked again on every way of History's ([`ask_as_its_end`]); and where the
+//! end says its recording is recognized, there it is transcribed again
+//! ([`hear_as_its_end`]).
 
 use crate::dictation_record::RecordedEnd;
-use crate::end_keys::{choice_of_id, find_end_taken, EndKey};
+use crate::end_keys::{choice_of_id, find_end_taken, EndChoice, EndKey};
 use crate::history_entry::HistoryEntry;
 use crate::profiles::{values_of, Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
-use crate::workflow::stored::{followed, TakenExit};
+use crate::workflow::stored::{followed, model_at_end, TakenExit};
 
 /// The profile the menu offers for an entry dictated into `app`: the one a
 /// dictation into `app` would get today, where that is another profile than
@@ -145,6 +147,44 @@ fn end_there(
     }
 }
 
+/// The end `entry`'s dictation took, as `stored` has it now in `picked`, the
+/// profile the person picked for the job, else in the one it was dictated with:
+/// that profile's values with the workflow it follows, the end there and the exit
+/// the dictation took. The one place History's ways ask for it, for a text and for
+/// a recording. An end that isn't there any more (`end_keys::find_end_taken`) is
+/// [`EndChoice::AsSpoken`], one nobody chose; with its profile gone as well, in the
+/// profile in use. `None` for an entry that doesn't say its end, as that of a
+/// transcribed file.
+fn its_end<'a>(
+    stored: &AppSettings,
+    entry: &'a HistoryEntry,
+    picked: Option<&str>,
+) -> Option<(ProfileValues, EndChoice, Option<&'a TakenExit>)> {
+    let record = entry.dictation.as_ref()?;
+    let (dictated_with, end) = (record.profile.as_ref(), record.end.as_ref()?);
+    let taken = end.ended_through.as_ref();
+    let profile = picked.or(dictated_with.map(|profile| profile.id.as_str()));
+    let its = profile.and_then(|profile| values_of(stored, profile));
+    let (gone, in_use) = (its.is_none(), || ProfileValues::from_settings(stored));
+    let values = followed(stored, its.unwrap_or_else(in_use));
+    let there = find_end_taken(&values, &end.id, &end.shortcut, taken).filter(|_| !gone);
+    let choice = there.map_or(EndChoice::AsSpoken, |it| choice_of_id(&values, &it.id));
+    Some((values, choice, taken))
+}
+
+/// Has `run`, the settings `entry`'s recording is transcribed again with, its
+/// spoken instruction too, recognize it where the entry's end says now
+/// (`workflow::stored::model_at_end`), as a dictation that ends so today. `run`
+/// stays as it is, and `None` comes back, where no box names a speech model: the
+/// one in use counts, which the person may have chosen for this very job.
+pub fn hear_as_its_end(run: &mut AppSettings, entry: &HistoryEntry) -> Option<()> {
+    let (mut values, choice, taken) = its_end(run, entry, None)?;
+    values.selected_model.clone_from(&run.selected_model);
+    let spoken = entry.spoken_instruction.is_some();
+    run.selected_model = model_at_end(run, &values, &choice, spoken, taken)?;
+    Some(())
+}
+
 /// Has `run`, the settings a job of History post-processes `entry` with, ask
 /// whom the entry's dictation asked where its end names a provider of its own at
 /// its step: that one, with the model, the effort, the address and the key it has
@@ -160,13 +200,7 @@ pub fn ask_as_its_end(
     entry: &HistoryEntry,
     picked: Option<&str>,
 ) -> Option<()> {
-    let record = entry.dictation.as_ref()?;
-    let (dictated_with, end) = (record.profile.as_ref(), record.end.as_ref()?);
-    let profile = picked.or(dictated_with.map(|profile| profile.id.as_str()))?;
-    let values = followed(stored, values_of(stored, profile)?);
-    let taken = end.ended_through.as_ref();
-    let there = find_end_taken(&values, &end.id, &end.shortcut, taken)?;
-    let choice = choice_of_id(&values, &there.id);
+    let (values, choice, taken) = its_end(stored, entry, picked)?;
     let spoken = entry.spoken_instruction.is_some();
     let exit = crate::dictation_snapshot::changed_exit(stored, &values, &choice, spoken, taken)?;
     let mut steps = exit.steps.iter();
