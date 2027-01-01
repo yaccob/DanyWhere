@@ -295,7 +295,7 @@ fn the_redo_gives_the_text_every_way_gives() {
                 &ports.settings,
                 &target,
                 false,
-                &end_in(&target, &made.end, None)
+                &end_in(&target, &made.end, None).expect("the end")
             ),
             case.post_processed(),
             "{}",

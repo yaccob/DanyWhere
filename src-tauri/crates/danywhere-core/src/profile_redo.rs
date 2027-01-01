@@ -155,15 +155,17 @@ fn post_processing_differs(
 
 /// The end a dictation that ended with `made_end`, by what its exit did
 /// (`through`), takes in the profile with `target`: the same one there
-/// (`end_keys::find_end_taken`), or, where that profile has none, the one it
-/// ended with. It keeps the key that ended the dictation, by which the next
+/// (`end_keys::find_end_taken`), if there is one. It keeps the key that ended the dictation, by which the next
 /// profile its text goes into knows it.
 /// `target` with the workflow it follows (`workflow::stored::followed`).
-pub fn end_in(target: &ProfileValues, made_end: &EndKey, through: Option<&TakenExit>) -> EndKey {
-    let (id, shortcut) = (&made_end.id, made_end.shortcut.clone());
-    let there = find_end_taken(target, id, &shortcut, through);
-    let there = there.unwrap_or_else(|| made_end.clone());
-    EndKey { shortcut, ..there }
+pub fn end_in(
+    target: &ProfileValues,
+    made_end: &EndKey,
+    through: Option<&TakenExit>,
+) -> Option<EndKey> {
+    let shortcut = made_end.shortcut.clone();
+    let there = find_end_taken(target, &made_end.id, &shortcut, through)?;
+    Some(EndKey { shortcut, ..there })
 }
 
 /// The first step to redo when a dictation made with `made_with`, ended
@@ -766,9 +768,9 @@ fn redo_for_insert(
     // dictation took; another of its number isn't it.
     let there = crate::workflow::stored::followed(&settings, target_values.clone());
     let through = made.ended_through.as_ref();
-    let is_there = !matches!(made.choice, Some(EndChoice::OfBox(_)))
-        || find_end_taken(&there, &made.end.id, &made.end.shortcut, through).is_some();
-    let target_end = end_in(&there, &made.end, through);
+    let there = end_in(&there, &made.end, through);
+    let is_there = there.is_some() || !matches!(made.choice, Some(EndChoice::OfBox(_)));
+    let target_end = there.unwrap_or_else(|| made.end.clone());
     // DanyWhere: after an instruction key a dictation post-processes
     // wherever it goes, with its spoken instruction, unless the target never
     // post-processes.
