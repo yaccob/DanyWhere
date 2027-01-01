@@ -869,8 +869,16 @@ impl ByRules {
                 })
             }
             Order::Press { keys } => Some(Effect::PressKeys { keys }),
-            // Whoever held the key back hands it on.
-            Order::PassKey { .. } | Order::Cancel(_) => None,
+            // What the library holds back it hands on itself, and a key no
+            // shortcut took needs nobody; the key pressed goes out once.
+            Order::PassKey { from, step } => {
+                let (exit, keys) = (ready.exit(&from.exit)?, from.keys?);
+                let sent = exit.passes_its_press(&step)
+                    && !self.is_held_back(&keys)
+                    && !exit.steps.iter().any(|step| step.presses_its_key());
+                sent.then(|| Effect::PressKeys { keys: vec![keys] })
+            }
+            Order::Cancel(_) => None,
         }
     }
 }
