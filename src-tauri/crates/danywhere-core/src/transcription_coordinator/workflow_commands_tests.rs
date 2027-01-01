@@ -10,8 +10,7 @@ impl Desk {
     /// The command `name` from outside, as `signal_handle` sends it.
     pub(in super::super) fn commanded(&mut self, name: &str) {
         let command = {
-            let mut app = self.shared.app();
-            let (kept, keys) = (app.kept(), app.keys());
+            let (kept, keys) = self.shared.app().in_front();
             let values = ProfileValues::from_settings(&keys);
             let post_process = name == TOGGLE_POST_PROCESS;
             crate::workflow::commands::command(&kept, &values, post_process)

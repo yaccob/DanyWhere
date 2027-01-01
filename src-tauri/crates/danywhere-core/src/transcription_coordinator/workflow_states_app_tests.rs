@@ -256,12 +256,29 @@ impl App {
 
     /// The workflow whose keys apply (`profile_sync::keys_meant`).
     pub fn kept(&mut self) -> Arc<Kept> {
+        let (layer, fresh) = (self.layer_name(), self.as_stored());
+        during_recording(self.followed.as_ref(), &layer, fresh)
+    }
+
+    /// The workflow the settings hold for the keys that apply.
+    fn as_stored(&mut self) -> Arc<Kept> {
         let layer = self.layer_name();
         if !self.fresh.contains_key(&layer) {
             let of = workflow_for(self.by_rules, &self.keys(), self.platform, self.library);
             self.fresh.insert(layer.clone(), of);
         }
-        during_recording(self.followed.as_ref(), &layer, self.fresh[&layer].clone())
+        self.fresh[&layer].clone()
+    }
+
+    /// The workflow and the settings of the profile in front, in which the app reads a
+    /// command from outside (`signal_handle::workflow_now`), also while a key that is down
+    /// keeps the keys of another one.
+    pub fn in_front(&mut self) -> (Arc<Kept>, AppSettings) {
+        let front = self.front.clone().filter(|id| id != DEFAULT_PROFILE_ID);
+        let layer = std::mem::replace(&mut self.layer, front);
+        let read = (self.as_stored(), self.keys());
+        self.layer = layer;
+        read
     }
 
     /// Whether some layer still has the workflow of `before`
