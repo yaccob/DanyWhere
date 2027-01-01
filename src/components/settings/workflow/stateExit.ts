@@ -3,8 +3,8 @@
  * (`StateExitField`): what can happen to a key there (`possibleHere.ts`),
  * what it does, where it leads, and the change that adds it. Offered is what
  * can be: every action what is being recorded allows, at every event
- * (`boxActions.ts`). A box there is that gets another action asks with the same
- * form where it leads, where its state doesn't fit any more (`Changed`).
+ * (`boxActions.ts`). And the changes of a box there is that are made of more
+ * than one of its entries.
  *
  * Stored are ordinary steps only. A tap becomes a press, a state in which the
  * key is down, and its release. A new state is empty: no way out of it is
@@ -98,8 +98,7 @@ const doing = (steps: Step[], earlier: boolean): Effect =>
     ? { id: SWITCH, steps, like: null, earlier: null }
     : effect(steps, earlier);
 
-/** What a form stands for: of a new box what is chosen and nothing else, of one
- * there is with what the page proposes in the place of what isn't chosen. */
+/** What the form of a new box stands for: what is chosen and nothing else. */
 export interface Filled {
   /** This, the key and the target are empty while still to be chosen. */
   on: FormEvent | "";
@@ -110,13 +109,6 @@ export interface Filled {
   /** The keys still down afterwards. */
   down: string[];
   to: string;
-}
-
-/** A box there is, as the exits it stands for, and what it does from now on:
- * its event and key stay as they are. */
-export interface Changed {
-  exits: readonly EditableExit[];
-  does: Effect;
 }
 
 /** The exit the states `from` have on `on` of `keys`, by that very combination:
@@ -234,6 +226,17 @@ export const tapping = (
   ...exit(pressed, "release", keys, to, does),
 ];
 
+/** A target as a list of them has it. */
+export const targetOf = (to: string): WorkflowTarget =>
+  to === NEW ? { new: 0 } : { circle: Number(to) };
+
+/** The change that has a box lead to `to` and leaves all else as it is. */
+export const leadingTo = (
+  exits: readonly EditableExit[],
+  to: WorkflowTarget,
+): WorkflowEdit[] =>
+  exits.map(({ id }) => ({ op: "set_target", exit: id, to }));
+
 /** The change that makes a tap of a box there is, as `tapping` adds one: each of
  * its `exits` stays the entry it is and only leads to a new state. The release
  * there does what they did, with their rule for the pieces and as the same entry
@@ -245,16 +248,9 @@ export const tapped = (exits: readonly EditableExit[]): WorkflowEdit[] => {
   return [
     ...exit(pressed, "release", keysOfExit(of), { circle: of.to }, does),
     stepsOfBox(exits, []),
-    ...exits.map(({ id }) => ({
-      op: "set_target" as const,
-      exit: id,
-      to: pressed,
-    })),
+    ...leadingTo(exits, pressed),
   ];
 };
-
-const target = (to: string): WorkflowTarget =>
-  to === NEW ? { new: 0 } : { circle: Number(to) };
 
 /** What belongs to a new state: its name, where it got one. */
 const newState = (name: string): WorkflowEdit[] =>
@@ -284,7 +280,7 @@ export const addingOf = (
   if (!now.keys || !now.on || !now.to || lacking(now)) return null;
   if (impossible(editing, here, form)) return null;
   const starts = here.circles.map((circle) => ({ circle }));
-  const to = target(now.to);
+  const to = targetOf(now.to);
   const edits = isBothHalves(now.on)
     ? tapping(starts, now.all, { new: 1 }, to, now.does)
     : starts.flatMap((start) => exit(start, now.on, now.all, to, now.does));
@@ -292,26 +288,16 @@ export const addingOf = (
   return several(edits);
 };
 
-/** The change that has a box do `does` from now on, and lead to `to` where
- * that is given, else where it leads. It stays the entry it is, with its own
- * rule for the pieces. Only one that does as another exit stands for the same
- * entry of the lists, which only an exit added can: it takes the place of the
- * box's. */
+/** The change that has a box do `does` from now on. It stays the entry it is,
+ * with its own rule for the pieces. Only one that does as another exit stands
+ * for the same entry of the lists, which only an exit added can: it takes the
+ * place of the box's. */
 export const doingNow = (
-  { exits, does }: Changed,
-  to?: WorkflowTarget,
+  exits: readonly EditableExit[],
+  does: Effect,
 ): WorkflowEdit[] =>
   does.like === null
-    ? [
-        stepsOfBox(exits, does.steps),
-        ...(to
-          ? exits.map(({ id }) => ({
-              op: "set_target" as const,
-              exit: id,
-              to,
-            }))
-          : []),
-      ]
+    ? [stepsOfBox(exits, does.steps)]
     : exits.flatMap((of): WorkflowEdit[] => [
         {
           op: "add_exit",
@@ -319,27 +305,10 @@ export const doingNow = (
           on: of.on,
           keys: of.keys,
           ms: of.ms,
-          to: to ?? { circle: of.to },
+          to: { circle: of.to },
           steps: does.steps,
           like: does.like,
         },
         ...onAll(keysOfExit(of)),
         { op: "remove_exit", exit: of.id },
       ]);
-
-/** The change that has a box lead where `form.to` says and leaves all else as
- * it is; null while it says nothing. */
-export const leadingTo = (
-  form: Pick<StateExit, "to" | "name">,
-  changed: Pick<Changed, "exits">,
-): WorkflowEdit | null => {
-  if (!form.to) return null;
-  return several([
-    ...changed.exits.map(({ id }) => ({
-      op: "set_target" as const,
-      exit: id,
-      to: target(form.to),
-    })),
-    ...(form.to === NEW ? newState(form.name) : []),
-  ]);
-};

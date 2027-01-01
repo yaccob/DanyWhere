@@ -187,10 +187,9 @@ export const AddToNew: React.FC<
 /**
  * DanyWhere: "+ Add an action" at every box, whatever it does already and
  * also where it only leads on (user, 2026-12-28): all there is, what can't
- * be there grey with why (`boxActions.ts`). An action after which something
- * else runs, as after a start, needs a state that fits: where the program
- * takes the one the box leads to, it stays; else it is asked here where the
- * box leads from now on, a new state proposed, and nothing is changed before.
+ * be there grey with why (`boxActions.ts`). Where the box leads stays, also
+ * where something else runs after the action, as after a start: what doesn't
+ * run then the box says (`notRunning.ts`).
  */
 export const AddAction: React.FC<{
   /** Every exit the box stands for: a change goes for all. */
@@ -233,7 +232,7 @@ export const AddAction: React.FC<{
     if (!does) return;
     if (phaseThrough(does.steps, runs) === phaseThrough(steps, runs))
       return onSteps(does.steps);
-    await onEdit(several(doingNow({ exits, does })));
+    await onEdit(several(doingNow(exits, does)));
   };
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">

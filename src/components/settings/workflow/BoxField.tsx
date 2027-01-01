@@ -35,7 +35,7 @@ import {
 import { missingOf, stoppedKeys } from "./notRunning";
 import { RemoveBox } from "./RemoveBox";
 import { RunsHere } from "./RunsHere";
-import { leadingTo, NEW, restAndNewFirst, tapped } from "./stateExit";
+import { leadingTo, NEW, restAndNewFirst, tapped, targetOf } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { WarningSign } from "./WarningSign";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
@@ -134,10 +134,8 @@ export const BoxField: React.FC<
   const idsOf = (some: EditableExit[]) => some.map(({ id }) => id);
 
   const lead = async (to: string) => {
-    const edit = leadingTo({ to, name: "" }, { exits });
-    if (!edit) return;
     // Refused, the field says why, and another circle may do.
-    if (await onEdit(edit)) onPicking(false);
+    if (await onEdit(several(leadingTo(exits, targetOf(to))))) onPicking(false);
   };
   useEffect(() => {
     onTarget(picking ? (circle) => void lead(String(circle)) : null);

@@ -14,7 +14,7 @@ import { FormFoot } from "./FormFoot";
 import { FormRow } from "./FormRow";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { LeadsTo } from "./LeadsTo";
-import { NEW } from "./stateExit";
+import { NEW, targetOf } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
 import {
   COMMANDS,
@@ -130,7 +130,7 @@ export const NewCommandField: React.FC<NewExitProps> = ({
       from: { circle },
       on: "command",
       keys: command,
-      to: to === NEW ? { new: 0 } : { circle: Number(to) },
+      to: targetOf(to),
       steps: does.steps,
       like: does.like,
     }));
