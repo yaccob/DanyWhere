@@ -266,7 +266,7 @@ g[data-aside] > :first-child:not([stroke-dasharray]) ~ text {
    letters are written as all words are, whichever the cap's own ink: they are
    read on a cap that is up and on one that is held alike. A dashed one has grey
    letters, which are pale already. */
-g[data-aside] > rect[data-cap] {
+g[data-aside] > :is([data-cap], [data-half]) {
   fill-opacity: calc(var(--aside) / 2);
 }
 g[data-aside] > rect[data-drop] {

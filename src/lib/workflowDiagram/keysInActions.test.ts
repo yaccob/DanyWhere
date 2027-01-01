@@ -94,7 +94,7 @@ const piecesOf = ({ svg, boxes }: Drawn, key: string, on: string): Piece[] => {
     svg.replace(/<g data-clock[^]*?<\/g>/g, ""),
   )![0];
   const all =
-    /(?:<rect data-cap[^>]* x="([\d.]+)"[^>]* width="([\d.]+)"[^>]*>\s*)?<text x="([\d.]+)" y="([\d.]+)"([^>]*)>([^<]*)</g;
+    /(?:<rect data-cap[^>]* x="([\d.]+)"[^>]* width="([\d.]+)"[^>]*>\s*(?:<path data-cap[^>]*>\s*)?)?<text x="([\d.]+)" y="([\d.]+)"([^>]*)>([^<]*)</g;
   return [...box.matchAll(all)].map(([, x, width, at, y, rest, text]) => {
     const length = /textLength="([\d.]+)"/.exec(rest)?.[1];
     const begins = Number(x ?? at);

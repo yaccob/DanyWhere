@@ -168,7 +168,7 @@ for (const { event } of drawn.boxes)
 
 // The compact picture: the key a tap or a hold time begins with isn't down
 // in the state they leave, and stands in their boxes all the same. A tap
-// says so once beside its caps, which are up again.
+// says so once beside its caps, which are split.
 const compact = await draw(
   input({
     graph: {
@@ -187,9 +187,9 @@ const capsAt = (event: string) =>
     .find((b) => b.event === event)!
     .caps.map((c) => `${c.label}:${c.level}`)
     .join(" ");
-assert.equal(capsAt("⌃ Leertaste tippen"), "⌃:up Leertaste:up");
+assert.equal(capsAt("⌃ Leertaste tippen"), "⌃:tapped Leertaste:tapped");
 assert.equal(capsAt("⌃ Leertaste festhalten"), "⌃:held Leertaste:held");
-assert.equal(capsAt("⌃⇥ tippen"), "⌃:up ⇥:up");
+assert.equal(capsAt("⌃⇥ tippen"), "⌃:tapped ⇥:tapped");
 assert.equal(shown(compact.svg).filter((s) => s === "tippen").length, 2);
 assert.equal((compact.svg.match(/data-clock="1"/g) ?? []).length, 1);
 

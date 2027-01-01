@@ -110,7 +110,7 @@ const headOf = (svg: string, { k }: Pick<DrawnBox, "k">, kind = "box") => {
   const [head] = box.split("<line");
   const rows = new Map<number, string[]>();
   for (const [, y, dash, label] of head.matchAll(
-    /<rect data-cap[^>]* y="([\d.]+)"[^>]*?( stroke-dasharray="3 2")?\/>\s*<text[^>]*>([^<]*)</g,
+    /<rect data-cap[^>]* y="([\d.]+)"[^>]*?( stroke-dasharray="3 2")?\/>\s*(?:<path data-cap[^>]*>\s*)?<text[^>]*>([^<]*)</g,
   ))
     rows.set(Number(y), [
       ...(rows.get(Number(y)) ?? []),
@@ -118,7 +118,7 @@ const headOf = (svg: string, { k }: Pick<DrawnBox, "k">, kind = "box") => {
     ]);
   const words = [
     ...head
-      .replace(/<rect data-cap[^>]*>\s*<text[^>]*>[^<]*<\/text>/g, "")
+      .replace(/<(?:rect|path) data-cap[^>]*>\s*<text[^>]*>[^<]*<\/text>/g, "")
       .matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</g),
   ].map(([, x, y, text]) => ({ x: Number(x), y: Number(y), text }));
   return {
