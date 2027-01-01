@@ -10,7 +10,7 @@
 
 use super::*;
 use crate::transcription_jobs::{JobHost, JobPostProcessing, TranscriptionJobManager};
-use danywhere_core::app_profiles::{choose_at_end, with_values, DictationProfile};
+use danywhere_core::app_profiles::{choose_at_end, settings_now, with_values, DictationProfile};
 use danywhere_core::dictation_context::ContextQuery;
 use danywhere_core::dictation_flow::in_progress::DictationNote;
 use danywhere_core::dictation_record::DictationRecord;
@@ -464,28 +464,34 @@ fn a_cancel_while_it_is_recognized_asks_the_server_no_second_time() {
 
 /// The application `front` comes to the front while a recording of the defaults'
 /// runs: the app re-registers its keys then, for the profile a recording would end
-/// with (`shortcut::profile_sync`), and the overlay names that one. Who carries
-/// the live sound has to hear of it here too.
-fn comes_to_the_front(_wire: &Wire, settings: &AppSettings, front: &str) {
+/// with (`shortcut::profile_sync`), the overlay names that one, and who carries
+/// the live sound hears of it.
+fn comes_to_the_front(wire: &Wire, settings: &AppSettings, front: &str) {
     let change = choose_at_end(settings, None, Some(front));
     let ends_in = change.and_then(|change| change.own).map(|own| own.id);
     let work = (front == WORKS_APP).then(|| WORK.to_string());
     assert_eq!(ends_in, work, "the profile it would end with now");
+    let ends_with = settings_now(settings, Some(front));
+    wire.test.manager.profile_in_front(&ends_with);
 }
 
-/// From the moment a profile is in front in which the recording may end on this
+/// As long as a profile is in front in which the recording may end on this
 /// computer, nothing more of it goes out while it is spoken. What was spoken
-/// before is the server's already.
+/// before is the server's already; what follows in the first profile goes there
+/// again.
 #[test]
-fn nothing_more_goes_out_once_the_profile_in_front_may_end_it_here() {
+fn nothing_more_goes_out_while_the_profile_in_front_may_end_it_here() {
     let wire = Wire::open(&RecordingPreview::default(), &[]);
+    let work = |here| with_work(installed(Here::None), here);
+    let mut by_its_model = work(Here::None);
+    by_its_model.profiles[0].values.selected_model = on_this_computer(&id(ULTRA));
     let mut wrong = Vec::new();
-    for (here, hears) in [
-        (Here::None, true),
-        (Here::LetGo, false),
-        (Here::Every, false),
+    for (in_front, settings, hears) in [
+        ("no end is here", work(Here::None), true),
+        ("letting go is here", work(Here::LetGo), false),
+        ("every end is here", work(Here::Every), false),
+        ("its own model is here", by_its_model, false),
     ] {
-        let settings = with_work(installed(Here::None), here);
         let started = wire.arrived();
         // The first part is spoken in the defaults.
         wire.speak(&settings);
@@ -495,15 +501,21 @@ fn nothing_more_goes_out_once_the_profile_in_front_may_end_it_here() {
         speak(&wire.test.manager, RECORDED / FRAME);
         let there = come_to_rest(&wire);
         comes_to_the_front(&wire, &settings, OTHER_APP);
+        speak(&wire.test.manager, RECORDED / FRAME);
+        let back = come_to_rest(&wire);
         wire.test.manager.cancel_stream();
         wire.arrived();
-        let (first, second) = (before.0 - started.0, there.0 - before.0);
-        println!("{here:?}: {first} bytes before the change, {second} after it");
-        if (second > 0, there.1) != (hears, before.1) {
-            wrong.push(format!(
-                "{here:?} in front: {second} bytes after the change, {first} before it"
-            ));
+        let went = [before.0 - started.0, there.0 - before.0, back.0 - there.0];
+        println!("{in_front}: {went:?} bytes before, in front of it and after it");
+        let heard = went.map(|bytes| bytes > 0);
+        if (heard, back.1) != ([true, hears, true], started.1) {
+            wrong.push(format!("{in_front}: {went:?}, not {hears} in between"));
         }
     }
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "{} of 4:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
 }

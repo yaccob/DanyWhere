@@ -1978,3 +1978,16 @@ fn the_secure_input_fallback_keeps_a_key_that_is_down_as_it_registered_it() {
     assert_eq!(own[0].current_binding, "ctrl_left+f9");
     assert_ne!(own[0].id, at_rest[0].id);
 }
+
+/// A pass needs the app itself, so its text is read: each one, and so each change
+/// of the application in front, tells who hears the recording which profile it
+/// would end in (`TranscriptionManager::profile_in_front`).
+#[test]
+fn every_pass_tells_who_hears_the_recording_which_profile_is_in_front() {
+    let source = include_str!("../profile_sync.rs");
+    let (_, pass) = source.split_once("\nfn carry_out(").expect("the pass");
+    let (pass, _) = pass.split_once("\n}\n").expect("its end");
+    let (_, told) = (pass.split_once("settings_now(&settings, front.as_deref())"))
+        .expect("the profile by the application in front");
+    assert!(told.contains(".profile_in_front("));
+}

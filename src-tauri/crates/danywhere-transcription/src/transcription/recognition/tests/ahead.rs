@@ -829,6 +829,118 @@ fn a_recording_that_holds_nothing_back_sends_the_piece_ahead_at_once() {
     manager.cancel_stream();
 }
 
+/// `dictation`'s settings where the same model runs on this computer alone.
+fn on_this_computer(dictation: &AppSettings) -> AppSettings {
+    let mut here = dictation.clone();
+    here.selected_model = danywhere_core::model_choice::on_this_computer(&id(ULTRA));
+    here
+}
+
+/// Another application comes to the front while it is spoken. Where its profile
+/// may end the recording on this computer, the server gets no more of it, neither
+/// at once nor as its last piece, and all of it is heard where the end says; where
+/// it can't, nothing changes.
+#[test]
+fn once_the_profile_in_front_may_end_it_here_the_server_gets_no_more_and_the_end_all_of_it() {
+    let mut wrong = Vec::new();
+    for (may_end_here, after, ends_here, text) in [
+        (false, 1, false, RecordingRuns::AHEAD_TEXT),
+        (true, 1, false, SERVER_TEXT),
+        (true, 1, true, RecordingRuns::TEXT),
+        (true, 0, true, RecordingRuns::TEXT),
+    ] {
+        let (with, preview, dictation) = previewed_in_the_server();
+        let manager = &with.test.manager;
+        let here = on_this_computer(&dictation);
+        let ahead = || with.remote.ahead().iter().map(|seen| seen.samples).sum();
+        manager.start_stream(dictation.clone());
+        assert!(wait_until(|| manager.stream_router().previews()));
+        let before = record(&with, 1);
+        assert!(wait_until(
+            || (preview.samples(), ahead()) == (before, before)
+        ));
+
+        manager.profile_in_front(if may_end_here { &here } else { &dictation });
+        let recorded = before + record(&with, after);
+        let ends_with = if ends_here { &here } else { &dictation };
+        if ends_here {
+            manager.load_wanted_model_after_current(&here.selected_model, true);
+        }
+        let heard = manager.transcribe_recording(vec![0.0; recorded], ends_with);
+        let samples = |runs: &RecordingRuns| -> Vec<usize> {
+            runs.runs()
+                .into_iter()
+                .map(|(samples, _)| samples)
+                .collect()
+        };
+        let found = (
+            heard.expect("a text").text,
+            [preview.samples(), ahead()],
+            [samples(&with.remote), samples(&with.test.runs)],
+        );
+        let spoken = if may_end_here { before } else { recorded };
+        let all = |it: bool| if it { vec![recorded] } else { vec![] };
+        let said = (
+            text.to_string(),
+            [spoken, spoken],
+            [all(may_end_here && !ends_here), all(ends_here)],
+        );
+        if found != said {
+            let row = (may_end_here, after, ends_here);
+            wrong.push(format!("{row:?}: {found:?}, not {said:?}"));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} of 4:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+/// What a hold shortcut's press holds back stays here too where another
+/// application came to the front before the press was a dictation.
+#[test]
+fn a_held_back_recording_goes_nowhere_where_the_profile_in_front_may_end_it_here() {
+    let (with, preview, dictation) = previewed_in_the_server();
+    let manager = &with.test.manager;
+    let here = on_this_computer(&dictation);
+    manager.hold_back_server_audio(true);
+    manager.start_stream(dictation);
+    let held_back = record(&with, 1);
+    manager.profile_in_front(&here);
+    manager.let_server_audio_go();
+    assert!(wait_until(|| !manager.stream_router().holds_back()));
+    let recorded = held_back + record(&with, 1);
+    let end = manager.finalize_live(recorded).expect("no cancel");
+    let went = (preview.samples(), with.remote.ahead().len(), whole(&with));
+    assert_eq!(went, (0, 0, vec![]));
+    assert!(end.outcome.is_none(), "all of it is heard at its end");
+}
+
+/// A recording this computer transcribes goes nowhere, whichever profile is in
+/// front: its words show on and its pieces are decoded while it is spoken.
+#[test]
+fn a_recording_heard_here_goes_on_whichever_profile_is_in_front() {
+    let preview = RecordingPreview::default();
+    let with = with_server_previewed(settings(), &[], Some(Arc::new(preview.clone())));
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    assert_eq!(manager.holding_engine(), Some(Engine::Sharplight));
+    let mut dictation = with.test.settings.clone();
+    dictation.overlay_style = OverlayStyle::Live;
+    dictation.live_preview_beside_model = true;
+    manager.start_stream(dictation.clone());
+    assert!(wait_until(|| manager.stream_router().previews()));
+    let before = record(&with, 1);
+    manager.profile_in_front(&on_this_computer(&dictation));
+    let recorded = before + record(&with, 1);
+    assert_eq!(preview.samples(), recorded, "its words show on");
+    let end = manager.finalize_live(recorded).expect("no cancel");
+    let text = end.outcome.expect("the live decode's").text;
+    assert_eq!(text, RecordingRuns::TEXT);
+}
+
 /// The piece sent whole after what went while it was spoken gave no text,
 /// or no answer within its wait, is a run of its own with the whole limit:
 /// it tells its limit again as it begins, so the keys typed meanwhile wait
