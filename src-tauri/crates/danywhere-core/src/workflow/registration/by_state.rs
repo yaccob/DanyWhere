@@ -46,9 +46,10 @@ use std::collections::BTreeMap;
 
 use super::*;
 use crate::key_sides::{recorded_string, same_press, without_sides};
+use crate::workflow::diagram::{reported_with, WorkflowDiagram, WorkflowState};
 use crate::workflow::ends::ends_a_recording;
-use crate::workflow::evaluator::{Evaluator, Place};
-use crate::workflow::keys::{normalized, of_kinds};
+use crate::workflow::evaluator::{Down, Evaluator, Place};
+use crate::workflow::keys::{normalized, of_kinds, Keys};
 use crate::workflow::keys_at::StatePhase;
 use crate::workflow::model::Trigger;
 
@@ -598,4 +599,101 @@ pub fn heard(
         }
     }
     heard
+}
+
+/// Where a key goes whose press does nothing and stays in its state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum IgnoredKeyGoes {
+    /// To the app in front.
+    ToApp,
+    /// Nowhere, since it does something in another state.
+    Caught,
+    /// Nowhere, though it does nothing in any other: a state without a recording
+    /// takes it.
+    CaughtHere,
+}
+
+/// A press that does nothing and stays in its state, and what for.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+pub struct IgnoredKey {
+    pub exit: String,
+    pub keys: String,
+    pub goes: IgnoredKeyGoes,
+    pub keeps_off: Option<KeptOff>,
+}
+
+/// The end a press would be if it weren't drawn, by the keys that one is on, and
+/// the key that has to be down for that.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+pub struct KeptOff {
+    pub keys: String,
+    pub while_down: String,
+}
+
+/// Each press of `workflow` that does nothing and stays in its state: it is
+/// registered where `heard` ([`heard`]) has it, and else the app in front's.
+pub fn ignored(
+    workflow: &Workflow,
+    diagram: &WorkflowDiagram,
+    heard: &HashSet<String>,
+) -> Vec<IgnoredKey> {
+    let evaluator = Evaluator::of(&crate::workflow::complete::as_it_runs(workflow));
+    let presses = || workflow.triggers().filter(|key| key.on == On::Press);
+    let acts = |keys: &str| {
+        let mut others = presses().filter(|other| !evaluator.ignores(other));
+        others.any(|other| other.keys.is_some_and(|other| identical_press(other, keys)))
+    };
+    let of = |key: Trigger| IgnoredKey {
+        exit: key.id.clone(),
+        keys: key.keys.unwrap_or_default().to_string(),
+        goes: match heard.contains(&*key.name()) {
+            false => IgnoredKeyGoes::ToApp,
+            true if acts(key.keys.unwrap_or_default()) => IgnoredKeyGoes::Caught,
+            true => IgnoredKeyGoes::CaughtHere,
+        },
+        keeps_off: keeps_off(&evaluator, diagram, key),
+    };
+    let ignored = presses().filter(|key| evaluator.ignores(key));
+    ignored.map(of).collect()
+}
+
+/// The end the press `key`, which does nothing, would be without its exit: with
+/// the modifiers of a key that is down there, pressed with them, it would count
+/// as another combination on its main key ([`Evaluator::modifiers_more`]).
+fn keeps_off(evaluator: &Evaluator, diagram: &WorkflowDiagram, key: Trigger) -> Option<KeptOff> {
+    let keys = key.keys?;
+    let modifiers = of_kinds(Keys::of(keys)?.modifiers());
+    let pressed = |state: &WorkflowState, down: &[String], with: Modifiers, keys: &str| {
+        let down = down.iter().map(|keys| Down {
+            keys: keys.clone(),
+            reported: reported_with(keys, with),
+            ..Down::default()
+        });
+        let place = Place {
+            state: state.circle,
+            recording: state.phase.into(),
+            down: down.collect(),
+            modifiers: u8::MAX,
+            ..Place::rest()
+        };
+        evaluator.pressed_exit(&place, keys, |one| one.id == key.id)
+    };
+    // Whether pressed with those modifiers it counts as the key `down` somewhere.
+    let can_be = |down: &str| {
+        let reported = reported_with(down, modifiers);
+        diagram.states.iter().any(|state| {
+            let exit = pressed(state, &state.held, Modifiers::empty(), &reported);
+            exit.is_some_and(|exit| exit.keys == Some(down) && !evaluator.ignores(&exit))
+        })
+    };
+    let here = diagram.states.iter().filter(|one| one.circle == key.from);
+    let mut down = here.flat_map(|state| state.held.iter().map(move |down| (state, down)));
+    down.find_map(|(state, down)| {
+        let end = pressed(state, std::slice::from_ref(down), modifiers, keys)?;
+        (ends_a_recording(&end) && can_be(down)).then(|| KeptOff {
+            keys: end.keys.unwrap_or_default().to_string(),
+            while_down: down.clone(),
+        })
+    })
 }

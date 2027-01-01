@@ -43,7 +43,7 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
       : box.muted
         ? `${event} ${t("settings.workflow.list.notHere")}`
         : event,
-    does: unmarked(actionsInWords(box.actions, t, true), spoken),
+    does: unmarked(actionsInWords(box.actions, t, true), spoken) || box.text,
     leads: landsIn(landingOf(drawn, box), drawn, t, (to) =>
       leadsSentence(to, drawn, t),
     ),

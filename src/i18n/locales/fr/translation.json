@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Pointez un état et un « + » apparaît : il y ajoute une transition."
       },
+      "ignored": {
+        "box": {
+          "to_app": "aucune action, la touche va à l'application au premier plan",
+          "caught": "aucune action, la touche est interceptée",
+          "caught_here": "aucune action, la touche est interceptée"
+        },
+        "says": {
+          "to_app": "Ne fait rien ici et va à l'application au premier plan.",
+          "caught": "Ne fait rien ici. L'application au premier plan ne reçoit pas la touche, car elle fait quelque chose dans un autre état.",
+          "caught_here": "Ne fait rien ici. L'application au premier plan ne reçoit pas la touche."
+        },
+        "keepsOff": "Sans cette transition, {{box}} s'appliquerait tant que {{keys}} est enfoncée."
+      },
       "keys": {
         "title": "Touches dans cet état",
         "none": "Pas encore de touche.",
@@ -3560,8 +3573,7 @@
         "afterHere": "ensuite : de nouveau ici",
         "whileDown": "ce qui fonctionne tant qu'elle est enfoncée",
         "onlyTo": "mène seulement à {{circle}}",
-        "onlyToRest": "revient seulement au repos",
-        "notDrawn": "Enregistré, mais invisible dans le diagramme."
+        "onlyToRest": "revient seulement au repos"
       },
       "form": {
         "removeBox": "Supprimer la transition",

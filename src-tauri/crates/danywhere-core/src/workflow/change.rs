@@ -20,7 +20,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::checks::{faults, same_event, same_key_of, twice, unclear, Problem};
+use super::checks::{faults, same_key_of, twice, unclear, Problem};
 use super::complete::changing::puts_back;
 use super::complete::{circles_of, COMPLETE};
 use super::edit::{
@@ -28,9 +28,8 @@ use super::edit::{
     Edited, News, Refused, Told,
 };
 use super::from_lists::Made;
-use super::model::{Exit, On, Trigger, Workflow};
+use super::model::{Exit, Trigger, Workflow};
 use super::numbers::drawn;
-use super::rules::rules;
 use super::stored::{forget_changed, what_runs};
 
 /// `workflow` with `edit` made to it, or why it isn't. Both name the entry of
@@ -46,7 +45,6 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     edit::change(&mut changed, edit, &mut news)?;
     let back = puts_back(edit);
     if !back {
-        in_place_of_ignored(workflow, &mut changed);
         of_end::untie(workflow, &mut changed, context.lists);
     }
     changed = with_origins(&changed, context.lists);
@@ -63,18 +61,6 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
         refused(workflow, &changed, context)?;
     }
     Ok(told(workflow, changed))
-}
-
-/// A box the change of `before` drew takes the place of the entry that says that
-/// its state ignores the key, which no picture shows.
-fn in_place_of_ignored(before: &Workflow, changed: &mut Workflow) {
-    let is_new = |exit: &&Exit| !before.exits.contains(exit);
-    let new: Vec<Exit> = changed.exits.iter().filter(is_new).cloned().collect();
-    changed.exits.retain(|exit| {
-        let ignored = exit.on == On::Press && rules().ignores(exit) && !is_new(&exit);
-        let on_it = |new: &Exit| new.from == exit.from && same_event(new, exit);
-        !(ignored && new.iter().any(on_it))
-    });
 }
 
 /// `changed`, made of `workflow`, with whether it is another one.

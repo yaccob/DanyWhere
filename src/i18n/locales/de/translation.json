@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Zeig auf einen Zustand, und ein „+“ erscheint: Es fügt dort einen Übergang hinzu."
       },
+      "ignored": {
+        "box": {
+          "to_app": "keine Aktion, Taste geht an die App vorn",
+          "caught": "keine Aktion, Taste wird abgefangen",
+          "caught_here": "keine Aktion, Taste wird abgefangen"
+        },
+        "says": {
+          "to_app": "Tut hier nichts und geht an die App vorn.",
+          "caught": "Tut hier nichts. Die App vorn bekommt die Taste nicht, weil sie in einem anderen Zustand etwas tut.",
+          "caught_here": "Tut hier nichts. Die App vorn bekommt die Taste nicht."
+        },
+        "keepsOff": "Ohne diesen Übergang würde {{box}} gelten, solange {{keys}} unten ist."
+      },
       "keys": {
         "title": "Tasten in diesem Zustand",
         "none": "Noch keine Taste.",
@@ -3560,8 +3573,7 @@
         "afterHere": "danach wieder hier",
         "whileDown": "was geht, solange sie unten ist",
         "onlyTo": "wechselt nur nach {{circle}}",
-        "onlyToRest": "wechselt nur in die Ruhe",
-        "notDrawn": "Gespeichert, aber im Diagramm nicht zu sehen."
+        "onlyToRest": "wechselt nur in die Ruhe"
       },
       "form": {
         "removeBox": "Übergang löschen",

@@ -59,13 +59,15 @@ export interface KeyWay extends Landing {
 
 /** What happens from `box` on. Where the state it leads to has another way
  * out, as after the hold time, the release is no part of it: one is in that
- * state. */
+ * state. A key that does nothing there and stays is no such way. */
 export const keyWayOf = (drawn: Drawn, box: DrawnBox): KeyWay => {
   const up = releaseOf(drawn, box);
-  const release =
-    up && drawn.boxes.filter(({ from }) => from === box.to).length === 1
-      ? up
-      : undefined;
+  const ignored = (one: DrawnBox) =>
+    one !== box && one.to === one.from && one.actions.length === 0;
+  const leads = drawn.boxes.filter((one) => one.from === box.to);
+  const release = leads.every((one) => one === up || ignored(one))
+    ? up
+    : undefined;
   return {
     first: box,
     release,

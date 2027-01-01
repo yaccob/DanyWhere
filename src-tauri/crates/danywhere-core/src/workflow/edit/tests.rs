@@ -102,9 +102,7 @@ fn an_exits_key_changes_and_the_workflow_still_passes() {
 #[test]
 fn a_key_another_exit_of_its_circle_has_is_refused_and_nothing_changes() {
     let (made, checks) = on_macos();
-    // Two boxes of the picture; an entry that says that its state ignores a
-    // key is none, and gives way to a box on that key.
-    let is_box = |exit: &&Exit| exit.on == On::Press && exit.to != exit.from;
+    let is_box = |exit: &&Exit| exit.on == On::Press;
     let boxes: Vec<&Exit> = made.workflow.exits.iter().filter(is_box).collect();
     let beside = |one: &&Exit| {
         let mut others = boxes.iter();

@@ -18,6 +18,7 @@ use super::diagram::{
 };
 use super::from_lists::Made;
 use super::model::{After, Exit, On, PieceRule, Pieces, Workflow};
+use super::registration::by_state::{self, IgnoredKey};
 use super::runnable::{Lacks, NotRunning};
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
@@ -48,6 +49,10 @@ pub struct WorkflowView {
     // `default` last: only so specta makes the field optional.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub unregistered_keys: Vec<ExitKey>,
+    /// What each press that does nothing and stays in its state is there for;
+    /// left out where there is none.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub ignored: Vec<IgnoredKey>,
     /// The states of [`Self::diagram`] nothing leads to here: no key that
     /// comes to DanyWhere on this system, and no command from outside
     /// ([`unreached`]). Drawn grey, with the lines there.
@@ -264,9 +269,9 @@ fn hands_on_for_another_key(workflow: &Workflow, problem: &Problem) -> bool {
 /// The keys pressed that aren't `heard` beside others of their exit that are.
 fn unregistered_keys(workflow: &Workflow, heard: &HashSet<String>) -> Vec<ExitKey> {
     let presses = workflow.exits.iter().filter(|exit| exit.on == On::Press);
-    let some = presses.filter(|exit| exit.triggers().any(|key| key.is_heard(heard)));
+    let some = presses.filter(|exit| exit.triggers().any(|key| key.works(heard)));
     let others = some.flat_map(Exit::triggers);
-    let others = others.filter(|key| !key.is_heard(heard));
+    let others = others.filter(|key| !key.works(heard));
     others
         .map(|key| ExitKey {
             exit: key.id.clone(),
@@ -624,6 +629,7 @@ pub fn view_by(
         hold_ms: u32::try_from(workflow.hold_ms).unwrap_or(u32::MAX),
         pieces: PiecesView::of(&defaults),
         taps: taps(&workflow, &diagram, runnable.not_running()),
+        ignored: by_state::ignored(&workflow, &diagram, &heard),
         diagram,
         exit_pieces,
         unregistered: unregistered.into_iter().collect(),

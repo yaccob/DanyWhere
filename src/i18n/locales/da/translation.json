@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Peg på en tilstand, og der vises et »+«: Det tilføjer en overgang der."
       },
+      "ignored": {
+        "box": {
+          "to_app": "ingen handling, tasten går til appen forrest",
+          "caught": "ingen handling, tasten fanges",
+          "caught_here": "ingen handling, tasten fanges"
+        },
+        "says": {
+          "to_app": "Gør ikke noget her og går til appen forrest.",
+          "caught": "Gør ikke noget her. Appen forrest får ikke tasten, fordi den gør noget i en anden tilstand.",
+          "caught_here": "Gør ikke noget her. Appen forrest får ikke tasten."
+        },
+        "keepsOff": "Uden denne overgang ville {{box}} gælde, så længe {{keys}} er nede."
+      },
       "keys": {
         "title": "Taster i denne tilstand",
         "none": "Ingen tast endnu.",
@@ -3560,8 +3573,7 @@
         "afterHere": "derefter: her igen",
         "whileDown": "hvad der virker, så længe den er nede",
         "onlyTo": "skifter kun til {{circle}}",
-        "onlyToRest": "skifter kun til hvile",
-        "notDrawn": "Gemt, men kan ikke ses i diagrammet."
+        "onlyToRest": "skifter kun til hvile"
       },
       "form": {
         "removeBox": "Slet overgang",

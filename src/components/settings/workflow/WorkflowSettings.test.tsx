@@ -569,7 +569,12 @@ describe("the words of a box: text recording and instruction recording", () => {
       const idle = linedBoxes(name).filter((box) => !box.actions.length);
       expect(idle.some((box) => box.on === "release")).toBe(true);
       expect(idle.some((box) => box.on === "time")).toBe(true);
-      for (const box of idle) expect([box.lines, box.text]).toEqual([[], ""]);
+      for (const box of idle)
+        expect([box.lines, box.text]).toEqual([
+          [],
+          // A press that stays says what becomes of its key.
+          box.on === "press" ? "no action, key is caught" : "",
+        ]);
     }
   });
 

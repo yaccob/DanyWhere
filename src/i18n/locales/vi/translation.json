@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một chuyển tiếp ở đó."
       },
+      "ignored": {
+        "box": {
+          "to_app": "không có hành động, phím được chuyển đến ứng dụng ở phía trước",
+          "caught": "không có hành động, phím bị chặn lại",
+          "caught_here": "không có hành động, phím bị chặn lại"
+        },
+        "says": {
+          "to_app": "Không làm gì ở đây và được chuyển đến ứng dụng ở phía trước.",
+          "caught": "Không làm gì ở đây. Ứng dụng ở phía trước không nhận được phím, vì phím có tác dụng trong một trạng thái khác.",
+          "caught_here": "Không làm gì ở đây. Ứng dụng ở phía trước không nhận được phím."
+        },
+        "keepsOff": "Nếu không có chuyển tiếp này, {{box}} sẽ được áp dụng khi {{keys}} đang được nhấn."
+      },
       "keys": {
         "title": "Các phím ở trạng thái này",
         "none": "Chưa có phím nào.",
@@ -3560,8 +3573,7 @@
         "afterHere": "sau đó: lại ở đây",
         "whileDown": "những gì hoạt động khi phím đang được nhấn",
         "onlyTo": "chỉ chuyển sang {{circle}}",
-        "onlyToRest": "chỉ chuyển sang nghỉ",
-        "notDrawn": "Đã lưu, nhưng không hiển thị trong sơ đồ."
+        "onlyToRest": "chỉ chuyển sang nghỉ"
       },
       "form": {
         "removeBox": "Xóa chuyển tiếp",

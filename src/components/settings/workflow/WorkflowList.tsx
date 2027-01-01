@@ -122,6 +122,7 @@ export const WorkflowList: React.FC<{
                 <KeyedText
                   text={
                     actionsInWords(box.actions, t, true) ||
+                    box.text ||
                     t("settings.workflow.list.nothing")
                   }
                 />

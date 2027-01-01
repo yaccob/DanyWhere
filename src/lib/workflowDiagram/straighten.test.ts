@@ -77,6 +77,9 @@ assert.deepEqual(
 const MAY_BE_LEFT: Record<string, { needless: number; twice: number }> = {
   "users-keys": { needless: 0, twice: 1 },
   "users-keys, start 5 away": { needless: 0, twice: 1 },
+  // Since the presses that do nothing stand in the picture.
+  "users-keys, start 4 away": { needless: 0, twice: 1 },
+  "template-separate_keys-windows, start 2 away": { needless: 1, twice: 0 },
 };
 
 const elk = new ELK();

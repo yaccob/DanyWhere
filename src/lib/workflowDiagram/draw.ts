@@ -138,7 +138,8 @@ export interface DrawTransition {
   to: number | null;
   /** What it does, for comparing two transitions. */
   sig: string;
-  /** What it does, in words (the box's second line). */
+  /** What it does, in words (the box's second line), or what becomes of the key
+   * of one that does nothing and stays. */
   text: string;
   /** What it does, one step per line, each after a bullet; where given,
    * the box draws these lines in place of `text`. */
@@ -632,7 +633,7 @@ function lowerLines(b: DrawTransition, names: KeyNames): BoxLine[] {
       ...withLines(action.with).map((text) => line(text, INDENT)),
     ]);
   if (b.steps?.length) return b.steps.map((s) => line(BULLET + s));
-  return b.text ? [line(b.text)] : [];
+  return b.text ? b.text.split("\n").map((text) => line(text)) : [];
 }
 
 /** The longest line of a circle's name, in characters: a longer name goes on
@@ -729,9 +730,9 @@ function elkGraph(
         layoutOptions: { "elk.port.side": "EAST" },
       }))
       .concat(
-        inc.get(sid)!.map((_, i) => ({
+        inc.get(sid)!.map((b, i) => ({
           id: `s${sid}i${i}`,
-          layoutOptions: { "elk.port.side": "WEST" },
+          layoutOptions: { "elk.port.side": b.from === sid ? "EAST" : "WEST" },
         })),
       );
     nodes.push({
@@ -775,8 +776,11 @@ function elkGraph(
     const ports = [
       { id: `b${k}i`, layoutOptions: { "elk.port.side": "WEST" } },
     ];
+    // Beside the circle it leads back to, its line goes straight there, not
+    // around the two.
+    const side = b.to === b.from ? "WEST" : "EAST";
     if (b.to !== null)
-      ports.push({ id: `b${k}o`, layoutOptions: { "elk.port.side": "EAST" } });
+      ports.push({ id: `b${k}o`, layoutOptions: { "elk.port.side": side } });
     nodes.push({
       id: `b${k}`,
       width: w + (ball ? 2 * BALL + 8 : 0),
@@ -854,6 +858,8 @@ function columns(graph: ElkNode) {
   for (const e of graph.edges!) {
     const u = nodeOf(e.sources[0]),
       v = nodeOf(e.targets[0]);
+    // Back to the circle the box leaves, no way leads on.
+    if (succ.get(v)?.includes(u)) continue;
     succ.set(u, [...(succ.get(u) ?? []), v]);
     into.add(v);
   }
@@ -1161,8 +1167,7 @@ function render(
         const dy = y - cy;
         if (!(Math.abs(dy) < r * 0.9)) problems.push("port");
         const dx = Math.sqrt(Math.max(0, r * r - dy * dy));
-        pts[end] = [end === 0 ? cx + dx : cx - dx, y];
-        void x;
+        pts[end] = [x > cx ? cx + dx : cx - dx, y];
       }
     }
     lines.push({
@@ -1443,6 +1448,26 @@ export async function draw(
   );
 }
 
+/** Has `graph` lie as it does without the boxes that lead back to the circle
+ * they leave: each of them then finds its place beside that one, and moves no
+ * other out of its order. */
+async function asWithoutLoops(graph: ElkNode, boxes: Box[], elk: Layouter) {
+  const loops = boxes.filter((b) => b.to === b.from).map((b) => b.k!);
+  if (loops.length === 0) return;
+  const stays = ({ id }: { id: string }) =>
+    id.startsWith("s") || !loops.includes(parseInt(id.slice(1)));
+  const children = graph.children!.filter(stays);
+  const edges = graph.edges!.filter(stays);
+  const without = structuredClone({ ...graph, children, edges });
+  // Only the order counts, which comes before the slowest step, the placing.
+  without.layoutOptions!["elk.layered.nodePlacement.strategy"] = "SIMPLE";
+  const laid = (await elk.layout(without)).children!;
+  children.forEach((n, i) => {
+    n.layoutOptions!["elk.position"] = `(${laid[i].x},${laid[i].y})`;
+  });
+  graph.layoutOptions!["layered.crossingMinimization.semiInteractive"] = "true";
+}
+
 /** Lays the graph out and draws it. */
 async function drawLaidOut(
   input: DrawInput,
@@ -1451,6 +1476,7 @@ async function drawLaidOut(
   boxes: Box[],
   elk: Layouter,
 ): Promise<Drawn> {
+  await asWithoutLoops(graph, boxes, elk);
   let L: ElkNode;
   if (input.asLaidOut) L = await elk.layout(graph);
   else if (elk.layoutStraight) L = await elk.layoutStraight(graph, JUMP_ROOM);

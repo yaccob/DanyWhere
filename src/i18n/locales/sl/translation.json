@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Pokaži na stanje in pojavi se »+«: tam doda prehod."
       },
+      "ignored": {
+        "box": {
+          "to_app": "brez dejanja, tipka gre v aplikacijo v ospredju",
+          "caught": "brez dejanja, tipka se prestreže",
+          "caught_here": "brez dejanja, tipka se prestreže"
+        },
+        "says": {
+          "to_app": "Tu ne naredi ničesar in gre v aplikacijo v ospredju.",
+          "caught": "Tu ne naredi ničesar. Aplikacija v ospredju tipke ne dobi, ker ta v drugem stanju nekaj naredi.",
+          "caught_here": "Tu ne naredi ničesar. Aplikacija v ospredju tipke ne dobi."
+        },
+        "keepsOff": "Brez tega prehoda bi veljalo {{box}}, dokler je pritisnjena {{keys}}."
+      },
       "keys": {
         "title": "Tipke v tem stanju",
         "none": "Tipke še ni.",
@@ -3560,8 +3573,7 @@
         "afterHere": "nato: spet tukaj",
         "whileDown": "kaj deluje, dokler je pritisnjena",
         "onlyTo": "samo preklopi v {{circle}}",
-        "onlyToRest": "samo preklopi v mirovanje",
-        "notDrawn": "Shranjeno, a na diagramu ni vidno."
+        "onlyToRest": "samo preklopi v mirovanje"
       },
       "form": {
         "removeBox": "Izbriši prehod",

@@ -1,6 +1,6 @@
 //! A press that does nothing and stays in its state, played with it and
-//! without it, as a person takes it out of the state's window: what each of
-//! them keeps from happening. That there is none without which nothing changes
+//! without it, as a person deletes it in the picture: what each of them keeps
+//! from happening. That there is none without which nothing changes
 //! says `workflow/tests/ignored_presses.rs`.
 
 use std::sync::Arc;

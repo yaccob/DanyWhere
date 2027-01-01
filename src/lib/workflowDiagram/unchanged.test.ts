@@ -12,6 +12,8 @@
 // done, the states' own numbers, more room between two circles. On
 // 2027-01-01 the lines moved on the user's word: one alone at a side of a
 // circle meets it in the middle.
+// That day every press that does nothing and stays came into them too, on the
+// user's word.
 // `testdata/unchanged.json` holds each picture's SHA-256 and size; only a
 // change of the drawing on purpose writes it anew:
 //   bun src/lib/workflowDiagram/unchanged.test.ts --write

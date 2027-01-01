@@ -134,7 +134,7 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
 
   return (
     <ActionsPart>
-      {steps.length === 0 && drawn.length === 0 && (
+      {steps.length + drawn.length === 0 && exit.to !== exit.from && (
         <p className="text-ink-2">
           {t(`${B}.noSteps`, { add: t(`${B}.addStep`) })}
         </p>

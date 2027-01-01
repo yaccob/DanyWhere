@@ -263,7 +263,8 @@ test("near a line it stays with its two ends, and a click there still opens noth
   await show();
   for (const { d, at } of wayEnds()) {
     // Just behind its beginning, a little beside it.
-    await moveTo([at[0][0] + 5, at[0][1] + 1]);
+    const ahead = Math.sign(at[1][0] - at[0][0]);
+    await moveTo([at[0][0] + 5 * ahead, at[0][1] + 1]);
     expect(strongWays()).toEqual([d]);
     expect(strong()!.length).toBe(1);
     expect(staying()).toEqual(endsOf(strong()![0]));

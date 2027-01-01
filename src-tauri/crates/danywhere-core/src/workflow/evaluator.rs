@@ -78,7 +78,7 @@ fn is_rest_state(state: &u32) -> bool {
 }
 
 /// A key of the workflow's that is down.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Down {
     /// The combination as the exit names it whose press put it down; for
     /// any other key ([`Self::other`]) as the system reported it.
@@ -991,9 +991,7 @@ impl Evaluator {
                 since_ms: at_ms,
                 held: now == KeyIs::Held,
                 other,
-                held_back: false,
-                began: false,
-                shows: false,
+                ..Down::default()
             });
         }
         self.take_by(answer, exit, &keys);

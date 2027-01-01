@@ -3,9 +3,7 @@
  * press and release belong together (`landing.ts`): "tap Space", and for each
  * of the two moments what happens then.
  */
-import type { EditableExit } from "@/bindings";
 import { either, marked } from "@/lib/keyedText";
-import { keysOfExit } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import {
   combosOf,
@@ -14,7 +12,7 @@ import {
   type DrawnBox,
 } from "@/lib/workflowDiagram/draw";
 import { oneTapOf, type KeyWay } from "./landing";
-import { inOneLine, OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
+import { inOneLine, type T } from "@/lib/workflowDiagram/fromView";
 
 const EVENTS: Record<string, string> = {
   press: "press",
@@ -58,18 +56,6 @@ export const boxEvent = (
   const tap = oneTapOf(drawn, box);
   return tap ? wayEvent(tap, os, t) : box.event;
 };
-/** The event of an exit that no box of the picture stands for. */
-export const exitEvent = (
-  exit: Pick<EditableExit, "on" | "keys" | "more_keys">,
-  os: OSType,
-  t: T,
-  named: Naming = formatKeyCombination,
-): string =>
-  exit.on === "press" && exit.keys === OTHER_KEY && named !== marked
-    ? t("settings.workflow.drawing.otherKey")
-    : t(`settings.workflow.drawing.${EVENTS[exit.on]}`, {
-        key: keyWords(keysOfExit(exit), os, t, named),
-      });
 
 /** What moves at `first`, its key marked, as the lists draw it. */
 export const shownEvent = (first: DrawnBox, t: T): string =>

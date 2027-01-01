@@ -47,6 +47,10 @@ test("on macOS and Windows", async () => {
       `5 hold ${tab}: 7`,
       // Its release is all that is left, and ends the instruction.
       `6 hold ${space}: 0 by 8`,
+      // Pressed again while the instruction runs, its key does nothing.
+      `6 press ${tab}: 6`,
+      `8 press ${tab}: 8`,
+      `11 press ${tab}: 11`,
       `9 press ${space}: 12`,
       `9 hold ${tab}: 10`,
       `10 press ${space}: 12`,
@@ -67,6 +71,7 @@ test("on Linux", async () => {
       `5 press ${instruction}: 6`,
       `5 press ${text}: 0 by 9`,
       `6 hold ${instruction}: 0 by 7`,
+      `8 press ${instruction}: 8`,
       `8 press ${text}: 0 by 9`,
     ].sort(),
   );
