@@ -159,6 +159,31 @@ fn drawing(settings: &AppSettings, layer: &str, key: &str, provider: &str) -> Ch
     with(settings, layer, edits)
 }
 
+/// `settings` where the key of the instruction begins one from rest in `layer` too:
+/// Linux hears the key of an end only where it begins something at rest.
+fn from_rest(settings: &AppSettings, layer: &str) -> Changed {
+    let key = Kind::Instruction.key();
+    let kept = kept(settings, layer);
+    let instructs = |step: &Step| step.action == Action::StartInstruction;
+    let mut exits = kept.made.workflow.exits.iter();
+    let goes_on = exits
+        .find(|exit| exit.keys.as_deref() == Some(key) && exit.steps.iter().any(instructs))
+        .ok_or("nothing begins an instruction")?;
+    let edit = Edit::AddExit {
+        from: Target::Circle(REST),
+        on: On::Press,
+        keys: Some(key.to_string()),
+        ms: None,
+        to: Target::Circle(goes_on.to),
+        steps: vec![Step::of(Action::StartInstruction)],
+        like: None,
+    };
+    let mut now = settings.clone();
+    edit_layer(&mut now, layer, &edit, platform()).map_err(|refused| refused.code)?;
+    settle(&mut now, platform(), None);
+    Ok(now)
+}
+
 /// The defaults in use and Mail, Outlook's profile, whose workflow is the defaults'
 /// where it `follows`: its end of `kind` names [`OWN`].
 fn stored(kind: Kind, follows: bool) -> AppSettings {
@@ -190,19 +215,22 @@ fn stored(kind: Kind, follows: bool) -> AppSettings {
     let layer = if follows { DEFAULT_PROFILE_ID } else { MAIL };
     let named = match kind {
         Kind::Drawn => drawing(&settings, layer, kind.key(), OWN),
+        Kind::Instruction => {
+            from_rest(&settings, layer).and_then(|now| naming(&now, layer, kind, OWN))
+        }
         _ => naming(&settings, layer, kind, OWN),
     };
     named.expect("the page takes it")
 }
 
-/// A dictation into Outlook that took the end of `kind`.
-fn dictated(settings: &AppSettings, kind: Kind) -> DictationSnapshot {
+/// A dictation into Outlook that took the end of `kind`; why it can't be made.
+fn dictated(settings: &AppSettings, kind: Kind) -> Result<DictationSnapshot, String> {
     let kept = kept(settings, MAIL);
     let phases = crate::workflow::phases_of(&kept.made.workflow);
     let spoken = kind == Kind::Instruction;
     let mut its = boxes(settings, MAIL, kind).into_iter();
     let its = its.find(|exit| exit.on != On::Command && phases.spoken(exit.from) == [spoken]);
-    let its = its.unwrap_or_else(|| panic!("{kind:?}: no end in {:#?}", kept.made.workflow.exits));
+    let its = its.ok_or("no key's box is that end")?;
     let Some(Origin::Ends(end)) = kept.made.origins.get(&its.id).cloned() else {
         unreachable!()
     };
@@ -229,7 +257,7 @@ fn dictated(settings: &AppSettings, kind: Kind) -> DictationSnapshot {
     assert!(made.post_process, "{kind:?}: it post-processes");
     let asked = &made.settings.post_process_provider_id;
     assert_eq!(asked, OWN, "{kind:?}: the dictation");
-    made
+    Ok(made)
 }
 
 /// Its entry in History.
@@ -370,7 +398,7 @@ const ROWS: [Row; 19] = [
         false,
         |then, kind| {
             (kind != Kind::Drawn).then(|| {
-                listed(then, |values| {
+                let now = listed(then, |values| {
                     let of = |keys: &mut Vec<EndKey>| keys[0].shortcut = ELSEWHERE.to_string();
                     match kind {
                         Kind::Held => of(&mut values.hold_keys),
@@ -380,7 +408,12 @@ const ROWS: [Row; 19] = [
                             values.start_keys[0].shortcut = ELSEWHERE.to_string();
                         }
                     }
-                })
+                });
+                // The box that begins the instruction from rest is none of the lists'.
+                match kind {
+                    Kind::Instruction => now.and_then(|now| moved(&now, MAIL, kind)),
+                    _ => now,
+                }
             })
         },
         |_| OWN,
@@ -551,10 +584,11 @@ const ROWS: [Row; 19] = [
 ];
 
 /// What the page refuses, each by the change and the kind of end: a box on a key its
-/// state has already, where the start shortcut or the hold shortcut lies on it.
-const REFUSED: [(&str, Kind); 2] = [
+/// state has already, where what begins at rest lies on it.
+const REFUSED: [(&str, Kind); 3] = [
     ("another drawn on its key", Kind::Listed),
     ("another drawn on its key", Kind::Held),
+    ("another drawn on its key", Kind::Instruction),
 ];
 
 #[test]
@@ -563,7 +597,14 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
     for (since, follows, change, expected) in ROWS {
         for kind in KINDS {
             let then = stored(kind, follows);
-            let made = dictated(&then, kind);
+            let made = match dictated(&then, kind) {
+                Ok(made) => made,
+                Err(why) => {
+                    wrong += 1;
+                    table.push(format!("WRONG  {since} | {kind:?} | not dictated: {why}"));
+                    continue;
+                }
+            };
             let entry = entry(&then, &made);
             let end = &made.end.id;
             let now = match change(&then, kind) {
@@ -639,7 +680,7 @@ fn with_chat(settings: &AppSettings, key: &str, named: &str) -> AppSettings {
 fn another_end_that_does_the_same_asks_nobody_its_profile_doesn_t_name() {
     for kind in KINDS {
         let then = stored(kind, false);
-        let made = dictated(&then, kind);
+        let made = dictated(&then, kind).expect("it ends");
         let entry = entry(&then, &made);
         // Of another number: drawn before the dictation's went.
         let beside = drawing(&then, MAIL, ELSEWHERE, OWN).expect("beside it");
@@ -656,7 +697,7 @@ fn another_end_that_does_the_same_asks_nobody_its_profile_doesn_t_name() {
     }
     // Of the same number: drawn anew after the dictation's went.
     let then = stored(Kind::Drawn, false);
-    let made = dictated(&then, Kind::Drawn);
+    let made = dictated(&then, Kind::Drawn).expect("it ends");
     let entry = entry(&then, &made);
     let now = without(&then, MAIL, Kind::Drawn).expect("it goes");
     let now = drawing(&now, MAIL, ELSEWHERE, OWN).expect("drawn anew");
@@ -671,7 +712,7 @@ fn another_end_that_does_the_same_asks_nobody_its_profile_doesn_t_name() {
 #[test]
 fn an_end_of_another_profile_asks_nobody_that_profile_doesn_t_name() {
     let then = stored(Kind::Drawn, false);
-    let made = dictated(&then, Kind::Drawn);
+    let made = dictated(&then, Kind::Drawn).expect("it ends");
     let entry = entry(&then, &made);
     for (key, names, now, before) in [
         (Kind::Drawn.key(), OWN, OWN, OWN),
