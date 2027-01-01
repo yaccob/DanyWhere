@@ -786,6 +786,21 @@ pub(crate) mod tests {
         }
     }
 
+    /// Escape waits with the other keys typed while a dictation's text is on
+    /// its way: handy-keys has no key that lets out what it holds whenever it is
+    /// pressed, on no system. DanyWhere's own Escape is its cancel shortcut,
+    /// which is registered and never gets there.
+    #[test]
+    fn handy_keys_lets_nothing_out_for_a_key_by_its_name() {
+        let platform = pinned_handy_keys().join("src/platform");
+        let files = ["macos/listener.rs", "windows/sluice.rs", "linux/sluice.rs"];
+        let has_one = files.into_iter().filter(|file| {
+            let source = std::fs::read_to_string(platform.join(file)).expect("its listener");
+            source.contains("KeyKind::Release")
+        });
+        assert_eq!(has_one.collect::<Vec<_>>(), Vec::<&str>::new());
+    }
+
     /// The value of `const <name>: <type> = <value>;` in `file`, with or
     /// without a visibility before it (`pub(super) const …`).
     fn constant(file: &std::path::Path, name: &str) -> u64 {

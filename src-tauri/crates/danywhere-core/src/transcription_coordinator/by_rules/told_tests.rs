@@ -533,6 +533,9 @@ impl EffectRunner for Shared {
             self.did(format!("keys with the text {keys:?}"));
         }
     }
+    fn holds_typed(&mut self, since: Option<Instant>) {
+        self.app().typed = since;
+    }
     fn press_keys(&mut self, keys: Vec<String>) {
         self.did(format!("keys now {keys:?}"));
     }
