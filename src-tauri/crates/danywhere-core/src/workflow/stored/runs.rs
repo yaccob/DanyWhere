@@ -11,7 +11,7 @@ use crate::workflow::checks::{self, CheckContext};
 use crate::workflow::complete::{as_it_runs, is_marked, whole};
 use crate::workflow::edit::{self, noted_origins};
 use crate::workflow::from_lists::{from_lists, Made, Origin};
-use crate::workflow::model::{Defaults, Stored, Workflow};
+use crate::workflow::model::{Defaults, Workflow};
 use crate::workflow::numbers::same_but_for_numbers;
 use crate::workflow::runnable::Runnable;
 
@@ -314,15 +314,12 @@ pub fn changed_that_runs(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Option<Workflow> {
-    let stored = values.workflow.as_ref()?;
-    let made = || runs(values, hold_ms, platform, library);
-    if !is_changed(Some(stored)) || made().1 != Source::Stored {
+    let changed = |stored: &&serde_json::Value| is_changed(Some(stored));
+    let stored = values.workflow.as_ref().filter(changed)?;
+    if runs(values, hold_ms, platform, library).1 != Source::Stored {
         return None;
     }
-    match Stored::read(stored) {
-        Stored::Known(workflow) => Some(workflow),
-        _ => None,
-    }
+    Workflow::from_json(stored).ok()
 }
 
 /// The defaults of the workflow that runs for a dictation with `values`
