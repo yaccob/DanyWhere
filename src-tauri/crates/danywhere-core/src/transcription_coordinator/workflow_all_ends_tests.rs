@@ -374,8 +374,8 @@ fn a_key_ends_as_the_profile_in_front_says() {
         (returns(on(HERE, NO), true), own_ids(returns(asks, false)), Held, During, Press(RETURN), Nobody, "the same while A's key is down, whose keys are registered still"),
         (returns(on(HERE, NO), false), changed(own_ids(returns(raw, true))), Held, During, Press(RETURN), ModelOfB, "the same, B asks, changed"),
         (NEW, TURNED, Held, Waiting, LetGo, ModelOfB, "the start waited: the dictation is B's"),
-        (on(HERE, NO), THERE, Held, Waiting, LetGo, Nobody, "the start waited, no key of B: nothing there says it"),
-        (on(HERE, NO), changed(THERE), Held, Waiting, LetGo, Nobody, "the start waited, no key of B, changed"),
+        (on(HERE, NO), THERE, Held, Waiting, LetGo, ModelOfB, "the start waited, no key of B: as where it ran already (A559)"),
+        (on(HERE, NO), changed(THERE), Held, Waiting, LetGo, ModelOfB, "the start waited, no key of B, changed (A559)"),
     ]);
 }
 
