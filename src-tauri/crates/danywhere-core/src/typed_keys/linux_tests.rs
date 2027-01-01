@@ -117,6 +117,11 @@ fn the_window_switches_of_gnome_and_kde_are_named() {
         "Alt+Escape",
         "Alt+Shift+Escape",
         "Ctrl+Alt+Tab",
+        // GNOME: the system's controls at once; KDE: closing a window by
+        // force and what runs on the system.
+        "Ctrl+Alt+Escape",
+        "Ctrl+Alt+Shift+Escape",
+        "Ctrl+Escape",
         // Workspaces (GNOME, KDE).
         "Ctrl+Alt+Left",
         "Ctrl+Alt+Right",

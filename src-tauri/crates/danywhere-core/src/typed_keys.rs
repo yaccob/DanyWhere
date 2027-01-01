@@ -766,8 +766,8 @@ mod tests {
     }
 
     /// The keys that switch the window on Windows, each as handy-keys reads
-    /// it: the switcher, the next window, Task View, the virtual desktops,
-    /// the taskbar's programs by number, the desktop.
+    /// it: the switcher, the next window, Start, the Task Manager, Task View,
+    /// the virtual desktops, the taskbar's programs by number, the desktop.
     #[test]
     fn the_window_switches_of_windows_are_named_and_read() {
         let keys = switch_keys(KeyPlatform::Windows);
@@ -777,6 +777,8 @@ mod tests {
             "Ctrl+Alt+Tab",
             "Alt+Escape",
             "Alt+Shift+Escape",
+            "Ctrl+Escape",
+            "Ctrl+Shift+Escape",
             "Super+Tab",
             "Super+Ctrl+Left",
             "Super+Ctrl+Right",
@@ -818,6 +820,15 @@ mod tests {
         // Mission Control's Spaces: the window in front changes.
         for key in ["Ctrl+Left", "Ctrl+Right", "Ctrl+Up", "Ctrl+Down"] {
             assert!(keys.contains(&key), "{key} missing from {keys:?}");
+        }
+        // Force Quit, whose window comes to the front.
+        let force_quit = "Cmd+Alt+Escape";
+        assert!(keys.contains(&force_quit), "missing from {keys:?}");
+        for key in keys {
+            assert!(
+                key.parse::<crate::key_combo::Hotkey>().is_ok(),
+                "{key} doesn't read as a combination"
+            );
         }
     }
 
