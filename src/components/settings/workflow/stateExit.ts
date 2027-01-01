@@ -239,8 +239,8 @@ export const leadingTo = (
 
 /** The change that makes a tap of a box there is, as `tapping` adds one: each of
  * its `exits` stays the entry it is and only leads to a new state. The release
- * there does what they did, with their rule for the pieces and as the same entry
- * of the lists, and leads where they led. */
+ * there does what they did, as the same entry of the lists, and leads where they
+ * led; their rule for the pieces goes along with the actions. */
 export const tapped = (exits: readonly EditableExit[]): WorkflowEdit[] => {
   const pressed = { new: 0 };
   const [of] = exits;
@@ -248,6 +248,13 @@ export const tapped = (exits: readonly EditableExit[]): WorkflowEdit[] => {
   return [
     ...exit(pressed, "release", keysOfExit(of), { circle: of.to }, does),
     stepsOfBox(exits, []),
+    ...exits.map(
+      ({ id }): WorkflowEdit => ({
+        op: "set_pieces_of_end",
+        exit: id,
+        pieces: null,
+      }),
+    ),
     ...leadingTo(exits, pressed),
   ];
 };
