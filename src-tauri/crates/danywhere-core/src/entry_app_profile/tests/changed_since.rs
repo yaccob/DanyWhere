@@ -299,13 +299,18 @@ fn asked_put_in(
     })
 }
 
-/// `settings` where every box on the key of `kind` in `layer` lies on [`ELSEWHERE`].
-fn moved(settings: &AppSettings, layer: &str, kind: Kind) -> Changed {
+/// The boxes of `layer` on the key of `kind`, each by its number.
+fn on_its_key(settings: &AppSettings, layer: &str, kind: Kind) -> Vec<String> {
     let kept = kept(settings, layer);
     let exits = kept.made.workflow.exits.iter();
     let on_it = exits.filter(|exit| exit.keys.as_deref() == Some(kind.key()));
+    on_it.map(|exit| exit.id.clone()).collect()
+}
+
+/// `settings` where every box on the key of `kind` in `layer` lies on [`ELSEWHERE`].
+fn moved(settings: &AppSettings, layer: &str, kind: Kind) -> Changed {
     let edit = Edit::ChangeKey {
-        exits: on_it.map(|exit| exit.id.clone()).collect(),
+        exits: on_its_key(settings, layer, kind),
         keys: ELSEWHERE.to_string(),
     };
     with(settings, layer, vec![edit])
@@ -321,9 +326,15 @@ fn listed(settings: &AppSettings, change: impl FnOnce(&mut ProfileValues)) -> Ch
     Ok(now)
 }
 
-/// `settings` without the boxes that are the end of `kind` in `layer`.
+/// `settings` without the boxes that are the end of `kind` in `layer`; a drawn one
+/// goes with the start drawn for it, so that one drawn anew has its number.
 fn without(settings: &AppSettings, layer: &str, kind: Kind) -> Changed {
     let mut now = settings.clone();
+    if kind == Kind::Drawn {
+        let boxes = on_its_key(settings, layer, kind).into_iter();
+        let goes = boxes.map(|exit| Edit::RemoveExit { exit });
+        return with(settings, layer, goes.collect());
+    }
     // One at a time: what only one of them reached goes with it.
     while let Some(exit) = boxes(&now, layer, kind).pop() {
         now = with(&now, layer, vec![Edit::RemoveExit { exit: exit.id }])?;
@@ -539,6 +550,13 @@ const ROWS: [Row; 19] = [
     ),
 ];
 
+/// What the page refuses, each by the change and the kind of end: a box on a key its
+/// state has already, where the start shortcut or the hold shortcut lies on it.
+const REFUSED: [(&str, Kind); 2] = [
+    ("another drawn on its key", Kind::Listed),
+    ("another drawn on its key", Kind::Held),
+];
+
 #[test]
 fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
     let (mut table, mut wrong) = (Vec::new(), 0);
@@ -551,11 +569,21 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
             let now = match change(&then, kind) {
                 Some(Ok(now)) => now,
                 Some(Err(code)) => {
-                    table.push(format!("       {since} | {kind:?} {end} | refused: {code}"));
+                    let known = REFUSED.contains(&(since, kind));
+                    let right = known && code.starts_with("key-in-state:");
+                    wrong += usize::from(!right);
+                    table.push(format!(
+                        "{} {since} | {kind:?} {end} | refused: {code}",
+                        if right { "      " } else { "WRONG " },
+                    ));
                     continue;
                 }
                 None => continue,
             };
+            if kind == Kind::Drawn && since.contains("another drawn") {
+                let anew = boxes(&now, MAIL, kind);
+                assert_eq!(*end, format!("box:{}", anew[0].id), "{since}: its number");
+            }
             let old = asked(&now, &from_before(&entry));
             let (asked, expected) = (asked(&now, &entry), expected(kind));
             let put_in = asked_put_in(&now, OUTLOOK, &entry, &made);
@@ -576,7 +604,8 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
             // Nor does a drawn one that lies in the defaults the profile follows.
             let elsewhere = kind == Kind::Drawn && since.starts_with("nothing, the profile");
             let mistaken = mistaken || elsewhere && there != Ok(false);
-            let right = asked == expected && right_old && known && !mistaken;
+            let drawn = !REFUSED.contains(&(since, kind));
+            let right = asked == expected && right_old && known && !mistaken && drawn;
             wrong += usize::from(!right);
             table.push(format!(
                 "{} {since} | {kind:?} {} | asks {asked}, from before {old}, expected {expected} | put in: {put_in} | there: {there:?}",
@@ -661,11 +690,13 @@ fn an_end_of_another_profile_asks_nobody_that_profile_doesn_t_name() {
             assert_eq!(asked, expected, "on {key}, naming {names}");
         }
         let put_in = asked_put_in(&stored, NOTES, &entry, &made);
-        let known = ["nobody", CHAT_S, names].contains(&put_in.as_str());
-        assert!(known, "on {key}, naming {names}, put in: {put_in}");
-        assert!(
-            key != ELSEWHERE || names == OWN || put_in != names,
-            "another end: {put_in}"
-        );
+        // Where the end there is the dictation's, by its key or by what it does, it asks
+        // whom it names, or nobody again; another one on another key says nothing, and
+        // the text asks the profile's.
+        let right = match key != ELSEWHERE || names == OWN {
+            true => [names, "nobody"].contains(&put_in.as_str()),
+            false => put_in == CHAT_S,
+        };
+        assert!(right, "on {key}, naming {names}, put in: {put_in}");
     }
 }
