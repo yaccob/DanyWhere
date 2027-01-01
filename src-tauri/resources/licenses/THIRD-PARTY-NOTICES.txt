@@ -776,7 +776,7 @@ xattr 1.6.1  (MIT OR Apache-2.0)  [L259]
 xkbcommon 0.9.0  (MIT)  [L307]
 xkeysym 0.2.1  (MIT OR Apache-2.0 OR Zlib)  [L308]
 yoke 0.8.1  (Unicode-3.0)  [L122]
-zbus 5.19.2  (MIT)  [L309]
+zbus 5.19.3  (MIT)  [L309]
 zbus_names 4.3.5  (MIT)  [L309]
 zcheapstr 1.4.0  (MIT)  [L310]
 zerocopy 0.8.39  (BSD-2-Clause OR Apache-2.0 OR MIT)  [L311]
@@ -12723,7 +12723,7 @@ SOFTWARE.
 
 --------------------------------------------------------------------------------
 [L309] MIT License
-Used by: zbus 5.19.2, zbus_names 4.3.5, zvariant 5.15.2
+Used by: zbus 5.19.3, zbus_names 4.3.5, zvariant 5.15.2
 --------------------------------------------------------------------------------
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
