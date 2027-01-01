@@ -156,7 +156,7 @@ fn dictated(b: B, own_ids: bool, way: Instructs) -> String {
     let dictation = heard_by(dictates);
     edge(&dictation, dictates, true);
     long();
-    assert!(records(), "{b:?}, {way:?}: it records");
+    assert!(comes_to(&coordinator, true), "{b:?}, {way:?}: it records");
     *side.front.lock().unwrap() = B_APP;
     if !side.workflows.standing().keys_are_of(&side.keys().1) {
         coordinator.workflow_changed();
@@ -175,8 +175,9 @@ fn dictated(b: B, own_ids: bool, way: Instructs) -> String {
         edge(binding, keys, false);
         long();
     }
-    let ran_on = if records() { "runs on, then " } else { "" };
-    if records() {
+    let runs_on = !comes_to(&coordinator, false);
+    let ran_on = if runs_on { "runs on, then " } else { "" };
+    if runs_on {
         let keys = match way {
             Instructs::TappedThenReturn => "return",
             _ => dictates,
