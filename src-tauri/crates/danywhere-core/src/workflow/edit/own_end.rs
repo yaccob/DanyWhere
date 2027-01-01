@@ -106,9 +106,14 @@ pub(crate) fn is_on(values: &ProfileValues, end: &EndChoice, keys: &str) -> bool
     let mut every = workflow.triggers();
     every.any(|key| {
         let origin = noted.get(&key.id).cloned().or_else(|| of(&key));
-        let same = |own| same_press(own, keys) || key.on != On::Press && same_key(own, keys);
-        origin == Some(Origin::Ends(end.clone())) && key.keys.is_some_and(same)
+        origin == Some(Origin::Ends(end.clone())) && is_key(key, keys)
     })
+}
+
+/// Whether `key` is the one pressed as `keys`.
+fn is_key(key: Trigger, keys: &str) -> bool {
+    let same = |own| same_press(own, keys) || key.on != On::Press && same_key(own, keys);
+    key.keys.is_some_and(same)
 }
 
 /// Whether the exit `id` of the workflow of `values` is the end of its own a
@@ -124,12 +129,14 @@ pub(crate) fn is(values: &ProfileValues, id: &str, keys: &str, taken: Option<&Ta
 }
 
 /// Whether the exit `id` is the same end of its own in the workflows of `a` and
-/// `b`: at the same event of the same press. Every workflow counts its exits
+/// `b`: at the same event of the same press, of several keys in `a` of `keys`, the
+/// one pressed (any, where that is none of them). Every workflow counts its exits
 /// alike and a copy takes them all, so the number alone says nothing.
-pub(crate) fn is_same_in(a: &ProfileValues, b: &ProfileValues, id: &str) -> bool {
-    let (Some(a), Some(b)) = (find(a, id), find(b, id)) else {
+pub(crate) fn is_same_in(a: &ProfileValues, b: &ProfileValues, id: &str, keys: &str) -> bool {
+    let (Some(mut a), Some(b)) = (find(a, id), find(b, id)) else {
         return false;
     };
+    a.keep_keys(|key| is_key(key, keys));
     same_event(&a, &b)
 }
 

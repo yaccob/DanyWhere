@@ -44,8 +44,8 @@ pub fn instruction_means_something(values: &ProfileValues, keys: &str) -> bool {
         .any(|key| !key.shortcut.trim().is_empty() && same_press(&key.shortcut, keys))
 }
 
-/// How `choice`, made by the keys of `start`, ends a recording in the
-/// profile of `end`: a released hold or instruction shortcut as the hold or
+/// How `choice`, made by the keys of `start`, of them `keys`, ends a recording in
+/// the profile of `end`: a released hold or instruction shortcut as the hold or
 /// instruction shortcut of the same press there, else in `start`; every
 /// other choice was made by a key of the profile in use when it was
 /// pressed, or by no key, and stays as it is.
@@ -57,7 +57,12 @@ pub fn instruction_means_something(values: &ProfileValues, keys: &str) -> bool {
 /// (`workflow::same_state`); what becomes of the text is `end`'s to say
 /// (`transcription_coordinator`'s test
 /// `a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began`).
-pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) -> Followed {
+pub fn followed(
+    start: &ProfileValues,
+    end: &ProfileValues,
+    choice: &EndChoice,
+    keys: &str,
+) -> Followed {
     let same_key = |list_start: &[super::EndKey], list_end: &[super::EndKey], id: &str| {
         let keys = &list_start.iter().find(|key| key.id == id)?.shortcut;
         Some(
@@ -86,14 +91,14 @@ pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) 
         // A box the other workflow doesn't have, or whose number is another
         // end there, ends it as it says in the one it began in.
         EndChoice::OfBox(exit) => {
-            if is_another(start, end, exit) {
+            if is_another(start, end, exit, keys) {
                 Followed::Began(choice.clone())
             } else {
                 Followed::In(choice.clone())
             }
         }
         // Followed as what it says, and still made by no key.
-        EndChoice::ByNoKey(said) => match followed(start, end, said) {
+        EndChoice::ByNoKey(said) => match followed(start, end, said, keys) {
             Followed::In(there) => Followed::In(there.by_no_key()),
             Followed::Began(said) => Followed::Began(said.by_no_key()),
         },
@@ -101,10 +106,10 @@ pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) 
     }
 }
 
-/// Whether the end of a box's own `exit` of `start` isn't one of `other`,
-/// though that may have another of its number.
-fn is_another(start: &ProfileValues, other: &ProfileValues, exit: &str) -> bool {
-    own_end::is_in(start, exit) && !own_end::is_same_in(start, other, exit)
+/// Whether the end of a box's own `exit` of `start` isn't one of `other` for
+/// `keys`, though that may have another of its number.
+fn is_another(start: &ProfileValues, other: &ProfileValues, exit: &str, keys: &str) -> bool {
+    own_end::is_in(start, exit) && !own_end::is_same_in(start, other, exit, keys)
 }
 
 /// `choice`, an end in the ids of `now` (the workflow's run decided it in
@@ -127,7 +132,9 @@ pub fn as_begun(
     let (list_start, list_now, id): (&[super::EndKey], &[super::EndKey], &String) = match choice {
         EndChoice::Held(id) => (&start.hold_keys, &now.hold_keys, id),
         EndChoice::Instruction(id) => (&start.instruction_keys, &now.instruction_keys, id),
-        EndChoice::OfBox(exit) if is_another(start, now, exit) => return Some(EndChoice::AsSpoken),
+        EndChoice::OfBox(exit) if is_another(start, now, exit, "") => {
+            return Some(EndChoice::AsSpoken)
+        }
         _ => return Some(choice.clone()),
     };
     let wrap = |id: String| match choice {
@@ -135,7 +142,7 @@ pub fn as_begun(
         _ => EndChoice::Held(id),
     };
     let follows =
-        |candidate: &EndChoice| followed(start, now, candidate) == Followed::In(choice.clone());
+        |candidate: &EndChoice| followed(start, now, candidate, "") == Followed::In(choice.clone());
     let keys = list_now
         .iter()
         .find(|key| &key.id == id)
@@ -157,6 +164,12 @@ pub fn as_begun(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// [`super::followed`] of an end the lists say, whichever key it was.
+    fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) -> Followed {
+        super::followed(start, end, choice, "")
+    }
+
     use crate::append_text::KeyPlatform;
     use crate::settings::SystemFacts;
 

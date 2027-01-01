@@ -208,7 +208,7 @@ impl Side {
             return known.clone();
         }
         let (began, front) = (self.values_of(&began), self.values_of(&front));
-        let (values, end) = match crate::end_keys::followed(&began, &front, end) {
+        let (values, end) = match crate::end_keys::followed(&began, &front, end, "") {
             FollowedEnd::In(end) => (front, end),
             FollowedEnd::Began(end) => (began, end),
         };
