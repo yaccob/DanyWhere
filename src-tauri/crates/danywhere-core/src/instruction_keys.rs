@@ -167,16 +167,23 @@ pub fn taken_now(settings_now: &AppSettings) -> &[EndKey] {
 /// Whether a press of instruction shortcut `instruction_id` cuts the
 /// recording now: the profile that applies now (`settings` as stored, with
 /// `frontmost_app` as `app_profiles::frontmost_if_choosing` looks it up)
-/// takes it ([`taken_now`]), not the profile the dictation began with.
+/// takes it ([`taken_now`]), not the profile the dictation began with. That
+/// one, whose instruction shortcuts are `began`, may call the same keys by
+/// another id: the recording stays in its workflow while its dictation key
+/// is down and holds none in the profile now, so the press comes by its id.
 /// Whether the dictation then post-processes is still for the profile at
 /// its end to decide.
 pub fn is_taken_now(
     settings: &AppSettings,
     frontmost_app: Option<&str>,
+    began: &[EndKey],
     instruction_id: &str,
 ) -> bool {
     let now = crate::app_profiles::settings_now(settings, frontmost_app);
-    taken_now(&now).iter().any(|key| key.id == instruction_id)
+    let own = began.iter().find(|key| key.id == instruction_id);
+    let same = |key: &str| own.is_some_and(|own| crate::key_sides::same_press(&own.shortcut, key));
+    let mut taken = taken_now(&now).iter();
+    taken.any(|key| key.id == instruction_id || same(&key.shortcut))
 }
 
 /// The instruction shortcuts of `instruction_keys` that have a combination,
@@ -785,15 +792,35 @@ mod tests {
         // The dictation began in an app whose profile never post-processes;
         // Mail, in front now, takes ⇥: it is registered there, so it cuts.
         let s = here_and_in_mail(PostProcessMode::Never, PostProcessMode::WithInstructionKey);
-        assert!(is_taken_now(&s, Some("com.apple.mail"), "tab"));
-        assert!(!is_taken_now(&s, Some("com.apple.TextEdit"), "tab"));
+        assert!(is_taken_now(
+            &s,
+            Some("com.apple.mail"),
+            &s.instruction_keys,
+            "tab"
+        ));
+        assert!(!is_taken_now(
+            &s,
+            Some("com.apple.TextEdit"),
+            &s.instruction_keys,
+            "tab"
+        ));
     }
 
     #[test]
     fn a_press_cuts_nothing_in_the_app_in_front_that_never_post_processes() {
         let s = here_and_in_mail(PostProcessMode::WithInstructionKey, PostProcessMode::Never);
-        assert!(!is_taken_now(&s, Some("com.apple.mail"), "tab"));
-        assert!(is_taken_now(&s, Some("com.apple.TextEdit"), "tab"));
+        assert!(!is_taken_now(
+            &s,
+            Some("com.apple.mail"),
+            &s.instruction_keys,
+            "tab"
+        ));
+        assert!(is_taken_now(
+            &s,
+            Some("com.apple.TextEdit"),
+            &s.instruction_keys,
+            "tab"
+        ));
     }
 
     #[test]
@@ -802,8 +829,24 @@ mod tests {
             PostProcessMode::WithInstructionKey,
             PostProcessMode::WithInstructionKey,
         );
-        assert!(is_taken_now(&s, None, "tab"));
-        assert!(!is_taken_now(&s, None, "instruction_1795300000001"));
+        assert!(is_taken_now(&s, None, &s.instruction_keys, "tab"));
+        assert!(!is_taken_now(
+            &s,
+            None,
+            &s.instruction_keys,
+            "instruction_1795300000001"
+        ));
+    }
+
+    #[test]
+    fn a_press_cuts_by_the_same_keys_whatever_the_profile_now_calls_them() {
+        let with = PostProcessMode::WithInstructionKey;
+        let began = |keys: &str| vec![key("own", keys, "", false)];
+        let (mail, text_edit) = (Some("com.apple.mail"), Some("com.apple.TextEdit"));
+        let s = here_and_in_mail(with, PostProcessMode::Never);
+        assert!(is_taken_now(&s, text_edit, &began("tab"), "own"));
+        assert!(!is_taken_now(&s, text_edit, &began("ctrl+tab"), "own"));
+        assert!(!is_taken_now(&s, mail, &began("tab"), "own"));
     }
 
     // ---- Its end -------------------------------------------------------------

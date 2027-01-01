@@ -288,7 +288,8 @@ impl EffectRunner for Side {
         let front = self.values_of(&self.front());
         let mut now = self.app.settings.clone();
         front.apply_to(&mut now);
-        if !self.cuts || !crate::instruction_keys::is_taken_now(&now, None, id) {
+        let began = self.values_of(&self.began).instruction_keys;
+        if !self.cuts || !crate::instruction_keys::is_taken_now(&now, None, &began, id) {
             return false;
         }
         self.instruction = true;

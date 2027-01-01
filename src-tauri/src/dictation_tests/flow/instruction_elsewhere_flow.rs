@@ -249,7 +249,8 @@ impl EffectRunner for App {
 
     fn begin_instruction(&mut self, binding_id: &str, id: &str, pressed_at: Instant) -> bool {
         let (stored, front) = (&self.side.settings, Some(self.side.front()));
-        if !danywhere_core::instruction_keys::is_taken_now(stored, front, id) {
+        let began = self.side.current.settings(stored).instruction_keys;
+        if !danywhere_core::instruction_keys::is_taken_now(stored, front, &began, id) {
             return false;
         }
         let cut = Cut {

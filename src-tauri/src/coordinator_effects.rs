@@ -512,20 +512,21 @@ impl EffectRunner for AppEffects {
             &settings,
             &crate::app_ports::AppSide::of(&self.app),
         );
-        if !danywhere_core::instruction_keys::is_taken_now(
-            &settings,
-            frontmost.as_deref(),
-            instruction_id,
-        ) {
-            debug!("Instruction key '{instruction_id}': the profile now takes it not; no cut");
-            return false;
-        }
         // The dictation's settings now: its own profile's values, if any,
         // over the stored ones.
         let dictation = self
             .app
             .state::<danywhere_core::app_profiles::CurrentDictation>()
             .settings(&settings);
+        if !danywhere_core::instruction_keys::is_taken_now(
+            &settings,
+            frontmost.as_deref(),
+            &dictation.instruction_keys,
+            instruction_id,
+        ) {
+            debug!("Instruction key '{instruction_id}': the profile now takes it not; no cut");
+            return false;
+        }
         crate::app_ports::dictation_flow::begin_instruction(
             &self.app,
             dictation,
