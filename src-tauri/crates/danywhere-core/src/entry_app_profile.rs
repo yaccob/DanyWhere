@@ -5,8 +5,8 @@
 //! assigned to another profile than the one in use ([`offered`]); a click
 //! post-processes the version shown as a dictation into that application
 //! would be today ([`resolve`]): that profile's prompts, provider, model,
-//! effort, word lists and context limits, and its end shortcut with the id
-//! the dictation took, with that end's prompt and boxes (`profile_redo::end_in`),
+//! effort, word lists and context limits, and its end that is the
+//! dictation's (`end_keys::find_end_taken`), with that end's prompt and boxes,
 //! in a workflow a person changed those of its exit, with the workflow's own
 //! defaults where the exit says nothing itself.
 //! The entry gives what it gives the plain click: the version shown, its
@@ -56,9 +56,8 @@ pub struct AppProfileRun {
     /// The stored settings with that profile's values in their profile
     /// fields (`app_profiles::with_values`). Never store these.
     pub settings: AppSettings,
-    /// The end the dictation took, in that profile
-    /// (`end_keys::find_end_taken`); `None`: that profile has none, a box's own
-    /// lies in the defaults' workflow, which that profile follows, or the entry
+    /// The end the dictation took, in that profile or the defaults it follows
+    /// (`end_keys::find_end_taken`); `None`: that profile has none, or the entry
     /// kept no end, and the entry's own applies as for the plain click.
     pub end: Option<EndKey>,
 }
@@ -95,7 +94,8 @@ pub fn resolve(
         .unwrap_or_default();
     let end = recorded_end.and_then(|recorded| {
         let taken = recorded.ended_through.as_ref();
-        let end = find_end_taken(&values, &recorded.id, &recorded.shortcut, taken)?;
+        let there = followed(stored, values.clone());
+        let end = find_end_taken(&there, &recorded.id, &recorded.shortcut, taken)?;
         Some(end_there(stored, &values, end, spoken, taken))
     });
     Ok(AppProfileRun {
@@ -147,9 +147,9 @@ fn end_there(
 
 /// Has `run`, the settings a job of History post-processes `entry` with, ask
 /// whom the entry's dictation asked where its end names a provider of its own at
-/// its step: that one, with the model, the effort, the address and the key it has
-/// in `picked`, the profile the person picked for the job, else in the one it was
-/// dictated with, as `stored` has them now. The wand, its item for the
+/// its step: that one, with the model, the effort, the address, the key and the
+/// time limit it has in `picked`, the profile the person picked for the job, else in
+/// the one it was dictated with, as `stored` has them now. The wand, its item for the
 /// application's profile (`picked`) and "Transcribe Again" all go by it, so a
 /// text whose end keeps it on this computer stays here on each of them. `run`
 /// stays as it is, and `None` comes back, where the end names no provider or is gone
@@ -177,6 +177,7 @@ pub fn ask_as_its_end(
     run.post_process_api_keys = asked.values.post_process_api_keys;
     run.post_process_models = asked.values.post_process_models;
     run.post_process_efforts = asked.values.post_process_efforts;
+    run.post_process_timeout_secs = asked.values.post_process_timeout_secs;
     Some(())
 }
 

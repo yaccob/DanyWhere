@@ -16,10 +16,9 @@
 //! - only the "Append" field: the text stays, the target's "Append" applies.
 //!
 //! Context and "Append" come from the end shortcut the dictation ended with
-//! (`end_keys`); in the target profile the end shortcut with the same id
-//! applies ([`end_in`]), a box's own end only where it is that one
-//! (`end_keys::find_end_taken`): without it the text asks nobody there it didn't
-//! ask as it was dictated. Whether it post-processes follows the target's mode,
+//! (`end_keys`); in the target profile the same end applies ([`end_in`]), a
+//! box's own only where it is that one: without it the text asks nobody there it
+//! didn't ask as it was dictated. Whether it post-processes follows the target's mode,
 //! whether an instruction key was pressed during the recording (variant b,
 //! 2026-11-26) and the box "Post-process" of that end in the target
 //! (2026-12-06; [`post_processes_in`]).
@@ -154,12 +153,17 @@ fn post_processing_differs(
         || (a_end.send_context && context_limits(a) != context_limits(b))
 }
 
-/// The end a dictation that ended with `made_end` takes in the profile with
-/// `target`: the one with the same id (a hold shortcut's by its id, one
-/// from before them by the first hold shortcut alike, `end_keys::find_end`),
-/// or, where that profile has none, the one it ended with.
-pub fn end_in(target: &ProfileValues, made_end: &EndKey) -> EndKey {
-    crate::end_keys::find_end(target, &made_end.id).unwrap_or_else(|| made_end.clone())
+/// The end a dictation that ended with `made_end`, by what its exit did
+/// (`through`), takes in the profile with `target`: the same one there
+/// (`end_keys::find_end_taken`), or, where that profile has none, the one it
+/// ended with. It keeps the key that ended the dictation, by which the next
+/// profile its text goes into knows it.
+/// `target` with the workflow it follows (`workflow::stored::followed`).
+pub fn end_in(target: &ProfileValues, made_end: &EndKey, through: Option<&TakenExit>) -> EndKey {
+    let (id, shortcut) = (&made_end.id, made_end.shortcut.clone());
+    let there = find_end_taken(target, id, &shortcut, through);
+    let there = there.unwrap_or_else(|| made_end.clone());
+    EndKey { shortcut, ..there }
 }
 
 /// The first step to redo when a dictation made with `made_with`, ended
@@ -764,10 +768,7 @@ fn redo_for_insert(
     let through = made.ended_through.as_ref();
     let is_there = !matches!(made.choice, Some(EndChoice::OfBox(_)))
         || find_end_taken(&there, &made.end.id, &made.end.shortcut, through).is_some();
-    let mut target_end = end_in(&target_values, &made.end);
-    if !is_there {
-        target_end = made.end.clone();
-    }
+    let target_end = end_in(&there, &made.end, through);
     // DanyWhere: after an instruction key a dictation post-processes
     // wherever it goes, with its spoken instruction, unless the target never
     // post-processes.

@@ -1110,14 +1110,14 @@ fn the_target_takes_its_end_shortcut_of_the_same_id_or_keeps_the_one_ended_with(
     let mut target = default_values(&settings);
     target.end_keys[1].append_text = "\\n\\n".to_string();
     let made_end = end_with(true);
-    assert_eq!(end_in(&target, &made_end).append_text, "\\n\\n");
+    assert_eq!(end_in(&target, &made_end, None).append_text, "\\n\\n");
     let own = EndKey {
         id: "send".to_string(),
         name: "Send".to_string(),
         append_text: "{Enter}".to_string(),
         ..EndKey::default()
     };
-    assert_eq!(end_in(&target, &own), own);
+    assert_eq!(end_in(&target, &own, None), own);
 }
 
 #[test]
@@ -1139,7 +1139,7 @@ fn a_dictation_ended_by_holding_takes_the_targets_hold_shortcut() {
         .expect("the factory hold shortcut");
     there.append_text = "{Tab}".to_string();
     there.send_context = true;
-    let there = end_in(&target, &made_end);
+    let there = end_in(&target, &made_end, None);
     assert_eq!(there.append_text, "{Tab}");
     assert!(there.send_context);
 }
@@ -1158,15 +1158,15 @@ fn an_older_entry_ended_by_holding_takes_the_targets_hold_shortcut_alike() {
         ..Default::default()
     };
     assert_eq!(
-        end_in(&target, &old("held:transcribe")).id,
+        end_in(&target, &old("held:transcribe"), None).id,
         "hold:hold_space"
     );
     assert_eq!(
-        end_in(&target, &old("held:transcribe_with_post_process")).id,
+        end_in(&target, &old("held:transcribe_with_post_process"), None).id,
         "hold:hold_no_space"
     );
     // Anything else: the end it ended with.
-    assert_eq!(end_in(&target, &old("held:gone")).id, "held:gone");
+    assert_eq!(end_in(&target, &old("held:gone"), None).id, "held:gone");
 }
 
 #[test]
