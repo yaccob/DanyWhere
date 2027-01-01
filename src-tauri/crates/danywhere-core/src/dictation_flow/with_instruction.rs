@@ -31,7 +31,8 @@ use crate::transcription_result::Transcription;
 /// instruction and its audio, and pasted with its end's "Append" text.
 /// An empty text with an instruction is post-processed too (F5 i); with
 /// neither, it ends as an empty dictation. When the profile it ends with
-/// transcribes otherwise, the text is transcribed again with its values.
+/// transcribes otherwise, the text is transcribed again with its values; only
+/// now where it waited for the end (`instruction::TextTranscription::waits`).
 pub(super) async fn finish_with_instruction<P: DictationPorts>(
     ports: &P,
     snapshot: DictationSnapshot,
@@ -113,7 +114,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
         }
         heard => heard,
     };
-    let pause_kept = heard_before != text.heard();
+    let only_now = text.waits() || heard_before != text.heard();
     if !heard_before.is_transcribed() && !instruction_heard {
         debug!("Neither the dictation nor its spoken instruction has speech");
         text.discard();
@@ -141,7 +142,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
         &dictated.timeline,
     );
     let mut spoken_parts = None;
-    let transcripts = if snapshot.transcribed_with_end_values || planned.cuts() || pause_kept {
+    let transcripts = if snapshot.transcribed_with_end_values || planned.cuts() || only_now {
         // DanyWhere: the profile it ends with transcribes otherwise: the
         // text again with its values, once the model is free; and text
         // pieces collected while it ran cut it into parts, which the text

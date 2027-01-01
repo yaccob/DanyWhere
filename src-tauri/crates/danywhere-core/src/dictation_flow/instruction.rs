@@ -51,8 +51,10 @@ use log::debug;
 use super::after_start_sound::{self, StartSound};
 use super::ports::{Overlay, Recording, Report, Session, Transcribe};
 use crate::dictation_snapshot::DictationSnapshot;
+use crate::model_choice::only_here;
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
+use crate::step_models::an_end_stays_here;
 use crate::transcription_result::Transcription;
 
 /// A section of a cut recording and what transcribing it gave.
@@ -96,7 +98,7 @@ pub struct TextTranscription {
     /// after it ([`after_start_sound`]); the detector took it for speech,
     /// or none judged it.
     pause_of_own_sound: bool,
-    /// `None`: the section holds no speech, nothing runs.
+    /// `None`: the section holds no speech or waits for the end, nothing runs.
     task: Option<crate::runtime::JoinHandle<anyhow::Result<Transcription>>>,
     ready: Arc<AtomicBool>,
     /// Set when the result is thrown away, so its end isn't reported.
@@ -112,7 +114,8 @@ impl TextTranscription {
     /// finished, on its thread, unless the
     /// result was thrown away by then; for a section without speech
     /// ([`HeardBefore`](super::ports::HeardBefore)), which isn't
-    /// transcribed (its live stream is ended instead), at once on this one.
+    /// transcribed (its live stream is ended instead), at once on this one;
+    /// for one that [`waits`](Self::waits) for the end, not at all.
     ///
     /// `key`: the start sound as the recording noted it at the cut, and
     /// when the instruction's key was pressed; a section whose key came while
@@ -185,12 +188,17 @@ impl TextTranscription {
                 super::ports::LEAST_VOICE_MS
             );
         }
-        if !heard.is_transcribed() {
-            debug!("The text section has no speech; nothing to transcribe");
+        // Which box ends the dictation shows only at its end: where one may
+        // recognize on this computer, no server hears the text before.
+        let waits = !only_here(&settings.selected_model) && an_end_stays_here(&settings);
+        if waits || !heard.is_transcribed() {
+            debug!("The text section has no speech or waits for the end; nothing to transcribe");
             // Ends a live stream, so its channel doesn't block the next one.
             ports.cancel_stream();
-            ready.store(true, Ordering::Release);
-            on_ready();
+            if !heard.is_transcribed() {
+                ready.store(true, Ordering::Release);
+                on_ready();
+            }
             return Self {
                 recording,
                 heard,
@@ -264,6 +272,12 @@ impl TextTranscription {
     /// sound was taken out of the voice the detector heard.
     pub fn pause_of_own_sound(&self) -> bool {
         self.pause_of_own_sound
+    }
+
+    /// Whether only the dictation's end has it transcribed, as it says: its
+    /// profile's model is a server's, and an end may be recognized here.
+    pub fn waits(&self) -> bool {
+        self.task.is_none() && self.heard.is_transcribed()
     }
 
     /// Whether its transcription has finished.
