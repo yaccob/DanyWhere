@@ -74,13 +74,15 @@ fn without_an_exit(choice: &EndChoice) -> bool {
 }
 
 /// The exits of `made` that say what `choice` does, after a spoken instruction
-/// where `spoken`: the one `taken` where it stands for it.
+/// where `spoken`, as an instruction shortcut's end always comes: the one
+/// `taken` where it stands for it.
 pub(super) fn standing_for<'a>(
     made: &'a Made,
     choice: &EndChoice,
     spoken: bool,
     taken: Option<&'a TakenExit>,
 ) -> Vec<&'a Exit> {
+    let spoken = spoken || matches!(choice, EndChoice::Instruction(_));
     let ends = Ends {
         taken,
         ..Ends::of(made, spoken)

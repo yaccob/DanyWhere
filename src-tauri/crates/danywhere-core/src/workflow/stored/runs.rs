@@ -1,7 +1,7 @@
 //! Which workflow runs for a layer's values, the stored one or the lists',
 //! and what its ends do then.
 
-use super::check_names::MadeBy;
+use super::check_names::{changed, is_changed, MadeBy};
 use super::taken::TakenExit;
 use super::{body, from_lists_of, lists_make, lossless, stands};
 use crate::append_text::KeyPlatform;
@@ -300,18 +300,8 @@ pub fn end_steps_through(
     if *choice == crate::end_keys::EndChoice::AsSpoken {
         return Some(super::no_exit::as_spoken());
     }
-    // Cheap first: only a stored workflow the lists can't say is looked at.
-    let stored = values.workflow.as_ref()?;
-    if from_lists_of(stored).is_none_or(|note| note.lossless) {
-        return None;
-    }
-    let (hold_ms, platform, library) = (by.hold_ms, by.platform, by.library);
-    let (made, source) = runs(values, hold_ms, platform, library);
-    if source != Source::Stored {
-        return None;
-    }
-    let (made, _) = what_runs(made);
-    let lists = || lists_read_by(&made.workflow, values, hold_ms, platform, library);
+    let (made, _) = what_runs(changed(values, by)?);
+    let lists = || lists_read_by(&made.workflow, values, by.hold_ms, by.platform, by.library);
     changed_steps(&made, values, choice, spoken, taken, lists)
 }
 
@@ -325,10 +315,8 @@ pub fn changed_that_runs(
     library: KeyboardImplementation,
 ) -> Option<Workflow> {
     let stored = values.workflow.as_ref()?;
-    if from_lists_of(stored).is_none_or(|note| note.lossless) {
-        return None;
-    }
-    if runs(values, hold_ms, platform, library).1 != Source::Stored {
+    let made = || runs(values, hold_ms, platform, library);
+    if !is_changed(Some(stored)) || made().1 != Source::Stored {
         return None;
     }
     match Stored::read(stored) {
@@ -356,12 +344,8 @@ pub fn defaults_for(settings: &AppSettings, values: &ProfileValues) -> Defaults 
     if !changed {
         return Defaults::factory();
     }
-    let library = settings.keyboard_implementation;
-    let platform = KeyPlatform::current();
-    match runs(&values, settings.hold_threshold_ms, platform, library) {
-        (made, Source::Stored) => made.workflow.defaults,
-        (_, Source::Lists) => Defaults::factory(),
-    }
+    let made = super::check_names::changed(&values, &MadeBy::of(settings));
+    made.map_or_else(Defaults::factory, |made| made.workflow.defaults)
 }
 
 /// [`defaults_for`] in the workflow `kept` that a recording followed until
@@ -389,11 +373,7 @@ pub fn end_steps_in(
         return Some(super::no_exit::as_spoken());
     }
     let (hold_ms, platform, library) = kept.made_with?;
-    if !kept.runs || kept.made.origins.is_empty() {
-        return None;
-    }
-    let stored = kept.values.workflow.as_ref()?;
-    if from_lists_of(stored).is_none_or(|note| note.lossless) {
+    if !kept.runs || kept.made.origins.is_empty() || !is_changed(kept.values.workflow.as_ref()) {
         return None;
     }
     let (made, values) = (&kept.made, &kept.values);
@@ -441,8 +421,6 @@ fn changed_steps(
     if let Some(steps) = super::no_exit::steps_for(made, values, choice, spoken, taken) {
         return Some(steps);
     }
-    // An instruction shortcut's end always comes after its spoken instruction.
-    let spoken = spoken || matches!(choice, crate::end_keys::EndChoice::Instruction(_));
     let exits = super::no_exit::standing_for(made, choice, spoken, taken);
     let listed = edit::of_end::as_listed(made, &lists());
     exits

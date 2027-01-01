@@ -415,7 +415,7 @@ pub(crate) fn is_changed(stored: Option<&Value>) -> bool {
 }
 
 /// The changed workflow `values` hold, where it runs.
-fn changed(values: &ProfileValues, by: &MadeBy) -> Option<Made> {
+pub(super) fn changed(values: &ProfileValues, by: &MadeBy) -> Option<Made> {
     // Cheap first: only a stored workflow the lists can't say is looked at.
     if !is_changed(values.workflow.as_ref()) {
         return None;
@@ -455,10 +455,7 @@ fn made_checks(
             })
             .collect()
     };
-    let by_choice = |end: &EndChoice| {
-        let spoken = spoken || matches!(end, EndChoice::Instruction(_));
-        super::no_exit::standing_for(made, end, spoken, taken)
-    };
+    let by_choice = |end: &EndChoice| super::no_exit::standing_for(made, end, spoken, taken);
     let exits = match end {
         End::Choice(end) => by_choice(end),
         End::Id(id) => {
