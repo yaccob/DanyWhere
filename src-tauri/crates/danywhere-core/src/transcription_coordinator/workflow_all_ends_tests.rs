@@ -38,6 +38,7 @@ struct Has {
     hold_on_other: Option<bool>,
     no_start: bool,
     no_hold: bool,
+    no_instruction: bool,
     /// Where its hold shortcut lies, which is `key` but in one that only starts with that.
     holds_on: &'static str,
     /// Whether its hold shortcuts append an Enter; nothing else of it does.
@@ -74,6 +75,7 @@ const fn on(key: &'static str, [press, hold]: [bool; 2]) -> Has {
         hold_on_other: None,
         no_start: false,
         no_hold: false,
+        no_instruction: false,
         holds_on: key,
         hold_enters: false,
         mode: WithInstructionKey,
@@ -120,6 +122,9 @@ impl Has {
         .to_string();
         if self.no_start {
             values.start_keys.clear();
+        }
+        if self.no_instruction {
+            values.instruction_keys.clear();
         }
         if self.no_hold {
             values.hold_keys.clear();
@@ -196,6 +201,8 @@ enum Begun {
     TappedInto,
     /// Its key is still down as the recording ends.
     Held,
+    /// Tapped, and then the instruction shortcut of A too: an instruction is recorded.
+    Instructed,
     ByCommand,
     /// By a service of the system, so the recording belongs to no workflow.
     ByService,
@@ -303,6 +310,11 @@ fn play(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> Played 
         match begun {
             Begun::Tapped => desk.tap(HERE),
             Begun::Held | Begun::TappedInto => desk.press(HERE),
+            Begun::Instructed => {
+                desk.tap(HERE);
+                desk.until(desk.now + 2 * HOLD_MS);
+                desk.tap(INSTRUCT_HERE);
+            }
             Begun::ByCommand => desk.commanded(TOGGLE),
             Begun::ByService => desk.command(Command::StartLocked {
                 binding_id: service_start_binding(&values(settings, a), false).expect("a start"),
@@ -378,9 +390,10 @@ fn played(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> To {
         (true, 0) => To::RunsOn,
         (false, 1) => {
             let Sent { to, reworked } = sent(&desk, [began, front, front]);
-            let instruction = &values(settings, b).instruction_keys[0].id;
+            let b_s = values(settings, b).instruction_keys;
+            let instruction = b_s.first().map(|key| format!("instruction:{}", key.id));
             let snapshot = ends_with(&desk, began, front);
-            let by_it = snapshot.end.id == format!("instruction:{instruction}");
+            let by_it = instruction.is_some_and(|id| snapshot.end.id == id);
             let to = match (to.as_slice(), reworked) {
                 ([], false) => &To::Nobody,
                 ([to], true) if to == provider_of(a) => &To::ModelOfA,
@@ -468,6 +481,14 @@ const fn never(has: Has) -> Has {
     Has { mode: Never, ..has }
 }
 
+/// Without an instruction shortcut.
+const fn uninstructed(has: Has) -> Has {
+    Has {
+        no_instruction: true,
+        ..has
+    }
+}
+
 const fn and_holds(has: Has, asks: bool) -> Has {
     Has {
         hold_on_other: Some(asks),
@@ -547,6 +568,33 @@ fn a_key_ends_as_the_profile_in_front_says() {
         (on(HERE, YES), changed(THERE), Held, Waiting, LetGo, Nobody, "the start waited, no key of B, changed (A559, A569)"),
         (on(HERE, NO), only_ends, Held, During, LetGo, ModelOfB, "no key of B, which has neither a start nor a hold shortcut: as its first end shortcut"),
         (returns(on(HERE, NO), false), changed(THERE), Held, During, Press(RETURN), ModelOfB, "an end shortcut B doesn't have pressed, changed: as a press of its first start shortcut (A569)"),
+    ]);
+}
+
+/// A recording that went on to an instruction in A, and B's workflow has no state that records
+/// one: every key that ends a recording in B ends it, by what B says.
+#[rustfmt::skip]
+#[test]
+fn an_instruction_ends_by_the_keys_of_a_profile_without_one() {
+    use {Begun::*, Comes::*, End::*, To::*};
+    let a = on(HERE, NO);
+    let asks = returns(on(ELSEWHERE, YES), true);
+    let (silent, bare) = (never(asks), uninstructed(asks));
+    check(&[
+        (a, silent, Instructed, During, Press(ELSEWHERE), Nobody, "B never asks: its dictation key"),
+        (a, changed(silent), Instructed, During, Press(ELSEWHERE), Nobody, "the same, changed"),
+        (a, silent, Instructed, During, Press(RETURN), Nobody, "B never asks: its end shortcut"),
+        (a, changed(silent), Instructed, During, Press(RETURN), Nobody, "the same, changed"),
+        (a, silent, Instructed, During, Button, Nobody, "B never asks: the button"),
+        (a, bare, Instructed, During, Press(ELSEWHERE), ModelOfB, "B has no instruction shortcut: its dictation key"),
+        (a, changed(bare), Instructed, During, Press(ELSEWHERE), ModelOfB, "the same, changed"),
+        (a, bare, Instructed, During, Press(RETURN), ModelOfB, "B has no instruction shortcut: its end shortcut"),
+        (a, changed(bare), Instructed, During, Press(RETURN), ModelOfB, "the same, changed"),
+        (a, asks, Instructed, During, Press(ELSEWHERE), ModelOfB, "B has one: its dictation key"),
+        (a, silent, Instructed, During, Press(HERE), RunsOn, "no key of B"),
+        (a, only_holds(asks), Instructed, During, Press(RETURN), ModelOfB, "B only holds: its end shortcut"),
+        (a, only_holds(bare), Instructed, During, Press(RETURN), ModelOfB, "B only holds and has no instruction shortcut: its end shortcut"),
+        (a, only_holds(bare), Tapped, During, Press(RETURN), ModelOfB, "the text, B only holds: its end shortcut"),
     ]);
 }
 

@@ -608,6 +608,7 @@ fn a_hold_shortcut_drawn_without_a_language_model_keeps_no_instruction_of_anothe
     ]);
 }
 
+const PLAIN: &str = "asked nobody, in default, put in \"hello\"";
 const SPOKEN: &str = "asked nobody, in default, put in \"hello\"<e>";
 
 #[test]
@@ -619,35 +620,33 @@ fn the_person_is_told_where_no_language_model_is_set_up_for_the_instruction() {
 
 /// B's mode "Never" sends no text to a language model, whatever came before: the text goes
 /// in as it was spoken, the instruction is kept in History alone, and nobody is told. Once
-/// the instruction was tapped, the recording stays in A's workflow, since B's has no
-/// circle for it, and ends by A's key.
+/// the instruction was tapped, B's key ends the recording, though B's workflow has no
+/// state that records one.
 #[test]
 fn a_profile_that_never_asks_a_language_model_leaves_the_instruction_in_history() {
     use {Drawn::*, Model::*, Way::*};
-    const BY_A: &str = "B's key ends nothing, A's does, asked nobody, in default, put in \"hello\"";
     check(&[
         (Lists, Never, Held, SPOKEN),
         (HoldTime, Never, Held, SPOKEN),
         (Lists, Never, BothHeld, SPOKEN),
-        (Lists, Never, Tapped, BY_A),
+        (Lists, Never, Tapped, PLAIN),
+        (HoldTime, Never, Tapped, PLAIN),
     ]);
 }
 
-/// What ends it with B in front, whose workflow has no circle for an instruction: none of
-/// its keys does, and A's aren't registered there. What was said is lost by a cancel alone.
+/// What ends it with B in front, whose workflow has no state that records an instruction:
+/// every key that ends a recording there. What was said is lost by a cancel alone.
 #[test]
-fn an_instruction_tapped_before_a_profile_without_one_ends_by_no_key_of_that() {
+fn an_instruction_tapped_before_a_profile_without_one_ends_by_its_keys() {
     use {Drawn::*, Model::*, Way::*};
-    const RUNS_ON: &str = "runs on, A's keys not heard, Insert not offered";
-    const PLAIN: &str = "asked nobody, in default, put in \"hello\"";
     let rows = [Lists, HoldTime].into_iter().flat_map(|drawn| {
         [
-            (drawn, Never, TappedThen(Out::Return), RUNS_ON),
-            (drawn, Never, TappedThen(Out::HoldKey), RUNS_ON),
+            (drawn, Never, TappedThen(Out::Return), PLAIN),
+            (drawn, Never, TappedThen(Out::HoldKey), PLAIN),
             (drawn, Never, TappedThen(Out::Command), SPOKEN),
             (drawn, NoInstruction, Held, DONE_E),
-            (drawn, NoInstruction, TappedThen(Out::Return), RUNS_ON),
-            (drawn, NoInstruction, TappedThen(Out::HoldKey), RUNS_ON),
+            (drawn, NoInstruction, TappedThen(Out::Return), DONE),
+            (drawn, NoInstruction, TappedThen(Out::HoldKey), DONE),
             (drawn, Never, TappedThen(Out::Copy), PLAIN),
             (drawn, Never, TappedThen(Out::Cancel), "dropped, 0 entries"),
             (
