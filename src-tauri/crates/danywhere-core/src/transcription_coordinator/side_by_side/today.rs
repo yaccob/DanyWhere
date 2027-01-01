@@ -224,7 +224,7 @@ impl Side {
         let (began, front) = (profile(began), profile(front));
         let end = worked_out(self.app.by_rules, || {
             let ways = [Some(&began), Some(&front)];
-            in_the_profile_it_ends_in(&self.app.settings, ways, end, ended)
+            in_the_profile_it_ends_in(&self.app.settings, ways, end, ended, self.instruction)
         });
         let platform = self.app.platform;
         let outcome = outcome_in(&front.values, platform, binding_id, &end, self.instruction);

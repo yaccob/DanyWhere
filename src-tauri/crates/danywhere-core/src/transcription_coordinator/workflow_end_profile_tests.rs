@@ -146,6 +146,7 @@ fn ends_by(
         &|_| {},
         &end,
         ended.as_ref(),
+        spoken,
     );
     build_at_end(
         SnapshotInputs {
