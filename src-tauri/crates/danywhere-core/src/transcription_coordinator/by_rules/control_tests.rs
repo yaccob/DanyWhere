@@ -333,11 +333,10 @@ fn a_service_s_recording_that_is_not_cut_goes_on() {
 
 /// A dictation begins in one profile, another comes to the front, whose hold
 /// shortcut on the same key has another id, and a field's button ends the
-/// dictation with that one: the end is said in the id of the first.
+/// dictation with that one: the app read it in front, where it counts as it is.
 #[test]
-fn a_field_s_end_is_said_as_in_the_profile_the_dictation_began_in() {
+fn a_field_s_end_stays_as_it_was_read_in_the_profile_in_front() {
     let mut thread = Thread::new();
-    let first = thread.control.runner.kept.values.hold_keys[0].id.clone();
     thread.tap();
     assert_eq!(thread.did(), ["start"]);
     thread.control.runner.kept = kept(|settings| settings.hold_keys[0].id = "other".to_string());
@@ -353,7 +352,7 @@ fn a_field_s_end_is_said_as_in_the_profile_the_dictation_began_in() {
         roles: Default::default(),
     })));
     let did = thread.did();
-    let end = format!("{:?}", EndChoice::Held(first));
+    let end = format!("{:?}", EndChoice::Held("other".to_string()));
     assert!(
         did.len() == 1 && did[0].ends_with(&end),
         "{did:?}, not {end}"

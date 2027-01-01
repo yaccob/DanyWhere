@@ -426,11 +426,9 @@ fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
 }
 
 /// The same where the start waited in the one and begins in the other, whose
-/// dictation it is: no end there is the key's, so the text goes in as it was
-/// spoken, to no language model the key's own end doesn't send it to, and no
-/// key is pressed.
+/// dictation it is: it ends as one that recorded already (A559).
 #[test]
-fn a_start_that_waits_ends_as_no_other_key_of_the_profile_it_begins_in() {
+fn a_start_that_waits_ends_by_another_profile_s_key_as_one_that_ran() {
     each_way(|library, ways, asks, name| {
         let [pressed_in, front] = ways;
         let settings = drawn_in_both(library, ways, [held(HERE, asks), held(ELSEWHERE, !asks)]);
@@ -443,9 +441,9 @@ fn a_start_that_waits_ends_as_no_other_key_of_the_profile_it_begins_in() {
         desk.release(HERE);
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, front, front);
-        let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
-        let expected = (profile, crate::end_keys::AS_SPOKEN_ID, false, false);
-        assert_eq!(does(&snapshot), expected, "{name}");
+        let end = crate::end_keys::fallback_end(&values(&settings, front));
+        let (profile, asks) = (front.unwrap_or(DEFAULT_PROFILE_ID), end.post_processes);
+        assert_eq!(does(&snapshot), (profile, &*end.id, asks, false), "{name}");
     });
 }
 
