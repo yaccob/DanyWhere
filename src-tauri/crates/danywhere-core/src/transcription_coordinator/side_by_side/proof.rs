@@ -217,6 +217,13 @@ const HEAD: &str = "\
 # out alike.
 ";
 
+/// What `first.txt` says besides.
+const FIRST_HEAD: &str = "\
+# A key held in one profile and let go of in another that doesn't have it (\"other
+# keys\") ends the recording, and the profile in front says what becomes of the
+# text and what is appended, by its first hold shortcut (A526, A569).
+";
+
 // ---- What is written out --------------------------------------------------------
 
 /// Plays the groups `of` gives on every system with every library, and tells
@@ -274,6 +281,7 @@ pub(super) fn computers() -> Vec<(KeyPlatform, KeyboardImplementation)> {
 fn what_was_promised_and_comes_first_is_alike_and_as_told() {
     let mut compared = Compared::default();
     let text = told_everywhere(&mut compared, sequences::first);
+    let text = text.replacen(HEAD, &[HEAD, FIRST_HEAD].concat(), 1);
     told::hold_to_file("first.txt", &text);
     compared.ends("what comes first");
 }
