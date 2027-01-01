@@ -759,13 +759,12 @@ impl ByRules {
                 },
             };
             actions.steps = acts.iter().map(|act| act.step.clone()).collect();
-            // Whichever key that was, where it can be sent.
+            // Whichever key that was.
             let from = &mut actions.from;
             if from.keys.as_deref() == Some(OTHER_KEY)
                 && actions.steps.iter().any(WorkflowStep::presses_its_key)
             {
-                let sent = pressed(event).filter(|keys| crate::end_run::key_of(keys).is_some());
-                from.keys = sent.map(str::to_string);
+                from.keys = pressed(event).map(str::to_string);
             }
             actions.at = self.clock.end_of(at_ms);
             self.asked_in = self.ready.clone();
