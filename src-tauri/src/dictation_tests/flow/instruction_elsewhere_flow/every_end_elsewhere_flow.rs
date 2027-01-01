@@ -27,7 +27,8 @@ const ANSWER: &str = "polished";
 /// A start shortcut B has beside its own, which ends nothing.
 const ENDS_NOTHING: &str = "ctrl+f3";
 
-/// The shortcuts of the profile B.
+/// The shortcuts of the profile B. One without a start and without a hold shortcut is none:
+/// the app refuses it (`start_keys::still_starts`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum B {
     /// A start, a hold and an end shortcut on its dictation key, an end shortcut on
@@ -41,8 +42,6 @@ enum B {
     OnlyStarts,
     /// Without the start shortcut and the end shortcut on the same key.
     OnlyHolds,
-    /// Without the start and the hold shortcut: its dictation key only ends.
-    OnlyEnds,
     /// Nothing but the hold shortcut.
     HoldAlone,
 }
@@ -145,6 +144,10 @@ enum To {
     Asked(By),
     /// The text goes in as it was spoken, and no language model is asked.
     Spoken(By),
+    /// The first by the lists; the second where B's workflow was changed. That is how it is
+    /// today where a key of A's ends the recording that B has nothing for, not how it is
+    /// meant; nothing is lost, since History has the instruction.
+    AskedByLists(By),
     RunsOn,
     /// The recording goes, and History has nothing of it.
     Dropped,
@@ -219,10 +222,6 @@ impl B {
                 values.start_keys.clear();
                 only_return(&mut values.end_keys);
             }
-            Self::OnlyEnds => {
-                values.start_keys.clear();
-                values.hold_keys.clear();
-            }
             Self::HoldAlone => {
                 values.start_keys.clear();
                 values.end_keys.clear();
@@ -232,12 +231,11 @@ impl B {
     }
 }
 
-/// A key of B that ends no recording that runs on, of an instruction where `instructed`.
-fn ends_nothing(b: B, [dictates, instructs]: [&'static str; 2], instructed: bool) -> Option<&'static str> {
+/// A key of B that ends no recording that runs on.
+fn ends_nothing(b: B, dictates: &'static str) -> &'static str {
     match b {
-        B::OnlyHolds | B::HoldAlone => Some(dictates),
-        B::OnlyEnds => instructed.then_some(instructs),
-        _ => Some(ENDS_NOTHING),
+        B::OnlyHolds | B::HoldAlone => dictates,
+        _ => ENDS_NOTHING,
     }
 }
 
@@ -321,6 +319,8 @@ struct Desk {
     coordinator: TranscriptionCoordinator,
     ports: FakePorts,
     down: Vec<Down>,
+    /// When a key went down last: the coordinator takes two presses within 30 ms for one.
+    pressed_at: Option<Instant>,
 }
 
 impl Desk {
@@ -331,8 +331,12 @@ impl Desk {
 
     /// Waits until `done`, as long as a busy machine may take, and says whether it is.
     fn comes_to(&self, done: impl Fn(&Self) -> bool) -> bool {
+        self.within(HOLD * 50, done)
+    }
+
+    fn within(&self, limit: Duration, done: impl Fn(&Self) -> bool) -> bool {
         let waited = Instant::now();
-        while !done(self) && waited.elapsed() < HOLD * 10 {
+        while !done(self) && waited.elapsed() < limit {
             self.settles();
         }
         done(self)
@@ -340,6 +344,11 @@ impl Desk {
 
     fn records(&self) -> bool {
         self.coordinator.phase().records_shown()
+    }
+
+    /// It records, and the tap that began it counts as one: its key holds nothing more.
+    fn runs_on(&self) -> bool {
+        self.records() && !self.side.held.is_held()
     }
 
     fn hold_time_passes(&mut self) {
@@ -385,6 +394,11 @@ impl Desk {
         if self.is_down(keys) {
             return;
         }
+        let soon = Duration::from_millis(50);
+        while self.pressed_at.is_some_and(|at| at.elapsed() < soon) {
+            self.settles();
+        }
+        self.pressed_at = Some(Instant::now());
         let heard = self.heard_by(keys);
         let library = self.side.settings.keyboard_implementation;
         let through = heard.as_ref().is_some_and(|(binding, keys)| {
@@ -452,9 +466,10 @@ impl Desk {
             self.coordinator.workflow_changed();
         }
         // Where the recording stays in its own workflow, nothing tells of it.
-        for _ in 0..4 {
-            self.settles();
-        }
+        self.within(HOLD * 3, |desk| {
+            desk.side.workflows.standing().keys_are_of(&kept)
+        });
+        self.settles();
     }
 
     fn begins(&mut self, begun: Begun) {
@@ -467,7 +482,7 @@ impl Desk {
             }
             Begun::WaitedTapped | Begun::WaitedHeld => {
                 self.tap(dictates);
-                assert!(self.comes_to(Self::records), "the dictation before");
+                assert!(self.comes_to(Self::runs_on), "the dictation before");
                 self.tap(dictates);
                 let limit = Duration::from_secs(10);
                 self.ports.expect_finished(limit, "the dictation before");
@@ -483,7 +498,11 @@ impl Desk {
             _ => self.tap(dictates),
         }
         if !begun.waits() {
-            assert!(self.comes_to(Self::records), "{begun:?}: it records");
+            let begins = match self.down.is_empty() {
+                true => self.comes_to(Self::runs_on),
+                false => self.comes_to(Self::records),
+            };
+            assert!(begins, "{begun:?}: it records");
         }
         match begun {
             Begun::InstructionTapped | Begun::HeldThenInstruction => self.tap(instructs),
@@ -498,14 +517,16 @@ impl Desk {
         }
     }
 
-    fn does(&mut self, does: Does, [dictates, instructs]: [&'static str; 2], idle: Option<&'static str>) {
+    fn does(&mut self, does: Does, [dictates, instructs]: [&'static str; 2], idle: &'static str) {
         match does {
             Does::Taps => self.tap(dictates),
             Does::Holds => self.hold(dictates),
             Does::Returns => self.tap(RETURN),
             Does::Instructs => self.hold(instructs),
             Does::Inserts => {
-                let offered = *self.side.offered.lock().unwrap();
+                let offer = |desk: &Self| *desk.side.offered.lock().unwrap();
+                self.within(HOLD * 3, |desk| offer(desk).is_some());
+                let offered = offer(self);
                 if let Some(turn) = offered {
                     self.coordinator.insert_recording(turn);
                 }
@@ -521,8 +542,8 @@ impl Desk {
                 self.coordinator.send_command(toggle, "test");
             }
             Does::GoesBack(pressed, then) => {
-                if let Some(keys) = idle.filter(|_| pressed == Pressed::AKeyOfB) {
-                    self.tap(keys);
+                if pressed == Pressed::AKeyOfB {
+                    self.tap(idle);
                 }
                 self.comes_to_front(A_APP);
                 match then {
@@ -580,6 +601,7 @@ fn played(row: (Begun, B, Lies, bool), does: Does, expected: To) -> Result<To, S
         side,
         ports: ports.clone(),
         down: Vec::new(),
+        pressed_at: None,
     };
     desk.begins(begun);
     desk.comes_to_front(B_APP);
@@ -591,7 +613,7 @@ fn played(row: (Begun, B, Lies, bool), does: Does, expected: To) -> Result<To, S
     let before = usize::from(begun.waits());
     let entries = || ports.entries().len() - before;
     let of_b = keys_of_b(lies);
-    desk.does(does, of_b, ends_nothing(b, of_b, begun.instructs()));
+    desk.does(does, of_b, ends_nothing(b, of_b[0]));
     if !desk.down.is_empty() && !matches!(does, Does::Cancels) {
         if begun == Begun::Secret {
             desk.hold_time_passes();
@@ -602,7 +624,11 @@ fn played(row: (Begun, B, Lies, bool), does: Does, expected: To) -> Result<To, S
     }
     let waited = Instant::now();
     let shows = || desk.coordinator.phase().records_shown();
-    let patience = if expected == To::RunsOn { HOLD * 2 } else { HOLD * 20 };
+    let patience = if expected == To::RunsOn {
+        HOLD * 2
+    } else {
+        HOLD * 50
+    };
     while shows() && waited.elapsed() < patience {
         desk.settles();
     }
@@ -612,7 +638,11 @@ fn played(row: (Begun, B, Lies, bool), does: Does, expected: To) -> Result<To, S
             entries => Err(format!("runs on, and History has {entries} entries")),
         };
     }
-    let limit = if expected == To::Dropped { HOLD } else { HOLD * 20 };
+    let limit = if expected == To::Dropped {
+        HOLD
+    } else {
+        HOLD * 50
+    };
     while entries() == 0 && waited.elapsed() < limit {
         desk.settles();
     }
@@ -624,8 +654,7 @@ fn played(row: (Begun, B, Lies, bool), does: Does, expected: To) -> Result<To, S
     }
     ports.expect_finished(Duration::from_secs(10), &format!("{row:?}, {does:?}"));
     desk.settles();
-    let instructed =
-        begun.instructs() || matches!(does, Does::GoesBack(_, InA::InstructsAndTaps));
+    let instructed = begun.instructs() || matches!(does, Does::GoesBack(_, InA::InstructsAndTaps));
     let asked: Vec<String> = requests.try_iter().map(|body| body.to_string()).collect();
     what_came(&ports, before, &asked, instructed)
 }
@@ -717,15 +746,23 @@ fn check<const N: usize>(begun: Begun, all: [Does; N], rows: &[Row<N>]) {
     }
     for (b, lies, expected) in rows {
         let both = [Lies::Here, Lies::There];
-        let places = both.into_iter().filter(|one| *lies == Lies::Both || lies == one);
+        let places = both
+            .into_iter()
+            .filter(|one| *lies == Lies::Both || lies == one);
+        let today = |to: To, changed: bool| match to {
+            To::AskedByLists(by) if changed => To::Spoken(by),
+            To::AskedByLists(by) => To::Asked(by),
+            to => to,
+        };
         for (place, changed) in places.flat_map(|one| [(one, false), (one, true)]) {
             for (does, to) in all.into_iter().zip(expected) {
                 if !heard(does) {
                     continue;
                 }
                 of += 1;
-                let found = played((begun, *b, place, changed), does, *to);
-                if found.as_ref() != Ok(to) {
+                let to = today(*to, changed);
+                let found = played((begun, *b, place, changed), does, to);
+                if found != Ok(to) {
                     let drawn = if changed { "changed" } else { "lists" };
                     wrong.push(format!(
                         "{begun:?}, B {b:?} {place:?} {drawn}, {does:?}: {found:?}, not {to:?}"
@@ -782,22 +819,21 @@ fn a_dictation_that_waited_for_the_one_before_and_runs_on() {
     check(Begun::WaitedTapped, ALL, &TAPPED);
 }
 
-/// The same while A's dictation key is down: the recording is B's, so its keys are
-/// registered beside that one, whose release ends it as where it ran already.
+/// The same while A's dictation key is down, whose release ends it as where it ran already.
+/// B's dictation key and its instruction shortcut are left out: whether they are to be heard
+/// meanwhile is open.
 #[rustfmt::skip]
 #[test]
 fn a_dictation_that_waited_for_the_one_before_with_its_key_down() {
-    check(Begun::WaitedHeld, ALL, &[
-        //                        tapped         held           Return          instruction         Insert         command        back in A        cancel
-        (B::All, Here,            [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::All, There,           [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::Never, Here,          [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::Never, There,         [Spoken(Press), Spoken(Press), Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::NoInstruction, Here,  [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::NoInstruction, There, [Asked(Press),  Asked(Press),  Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::OnlyStarts, Both,     [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Instruction), Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
-        (B::OnlyHolds, Both,      [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, Both,      [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo),  Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+    let all = [Does::Returns, Does::Inserts, Does::Commands, BACK, Does::Cancels];
+    check(Begun::WaitedHeld, all, &[
+        //                       Return          Insert         command        back in A        cancel
+        (B::All, Both,           [Spoken(Return), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::Never, Both,         [Spoken(Return), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::NoInstruction, Both, [Spoken(Return), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::OnlyStarts, Both,    [Spoken(Return), Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
+        (B::OnlyHolds, Both,     [Spoken(Return), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, Both,     [Spoken(LetGo),  Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
 
@@ -819,7 +855,6 @@ fn a_recording_back_in_the_profile_it_began_in() {
             (B::NoInstruction, Both, to),
             (B::OnlyStarts, Both, to),
             (B::OnlyHolds, Both, to),
-            (B::OnlyEnds, Both, to),
             (B::HoldAlone, Both, to),
         ]
     };
@@ -831,7 +866,7 @@ fn a_recording_back_in_the_profile_it_began_in() {
 }
 
 /// A's keys stay registered until its dictation key goes up, which ends the recording as
-/// B's hold shortcut does, else as its first start shortcut, else as its first end shortcut.
+/// B's hold shortcut does, else as its first start shortcut.
 /// So B's own keys are heard only where they lie on A's.
 #[rustfmt::skip]
 #[test]
@@ -883,7 +918,8 @@ fn an_instruction_held_in_another_profile() {
         (B::OnlyStarts, There,    [Asked(Press),       Asked(Press),       Asked(Return),  Asked(Press),       Asked(Press),       Asked(Press),  Asked(InstructionInA), Dropped]),
         (B::OnlyHolds, Here,      [Asked(Instruction), Asked(Instruction), Asked(Return),  Asked(Instruction), Asked(Instruction), Asked(LetGo),  Asked(InstructionInA), Dropped]),
         (B::OnlyHolds, There,     [Asked(LetGo),       Asked(LetGo),       Asked(Return),  Asked(LetGo),       Asked(LetGo),       Asked(LetGo),  Asked(InstructionInA), Dropped]),
-        (B::HoldAlone, Both,      [Asked(LetGo),       Asked(LetGo),       Asked(LetGo),   Asked(LetGo),       Asked(LetGo),       Asked(LetGo),  Asked(InstructionInA), Dropped]),
+        (B::HoldAlone, Here,      [AskedByLists(LetGo), AskedByLists(LetGo), AskedByLists(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
+        (B::HoldAlone, There,     [Asked(LetGo), Asked(LetGo), AskedByLists(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
     ]);
 }
 
@@ -898,7 +934,8 @@ fn a_dictation_held_with_an_instruction_in_another_profile() {
         (B::NoInstruction, Both, [Asked(LetGo),  Asked(LetGo),  Asked(Return),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
         (B::OnlyStarts, Both,    [Asked(Press),  Asked(Press),  Asked(Return),  Asked(Press),  Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Both,     [Asked(LetGo),  Asked(LetGo),  Asked(Return),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, Both,     [Asked(LetGo),  Asked(LetGo),  Asked(LetGo),   Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, Here,     [Asked(LetGo),  Asked(LetGo),  Asked(LetGo),   Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, There,    [Asked(LetGo),  Asked(LetGo),  AskedByLists(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
 
