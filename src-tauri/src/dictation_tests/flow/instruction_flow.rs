@@ -567,7 +567,10 @@ fn the_text_before_an_instruction_waits_for_the_end_where_that_may_be_here() {
         };
         let gone = ports.wait_for(&at_the_cut, limit);
         assert_eq!(gone, !here, "at the cut, here: {here}");
-        ports.take_events();
+        let ready = ports
+            .take_events()
+            .contains(&instruction_overlay(true, None));
+        assert!(!(here && ready), "no check mark while the text waits");
 
         end(&ports, slot, ended_without_post_processing(&url, "", false));
         let at_the_end = Event::Transcribe {
