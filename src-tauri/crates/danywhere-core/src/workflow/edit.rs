@@ -786,7 +786,7 @@ pub(super) fn is_on(exit: &Exit, keys: &str) -> bool {
 /// more: there the new one. A key only taken away changes no other box, and one
 /// of these lets the first through then, which stands for all of its keys
 /// (`Trigger::key_of`).
-fn change_keys(
+pub(super) fn change_keys(
     workflow: &mut Workflow,
     exits: &[String],
     change: impl Fn(&mut Exit),

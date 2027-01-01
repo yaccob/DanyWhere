@@ -146,8 +146,17 @@ pub(in crate::workflow) fn untie(before: &Workflow, now: &mut Workflow, lists: &
             alone.extra.insert(ENDED_AS.to_string(), end);
         }
         now.exits[at] = alone;
-        if let Some(Value::Object(noted)) = now.extra.get_mut(STANDS_FOR) {
-            noted.remove(&id);
-        }
+        stand_alone(now, &id);
+    }
+}
+
+/// Has the box `id` of `workflow` stand for itself: its note and the box it is
+/// like go.
+pub(in crate::workflow) fn stand_alone(workflow: &mut Workflow, id: &str) {
+    for exit in workflow.exits.iter_mut().filter(|exit| exit.id == id) {
+        exit.extra.remove(LIKE);
+    }
+    if let Some(Value::Object(noted)) = workflow.extra.get_mut(STANDS_FOR) {
+        noted.remove(id);
     }
 }

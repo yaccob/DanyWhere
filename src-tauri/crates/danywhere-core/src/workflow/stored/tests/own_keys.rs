@@ -12,6 +12,7 @@ use crate::workflow::edit::Edit;
 use crate::workflow::run::{self, Event, Position};
 use crate::workflow::{On, Origin, PiecesOverride, Step};
 
+mod added_key;
 mod at_random;
 mod completed;
 mod kept;
