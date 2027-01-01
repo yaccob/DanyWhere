@@ -224,6 +224,19 @@ impl Side {
     }
 }
 
+/// Waits until the coordinator says that it records, or that it no longer does, as long as
+/// a busy machine may take, and says whether it came to that.
+fn comes_to(coordinator: &TranscriptionCoordinator, records: bool) -> bool {
+    let waited = Instant::now();
+    while coordinator.phase().records_shown() != records {
+        if waited.elapsed() > HOLD * 50 {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    true
+}
+
 /// The app as the coordinator's executor, as far as this goes (`AppEffects`).
 struct App {
     side: Arc<Side>,
@@ -422,7 +435,7 @@ fn dictated(settings: AppSettings, requests: impl Fn() -> Vec<String>, way: Way)
             dictates(values, false);
         }
         long();
-        assert!(coordinator.phase().records_shown(), "{way:?}: it records");
+        assert!(comes_to(&coordinator, true), "{way:?}: it records");
     };
     let to_b = || *side.front.lock().unwrap() = B_APP;
     match way {
@@ -477,8 +490,7 @@ fn dictated(settings: AppSettings, requests: impl Fn() -> Vec<String>, way: Way)
                     dictates(&a, false);
                 }
             }
-            long();
-            if coordinator.phase().records_shown() {
+            if !comes_to(&coordinator, false) {
                 let there = crate::shortcut::profile_sync::shadows(
                     &side.settings,
                     Some(B_APP),
@@ -494,6 +506,8 @@ fn dictated(settings: AppSettings, requests: impl Fn() -> Vec<String>, way: Way)
                 return format!("runs on, A's keys {heard}, Insert {offers}");
             }
             if out == Out::Cancel {
+                // Nothing tells that no entry comes any more.
+                long();
                 return format!("dropped, {} entries", ports.entries().len());
             }
         }
@@ -512,8 +526,7 @@ fn dictated(settings: AppSettings, requests: impl Fn() -> Vec<String>, way: Way)
         }
     }
     let mut told = Vec::new();
-    long();
-    if coordinator.phase().records_shown() {
+    if !comes_to(&coordinator, false) {
         told.push("B's key ends nothing, A's does".to_string());
         dictates(&a, true);
         dictates(&a, false);
