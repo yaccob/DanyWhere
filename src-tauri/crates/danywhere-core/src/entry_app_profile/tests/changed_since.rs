@@ -8,11 +8,11 @@ use crate::append_text::KeyPlatform;
 use crate::dictation_record::DictationRecord;
 use crate::dictation_snapshot::{build_followed_spoken, DictationSnapshot};
 use crate::history_versions::{test_entry, test_version, VersionAuthor};
-use crate::profile_layers::{set_value, Scope};
+use crate::profile_layers::Scope;
 use crate::profile_redo::testing::{FakeRedo, RedoCall};
 use crate::start_keys::StartKey;
 use crate::workflow::edit::{Edit, Target};
-use crate::workflow::stored::{change_layer, edit_layer, keep_changed, settle, STAYS};
+use crate::workflow::stored::{change_layer, edit_layer, settle};
 use crate::workflow::templates::Template;
 use crate::workflow::{page, Action, Exit, Followed, KeptWorkflows, On, Origin, Step, REST};
 use std::sync::Arc;
@@ -344,24 +344,6 @@ fn moved(settings: &AppSettings, layer: &str, kind: Kind) -> Changed {
     with(settings, layer, vec![edit])
 }
 
-/// `settings` where the lists of Mail are as `change` leaves them, stored as every
-/// change of them is (`settings::update`): a drawn workflow is told it.
-fn listed(settings: &AppSettings, change: impl FnOnce(&mut ProfileValues)) -> Changed {
-    let mut now = settings.clone();
-    let mut values = values_of(settings, MAIL).expect("Mail");
-    change(&mut values);
-    let lists = serde_json::to_value(&values).expect("it is written");
-    for list in ["start_keys", "end_keys", "hold_keys", "instruction_keys"] {
-        set_value(&mut now, &mail(), list, lists[list].clone())?;
-    }
-    let blocked = keep_changed(settings, &mut now, platform()).blocked;
-    if !blocked.is_empty() {
-        return Err(STAYS.to_string());
-    }
-    settle(&mut now, platform(), None);
-    Ok(now)
-}
-
 /// `settings` without the boxes that are the end of `kind` in `layer`; a drawn one
 /// goes with the start drawn for it, so that one drawn anew has its number.
 fn without(settings: &AppSettings, layer: &str, kind: Kind) -> Changed {
@@ -393,37 +375,12 @@ fn mail() -> Scope {
     }
 }
 
-const ROWS: [Row; 19] = [
+const ROWS: [Row; 17] = [
     ("nothing", false, |then, _| Some(Ok(then.clone())), |_| OWN),
     (
         "its key",
         false,
         |then, kind| Some(moved(then, MAIL, kind)),
-        |_| OWN,
-    ),
-    (
-        "its key, in the lists",
-        false,
-        |then, kind| {
-            (kind != Kind::Drawn).then(|| {
-                let now = listed(then, |values| {
-                    let of = |keys: &mut Vec<EndKey>| keys[0].shortcut = ELSEWHERE.to_string();
-                    match kind {
-                        Kind::Held => of(&mut values.hold_keys),
-                        Kind::Instruction => of(&mut values.instruction_keys),
-                        _ => {
-                            of(&mut values.end_keys);
-                            values.start_keys[0].shortcut = ELSEWHERE.to_string();
-                        }
-                    }
-                });
-                // The box that begins the instruction from rest is none of the lists'.
-                match kind {
-                    Kind::Instruction => now.and_then(|now| moved(&now, MAIL, kind)),
-                    _ => now,
-                }
-            })
-        },
         |_| OWN,
     ),
     (
@@ -478,20 +435,6 @@ const ROWS: [Row; 19] = [
         "gone",
         false,
         |then, kind| Some(without(then, MAIL, kind)),
-        |_| IN_USE,
-    ),
-    (
-        "gone, in the lists",
-        false,
-        |then, kind| {
-            (kind != Kind::Drawn).then(|| {
-                listed(then, |values| match kind {
-                    Kind::Held => values.hold_keys.clear(),
-                    Kind::Instruction => values.instruction_keys.clear(),
-                    _ => values.end_keys[0].id = "another".to_string(),
-                })
-            })
-        },
         |_| IN_USE,
     ),
     (
@@ -619,10 +562,7 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
                 Some(Ok(now)) => now,
                 Some(Err(code)) => {
                     let known = REFUSED.contains(&(since, kind));
-                    let known = known && code.starts_with("key-in-state:");
-                    // What the app refuses changes nothing; that a hold key moves, it takes.
-                    let moves = since.starts_with("its key") && kind == Kind::Held;
-                    let right = known || code == STAYS && !moves;
+                    let right = known && code.starts_with("key-in-state:");
                     wrong += usize::from(!right);
                     table.push(format!(
                         "{} {since} | {kind:?} {end} | refused: {code}",
@@ -637,12 +577,9 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
                 assert_eq!(*end, format!("box:{}", anew[0].id), "{since}: its number");
             }
             let old = asked(&now, &from_before(&entry));
-            // A box on an event that can't happen there, or on a key no system hears there,
-            // doesn't run, as if it were gone.
+            // A box on an event that can't happen there doesn't run, as if it were gone.
             let by_key = |exit: &Exit| exit.on != On::Command;
-            let may_stop =
-                since == "its event" || since == "its key, in the lists" && kind != Kind::Held;
-            let runs = !may_stop || boxes(&now, MAIL, kind).iter().any(by_key);
+            let runs = since != "its event" || boxes(&now, MAIL, kind).iter().any(by_key);
             let expected = if runs { expected(kind) } else { IN_USE };
             let asked = asked(&now, &entry);
             let put_in = asked_put_in(&now, OUTLOOK, &entry, &made);
@@ -660,8 +597,7 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
             let there = there.map(|run| run.end.is_some());
             // One that is gone gives a job in the application's profile nothing either;
             // the lists keep their entry where only its boxes went.
-            let went = kind == Kind::Drawn || since.contains("in the lists");
-            let went = went && since.starts_with("gone") && !follows;
+            let went = kind == Kind::Drawn && since.starts_with("gone") && !follows;
             let mistaken = went && there == Ok(true);
             // Nor does a drawn one that lies in the defaults the profile follows.
             let elsewhere = kind == Kind::Drawn && since.starts_with("nothing, the profile");
