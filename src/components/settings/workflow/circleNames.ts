@@ -5,7 +5,7 @@ import { either } from "@/lib/keyedText";
 import { keysOfExit } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { oneTapOf } from "./landing";
-import { actionsInWords, boxEvent } from "./wayWords";
+import { actionsInWords, boxEvent, shownEvent } from "./wayWords";
 import { commandAsTyped } from "./workflowEdits";
 
 /** Where a circle's name stands: alone, or after the words "leads to",
@@ -140,6 +140,19 @@ export const exitName = (
   const keys = keysOfExit(exit).map((one) => formatKeyCombination(one, os, t));
   return `${t(`settings.workflow.edit.events.${exit.on}`)} ${either(keys)}`;
 };
+
+/** The title of the field at `box`: what one clicked, as it stands there;
+ * `shown`: with its keys marked. */
+export const boxTitle = (
+  box: DrawnBox,
+  drawn: Drawn,
+  t: T,
+  shown = false,
+): string =>
+  t("settings.workflow.edit.boxIn", {
+    event: shown ? shownEvent(box, t) : box.event,
+    circle: drawnName(box.from, drawn, t, "in"),
+  });
 
 /** The boxes of `exits` in the picture, each once, by what happens and the
  * state it stands in. */
