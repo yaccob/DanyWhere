@@ -4,9 +4,9 @@
 //! the profile it ends in, as the workflow's run follows a key into the
 //! same state of the other profile's workflow (`workflow::same_state`),
 //! never an end that happens to have the same id there; where the key
-//! means nothing there, the recording ends all the same (A239, 4), as the
-//! profile it ends in says for an end no key makes
-//! (`app_profiles::settle_at_end`). A recording never stays hanging, and no
+//! means nothing there, the recording ends all the same, as the profile it
+//! ends in says for letting go or for a press by no key of it (A526, A569;
+//! `app_profiles::settle_at_end`). A recording never stays hanging, and no
 //! text gets lost.
 
 use super::EndChoice;

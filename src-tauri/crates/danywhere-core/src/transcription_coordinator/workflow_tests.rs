@@ -578,9 +578,10 @@ fn a_held_key_ends_as_what_it_means_in_the_profile_switched_to() {
 
 #[test]
 fn a_held_key_that_means_nothing_in_the_profile_switched_to_ends_as_it_began() {
-    // A239, 4, the case without a meaning: B has nothing on ⌃Space. Its
-    // release ends the recording all the same, with the end of A, the
-    // profile it began in; no recording stays hanging.
+    // B has nothing on ⌃Space. Its release ends the recording all the same, and
+    // the run says the end of A, where it was read; what becomes of the text is
+    // B's to say (`app_profiles::settle_at_end`, A526, A569). No recording stays
+    // hanging.
     let mut b = crate::workflow::tests::users_keys::users_keys();
     b.start_keys[0].shortcut = "f5".to_string();
     b.hold_keys
@@ -607,12 +608,12 @@ fn a_held_key_that_means_nothing_in_the_profile_switched_to_ends_as_it_began() {
 
 #[test]
 fn a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began() {
-    // A239, 4, what the key means in B: B has only a start shortcut on
+    // What the key means in B: B has only a start shortcut on
     // ⌃Space, no hold, and the release of a start shortcut means nothing.
     // The coordinator hears of the change at the key's next edge, its
     // release: held past its hold time by then, the press was a hold in A,
-    // where it began, and its release ends the recording with A's end
-    // (`end_keys::followed`), as the workflow's run, which finds no circle
+    // where it began, and the run says its release as A's end, whose text is
+    // B's to say (`app_profiles::settle_at_end`, A526, A569), as the workflow's run, which finds no circle
     // in B that means the same, ends it in A's workflow. Let go of before
     // its hold time, it was a tap: the recording goes on, locked, and B's
     // start shortcut, pressed again, ends it with B's end. No recording

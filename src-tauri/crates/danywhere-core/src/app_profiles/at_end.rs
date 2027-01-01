@@ -75,10 +75,11 @@ pub fn settle_at_end(
 /// made it (a command, a service, a button), or where the workflow it took its
 /// exit in (`ended`; an empty one where the key has none there) is that
 /// profile's: then it counts as it is. Else it is the
-/// end of the same key there (A239, 4). Where that means nothing there, the
-/// profile it was read in only said that the key ends the recording: the end is
-/// `own`'s as a press of its first start shortcut (`end_keys::fallback_end`), by
-/// no key of it ([`EndChoice::ByNoKey`]), after an instruction where that key
+/// end of the same key there. Where that means nothing there, the profile it was
+/// read in only said that the key ends the recording, and the end is `own`'s
+/// (A526), by no key of it ([`EndChoice::ByNoKey`]): letting go of a key that held
+/// the recording as its first hold shortcut, a press, and letting go where it has
+/// none, as its first start shortcut (A569), after an instruction where that key
 /// was one.
 pub(crate) fn in_the_profile_it_ends_in(
     stored: &AppSettings,
@@ -95,10 +96,12 @@ pub(crate) fn in_the_profile_it_ends_in(
         crate::workflow::stored::followed(stored, values)
     };
     let its = own.map_or(&stored.active_profile_id, |own| &own.id);
-    let elsewhere = ended.filter(|(ran, exit)| {
-        let by = (ran.kept.made.workflow.exits.iter()).find(|one| one.id == *exit);
-        ran.layer != *its && (exit.is_empty() || by.is_some_and(|one| one.on != On::Command))
+    let on = ended.and_then(|(ran, exit)| {
+        let mut exits = ran.kept.made.workflow.exits.iter();
+        exits.find(|one| one.id == *exit).map(|one| &one.on)
     });
+    let by_key = |exit: &str| exit.is_empty() || on.is_some_and(|on| *on != On::Command);
+    let elsewhere = ended.filter(|(ran, exit)| ran.layer != *its && by_key(exit));
     // The older way says an end in the ids of the profile it began in, a press in
     // those of the one in front.
     let older = !switched_on() && start != own && !end.is_a_press();
@@ -111,7 +114,15 @@ pub(crate) fn in_the_profile_it_ends_in(
     if let Some(end) = followed(&read, &own, end) {
         return end;
     }
-    let first = service_end(&own, false).unwrap_or(EndChoice::Start(String::new()));
+    let let_go = match end {
+        EndChoice::Held(_) => true,
+        EndChoice::OfBox(_) => on == Some(&On::Release),
+        _ => false,
+    };
+    let hold = own.hold_keys.first().filter(|_| let_go);
+    let first = hold.map(|hold| EndChoice::Held(hold.id.clone()));
+    let first = first.or_else(|| service_end(&own, false));
+    let first = first.unwrap_or(EndChoice::Start(String::new()));
     match end.after_instruction_key() {
         true => first.by_no_key().with_instruction_key(),
         false => first.by_no_key(),
