@@ -717,5 +717,7 @@ fn an_end_without_a_key_ends_as_the_profile_in_front_says() {
     ]);
 }
 
+#[path = "workflow_all_ends_tests/second_reader.rs"]
+mod second_reader;
 #[path = "workflow_who_hears_tests.rs"]
 mod who_hears;
