@@ -191,6 +191,49 @@ fn ended_as(
     snapshot.made_with(1)
 }
 
+/// Every key's box names a server's model, and the profile another one: a command and
+/// the overlay's button ask for the box's, since they stand for its key; an end that
+/// nobody chose stands for none and asks for the profile's.
+#[test]
+fn a_command_asks_the_server_for_the_model_its_key_s_box_names() {
+    let settings = two(Here::AtServer, Here::None);
+    let without_a_box = |end| ended_as(&settings, &end, None, false);
+    let own = settings.selected_model.clone();
+    for (made, said, why) in [
+        (made(&settings, On::Press, false), mails(), "pressed"),
+        (made(&settings, On::Command, false), mails(), "a command"),
+        (without_a_box(EndChoice::InsertOnly), mails(), "the button"),
+        (without_a_box(EndChoice::AsSpoken), own, "nobody chose it"),
+    ] {
+        assert_eq!(made.values.selected_model, said, "{why}");
+    }
+}
+
+/// Mail itself recognizes here, and every key's box there names a server's model: the
+/// box of the end counts, and a command, which names none, stays here.
+#[test]
+fn a_recording_goes_to_the_server_a_box_of_the_profile_in_front_names() {
+    let mut settings = two(Here::None, Here::AtServer);
+    settings.profiles[0].values.selected_model = on_this();
+    for (on, said) in [
+        (On::Press, mails()),
+        (On::Release, mails()),
+        (On::Command, on_this()),
+    ] {
+        let why = format!("{on:?}");
+        let made = made(&settings, on, false);
+        let mut e = entry(vec![transcription("hallo")]);
+        e.id = made.entry_id;
+        let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+        let heard = ports.take().into_iter();
+        let heard: Vec<_> = heard
+            .filter(|call| matches!(call, RedoCall::Transcribe(_)))
+            .collect();
+        assert_eq!(heard, [RedoCall::Transcribe(said)], "{why}");
+    }
+}
+
 /// The same profile, chosen by the application in front: nothing is heard again, at
 /// the end of the dictation or as its text goes in later ("Paste Last Transcript"
 /// and the service), where every box of a key recognizes here.
