@@ -308,22 +308,12 @@ const REACHED: &[(&str, &str, Named)] = &[
         ],
     ),
     (
-        "the pill that names the end",
+        "both keys held",
         "factory",
-        &[
-            (
-                "the key held, then in its grace",
-                "0 press $key, 500 look at the pill, 1000 release $key, 1020 look at the pill, 1500 finished",
-            ),
-            (
-                "the instruction's key held",
-                "0 press $key, 500 press $spoken, 900 look at the pill, 1000 release $spoken, 1100 release $key, 1500 finished",
-            ),
-            (
-                "no key held",
-                "0 press $key, 60 release $key, 500 look at the pill, 1000 press $ends, 1060 release $ends, 1500 finished",
-            ),
-        ],
+        &[(
+            "the instruction's key goes up first",
+            "0 press $key, 500 press $spoken, 1000 release $spoken, 1100 release $key, 1500 finished",
+        )],
     ),
     (
         "back to rest while something runs, and a crash",

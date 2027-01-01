@@ -347,8 +347,6 @@ fn kept_of(
 pub(super) struct WaysToEnd {
     /// Whether a key holds it.
     pub held: bool,
-    /// The end that key's release would make, as asked before it.
-    pub asked: Option<EndChoice>,
     /// Each way it can end, and the end that makes, as the coordinator
     /// hands it over.
     pub ends: Vec<(String, EndChoice)>,
@@ -805,51 +803,17 @@ impl Today {
     /// application in front itself.
     fn edge(&mut self, ms: u64) {
         let at = self.at(ms);
-        let keys = self.keys_now();
-        self.state
-            .follow
-            .offer_in(keys.workflow, keys.layer, Some(at));
-    }
-
-    /// The keys that apply now, as a key's edge hands them over.
-    fn keys_now(&self) -> KeysNow {
         let offered = match &self.changed_here {
             Some((_, changed)) => changed.clone(),
             None => self.workflow.clone(),
         };
-        KeysNow {
-            workflow: Some(offered),
-            layer: Some(format!("profile_{}", self.keys_layer)),
-            hold_threshold: Duration::from_millis(HOLD_MS),
-        }
+        let layer = format!("profile_{}", self.keys_layer);
+        self.state
+            .follow
+            .offer_in(Some(offered), Some(layer), Some(at));
     }
 
-    /// While a key holds the recording at `ms`: the end it would make if it
-    /// were let go of then, as asked ([`super::if_let_go`]), and the end it
-    /// makes when it is; `None`: none.
-    pub(super) fn asked_and_let_go(
-        &self,
-        ms: u64,
-    ) -> Option<(Option<EndChoice>, Option<EndChoice>)> {
-        let mut today = self.clone().busy();
-        today.time_until(ms);
-        if !today.state.key_holds() {
-            return None;
-        }
-        let key = match &today.state.instruction {
-            Some(press) if today.state.instruction_key_down() => press.key.clone(),
-            _ => today.state.hold.as_ref()?.keys.clone(),
-        };
-        let would = (today.state.clone()).end_if_let_go(today.keys_now(), today.at(ms));
-        today.last_end = None;
-        today.key(ms, Box::leak(key.into_boxed_str()), false);
-        today.time_until(ms + RELEASE_GRACE.as_millis() as u64);
-        Some((would, today.last_end))
-    }
-
-    /// How the recording that shows at `ms` can end from there: the end the
-    /// key that holds it would make by its release, as asked
-    /// ([`super::if_let_go`]), and the ends it then makes. The key that
+    /// How the recording that shows at `ms` can end from there. The key that
     /// holds it is let go of; where that ends nothing (a tap, which locks
     /// it) or no key holds it, another key of those `down` is let go of, a
     /// command from outside comes, or a shortcut registered then is pressed
@@ -866,7 +830,6 @@ impl Today {
         if !today.recording() || today.state.is_secret() {
             return None;
         }
-        let mut asked = None;
         let mut at = ms;
         let held = today.state.key_holds();
         if held {
@@ -874,7 +837,6 @@ impl Today {
                 Some(press) if today.state.instruction_key_down() => press.key.clone(),
                 _ => today.state.hold.as_ref()?.keys.clone(),
             };
-            asked = (today.state.clone()).end_if_let_go(today.keys_now(), today.at(ms));
             today.last_end = None;
             today.feed(Key::Up(ms, Box::leak(key.into_boxed_str())), &[]);
             at += RELEASE_GRACE.as_millis() as u64;
@@ -882,7 +844,6 @@ impl Today {
             if let Some(end) = today.last_end.take() {
                 return Some(WaysToEnd {
                     held,
-                    asked,
                     ends: vec![("let go".to_string(), end)],
                 });
             }
@@ -892,7 +853,6 @@ impl Today {
             if !today.recording() {
                 return Some(WaysToEnd {
                     held,
-                    asked,
                     ends: Vec::new(),
                 });
             }
@@ -930,7 +890,7 @@ impl Today {
                 then.last_end.map(|end| (way, end))
             })
             .collect();
-        Some(WaysToEnd { held, asked, ends })
+        Some(WaysToEnd { held, ends })
     }
 
     /// Another key, one no list names, tapped: it reaches the app in front

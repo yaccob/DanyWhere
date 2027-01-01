@@ -220,36 +220,8 @@ impl ByRules {
         })
     }
 
-    /// The end letting go of the key that holds the recording at `at` would
-    /// make, where the keys of `kept` apply; none where it ends nothing.
-    pub(in super::super) fn end_if_let_go(
-        &self,
-        kept: Option<&Arc<Kept>>,
-        layer: Option<&str>,
-        at: Instant,
-    ) -> Option<EndChoice> {
-        let mut run = self.clone();
-        run.follows(kept, layer, false, at);
-        let down: Vec<String> = run
-            .place
-            .down
-            .iter()
-            .map(|down| down.keys.clone())
-            .collect();
-        down.into_iter().rev().find_map(|keys| {
-            let mut run = run.clone();
-            let now = run.ms(at);
-            let mut effects = Vec::new();
-            run.happens(&Happening::Release(keys), now, &mut effects);
-            effects.into_iter().find_map(|effect| match effect {
-                Effect::Stop { end, .. } => Some(end),
-                _ => None,
-            })
-        })
-    }
-
     /// Whether a key holds a recording that shows.
-    pub(in super::super) fn key_holds(&self) -> bool {
+    pub(super) fn key_holds(&self) -> bool {
         self.phase().records_shown() && self.is_held()
     }
 }

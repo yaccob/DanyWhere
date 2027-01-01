@@ -47,6 +47,15 @@ impl Offering {
 }
 
 impl CoordinatorState {
+    /// Whether a key holds the recording: its start or hold shortcut's
+    /// press, not locked, or the instruction key's that cut it, not tapped.
+    /// Not one still secret, whose release would be a tap.
+    pub(super) fn key_holds(&self) -> bool {
+        self.recording_binding().is_some()
+            && !self.is_secret()
+            && (self.instruction_key_down() || (self.session_holds() && !self.is_locked()))
+    }
+
     /// Another workflow's keys apply from `at` on, and no key moved; also
     /// where a press starts now that waited for the work on the text before,
     /// and the run is back in the workflow it was made in.

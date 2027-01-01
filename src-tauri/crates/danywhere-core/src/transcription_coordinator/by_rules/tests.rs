@@ -218,7 +218,6 @@ impl Both {
         self.begun_over |= self.stayed.is_some() && self.new.begins_over_a_tap();
         self.stayed
             .take_if(|_| !self.begun_over && !self.new.records_secretly());
-        self.each(told::asks);
     }
 
     /// The one thing done otherwise that is meant. The application in front changes

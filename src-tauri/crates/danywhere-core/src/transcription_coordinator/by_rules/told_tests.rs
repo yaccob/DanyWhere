@@ -7,7 +7,6 @@
 use std::sync::Arc;
 
 use super::super::side_by_side::today::Told as Key;
-use super::super::today::HOLD_MS;
 use super::super::workflow_states::app::worked_out;
 use super::*;
 use crate::key_reports::GRACE_MS;
@@ -39,16 +38,13 @@ pub(in super::super) enum Word {
     /// The state shown of the workflow whose keys apply, and why it changed.
     Stands(u32, Option<CircleChange>),
     Panicked,
-    /// What [`PhaseBoard::end_if_let_go`] answers, where it is something else
-    /// than at the last thing a hand did.
-    IfLetGo(Option<EndChoice>),
 }
 
 /// Which of them, for the counts.
 pub(in super::super) type Kind = &'static str;
 
 /// Those a recorder can leave out, so that a test sees each one missed.
-const KINDS: [Kind; 14] = [
+const KINDS: [Kind; 13] = [
     "phase",
     "phase_changed",
     "tapped",
@@ -62,7 +58,6 @@ const KINDS: [Kind; 14] = [
     "instruction_key_let_go",
     "workflow_followed",
     "stands",
-    "end_if_let_go",
 ];
 
 impl Word {
@@ -83,7 +78,6 @@ impl Word {
             Self::Followed(_) => "workflow_followed",
             Self::Stands(..) => "stands",
             Self::Panicked => "panicked",
-            Self::IfLetGo(_) => "end_if_let_go",
         }
     }
 
@@ -182,19 +176,6 @@ impl App {
 }
 
 impl Desk {
-    /// The end the board says the key that holds would make now.
-    fn if_let_go(&self) -> Option<EndChoice> {
-        let keys = || {
-            let mut app = self.shared.app();
-            KeysNow {
-                workflow: Some(app.kept()),
-                layer: Some(app.layer_name()),
-                hold_threshold: Duration::from_millis(HOLD_MS),
-            }
-        };
-        self.board.end_if_let_go(keys, self.at())
-    }
-
     /// The desk with a board nobody else writes on.
     pub(super) fn on_its_own_board(&self) -> Self {
         let mut desk = self.clone();
@@ -271,21 +252,6 @@ fn without_the_rest_between(mut words: Vec<(u64, Word)>) -> Vec<(u64, Word)> {
         from = rests;
     }
     words
-}
-
-/// What the overlay asks for the name of the profile the dictation would end
-/// with, at any moment a key holds the recording.
-pub(super) fn asks(desk: &mut Desk) {
-    let answer = Word::IfLetGo(desk.if_let_go());
-    let mut app = desk.shared.app();
-    app.told.now = desk.now;
-    let kind = answer.kind();
-    let mut before = app.told.words.iter().rev();
-    let last = before.find(|(_, word)| word.kind() == kind);
-    let last = last.map_or(Word::IfLetGo(None), |(_, word)| word.clone());
-    if last != answer {
-        app.hears(answer);
-    }
 }
 
 impl Clone for Both {
@@ -478,10 +444,10 @@ fn apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Vec<(Kind, String)> {
         }
     }
     if apart.is_empty() {
-        // The question is the test's own, put after everything; the state's
-        // name may have its own moment, and the moments were looked at.
+        // The state's name may have its own moment, and the moments were
+        // looked at.
         let told = |words: &[(u64, Word)]| -> Vec<(u64, Word)> {
-            let told = |word: &Word| !matches!(word, Word::IfLetGo(_) | Word::Stands(..));
+            let told = |word: &Word| !matches!(word, Word::Stands(..));
             let words = words.iter().filter(|(_, word)| told(word));
             words.map(|(_, word)| (0, word.clone())).collect()
         };

@@ -8,8 +8,10 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 
-use super::super::super::if_let_go::tests::changed;
+use super::super::today::HOLD_MS;
+use super::super::workflow_states::Desk;
 use super::*;
 use crate::app_profiles::testing::FixedFrontmost;
 use crate::app_profiles::{
@@ -20,6 +22,13 @@ use crate::end_keys::EndChoice;
 use crate::profiles::{Profile, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::surface::testing::RecordingSurface;
+use crate::workflow::edit::{Edit, Target};
+use crate::workflow::stored::{edit_layer, settle, Source};
+use crate::workflow::{Action, Exit, Kept, On, Origin, REST};
+
+const MAC: KeyPlatform = KeyPlatform::Macos;
+/// The profile of Mail ([`APPS`]).
+const MAIL: &str = "mail";
 
 /// The applications that can be in front: one without a profile, and one
 /// per profile.
@@ -34,6 +43,107 @@ const APPS: [&str; 5] = [
 /// How many sequences each set of profiles runs with each keyboard library;
 /// 80 compare some 11 000 ends and take minutes.
 const SEQUENCES: usize = 3;
+
+/// The workflow `values` make on macOS with handy-keys.
+fn kept(values: &ProfileValues) -> Arc<Kept> {
+    let kept = crate::workflow::make(values, 300, MAC, HANDY_KEYS);
+    assert!(kept.runs);
+    Arc::new(kept)
+}
+
+/// The user's keys in the defaults, whose workflow is changed: letting go
+/// of ⌃Space held ends as ⌃↩'s hold does, not as its own. Choosing by
+/// application: Mail has all of the defaults' hold shortcuts but `without`,
+/// and starts on F5.
+fn changed(without: &[&str]) -> AppSettings {
+    let facts = crate::settings::SystemFacts {
+        platform: Some(MAC),
+        ..crate::settings::SystemFacts::default()
+    };
+    let mut settings = crate::settings::get_default_settings_for(&facts);
+    crate::workflow::tests::users_keys::users_keys().apply_to(&mut settings);
+    settings.profile_auto_by_app = true;
+    settings.keyboard_implementation = HANDY_KEYS;
+    settings.hold_threshold_ms = 300;
+    crate::profiles::ensure_profiles(&mut settings);
+    let mut mail = crate::profiles::profile_for_test(&settings, MAIL, "Mail", |values| {
+        values
+            .hold_keys
+            .retain(|hold| !without.contains(&hold.id.as_str()));
+        values.start_keys[0].shortcut = "f5".to_string();
+    });
+    mail.apps = vec![APPS[1].to_string()];
+    mail.own.insert("post_process_mode".to_string());
+    mail.own_entries.insert(
+        "hold_keys".to_string(),
+        crate::profile_layers::OwnEntries {
+            own: Default::default(),
+            off: without.iter().map(|id| id.to_string()).collect(),
+            gone: Default::default(),
+        },
+    );
+    settings.profiles.push(mail);
+    settle(&mut settings, MAC, None);
+
+    let values = ProfileValues::from_settings(&settings);
+    let made = kept(&values).made.clone();
+    let release_of = |keys: &str| -> Exit {
+        made.workflow
+            .exits
+            .iter()
+            .find(|exit| {
+                exit.on == On::Release
+                    && crate::workflow::complete::testing::rests(&made.workflow.exits, exit.to)
+                    && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
+                    && exit
+                        .keys
+                        .as_deref()
+                        .is_some_and(|of| crate::key_sides::identical_press(of, keys))
+                    && matches!(
+                        made.origins.get(&exit.id),
+                        Some(Origin::Ends(EndChoice::Held(_)))
+                    )
+            })
+            .unwrap_or_else(|| panic!("a release of {keys} that ends"))
+            .clone()
+    };
+    let (own, other) = (release_of("ctrl+space"), release_of("ctrl+return"));
+    edit_layer(
+        &mut settings,
+        DEFAULT_PROFILE_ID,
+        &Edit::Several {
+            edits: vec![
+                Edit::RemoveExit {
+                    exit: own.id.clone(),
+                },
+                Edit::AddExit {
+                    from: Target::Circle(own.from),
+                    on: On::Release,
+                    keys: own.keys.clone(),
+                    ms: None,
+                    to: Target::Circle(REST),
+                    steps: other.steps.clone(),
+                    like: Some(other.id.clone()),
+                },
+            ],
+        },
+        MAC,
+    )
+    .expect("the change goes in");
+    settle(&mut settings, MAC, None);
+    let (_, source) = crate::workflow::stored::runs(
+        &ProfileValues::from_settings(&settings),
+        300,
+        MAC,
+        HANDY_KEYS,
+    );
+    assert_eq!(source, Source::Stored, "the changed workflow runs");
+    assert_ne!(
+        kept(&ProfileValues::from_settings(&settings)).made.workflow,
+        made.workflow
+    );
+    settings
+}
 
 /// The user's keys in the defaults with a changed workflow, Mail without
 /// the hold shortcuts `without` ([`changed`]), and a profile each with
@@ -137,18 +247,11 @@ impl World {
         ProfileValues::from_settings(&settings_now(self.stored(now), self.front(now).as_deref()))
     }
 
-    /// What the pill names of a dictation begun with `start` while the key
-    /// that holds its recording would end it by `asked`, and what once `end`
-    /// ended it.
-    fn names_and_ends(
-        &self,
-        now: Now,
-        start: Option<&DictationProfile>,
-        asked: &Option<EndChoice>,
-        end: &EndChoice,
-    ) -> Names {
+    /// What the pill names of a dictation begun with `start` while its
+    /// recording runs, and what once `end` ended it.
+    fn names_and_ends(&self, now: Now, start: Option<&DictationProfile>, end: &EndChoice) -> Names {
         let start_id = start.map(|own| &own.id);
-        let key = format!("{now:?} {start_id:?} {asked:?} {end:?}");
+        let key = format!("{now:?} {start_id:?} {end:?}");
         if let Some(known) = self.known.borrow().get(&key) {
             return known.clone();
         }
@@ -225,13 +328,12 @@ fn compare(
             (true, false) => counted.tapped += 1,
             (false, _) => counted.locked += 1,
         }
-        let names = world.names_and_ends(now, start, &ways.asked, end);
+        let names = world.names_and_ends(now, start, end);
         counted.another_profile += usize::from(names.another);
         if names.named != names.ends_with {
             counted.differ.push(format!(
-                "{now:?} from {:?}, {way} ({end:?}, asked {:?}): {names:?}",
+                "{now:?} from {:?}, {way} ({end:?}): {names:?}",
                 start.map(|own| &own.id),
-                ways.asked,
             ));
         }
     }
@@ -347,4 +449,58 @@ fn the_pill_names_the_profile_every_way_to_end_the_recording_ends_with() {
         all.differ.len(),
         (all.differ.iter().take(20).cloned().collect::<Vec<_>>()).join("\n")
     );
+}
+
+/// ⌃Space held in the profile in use and let go of in Mail, which has none of
+/// the hold shortcuts `without`, by the run that decides in the app ([`Desk`]):
+/// how the recording ends, the profile its dictation ends in, and the one its
+/// pill names right before.
+fn held_into_mail(without: &[&str]) -> (EndChoice, Option<String>, Option<String>) {
+    let stored = changed(without);
+    let mut desk = Desk::new(&stored, MAC, HANDY_KEYS);
+    desk.press("ctrl+space");
+    desk.until(desk.now + 100);
+    desk.profile(Some(MAIL));
+    desk.until(desk.now + 3 * HOLD_MS);
+    assert!(desk.records(), "⌃Space holds it");
+    let named = shown_if_it_ended_now(&stored, None, Some(APPS[1]));
+    desk.release("ctrl+space");
+    assert!(!desk.records(), "its release ends it");
+    let end = {
+        let app = desk.shared.app();
+        assert_eq!(app.ended.len(), 1);
+        app.ended[0].0.clone()
+    };
+    let current = CurrentDictation::default();
+    settle_at_end(
+        &stored,
+        &current,
+        Some(APPS[1]),
+        &RecordingSurface::default(),
+        &|_| {},
+        &end,
+        "ctrl+space",
+    );
+    let ends_in = current.own().map(|own| own.id);
+    (end, ends_in, named.map(|named| named.name))
+}
+
+/// Letting go of ⌃Space ends as ⌃↩'s hold, by the changed workflow, though
+/// ⌃Space itself means nothing in Mail; whether Mail has that one or not, the
+/// dictation is Mail's, and the pill says so before.
+#[test]
+fn with_a_changed_workflow_the_pill_names_the_profile_the_held_key_s_end_goes_to() {
+    for without in [
+        &["hold_ctrl_space"][..],
+        &["hold_ctrl_space", "hold_ctrl_return"][..],
+    ] {
+        let (end, ends_in, named) = held_into_mail(without);
+        assert_eq!(
+            end,
+            EndChoice::Held("hold_ctrl_return".to_string()),
+            "{without:?}"
+        );
+        assert_eq!(ends_in.as_deref(), Some(MAIL), "{without:?}");
+        assert_eq!(named.as_deref(), Some("Mail"), "{without:?}");
+    }
 }

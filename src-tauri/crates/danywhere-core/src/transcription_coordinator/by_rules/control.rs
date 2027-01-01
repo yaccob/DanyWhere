@@ -450,7 +450,6 @@ impl<R: EffectRunner> Control<R> {
                 self.runner.server_audio_may_go();
             }
         }
-        self.reported.keep_rules(&self.rules);
         self.publish_standing(why);
         announce(&mut self.runner, &mut self.reported, phase);
         let followed = self.rules.followed();

@@ -143,7 +143,7 @@ pub fn forget() {
 
 /// Runs `work` with this thread's lines below Warn dropped: for a question
 /// that plays a step without carrying it out, whose lines would say that
-/// it happened (`PhaseBoard::end_if_let_go`). Where the thread holds its
+/// it happened (`CoordinatorState::look_at_offer`). Where the thread holds its
 /// lines already, they are held with the rest.
 pub fn without_lines<R>(work: impl FnOnce() -> R) -> R {
     if holding() {

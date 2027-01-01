@@ -1,7 +1,6 @@
 //! What the coordinator thread carries out ([`run_effect`]) and tells after
 //! each step: the dictation's phase, on the board and to the runner once per
-//! change, the state a key holds the recording in
-//! ([`PhaseBoard::end_if_let_go`]) and the workflow the recording follows.
+//! change, and the workflow the recording follows.
 
 use super::*;
 
@@ -33,12 +32,6 @@ impl Reported {
         }
     }
 
-    /// The run by the workflow's rules after its last step, while a key holds
-    /// its recording ([`PhaseBoard::end_if_let_go`]).
-    pub(super) fn keep_rules(&self, rules: &super::by_rules::ByRules) {
-        self.board.keep_rules(rules);
-    }
-
     /// The same on a board of its own.
     #[cfg(test)]
     pub(super) fn moves_to(&mut self, board: PhaseBoard) {
@@ -60,7 +53,6 @@ pub(super) fn publish_phase(
     state: &mut CoordinatorState,
     reported: &mut Reported,
 ) {
-    reported.board.keep_held(state);
     publish_standing(runner, state, reported);
     announce(runner, reported, state.phase());
     if state.follow.followed() != reported.followed {

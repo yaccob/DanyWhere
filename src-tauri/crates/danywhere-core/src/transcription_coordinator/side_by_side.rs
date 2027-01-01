@@ -159,9 +159,6 @@ enum What {
     /// Whether another app holds the keys from now on (macOS Secure Input):
     /// they come through the system's shortcuts then.
     Locked(bool),
-    /// The overlay asks which end the key that holds the recording would
-    /// make if it went up now: its pill names the profile of that one.
-    Looks,
 }
 
 /// Something that goes in, and when, in ms since the beginning.
@@ -205,9 +202,6 @@ enum Seen {
     ToApp(String),
     /// The person is told that an update holds the start off.
     StartHeld,
-    /// How the recording would end if the key that holds it went up now;
-    /// none: it wouldn't.
-    WouldEnd(Option<Outcome>),
 }
 
 /// What the overlay and the tray show.

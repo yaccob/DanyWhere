@@ -916,93 +916,33 @@ a command, read in another profile, factory
   1500 finished                  => [nothing]
 
 
-# the pill that names the end
+# both keys held
 
-the key held, then in its grace, factory
+the instruction's key goes up first, factory
   on macos with handy-keys, macos with tauri
-  from part 4
-     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
-   500 look at the pill          => let go of now it would end: as spoken, inserted, then " "
-  1000 release ctrl+space        => nothing
-  1020 look at the pill          => let go of now it would end: as spoken, inserted, then " "; ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space
-  1500 finished                  => [nothing]
-
-the key held, then in its grace, factory
-  on windows with handy-keys, windows with tauri
-  from part 4
-     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
-   500 look at the pill          => let go of now it would end: as spoken, inserted
-  1000 release ctrl+space        => nothing
-  1020 look at the pill          => let go of now it would end: as spoken, inserted; ends: as spoken, inserted; [at work]; keys: ctrl+space
-  1500 finished                  => [nothing]
-
-the key held, then in its grace, factory
-  on linux with handy-keys, linux with tauri
-  from part 4
-     0 press ctrl+alt+space      => records the text; [records, held]; keys: ctrl+alt+shift+space ctrl+alt+space
-   500 look at the pill          => let go of now it would end: as spoken, inserted
-  1000 release ctrl+alt+space    => nothing
-  1020 look at the pill          => let go of now it would end: as spoken, inserted; ends: as spoken, inserted; [at work]
-  1500 finished                  => [nothing]
-
-the instruction's key held, factory
-  on macos with handy-keys, macos with tauri
-  from part 4
+  from part 3
      0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
    500 press tab                 => goes on to the instruction
-   900 look at the pill          => let go of now it would end: post-processed by the instruction with earlier dictations, inserted, then " "
   1000 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
   1100 release ctrl+space        => nothing
   1500 finished                  => [nothing]
 
-the instruction's key held, factory
+the instruction's key goes up first, factory
   on windows with handy-keys, windows with tauri
-  from part 4
+  from part 3
      0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
    500 press tab                 => goes on to the instruction
-   900 look at the pill          => let go of now it would end: post-processed by the instruction with earlier dictations, inserted
   1000 release tab               => ends: post-processed by the instruction with earlier dictations, inserted; [at work]; keys: ctrl+space
   1100 release ctrl+space        => nothing
   1500 finished                  => [nothing]
 
-the instruction's key held, factory
+the instruction's key goes up first, factory
   on linux with handy-keys, linux with tauri
-  from part 4
+  from part 2
      0 press ctrl+alt+space      => records the text; [records, held]; keys: ctrl+alt+shift+space ctrl+alt+space
    500 press ctrl+alt+shift+space => nothing
-   900 look at the pill          => let go of now it would end: as spoken, inserted
   1000 release ctrl+alt+shift+space => ends: as spoken, inserted; [at work]
   1100 release ctrl+alt+space    => nothing
-  1500 finished                  => [nothing]
-
-no key held, factory
-  on macos with handy-keys, macos with tauri
-  from part 4
-     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
-    60 release ctrl+space        => [records]
-   500 look at the pill          => let go of now it would go on
-  1000 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
-  1060 release ctrl+space        => nothing
-  1500 finished                  => [nothing]
-
-no key held, factory
-  on windows with handy-keys, windows with tauri
-  from part 4
-     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
-    60 release ctrl+space        => [records]
-   500 look at the pill          => let go of now it would go on
-  1000 press ctrl+space          => ends: post-processed, inserted; [at work]; keys: ctrl+space
-  1060 release ctrl+space        => nothing
-  1500 finished                  => [nothing]
-
-no key held, factory
-  on linux with handy-keys, linux with tauri
-  from part 4
-     0 press ctrl+alt+space      => records the text; [records, held]; keys: ctrl+alt+shift+space ctrl+alt+space
-    60 release ctrl+alt+space    => [records]
-   500 look at the pill          => let go of now it would go on
-  1000 press ctrl+alt+space      => ends: post-processed, inserted; [at work]
-  1060 release ctrl+alt+space    => nothing
   1500 finished                  => [nothing]
 
 

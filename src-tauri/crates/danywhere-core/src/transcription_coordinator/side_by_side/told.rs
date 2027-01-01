@@ -52,7 +52,6 @@ pub(super) fn event(what: &What) -> String {
         What::StartsHeld(false) => "update lets go".to_string(),
         What::Locked(true) => "keys taken by another app".to_string(),
         What::Locked(false) => "keys free again".to_string(),
-        What::Looks => "look at the pill".to_string(),
     }
 }
 
@@ -101,7 +100,6 @@ fn what(words: &str) -> What {
         "update lets go" => What::StartsHeld(false),
         "keys taken by another app" => What::Locked(true),
         "keys free again" => What::Locked(false),
-        "look at the pill" => What::Looks,
         "command toggle" => What::Command(TOGGLE),
         "command toggle_post_process" => What::Command(TOGGLE_POST_PROCESS),
         _ => panic!("{words:?} is no event"),
@@ -153,8 +151,6 @@ pub(super) fn seen(seen: &Seen) -> String {
         Seen::BrokeOff => "says that the dictation broke off".to_string(),
         Seen::ToApp(keys) => format!("the app gets {keys}"),
         Seen::StartHeld => "says that an update holds the start".to_string(),
-        Seen::WouldEnd(None) => "let go of now it would go on".to_string(),
-        Seen::WouldEnd(Some(end)) => format!("let go of now it would {}", ending("end:", end)),
         Seen::Ends(end) => ending("ends:", end),
     }
 }

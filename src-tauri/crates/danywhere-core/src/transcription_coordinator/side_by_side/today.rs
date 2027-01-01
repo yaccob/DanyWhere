@@ -694,18 +694,6 @@ impl Today {
         self.workflow_changed();
     }
 
-    /// What the overlay's pill asks (`overlay::follow::name_profile`).
-    fn looks(&mut self) {
-        let keys = KeysNow {
-            workflow: Some(self.side.app.kept()),
-            layer: Some(self.side.layer()),
-            hold_threshold: Duration::from_millis(HOLD_MS),
-        };
-        let end = self.board.end_if_let_go(|| keys, self.at());
-        let end = end.map(|end| self.side.outcome(&self.side.binding, &end));
-        self.side.sees(Seen::WouldEnd(end));
-    }
-
     fn workflow_changed(&mut self) {
         self.told = self.side.app.layer_name();
         self.command(Command::WorkflowChanged);
@@ -869,7 +857,6 @@ impl Flow for Today {
                 self.side.locked = *locked;
                 self.side.app.locks(*locked);
             }
-            What::Looks => self.looks(),
             What::Away | What::Waits => {}
         }
     }
