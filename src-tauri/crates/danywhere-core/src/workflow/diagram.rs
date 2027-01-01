@@ -6,8 +6,8 @@
 //! It is read from the evaluator ([`super::evaluator`]), never worked out a
 //! second time: every exit that can happen where a run is, is taken there,
 //! from rest on. What comes of it is drawn, by these rules:
-//! - a press that does nothing, or leaves its circle as it is and does
-//!   nothing, isn't drawn;
+//! - a press that leaves its circle as it is and does nothing is drawn back to
+//!   it: what it is there for says [`super::registration::by_state::ignored`];
 //! - a box that comes on no way from rest is drawn too, once, where its circle
 //!   is; a circle nothing leads to stands there without a line into it
 //!   ([`draw_the_others`]);
@@ -402,7 +402,7 @@ impl Label {
 type Way = (Label, Option<usize>);
 
 /// How the drawing shows the exit whose key `taken` names, or that the key `up`
-/// went up without one; none where it leaves it out.
+/// went up without one; none where it is neither.
 fn label_of(workflow: &Workflow, taken: Option<&str>, up: Option<String>) -> Option<Label> {
     let Some(name) = taken else {
         return up.map(|keys| Label {
@@ -416,9 +416,8 @@ fn label_of(workflow: &Workflow, taken: Option<&str>, up: Option<String>) -> Opt
     let id = &workflow.trigger(name)?.exit.id;
     let mut exits = workflow.exits.iter().enumerate();
     let (order, exit) = exits.find(|(_, exit)| exit.id == *id)?;
-    let nothing = exit.on == On::Press && exit.to == exit.from && exit.steps.is_empty();
     let named = |key: Trigger| key.keys.unwrap_or_default().trim().to_string();
-    (!nothing).then(|| Label {
+    Some(Label {
         order,
         on: match exit.on {
             On::Press => WorkflowMoves::Press,
@@ -463,7 +462,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     let other = other_key(workflow);
     // A key that isn't registered here never comes.
     let unheard =
-        |exit: Trigger| exit.on == On::Press && heard.is_some_and(|heard| !exit.is_heard(heard));
+        |exit: Trigger| exit.on == On::Press && heard.is_some_and(|heard| !exit.works(heard));
     let rest = drawn_on(Place::rest(), NOW_MS, workflow, &waited_for);
     let mut index: HashMap<Place, usize> = HashMap::from([(rest.clone(), 0)]);
     let mut runs = vec![rest];
@@ -778,7 +777,7 @@ pub fn unreached(
         let mut exits = workflow.exits.iter();
         let exit = exits.find(|exit| transition.exit.as_ref() == Some(&exit.id));
         transition.on == WorkflowMoves::Press
-            && exit.is_some_and(|exit| !exit.triggers().any(|key| key.is_heard(heard)))
+            && exit.is_some_and(|exit| !exit.triggers().any(|key| key.works(heard)))
     };
     // Every drawn key is heard: everything drawn is come to.
     if !diagram.transitions.iter().any(unheard) {

@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Punta su uno stato e appare un «+»: aggiunge lì una transizione."
       },
+      "ignored": {
+        "box": {
+          "to_app": "nessuna azione, il tasto va all'app in primo piano",
+          "caught": "nessuna azione, il tasto viene intercettato",
+          "caught_here": "nessuna azione, il tasto viene intercettato"
+        },
+        "says": {
+          "to_app": "Qui non fa nulla e va all'app in primo piano.",
+          "caught": "Qui non fa nulla. L'app in primo piano non riceve il tasto, perché fa qualcosa in un altro stato.",
+          "caught_here": "Qui non fa nulla. L'app in primo piano non riceve il tasto."
+        },
+        "keepsOff": "Senza questa transizione varrebbe {{box}} finché {{keys}} è premuto."
+      },
       "keys": {
         "title": "Tasti in questo stato",
         "none": "Ancora nessun tasto.",
@@ -3560,8 +3573,7 @@
         "afterHere": "poi: di nuovo qui",
         "whileDown": "cosa funziona finché è premuto",
         "onlyTo": "passa solo {{circle}}",
-        "onlyToRest": "torna solo a riposo",
-        "notDrawn": "Salvato, ma non visibile nel diagramma."
+        "onlyToRest": "torna solo a riposo"
       },
       "form": {
         "removeBox": "Elimina transizione",

@@ -102,6 +102,8 @@ fn a_workflow_unfolds_by_the_keys_down_and_ends_at_rest() {
             "0[] press space -> 1[space]: start_recording".to_string(),
             "1[space] press return -> rest: stop_recording · recognize · history · insert"
                 .to_string(),
+            // Where only a command leads to it, Space can go down.
+            "1[space] press space -> 1[space]: ".to_string(),
             "1[space] release space -> rest: discard_recording".to_string(),
             "1[space] time space -> 2[space]: ".to_string(),
             "2[space] release space -> rest: stop_recording · recognize · history · insert"
@@ -152,7 +154,14 @@ fn every_entry_is_drawn(workflow: &Workflow, name: &str) -> usize {
             let keys: Vec<String> = keys.map(str::to_string).collect();
             let steps = exit.steps.iter().map(|step| step.action.name().to_string());
             let on = exit.on.clone();
-            (exit.id.clone(), exit.from, on, keys, steps.collect(), exit.to)
+            (
+                exit.id.clone(),
+                exit.from,
+                on,
+                keys,
+                steps.collect(),
+                exit.to,
+            )
         })
         .collect();
     for entry in &stored {
@@ -952,14 +961,6 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                 }
                 continue;
             }
-            // A press that leaves its circle as it is and does nothing.
-            if ran
-                .taken
-                .iter()
-                .all(|exit| exit.on == On::Press && exit.to == exit.from && exit.steps.is_empty())
-            {
-                continue;
-            }
             let mut cur = Some(at);
             let mut missing = None;
             for exit in &ran.taken {
@@ -1173,13 +1174,11 @@ fn a_drawing_of_many_keys_is_the_run_s_and_has_the_ways_of_the_walk() {
             .filter(|exit| walked.contains(&exit.from))
             .filter(|exit| match exit.on {
                 On::Press => {
-                    let nothing = exit.to == exit.from && exit.steps.is_empty();
                     let keys = exit.keys.as_deref().unwrap_or_default();
-                    !nothing
-                        && walk.states.iter().any(|state| {
-                            state.circle == exit.from
-                                && !state.keys().iter().any(|down| same_key(down, keys))
-                        })
+                    walk.states.iter().any(|state| {
+                        state.circle == exit.from
+                            && !state.keys().iter().any(|down| same_key(down, keys))
+                    })
                 }
                 On::Release => walk.released.contains(&exit.id),
                 On::Time => walk.states.iter().any(|state| {
@@ -1203,7 +1202,7 @@ fn a_drawing_of_many_keys_is_the_run_s_and_has_the_ways_of_the_walk() {
 #[test]
 fn the_comparison_finds_a_drawing_that_differs_from_the_run() {
     let workflow = hold_space();
-    let right = diagram(&workflow);
+    let right = that_happens(&workflow, false);
     let found = against_run(&workflow, &right);
     assert!(found.is_empty(), "{found:?}");
     let index = |exit: &str| {

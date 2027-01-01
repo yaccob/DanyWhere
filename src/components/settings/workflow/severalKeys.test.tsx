@@ -674,16 +674,6 @@ test("the search finds a state by each key one of which is down there", async ()
   }
 });
 
-test("a transition the diagram doesn't show names no key to append where any of several may be pressed", async () => {
-  const { diagram } = viewOf(made(HIS));
-  const transitions = diagram.transitions.filter(({ on }) => on !== "release");
-  await show(HIS, { more: { diagram: { ...diagram, transitions } } });
-  await openState(3);
-  const does = saidText(field().getByTestId("workflow-state-keys"));
-  expect(does).toContain("append the pressed key");
-  expect(does).not.toContain("pressed key:");
-});
-
 test("a letter alone is no key for a release whose press is at rest, whichever of its keys comes first", async () => {
   await show([
     [0, "press", "f10 f9", 1, "start_recording"],

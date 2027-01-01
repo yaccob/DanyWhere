@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Wskaż stan, a pojawi się „+”: dodaje tam przejście."
       },
+      "ignored": {
+        "box": {
+          "to_app": "brak akcji, klawisz idzie do aplikacji na wierzchu",
+          "caught": "brak akcji, klawisz jest przechwytywany",
+          "caught_here": "brak akcji, klawisz jest przechwytywany"
+        },
+        "says": {
+          "to_app": "Nic tu nie robi i idzie do aplikacji na wierzchu.",
+          "caught": "Nic tu nie robi. Aplikacja na wierzchu nie dostaje klawisza, bo w innym stanie coś on robi.",
+          "caught_here": "Nic tu nie robi. Aplikacja na wierzchu nie dostaje klawisza."
+        },
+        "keepsOff": "Bez tego przejścia obowiązywałoby {{box}}, dopóki wciśnięty jest {{keys}}."
+      },
       "keys": {
         "title": "Klawisze w tym stanie",
         "none": "Nie ma jeszcze klawisza.",
@@ -3560,8 +3573,7 @@
         "afterHere": "potem: znowu tutaj",
         "whileDown": "co działa, dopóki jest wciśnięty",
         "onlyTo": "tylko przechodzi do {{circle}}",
-        "onlyToRest": "tylko wraca do spoczynku",
-        "notDrawn": "Zapisane, ale niewidoczne na diagramie."
+        "onlyToRest": "tylko wraca do spoczynku"
       },
       "form": {
         "removeBox": "Usuń przejście",

@@ -17,7 +17,7 @@ import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { jumpWaits } from "@/lib/settingJump";
 import type { PromptOrderEntry } from "@/bindings";
-import type { ValueWords } from "@/lib/workflowDiagram/fromView";
+import { ignoredWords, type ValueWords } from "@/lib/workflowDiagram/fromView";
 import {
   scopeValues,
   type LayeredSettings,
@@ -68,7 +68,6 @@ import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { usePictureKeys } from "./usePictureKeys";
 import { leaveField } from "@/lib/fieldSaves";
 import { useWorkflowChanges } from "./useWorkflowChanges";
-import { exitEvent } from "./wayWords";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowPanel } from "./WorkflowPanel";
@@ -706,13 +705,14 @@ export const WorkflowSettings: React.FC = () => {
           <BoxField
             {...fieldProps()}
             box={box}
-            notesOf={(of) =>
-              inPicture!
+            notesOf={(of) => [
+              ...ignoredWords(inPicture!.view!, of.exits, "says", os, t),
+              ...inPicture!
                 .view!.hints.filter((hint) =>
                   of.exits.includes(hint.exit ?? ""),
                 )
-                .map((hint) => hintSentence(hint, os, t, isDefaults))
-            }
+                .map((hint) => hintSentence(hint, os, t, isDefaults)),
+            ]}
             prompts={inPicture!.view!.prompts}
             valueWords={valueWords}
             opened={opened}

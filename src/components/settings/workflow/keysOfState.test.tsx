@@ -1,8 +1,8 @@
 // DanyWhere: a click on a state shows its keys (user, 2026-12-28: "dass ich
 // beim Leertaste auslassen nach Zustand 57 eine Textaufnahme starte", and he
 // didn't find where): what each does as it goes down and as it is let go of,
-// and where one is then, one click away. Also a key that is stored but has no
-// box in the picture (user, 2026-12-27, of F12).
+// and where one is then, one click away. Also a key that does nothing there and
+// stays.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import {
   act,
@@ -240,47 +240,90 @@ test("held past its hold time and let go of: the two moments of one key", async 
   );
 });
 
-test("a key without a box in the picture stands there too, and can be taken away", async () => {
-  const editing = structuredClone(OFF.editing);
-  const f12 = editing.exits.find(
-    ({ on, keys }) => on === "press" && keys === "f12",
-  )!;
-  editing.exits.push({ ...f12, id: "lost", keys: "f11" });
-  await show({ view: OFF.view, editing });
-  await openState(await numberOf("Off"));
-  const row = rows().find(([event]) => event === "press F11")!;
-  expect(row[1]).toBe("start text recording");
-  expect(row).toContain("Saved, but not shown in the diagram.");
-  const before = callsOf("editWorkflow").length;
-  await press(button("Remove “press F11”"));
-  expect(JSON.stringify(callsOf("editWorkflow").slice(before))).toContain(
-    '"op":"remove_exit","exit":"lost"',
-  );
+/** F9 starts a recording that ↩ drops; ⇥ does nothing there. */
+const IGNORED = editedBy(NOTHING_YET, {
+  op: "several",
+  edits: (
+    [
+      [0, "f9", 1, "start_recording"],
+      [1, "return", 0, "discard_recording"],
+      [1, "tab", 1],
+    ] as [number, string, number, string?][]
+  ).map(([from, keys, to, does]) => ({
+    op: "add_exit",
+    from: { circle: from },
+    on: "press",
+    keys,
+    to: { circle: to },
+    steps: does ? [{ do: does }] : [],
+    like: null,
+  })),
 });
-
-test("the factory's own exits without a box, a key that is taken and does nothing", async () => {
-  const editing = structuredClone(OFF.editing);
-  const at = editing.circle_names[0].circle;
-  editing.exits.push({
-    ...editing.exits[0],
-    id: "same",
-    from: at,
-    to: at,
-    keys: "tab",
+const ignoredShown = async (ignored?: WorkflowView["ignored"]) => {
+  if (typeof IGNORED === "string") throw new Error(IGNORED);
+  const view = viewOf(IGNORED);
+  await show({
+    view: ignored ? { ...view, ignored } : view,
+    editing: editingOf(IGNORED),
   });
-  await show({ view: OFF.view, editing });
-  await openState(await numberOf("Off"));
-  expect(
-    rows()
-      .find(([event]) => event === "press ⇥")!
-      .slice(1, 3),
-  ).toEqual([
+};
+
+test("a key that does nothing and stays has its transition as any other: in the state, in the list and with its own field", async () => {
+  await ignoredShown();
+  const listed = [
+    ...screen.getByTestId("workflow-list").querySelectorAll("tbody tr"),
+  ].map((row) => saidText(row));
+  expect(listed.find((row) => row!.includes("press ⇥"))).toContain(
+    "no action, key is caught",
+  );
+  await openState(1);
+  expect(rows().find(([event]) => event === "press ⇥")).toEqual([
+    "press ⇥",
     "nothing, then here again",
-    "Saved, but not shown in the diagram.",
   ]);
+  await press(button("Change “press ⇥” in state 1"));
+  expect(title()).toBe("“press ⇥” in state 1");
+  expect(screen.getByTestId("workflow-stand").textContent).toContain(
+    "no action, key is caught",
+  );
+  // It doesn't only lead on, and it can be given an action, or be deleted.
+  expect(field().textContent).not.toContain("only leads on");
+  button("Delete Transition");
+  within(field()).getByRole("combobox", { name: /Add an action/ });
+  expect(rawTextIn()).toEqual([]);
 });
 
-test("two keys never stand there under one name, also where the diagram shows only one", async () => {
+test("its field says what becomes of the key, and which end it keeps off", async () => {
+  const end = { keys: "ctrl+space", while_down: "tab" };
+  for (const [goes, keeps_off, says] of [
+    ["to_app", null, ["Does nothing here and goes to the app in front."]],
+    [
+      "caught",
+      end,
+      [
+        "Does nothing here. The app in front doesn't get the key, because it does something in another state.",
+        "Without this transition, “press ⌃ Space” would apply while ⇥ is down.",
+      ],
+    ],
+    [
+      "caught_here",
+      null,
+      ["Does nothing here. The app in front doesn't get the key."],
+    ],
+  ] as const) {
+    const exit = (IGNORED as { exits: { id: string; keys: string }[] }).exits;
+    const { id } = exit.find(({ keys }) => keys === "tab")!;
+    await ignoredShown([{ exit: id, keys: "tab", goes, keeps_off }]);
+    await openState(1);
+    await press(button("Change “press ⇥” in state 1"));
+    for (const one of says) within(field()).getByText(one);
+    expect(field().textContent!.split("Without this").length).toBe(
+      keeps_off ? 2 : 1,
+    );
+  }
+});
+
+test("two keys never stand there under one name, also where one of them does nothing", async () => {
   // With ⇧F7 down, ⇧F6 moves only F6; F6 alone the state takes and ignores.
   const ways: [number, string, string, number, string?][] = [
     [0, "press", "shift+f7", 1, "start_recording"],
@@ -312,8 +355,8 @@ test("two keys never stand there under one name, also where the diagram shows on
       "press ⇧F6",
       "release ⇧F7",
     ]);
-    const unseen = rows().find(([event]) => event === "press F6")!;
-    expect(unseen).toContain("Saved, but not shown in the diagram.");
+    const ignored = rows().find(([event]) => event === "press F6")!;
+    expect(ignored).toContain("nothing, then here again");
     // Each says of itself which it is, for a screen reader too.
     await press(button("Change “press ⇧F6” in state 1"));
     expect(title()).toBe("“press ⇧F6” in state 1");

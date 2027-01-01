@@ -136,10 +136,7 @@ export const CircleField: React.FC<
           editing={editing}
           scope={props.scope}
           os={props.os}
-          prompts={prompts}
-          valueWords={valueWords}
           onOpen={onOpen}
-          onEdit={props.onEdit}
         />
       )}
       {circle.number !== 0 && !adding && (

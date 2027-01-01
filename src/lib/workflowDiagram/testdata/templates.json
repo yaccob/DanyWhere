@@ -543,6 +543,16 @@
           "to": null
         },
         {
+          "exit": "x29",
+          "from": 12,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift", "option"],
+          "on": "press",
+          "steps": [],
+          "to": 12
+        },
+        {
           "exit": "x30",
           "from": 12,
           "keys": "ctrl+alt+space",
@@ -676,6 +686,14 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
+    "ignored": [
+      {
+        "exit": "x29",
+        "goes": "caught",
+        "keeps_off": null,
+        "keys": "ctrl+alt+shift+space"
+      }
+    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -1341,6 +1359,16 @@
           "to": 15
         },
         {
+          "exit": "x37",
+          "from": 9,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 9
+        },
+        {
           "exit": "x38",
           "from": 9,
           "keys": "ctrl+space",
@@ -1498,6 +1526,16 @@
           "to": 11
         },
         {
+          "exit": "x30",
+          "from": 14,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 14
+        },
+        {
           "exit": "x33",
           "from": 15,
           "keys": "ctrl+space",
@@ -1630,6 +1668,16 @@
             }
           ],
           "to": null
+        },
+        {
+          "exit": "x47",
+          "from": 16,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 16
         },
         {
           "exit": "x48",
@@ -1791,6 +1839,11 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
+    "ignored": [
+      { "exit": "x30", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      { "exit": "x37", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      { "exit": "x47", "goes": "caught", "keeps_off": null, "keys": "tab" }
+    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -2416,6 +2469,16 @@
           "to": 15
         },
         {
+          "exit": "x37",
+          "from": 9,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 9
+        },
+        {
           "exit": "x38",
           "from": 9,
           "keys": "ctrl+space",
@@ -2565,6 +2628,16 @@
           "to": 11
         },
         {
+          "exit": "x30",
+          "from": 14,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 14
+        },
+        {
           "exit": "x33",
           "from": 15,
           "keys": "ctrl+space",
@@ -2681,6 +2754,16 @@
             }
           ],
           "to": null
+        },
+        {
+          "exit": "x47",
+          "from": 16,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 16
         },
         {
           "exit": "x48",
@@ -2826,6 +2909,11 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
+    "ignored": [
+      { "exit": "x30", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      { "exit": "x37", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      { "exit": "x47", "goes": "caught", "keeps_off": null, "keys": "tab" }
+    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -3395,6 +3483,16 @@
           "to": null
         },
         {
+          "exit": "x29",
+          "from": 12,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift", "option"],
+          "on": "press",
+          "steps": [],
+          "to": 12
+        },
+        {
           "exit": "x30",
           "from": 12,
           "keys": "ctrl+alt+space",
@@ -3528,6 +3626,14 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
+    "ignored": [
+      {
+        "exit": "x29",
+        "goes": "caught",
+        "keeps_off": null,
+        "keys": "ctrl+alt+shift+space"
+      }
+    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -4201,6 +4307,16 @@
           "to": 15
         },
         {
+          "exit": "x37",
+          "from": 9,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 9
+        },
+        {
           "exit": "x38",
           "from": 9,
           "keys": "ctrl+space",
@@ -4358,6 +4474,16 @@
           "to": 11
         },
         {
+          "exit": "x30",
+          "from": 14,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 14
+        },
+        {
           "exit": "x33",
           "from": 15,
           "keys": "ctrl+space",
@@ -4490,6 +4616,16 @@
             }
           ],
           "to": null
+        },
+        {
+          "exit": "x47",
+          "from": 16,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 16
         },
         {
           "exit": "x48",
@@ -4651,6 +4787,11 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
+    "ignored": [
+      { "exit": "x30", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      { "exit": "x37", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      { "exit": "x47", "goes": "caught", "keeps_off": null, "keys": "tab" }
+    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -5284,6 +5425,16 @@
           "to": 15
         },
         {
+          "exit": "x37",
+          "from": 9,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 9
+        },
+        {
           "exit": "x38",
           "from": 9,
           "keys": "ctrl+space",
@@ -5433,6 +5584,16 @@
           "to": 11
         },
         {
+          "exit": "x30",
+          "from": 14,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 14
+        },
+        {
           "exit": "x33",
           "from": 15,
           "keys": "ctrl+space",
@@ -5549,6 +5710,16 @@
             }
           ],
           "to": null
+        },
+        {
+          "exit": "x47",
+          "from": 16,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 16
         },
         {
           "exit": "x48",
@@ -5694,6 +5865,11 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
+    "ignored": [
+      { "exit": "x30", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      { "exit": "x37", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      { "exit": "x47", "goes": "caught", "keeps_off": null, "keys": "tab" }
+    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -6162,6 +6338,16 @@
           "to": null
         },
         {
+          "exit": "x22",
+          "from": 9,
+          "keys": "ctrl+alt+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift", "option"],
+          "on": "press",
+          "steps": [],
+          "to": 9
+        },
+        {
           "exit": "x23",
           "from": 9,
           "keys": "ctrl+alt+space",
@@ -6305,6 +6491,14 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
+    "ignored": [
+      {
+        "exit": "x22",
+        "goes": "caught",
+        "keeps_off": null,
+        "keys": "ctrl+alt+shift+space"
+      }
+    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -6556,6 +6750,16 @@
           "to": 4
         },
         {
+          "exit": "x7",
+          "from": 2,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift"],
+          "on": "press",
+          "steps": [],
+          "to": 2
+        },
+        {
           "exit": "x8",
           "from": 2,
           "keys": "ctrl+space",
@@ -6764,6 +6968,16 @@
           "on": "release",
           "steps": [],
           "to": null
+        },
+        {
+          "exit": "x17",
+          "from": 6,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift"],
+          "on": "press",
+          "steps": [],
+          "to": 6
         },
         {
           "exit": "x18",
@@ -7037,6 +7251,16 @@
           "to": 5
         },
         {
+          "exit": "x27",
+          "from": 11,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift"],
+          "on": "press",
+          "steps": [],
+          "to": 11
+        },
+        {
           "exit": "x28",
           "from": 11,
           "keys": "ctrl+space",
@@ -7102,6 +7326,26 @@
             }
           ],
           "to": 5
+        },
+        {
+          "exit": "x29",
+          "from": 11,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 11
+        },
+        {
+          "exit": "x32",
+          "from": 12,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift"],
+          "on": "press",
+          "steps": [],
+          "to": 12
         },
         {
           "exit": "x33",
@@ -7246,6 +7490,16 @@
           "on": "release",
           "steps": [],
           "to": null
+        },
+        {
+          "exit": "x42",
+          "from": 14,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 14
         },
         {
           "exit": "x43",
@@ -7429,6 +7683,34 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
+    "ignored": [
+      {
+        "exit": "x7",
+        "goes": "caught",
+        "keeps_off": null,
+        "keys": "ctrl+shift+space"
+      },
+      {
+        "exit": "x17",
+        "goes": "caught",
+        "keeps_off": { "keys": "ctrl+space", "while_down": "tab" },
+        "keys": "ctrl+shift+space"
+      },
+      {
+        "exit": "x27",
+        "goes": "caught",
+        "keeps_off": null,
+        "keys": "ctrl+shift+space"
+      },
+      { "exit": "x29", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      {
+        "exit": "x32",
+        "goes": "caught",
+        "keeps_off": { "keys": "ctrl+space", "while_down": "tab" },
+        "keys": "ctrl+shift+space"
+      },
+      { "exit": "x42", "goes": "caught", "keeps_off": null, "keys": "tab" }
+    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -7675,6 +7957,16 @@
           "to": 5
         },
         {
+          "exit": "x7",
+          "from": 2,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift"],
+          "on": "press",
+          "steps": [],
+          "to": 2
+        },
+        {
           "exit": "x8",
           "from": 2,
           "keys": "ctrl+space",
@@ -7907,6 +8199,16 @@
           "to": null
         },
         {
+          "exit": "x17",
+          "from": 7,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift"],
+          "on": "press",
+          "steps": [],
+          "to": 7
+        },
+        {
           "exit": "x18",
           "from": 7,
           "keys": "ctrl+space",
@@ -8104,6 +8406,16 @@
           "to": null
         },
         {
+          "exit": "x42",
+          "from": 10,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 10
+        },
+        {
           "exit": "x43",
           "from": 10,
           "keys": "ctrl+shift+space",
@@ -8183,6 +8495,16 @@
           "to": 6
         },
         {
+          "exit": "x32",
+          "from": 13,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift"],
+          "on": "press",
+          "steps": [],
+          "to": 13
+        },
+        {
           "exit": "x33",
           "from": 13,
           "keys": "ctrl+space",
@@ -8240,6 +8562,26 @@
             }
           ],
           "to": 6
+        },
+        {
+          "exit": "x34",
+          "from": 13,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 13
+        },
+        {
+          "exit": "x37",
+          "from": 14,
+          "keys": "ctrl+shift+space",
+          "main_key": "space",
+          "modifiers": ["ctrl", "shift"],
+          "on": "press",
+          "steps": [],
+          "to": 14
         },
         {
           "exit": "x38",
@@ -8368,6 +8710,16 @@
           "on": "release",
           "steps": [],
           "to": null
+        },
+        {
+          "exit": "x52",
+          "from": 16,
+          "keys": "tab",
+          "main_key": "tab",
+          "modifiers": [],
+          "on": "press",
+          "steps": [],
+          "to": 16
         },
         {
           "exit": "x53",
@@ -8543,6 +8895,35 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
+    "ignored": [
+      {
+        "exit": "x7",
+        "goes": "caught",
+        "keeps_off": null,
+        "keys": "ctrl+shift+space"
+      },
+      {
+        "exit": "x17",
+        "goes": "caught",
+        "keeps_off": { "keys": "ctrl+space", "while_down": "tab" },
+        "keys": "ctrl+shift+space"
+      },
+      {
+        "exit": "x32",
+        "goes": "caught",
+        "keeps_off": null,
+        "keys": "ctrl+shift+space"
+      },
+      { "exit": "x34", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      {
+        "exit": "x37",
+        "goes": "caught",
+        "keeps_off": { "keys": "ctrl+space", "while_down": "tab" },
+        "keys": "ctrl+shift+space"
+      },
+      { "exit": "x42", "goes": "caught", "keeps_off": null, "keys": "tab" },
+      { "exit": "x52", "goes": "caught", "keeps_off": null, "keys": "tab" }
+    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],

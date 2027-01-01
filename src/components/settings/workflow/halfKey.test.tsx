@@ -458,3 +458,40 @@ describe("why “Add” can't be pressed", () => {
     expect(says.length).toBe(1);
   });
 });
+
+describe("a key that has a transition that does nothing and stays", () => {
+  const IGNORED = made([
+    [0, "press", "f7", 1],
+    [1, "release", "f7", 0],
+    [0, "press", "f6", 0],
+  ]);
+
+  test("leads to that one, in a new transition", async () => {
+    await show(IGNORED);
+    await newBox();
+    await press(button("Choose Key"));
+    await pressKeys("F6");
+    await choose(EVENT, "press down");
+    await choose(TARGET, "a new state");
+    expect((button("Add") as HTMLButtonElement).disabled).toBe(true);
+    expect(form().getByTestId("workflow-impossible").textContent).toContain(
+      "F6 already has a transition for that in this state.",
+    );
+    await press(button("Open That Transition"));
+    await settle();
+    expect(title()).toBe("“press F6” in rest (0)");
+    expect(asked()).toBe(0);
+  });
+
+  test("and in one whose key is changed; nothing goes in its place", async () => {
+    await show(IGNORED);
+    await openBox("press F7");
+    await press(field().getByRole("button", { name: "Change Key: F7" }));
+    await pressKeys("F6");
+    await settle();
+    expect(screen.getByTestId("workflow-message").textContent).toContain(
+      "“press F6: no action, key is caught” in rest (0) already has that key",
+    );
+    expect(stored).toEqual(IGNORED);
+  });
+});

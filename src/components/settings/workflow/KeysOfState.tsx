@@ -1,30 +1,21 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
-import type { EditableExit, WorkflowEditing } from "@/bindings";
+import type { WorkflowEditing } from "@/bindings";
 import { KeyedText } from "@/components/shared/KeyedText";
 import { marked } from "@/lib/keyedText";
 import type { Scope } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
-import {
-  actionsOfSteps,
-  keyOfBox,
-  phaseShown,
-  type ValueWords,
-} from "@/lib/workflowDiagram/fromView";
-import { Button } from "../../ui/Button";
+import { phaseShown } from "@/lib/workflowDiagram/fromView";
 import { drawnName } from "./circleNames";
 import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
-import { GoesAlong } from "./GoesAlong";
 import { keyWayOf, type KeyWay } from "./landing";
 import { lacksOfBox, notRunningSentence } from "./notRunning";
 import { boxesFrom, circleNumbered } from "./pictureWalk";
-import { asDrawn, stepsOf } from "./stepsOfExit";
-import { actionsInWords, exitEvent, wayDoes, wayEvent } from "./wayWords";
+import { wayDoes, wayEvent } from "./wayWords";
 import { WarningSign } from "./WarningSign";
-import { removal, type WorkflowEdit } from "./workflowEdits";
 
 const K = "settings.workflow.keys";
 
@@ -37,34 +28,16 @@ interface Props {
   editing: WorkflowEditing;
   scope: Scope;
   os: OSType;
-  prompts: { id: string; name: string }[];
-  valueWords?: ValueWords;
   /** Opens the field at another part of the picture. */
   onOpen: (part: Chosen) => void;
-  onEdit: (edit: WorkflowEdit) => Promise<boolean>;
 }
-
-/** The exits of `circle` on a key that no box of the picture stands for. */
-const notDrawn = (
-  circle: DrawnCircle,
-  drawn: Drawn,
-  editing: WorkflowEditing,
-): EditableExit[] => {
-  const inPicture = new Set(drawn.boxes.flatMap(({ exits }) => exits));
-  return editing.exits.filter(
-    ({ id, from, on }) =>
-      circle.circles.includes(from) && on !== "command" && !inPicture.has(id),
-  );
-};
 
 /**
  * DanyWhere: every key a state has, in the field at its circle: what it does
  * as it goes down and as it is let go of, and where one is then
  * (`landing.ts`). A key's name and each line lead to its box, "then …" to the
  * state after it, and where more can happen while it is down, the way to that
- * state stands in its place. Moments without an action have no line. Keys
- * that are stored but have no box in the picture stand here too, with their
- * removal, which no box offers and which names first what goes with it.
+ * state stands in its place. Moments without an action have no line.
  */
 export const KeysOfState: React.FC<Props> = ({
   circle,
@@ -72,21 +45,15 @@ export const KeysOfState: React.FC<Props> = ({
   editing,
   scope,
   os,
-  prompts,
-  valueWords,
   onOpen,
-  onEdit,
 }) => {
   const { t } = useTranslation();
   const ways = boxesFrom(drawn, circle.number).map((box) =>
     keyWayOf(drawn, box),
   );
-  const unseen = notDrawn(circle, drawn, editing);
   return (
     <FieldSection title={t(`${K}.title`)} testId="workflow-state-keys">
-      {ways.length + unseen.length === 0 && (
-        <p className="text-ink-2">{t(`${K}.none`)}</p>
-      )}
+      {ways.length === 0 && <p className="text-ink-2">{t(`${K}.none`)}</p>}
       <ul className="space-y-1.5">
         {ways.map((way) => (
           <KeyRow
@@ -101,21 +68,6 @@ export const KeysOfState: React.FC<Props> = ({
             onOpen={onOpen}
           />
         ))}
-        {unseen.map((exit) => (
-          <UnseenRow
-            key={exit.id}
-            exit={exit}
-            circle={circle}
-            drawn={drawn}
-            editing={editing}
-            scope={scope}
-            os={os}
-            prompts={prompts}
-            valueWords={valueWords}
-            onOpen={onOpen}
-            onEdit={onEdit}
-          />
-        ))}
       </ul>
     </FieldSection>
   );
@@ -123,7 +75,7 @@ export const KeysOfState: React.FC<Props> = ({
 
 /** Where one is after a key, one click away. */
 const GoesOn: React.FC<
-  Pick<Props, "drawn" | "editing" | "onOpen"> & {
+  Pick<Props, "drawn" | "onOpen"> & {
     from: number;
     target: DrawnCircle | undefined;
     /** Its key does something besides leading on. */
@@ -131,7 +83,7 @@ const GoesOn: React.FC<
     /** The key is still down there, and more can happen than its release. */
     isDown?: boolean;
   }
-> = ({ from, target, acts, isDown = false, drawn, editing, onOpen }) => {
+> = ({ from, target, acts, isDown = false, drawn, onOpen }) => {
   const { t } = useTranslation();
   if (!target) return null;
   if (target.number === from)
@@ -171,67 +123,6 @@ const GoesOn: React.FC<
         />
       </span>
     </button>
-  );
-};
-
-/** An exit that is stored but in no box of the picture. */
-const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
-  exit,
-  circle,
-  drawn,
-  editing,
-  scope,
-  os,
-  prompts,
-  valueWords,
-  onOpen,
-  onEdit,
-}) => {
-  const { t } = useTranslation();
-  const event = exitEvent(exit, os, t);
-  const does = t("settings.workflow.box.removeStep", { step: event });
-  const actions = actionsOfSteps(
-    stepsOf(exit).map(asDrawn),
-    phaseShown(circle.phase),
-    { prompts },
-    os,
-    t,
-    valueWords,
-    exit.more_keys?.length ? "" : keyOfBox(exit),
-  ).filter((action) => action !== null);
-  return (
-    <li aria-label={event} className="rounded border border-line py-1">
-      <p className="px-2 py-0.5 font-semibold">
-        <KeyedText text={exitEvent(exit, os, t, marked)} />
-      </p>
-      {actions.length > 0 && (
-        <p className="px-2 py-0.5">
-          <KeyedText text={actionsInWords(actions, t, true)} />
-        </p>
-      )}
-      <GoesOn
-        from={circle.number}
-        target={
-          circle.circles.includes(exit.to)
-            ? circle
-            : drawn.states.find(({ circles }) => circles.includes(exit.to))
-        }
-        acts={actions.length > 0}
-        drawn={drawn}
-        editing={editing}
-        onOpen={onOpen}
-      />
-      <p className="px-2 py-0.5 text-ink-2">{t(`${K}.notDrawn`)}</p>
-      <Button
-        variant="secondary"
-        size="sm"
-        className="mx-2 my-0.5"
-        onClick={() => void onEdit(removal([exit.id]))}
-      >
-        {does}
-      </Button>
-      <GoesAlong {...{ scope, editing, drawn }} deleted={[exit.id]} />
-    </li>
   );
 };
 
@@ -317,7 +208,6 @@ const KeyRow: React.FC<
             drawn.missing.some(({ from }) => from === target.number))
         }
         drawn={drawn}
-        editing={editing}
         onOpen={onOpen}
       />
     </li>

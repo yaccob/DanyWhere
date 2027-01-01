@@ -296,6 +296,12 @@ impl<'w> Trigger<'w> {
         self.is_other() || heard.contains(&*self.name())
     }
 
+    /// Whether its press does here what it says, for the picture: one that does
+    /// nothing has no need to be heard.
+    pub fn works(&self, heard: &HashSet<String>) -> bool {
+        super::rules::rules().ignores(self.exit) || self.is_heard(heard)
+    }
+
     /// The key `step` names; the one that moved where it names one of the exit's
     /// own, any of which does what this one does.
     pub fn key_of<'s>(&'s self, step: &'s Step) -> Option<&'s str> {

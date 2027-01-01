@@ -203,8 +203,9 @@ fn the_two_states_of_one_circle_keep_their_numbers() {
 }
 
 /// The pictures of the workflows the app makes, but for what is recorded in
-/// each state, as they were before that was drawn; and with what each end does
-/// since then, append what was typed meanwhile.
+/// each state and for the presses that do nothing and stay, as they were before
+/// those were drawn; and with what each end does since then, append what was
+/// typed meanwhile.
 #[test]
 fn the_pictures_of_the_apps_own_workflows_stay_as_they_were() {
     let on = |platform| super::view::settings_on(platform).default_values.unwrap();
@@ -223,7 +224,14 @@ fn the_pictures_of_the_apps_own_workflows_stay_as_they_were() {
                     append_typed(&mut exit.steps, false);
                 }
             }
-            let mut drawn = serde_json::to_value(diagram(&workflow)).unwrap();
+            let mut drawn = diagram(&workflow);
+            let ignored = super::ignored_presses::ignored(&workflow);
+            let is_one = |exit: &str| ignored.iter().any(|one| one.id == exit);
+            let count = drawn.transitions.len();
+            let stays = |exit: Option<&str>| !exit.is_some_and(is_one);
+            drawn.transitions.retain(|way| stays(way.exit.as_deref()));
+            assert_eq!(count - drawn.transitions.len(), ignored.len());
+            let mut drawn = serde_json::to_value(drawn).unwrap();
             for state in drawn["states"].as_array_mut().unwrap() {
                 state.as_object_mut().unwrap().remove("phase");
             }

@@ -340,16 +340,16 @@ fn what_no_working_way_leads_to_is_grey() {
 
 /// The factory's keys: on every system every box works. Those of a Mac in a
 /// profile brought to Linux, which registers no key of a recording's own:
-/// the presses of three such keys don't, nor do the 17 boxes behind them.
+/// the presses of three such keys don't, nor do the 20 boxes behind them.
 #[test]
 fn of_the_factory_s_keys_nothing_is_grey_but_a_mac_s_on_linux() {
     let library = KeyboardImplementation::HandyKeys;
     let macs = settings_on(KeyPlatform::Macos).default_values;
     for (platform, brought, expected) in [
-        (KeyPlatform::Macos, None, (25, 0, 0)),
-        (KeyPlatform::Windows, None, (25, 0, 0)),
-        (KeyPlatform::Linux, None, (14, 0, 0)),
-        (KeyPlatform::Linux, macs, (25, 3, 20)),
+        (KeyPlatform::Macos, None, (28, 0, 0)),
+        (KeyPlatform::Windows, None, (28, 0, 0)),
+        (KeyPlatform::Linux, None, (15, 0, 0)),
+        (KeyPlatform::Linux, macs, (28, 3, 23)),
     ] {
         let mut settings = settings_on(platform);
         settings.keyboard_implementation = library;

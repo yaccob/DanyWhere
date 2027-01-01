@@ -237,8 +237,7 @@ interface DrawnState extends Place {
   number?: number;
 }
 
-/** Whether `exit` says only that its state ignores the key, which the picture
- * leaves out (`label_of` in `workflow/diagram.rs`). */
+/** Whether `exit` says only that its state ignores the key. */
 const ignores = (exit: EditableExit): boolean =>
   exit.on === "press" && exit.from === exit.to && stepsOf(exit).length === 0;
 
@@ -300,10 +299,12 @@ const drawnOf = (exits: EditableExit[]) => {
   };
   const ways = drawn.flatMap((place, from) =>
     exits.flatMap((exit) => {
-      const next =
-        exit.from === place.circle && exit.on !== "command" && !ignores(exit)
+      const after =
+        exit.from === place.circle && exit.on !== "command"
           ? stepTo(exit, place)
           : null;
+      // The key is as it was.
+      const next = after && ignores(exit) ? place : after;
       return next
         ? [wayOf(exit, from, next.circle === 0 ? null : indexOf(next))]
         : [];
@@ -340,9 +341,7 @@ const drawnOf = (exits: EditableExit[]) => {
   };
   const never = exits.filter(
     (one) =>
-      one.on !== "command" &&
-      !ignores(one) &&
-      !transitions.some(({ exit }) => exit === one.id),
+      one.on !== "command" && !transitions.some(({ exit }) => exit === one.id),
   );
   for (const exit of never)
     transitions.push(
@@ -575,6 +574,15 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
           ),
         ),
       ]),
+    ),
+    // Who registers a key, the pretended core doesn't know: each is caught.
+    ignored: exits.filter(ignores).flatMap((exit) =>
+      keysOfExit(exit).map((keys) => ({
+        exit: exit.id,
+        keys,
+        goes: "caught" as const,
+        keeps_off: null,
+      })),
     ),
     exit_pieces: [],
     hints: [],

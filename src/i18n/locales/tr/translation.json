@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Bir durumun üzerine gel, bir “+” belirir: oraya bir geçiş ekler."
       },
+      "ignored": {
+        "box": {
+          "to_app": "eylem yok, tuş öndeki uygulamaya gider",
+          "caught": "eylem yok, tuş yakalanır",
+          "caught_here": "eylem yok, tuş yakalanır"
+        },
+        "says": {
+          "to_app": "Burada bir şey yapmaz ve öndeki uygulamaya gider.",
+          "caught": "Burada bir şey yapmaz. Başka bir durumda bir şey yaptığı için öndeki uygulama tuşu almaz.",
+          "caught_here": "Burada bir şey yapmaz. Öndeki uygulama tuşu almaz."
+        },
+        "keepsOff": "Bu geçiş olmasaydı, {{keys}} basılıyken {{box}} geçerli olurdu."
+      },
       "keys": {
         "title": "Bu durumdaki tuşlar",
         "none": "Henüz tuş yok.",
@@ -3560,8 +3573,7 @@
         "afterHere": "sonra: yine burada",
         "whileDown": "tuş basılıyken çalışanlar",
         "onlyTo": "yalnızca {{circle}} geçer",
-        "onlyToRest": "yalnızca beklemeye geçer",
-        "notDrawn": "Kaydedildi, ama diyagramda görünmüyor."
+        "onlyToRest": "yalnızca beklemeye geçer"
       },
       "form": {
         "removeBox": "Geçişi Sil",

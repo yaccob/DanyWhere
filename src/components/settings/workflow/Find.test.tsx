@@ -316,7 +316,7 @@ test("the list has every circle and box, and what is typed makes it shorter: by 
     return [presses.length, others.length];
   };
   const tab = await typed("press ⇥");
-  expect(pressesOf(tab, "press ⇥")).toEqual([3, 2]);
+  expect(pressesOf(tab, "press ⇥")).toEqual([6, 2]);
   expect(await typed("press tab")).toEqual(tab);
   expect(pressesOf(await typed("press ctrl"), "press ⌃")).toEqual([5, 2]);
   // The prompt the settings have active, at the steps that take it.

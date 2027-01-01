@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Arahkan ke sebuah keadaan, lalu “+” muncul: dengan itu kamu menambahkan transisi di sana."
       },
+      "ignored": {
+        "box": {
+          "to_app": "tanpa tindakan, tombol diteruskan ke aplikasi di depan",
+          "caught": "tanpa tindakan, tombol ditahan",
+          "caught_here": "tanpa tindakan, tombol ditahan"
+        },
+        "says": {
+          "to_app": "Tidak melakukan apa pun di sini dan diteruskan ke aplikasi di depan.",
+          "caught": "Tidak melakukan apa pun di sini. Aplikasi di depan tidak menerima tombol ini, karena tombol ini melakukan sesuatu dalam keadaan lain.",
+          "caught_here": "Tidak melakukan apa pun di sini. Aplikasi di depan tidak menerima tombol ini."
+        },
+        "keepsOff": "Tanpa transisi ini, {{box}} akan berlaku selama {{keys}} ditekan."
+      },
       "keys": {
         "title": "Tombol dalam Keadaan Ini",
         "none": "Belum ada tombol.",
@@ -3560,8 +3573,7 @@
         "afterHere": "setelah itu: di sini lagi",
         "whileDown": "yang berfungsi selama tombol ditekan",
         "onlyTo": "hanya beralih ke {{circle}}",
-        "onlyToRest": "hanya beralih ke diam",
-        "notDrawn": "Tersimpan, tetapi tidak terlihat di diagram."
+        "onlyToRest": "hanya beralih ke diam"
       },
       "form": {
         "removeBox": "Hapus Transisi",

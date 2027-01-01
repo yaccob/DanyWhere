@@ -195,7 +195,7 @@ fn every_box_is_one_entry_and_every_state_a_circle_of_the_file() {
 
 /// The boxes the picture leaves out, those it shows more than once though they
 /// never happen, and those it doesn't say of that neither a key nor a command
-/// takes them; not a press that does nothing.
+/// takes them.
 fn astray(page: &Page, platform: KeyPlatform) -> Vec<String> {
     let shown = view(&page.settings, &DEFAULTS, platform, false).unwrap();
     // The boxes say it, and no sentence beside them.
@@ -215,7 +215,7 @@ fn astray(page: &Page, platform: KeyPlatform) -> Vec<String> {
         let ways = shown.diagram.transitions.iter();
         let times = ways.filter(|way| way.exit.as_ref() == Some(&exit.id));
         match times.count() {
-            0 => !(exit.on == "press" && exit.from == exit.to && exit.steps == json!([])),
+            0 => true,
             _ if taken(&exit.id, false) => false,
             times => times > 1 || never(&exit.id) == taken(&exit.id, true),
         }

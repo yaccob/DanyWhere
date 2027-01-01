@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Mutass egy állapotra, és megjelenik egy „+”: ott egy átmenetet ad hozzá."
       },
+      "ignored": {
+        "box": {
+          "to_app": "nincs művelet, a billentyű az előtérben lévő alkalmazáshoz megy",
+          "caught": "nincs művelet, a billentyűt elfogja",
+          "caught_here": "nincs művelet, a billentyűt elfogja"
+        },
+        "says": {
+          "to_app": "Itt nem csinál semmit, és az előtérben lévő alkalmazáshoz megy.",
+          "caught": "Itt nem csinál semmit. Az előtérben lévő alkalmazás nem kapja meg a billentyűt, mert egy másik állapotban csinál valamit.",
+          "caught_here": "Itt nem csinál semmit. Az előtérben lévő alkalmazás nem kapja meg a billentyűt."
+        },
+        "keepsOff": "Enélkül az átmenet nélkül {{box}} lenne érvényes, amíg {{keys}} le van nyomva."
+      },
       "keys": {
         "title": "Billentyűk ebben az állapotban",
         "none": "Még nincs billentyű.",
@@ -3560,8 +3573,7 @@
         "afterHere": "utána: újra itt",
         "whileDown": "mi működik, amíg le van nyomva",
         "onlyTo": "csak átvált ide: {{circle}}",
-        "onlyToRest": "csak visszavált a nyugalomba",
-        "notDrawn": "Mentve, de az ábrán nem látszik."
+        "onlyToRest": "csak visszavált a nyugalomba"
       },
       "form": {
         "removeBox": "Átmenet törlése",

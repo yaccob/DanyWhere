@@ -82,7 +82,10 @@ const doing = (drawn: Drawn, text: string) =>
 /** The circles `box` is said to lead to: its own, and where letting go of
  * its key leads on from there, if that is all there is to do in it. */
 const leadsTo = ({ boxes }: Drawn, box: DrawnBox): number[] => {
-  const next = box.to ? boxes.filter(({ from }) => from === box.to) : [];
+  // A key that does nothing there and stays leads nowhere.
+  const leads = (one: DrawnBox) =>
+    one.to !== one.from || one.actions.length > 0;
+  const next = boxes.filter((one) => one.from === box.to && leads(one));
   const up =
     box.on !== "release" &&
     next.length === 1 &&
@@ -249,8 +252,9 @@ test("a number is its circle first, then its boxes, then what leads there, and n
 
 test("in every language a circle is found as it is called, with or without the space, and with the digits of one's keyboard", async () => {
   for (const { code } of SUPPORTED_LANGUAGES) {
-    const { t, entries, drawn } = await drawnIn("users-keys", "macos", code);
-    for (const number of [1, 7, 20]) {
+    const name = "file-0.13.0-defaults";
+    const { t, entries, drawn } = await drawnIn(name, "macos", code);
+    for (const number of [1, 8, 20]) {
       const called = (t as (key: string, of: object) => string)(
         "settings.workflow.list.circleNumber",
         { n: number },

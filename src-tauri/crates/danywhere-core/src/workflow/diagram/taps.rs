@@ -31,8 +31,8 @@ pub struct WorkflowTap {
 /// The taps of `diagram`: each state only presses without an action lead to, and
 /// only their keys lead out of, each of them by the one release and maybe the hold
 /// time, whether they run or not. There is none where that state has what would
-/// be nowhere to be found without it: a name, a box no picture draws, such as a
-/// key that does nothing there, or the place of another key's release that is
+/// be nowhere to be found without it: a name, a key that does nothing there, an
+/// event no picture draws, or the place of another key's release that is
 /// missing there, as `not_running` says. A command from outside doesn't count.
 pub fn taps(
     workflow: &Workflow,
@@ -54,7 +54,6 @@ pub fn taps(
         let silent = into.iter().all(|(_, way)| {
             way.on == WorkflowMoves::Press && way.steps.is_empty() && followed(way)
         });
-        let is_drawn = |id: &String| ways().any(|(_, way)| way.exit.as_ref() == Some(id));
         let mut lacks = not_running.iter().flat_map(|one| &one.lacks);
         let release_missing = lacks.any(|lack| match lack {
             Lacks::Release { state, keys } | Lacks::EndOfRecording { state, keys } => {
@@ -62,11 +61,10 @@ pub fn taps(
             }
             _ => false,
         });
+        let mut here = workflow.exits_from(shown.circle);
         let unseen = release_missing
             || workflow.circle_name(shown.circle).is_some()
-            || workflow.exits.iter().any(|exit| {
-                exit.from == shown.circle && exit.on != On::Command && !is_drawn(&exit.id)
-            });
+            || here.any(|exit| matches!(exit.on, On::Unknown(_)));
         let by = |on| {
             let mut found = out.iter().filter(move |(_, way)| way.on == on);
             let (first, more) = (found.next(), found.next());

@@ -3547,6 +3547,19 @@
       "addHere": {
         "hint": "Apunta a un estado y aparece un «+»: añade ahí una transición."
       },
+      "ignored": {
+        "box": {
+          "to_app": "sin acción, la tecla va a la aplicación de delante",
+          "caught": "sin acción, la tecla se intercepta",
+          "caught_here": "sin acción, la tecla se intercepta"
+        },
+        "says": {
+          "to_app": "Aquí no hace nada y va a la aplicación de delante.",
+          "caught": "Aquí no hace nada. La aplicación de delante no recibe la tecla, porque hace algo en otro estado.",
+          "caught_here": "Aquí no hace nada. La aplicación de delante no recibe la tecla."
+        },
+        "keepsOff": "Sin esta transición, se aplicaría {{box}} mientras {{keys}} está pulsada."
+      },
       "keys": {
         "title": "Teclas en este estado",
         "none": "Todavía no hay ninguna tecla.",
@@ -3560,8 +3573,7 @@
         "afterHere": "después: aquí de nuevo",
         "whileDown": "qué funciona mientras está pulsada",
         "onlyTo": "solo cambia {{circle}}",
-        "onlyToRest": "solo vuelve al reposo",
-        "notDrawn": "Guardado, pero no se ve en el diagrama."
+        "onlyToRest": "solo vuelve al reposo"
       },
       "form": {
         "removeBox": "Eliminar transición",
