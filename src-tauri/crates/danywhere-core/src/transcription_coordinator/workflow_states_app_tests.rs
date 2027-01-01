@@ -110,6 +110,8 @@ pub struct App {
     pub kept: Vec<crate::workflow::orders::KeptKeys>,
     /// Since when the recording that shows next holds back what is typed.
     pub typed: Option<Instant>,
+    /// Since when and until when what was typed goes nowhere.
+    pub dropped: Vec<(Instant, Instant)>,
     /// The bindings each pass took off and registered.
     pub passes: Vec<(Vec<String>, Vec<String>)>,
     /// The thread's next question or deed of this name panics.
@@ -172,6 +174,7 @@ impl App {
             through: None,
             kept: Vec::new(),
             typed: None,
+            dropped: Vec::new(),
             passes: Vec::new(),
             breaks: None,
             told: Default::default(),

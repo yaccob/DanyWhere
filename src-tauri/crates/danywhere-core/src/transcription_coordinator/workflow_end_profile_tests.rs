@@ -16,6 +16,8 @@ use crate::workflow::{Followed, Origin, Workflow};
 mod own_ends;
 #[path = "workflow_end_renamed_tests.rs"]
 mod renamed;
+#[path = "workflow_end_typed_tests.rs"]
+mod typed;
 
 const WORKS_APP: &str = "org.example.work";
 const OTHER_APP: &str = "org.example.other";
