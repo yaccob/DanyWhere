@@ -7,7 +7,7 @@ import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { LIGHT } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
-import { canBeLedTo } from "./circleFacts";
+import { targetsIn } from "./circleFacts";
 import { circleName } from "./circleNames";
 import { GoesAlong } from "./GoesAlong";
 import { commandAt, notRunningSentence, type LacksAt } from "./notRunning";
@@ -137,7 +137,7 @@ export const CommandRows: React.FC<
                 circle,
               })}: ${t("settings.workflow.edit.target")}`}
               compact
-              options={canBeLedTo(editing, first.to).map((value) => ({
+              options={targetsIn(editing, drawn, first.to).map((value) => ({
                 value: String(value),
                 label: circleName(value, drawn, t, "to"),
               }))}

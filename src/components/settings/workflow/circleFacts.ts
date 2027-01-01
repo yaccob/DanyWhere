@@ -11,7 +11,7 @@ import type {
   StatePhase,
   WorkflowEditing,
 } from "@/bindings";
-import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { hasTypingGuard } from "@/lib/keyRegistration";
 import { phaseThrough } from "./boxActions";
 import { stepsOf } from "./stepsOfExit";
@@ -24,54 +24,18 @@ export type CirclePhase = StatePhase;
  * of the workflow may be come to with a recording and without one. */
 export type Here = Pick<DrawnCircle, "circles" | "phase" | "oneOf">;
 
-/** Whether `circle` is only on the way to rest: nothing but the release of the
- * keys an end left down leads out of it. The program has such circles between
- * an end and rest; an end that leads to one ends as one that leads to rest.
- * Releases that lead round in a circle never come there (`before`: the circles
- * already on the way). */
-export const onlyWaits = <
-  Way extends { from: number; to: number | null; on: string },
->(
-  ways: readonly Way[],
-  circle: number,
-  does: (way: Way) => boolean,
-  before: readonly number[] = [],
-): boolean => {
-  const out = ways.filter((way) => way.from === circle);
-  return (
-    circle !== 0 &&
-    !before.includes(circle) &&
-    out.length > 0 &&
-    out.every(
-      (way) =>
-        way.on === "release" &&
-        !does(way) &&
-        (!way.to || onlyWaits(ways, way.to, does, [...before, circle])),
-    )
-  );
-};
-
-/** Where `exit` leads: rest too, where only releases are still to come. */
-export const leadsTo = (
-  editing: Pick<WorkflowEditing, "exits">,
-  exit: EditableExit,
-): number => (isOnTheWay(editing, exit.to) ? 0 : exit.to);
-
-const isOnTheWay = (
-  editing: Pick<WorkflowEditing, "exits">,
-  circle: number,
-): boolean =>
-  onlyWaits(editing.exits, circle, (one) => stepsOf(one).length > 0);
-
-/** The circles an exit can be led to, and `there`, where it leads. What only
- * waits before rest is no place to choose: whoever leads an exit to rest gets
- * the releases that belong to its own way. */
-export const canBeLedTo = (
-  editing: Pick<WorkflowEditing, "exits" | "circles">,
+/** The states a transition can be led to: those one can click in the diagram,
+ * all of them where none could be drawn, and `there`, where it leads. */
+export const targetsIn = (
+  { circles }: Pick<WorkflowEditing, "circles">,
+  drawn: Drawn | null,
   there?: number,
 ): number[] =>
-  editing.circles.filter(
-    (circle) => circle === there || !isOnTheWay(editing, circle),
+  circles.filter(
+    (circle) =>
+      circle === there ||
+      !drawn ||
+      drawn.states.some((state) => state.circles.includes(circle)),
   );
 
 /** Whether a recording runs `here` and no command from outside ends it. Which

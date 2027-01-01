@@ -5,8 +5,8 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import type { FieldProps } from "./BoxField";
-import { effectsOfCommand, like, once } from "./boxActions";
-import { canBeLedTo, leadsTo } from "./circleFacts";
+import { effectsOfCommand, endsARecording, like, once } from "./boxActions";
+import { targetsIn } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
@@ -80,8 +80,7 @@ export const NewCommandField: React.FC<NewExitProps> = ({
   const there = editing.exits.filter((exit) => exit.from === here);
   const commands = there.filter((exit) => exit.on === "command");
   const model =
-    commands[0] ??
-    there.find((exit) => exit.end !== null && leadsTo(editing, exit) === 0);
+    commands[0] ?? there.find((exit) => endsARecording(stepsOf(exit)));
   const as =
     model && stepsOf(model).length ? like(editing, model, true) : undefined;
   const effects = once([
@@ -170,7 +169,9 @@ export const NewCommandField: React.FC<NewExitProps> = ({
         label={target}
         ariaLabel={t("settings.workflow.edit.newTarget")}
         options={[
-          ...canBeLedTo(editing).map((circle) => stateOption(circle, drawn, t)),
+          ...targetsIn(editing, drawn).map((circle) =>
+            stateOption(circle, drawn, t),
+          ),
           { value: NEW, label: t("settings.workflow.edit.newCircle") },
         ]}
         selected={to}

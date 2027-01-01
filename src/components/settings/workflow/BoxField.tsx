@@ -11,7 +11,7 @@ import { useLayerValues } from "./ActionRows";
 import { AddRelease } from "./AddRelease";
 import { BoxSteps, UnseenSteps } from "./BoxSteps";
 import type { CommandRow } from "./CircleCommands";
-import { canBeLedTo } from "./circleFacts";
+import { targetsIn } from "./circleFacts";
 import { drawnName, stateBehind, stateOption } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { placesOf } from "./entryPlaces";
@@ -306,7 +306,7 @@ export const BoxField: React.FC<
             <LeadsTo
               label={target}
               ariaLabel={target}
-              options={restAndNewFirst(canBeLedTo(editing, exit.to)).map(
+              options={restAndNewFirst(targetsIn(editing, drawn, exit.to)).map(
                 (value) =>
                   value === NEW
                     ? { value, label: t("settings.workflow.edit.newCircle") }

@@ -5,7 +5,7 @@ import { isAmong } from "@/lib/keyPress";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
-import { canBeLedTo } from "./circleFacts";
+import { targetsIn } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { bringAboveFeet } from "./fieldScroll";
 import type { Chosen } from "./followPicture";
@@ -159,7 +159,7 @@ export const StateExitField: React.FC<
       <LeadsTo
         label={target}
         ariaLabel={target}
-        options={restAndNewFirst(canBeLedTo(editing, Number(now.to))).map(
+        options={restAndNewFirst(targetsIn(editing, drawn, Number(now.to))).map(
           (value) =>
             value === NEW
               ? { value, label: t("settings.workflow.edit.newCircle") }
