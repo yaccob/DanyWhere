@@ -473,12 +473,15 @@ impl TranscriptionManager {
     }
 
     /// A dictation starts: nothing of its audio has gone to a server yet,
+    /// its profile alone says whether it may end on this computer until
+    /// another comes to the front ([`profile_in_front`](Self::profile_in_front)),
     /// and a load due at the model's next use is its own, since its start
     /// loads the model. The app calls it before the dictation's load and
     /// its live preview begin; [`dictation_named`](Self::dictation_named)
     /// follows once its recording session began.
     pub fn dictation_begins(&self) {
         *lock(&self.sharplight.under_way) = UnderWay::default();
+        self.router.may_end_here.store(false, Ordering::Release);
     }
 
     /// The dictation under way is the recording session `session`

@@ -54,7 +54,7 @@ use crate::dictation_snapshot::DictationSnapshot;
 use crate::model_choice::only_here;
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
-use crate::step_models::an_end_stays_here;
+use crate::step_models::stays_while_spoken;
 use crate::transcription_result::Transcription;
 
 /// A section of a cut recording and what transcribing it gave.
@@ -188,9 +188,11 @@ impl TextTranscription {
                 super::ports::LEAST_VOICE_MS
             );
         }
-        // Which box ends the dictation shows only at its end: where one may
-        // recognize on this computer, no server hears the text before.
-        let waits = !only_here(&settings.selected_model) && an_end_stays_here(&settings);
+        // Which box ends the dictation shows only at its end, in the profile
+        // in front then: where one may recognize on this computer, there or in
+        // the profile it began in, no server hears the text before.
+        let waits = !only_here(&settings.selected_model)
+            && (stays_while_spoken(&settings) || ports.may_end_here());
         if waits || !heard.is_transcribed() {
             debug!("The text section has no speech or waits for the end; nothing to transcribe");
             // Ends a live stream, so its channel doesn't block the next one.
@@ -275,7 +277,8 @@ impl TextTranscription {
     }
 
     /// Whether only the dictation's end has it transcribed, as it says: its
-    /// profile's model is a server's, and an end may be recognized here.
+    /// profile's model is a server's, and an end of that profile or of the one
+    /// in front at the cut may be recognized here.
     pub fn waits(&self) -> bool {
         self.task.is_none() && self.heard.is_transcribed()
     }

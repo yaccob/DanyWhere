@@ -85,7 +85,7 @@ pub struct StreamRouter {
     gate: Mutex<Option<Arc<ServerGate>>>,
     /// DanyWhere: whether a recording may end on this computer in the profile
     /// in front (`TranscriptionManager::profile_in_front`).
-    may_end_here: AtomicBool,
+    pub(super) may_end_here: AtomicBool,
 }
 
 /// One streaming worker's command channel.
