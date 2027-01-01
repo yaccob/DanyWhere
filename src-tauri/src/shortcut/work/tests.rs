@@ -281,7 +281,7 @@ fn work_asked_for_on_the_thread_itself_runs_at_once() {
 /// Against a real X server: the passes register through global-hotkey as
 /// Tauri's plugin does, each on the main thread; a press right after the
 /// main thread chose another profile does what the new profile says. Run
-/// with an X server (BUILD.md, "The X11 shortcut test"):
+/// with an X server (BUILD.md, "The tests that need a display"):
 /// `xvfb-run -a cargo test -p danywhere --lib shortcut::work::tests::on_x11 -- --include-ignored --test-threads=1`.
 #[cfg(target_os = "linux")]
 mod on_x11 {

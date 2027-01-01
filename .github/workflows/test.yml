@@ -21,10 +21,8 @@ on:
       - ".github/workflows/test.yml"
       # Cargo's settings for the test runs
       - "scripts/ci/full-tests.toml"
-      # The primary selection's tests against a real X server and Wayland
-      - "scripts/ci/primary-selection-tests.sh"
-      # wtype's keys in a GTK 3 window
-      - "scripts/ci/wtype-gtk3-tests.sh"
+      # The tests against a real X server, Wayland and D-Bus
+      - "scripts/ci/display-tests.sh"
       # The local model's helper and its tests, and the app's side of their
       # contract (src-llm-host-tests/ContractTests.cs)
       - "src-llm-host/**"
@@ -51,10 +49,8 @@ on:
       - ".github/workflows/test.yml"
       # Cargo's settings for the test runs
       - "scripts/ci/full-tests.toml"
-      # The primary selection's tests against a real X server and Wayland
-      - "scripts/ci/primary-selection-tests.sh"
-      # wtype's keys in a GTK 3 window
-      - "scripts/ci/wtype-gtk3-tests.sh"
+      # The tests against a real X server, Wayland and D-Bus
+      - "scripts/ci/display-tests.sh"
       # The local model's helper and its tests, and the app's side of their
       # contract (src-llm-host-tests/ContractTests.cs)
       - "src-llm-host/**"
@@ -126,7 +122,7 @@ jobs:
         if: runner.os == 'Linux' && matrix.part == 'every other crate'
         timeout-minutes: 15
         run: |
-          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libgtk-layer-shell-dev xvfb xclip sway wl-clipboard wtype xdotool python3-gi gir1.2-gtk-3.0
+          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libgtk-layer-shell-dev xvfb xclip sway wl-clipboard wtype xdotool dbus-daemon python3-gi gir1.2-gtk-3.0
 
       # The app's test programs need the Windows manifest tauri-build gives
       # the binaries only (src-tauri/build.rs, windows_test_manifest).
@@ -184,45 +180,14 @@ jobs:
           TMP: ${{ runner.temp }}
         run: cargo test --config ../scripts/ci/full-tests.toml ${{ matrix.crates }} --locked --no-fail-fast -- ${{ matrix.tests }}
 
-      # The primary selection's tests that need a display, `ignore`d above:
-      # against an X server of their own (Xvfb, xclip) and a headless
-      # Wayland compositor with data-control (sway, wl-clipboard), which the
-      # step above installs. After failed tests too.
-      - name: Run the primary selection's tests on X11 and Wayland (Linux)
+      # The tests of the app and of danywhere-platform that need an X server,
+      # a Wayland compositor or a D-Bus of their own, `ignore`d above (BUILD.md,
+      # "The tests that need a display"). Red too when one of them isn't
+      # found by the script's filters. After failed tests too.
+      - name: Run the tests that need X11, Wayland or D-Bus (Linux)
         if: ${{ !cancelled() && runner.os == 'Linux' && matrix.part == 'every other crate' }}
-        timeout-minutes: 20
-        run: bash scripts/ci/primary-selection-tests.sh --exclude danywhere-core --locked --config ../scripts/ci/full-tests.toml
-
-      # The tests that paste through the real wtype into a GTK 3 window,
-      # `ignore`d above, in a sway of their own. After failed tests too.
-      - name: Run wtype's tests in a GTK 3 window (Linux)
-        if: ${{ !cancelled() && runner.os == 'Linux' && matrix.part == 'every other crate' }}
-        timeout-minutes: 20
-        run: bash scripts/ci/wtype-gtk3-tests.sh --exclude danywhere-core --locked --config ../scripts/ci/full-tests.toml
-
-      # The app's tests that need an X server, `ignore`d above, among them a
-      # dictation's text that waits while a shortcut's key is held (BUILD.md,
-      # "The X11 shortcut test"). Without xdotool they leave its way out and
-      # say nothing, so it is asked for first. As many have to pass as the
-      # app ignores for this reason: a filter that finds no test, or misses
-      # one, is red. After failed tests too.
-      - name: Run the shortcuts' tests on X11 (Linux)
-        if: ${{ !cancelled() && runner.os == 'Linux' && matrix.part == 'every other crate' }}
-        timeout-minutes: 10
-        working-directory: src-tauri
-        shell: bash
-        run: |
-          command -v xdotool || { echo "error: no xdotool"; exit 1; }
-          xvfb-run -a -s -noreset \
-            cargo test --config ../scripts/ci/full-tests.toml ${{ matrix.crates }} --lib --locked on_x11 -- --include-ignored --test-threads=1 |
-            tee "$RUNNER_TEMP/on-x11.txt"
-          passed=$(awk '/^test result:/ { sum += $4 } END { print sum + 0 }' "$RUNNER_TEMP/on-x11.txt")
-          ignored=$(grep -rF '#[ignore = "needs an X server"]' src | wc -l)
-          echo "On X11 $passed of the app's $ignored tests that need an X server passed"
-          if [ "$passed" -eq 0 ] || [ "$passed" -ne "$ignored" ]; then
-            echo "error: not every test of the app that needs an X server ran"
-            exit 1
-          fi
+        timeout-minutes: 30
+        run: bash scripts/ci/display-tests.sh --config ../scripts/ci/full-tests.toml ${{ matrix.crates }}
 
       # Clippy runs after failed tests too, for the same reason. A lint
       # denied in one crate would leave the crates built on it unchecked, so

@@ -165,7 +165,7 @@ fn a_text_typed_through_wtype_is_whole_and_ends_in_no_key_pressed() {
 /// The real wtype in a real GTK 3 window. Needs a Wayland compositor with
 /// the virtual keyboard's protocol and a keyboard of its own, `wtype`,
 /// `wl-copy` and python3 with GTK 3's bindings;
-/// `scripts/ci/wtype-gtk3-tests.sh` gives them a sway:
+/// `scripts/ci/display-tests.sh` gives them a sway:
 ///
 /// ```text
 /// WAYLAND_DISPLAY=<the compositor's> cargo test -p danywhere-platform --lib wtype_tests::gtk3 -- --include-ignored --test-threads=1

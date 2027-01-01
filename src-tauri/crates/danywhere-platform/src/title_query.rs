@@ -1041,7 +1041,7 @@ mod tests {
     /// Not a check: what this Mac's apps offer, to compare with the sidecar's
     /// scan. `cargo test --lib title_query -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "lists the apps of this Mac"]
     fn print_what_the_apps_on_this_mac_offer() {
         let mut folders = vec![
             PathBuf::from("/Applications"),

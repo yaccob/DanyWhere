@@ -504,7 +504,7 @@ mod tests {
             BufReader::new(bus.stdout.take().unwrap())
                 .read_line(&mut address)
                 .unwrap();
-            // Only this test, run alone, reads the session bus.
+            // Only this test reads the session bus: they run one at a time.
             std::env::set_var("DBUS_SESSION_BUS_ADDRESS", address.trim());
             let script = concat!(
                 env!("CARGO_MANIFEST_DIR"),
@@ -610,7 +610,8 @@ mod tests {
     }
 
     /// Needs `dbus-daemon` and Python with PyGObject (`gi`):
-    /// `cargo test -p danywhere-platform --lib focused_field::atspi -- --ignored`.
+    /// `cargo test -p danywhere-platform --lib focused_field::atspi -- --ignored --test-threads=1`,
+    /// one test at a time, since each puts its own bus into the environment.
     #[test]
     #[ignore = "starts a private D-Bus and a stand-in desktop"]
     fn follows_a_fake_desktop() {

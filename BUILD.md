@@ -114,22 +114,26 @@ scripts/check-windows/check.sh check --target aarch64-pc-windows-msvc -p danywhe
 
 Everything after `check` or `clippy` goes to cargo; without `--target` it compiles for `x86_64-pc-windows-msvc`, as the releases do. The build goes to `src-tauri/target/check-windows` (or `$DANYWHERE_WINDOWS_TARGET_DIR`), so the Linux build isn't rebuilt. The last line is always `== Windows: compiled, not tested: exit <code>`.
 
-### 7. The X11 shortcut test
+### 7. The tests that need a display
 
-Some tests of Tauri's shortcut plugin need a real X server, so `cargo test` skips them (`#[ignore]`): `shortcut::tauri_impl::tests::on_x11` in `src-tauri/src/shortcut/tauri_impl.rs`. The first opens a window with the focus, grabs Enter as a shortcut through global-hotkey and presses Enter through XTest, as Enigo does: the shortcut gets the key while it is registered, the window gets the next key at once after the shortcut was unregistered and let go of, and the shortcut gets it again once registered anew. The others press every key a shortcut can have, hold F9 as its shortcut is registered and as DanyWhere is about to press F9 itself, and hold Ctrl+Alt+Space while a text is to be pasted or typed (`src-tauri/src/shortcut/tauri_impl/tests/on_x11/pasting.rs`), through xdotool too where it is installed. Linux only. They need Xvfb, which brings `xkbcomp` along (the package `xvfb` on Debian and Ubuntu, `xorg-x11-server-Xvfb` on Fedora):
+Some tests of the app and of `danywhere-platform` need a real X server, a real Wayland compositor or a D-Bus of their own, so `cargo test` skips them (`#[ignore]`). On Linux `scripts/ci/display-tests.sh` runs them all, one after the other, in an Xvfb and a sway of its own, as the `test` workflow does; its head names the packages it needs:
+
+```bash
+scripts/ci/display-tests.sh
+```
+
+Which tests must run it reads from the code: every one whose `#[ignore]` begins with `needs an X server`, `needs a Wayland compositor` or `starts a private D-Bus`. It is red, and names the test, where its filters miss one. So a new one lies in a module named `x11`, `on_x11` or `wayland`, or its module's name joins the filters at the script's end; a test left out for any other reason needs that reason in the script's `by_hand`.
+
+The shortcuts' tests are `shortcut::tauri_impl::tests::on_x11` in `src-tauri/src/shortcut/tauri_impl.rs`. The first opens a window with the focus, grabs Enter as a shortcut through global-hotkey and presses Enter through XTest, as Enigo does: the shortcut gets the key while it is registered, the window gets the next key at once after the shortcut was unregistered and let go of, and the shortcut gets it again once registered anew. The others press every key a shortcut can have, hold F9 as its shortcut is registered and as DanyWhere is about to press F9 itself, and hold Ctrl+Alt+Space while a text is to be pasted or typed (`src-tauri/src/shortcut/tauri_impl/tests/on_x11/pasting.rs`), through xdotool too where it is installed.
+
+Another one, `shortcut::work::tests::on_x11` in `src-tauri/src/shortcut/work/tests.rs`, registers through global-hotkey on a thread that plays the main thread, as the plugin does: while a pass of the shortcuts' thread waits for it, that thread chooses another profile, and a press right after is the new profile's. A third, `src-tauri/src/dictation_tests/flow/next_key_on_x11.rs`, dictates twice, the second time while the first text waits for the key to go up. They share global-hotkey's one receiver of events with the others, so run them one after the other. Alone they run with `xvfb-run`, which needs `xkbcomp` (it comes with the package `xvfb` on Debian and Ubuntu, `xorg-x11-server-Xvfb` on Fedora):
 
 ```bash
 cd src-tauri
-xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored --test-threads=1
-```
-
-Another one, `shortcut::work::tests::on_x11` in `src-tauri/src/shortcut/work/tests.rs`, registers through global-hotkey on a thread that plays the main thread, as the plugin does: while a pass of the shortcuts' thread waits for it, that thread chooses another profile, and a press right after is the new profile's. A third, `src-tauri/src/dictation_tests/flow/next_key_on_x11.rs`, dictates twice, the second time while the first text waits for the key to go up. They share global-hotkey's one receiver of events with the others, so run them one after the other:
-
-```bash
 xvfb-run -a cargo test -p danywhere --lib on_x11 -- --include-ignored --test-threads=1
 ```
 
-On a desktop with X11 the same command without `xvfb-run` runs it on the desktop's own server, whose window in front then loses the focus for a moment.
+On a desktop with X11 the same command without `xvfb-run` runs them on the desktop's own server, whose window in front then loses the focus for a moment.
 
 ### 8. Files earlier Windows packages left
 

@@ -10,8 +10,8 @@
 //! ```
 //!
 //! (`xclip` is needed.) Without an X server they fail, never pass.
-//! `scripts/ci/primary-selection-tests.sh` runs these and the Wayland ones
-//! below, each in a display of its own, as the `test` workflow does.
+//! `scripts/ci/display-tests.sh` runs these and the Wayland ones below, as the
+//! `test` workflow does.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -866,8 +866,8 @@ mod x11 {
     }
 }
 
-/// The same against a headless Wayland compositor with the data-control
-/// protocol (`sway` with `WLR_BACKENDS=headless`), where `wl-copy`, or
+/// The same against a real Wayland compositor with the data-control
+/// protocol (`sway`, also with `WLR_BACKENDS=headless`), where `wl-copy`, or
 /// wl-clipboard-rs on a thread for an owner with two types, is the other
 /// program and DanyWhere reads without a window of its own:
 ///
