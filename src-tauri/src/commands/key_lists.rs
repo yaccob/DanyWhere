@@ -218,7 +218,7 @@ pub fn edit_workflow(
     done.ok_or_else(|| "the change wasn't made".to_string())
 }
 
-/// DanyWhere: the states `edit_workflow` would take away with `edit` now, or
+/// DanyWhere: the boxes `edit_workflow` would take away with `edit` now, or
 /// the refusal's code where it wouldn't take it; nothing is stored
 /// (`danywhere_core::workflow::page::tried`). Async and on a thread for
 /// blocking work, as `get_workflow_view` is.
@@ -228,7 +228,7 @@ pub async fn check_workflow_edit(
     app: AppHandle,
     scope: danywhere_core::profile_layers::Scope,
     edit: serde_json::Value,
-) -> Result<Vec<u32>, String> {
+) -> Result<Vec<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let settings = crate::settings_store::get_settings(&app);
         danywhere_core::workflow::page::tried(&settings, &scope, &edit, system_platform())

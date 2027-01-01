@@ -814,16 +814,14 @@ export const editedBy = (
 };
 
 /** What the program answers where the page has `edit` tried
- * (`page::tried`): the states that would go, or why it wouldn't go in. */
+ * (`page::tried`): the exits that would go, or why it wouldn't go in. */
 export const triedBy = (
   workflow: Pretended,
   edit: WorkflowEdit,
-): Result<number[], string> => {
+): Result<string[], string> => {
   const next = editedBy(workflow, edit);
   if (typeof next === "string") return { status: "error", error: next };
-  const { circles } = editingOf(next);
-  const gone = editingOf(workflow).circles.filter(
-    (circle) => !circles.includes(circle),
-  );
+  const left = new Set(next.exits.map(({ id }) => id));
+  const gone = workflow.exits.map(({ id }) => id).filter((id) => !left.has(id));
   return { status: "ok", data: gone };
 };
