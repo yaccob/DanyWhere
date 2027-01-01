@@ -260,13 +260,9 @@ const IGNORED = editedBy(NOTHING_YET, {
     like: null,
   })),
 });
-const ignoredShown = async (ignored?: WorkflowView["ignored"]) => {
+const ignoredShown = async () => {
   if (typeof IGNORED === "string") throw new Error(IGNORED);
-  const view = viewOf(IGNORED);
-  await show({
-    view: ignored ? { ...view, ignored } : view,
-    editing: editingOf(IGNORED),
-  });
+  await show({ view: viewOf(IGNORED), editing: editingOf(IGNORED) });
 };
 
 test("a key that does nothing and stays has its transition as any other: in the state, in the list and with its own field", async () => {
@@ -294,42 +290,11 @@ test("a key that does nothing and stays has its transition as any other: in the 
   expect(rawTextIn()).toEqual([]);
 });
 
-test("its field says what becomes of the key, and which end it keeps off", async () => {
-  const end = { keys: "ctrl+space", while_down: "tab" };
-  for (const [goes, keeps_off, says] of [
-    ["to_app", null, ["Does nothing here and goes to the app in front."]],
-    [
-      "caught",
-      end,
-      [
-        "Does nothing here. The app in front doesn't get the key, because it does something in another state.",
-        "Without this transition, “press ⌃ Space” would apply while ⇥ is down.",
-      ],
-    ],
-    [
-      "caught_here",
-      null,
-      ["Does nothing here. The app in front doesn't get the key."],
-    ],
-  ] as const) {
-    const exit = (IGNORED as { exits: { id: string; keys: string }[] }).exits;
-    const { id } = exit.find(({ keys }) => keys === "tab")!;
-    await ignoredShown([{ exit: id, keys: "tab", goes, keeps_off }]);
-    await openState(1);
-    await press(button("Change “press ⇥” in state 1"));
-    for (const one of says) within(field()).getByText(one);
-    expect(field().textContent!.split("Without this").length).toBe(
-      keeps_off ? 2 : 1,
-    );
-  }
-});
-
 test("where a letter goes that does nothing and stays, its field says once", async () => {
   await ignoredShown();
   await openState(1);
   await press(button("Change “press G” in state 1"));
-  expect(field().textContent!.split("doesn't get the key").length).toBe(2);
-  expect(field().textContent).not.toContain("doesn't reach other apps");
+  expect(field().textContent!.split("doesn't reach other apps").length).toBe(2);
 });
 
 test("two keys never stand there under one name, also where one of them does nothing", async () => {

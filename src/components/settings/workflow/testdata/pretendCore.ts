@@ -575,15 +575,6 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
         ),
       ]),
     ),
-    // Who registers a key, the pretended core doesn't know: each is caught.
-    ignored: exits.filter(ignores).flatMap((exit) =>
-      keysOfExit(exit).map((keys) => ({
-        exit: exit.id,
-        keys,
-        goes: "caught" as const,
-        keeps_off: null,
-      })),
-    ),
     exit_pieces: [],
     hints: [],
     prompts: [],

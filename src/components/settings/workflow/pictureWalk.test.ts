@@ -433,7 +433,11 @@ for (const [view, os] of [
   ["users-keys", "macos"],
 ] as const) {
   const drawn = await drawnOf(VIEWS[view], os);
-  const nothing = new Set(VIEWS[view].ignored?.map(({ exit }) => exit));
+  const stays = VIEWS[view].diagram.transitions.filter(
+    ({ on, from, to, steps }) =>
+      on === "press" && to === from && steps.length === 0,
+  );
+  const nothing = new Set(stays.map(({ exit }) => exit));
   for (const box of drawn.boxes) {
     const text = says(view, drawn, { kind: "box", k: box.k }, os, english);
     // No symbol is left that a screen reader may have no name for.
