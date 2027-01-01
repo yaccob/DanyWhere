@@ -347,7 +347,11 @@ fn return_ends_as_the_key_held_says_but_after_a_start_that_waited() {
         for comes in [Comes::During, Comes::Waiting] {
             let found = played(&settings, Begun::Held, comes, End::Press(RETURN));
             let of_another = comes == Comes::Waiting;
-            let to = if asks != of_another { To::ModelOfB } else { To::Nobody };
+            let to = if asks != of_another {
+                To::ModelOfB
+            } else {
+                To::Nobody
+            };
             if found != to {
                 wrong.push(format!("{comes:?}: {found:?}, not {to:?}"));
             }
