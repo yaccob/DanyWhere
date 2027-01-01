@@ -4,21 +4,20 @@
 //! template, on every system with every keyboard library: at every place the
 //! keys lead to, the keys registered and what the press does, with it and
 //! without it. How the whole app takes it, over time, is played in
-//! `transcription_coordinator/side_by_side/ignored.rs`. What the page says of
-//! each (`WorkflowView::ignored`) is held to what is noticed here.
+//! `transcription_coordinator/side_by_side/ignored.rs`.
 
 use std::collections::BTreeSet;
 
-use serde_json::{json, Value};
-
 use super::super::evaluator::{Evaluator, Happening, Place};
-use super::super::registration::by_state::{IgnoredKey, IgnoredKeyGoes, KeptOff, KeysNow};
+use super::super::registration::by_state::KeysNow;
 use super::super::registration::{library_takes, registered_now, At};
 use super::super::rules::rules;
 use super::super::templates::{tests::values_of, Template};
-use super::super::view::{that_runs, view_by};
+use super::super::view::that_runs;
 use super::super::*;
-use super::by_state::pressable;
+use super::by_state::{places, pressable};
+use super::exit;
+use super::users_keys::users_keys;
 use crate::append_text::KeyPlatform::{self, Linux, Macos, Windows};
 use crate::key_combo::registration::key_registration;
 use crate::key_sides::identical_press;
@@ -63,12 +62,6 @@ pub(crate) fn ignored(workflow: &Workflow) -> Vec<&Exit> {
     let exits = workflow.exits.iter();
     let ignored = exits.filter(|exit| exit.on == On::Press && rules().ignores(exit));
     ignored.collect()
-}
-
-/// What the page says of each.
-fn ignored_of(settings: &AppSettings, platform: KeyPlatform) -> Vec<IgnoredKey> {
-    let shown = view_by(settings, &Scope::Defaults, platform, false, true);
-    shown.unwrap().ignored
 }
 
 /// A workflow as it runs, and what is registered for it.
@@ -252,97 +245,54 @@ fn a_person_would_notice_each_press_that_does_nothing_if_it_were_gone() {
                 .collect();
             let name = format!("{template:?} on {platform:?} with {library:?}");
             assert_eq!(is, expected, "{name}");
-            // And so says the page of each of them.
-            let said: Vec<_> = ignored_of(&settings, platform)
-                .into_iter()
-                .map(|one| (one.keys, one.goes, one.keeps_off))
-                .collect();
-            let end = || KeptOff {
-                keys: "ctrl+space".to_string(),
-                while_down: "tab".to_string(),
-            };
-            let same: Vec<_> = expected
-                .iter()
-                .map(|(keys, without)| {
-                    let end = without.contains(&Ends).then(end);
-                    (keys.to_string(), IgnoredKeyGoes::Caught, end)
-                })
-                .collect();
-            assert_eq!(said, same, "{name}");
         }
     }
 }
 
-/// Those drawn by hand, which the lists never make: a key that does nothing
-/// anywhere stays with the app in front during a recording, and a state without
-/// one takes it all the same; of several keys each goes its own way.
+/// Of the factory's workflow, each template, the user's keys, the kept settings
+/// files and the page's test data: a key drawn in one of its states, where it
+/// does nothing, is taken there, and in every other state it goes to the app in
+/// front. What any other state does with it changes nothing.
 #[test]
-fn the_page_says_where_each_key_goes_that_does_nothing() {
-    use IgnoredKeyGoes::{Caught, CaughtHere, ToApp};
-    const ACTS: &str = "ctrl+alt+f9";
-    const IDLE: &str = "ctrl+alt+f6";
-    const NOWHERE: &str = "ctrl+alt+f5";
+fn a_key_is_taken_in_the_state_it_is_drawn_in_and_in_no_other() {
+    const KEY: &str = "ctrl+alt+f5";
+    let mut all = complete::tests::in_files();
     for platform in [Macos, Windows, Linux] {
-        for library in [HandyKeys, Tauri] {
-            let mut settings = settings_of(None, platform, library);
-            let mut edit = |edit: Value| {
-                let edit = serde_json::from_value(edit).unwrap();
-                stored::change_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, platform).unwrap();
-                stored::settle(&mut settings, platform, None);
-                let (_, made) = that_runs(&settings, &Scope::Defaults, platform).unwrap();
-                made.workflow
-            };
-            let add = |from: &Value, keys: &str, to: &Value, does: &str| {
-                let steps = (!does.is_empty()).then(|| json!({ "do": does }));
-                let steps: Vec<_> = steps.into_iter().collect();
-                json!({ "op": "add_exit", "from": from, "on": "press", "keys": keys,
-                    "to": to, "steps": steps, "like": null })
-            };
-            let (rest, new) = (json!({ "circle": 0 }), json!({ "new": 0 }));
-            let to_of = |workflow: &Workflow, keys: &str| {
-                let mut exits = workflow.exits_from(REST);
-                let exit = exits
-                    .find(|exit| exit.keys.as_deref() == Some(keys))
-                    .unwrap();
-                json!({ "circle": exit.to })
-            };
-            let idle = to_of(&edit(add(&rest, ACTS, &new, "")), ACTS);
-            let recording = to_of(&edit(add(&rest, IDLE, &new, "start_recording")), IDLE);
-            edit(add(&idle, NOWHERE, &idle, ""));
-            edit(add(&recording, "ctrl+alt+f4", &recording, ""));
-            edit(add(&recording, OTHER_KEY, &recording, ""));
-            let several = edit(add(&recording, "ctrl+alt+f3", &recording, ""));
-            let several = several
-                .exits
-                .iter()
-                .find(|exit| exit.keys.as_deref() == Some("ctrl+alt+f3"));
-            let keys = json!([ACTS, "ctrl+alt+f3"]);
-            edit(json!({ "op": "set_keys", "exit": several.unwrap().id, "keys": keys }));
-            let said = ignored_of(&settings, platform);
-            let goes = |keys: &str| {
-                let mut of = said.iter().filter(|one| one.keys == keys);
-                let goes = of.next().map(|one| one.goes);
-                assert!(of.all(|one| Some(one.goes) == goes), "{keys}: {said:?}");
-                goes
-            };
-            let name = format!("{platform:?} with {library:?}");
-            assert_eq!(goes(NOWHERE), Some(CaughtHere), "{name}");
-            assert_eq!(goes("ctrl+alt+f4"), Some(ToApp), "{name}");
-            assert_eq!(goes(OTHER_KEY), Some(ToApp), "{name}");
-            assert_eq!(goes(ACTS), Some(Caught), "{name}");
-            assert_eq!(goes("ctrl+alt+f3"), Some(ToApp), "{name}");
-            // None of them is said not to work here: each does what it says.
-            let view = view_by(&settings, &Scope::Defaults, platform, false, true).unwrap();
-            let is_one = |id: &String| said.iter().any(|one| one.exit == *id);
-            assert!(!view.unregistered.iter().any(is_one), "{name}");
-            assert!(
-                !view.unregistered_keys.iter().any(|one| is_one(&one.exit)),
-                "{name}"
-            );
-            let grey = view.unreached_transitions.iter();
-            let mut grey =
-                grey.filter_map(|at| view.diagram.transitions[*at as usize].exit.as_ref());
-            assert!(!grey.any(is_one), "{name}");
+        for template in [None].into_iter().chain(Template::ALL.map(Some)) {
+            let settings = settings_of(template, platform, HandyKeys);
+            let (_, made) = that_runs(&settings, &Scope::Defaults, platform).unwrap();
+            all.push((format!("{template:?} on {platform:?}"), made.workflow));
         }
     }
+    let users = from_lists(&users_keys(), 300, Macos, HandyKeys);
+    all.push(("the user's keys".to_string(), users.workflow));
+    let press = Happening::Press(KEY.to_string());
+    let (mut looked, mut taken) = (0, 0);
+    for (name, workflow) in &all {
+        let whole = complete::as_it_runs(workflow);
+        let places = places(&Evaluator::of(&whole), 200);
+        let states: BTreeSet<u32> = places.iter().map(|place| place.state).collect();
+        for drawn in states {
+            let mut with = whole.clone();
+            let exit = exit("nothing", drawn, On::Press, Some(KEY), drawn, vec![]);
+            with.exits.push(exit);
+            let evaluator = Evaluator::of(&with);
+            for place in &places {
+                let answer = evaluator.step(place, &press, 0);
+                // Also where the press leads to that state first: the keys down
+                // are let go of for it, or a secret recording is dropped.
+                let there = answer.taken.last().is_some_and(|id| id == "nothing");
+                let registered = evaluator.pressed_exit(place, KEY, |_| false).is_some();
+                let told = format!("{name}, drawn in {drawn}, {place:?}");
+                assert_eq!(registered, there, "{told}: {answer:?}");
+                assert!(there || place.state != drawn, "{told}: {answer:?}");
+                let by_any_other = !there && !answer.taken.is_empty();
+                assert_eq!(answer.to_app, !there && !by_any_other, "{told}");
+                looked += 1;
+                taken += usize::from(there);
+            }
+        }
+    }
+    println!("{} workflows, {looked} presses, {taken} taken", all.len());
+    assert!(taken > 0 && taken < looked);
 }

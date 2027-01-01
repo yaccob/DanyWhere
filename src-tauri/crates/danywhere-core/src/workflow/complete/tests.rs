@@ -104,7 +104,7 @@ fn workflows_in(value: &Value, found: &mut Vec<Workflow>) {
 }
 
 /// The workflows of the kept settings files and of the page's test data.
-fn in_files() -> Vec<(String, Workflow)> {
+pub(crate) fn in_files() -> Vec<(String, Workflow)> {
     let core = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut open = vec![
         core.join("../danywhere-storage/settings-files"),

@@ -17,7 +17,7 @@ use crate::key_sides::identical_press;
 use crate::settings::KeyboardImplementation::{self, HandyKeys, Tauri};
 
 /// Every place the keys lead to in `evaluator`'s workflow, up to `most`.
-fn places(evaluator: &Evaluator, most: usize) -> Vec<Place> {
+pub(super) fn places(evaluator: &Evaluator, most: usize) -> Vec<Place> {
     let mut found = vec![Place::rest()];
     let mut at = 0;
     while at < found.len() && found.len() < most {

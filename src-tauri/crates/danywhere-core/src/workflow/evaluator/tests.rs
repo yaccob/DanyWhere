@@ -576,43 +576,38 @@ fn a_modifier_from_before_the_last_recording_names_no_start() {
     }
 }
 
-/// A key a recording's state ignores is the app's in front, unless another
-/// state takes that very combination from it, one that does something with it
-/// or one without a recording that ignores it, rest as well. Whoever has it, no
-/// other exit does.
+/// A state takes each key that is drawn in it, also one that does nothing
+/// there, and no other: a recording's state as well as one without, and
+/// whatever the other states do with the key (user, 2027-01-01: "703: a").
 #[test]
-fn a_key_a_state_ignores_goes_where_its_combination_belongs() {
+fn a_state_takes_the_keys_drawn_in_it_whatever_another_does_with_them() {
     let nothing = |id, at, keys| exit(id, at, On::Press, Some(keys), at, vec![]);
     let start = vec![Step::of(Action::StartRecording)];
+    let stop = || vec![Step::of(Action::StopRecording)];
     let mut drawn = vec![
         exit("starts", 0, On::Press, Some("ctrl+f1"), 1, start),
         nothing("rest", 0, "ctrl+f4"),
         nothing("records", 1, "ctrl+f2"),
         nothing("both", 1, "ctrl+f3"),
-        exit(
-            "f2",
-            1,
-            On::Press,
-            Some("f2"),
-            3,
-            vec![Step::of(Action::StopRecording)],
-        ),
+        exit("f2", 1, On::Press, Some("f2"), 3, stop()),
         exit("named", 0, On::Press, Some("f9"), 2, vec![]),
         nothing("idle", 2, "ctrl+f3"),
     ];
     for used in [false, true] {
         if used {
-            let steps = vec![Step::of(Action::StopRecording)];
             drawn.push(exit("used", 2, On::Press, Some("ctrl+f5"), 0, vec![]));
-            drawn.push(exit("ends", 5, On::Press, Some("ctrl+f2"), 0, steps));
+            drawn.push(exit("ends", 5, On::Press, Some("ctrl+f2"), 0, stop()));
         }
         let workflow = workflow_of(drawn.clone());
         let evaluator = Evaluator::of(&workflow);
         for (before, keys, to_app) in [
             (vec![], "ctrl+f4", false),
-            (vec!["ctrl+f1"], "ctrl+f2", !used),
+            (vec!["ctrl+f1"], "ctrl+f2", false),
             (vec!["ctrl+f1"], "ctrl+f3", false),
             (vec!["f9"], "ctrl+f3", false),
+            (vec![], "ctrl+f3", true),
+            (vec!["ctrl+f1"], "ctrl+f4", true),
+            (vec!["f9"], "ctrl+f2", true),
         ] {
             let mut run = Run::of(&workflow);
             before.iter().for_each(|keys| {
@@ -625,8 +620,8 @@ fn a_key_a_state_ignores_goes_where_its_combination_belongs() {
                 to_app,
                 "{before:?} {keys}, {used}: registered"
             );
-            let ignored = run.press(keys);
-            assert_eq!(ignored.to_app, to_app, "{before:?} {keys}, {used}");
+            let pressed = run.press(keys);
+            assert_eq!(pressed.to_app, to_app, "{before:?} {keys}, {used}");
             assert_eq!(
                 (run.place.state, &run.place.down),
                 (place.state, &place.down)

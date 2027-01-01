@@ -196,6 +196,9 @@ fn every_entry_of_the_file_stands_in_the_picture_and_nothing_else_does() {
     let made = from_lists(&users_keys(), 300, Macos, HandyKeys);
     let users = every_entry_is_drawn(&made.workflow, "the user's keys");
     every_entry_is_drawn(&hold_space(), "by hand");
+    for (name, workflow) in complete::tests::in_files() {
+        every_entry_is_drawn(&complete::as_it_runs(&workflow), &name);
+    }
     // Those that do nothing and stay are among them.
     assert!(ignored > 0 && users > 0, "{ignored}, {users}");
 }

@@ -829,19 +829,18 @@ fn an_end_key_pressed_again_in_another_state_starts_nothing() {
     assert_eq!(found.into_inner(), Vec::<String>::new());
 }
 
-/// A key drawn as doing nothing goes to the app in front or not as it does
-/// today. During a recording it goes there: ⌃⌥F7, which means nothing
-/// anywhere. But not one another state takes from the app, as the instruction's
-/// key while the instruction is recorded: a ⇥ in front would lead
-/// on to the next field, and the text would go into that one.
+/// A key drawn as doing nothing never reaches the app in front, in a recording
+/// as little as at rest: a ⇥ would lead on to its next field, and the text
+/// would go into that one. One that isn't drawn in the state goes there, also
+/// where another state has it. On Linux a recording registers no key of its
+/// own, and the picture says so.
 #[test]
-fn a_key_drawn_as_doing_nothing_goes_where_it_goes_today() {
+fn a_key_drawn_as_doing_nothing_is_taken_and_one_not_drawn_reaches_the_app() {
     const KEY: &str = "ctrl+alt+f7";
     const BOTH: &str = "ctrl+alt+f6";
     const AT_REST: &str = "ctrl+alt+f5";
-    let found = std::cell::RefCell::new(Vec::new());
-    everywhere(|platform, library, name| {
-        let made = factory_with(platform, library, |known| {
+    let made = |platform, library| {
+        factory_with(platform, library, |known| {
             let free = Target::Circle(known.free);
             vec![
                 exit(REST_, On::Press, AT_REST, REST_),
@@ -851,36 +850,41 @@ fn a_key_drawn_as_doing_nothing_goes_where_it_goes_today() {
                 exit(TWO, On::Press, "ctrl+alt+f9", REST_),
                 exit(TWO, On::Press, BOTH, TWO),
             ]
-        });
-        let start = known(&factory(platform, library), platform).key;
-        let cuts = match platform {
-            KeyPlatform::Linux => "ctrl+alt+shift+space",
-            _ => "tab",
-        };
-        let ways: [(&str, &[&str], &str, bool); 5] = [
-            ("at rest", &[], AT_REST, false),
-            ("in a recording", &[&start], KEY, true),
-            ("in a recording and another state", &[&start], BOTH, false),
-            ("in the instruction", &[&start, cuts], cuts, false),
-            ("in another state", &["ctrl+alt+f9"], BOTH, false),
-        ];
-        for (what, before, key, reaches) in ways {
-            for (who, mut desk) in desks(&made, platform, library) {
-                before.iter().for_each(|keys| desk.tap(keys));
-                heard(&mut desk);
-                desk.tap(key);
-                let app: &[&str] = if reaches { &[key] } else { &[] };
-                if let Err(wrong) = is(key, heard(&mut desk), &[], app) {
-                    let line = format!("{who}, {name}, {what}: {wrong}");
-                    println!("{line}");
-                    if who != "the rules, keys by the lists" {
-                        found.borrow_mut().push(line);
-                    }
-                }
+        })
+    };
+    type Way = (&'static str, bool, bool, &'static str, bool);
+    // Whether a recording runs, whether its instruction, or else state two.
+    let ways: [Way; 8] = [
+        ("at rest", false, false, AT_REST, false),
+        ("at rest, another state's", false, false, KEY, true),
+        ("in a recording", true, false, KEY, false),
+        ("in a recording and another state", true, false, BOTH, false),
+        ("in a recording, rest's", true, false, AT_REST, true),
+        ("in the instruction", true, true, "", false),
+        ("in another state", false, true, BOTH, false),
+        ("in another state, a recording's", false, true, KEY, true),
+    ];
+    for (what, records, further, key, reaches) in ways {
+        let wrong = on_each(made, |desk, platform, library| {
+            let cuts = match platform {
+                KeyPlatform::Linux => "ctrl+alt+shift+space",
+                _ => "tab",
+            };
+            let key = if key.is_empty() { cuts } else { key };
+            if records {
+                desk.tap(&known(&factory(platform, library), platform).key);
             }
-        }
-    });
-    assert_eq!(found.into_inner(), Vec::<String>::new());
+            if further {
+                desk.tap(if records { cuts } else { "ctrl+alt+f9" });
+            }
+            heard(desk);
+            desk.tap(key);
+            let unheard = platform == KeyPlatform::Linux && records && key == KEY;
+            let app: &[&str] = if reaches || unheard { &[key] } else { &[] };
+            is(key, heard(desk), &[], app)
+        });
+        assert_eq!(wrong, Vec::<String>::new(), "{what}");
+    }
 }
 
 /// A key whose press in a recording only leads on, and whose release or hold
