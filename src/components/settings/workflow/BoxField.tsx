@@ -164,6 +164,7 @@ export const BoxField: React.FC<
     : (circleNumbered(drawn, box.from)?.called ?? []);
   const events = eventsFor(keysDownAt(editing, called), exit.keys ?? "", runs, {
     on: exit.on,
+    all: keysOfExit(exit),
     released: releaseOf(drawn, box) !== undefined,
   });
   /** A tap shown as one is changed at its release; of any other box that is to

@@ -77,16 +77,6 @@ export const keysFor = (on: string, down: readonly KeyDownAt[]): KeyDownAt[] =>
       ? down.filter((key) => !key.held)
       : [];
 
-/** The key that is down there and so isn't to be pressed as `keys`. One that
- * is down as the state is come to counts too where no exit waits for its
- * release yet, though it could go up and be pressed again: letting go of it is
- * what the form asks for first. */
-export const stillDown = (
-  down: readonly KeyDownAt[],
-  keys: string,
-): KeyDownAt | undefined =>
-  down.find((key) => (key.always || !key.pressable) && sameKey(key, keys));
-
 /** The steps that move the key they name up, by the rules: one handed on to
  * the app in front is the workflow's no more. */
 const LETS_GO = rules.effects
@@ -138,17 +128,27 @@ export interface EventHere {
 /** What can happen to a key where `down` are down, all of it: `keys` is the
  * one chosen; empty for none, and then what can happen to any. A hold time
  * runs out only for one that is down; where nothing is recorded yet (`runs`),
- * why not says how to record by holding one. Of a transition that is `there`
- * with that key, what happens to it now is never in question, and it is no tap
- * where the release behind it is one of its own already (`released`). */
+ * why not says how to record by holding one. A key that is down isn't to be
+ * pressed: one that is down as the state is come to counts too where no exit
+ * waits for its release yet, though it could go up and be pressed again, since
+ * letting go of it is what the form asks for first. Of a transition that is
+ * `there`, what happens to it now is never in question, it is no tap where the
+ * release behind it is one of its own already (`released`), and a hold or a
+ * release comes with one of its keys (`all`) down, whichever way led there. */
 export const eventsFor = (
   down: readonly KeyDownAt[],
   keys: string,
   runs: CirclePhase,
-  there?: { on: string; released: boolean },
+  there?: { on: string; all: readonly string[]; released: boolean },
 ): EventHere[] => {
-  const those = keys ? down.filter((key) => sameKey(key, keys)) : down;
-  const pressed = keys && stillDown(down, keys) ? "alreadyDown" : null;
+  const isDown = there !== undefined && there.on !== "press";
+  const own = (key: KeyDownAt) =>
+    (isDown ? there.all : [keys]).some((one) => sameKey(key, one));
+  const those = keys ? down.filter(own) : down;
+  const pressed =
+    keys && those.some((key) => isDown || key.always || !key.pressable)
+      ? "alreadyDown"
+      : null;
   const timed = keysFor("time", those).length > 0;
   const heldFromUp = runs === "idle" ? "holdFromUp" : "isUp";
   const cannot: Record<FormEvent, EventCannot | null> = {

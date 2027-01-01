@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { KeyedText } from "@/components/shared/KeyedText";
-import { marked } from "@/lib/keyedText";
+import { either, marked } from "@/lib/keyedText";
 import { identicalPress } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { capStyle } from "@/lib/workflowDiagram/caps";
@@ -82,7 +82,7 @@ export const KeyForm: React.FC<{
     label: t(`${P}.events.${value}`),
     description: cannot
       ? t(`settings.workflow.form.cannot.${cannot}`, {
-          keys: named(keys),
+          keys: either(shown.map(named)),
           press: t(`${P}.events.press`),
           release: t("settings.workflow.form.addRelease"),
         })
