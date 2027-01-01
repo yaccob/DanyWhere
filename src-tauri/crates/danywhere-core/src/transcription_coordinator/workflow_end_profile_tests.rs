@@ -448,9 +448,25 @@ fn is_another_end_in_front(several: bool) {
 /// key is pressed.
 #[test]
 fn a_start_that_waits_ends_as_no_other_key_of_the_profile_it_begins_in() {
+    a_waiting_start_is_no_other_key_s(false);
+}
+
+/// The same where the end of the key that waited lies on that other key as well.
+#[test]
+fn a_start_that_waits_on_one_of_several_keys_ends_as_no_other_of_them() {
+    a_waiting_start_is_no_other_key_s(true);
+}
+
+fn a_waiting_start_is_no_other_key_s(several: bool) {
     each_way(|library, ways, asks, name| {
         let [pressed_in, front] = ways;
         let settings = drawn_in_both(library, ways, [held(HERE, asks), held(ELSEWHERE, !asks)]);
+        let on_both = Edit::SetKeys {
+            exit: Some(own_end_on(&settings, pressed_in, HERE)),
+            keys: vec![ELSEWHERE.to_string(), HERE.to_string()],
+        };
+        let on_both = several.then_some(on_both).into_iter().collect();
+        let settings = drawn_in(settings, ways, [on_both, Vec::new()]);
         let mut desk = while_one_is_worked_on(&settings, KeyPlatform::current(), library);
         desk.profile(pressed_in);
         desk.press(HERE);
@@ -463,6 +479,47 @@ fn a_start_that_waits_ends_as_no_other_key_of_the_profile_it_begins_in() {
         let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
         let expected = (profile, crate::end_keys::AS_SPOKEN_ID, false, false);
         assert_eq!(does(&snapshot), expected, "{name}");
+    });
+}
+
+/// A hold shortcut of the lists that got [`HERE`] as another key in the diagram: held
+/// into a profile whose hold shortcut has that key too it ends as that one, and where
+/// that one lies on its own alone the key means nothing there.
+#[test]
+fn another_key_of_a_hold_shortcut_is_the_one_in_front_only_where_that_has_it() {
+    each_way(|library, ways, asks, name| {
+        let [began, front] = ways;
+        let settings = alike(library, Asks::only_by(asks), Asks::only_by(asks));
+        let platform = KeyPlatform::current();
+        let with_here = |layer: Option<&str>| -> Vec<Edit> {
+            let hold = values(&settings, layer).hold_keys[0].shortcut.clone();
+            let kept = app::workflow_for(rules(), &keys_of(&settings, layer), platform, library);
+            let exits = kept.made.workflow.exits.iter();
+            let on_it = exits.filter(|exit| exit.keys.as_ref() == Some(&hold));
+            on_it
+                .map(|exit| Edit::SetKeys {
+                    exit: Some(exit.id.clone()),
+                    keys: vec![hold.clone(), HERE.to_string()],
+                })
+                .collect()
+        };
+        for has_it in [true, false] {
+            let there = match has_it {
+                true => with_here(front),
+                false => held(ELSEWHERE, false),
+            };
+            let settings = drawn_in(settings.clone(), ways, [with_here(began), there]);
+            let desk = held_into(&Desk::new(&settings, platform, library), ways);
+            let snapshot = ends_with(&desk, began, front);
+            let in_front = values(&settings, front);
+            let expected = match has_it {
+                true => format!("hold:{}", in_front.hold_keys[0].id),
+                false => crate::end_keys::fallback_end(&in_front).id,
+            };
+            let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
+            let found = (&*snapshot.profile_id, &*snapshot.end.id);
+            assert_eq!(found, (profile, &*expected), "{name}, there: {has_it}");
+        }
     });
 }
 
