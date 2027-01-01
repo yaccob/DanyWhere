@@ -251,6 +251,15 @@ pub struct Exit {
 }
 
 impl Exit {
+    /// Whether `step` lets through the key of its own press
+    /// ([`Action::PassKey`]): a shortcut took that one, whatever the system.
+    pub fn passes_its_press(&self, step: &Step) -> bool {
+        let own = self.keys.as_ref().filter(|own| *own != OTHER_KEY);
+        let same = |(own, key): (&String, &String)| crate::key_sides::same_press(own, key);
+        let is_it = self.on == On::Press && step.action == Action::PassKey;
+        is_it && own.zip(step.key.as_ref()).is_some_and(same)
+    }
+
     /// Whether it appends what was typed so far ([`Action::AppendTyped`]).
     pub fn appends_typed(&self) -> bool {
         let mut steps = self.steps.iter();

@@ -40,7 +40,8 @@
 //! - a key this system doesn't register: the exit stays for another
 //!   computer ([`Problem::NotOnThisSystem`]);
 //! - a key that goes on to the app in front where nothing hands one on
-//!   ([`Need::PassingKeys`]): the key stays taken, the rest runs;
+//!   ([`Need::PassingKeys`]): the key stays taken, the rest runs; never the
+//!   one of the exit's own press, which is sent ([`Exit::passes_its_press`]);
 //! - the text inserted before it is post-processed
 //!   ([`Problem::InsertBeforePostProcess`]);
 //! - a rule for the pieces the workflow's defaults leave in part to the
@@ -114,7 +115,7 @@ impl CheckContext {
         }
     }
 
-    /// Whether a key can go on to the app in front ([`Action::PassKey`]):
+    /// Whether a key held back can go on to the app in front ([`Action::PassKey`]):
     /// only where a hold shortcut is registered tap-through
     /// (`key_combo::registration`, macOS with handy-keys).
     pub fn passes_keys(&self) -> bool {
@@ -720,7 +721,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
                 if !done.discarded {
                     lacks(Need::Discarded);
                 }
-                if !context.passes_keys() {
+                if !context.passes_keys() && !exit.passes_its_press(step) {
                     lacks(Need::PassingKeys);
                 }
                 if step.key.as_deref().is_none_or(|key| key.trim().is_empty()) {
