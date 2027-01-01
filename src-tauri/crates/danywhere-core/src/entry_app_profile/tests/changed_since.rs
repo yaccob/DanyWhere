@@ -630,8 +630,8 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
             }
             let old = asked(&now, &from_before(&entry));
             // A box on an event that can't happen there doesn't run, as if it were gone.
-            let mut its = boxes(&now, MAIL, kind).into_iter();
-            let runs = since != "its event" || its.any(|exit| exit.on != On::Command);
+            let by_key = |exit: &Exit| exit.on != On::Command;
+            let runs = since != "its event" || boxes(&now, MAIL, kind).iter().any(by_key);
             let expected = if runs { expected(kind) } else { IN_USE };
             let asked = asked(&now, &entry);
             let put_in = asked_put_in(&now, OUTLOOK, &entry, &made);
