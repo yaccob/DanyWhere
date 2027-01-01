@@ -3548,17 +3548,8 @@
         "hint": "Wskaż stan, a pojawi się „+”: dodaje tam przejście."
       },
       "ignored": {
-        "box": {
-          "to_app": "brak akcji, klawisz idzie do aplikacji na wierzchu",
-          "caught": "brak akcji, klawisz jest przechwytywany",
-          "caught_here": "brak akcji, klawisz jest przechwytywany"
-        },
-        "says": {
-          "to_app": "Nic tu nie robi i idzie do aplikacji na wierzchu.",
-          "caught": "Nic tu nie robi. Aplikacja na wierzchu nie dostaje klawisza, bo w innym stanie coś on robi.",
-          "caught_here": "Nic tu nie robi. Aplikacja na wierzchu nie dostaje klawisza."
-        },
-        "keepsOff": "Bez tego przejścia obowiązywałoby {{box}}, dopóki wciśnięty jest {{keys}}."
+        "to_app": "brak akcji, klawisz idzie do aplikacji na wierzchu",
+        "caught": "brak akcji, klawisz jest przechwytywany"
       },
       "keys": {
         "title": "Klawisze w tym stanie",

@@ -3548,17 +3548,8 @@
         "hint": "Peka på ett tillstånd så visas ett ”+”: det lägger till en övergång där."
       },
       "ignored": {
-        "box": {
-          "to_app": "ingen åtgärd, tangenten går till appen längst fram",
-          "caught": "ingen åtgärd, tangenten fångas upp",
-          "caught_here": "ingen åtgärd, tangenten fångas upp"
-        },
-        "says": {
-          "to_app": "Gör ingenting här och går till appen längst fram.",
-          "caught": "Gör ingenting här. Appen längst fram får inte tangenten, eftersom den gör något i ett annat tillstånd.",
-          "caught_here": "Gör ingenting här. Appen längst fram får inte tangenten."
-        },
-        "keepsOff": "Utan den här övergången skulle {{box}} gälla så länge {{keys}} är nedtryckt."
+        "to_app": "ingen åtgärd, tangenten går till appen längst fram",
+        "caught": "ingen åtgärd, tangenten fångas upp"
       },
       "keys": {
         "title": "Tangenter i det här tillståndet",

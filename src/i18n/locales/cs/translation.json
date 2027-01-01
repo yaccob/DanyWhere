@@ -3548,17 +3548,8 @@
         "hint": "Ukaž na stav a objeví se „+“: přidá tam přechod."
       },
       "ignored": {
-        "box": {
-          "to_app": "žádná akce, klávesa jde do aplikace v popředí",
-          "caught": "žádná akce, klávesa se zachytí",
-          "caught_here": "žádná akce, klávesa se zachytí"
-        },
-        "says": {
-          "to_app": "Tady nic nedělá a jde do aplikace v popředí.",
-          "caught": "Tady nic nedělá. Aplikace v popředí klávesu nedostane, protože v jiném stavu něco dělá.",
-          "caught_here": "Tady nic nedělá. Aplikace v popředí klávesu nedostane."
-        },
-        "keepsOff": "Bez tohoto přechodu by platilo {{box}}, dokud je stisknuto {{keys}}."
+        "to_app": "žádná akce, klávesa jde do aplikace v popředí",
+        "caught": "žádná akce, klávesa se zachytí"
       },
       "keys": {
         "title": "Klávesy v tomto stavu",

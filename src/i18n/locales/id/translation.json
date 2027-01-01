@@ -3548,17 +3548,8 @@
         "hint": "Arahkan ke sebuah keadaan, lalu “+” muncul: dengan itu kamu menambahkan transisi di sana."
       },
       "ignored": {
-        "box": {
-          "to_app": "tanpa tindakan, tombol diteruskan ke aplikasi di depan",
-          "caught": "tanpa tindakan, tombol ditahan",
-          "caught_here": "tanpa tindakan, tombol ditahan"
-        },
-        "says": {
-          "to_app": "Tidak melakukan apa pun di sini dan diteruskan ke aplikasi di depan.",
-          "caught": "Tidak melakukan apa pun di sini. Aplikasi di depan tidak menerima tombol ini, karena tombol ini melakukan sesuatu dalam keadaan lain.",
-          "caught_here": "Tidak melakukan apa pun di sini. Aplikasi di depan tidak menerima tombol ini."
-        },
-        "keepsOff": "Tanpa transisi ini, {{box}} akan berlaku selama {{keys}} ditekan."
+        "to_app": "tanpa tindakan, tombol diteruskan ke aplikasi di depan",
+        "caught": "tanpa tindakan, tombol ditahan"
       },
       "keys": {
         "title": "Tombol dalam Keadaan Ini",

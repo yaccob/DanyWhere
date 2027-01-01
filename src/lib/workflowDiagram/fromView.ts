@@ -29,7 +29,7 @@ import {
   modifierNames,
   type OSType,
 } from "@/lib/utils/keyboard";
-import { combosOf } from "./draw";
+import { combosOf, ignoresKey } from "./draw";
 import type {
   DrawAction,
   DrawTransition,
@@ -543,37 +543,6 @@ export function lacksOf(
   };
 }
 
-/** What becomes of the key of those of `exits` that do nothing and stay, in
- * their box and as its field `says` it, with the end that it keeps off there;
- * where that isn't the same for all its keys, of which of them. */
-export const ignoredWords = (
-  { ignored = [] }: Pick<WorkflowView, "ignored">,
-  exits: readonly (string | null)[],
-  where: "box" | "says",
-  os: OSType,
-  t: T,
-): string[] => {
-  const word = (key: string, options?: Record<string, unknown>) =>
-    t(`settings.workflow.ignored.${key}`, options);
-  const named = (keys: string) => formatKeyCombination(keys, os, t);
-  const own = ignored.filter(({ exit }) => exits.includes(exit));
-  const goes = own.map((one) => word(`${where}.${one.goes}`));
-  const all = [...new Set(goes)].map((value, _, { length }) => {
-    const of = own.filter((_, i) => goes[i] === value).map(({ keys }) => keys);
-    const name = either(of.map(named));
-    return length > 1
-      ? t("settings.workflow.box.ownValue", { name, value })
-      : value;
-  });
-  const ends = own.flatMap(({ keeps_off }) => keeps_off ?? []);
-  const kept = ends.map(({ keys, while_down }) => {
-    const press = t("settings.workflow.drawing.press", { key: named(keys) });
-    const box = t("settings.workflow.possible.quoted", { text: press });
-    return word("keepsOff", { box, keys: named(while_down) });
-  });
-  return where === "box" ? all : [...all, ...kept];
-};
-
 /** A transition as the drawer takes it, with its lines. */
 export type LinedTransition = DrawTransition & {
   /** What it does, one step per line (the drawer's `steps`). */
@@ -740,6 +709,9 @@ export function graphOf(
       transition.on === "press" &&
       transition.exit !== null &&
       unregistered.has(transition.exit);
+    const other = transition.on === "press" && transition.keys === OTHER_KEY;
+    // Only a key that is registered is kept from the app in front.
+    const goes = other || muted ? "to_app" : "caught";
     return {
       from: transition.from,
       on: transition.on,
@@ -747,12 +719,14 @@ export function graphOf(
       ...(more && { more }),
       ...(stopped.length > 0 && { stopped }),
       own: pressed,
-      other: transition.on === "press" && transition.keys === OTHER_KEY,
+      other,
       to: transition.to,
       sig: JSON.stringify([transition.steps, lines]),
       text:
         lines.join(t("settings.workflow.steps.separator")) ||
-        ignoredWords(view, [transition.exit], "box", os, t).join("\n"),
+        (ignoresKey({ ...transition, actions })
+          ? t(`settings.workflow.ignored.${goes}`)
+          : ""),
       steps: lines,
       actions,
       muted,

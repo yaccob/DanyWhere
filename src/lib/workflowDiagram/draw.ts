@@ -633,7 +633,7 @@ function lowerLines(b: DrawTransition, names: KeyNames): BoxLine[] {
       ...withLines(action.with).map((text) => line(text, INDENT)),
     ]);
   if (b.steps?.length) return b.steps.map((s) => line(BULLET + s));
-  return b.text ? b.text.split("\n").map((text) => line(text)) : [];
+  return b.text ? [line(b.text)] : [];
 }
 
 /** The longest line of a circle's name, in characters: a longer name goes on
@@ -1018,6 +1018,15 @@ export interface DrawnBox {
   /** Where its frame lies, without the ball of a way back to rest. */
   at: DrawnAt;
 }
+
+/** Whether a press does nothing and stays in its state. */
+export const ignoresKey = ({
+  on,
+  from,
+  to,
+  actions,
+}: Pick<DrawnBox, "on" | "from" | "to" | "actions">): boolean =>
+  on === "press" && to === from && actions.length === 0;
 
 /** A circle as a page that changes the workflow reads it. */
 export interface DrawnCircle {

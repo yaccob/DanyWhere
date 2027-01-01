@@ -7,7 +7,7 @@
 //! second time: every exit that can happen where a run is, is taken there,
 //! from rest on. What comes of it is drawn, by these rules:
 //! - a press that leaves its circle as it is and does nothing is drawn back to
-//!   it: what it is there for says [`super::registration::by_state::ignored`];
+//!   it, like any other: its state takes the key from the app in front;
 //! - a box that comes on no way from rest is drawn too, once, where its circle
 //!   is; a circle nothing leads to stands there without a line into it
 //!   ([`draw_the_others`]);
@@ -462,7 +462,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     let other = other_key(workflow);
     // A key that isn't registered here never comes.
     let unheard =
-        |exit: Trigger| exit.on == On::Press && heard.is_some_and(|heard| !exit.works(heard));
+        |exit: Trigger| exit.on == On::Press && heard.is_some_and(|heard| !exit.is_heard(heard));
     let rest = drawn_on(Place::rest(), NOW_MS, workflow, &waited_for);
     let mut index: HashMap<Place, usize> = HashMap::from([(rest.clone(), 0)]);
     let mut runs = vec![rest];
@@ -777,7 +777,7 @@ pub fn unreached(
         let mut exits = workflow.exits.iter();
         let exit = exits.find(|exit| transition.exit.as_ref() == Some(&exit.id));
         transition.on == WorkflowMoves::Press
-            && exit.is_some_and(|exit| !exit.triggers().any(|key| key.works(heard)))
+            && exit.is_some_and(|exit| !exit.triggers().any(|key| key.is_heard(heard)))
     };
     // Every drawn key is heard: everything drawn is come to.
     if !diagram.transitions.iter().any(unheard) {

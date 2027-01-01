@@ -11,7 +11,7 @@
 //! system reports it is found among the exits.
 
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -23,7 +23,7 @@ use super::down::is_as_pressed;
 use super::keys::Keys;
 use super::model::{Action, Exit, On, Step, Trigger, Workflow, OTHER_KEY, REST};
 use super::rules::{
-    event_id, rules, CutWith, KeyIs, Leads, Lost, Recording, Then, Unanswered, Unless, Whose,
+    event_id, rules, CutWith, KeyIs, Leads, Lost, Recording, Then, Unanswered, Whose,
 };
 use super::runnable::Runnable;
 use super::states::{drives, Drives};
@@ -294,8 +294,6 @@ pub struct Evaluator {
     ways: HashMap<u32, Vec<Way>>,
     /// Every combination the exits name, read.
     names: HashMap<String, Option<Keys>>,
-    /// The keys pressed that do something in another state.
-    taken: HashSet<String>,
     /// With which modifiers more the key counts that cuts a recording.
     cut_with: CutWith,
     /// The modifiers, by kind, of each key that holds a recording.
@@ -334,7 +332,6 @@ impl Evaluator {
             hold_ms: workflow.hold_ms,
             ways,
             names,
-            taken: taken(workflow, &phases),
             cut_with: rules().cut_with(),
             holding: super::registration::holding_modifiers(workflow)
                 .into_iter()
@@ -716,7 +713,7 @@ impl Evaluator {
     /// key and none for any other: what [`Self::step_without`] makes of it,
     /// for whoever registers the keys. Where it leaves the state as any other
     /// key, the one it takes where that leads ([`Self::behind`]). None where it goes to the app in
-    /// front, also by an exit that says so, and for a key that is down.
+    /// front, and for a key that is down.
     pub fn pressed_exit(
         &self,
         place: &Place,
@@ -728,16 +725,7 @@ impl Evaluator {
         }
         let mut answer = Answer::nothing_at(place);
         let exit = self.press_takes(&mut answer, keys, &left_out);
-        exit.filter(|exit| !exit.is_other() && !self.hands_on(&answer.place, *exit))
-    }
-
-    /// Whether the key of `exit`, taken at `place`, is the app's in front all
-    /// the same (`ignore` in the rules).
-    fn hands_on(&self, place: &Place, exit: Trigger) -> bool {
-        rules().hands_on(&exit, |case| match case {
-            Unless::StateWithoutRecording => !place.records(),
-            Unless::TakenInAnotherState => exit.keys.is_some_and(|keys| self.taken.contains(keys)),
-        })
+        exit.filter(|exit| !exit.is_other())
     }
 
     /// Where the release of `keys`, one of those down, leads from `place`.
@@ -983,7 +971,8 @@ impl Evaluator {
         let named = exit.keys.filter(|_| !other);
         let keys = named.unwrap_or(keys).trim().to_string();
         let now = rules().pressed(&exit);
-        answer.to_app = self.hands_on(&answer.place, exit);
+        // Any other key is registered nowhere.
+        answer.to_app = other && rules().ignores(&exit);
         if now != KeyIs::Up {
             answer.place.down.push(Down {
                 keys: keys.clone(),
@@ -1284,22 +1273,6 @@ fn let_go_but(answer: &mut Answer, now: Option<KeyIs>, but: &[String]) {
             .let_go
             .extend(go.into_iter().map(|down| down.reported));
     }
-}
-
-/// The combinations `workflow` presses that do something in another state, or
-/// are taken from the app in front in one without a recording.
-fn taken(workflow: &Workflow, phases: &Phases) -> HashSet<String> {
-    let presses = || workflow.triggers().filter(|exit| exit.on == On::Press);
-    let is_idle = |state: u32| phases.idle(state) || phases.of(state).is_empty();
-    let is_taken = |keys: &str| {
-        let mut takes = presses().filter(|exit| !rules().ignores(exit) || is_idle(exit.from));
-        takes.any(|other| {
-            let named = other.keys;
-            named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
-        })
-    };
-    let found = presses().filter_map(|exit| exit.keys.filter(|keys| is_taken(keys)));
-    found.map(str::to_string).collect()
 }
 
 /// The starts of `workflow` whose key does nothing to its recording as it goes

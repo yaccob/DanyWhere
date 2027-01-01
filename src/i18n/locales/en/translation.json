@@ -3548,17 +3548,8 @@
         "hint": "Point at a state and a “+” appears: it adds a transition there."
       },
       "ignored": {
-        "box": {
-          "to_app": "no action, key goes to the app in front",
-          "caught": "no action, key is caught",
-          "caught_here": "no action, key is caught"
-        },
-        "says": {
-          "to_app": "Does nothing here and goes to the app in front.",
-          "caught": "Does nothing here. The app in front doesn't get the key, because it does something in another state.",
-          "caught_here": "Does nothing here. The app in front doesn't get the key."
-        },
-        "keepsOff": "Without this transition, {{box}} would apply while {{keys}} is down."
+        "to_app": "no action, key goes to the app in front",
+        "caught": "no action, key is caught"
       },
       "keys": {
         "title": "Keys in This State",

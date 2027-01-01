@@ -3548,17 +3548,8 @@
         "hint": "Assenyala un estat i apareix un «+»: hi afegeix una transició."
       },
       "ignored": {
-        "box": {
-          "to_app": "cap acció, la tecla va a l'aplicació de davant",
-          "caught": "cap acció, la tecla s'intercepta",
-          "caught_here": "cap acció, la tecla s'intercepta"
-        },
-        "says": {
-          "to_app": "Aquí no fa res i va a l'aplicació de davant.",
-          "caught": "Aquí no fa res. L'aplicació de davant no rep la tecla, perquè fa alguna cosa en un altre estat.",
-          "caught_here": "Aquí no fa res. L'aplicació de davant no rep la tecla."
-        },
-        "keepsOff": "Sense aquesta transició, s'aplicaria {{box}} mentre {{keys}} està premuda."
+        "to_app": "cap acció, la tecla va a l'aplicació de davant",
+        "caught": "cap acció, la tecla s'intercepta"
       },
       "keys": {
         "title": "Tecles en aquest estat",

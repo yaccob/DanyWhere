@@ -3548,17 +3548,8 @@
         "hint": "Wijs een toestand aan en er verschijnt een „+”: die voegt daar een overgang toe."
       },
       "ignored": {
-        "box": {
-          "to_app": "geen actie, toets gaat naar de app op de voorgrond",
-          "caught": "geen actie, toets wordt onderschept",
-          "caught_here": "geen actie, toets wordt onderschept"
-        },
-        "says": {
-          "to_app": "Doet hier niets en gaat naar de app op de voorgrond.",
-          "caught": "Doet hier niets. De app op de voorgrond krijgt de toets niet, omdat die in een andere toestand iets doet.",
-          "caught_here": "Doet hier niets. De app op de voorgrond krijgt de toets niet."
-        },
-        "keepsOff": "Zonder deze overgang zou {{box}} gelden zolang {{keys}} ingedrukt is."
+        "to_app": "geen actie, toets gaat naar de app op de voorgrond",
+        "caught": "geen actie, toets wordt onderschept"
       },
       "keys": {
         "title": "Toetsen in deze toestand",

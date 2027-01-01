@@ -3548,17 +3548,8 @@
         "hint": "Peg på en tilstand, og der vises et »+«: Det tilføjer en overgang der."
       },
       "ignored": {
-        "box": {
-          "to_app": "ingen handling, tasten går til appen forrest",
-          "caught": "ingen handling, tasten fanges",
-          "caught_here": "ingen handling, tasten fanges"
-        },
-        "says": {
-          "to_app": "Gør ikke noget her og går til appen forrest.",
-          "caught": "Gør ikke noget her. Appen forrest får ikke tasten, fordi den gør noget i en anden tilstand.",
-          "caught_here": "Gør ikke noget her. Appen forrest får ikke tasten."
-        },
-        "keepsOff": "Uden denne overgang ville {{box}} gælde, så længe {{keys}} er nede."
+        "to_app": "ingen handling, tasten går til appen forrest",
+        "caught": "ingen handling, tasten fanges"
       },
       "keys": {
         "title": "Taster i denne tilstand",

@@ -3548,17 +3548,8 @@
         "hint": "Pokaži na stanje in pojavi se »+«: tam doda prehod."
       },
       "ignored": {
-        "box": {
-          "to_app": "brez dejanja, tipka gre v aplikacijo v ospredju",
-          "caught": "brez dejanja, tipka se prestreže",
-          "caught_here": "brez dejanja, tipka se prestreže"
-        },
-        "says": {
-          "to_app": "Tu ne naredi ničesar in gre v aplikacijo v ospredju.",
-          "caught": "Tu ne naredi ničesar. Aplikacija v ospredju tipke ne dobi, ker ta v drugem stanju nekaj naredi.",
-          "caught_here": "Tu ne naredi ničesar. Aplikacija v ospredju tipke ne dobi."
-        },
-        "keepsOff": "Brez tega prehoda bi veljalo {{box}}, dokler je pritisnjena {{keys}}."
+        "to_app": "brez dejanja, tipka gre v aplikacijo v ospredju",
+        "caught": "brez dejanja, tipka se prestreže"
       },
       "keys": {
         "title": "Tipke v tem stanju",

@@ -3548,17 +3548,8 @@
         "hint": "Aponte para um estado e aparece um “+”: ele adiciona ali uma transição."
       },
       "ignored": {
-        "box": {
-          "to_app": "nenhuma ação, a tecla vai para o aplicativo da frente",
-          "caught": "nenhuma ação, a tecla é interceptada",
-          "caught_here": "nenhuma ação, a tecla é interceptada"
-        },
-        "says": {
-          "to_app": "Não faz nada aqui e vai para o aplicativo da frente.",
-          "caught": "Não faz nada aqui. O aplicativo da frente não recebe a tecla, porque ela faz algo em outro estado.",
-          "caught_here": "Não faz nada aqui. O aplicativo da frente não recebe a tecla."
-        },
-        "keepsOff": "Sem esta transição, {{box}} valeria enquanto {{keys}} está pressionada."
+        "to_app": "nenhuma ação, a tecla vai para o aplicativo da frente",
+        "caught": "nenhuma ação, a tecla é interceptada"
       },
       "keys": {
         "title": "Teclas neste estado",

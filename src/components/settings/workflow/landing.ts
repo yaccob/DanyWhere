@@ -14,7 +14,7 @@ import type {
   DrawnBox,
   Moves,
 } from "@/lib/workflowDiagram/draw";
-import { combosOf } from "@/lib/workflowDiagram/draw";
+import { combosOf, ignoresKey } from "@/lib/workflowDiagram/draw";
 import type { EditableExit } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import {
@@ -62,10 +62,10 @@ export interface KeyWay extends Landing {
  * state. A key that does nothing there and stays is no such way. */
 export const keyWayOf = (drawn: Drawn, box: DrawnBox): KeyWay => {
   const up = releaseOf(drawn, box);
-  const ignored = (one: DrawnBox) =>
-    one !== box && one.to === one.from && one.actions.length === 0;
   const leads = drawn.boxes.filter((one) => one.from === box.to);
-  const release = leads.every((one) => one === up || ignored(one))
+  const release = leads.every(
+    (one) => one === up || (one !== box && ignoresKey(one)),
+  )
     ? up
     : undefined;
   return {

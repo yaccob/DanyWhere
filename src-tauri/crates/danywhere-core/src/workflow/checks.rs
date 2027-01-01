@@ -426,7 +426,7 @@ pub fn check(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
 fn not_here(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
     let registers = |key: Trigger| match &context.heard {
         _ if key.is_other() => true,
-        Some(heard) => key.works(heard),
+        Some(heard) => key.is_heard(heard),
         None => super::registration::registers(workflow, key, context.platform, context.library),
     };
     let presses = workflow.exits.iter().filter(|exit| exit.on == On::Press);

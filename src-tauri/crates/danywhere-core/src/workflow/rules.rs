@@ -143,22 +143,6 @@ struct EventRule {
     id: String,
     needs: Needs,
     changes: Changes,
-    /// [`Leads::App`]: the key is the app's in front.
-    to: Option<Leads>,
-    /// But not in these cases.
-    #[serde(default)]
-    unless: Vec<Unless>,
-}
-
-/// Where a key a state ignores doesn't reach the app in front.
-#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum Unless {
-    /// In a state in which nothing is recorded.
-    StateWithoutRecording,
-    /// Where that very combination does something in another state, or one
-    /// without a recording ignores it, which takes it from the app too.
-    TakenInAnotherState,
 }
 
 /// Where an event leads for which a state has no exit.
@@ -394,15 +378,6 @@ impl Rules {
     /// Whether `exit` says that its state ignores the key.
     pub fn ignores(&self, exit: &Exit) -> bool {
         exit.to == exit.from && exit.steps.is_empty()
-    }
-
-    /// Whether a press by `exit` belongs to the app in front all the same,
-    /// where `is` says which cases there are.
-    pub fn hands_on(&self, exit: &Exit, is: impl Fn(Unless) -> bool) -> bool {
-        let rule = self.press_by(exit);
-        rule.is_some_and(|rule| {
-            rule.to == Some(Leads::App) && !rule.unless.iter().any(|case| is(*case))
-        })
     }
 
     /// The rule for a press by `exit`: one without steps that leads back to

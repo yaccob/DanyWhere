@@ -5933,27 +5933,6 @@ export type HistoryVersion = { text: string;
  */
 steps: VersionStep[] }
 /**
- * A press that does nothing and stays in its state, and what for.
- */
-export type IgnoredKey = { exit: string; keys: string; goes: IgnoredKeyGoes; keeps_off: KeptOff | null }
-/**
- * Where a key goes whose press does nothing and stays in its state.
- */
-export type IgnoredKeyGoes = 
-/**
- * To the app in front.
- */
-"to_app" | 
-/**
- * Nowhere, since it does something in another state.
- */
-"caught" | 
-/**
- * Nowhere, though it does nothing in any other: a state without a recording
- * takes it.
- */
-"caught_here"
-/**
  * Result of changing keyboard implementation
  */
 export type ImplementationChangeResult = { success: boolean; 
@@ -6215,11 +6194,6 @@ export type InstructionLevel =
  */
 "hardly"
 export type JsonValue = null | boolean | number | string | JsonValue[] | Partial<{ [key in string]: JsonValue }>
-/**
- * The end a press would be if it weren't drawn, by the keys that one is on, and
- * the key that has to be down for that.
- */
-export type KeptOff = { keys: string; while_down: string }
 /**
  * What a checked key reaches.
  */
@@ -11359,11 +11333,6 @@ unregistered: string[];
  * left out where there is none.
  */
 unregistered_keys?: ExitKey[]; 
-/**
- * What each press that does nothing and stays in its state is there for;
- * left out where there is none.
- */
-ignored?: IgnoredKey[]; 
 /**
  * The states of [`Self::diagram`] nothing leads to here: no key that
  * comes to DanyWhere on this system, and no command from outside
