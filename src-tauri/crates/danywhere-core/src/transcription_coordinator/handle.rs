@@ -175,7 +175,9 @@ impl TranscriptionCoordinator {
         // in, and no recording runs under it.
         let binding_id = command.binding_id.clone();
         let binding_id = binding_id.unwrap_or_else(|| command.name.to_string());
-        self.send_from_outside(&binding_id, source, External::Command(command));
+        debug!("The command '{}' came by {source}", command.name);
+        // Its name, as the run by the rules tells an end it makes.
+        self.send_from_outside(&binding_id, command.name, External::Command(command));
     }
 
     fn send_from_outside(&self, binding_id: &str, source: &str, from: External) {

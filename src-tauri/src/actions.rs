@@ -1402,6 +1402,7 @@ pub fn stop_transcription(
                         tm.initiate_model_load(model, true);
                     },
                     end,
+                    shortcut_str,
                 )
             });
         // DanyWhere: a held key's end follows its key into the profile the

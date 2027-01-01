@@ -199,16 +199,19 @@ impl Side {
         true
     }
 
-    /// What the dictation does with `end`: as `app_profiles::settle_at_end`
+    /// What the dictation does with `end`, made by `keys`: as `app_profiles::settle_at_end`
     /// and `actions::stop_transcription` read it.
-    fn outcome(&self, binding_id: &str, end: &EndChoice) -> Outcome {
+    fn outcome(&self, binding_id: &str, end: &EndChoice, keys: &str) -> Outcome {
         let (began, front) = (self.began.clone(), self.front());
-        let key = format!("{began} {front} {binding_id} {end:?} {}", self.instruction);
+        let key = format!(
+            "{began} {front} {binding_id} {end:?} {keys} {}",
+            self.instruction
+        );
         if let Some(known) = self.outcomes.lock().unwrap().get(&key) {
             return known.clone();
         }
         let (began, front) = (self.values_of(&began), self.values_of(&front));
-        let (values, end) = match crate::end_keys::followed(&began, &front, end) {
+        let (values, end) = match crate::end_keys::followed(&began, &front, end, keys) {
             FollowedEnd::In(end) => (front, end),
             FollowedEnd::Began(end) => (began, end),
         };
@@ -289,12 +292,12 @@ impl EffectRunner for Side {
     fn instruction_key_let_go(&mut self) {
         self.hears(Told::InstructionLetGo);
     }
-    fn stop(&mut self, binding_id: &str, _hotkey: &str, end: &EndChoice) {
+    fn stop(&mut self, binding_id: &str, hotkey: &str, end: &EndChoice) {
         self.let_go();
         if self.secret {
             self.reveal(binding_id);
         }
-        let outcome = self.outcome(binding_id, end);
+        let outcome = self.outcome(binding_id, end, hotkey);
         self.ends();
         self.sees(Seen::Ends(outcome));
     }
@@ -702,7 +705,7 @@ impl Today {
             hold_threshold: Duration::from_millis(HOLD_MS),
         };
         let end = self.board.end_if_let_go(|| keys, self.at());
-        let end = end.map(|end| self.side.outcome(&self.side.binding, &end));
+        let end = end.map(|end| self.side.outcome(&self.side.binding, &end, ""));
         self.side.sees(Seen::WouldEnd(end));
     }
 

@@ -853,15 +853,16 @@ impl ByRules {
                         Decision::Stop(end) => Some(end),
                         _ => None,
                     });
+                let keys = from.pressed.or(from.keys).unwrap_or_default();
                 let end = end.and_then(|end| match began {
                     Some(began) if !Arc::ptr_eq(&began, &ready.kept) => {
-                        crate::end_keys::as_begun(&began.values, &ready.kept.values, &end)
+                        crate::end_keys::as_begun(&began.values, &ready.kept.values, &end, &keys)
                     }
                     _ => Some(end),
                 });
                 Some(Effect::Stop {
                     binding_id,
-                    hotkey_string: from.pressed.or(from.keys).unwrap_or_default(),
+                    hotkey_string: keys,
                     kept,
                     // Whatever is unclear, what was spoken goes in.
                     end: end.unwrap_or(EndChoice::InsertOnly),

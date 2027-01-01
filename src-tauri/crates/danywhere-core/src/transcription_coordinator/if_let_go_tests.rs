@@ -212,6 +212,7 @@ fn ends_and_names(settings: &AppSettings) -> (Option<String>, Option<OverlayProf
         &RecordingSurface::default(),
         &|_| {},
         &end,
+        "ctrl+space",
     );
     (current.own().map(|own| own.id), named)
 }

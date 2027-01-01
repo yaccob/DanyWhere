@@ -88,7 +88,7 @@ impl Follow {
         let Some((made, dictation)) = &self.dictates_in else {
             return end;
         };
-        crate::end_keys::as_begun(&dictation.values, &made.values, &end).unwrap_or(end)
+        crate::end_keys::as_begun(&dictation.values, &made.values, &end, "").unwrap_or(end)
     }
 
     /// How a press of `keys` drives the recording it starts out of the circle

@@ -33,8 +33,9 @@ impl From<EndChoice> for External {
 impl CoordinatorState {
     /// The end `from` gives the recording that runs; `None` where a command
     /// does nothing in the circle it is in. Where the run rules, its exit
-    /// says the end; else the end the app read in the profile in use, said
-    /// in the ids of the profile the recording began in. Where the run
+    /// says the end; else the end the app read in the profile in use, one
+    /// of DanyWhere's own said in the ids of the profile the recording
+    /// began in. Where the run
     /// doesn't follow the recording, what runs says which circle it is.
     pub(super) fn end_from_outside(&self, from: External) -> Option<EndChoice> {
         let command = match from {
@@ -55,7 +56,7 @@ impl CoordinatorState {
         match self.follow.ruled_end() {
             // A box that only leads on in the recording ends nothing.
             Some(ruled) => ruled,
-            None => command.end.map(|end| self.follow.end_as_begun(end)),
+            None => command.end,
         }
     }
 

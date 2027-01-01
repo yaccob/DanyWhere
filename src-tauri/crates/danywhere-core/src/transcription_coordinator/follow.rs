@@ -19,8 +19,8 @@
 //!
 //! An end the run decides in the workflow of another profile than the one
 //! the recording began in is said in the ids of that one
-//! (`end_keys::as_begun`), as is a command's end the app read in the
-//! profile in use ([`Follow::end_as_begun`]): the dictation's end follows
+//! (`end_keys::as_begun`), as is the end of a toggle of one's own the app
+//! read in the profile in use ([`Follow::end_as_begun`]): the dictation's end follows
 //! the key into the profile it ends in by those ids
 //! (`end_keys::followed`), and an id the other profile has on another key
 //! never stands for it.
@@ -563,6 +563,10 @@ impl Follow {
         if event != Event::Tick {
             self.before_switch = None;
         }
+        let by = match event {
+            Event::Command(name) => name,
+            _ => "",
+        };
         let ran = step(&kept.made.workflow, &self.position, event, now);
         if let Some(refused) = ran.refused {
             info!("The workflow's exit {} has a step unknown here", refused.id);
@@ -582,7 +586,7 @@ impl Follow {
                         Done::Reveal if self.shown_at_once => continue,
                         done => done,
                     };
-                    let done = self.as_begun(&kept, done);
+                    let done = self.as_begun(&kept, done, by);
                     if matches!(
                         done,
                         Done::Start(_) | Done::Secret(_) | Done::StartInstruction(_)
@@ -598,33 +602,33 @@ impl Follow {
     }
 
     /// `end`, read in the workflow of the profile whose keys apply now (a
-    /// command's from outside, `workflow::commands::command`), in the ids of
+    /// toggle's of one's own, `workflow::commands::remote`), in the ids of
     /// the profile the recording began in, as [`Self::as_begun`] says the
     /// run's own; as it is where no end there follows into it.
     pub(super) fn end_as_begun(&self, end: EndChoice) -> EndChoice {
         match (&self.began, &self.kept) {
             (Some(began), Some(kept)) if !Arc::ptr_eq(began, kept) => {
-                crate::end_keys::as_begun(&began.values, &kept.values, &end).unwrap_or(end)
+                crate::end_keys::as_begun(&began.values, &kept.values, &end, "").unwrap_or(end)
             }
             _ => end,
         }
     }
 
     /// An end the run decided in `kept`, the workflow of the profile whose
-    /// keys apply now, in the ids of the profile the recording began in,
+    /// keys apply now, `by` a command or a key (empty), in the ids of the profile the recording began in,
     /// which the dictation's end follows into the profile it ends in
     /// (`end_keys::followed`, by `app_profiles::settle_at_end`): so that an
     /// id the other profile has on another key never stands for this one
     /// (A239, 4). Where no end there follows into it, the run rules no
     /// more until rest and the coordinator's own rules decide.
-    fn as_begun(&mut self, kept: &Arc<Kept>, done: Done) -> Done {
+    fn as_begun(&mut self, kept: &Arc<Kept>, done: Done, by: &str) -> Done {
         let (Done::Stop(end), Some(began)) = (&done, &self.began) else {
             return done;
         };
         if Arc::ptr_eq(began, kept) {
             return done;
         }
-        match crate::end_keys::as_begun(&began.values, &kept.values, end) {
+        match crate::end_keys::as_begun(&began.values, &kept.values, end, by) {
             Some(end) => Done::Stop(end),
             None => {
                 info!("The workflow's end names no end of the profile the recording began in");

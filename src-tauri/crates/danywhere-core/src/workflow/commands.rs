@@ -47,6 +47,11 @@ pub fn name_of(post_process: bool) -> &'static str {
     }
 }
 
+/// Whether `keys`, what a recording was ended by, is the name of a command and no key.
+pub fn is_command(keys: &str) -> bool {
+    [TOGGLE, TOGGLE_POST_PROCESS].contains(&keys)
+}
+
 /// Whether `exit` is one for the command `name`.
 pub(crate) fn is_for(exit: &Exit, name: &str) -> bool {
     exit.on == On::Command && exit.keys.as_deref().map(str::trim) == Some(name)

@@ -12,6 +12,7 @@
 use super::EndChoice;
 use crate::key_sides::same_press;
 use crate::profiles::ProfileValues;
+use crate::workflow::commands::is_command;
 use crate::workflow::edit::own_end;
 
 /// How a recording that began with `start`'s values and ends with `end`'s
@@ -44,11 +45,14 @@ pub fn instruction_means_something(values: &ProfileValues, keys: &str) -> bool {
         .any(|key| !key.shortcut.trim().is_empty() && same_press(&key.shortcut, keys))
 }
 
-/// How `choice`, made by the keys of `start`, ends a recording in the
+/// How `choice`, made by `keys` of `start`, ends a recording in the
 /// profile of `end`: a released hold or instruction shortcut as the hold or
 /// instruction shortcut of the same press there, else in `start`; every
 /// other choice was made by a key of the profile in use when it was
-/// pressed, or by no key, and stays as it is.
+/// pressed, or by no key, and stays as it is. So does a command from outside
+/// (`keys` its name), whatever end it is drawn like: how it ends a recording is
+/// the profile in front's to say (`workflow::commands::command`), and it is no key
+/// that could mean something else there, or nothing.
 ///
 /// A release is what a hold or instruction shortcut means: a key that is
 /// only a start shortcut in `end` means nothing by its release there. It ends
@@ -57,7 +61,15 @@ pub fn instruction_means_something(values: &ProfileValues, keys: &str) -> bool {
 /// (`workflow::same_state`); what becomes of the text is `end`'s to say
 /// (`transcription_coordinator`'s test
 /// `a_held_key_that_only_starts_in_the_profile_switched_to_ends_as_it_began`).
-pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) -> Followed {
+pub fn followed(
+    start: &ProfileValues,
+    end: &ProfileValues,
+    choice: &EndChoice,
+    keys: &str,
+) -> Followed {
+    if is_command(keys) {
+        return Followed::In(choice.clone());
+    }
     let same_key = |list_start: &[super::EndKey], list_end: &[super::EndKey], id: &str| {
         let keys = &list_start.iter().find(|key| key.id == id)?.shortcut;
         Some(
@@ -93,7 +105,7 @@ pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) 
             }
         }
         // Followed as what it says, and still made by no key.
-        EndChoice::ByNoKey(said) => match followed(start, end, said) {
+        EndChoice::ByNoKey(said) => match followed(start, end, said, keys) {
             Followed::In(there) => Followed::In(there.by_no_key()),
             Followed::Began(said) => Followed::Began(said.by_no_key()),
         },
@@ -118,11 +130,12 @@ fn is_another(start: &ProfileValues, other: &ProfileValues, exit: &str) -> bool 
 /// has no name there: the text goes in as it was spoken, to no language model,
 /// unless the dictation ends in the profile of `now`, where the exit it took
 /// says the end itself (`dictation_snapshot::build_at_end`). Every other choice
-/// stays as it is.
+/// stays as it is, and so does a command's (`keys` its name).
 pub fn as_begun(
     start: &ProfileValues,
     now: &ProfileValues,
     choice: &EndChoice,
+    keys: &str,
 ) -> Option<EndChoice> {
     let (list_start, list_now, id): (&[super::EndKey], &[super::EndKey], &String) = match choice {
         EndChoice::Held(id) => (&start.hold_keys, &now.hold_keys, id),
@@ -134,8 +147,9 @@ pub fn as_begun(
         EndChoice::Instruction(_) => EndChoice::Instruction(id),
         _ => EndChoice::Held(id),
     };
-    let follows =
-        |candidate: &EndChoice| followed(start, now, candidate) == Followed::In(choice.clone());
+    let follows = |candidate: &EndChoice| {
+        followed(start, now, candidate, keys) == Followed::In(choice.clone())
+    };
     let keys = list_now
         .iter()
         .find(|key| &key.id == id)
@@ -159,6 +173,7 @@ mod tests {
     use super::*;
     use crate::append_text::KeyPlatform;
     use crate::settings::SystemFacts;
+    use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
     fn mac_factory() -> ProfileValues {
         let facts = SystemFacts {
@@ -188,7 +203,7 @@ mod tests {
         let there = hold_on(&b, "ctrl+space");
         assert_ne!(held, there, "the case needs two ids");
         assert_eq!(
-            followed(&a, &b, &EndChoice::Held(held)),
+            followed(&a, &b, &EndChoice::Held(held), ""),
             Followed::In(EndChoice::Held(there))
         );
     }
@@ -202,7 +217,7 @@ mod tests {
         b.start_keys.clear();
         let held = hold_on(&a, "ctrl+space");
         assert_eq!(
-            followed(&a, &b, &EndChoice::Held(held.clone())),
+            followed(&a, &b, &EndChoice::Held(held.clone()), ""),
             Followed::Began(EndChoice::Held(held))
         );
     }
@@ -218,7 +233,7 @@ mod tests {
         assert!(same_press(&b.start_keys[0].shortcut, "ctrl+space"));
         let held = hold_on(&a, "ctrl+space");
         assert_eq!(
-            followed(&a, &b, &EndChoice::Held(held.clone())),
+            followed(&a, &b, &EndChoice::Held(held.clone()), ""),
             Followed::Began(EndChoice::Held(held))
         );
         assert!(means_something(&b, "ctrl+space"));
@@ -237,14 +252,35 @@ mod tests {
             key.id = format!("{}_there", key.id);
         }
         assert_eq!(
-            followed(&a, &b, &EndChoice::Instruction(first.id.clone())),
+            followed(&a, &b, &EndChoice::Instruction(first.id.clone()), ""),
             Followed::In(EndChoice::Instruction(format!("{}_there", first.id)))
         );
         b.instruction_keys.clear();
         assert_eq!(
-            followed(&a, &b, &EndChoice::Instruction(first.id.clone())),
+            followed(&a, &b, &EndChoice::Instruction(first.id.clone()), ""),
             Followed::Began(EndChoice::Instruction(first.id))
         );
+    }
+
+    /// Where the other profile has the key of that hold shortcut for another, or for none.
+    #[test]
+    fn a_command_ends_as_the_hold_shortcut_it_is_read_as() {
+        let a = mac_factory();
+        let b = crate::workflow::tests::users_keys::users_keys();
+        let mut none = b.clone();
+        none.hold_keys.clear();
+        let held = EndChoice::Held(hold_on(&a, "ctrl+space"));
+        for other in [&b, &none] {
+            assert_ne!(
+                followed(&a, other, &held, "ctrl+space"),
+                Followed::In(held.clone())
+            );
+            for name in [TOGGLE, TOGGLE_POST_PROCESS] {
+                let stays = Followed::In(held.clone());
+                assert_eq!(followed(&a, other, &held, name), stays);
+                assert_eq!(as_begun(other, &a, &held, name), Some(held.clone()));
+            }
+        }
     }
 
     #[test]
@@ -257,7 +293,7 @@ mod tests {
             EndChoice::InsertOnly,
             EndChoice::Held("a_hold_neither_has".to_string()),
         ] {
-            assert_eq!(followed(&a, &b, &choice), Followed::In(choice.clone()));
+            assert_eq!(followed(&a, &b, &choice, ""), Followed::In(choice.clone()));
         }
     }
 
@@ -269,14 +305,14 @@ mod tests {
         let b = crate::workflow::tests::users_keys::users_keys();
         for hold in &a.hold_keys {
             let said = EndChoice::Held(hold.id.clone());
-            let expected = match followed(&a, &b, &said) {
+            let expected = match followed(&a, &b, &said, "") {
                 Followed::In(there) => Followed::In(EndChoice::ByNoKey(Box::new(there))),
                 Followed::Began(said) => Followed::Began(EndChoice::ByNoKey(Box::new(said))),
             };
-            assert_eq!(followed(&a, &b, &said.by_no_key()), expected);
+            assert_eq!(followed(&a, &b, &said.by_no_key(), ""), expected);
         }
         let start = EndChoice::Start("start".to_string()).by_no_key();
-        assert_eq!(followed(&a, &b, &start), Followed::In(start.clone()));
+        assert_eq!(followed(&a, &b, &start, ""), Followed::In(start.clone()));
     }
 
     #[test]
@@ -286,10 +322,10 @@ mod tests {
         let a = crate::workflow::tests::users_keys::users_keys();
         let b = mac_factory();
         let there = EndChoice::Held(hold_on(&b, "ctrl+space"));
-        let begun = as_begun(&a, &b, &there);
+        let begun = as_begun(&a, &b, &there, "");
         assert_eq!(begun, Some(EndChoice::Held("hold_ctrl_space".to_string())));
         assert_eq!(
-            followed(&a, &b, &begun.unwrap_or(EndChoice::InsertOnly)),
+            followed(&a, &b, &begun.unwrap_or(EndChoice::InsertOnly), ""),
             Followed::In(there.clone())
         );
         // A key with no hold shortcut where it began, whose id names
@@ -297,14 +333,14 @@ mod tests {
         let mut c = a.clone();
         c.hold_keys
             .retain(|hold| !same_press(&hold.shortcut, "ctrl+space"));
-        assert_eq!(as_begun(&c, &b, &there), None);
+        assert_eq!(as_begun(&c, &b, &there, ""), None);
         // Its id unknown where it began: as it is.
         c.hold_keys.retain(|hold| hold.id != "hold_space");
-        assert_eq!(as_begun(&c, &b, &there), Some(there.clone()));
+        assert_eq!(as_begun(&c, &b, &there, ""), Some(there.clone()));
         // Another kind of end stays.
         let key = EndChoice::Key("return".to_string());
-        assert_eq!(as_begun(&a, &b, &key), Some(key));
+        assert_eq!(as_begun(&a, &b, &key, ""), Some(key));
         // The same profile: as it is.
-        assert_eq!(as_begun(&b, &b, &there), Some(there));
+        assert_eq!(as_begun(&b, &b, &there, ""), Some(there));
     }
 }

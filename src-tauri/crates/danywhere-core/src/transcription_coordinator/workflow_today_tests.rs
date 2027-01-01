@@ -600,7 +600,7 @@ impl Today {
         // The end follows its key into the profile in use now, or stays in
         // the one it began in (`app_profiles::settle_at_end`).
         let began = self.began.clone().unwrap_or_else(|| self.values.clone());
-        let (values, end) = match crate::end_keys::followed(&began, &self.values, end) {
+        let (values, end) = match crate::end_keys::followed(&began, &self.values, end, "") {
             crate::end_keys::Followed::In(end) => (self.values.clone(), end),
             crate::end_keys::Followed::Began(end) => (began, end),
         };

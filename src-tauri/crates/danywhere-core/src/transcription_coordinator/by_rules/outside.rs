@@ -96,7 +96,6 @@ impl ByRules {
             .end
             .clone()
             .filter(|_| read_here.as_ref() != Some(command));
-        let end = end.map(|end| self.end_as_begun(end));
         let at = effects.len();
         let happens = Happening::Command(command.name.to_string());
         self.happens(&happens, self.now_ms, effects);
