@@ -686,14 +686,6 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
-    "ignored": [
-      {
-        "exit": "x29",
-        "goes": "caught",
-        "keeps_off": null,
-        "keys": "ctrl+alt+shift+space"
-      }
-    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -1839,11 +1831,6 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
-    "ignored": [
-      { "exit": "x30", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      { "exit": "x37", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      { "exit": "x47", "goes": "caught", "keeps_off": null, "keys": "tab" }
-    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -2909,11 +2896,6 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
-    "ignored": [
-      { "exit": "x30", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      { "exit": "x37", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      { "exit": "x47", "goes": "caught", "keeps_off": null, "keys": "tab" }
-    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -3626,14 +3608,6 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
-    "ignored": [
-      {
-        "exit": "x29",
-        "goes": "caught",
-        "keeps_off": null,
-        "keys": "ctrl+alt+shift+space"
-      }
-    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -4787,11 +4761,6 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
-    "ignored": [
-      { "exit": "x30", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      { "exit": "x37", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      { "exit": "x47", "goes": "caught", "keeps_off": null, "keys": "tab" }
-    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -5865,11 +5834,6 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
-    "ignored": [
-      { "exit": "x30", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      { "exit": "x37", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      { "exit": "x47", "goes": "caught", "keeps_off": null, "keys": "tab" }
-    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -6491,14 +6455,6 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
-    "ignored": [
-      {
-        "exit": "x22",
-        "goes": "caught",
-        "keeps_off": null,
-        "keys": "ctrl+alt+shift+space"
-      }
-    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -7683,34 +7639,6 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
-    "ignored": [
-      {
-        "exit": "x7",
-        "goes": "caught",
-        "keeps_off": null,
-        "keys": "ctrl+shift+space"
-      },
-      {
-        "exit": "x17",
-        "goes": "caught",
-        "keeps_off": { "keys": "ctrl+space", "while_down": "tab" },
-        "keys": "ctrl+shift+space"
-      },
-      {
-        "exit": "x27",
-        "goes": "caught",
-        "keeps_off": null,
-        "keys": "ctrl+shift+space"
-      },
-      { "exit": "x29", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      {
-        "exit": "x32",
-        "goes": "caught",
-        "keeps_off": { "keys": "ctrl+space", "while_down": "tab" },
-        "keys": "ctrl+shift+space"
-      },
-      { "exit": "x42", "goes": "caught", "keeps_off": null, "keys": "tab" }
-    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
@@ -8895,35 +8823,6 @@
     "follows_defaults": false,
     "hints": [],
     "hold_ms": 300,
-    "ignored": [
-      {
-        "exit": "x7",
-        "goes": "caught",
-        "keeps_off": null,
-        "keys": "ctrl+shift+space"
-      },
-      {
-        "exit": "x17",
-        "goes": "caught",
-        "keeps_off": { "keys": "ctrl+space", "while_down": "tab" },
-        "keys": "ctrl+shift+space"
-      },
-      {
-        "exit": "x32",
-        "goes": "caught",
-        "keeps_off": null,
-        "keys": "ctrl+shift+space"
-      },
-      { "exit": "x34", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      {
-        "exit": "x37",
-        "goes": "caught",
-        "keeps_off": { "keys": "ctrl+space", "while_down": "tab" },
-        "keys": "ctrl+shift+space"
-      },
-      { "exit": "x42", "goes": "caught", "keeps_off": null, "keys": "tab" },
-      { "exit": "x52", "goes": "caught", "keeps_off": null, "keys": "tab" }
-    ],
     "keys_unheard": null,
     "left_out": [],
     "not_running": [],
