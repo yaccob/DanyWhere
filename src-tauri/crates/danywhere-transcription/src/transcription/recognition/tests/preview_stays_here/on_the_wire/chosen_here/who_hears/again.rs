@@ -4,8 +4,9 @@
 //!
 //! A recording transcribed again goes where its text goes too
 //! (`danywhere_core::entry_app_profile::ask_as_its_end`): by the transition it
-//! ended through, as that one is set today, in the profile it was dictated with;
-//! by the profile in use where that transition is gone.
+//! ended through, as that one is set today, in the profile it was dictated with,
+//! and by the model in use where that one names none. Where the transition is
+//! gone it stays here as long as any box there recognizes here.
 
 use super::*;
 use crate::transcription_jobs::{JobHost, JobPostProcessing, TranscriptionJobManager};
@@ -111,10 +112,17 @@ fn with_work(mut settings: AppSettings, here: Here) -> AppSettings {
     settings
 }
 
-/// `settings` with one more end of the recording in the defaults' workflow, on
-/// [`ADDED`], whose box recognizes on this computer.
-fn with_an_end_added(mut settings: AppSettings) -> AppSettings {
-    let (_, exit) = dictated(&settings, DEFAULT_PROFILE_ID, By::Press, false);
+/// `settings` with a speech model of this computer, chosen in the profile in use.
+fn with_this_computers_model(mut settings: AppSettings) -> AppSettings {
+    let values = settings.default_values.as_mut().expect("its values");
+    values.selected_model = on_this_computer(&id(TURBO));
+    in_use(&settings)
+}
+
+/// `settings` with one more end of the recording in the workflow of the profile
+/// `layer`, on [`ADDED`], whose box recognizes on this computer.
+fn with_an_end_added(mut settings: AppSettings, layer: &str) -> AppSettings {
+    let (_, exit) = dictated(&settings, layer, By::Press, false);
     let mut steps = exit.steps.clone();
     for step in steps.iter_mut() {
         if step.action == Action::Recognize {
@@ -131,7 +139,7 @@ fn with_an_end_added(mut settings: AppSettings) -> AppSettings {
         steps,
         like: None,
     };
-    edit_layer(&mut settings, DEFAULT_PROFILE_ID, &add, append_platform()).expect("it is added");
+    edit_layer(&mut settings, layer, &add, append_platform()).expect("it is added");
     settle(&mut settings, system_platform(), None);
     in_use(&settings)
 }
@@ -313,13 +321,25 @@ fn heard_again(
     }
 }
 
+/// The server, which still holds its model from the dictation before. One for each
+/// row: a job goes on with a model that is loaded on this computer, whatever the
+/// next one's is (`needs_model_load`).
+fn after_a_dictation() -> Wire {
+    let wire = Wire::open(&RecordingPreview::default(), &[]);
+    let servers = installed(Here::None).selected_model;
+    wire.test.manager.initiate_model_load(&servers, false);
+    wire
+}
+
 #[rustfmt::skip]
 #[test]
 fn a_recording_transcribed_again_goes_where_the_transition_it_ended_through_says_today() {
     let [none, let_go, every] = [Here::None, Here::LetGo, Here::Every].map(installed);
-    let (work, added) = (with_work(none.clone(), Here::Every), with_an_end_added(none.clone()));
-    let wire = Wire::open(&RecordingPreview::default(), &[]);
     let (defaults, server) = (DEFAULT_PROFILE_ID, Heard::Server(1));
+    let [work, work_let_go, mut work_own] = [Here::Every, Here::LetGo, Here::None].map(|here| with_work(none.clone(), here));
+    let (added, work_added) = (with_an_end_added(none.clone(), defaults), with_an_end_added(work_let_go.clone(), WORK));
+    let picked = with_this_computers_model(none.clone());
+    work_own.profiles.last_mut().expect("Work").values.selected_model = on_this_computer(&id(TURBO));
     let rows = [
         ([&every, &every], defaults, (By::Press, false), Left::Text, Heard::Here, "every box is here: pressed"),
         ([&every, &every], defaults, (By::LetGo, false), Left::Text, Heard::Here, "every box is here: let go of"),
@@ -335,17 +355,47 @@ fn a_recording_transcribed_again_goes_where_the_transition_it_ended_through_says
         ([&none, &every], defaults, (By::Press, false), Left::Text, Heard::Here, "its box is here only since"),
         ([&every, &none], defaults, (By::Press, false), Left::Text, server, "its box is here no more"),
         ([&added, &added], defaults, (By::Added, false), Left::Text, Heard::Here, "an end added to the workflow"),
-        ([&added, &none], defaults, (By::Added, false), Left::Text, server, "the same, gone since: the profile counts"),
+        // The model in use counts where no box names one, as it always did.
+        ([&none, &picked], defaults, (By::Press, false), Left::Text, Heard::Here, "no box names one: a model of this computer chosen since"),
+        ([&picked, &none], defaults, (By::Press, true), Left::Text, Heard::Server(2), "no box names one: a server's chosen since"),
+        ([&work_own, &work_own], WORK, (By::Press, false), Left::Text, server, "no box names one: the model in use, not its profile's"),
+        // Its transition is gone.
+        ([&added, &every], defaults, (By::Added, false), Left::Text, Heard::Here, "gone since, every box is here"),
+        ([&added, &let_go], defaults, (By::Added, false), Left::Text, Heard::Here, "gone since, only letting go is here"),
+        ([&added, &none], defaults, (By::Added, false), Left::Text, server, "gone since, no box is here"),
+        ([&work_added, &work_let_go], WORK, (By::Added, false), Left::Text, Heard::Here, "gone since from a profile where only letting go is here, another is in use"),
+        // Its profile is gone: the one in use counts.
+        ([&work, &every], WORK, (By::Press, false), Left::Text, Heard::Here, "its profile is gone, every box in use is here"),
+        ([&work, &let_go], WORK, (By::Press, false), Left::Text, Heard::Here, "its profile is gone, only letting go is here in the one in use"),
+        ([&work, &none], WORK, (By::Press, false), Left::Text, server, "its profile is gone, no box in use is here"),
     ];
     let mut wrong = Vec::new();
     for (settings, layer, end, left, said, why) in &rows {
-        let found = heard_again(&wire, *settings, layer, *end, *left);
+        let found = heard_again(&after_a_dictation(), *settings, layer, *end, *left);
         if found != *said {
             wrong.push(format!("{why}: {found:?}, not {said:?}"));
         }
     }
     let (all, no) = (rows.len(), wrong.len());
     assert!(wrong.is_empty(), "{no} of {all}:\n{}", wrong.join("\n"));
+}
+
+/// The box of a key let go of is deleted since, while the key stands in the list of
+/// keys as before: its transition is gone all the same, and another box recognizes
+/// here.
+#[test]
+fn a_recording_whose_box_alone_was_deleted_since_stays_here_where_any_box_does() {
+    let then = with_an_end_added(installed(Here::None), DEFAULT_PROFILE_ID);
+    let (_, exit) = dictated(&then, DEFAULT_PROFILE_ID, By::LetGo, false);
+    let mut now = then.clone();
+    let remove = Edit::RemoveExit { exit: exit.id };
+    edit_layer(&mut now, DEFAULT_PROFILE_ID, &remove, append_platform()).expect("it goes");
+    settle(&mut now, system_platform(), None);
+    let now = in_use(&now);
+    let end = (By::LetGo, false);
+    let wire = after_a_dictation();
+    let found = heard_again(&wire, [&then, &now], DEFAULT_PROFILE_ID, end, Left::Text);
+    assert_eq!(found, Heard::Here);
 }
 
 /// What reached the server so far, once nothing more came for a while; of a
