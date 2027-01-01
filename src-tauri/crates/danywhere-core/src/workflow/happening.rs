@@ -1,7 +1,7 @@
 //! Which exits of a workflow can happen at all, by some row of presses,
 //! releases, hold times and commands from rest. The evaluator
-//! ([`super::evaluator`]) is asked, and nobody else: what a change takes along
-//! ([`super::edit`]) is what happened before it and happens no more.
+//! ([`super::evaluator`]) is asked, and nobody else: what a deletion takes along
+//! ([`super::change`]) is what happened before it and happens no more.
 //!
 //! It is asked in every place some row leads to, with these rows left out,
 //! since each leads where another one leads too:

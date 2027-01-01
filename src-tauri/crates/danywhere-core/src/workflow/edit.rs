@@ -115,7 +115,7 @@ pub enum Edit {
         like: Option<String>,
     },
     /// The exit goes, and where the whole change only takes exits away, with it
-    /// what one doesn't get to from rest any more (`change::leave_reached`).
+    /// what was possible only by them (`change::leave_possible`).
     RemoveExit { exit: String },
     /// The workflow's hold time.
     SetHoldMs { ms: u64 },

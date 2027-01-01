@@ -5,8 +5,8 @@
 //! changed, also where something is missing around it then, as the release of a
 //! key that is down at rest, and where nothing leads to a state any more. What
 //! is missing the picture says, and such a box doesn't run. Only a deletion
-//! takes along what one no longer gets to from rest (user, 2026-12-31,
-//! [`leave_reached`]).
+//! takes along what was possible only by what goes (user, 2026-12-31,
+//! [`leave_possible`]).
 //!
 //! A box that ends a recording and does something else now stands for itself
 //! ([`of_end::untie`]); every other note of the file stays as it is.
@@ -26,10 +26,11 @@ use super::checks::{faults, phases_of, same_event, same_key_of, twice, unclear, 
 use super::complete::changing::puts_back;
 use super::complete::{circles_of, COMPLETE};
 use super::edit::{
-    self, keep_origins_of_its_exits, of_end, times_in_range, with_origins, Edit, EditContext,
-    Edited, News, Refused, Told,
+    self, change_keys, keep_origins_of_its_exits, of_end, times_in_range, with_origins, Edit,
+    EditContext, Edited, News, Refused, Told,
 };
 use super::from_lists::Made;
+use super::happening::happening;
 use super::model::{Exit, On, Trigger, Workflow};
 use super::numbers::drawn;
 use super::rules::rules;
@@ -46,10 +47,14 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     };
     let mut changed = workflow.clone();
     edit::change(&mut changed, edit, &mut news)?;
-    if only_removes(edit) {
-        leave_reached(&mut changed);
-    }
     let back = puts_back(edit);
+    // What is put back brings its own marks.
+    if !back {
+        still_waiting(workflow, &mut changed);
+    }
+    if only_removes(edit) {
+        leave_possible(workflow, &mut changed);
+    }
     if !back {
         in_place_of_ignored(workflow, &mut changed);
         of_end::untie(workflow, &mut changed, context.lists);
@@ -57,9 +62,7 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     changed = with_origins(&changed, context.lists);
     keep_origins_of_its_exits(&mut changed);
     forget_changed(workflow, &mut changed, back);
-    // What is put back brings its own marks.
     if !back && changed != *workflow {
-        still_waiting(workflow, &mut changed);
         drawn::keep_seen(workflow, &mut changed);
     }
     times_in_range(&[workflow, &context.lists.workflow], &changed)?;
@@ -78,11 +81,24 @@ fn only_removes(edit: &Edit) -> bool {
     }
 }
 
-/// Leaves of `workflow`, of which something was deleted, what one gets to from
-/// rest, by a command from outside too: every other box goes, also one that was
-/// loose before, with the names of the states that go and their numbers in the
-/// mark ([`COMPLETE`]), which a state drawn later may get.
-pub(super) fn leave_reached(workflow: &mut Workflow) {
+/// Leaves of `workflow`, which is `before` with something deleted, what is
+/// possible without that:
+///
+/// - of the keys that wait for a release or a hold time, all but those that could
+///   come `before` and can't any more ([`happening`]). One that couldn't come
+///   before stays, as the release of a key that was changed since, and so does
+///   each where there are too many ways to look through;
+/// - of the boxes, those one gets to from rest, by a command from outside too:
+///   every other one goes, also one that was loose before, with the names of the
+///   states that go and their numbers in the mark ([`COMPLETE`]), which a state
+///   drawn later may get.
+pub(super) fn leave_possible(before: &Workflow, workflow: &mut Workflow) {
+    if let (Some(could), Some(can)) = (happening(before), happening(workflow)) {
+        let never = &could - &can;
+        without(workflow, |key| {
+            matches!(key.on, On::Release | On::Time) && never.contains(&*key.name())
+        });
+    }
     let reached = phases_of(workflow);
     let stays = |circle: &u32| reached.get(circle).is_some();
     workflow.exits.retain(|exit| stays(&exit.from));
@@ -90,6 +106,21 @@ pub(super) fn leave_reached(workflow: &mut Workflow) {
     if let Some(mut marked) = workflow.extra.get(COMPLETE).and_then(circles_of) {
         marked.retain(stays);
         workflow.extra.insert(COMPLETE.to_string(), marked.into());
+    }
+}
+
+/// Takes each key of `workflow` that `goes` from its box, the box too where it
+/// was the last.
+pub(super) fn without(workflow: &mut Workflow, goes: impl Fn(&Trigger) -> bool) {
+    for exit in workflow.exits.clone() {
+        let (went, stay): (Vec<Trigger>, Vec<Trigger>) = exit.triggers().partition(&goes);
+        let keys = stay.iter().filter_map(|key| key.keys);
+        let keys: Vec<String> = keys.map(str::to_string).collect();
+        if stay.is_empty() {
+            workflow.exits.retain(|other| other.id != exit.id);
+        } else if !went.is_empty() {
+            let _ = change_keys(workflow, &[exit.id], |exit| exit.set_keys(keys.clone()));
+        }
     }
 }
 

@@ -52,8 +52,8 @@ export type WorkflowEdit =
 export const several = (edits: WorkflowEdit[]): WorkflowEdit =>
   edits.length === 1 ? edits[0] : { op: "several", edits };
 
-/** A box is deleted: each exit it stands for, by their ids. What one doesn't get
- * to from rest any more goes along (`change::apply` in the core). */
+/** A box is deleted: each exit it stands for, by their ids. What was possible
+ * only by them goes along (`change::leave_possible` in the core). */
 export const removal = (deleted: readonly string[]): WorkflowEdit =>
   several(deleted.map((exit) => ({ op: "remove_exit", exit })));
 

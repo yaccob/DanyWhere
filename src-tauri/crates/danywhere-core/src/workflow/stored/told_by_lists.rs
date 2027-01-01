@@ -29,10 +29,10 @@
 //!   the person's own already, nobody says which of the two is meant; only in
 //!   a recording of their own one that ends it stays without a question;
 //! - one taken away loses its boxes where they are the lists' own or do what
-//!   another end does in that phase, and with them goes what one no longer gets
-//!   to from rest, as on the page; one with another key gets it at its boxes.
-//!   A box with a key the person added loses the lists' alone, here and where
-//!   that key goes up, and is an end of its own from then on;
+//!   another end does in that phase, and with them goes what was possible only
+//!   by them, as on the page ([`leave_possible`]); one with another key gets it
+//!   at its boxes. A box with a key the person added loses the lists' alone,
+//!   and is an end of its own from then on;
 //! - a start, hold or instruction shortcut that is new or gone, or has
 //!   another key than one it shared it with, changes which states there are:
 //!   only the person can say that, in the drawing.
@@ -52,17 +52,16 @@ use crate::json_conversion::Serde;
 use crate::key_sides::{identical_press, same_press};
 use crate::profiles::ProfileValues;
 use crate::settings::PostProcessMode;
-use crate::workflow::change::{brings_a_fault, leave_reached};
+use crate::workflow::change::{brings_a_fault, leave_possible, without};
 use crate::workflow::checks::{phases_of, CheckContext, Phase, Phases};
 use crate::workflow::complete::{changing::waits, led_through};
 use crate::workflow::edit::of_end::{ended_as, stand_alone};
 use crate::workflow::edit::{
-    change_keys, delivers, fresh_id, is_on, keep_origins_of_its_exits, origins_of, post_processes,
-    with_origins, EditContext, STANDS_FOR,
+    delivers, fresh_id, is_on, keep_origins_of_its_exits, origins_of, post_processes, with_origins,
+    EditContext, STANDS_FOR,
 };
 use crate::workflow::ends::new_end_appends_typed;
 use crate::workflow::from_lists::{Made, Origin};
-use crate::workflow::happening::happening;
 use crate::workflow::keys::can_press;
 use crate::workflow::model::{
     Action, Exit, On, PiecesOverride, Step, Trigger, Workflow, OTHER_KEY, REST,
@@ -273,7 +272,11 @@ pub(super) fn carried(
         };
         (exit.steps, exit.pieces) = (steps, pieces);
     }
-    left.extend(take(&mut next, &gone));
+    let goes = |key: &Trigger| gone.contains(&*key.name());
+    let leaving = next.triggers().filter(goes);
+    left.extend(leaving.filter_map(|key| Some((key.from, key.keys?.to_string()))));
+    let whole = next.clone();
+    without(&mut next, goes);
     let lost = origins.iter().filter(|(_, origin)| is.lost(origin, &was));
     lost.for_each(|(id, _)| stand_alone(&mut next, id));
     idle_again(&mut next, &left, &phases, &is);
@@ -282,7 +285,7 @@ pub(super) fn carried(
     }
     next = led_through(&next, &led);
     if !gone.is_empty() {
-        leave_reached(&mut next);
+        leave_possible(&whole, &mut next);
     }
     keep_origins_of_its_exits(&mut next);
     own.retain(|id, _| next.exits.iter().any(|exit| exit.id == *id));
@@ -464,47 +467,6 @@ fn keys_gone(
         gone.extend(its.map(|key| key.name().into_owned()));
     }
     Some(gone)
-}
-
-/// Takes the keys `gone`, by their names, from their boxes in `workflow`, and also
-/// from those that wait for one to go up or to be held, where it can't be down
-/// any more; which left which state. A state nothing leads to any more stays as
-/// it is.
-fn take(workflow: &mut Workflow, gone: &HashSet<String>) -> Vec<(u32, String)> {
-    let goes = workflow.triggers();
-    let goes = goes.filter(|key| gone.contains(&*key.name()));
-    let left = goes.filter_map(|key| Some((key.from, key.keys?.to_string())));
-    let left: Vec<(u32, String)> = left.collect();
-    if left.is_empty() {
-        return left;
-    }
-    let could = happening(workflow).unwrap_or_default();
-    without(workflow, |key| gone.contains(&*key.name()));
-    let never = &could - &happening(workflow).unwrap_or_else(|| could.clone());
-    let reached = phases_of(workflow);
-    without(workflow, |key| {
-        let its = |keys| left.iter().any(|(_, its)| identical_press(its, keys));
-        matches!(key.on, On::Release | On::Time)
-            && key.keys.is_some_and(its)
-            && never.contains(&*key.name())
-            && reached.get(&key.from).is_some()
-    });
-    left
-}
-
-/// Takes each key of `workflow` that `goes` from its box, the box too where it
-/// was the last.
-fn without(workflow: &mut Workflow, goes: impl Fn(&Trigger) -> bool) {
-    for exit in workflow.exits.clone() {
-        let (went, stay): (Vec<Trigger>, Vec<Trigger>) = exit.triggers().partition(&goes);
-        let keys = stay.iter().filter_map(|key| key.keys);
-        let keys: Vec<String> = keys.map(str::to_string).collect();
-        if stay.is_empty() {
-            workflow.exits.retain(|other| other.id != exit.id);
-        } else if !went.is_empty() {
-            let _ = change_keys(workflow, &[exit.id], |exit| exit.set_keys(keys.clone()));
-        }
-    }
 }
 
 /// A box to add.
