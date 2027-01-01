@@ -422,17 +422,19 @@ export const lacksOfBox = ({
 ];
 
 /** That `box`, or which of its combinations, named by `name`, doesn't run yet,
- * as short as it stands behind its event; empty where all do. */
+ * as short as it stands behind its event, with what parts the two: a key named
+ * there would run into those of the event. Empty where all run. */
 export const notRunningShort = (
   { lacks, stopped = [] }: Pick<Stopped, "lacks" | "stopped">,
   t: T,
   name: (keys: string) => string,
-): string =>
-  lacks?.length
-    ? t(`${N}.short`)
-    : [...new Set(stopped.map(({ keys }) => name(keys)))]
-        .map((keys) => `${keys} ${t(`${N}.short`)}`)
-        .join(t("settings.workflow.steps.separator"));
+): string => {
+  const short = ` ${t(`${N}.short`)}`;
+  if (lacks?.length) return short;
+  const separator = t("settings.workflow.steps.separator");
+  const named = new Set(stopped.map(({ keys }) => name(keys)));
+  return [...named].map((key) => `${separator}${key}${short}`).join("");
+};
 
 /** That `box` doesn't run yet and why, or why some of its combinations don't;
  * null for one that runs. */
