@@ -58,6 +58,16 @@ fn instruction_overlay(text_ready: bool, heard: Option<&str>) -> Event {
 /// Presses the instruction key during the recording of session 1 (the
 /// session of these tests' snapshots), as strand Z2's coordinator does.
 fn press(ports: &FakePorts, slot: &'static InstructionSlot, streaming: bool) -> bool {
+    press_with(ports, slot, streaming, Default::default())
+}
+
+/// [`press`] in a dictation with `settings`.
+fn press_with(
+    ports: &FakePorts,
+    slot: &'static InstructionSlot,
+    streaming: bool,
+    settings: danywhere_core::settings::AppSettings,
+) -> bool {
     begin(
         ports,
         slot,
@@ -66,7 +76,7 @@ fn press(ports: &FakePorts, slot: &'static InstructionSlot, streaming: bool) -> 
             binding_id: START,
             key_id: KEY,
             pressed_at: Instant::now(),
-            settings: danywhere_core::settings::AppSettings::default(),
+            settings,
             use_streaming_overlay: streaming,
             sends_context: false,
             sends_collected: false,
@@ -518,6 +528,57 @@ fn the_model_is_released_once_both_sections_are_dealt_with() {
             1,
             "{case}"
         );
+    }
+}
+
+/// The settings of a new installation with a server's speech model, whose boxes
+/// recognize on this computer where `here`.
+fn at_a_server(here: bool) -> danywhere_core::settings::AppSettings {
+    use danywhere_core::model_choice::on_this_computer;
+    let factory = danywhere_core::settings::testing::MemoryFile::default();
+    let mut settings = danywhere_core::settings::load(&factory);
+    let model = danywhere_core::catalog::app_model_id("parakeet-ultra").expect("a model");
+    settings.selected_model = model.to_string();
+    let workflow = settings.workflow.as_mut().expect("its workflow");
+    let exits = workflow["exits"].as_array_mut().into_iter().flatten();
+    let steps = exits.flat_map(|exit| exit["steps"].as_array_mut().into_iter().flatten());
+    for step in steps.filter(|step| here && step["do"] == "recognize") {
+        step["values"] = serde_json::json!({ "selected_model": on_this_computer(model) });
+    }
+    settings
+}
+
+/// Which box a dictation ends through shows only at its end: where one may
+/// recognize on this computer, what was said before the instruction goes to no
+/// server while the instruction is spoken. It is heard at the end, as the end
+/// says. Where no box does, it is transcribed at the cut, as ever.
+#[test]
+fn the_text_before_an_instruction_waits_for_the_end_where_that_may_be_here() {
+    for here in [false, true] {
+        let (url, _requests) = llm_server(vec![("200 OK", POLISHED)]);
+        let ports = FakePorts::new(script(tone(SAMPLES), tone(SAID), POLISH));
+        let slot = slot();
+        assert!(press_with(&ports, slot, false, at_a_server(here)));
+        let at_the_cut = Event::TranscribeTextSection { samples: SAMPLES };
+        let limit = if here {
+            Duration::from_millis(200)
+        } else {
+            LONG
+        };
+        let gone = ports.wait_for(&at_the_cut, limit);
+        assert_eq!(gone, !here, "at the cut, here: {here}");
+        ports.take_events();
+
+        end(&ports, slot, ended_without_post_processing(&url, "", false));
+        let at_the_end = Event::Transcribe {
+            samples: SAMPLES,
+            load_end_model: false,
+        };
+        let events = ports.take_events();
+        assert_eq!(events.contains(&at_the_end), here, "{events:#?}");
+        let entry = &ports.entries()[0];
+        assert_eq!(entry.transcription_text, "hello", "here: {here}");
+        assert_eq!(entry.post_processed_text.as_deref(), Some("polished"));
     }
 }
 
