@@ -92,6 +92,25 @@ describe("what is left, by the file alone", () => {
     ]);
   });
 
+  // No picture shows such a state: no key leads there, and none out of it.
+  test("a command from outside keeps no state that nothing leads out of", () => {
+    const UP: Way = [1, "release", "f5", 0];
+    const COMMAND: Way = [1, "command", "toggle", 2];
+    expect(
+      without("2 release f5 0", [FIRST, UP, COMMAND, [2, "release", "f5", 0]]),
+    ).toEqual(["0 press f5 1", "1 release f5 0"]);
+  });
+
+  test("who dictates by commands alone keeps them", () => {
+    const BY_COMMAND: Way[] = [
+      [0, "command", "toggle", 2],
+      [2, "command", "toggle", 0],
+    ];
+    expect(
+      without("0 press f5 1", [FIRST, [1, "release", "f5", 0], ...BY_COMMAND]),
+    ).toEqual(["0 command toggle 2", "2 command toggle 0"]);
+  });
+
   test("a loop behind it keeps nothing, though each state in it is led to", () => {
     expect(
       without("0 press f5 1", [FIRST, SECOND, [2, "press", "f7", 1]]),

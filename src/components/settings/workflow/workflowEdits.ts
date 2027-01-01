@@ -4,7 +4,7 @@
  * page says after it: what was done (`Told`) or why it was refused (the
  * refusal's code, `Refused`).
  */
-import type { Told, WorkflowEditing } from "@/bindings";
+import type { EditableExit, Told, WorkflowEditing } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import type { LayerName } from "@/lib/shortcutRefusal";
 import { storeLayerName } from "../end-keys/keyRefLabel";
@@ -61,10 +61,17 @@ export const removal = (
 ): { edit: WorkflowEdit; gone: string[]; left: ReadonlySet<number> } => {
   const own = editing.exits.filter(({ id }) => deleted.includes(id));
   const left = editing.exits.filter((exit) => !own.includes(exit));
+  // No command runs to a state nothing leads out of, and no picture shows one
+  // that no key leads to either.
+  const leads = ({ on, to }: EditableExit) =>
+    on !== "command" || left.some(({ from }) => from === to);
   const reached = new Set([0]);
   for (const at of reached)
-    for (const { from, to } of left) if (from === at) reached.add(to);
-  const along = left.filter(({ from }) => !reached.has(from));
+    for (const exit of left)
+      if (exit.from === at && leads(exit)) reached.add(exit.to);
+  const along = left.filter(
+    ({ from, to }) => !reached.has(from) || !reached.has(to),
+  );
   return {
     edit: several([
       // The core would keep the name of a state that is gone.
