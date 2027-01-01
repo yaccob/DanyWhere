@@ -1522,15 +1522,14 @@ describe("the picture stays where it is", () => {
 
   test("a box the drawer lays elsewhere stays where it is on the screen", async () => {
     await atWork();
-    // The last end as ⌃ Space goes up: with a line less it is laid lower.
+    // The last end as ⇥ goes up: with a line less it is laid lower.
     const n = (box: Element, name: string) =>
       Number(box.firstElementChild!.getAttribute(name));
     const [end] = boxes()
       .filter((box) => {
         const texts = textsOf(box);
         return (
-          texts[0] === "release ⌃ Space" &&
-          texts[texts.length - 2]?.endsWith("space")
+          texts[0] === "release ⇥" && texts[texts.length - 2]?.endsWith("space")
         );
       })
       .sort((a, b) => n(b, "x") - n(a, "x") || n(b, "y") - n(a, "y"));
@@ -1824,7 +1823,10 @@ describe("the picture stays where it is", () => {
       });
       return ok({ told: { kind: "changed" as const }, undo: null });
     });
-    const mouse = await restingOver(tapped());
+    // The box furthest to the right lies there after the change too.
+    const far = (box: Element) => onScreen(box.querySelector("rect")!).x;
+    const [last] = boxes().sort((a, b) => far(b) - far(a));
+    const mouse = await restingOver(last);
     const lay = fieldLies();
     const before = drawing();
     await press(inField().getByRole("button", { name: "Add" }));
