@@ -22,6 +22,8 @@ use danywhere_core::transcription_coordinator::{Cancelling, DictationPhase, Phas
 use danywhere_core::workflow::edit::Edit;
 use danywhere_core::workflow::{stored, Exit, Followed, Kept, KeptWorkflows, On, Workflow};
 
+mod every_end_elsewhere_flow;
+
 const HOLD: Duration = Duration::from_millis(120);
 const A: &str = "a";
 const A_APP: &str = "org.example.a";
@@ -195,8 +197,8 @@ struct Side {
     held: HeldKey,
     workflows: KeptWorkflows,
     current: CurrentDictation,
-    /// Whether the overlay offers "Insert".
-    offered: Mutex<bool>,
+    /// The offer "Insert" the overlay shows.
+    offered: Mutex<Option<u32>>,
 }
 
 impl Side {
@@ -364,7 +366,11 @@ impl EffectRunner for App {
     }
 
     fn insert_offered(&mut self, offer: Option<u32>, _binding_id: &str, _before: bool) {
-        *self.side.offered.lock().unwrap() = offer.is_some();
+        *self.side.offered.lock().unwrap() = offer;
+    }
+
+    fn stands(&mut self, standing: &danywhere_core::transcription_coordinator::Standing) {
+        self.side.workflows.stand(standing.clone());
     }
 
     fn workflow_followed(&mut self, followed: Option<Followed>) {
@@ -382,7 +388,7 @@ fn dictated(settings: AppSettings, requests: impl Fn() -> Vec<String>, way: Way)
         held: HeldKey::default(),
         workflows: KeptWorkflows::new(),
         current: CurrentDictation::default(),
-        offered: Mutex::new(false),
+        offered: Mutex::new(None),
         settings,
     });
     let of = |layer: &str| {
@@ -480,7 +486,7 @@ fn dictated(settings: AppSettings, requests: impl Fn() -> Vec<String>, way: Way)
                 let mut there = there.into_values();
                 let of_a = there.any(|key| KEYS_OF_A.contains(&key.current_binding.as_str()));
                 let heard = if of_a { "heard" } else { "not heard" };
-                let offers = *side.offered.lock().unwrap();
+                let offers = side.offered.lock().unwrap().is_some();
                 let offers = if offers { "offered" } else { "not offered" };
                 return format!("runs on, A's keys {heard}, Insert {offers}");
             }
