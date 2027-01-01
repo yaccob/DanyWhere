@@ -295,6 +295,7 @@ impl EffectRunner for App {
             &|_| {},
             end,
             ended.as_ref(),
+            pending.is_some(),
         );
         let inputs = SnapshotInputs {
             recording_began_ms: 0,

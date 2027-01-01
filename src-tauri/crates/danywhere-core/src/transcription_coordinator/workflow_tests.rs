@@ -691,9 +691,10 @@ fn the_app_ends_by_every_key_of_another_profile_as_the_rule_says() {
                 let layer = "read".to_string();
                 let kept = kept.clone();
                 let ended = (crate::workflow::Followed { layer, kept }, exit.id.clone());
-                let app = in_the_profile_it_ends_in(&stored, [None, Some(&own)], end, Some(&ended));
                 let rule = in_front(read, front, end);
                 for spoken in phases.spoken(exit.from) {
+                    let ways = [None, Some(&own)];
+                    let app = in_the_profile_it_ends_in(&stored, ways, end, Some(&ended), spoken);
                     let comes_to = |end| outcome_in(front, platform, "", end, spoken);
                     let (app, rule) = (comes_to(&app), comes_to(&rule));
                     compared += 1;

@@ -27,7 +27,9 @@ use crate::workflow::{Followed, On};
 /// the run its sign asks about, and `transcribe_whole_with` gets the model
 /// the recording is transcribed with where the transcription differs (a
 /// live decode made with the start's values no longer fits). `end` is how the
-/// recording ended, `ended` the exit it took, in the workflow the run was in.
+/// recording ended, `ended` the exit it took, in the workflow the run was in, `spoken`
+/// whether that was the spoken instruction.
+#[allow(clippy::too_many_arguments)]
 pub fn settle_at_end(
     stored: &AppSettings,
     current: &CurrentDictation,
@@ -36,11 +38,12 @@ pub fn settle_at_end(
     transcribe_whole_with: &dyn Fn(&str),
     end: &EndChoice,
     ended: Option<&(Followed, String)>,
+    spoken: bool,
 ) -> Settled {
     let start = current.own();
     let change = choose_at_end(stored, start.as_ref(), frontmost);
     let own = (change.as_ref()).map_or(start.as_ref(), |change| change.own.as_ref());
-    let end = in_the_profile_it_ends_in(stored, [start.as_ref(), own], end, ended);
+    let end = in_the_profile_it_ends_in(stored, [start.as_ref(), own], end, ended, spoken);
     let Some(change) = change else {
         return Settled {
             transcription_differs: false,
@@ -75,7 +78,8 @@ pub fn settle_at_end(
 /// made it (a command, a service, a button), or where the workflow it took its
 /// exit in (`ended`; an empty one where the key has none there) is that
 /// profile's: then it counts as it is. Else it is what the same event of the same
-/// key ends one as there; where it took no exit, the end of that key's entry. Where
+/// key ends one as there while the same is recorded, the instruction where `spoken`;
+/// where it took no exit, the end of that key's entry. Where
 /// that means nothing there, the profile it was read in only said that the key ends
 /// the recording, and the end is `own`'s (A526): letting go of a key as letting go
 /// of its first hold shortcut, with all that says (A569, A578), a press, and letting
@@ -87,6 +91,7 @@ pub(crate) fn in_the_profile_it_ends_in(
     [start, own]: [Option<&DictationProfile>; 2],
     end: &EndChoice,
     ended: Option<&(Followed, String)>,
+    spoken: bool,
 ) -> EndChoice {
     // With the workflow a profile that follows the defaults' stores no copy of.
     let values_of = |profile: Option<&DictationProfile>| {
@@ -114,7 +119,7 @@ pub(crate) fn in_the_profile_it_ends_in(
     let own = values_of(own);
     let taken = elsewhere.and(taken);
     let there = match taken {
-        Some(taken) => at_event(&own, taken, &MadeBy::of(stored)),
+        Some(taken) => at_event(&own, taken, spoken, &MadeBy::of(stored)),
         None => followed(&read, &own, end),
     };
     if let Some(end) = there {
@@ -224,6 +229,7 @@ mod tests {
                 &|model| loaded.borrow_mut().push(model.to_string()),
                 &EndChoice::InsertOnly,
                 None,
+                false,
             );
             assert!(settled.transcription_differs);
             assert_eq!(loaded.into_inner(), vec![mail.clone()]);
@@ -247,6 +253,7 @@ mod tests {
             &|_| panic!("nothing loads"),
             &EndChoice::InsertOnly,
             None,
+            false,
         );
         assert!(!settled.transcription_differs);
         assert_eq!(board.told(), vec![]);
@@ -322,6 +329,7 @@ mod tests {
             &|_| {},
             &EndChoice::Held(held.clone()),
             taken(&settings, &EndChoice::Held(held)).as_ref(),
+            false,
         );
         assert_eq!(settled.end, EndChoice::Held(there));
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
@@ -347,6 +355,7 @@ mod tests {
             &|_| {},
             &EndChoice::Held(held.clone()),
             taken(&settings, &EndChoice::Held(held)).as_ref(),
+            false,
         );
         let mail = current.own().expect("Mail's").values;
         let first = EndChoice::Held(mail.hold_keys[0].id.clone());
@@ -385,6 +394,7 @@ mod tests {
             &|_| {},
             &held,
             taken(&settings, &held).as_ref(),
+            false,
         );
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
     }
