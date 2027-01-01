@@ -1682,7 +1682,9 @@ pub fn r_holds_stored() -> serde_json::Value {
 }
 
 mod followed;
-pub use followed::{as_begun, followed, instruction_means_something, means_something, Followed};
+pub use followed::{
+    as_begun, followed, instruction_means_something, means_something, of_command, Followed,
+};
 
 #[cfg(test)]
 mod tests;

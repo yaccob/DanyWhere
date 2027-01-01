@@ -12,7 +12,8 @@
 use super::EndChoice;
 use crate::key_sides::same_press;
 use crate::profiles::ProfileValues;
-use crate::workflow::edit::own_end;
+use crate::start_keys::remote_toggle;
+use crate::workflow::{edit::own_end, TOGGLE};
 
 /// How a recording that began with `start`'s values and ends with `end`'s
 /// ends by `choice`.
@@ -105,6 +106,17 @@ pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) 
 /// though that may have another of its number.
 fn is_another(start: &ProfileValues, other: &ProfileValues, exit: &str) -> bool {
     own_end::is_in(start, exit) && !own_end::is_same_in(start, other, exit)
+}
+
+/// How the command for the text as it was spoken (`keys` its name) ends a recording in the
+/// profile of `values`, where `said`, its end in another one, is that of a hold shortcut
+/// whose key has none there: as it does there, since a command is no key that could mean
+/// nothing. `None` for any other end.
+pub fn of_command(values: &ProfileValues, said: &EndChoice, keys: &str) -> Option<EndChoice> {
+    if keys != TOGGLE || !matches!(said, EndChoice::Held(_)) {
+        return None;
+    }
+    remote_toggle(values, false).map(|(_, end)| end)
 }
 
 /// `choice`, an end in the ids of `now` (the workflow's run decided it in

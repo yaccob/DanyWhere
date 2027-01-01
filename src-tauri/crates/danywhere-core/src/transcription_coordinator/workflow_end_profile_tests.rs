@@ -109,15 +109,17 @@ fn ends_with(desk: &Desk, began: Option<&str>, front: Option<&str>) -> Dictation
     let app = desk.shared.app();
     let last = app.ended.last().cloned();
     let ended = last.unwrap_or_else(|| panic!("no recording ended: {:?}", app.did));
-    ends_by(&app.settings, ended, [began, front], false)
+    let keys = app.ended_with.last().cloned().unwrap_or_default();
+    ends_by(&app.settings, ended, [began, front], false, &keys)
 }
 
-/// The same for an end the run made, after a `spoken` instruction or without.
+/// The same for an end the run made by `keys`, after a `spoken` instruction or without.
 fn ends_by(
     stored: &AppSettings,
     (end, ended, followed): Ended,
     [began, front]: [Option<&str>; 2],
     spoken: bool,
+    keys: &str,
 ) -> DictationSnapshot {
     let current = CurrentDictation::default();
     current.set(began.map(|id| DictationProfile {
@@ -135,6 +137,7 @@ fn ends_by(
         &crate::surface::testing::RecordingSurface::default(),
         &|_| {},
         &end,
+        keys,
     );
     build_at_end(
         SnapshotInputs {
@@ -1103,7 +1106,7 @@ fn an_instruction_whose_key_is_none_in_front_goes_to_the_model_there() {
         );
         let key = values(&settings, began).instruction_keys[0].id.clone();
         let ended = (EndChoice::Instruction(key), None, None);
-        let snapshot = ends_by(&settings, ended, [began, front], true);
+        let snapshot = ends_by(&settings, ended, [began, front], true, "");
         let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
         let found = (&*snapshot.profile_id, snapshot.instruction_key);
         assert_eq!(found, (profile, true), "{name}");

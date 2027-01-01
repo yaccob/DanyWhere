@@ -10,7 +10,7 @@
 //! profile's alone, as where a service ends one.
 
 use super::{choose_at_end, CurrentDictation, DictationProfile};
-use crate::end_keys::{followed, EndChoice, Followed};
+use crate::end_keys::{followed, of_command, EndChoice, Followed};
 use crate::profiles::ProfileValues;
 use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
@@ -23,7 +23,7 @@ use crate::workflow::stored::check_names::End;
 /// the run its sign asks about, and `transcribe_whole_with` gets the model
 /// the recording is transcribed with where the transcription differs (a
 /// live decode made with the start's values no longer fits); `end`, how
-/// the recording ended, is followed into the end's profile by its key
+/// the recording ended, by `keys`, is followed into the end's profile by its key
 /// (`end_keys::followed`), and where the key means nothing there it is the
 /// one that profile has for an end no key makes.
 pub fn settle_at_end(
@@ -33,12 +33,13 @@ pub fn settle_at_end(
     surface: &dyn Surface,
     transcribe_whole_with: &dyn Fn(&str),
     end: &EndChoice,
+    keys: &str,
 ) -> Settled {
     let start = current.own();
     let Some(change) = choose_at_end(stored, start.as_ref(), frontmost) else {
         return Settled::unchanged(end);
     };
-    let end = key_followed(stored, start.as_ref(), change.own.as_ref(), end);
+    let end = key_followed(stored, start.as_ref(), change.own.as_ref(), end, keys);
     current.set(change.own.clone());
     // The settings the rest of the dictation runs with
     // (`dictation_snapshot`): the sign asks about the same run.
@@ -67,12 +68,14 @@ pub fn settle_at_end(
 /// one), A239, 4. Where it means nothing there, the profile it began in only
 /// said that letting go of it ends the recording: the end is `own`'s as a press
 /// of its first start shortcut (`end_keys::fallback_end`), by no key of it
-/// ([`EndChoice::ByNoKey`]), after an instruction where that key was one.
+/// ([`EndChoice::ByNoKey`]), after an instruction where that key was one; a
+/// command (`keys` its name) is no key, and ends it as it does there ([`of_command`]).
 fn key_followed(
     stored: &AppSettings,
     start: Option<&DictationProfile>,
     own: Option<&DictationProfile>,
     end: &EndChoice,
+    keys: &str,
 ) -> EndChoice {
     // With the workflow a profile that follows the defaults' stores no copy of.
     let values_of = |profile: Option<&DictationProfile>| {
@@ -87,6 +90,9 @@ fn key_followed(
         Followed::In(end) => return end,
         Followed::Began(end) => end,
     };
+    if let Some(end) = of_command(&own, &began, keys) {
+        return end;
+    }
     let first = match (own.start_keys.first(), own.hold_keys.first()) {
         (None, Some(hold)) => EndChoice::Held(hold.id.clone()),
         (start, _) => EndChoice::Start(start.map_or_else(String::new, |key| key.id.clone())),
@@ -198,6 +204,7 @@ mod tests {
                 &surface,
                 &|model| loaded.borrow_mut().push(model.to_string()),
                 &EndChoice::InsertOnly,
+                "",
             );
             assert!(settled.transcription_differs);
             assert_eq!(loaded.into_inner(), vec![mail.clone()]);
@@ -220,6 +227,7 @@ mod tests {
             &surface,
             &|_| panic!("nothing loads"),
             &EndChoice::InsertOnly,
+            "",
         );
         assert!(!settled.transcription_differs);
         assert_eq!(board.told(), vec![]);
@@ -282,6 +290,7 @@ mod tests {
             &RecordingSurface::default(),
             &|_| {},
             &EndChoice::Held(held),
+            "ctrl+space",
         );
         assert_eq!(settled.end, EndChoice::Held(there));
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
@@ -306,6 +315,7 @@ mod tests {
             &surface,
             &|_| {},
             &EndChoice::Held(held.clone()),
+            "ctrl+space",
         );
         let mail = current.own().expect("Mail's").values;
         let first = EndChoice::Start(mail.start_keys[0].id.clone());
@@ -343,6 +353,7 @@ mod tests {
             &RecordingSurface::default(),
             &|_| {},
             &held,
+            "ctrl+space",
         );
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
     }
