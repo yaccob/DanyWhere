@@ -12,7 +12,7 @@ use crate::profile_layers::{set_value, Scope};
 use crate::profile_redo::testing::{FakeRedo, RedoCall};
 use crate::start_keys::StartKey;
 use crate::workflow::edit::{Edit, Target};
-use crate::workflow::stored::{change_layer, edit_layer, keep_changed, settle};
+use crate::workflow::stored::{change_layer, edit_layer, keep_changed, settle, STAYS};
 use crate::workflow::templates::Template;
 use crate::workflow::{page, Action, Exit, Followed, KeptWorkflows, On, Origin, Step, REST};
 use std::sync::Arc;
@@ -355,7 +355,9 @@ fn listed(settings: &AppSettings, change: impl FnOnce(&mut ProfileValues)) -> Ch
         set_value(&mut now, &mail(), list, lists[list].clone())?;
     }
     let blocked = keep_changed(settings, &mut now, platform()).blocked;
-    assert!(blocked.is_empty(), "the workflow stays");
+    if !blocked.is_empty() {
+        return Err(STAYS.to_string());
+    }
     settle(&mut now, platform(), None);
     Ok(now)
 }
@@ -617,7 +619,10 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
                 Some(Ok(now)) => now,
                 Some(Err(code)) => {
                     let known = REFUSED.contains(&(since, kind));
-                    let right = known && code.starts_with("key-in-state:");
+                    let known = known && code.starts_with("key-in-state:");
+                    // What the app refuses changes nothing; that a hold key moves, it takes.
+                    let moves = since.starts_with("its key") && kind == Kind::Held;
+                    let right = known || code == STAYS && !moves;
                     wrong += usize::from(!right);
                     table.push(format!(
                         "{} {since} | {kind:?} {end} | refused: {code}",
@@ -632,9 +637,12 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
                 assert_eq!(*end, format!("box:{}", anew[0].id), "{since}: its number");
             }
             let old = asked(&now, &from_before(&entry));
-            // A box on an event that can't happen there doesn't run, as if it were gone.
+            // A box on an event that can't happen there, or on a key no system hears there,
+            // doesn't run, as if it were gone.
             let by_key = |exit: &Exit| exit.on != On::Command;
-            let runs = since != "its event" || boxes(&now, MAIL, kind).iter().any(by_key);
+            let may_stop =
+                since == "its event" || since == "its key, in the lists" && kind != Kind::Held;
+            let runs = !may_stop || boxes(&now, MAIL, kind).iter().any(by_key);
             let expected = if runs { expected(kind) } else { IN_USE };
             let asked = asked(&now, &entry);
             let put_in = asked_put_in(&now, OUTLOOK, &entry, &made);
