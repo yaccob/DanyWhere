@@ -49,6 +49,19 @@ impl Page {
             // Only a key at rest ends a recording there.
             lists.end_keys = vec![end("end", TAPPED), end("second", SECOND)];
         }
+        Self::made_of(lists, platform, library)
+    }
+
+    /// A lists' workflow in which a tap starts every recording.
+    fn without_a_held_key((platform, library): (KeyPlatform, KeyboardImplementation)) -> Self {
+        let mut lists = stored_on(platform, library);
+        lists.start_keys = vec![start("tapped", TAPPED)];
+        lists.hold_keys = Vec::new();
+        lists.end_keys = vec![end("end", TAPPED)];
+        Self::made_of(lists, platform, library)
+    }
+
+    fn made_of(lists: AppSettings, platform: KeyPlatform, library: KeyboardImplementation) -> Self {
         Self {
             platform,
             library,
@@ -279,5 +292,55 @@ fn on_linux_a_second_start_on_a_key_of_its_own_says_that_it_is_not_heard() {
         desk.release_after(500, SECOND);
         desk.release_after(40, FIRST);
         assert_eq!(later(&mut desk, 500), "stop: ");
+    }
+}
+
+/// The first key a person draws to hold, in a workflow where none holds a recording
+/// yet: it starts one ahead. Held, it brings the text; let go of at once, there is
+/// none, and the key goes on to the app in front where it was held back from it.
+/// Also where it presses another key first.
+#[test]
+fn the_first_key_drawn_to_hold_starts_its_recording_ahead() {
+    for machine in machines() {
+        for begins in [&["start_secret"][..], &["send_key tab", "start_secret"]] {
+            let held_back = machine == (KeyPlatform::Macos, LIBRARIES[0]);
+            let mut page = Page::without_a_held_key(machine);
+            let name = format!("{}, {begins:?}", page.name);
+            let (starts, ahead) = page.draws(REST, "press", json!({ "new": 0 }), begins);
+            let (shows, shown) =
+                page.draws(ahead, "time", json!({ "new": 0 }), &["reveal_recording"]);
+            let passes = format!("pass_key {SECOND}");
+            let drops: &[&str] = match held_back {
+                true => &["discard_recording", &passes],
+                false => &["discard_recording"],
+            };
+            let rest = json!({ "circle": REST });
+            let (dropped, _) = page.draws(ahead, "release", rest.clone(), drops);
+            let ends = ["stop_recording", "recognize", "history", "insert"];
+            let (ended, _) = page.draws(shown, "release", rest, &ends);
+            for drawn in [&starts, &shows, &dropped, &ended] {
+                assert_eq!(page.lacks(drawn), [], "{name}");
+            }
+
+            let mut desk = page.desk();
+            let (spoken, tapped) = match held_back {
+                true => ("reveal:  …", format!("start discard pass: {SECOND}")),
+                false => (":  …", "start discard: ".to_string()),
+            };
+            // The key pressed first goes out with the text of this recording.
+            let text = match begins.len() {
+                1 => "stop: ",
+                _ => "keys with the text [\"tab\"] stop: ",
+            };
+            desk.press_after(100, SECOND);
+            assert_eq!(came(&mut desk), "start:  …", "{name}");
+            assert_eq!(later(&mut desk, 1_000), spoken, "{name}: spoken");
+            desk.release_after(0, SECOND);
+            assert_eq!(later(&mut desk, 500), text, "{name}");
+            desk.press_after(100, SECOND);
+            desk.release_after(40, SECOND);
+            assert_eq!(later(&mut desk, 500), tapped, "{name}: let go of at once");
+            assert_eq!(desk.differed(), 0, "{name}");
+        }
     }
 }

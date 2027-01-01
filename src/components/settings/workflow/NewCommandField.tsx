@@ -5,8 +5,8 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import type { FieldProps } from "./BoxField";
-import { effectsOfCommand, like, once } from "./boxActions";
-import { canBeLedTo, leadsTo } from "./circleFacts";
+import { effectsOfCommand } from "./boxActions";
+import { canBeLedTo } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
@@ -15,7 +15,6 @@ import { FormRow } from "./FormRow";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { LeadsTo } from "./LeadsTo";
 import { NEW } from "./stateExit";
-import { stepsOf, type Step } from "./stepsOfExit";
 import {
   COMMANDS,
   commandAsTyped,
@@ -74,20 +73,7 @@ export const NewCommandField: React.FC<NewExitProps> = ({
     (s) => s.settings?.post_process_prompts ?? NO_PROMPTS,
   );
   const from = circle.circles;
-  const here = from[0] ?? 0;
-  // First of what it can do stands what the state's other command does, else
-  // what an end out of the state does.
-  const there = editing.exits.filter((exit) => exit.from === here);
-  const commands = there.filter((exit) => exit.on === "command");
-  const model =
-    commands[0] ??
-    there.find((exit) => exit.end !== null && leadsTo(editing, exit) === 0);
-  const as =
-    model && stepsOf(model).length ? like(editing, model, true) : undefined;
-  const effects = once([
-    ...(as ? [as] : []),
-    ...effectsOfCommand(editing, circle),
-  ]);
+  const effects = effectsOfCommand(editing, circle, os === "macos");
   const [form, setForm] = useNewExitDraft<NewCommand>(
     "command",
     NOTHING_CHOSEN,

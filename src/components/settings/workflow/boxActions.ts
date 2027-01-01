@@ -13,9 +13,10 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { STEP as CHECK_NAMES } from "@/lib/checkNames";
-import { identicalPress } from "@/lib/keyPress";
+import { mainKeyOf } from "@/lib/keyPress";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import type { CirclePhase, Here } from "./circleFacts";
+import { heldBeside } from "./possibleHere";
 import {
   DELIVERING,
   delivers,
@@ -245,21 +246,20 @@ const needsEntry = (steps: readonly Step[], byCommand: boolean): boolean =>
  * transition its own is "", whichever key is chosen there in the end. */
 export const passing = (steps: Step[], was: string, now: string): Step[] =>
   steps.map((step) =>
-    step.do === "pass_key" && identicalPress(String(step.key), was)
+    step.do === "pass_key" && mainKeyOf(String(step.key)) === mainKeyOf(was)
       ? { ...step, key: now }
       : step,
   );
 
-/** What `exit` does, to do the same on `keys`: its actions, and nothing that
+/** What `exit` does, to do the same elsewhere: its actions, and nothing that
  * ties the two, so that each changes alone from then on; its entry only where
  * they can't be without one (`needsEntry`). */
 export const like = (
   editing: WorkflowEditing,
   exit: EditableExit,
   byCommand = false,
-  keys = exit.keys,
 ): Effect => {
-  const steps = passing(stepsOf(exit), exit.keys ?? "", keys ?? "");
+  const steps = stepsOf(exit);
   const { earlier_dictations: earlier } = editing.defaults;
   return needsEntry(steps, byCommand)
     ? effect(steps, earlier, exit.id, exit.pieces)
@@ -281,19 +281,43 @@ const ownSteps = (
   );
 };
 
+const passKey = (key: unknown): Step => ({ do: "pass_key", key });
+
+/** What else a transition out of `here` can do whatever the others do (`ALSO`),
+ * and what hangs on its key, `keys` (null for a command, which has none): at rest
+ * it starts a recording ahead, which that key then holds; out of such a one it
+ * goes on to the app in front, after the one `held` beside it. A command lets
+ * that one alone through. */
+const alsoAt = (
+  editing: WorkflowEditing,
+  { circles, phase }: Here,
+  keys: string | null,
+  held: string | null,
+): Step[][] => {
+  const all = ownSteps(editing, ALSO, phase);
+  if (phase === "idle" && keys !== null && circles.includes(0))
+    all.push(only("start_secret"));
+  if (holdsBack(phase))
+    for (const passed of [[keys ?? held], [held, keys]])
+      if (!passed.includes(null))
+        all.push([{ do: "discard_recording" }, ...passed.map(passKey)]);
+  return all;
+};
+
 const ownEffects = (editing: WorkflowEditing, all: Step[][]): Effect[] =>
   all.map((steps) => effect(steps, editing.defaults.earlier_dictations));
 
-/** The ends of the workflow a recording in `phase` can have, one exit for each
- * end the dictation reads alike. */
+/** The ends of the workflow a recording in `phase` can have, those of keys and
+ * `also`, one exit for each end the dictation reads alike. */
 const endsOf = (
   { exits }: Pick<WorkflowEditing, "exits">,
   phase: CirclePhase,
+  ...also: "command"[]
 ): EditableExit[] => {
   const ends = exits.filter(
     (exit) =>
       exit.end !== null &&
-      (exit.on === "press" || exit.on === "release") &&
+      ["press", "release", ...also].includes(exit.on) &&
       stepsOf(exit).some((step) => step.do === "stop_recording") &&
       stands(stepsOf(exit), phase),
   );
@@ -313,47 +337,52 @@ export const endingsOf = (
     ...endsOf(editing, phase).map((exit) => like(editing, exit)),
   ]);
 
-/** What a key, `keys`, can do `here`: only lead on, start a recording where
- * none runs, end the one that does, and what the other keys of this workflow
- * do that can be there. */
+/** What a transition on `keys`, null for a command, can do `here`: only lead
+ * on, start a recording where none runs, end the one that does, and what hangs
+ * on its key (`alsoAt`). Taken over from the other keys of this workflow is
+ * only what begins another recording where one runs: it can't be put together
+ * of single actions, as nothing can for a command, which takes over all. `held`: the key that can go on beside `keys`. */
 export const effectsOf = (
   editing: WorkflowEditing,
-  { circles, phase }: Here,
-  keys?: string,
+  here: Here,
+  keys: string | null = null,
+  held = heldBeside(editing, here.circles, keys),
 ): Effect[] => {
-  const others = editing.exits
-    .filter(
-      (exit) =>
-        exit.on !== "command" &&
-        // What rest's keys do beside starting (a recording started ahead, a
-        // key let through) only rest can.
-        (phase === "idle"
-          ? exit.from === 0 && circles.includes(0)
-          : exit.from !== 0 &&
-            stands(stepsOf(exit), phase) &&
-            (holdsBack(phase) ||
-              !stepsOf(exit).some((step) => step.do === "pass_key"))) &&
-        exit.end === null &&
-        stepsOf(exit).length > 0,
-    )
-    .map((exit) => like(editing, exit, false, keys));
-  const leads: Effect = { id: SWITCH, steps: [], like: null, earlier: null };
-  const also = ownEffects(editing, ownSteps(editing, ALSO, phase));
-  if (phase !== "idle")
-    return once([...endingsOf(editing, phase), leads, ...others, ...also]);
-  return once([leads, ...also, ...others]);
+  const { phase } = here;
+  const isTaken = ({ do: does }: Step) =>
+    keys === null || does.startsWith("start_");
+  const canPass = ({ do: does, key }: Step) =>
+    does !== "pass_key" || (holdsBack(phase) && key === held);
+  const others = editing.exits.filter(
+    (exit) =>
+      phase !== "idle" &&
+      exit.on !== "command" &&
+      stands(stepsOf(exit), phase) &&
+      stepsOf(exit).some(isTaken) &&
+      stepsOf(exit).every(canPass),
+  );
+  return once([
+    ...endingsOf(editing, phase),
+    { id: SWITCH, steps: [], like: null, earlier: null },
+    ...others.map((exit) => like(editing, exit)),
+    ...ownEffects(editing, alsoAt(editing, here, keys, held)),
+  ]);
 };
 
 /** What a command from outside can do there: as `effectsOf`, but it ends a
  * recording only as an end of the workflow does, since only a key's box has
- * an end of its own. */
+ * an end of its own, and lets a key through only where one can be
+ * (`passesKeys`). */
 export const effectsOfCommand = (
   editing: WorkflowEditing,
   here: Here,
+  passesKeys: boolean,
 ): Effect[] =>
   once([
-    ...endsOf(editing, here.phase).map((exit) => like(editing, exit, true)),
-    ...effectsOf(editing, here),
+    ...endsOf(editing, here.phase, "command").map((exit) =>
+      like(editing, exit, true),
+    ),
+    ...effectsOf(editing, here, null, passesKeys ? undefined : null),
   ]).filter(
     (one) =>
       one.like !== null ||
@@ -444,6 +473,7 @@ export const offersAt = (
   const cuts = has("stop_recording") && !ends;
   const drops = has("discard_recording");
   const now = phaseThrough(steps, phase);
+  const held = heldBeside(editing, here.circles, ownKey || keys);
 
   // What was typed before the recording has long reached the app.
   const beside = BESIDE.filter(
@@ -456,6 +486,7 @@ export const offersAt = (
   const offer = (action: string, one: Effect) => {
     if (neverPostProcesses && postProcess(one.steps) && !has(POST_PROCESS))
       return;
+    if (!passesKeys && one.steps.some((step) => step.do === "pass_key")) return;
     if (stands(one.steps, phase)) possible.push({ action, effect: one });
   };
   /** The action a whole effect is for: what it does first. */
@@ -464,7 +495,7 @@ export const offersAt = (
       ? "start_instruction"
       : whole[0].do;
   if (steps.length === 0) {
-    for (const one of effectsOf(editing, here, keys ?? undefined))
+    for (const one of effectsOf(editing, here, keys, held))
       if (one.id !== SWITCH) offer(leading(one.steps), one);
   } else if (ends) {
     const spoken = now === "idle" && spokenAt(steps, phase);
@@ -484,19 +515,18 @@ export const offersAt = (
         ),
       );
   } else if (drops) {
-    if (holdsBack(phase) && keys !== null && passesKeys)
-      offer(
-        "pass_key",
-        effect([...steps, { do: "pass_key", key: keys }], false),
-      );
+    const isOwn = (step: Step) => step.do === "pass_key" && step.key === keys;
+    if (holdsBack(phase) && keys !== null && !steps.some(isOwn))
+      offer("pass_key", effect([...steps, passKey(keys)], false));
   } else if (!starts && !cuts) {
     // It only shows the recording or presses a key: what a box can do there
     // without that. Or its actions lack the one they need: that one, before
     // them.
     const isWhole = stands(steps, phase);
-    for (const all of [ORDINARY, ALSO].flatMap((of) =>
-      ownSteps(editing, of, now),
-    )) {
+    for (const all of [
+      ...ownSteps(editing, ORDINARY, now),
+      ...alsoAt(editing, { ...here, phase: now }, keys, held),
+    ]) {
       // Whether what was typed goes along the box says itself already.
       const more = isWhole ? all : all.filter(isNotTyped);
       if (!isWhole && more.some((step) => has(step.do))) continue;
@@ -523,7 +553,8 @@ export const offersAt = (
   const cannot = (action: string): Cannot => {
     if (isOnce(action)) return { because: "standsAlready" };
     const starting = action.startsWith("start_");
-    if (action === "pass_key") return { because: "passOnlyHeldBack" };
+    if (action === "pass_key")
+      return { because: has(action) ? "standsAlready" : "passOnlyHeldBack" };
     if (starts) return { because: "startsHere" };
     if (cuts) return { because: "goesOnSpoken" };
     if (drops)

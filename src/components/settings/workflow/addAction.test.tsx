@@ -32,11 +32,13 @@ import { rawTextIn } from "@/test/visible";
 import {
   BESIDE,
   effectsOf,
+  effectsOfCommand,
   endingsOf,
   offersAt,
   stands,
   SWITCH,
 } from "./boxActions";
+import { filled, releaseForm } from "./stateExit";
 import { several, type WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
@@ -420,10 +422,11 @@ test("at “hold” too, and in a recording started ahead", async () => {
   ]);
   await openBox("hold F9");
   expect((await offered()).can).toEqual([
-    "discard text recording",
     "show text recording",
     `show text recording, finish text recording, insert, ${TYPED}`,
     `show text recording, finish text recording, post-process, insert, ${TYPED}`,
+    "discard text recording",
+    "discard text recording, let the key through",
     "press a key",
     PRESSED_TOO,
   ]);
@@ -745,7 +748,10 @@ test("a key is let through only out of a recording started ahead, whatever other
     ]),
   );
   const passing = (circle: number, phase: Parameters<typeof stands>[1]) =>
-    offersAt(editing, { circles: [circle], phase }, []).flatMap(({ effect }) =>
+    offersAt(editing, { circles: [circle], phase }, [], {
+      keys: "f6",
+      passesKeys: true,
+    }).flatMap(({ effect }) =>
       (effect?.steps ?? []).some((step) => step.do === "pass_key")
         ? [effect!.steps.map((step) => step.do).join(" ")]
         : [],
@@ -884,6 +890,252 @@ test("two that only let another key through each are one offer", async () => {
   expect(await lets()).toBe(1);
   await captured("Space");
   expect(await lets()).toBe(1);
+});
+
+/** The space bar starts a recording ahead, and no other key does anything of the
+ * kind: nothing it could be taken over from. */
+const ALONE = made(
+  [[0, "press", "space", 2, "start_secret"]],
+  [[2, "Space Ahead"]],
+);
+
+test.each([
+  ["nothing like it in the workflow", ALONE],
+  ["one like it at another held key", AHEAD],
+])(
+  "both keys let through are the one held and the one pressed: %s",
+  async (_what, workflow) => {
+    await show(workflow);
+    await newAt("Space Ahead");
+    await captured("F9");
+    await act1(BOTH_KEYS);
+    await addedOn("press down");
+    expect(letThrough(2, "press", "f9")).toEqual(["space", "f9"]);
+    // At the transition that is there now it goes on for no second time.
+    await openBox("press F9");
+    expect((await offered()).cannot["let the key through"]).toBe(
+      "Already here.",
+    );
+  },
+);
+
+test.each([
+  ["nothing like it in the workflow", ALONE],
+  ["one like it at another held key", AHEAD],
+])(
+  "letting go of the key held down lets that one through, once, and never both: %s",
+  async (_what, workflow) => {
+    await show(workflow);
+    await newAt("Space Ahead");
+    // Chosen while the key could still be another one.
+    await act1(BOTH_KEYS);
+    const removes = (name: string) =>
+      form().queryAllByRole("button", { name: `Remove “${name}”` }).length;
+    expect(removes("let both keys through")).toBe(2);
+    await captured("Space");
+    expect(removes("let both keys through")).toBe(0);
+    expect(removes("let the key through")).toBe(1);
+    await press(
+      form().getByRole("button", { name: "Remove “let the key through”" }),
+    );
+    await press(
+      form().getByRole("button", { name: "Remove “discard text recording”" }),
+    );
+    const { can } = await offered();
+    expect(can).not.toContain(BOTH_KEYS);
+    await act1(ITS_KEY);
+    await addedOn("let go");
+    expect(letThrough(2, "release", "space")).toEqual(["space"]);
+  },
+);
+
+test("where only the key held goes on, the one pressed can too, each once", () => {
+  const then = (own: string) =>
+    offersAt(editingOf(ALONE), { circles: [2], phase: "secret" }, steps(own), {
+      keys: "f9",
+      passesKeys: true,
+    })
+      .filter(({ action }) => action === "pass_key")
+      .map(
+        ({ effect, cannot }) =>
+          cannot?.because ??
+          effect!.steps.flatMap((step) => (step.key ? [step.key] : [])).join(),
+      );
+  expect(then("discard_recording pass_key:space")).toEqual(["space,f9"]);
+  expect(then("discard_recording pass_key:f9")).toEqual(["standsAlready"]);
+});
+
+test.each(["pass_key:alt+space pass_key:", "pass_key: pass_key:alt+space"])(
+  "the key let go of goes on once, however it is written and in either order: %s",
+  (passes) => {
+    const editing = editingOf(
+      made([[0, "press", "alt+space", 2, "start_secret"]]),
+    );
+    const own = `discard_recording ${passes}`.split(" ").map((step) => {
+      const [action, key] = step.split(":");
+      return key === undefined ? { do: action } : { do: action, key };
+    });
+    const passed = (keys: string) =>
+      filled(
+        editing,
+        { circles: [2], called: [2], phase: "secret" },
+        { ...releaseForm({ keys }), own },
+      ).does.steps.flatMap((one) => (one.do === "pass_key" ? [one.key] : []));
+    expect(passed("space")).toEqual([""]);
+    expect(passed("alt+space")).toEqual([""]);
+    expect(passed("f9").length).toBe(2);
+  },
+);
+
+test("a key tapped beside the one held lets both through as it goes up", async () => {
+  await show(ALONE);
+  await newAt("Space Ahead");
+  await captured("F9");
+  await pick(form().getByRole("combobox", { name: "Event" }), "tap");
+  await act1(BOTH_KEYS);
+  await addedOn("tap");
+  const press = stored.exits.find(
+    ({ on, keys }) => on === "press" && keys === "f9",
+  )!;
+  expect(press.steps).toEqual([]);
+  expect(letThrough(press.to, "release", "f9")).toEqual(["space", "f9"]);
+});
+
+test("a second start beside a key held is taken over only where it is the same key", () => {
+  const workflow = made([
+    [0, "press", "return", 1, "start_secret"],
+    [1, "press", "f8", 3, "discard_recording pass_key:return start_recording"],
+    [0, "press", "space", 2, "start_secret"],
+  ]);
+  const starts = (
+    circle: number,
+    phase: Parameters<typeof stands>[1] = "secret",
+  ) =>
+    effectsOf(editingOf(workflow), { circles: [circle], phase }, "f9")
+      .map((one) => one.steps.map((step) => step.do).join(" "))
+      .filter((does) => does.includes("start_"));
+  expect(starts(1)).toEqual(["discard_recording pass_key start_recording"]);
+  expect(starts(2)).toEqual([]);
+  // Nor where that key holds a recording that shows: it is held back no more.
+  expect(starts(1, "text")).toEqual([]);
+});
+
+// ---- a recording started ahead ----------------------------------------------------------
+
+const START_AHEAD = "start text recording ahead";
+
+test.each(["macos", "windows", "linux"] as const)(
+  "the first key one draws to hold can start a recording ahead: %s",
+  async (os) => {
+    await show(NOTHING_YET);
+    setOsType(os);
+    await openState("0");
+    await press(field().getByRole("button", { name: "Add a Transition" }));
+    await captured("F9");
+    await act1(START_AHEAD);
+    await pick(form().getByRole("combobox", { name: "Event" }), "press down");
+    await pick(
+      form().getByRole("combobox", { name: "Leads to" }),
+      "a new state",
+    );
+    await press(form().getByRole("button", { name: "Add" }));
+    await settle();
+    expect(
+      stored.exits.map(({ on, keys, steps }) => [on, keys, steps]),
+    ).toEqual([["press", "f9", [{ do: "start_secret" }]]]);
+  },
+);
+
+test("a recording is started ahead only as a key goes down at rest, whatever other transitions do", () => {
+  for (const workflow of [HIS, AHEAD, ALONE]) {
+    const editing = editingOf(workflow);
+    const at = (
+      circles: number[],
+      keys: string | null,
+      own = "",
+      phase: Parameters<typeof stands>[1] = "idle",
+    ) => {
+      const offers = offersAt(editing, { circles, phase }, steps(own), {
+        keys,
+      });
+      const found = offers.filter((one) =>
+        (one.effect?.steps ?? [{ do: one.action }]).some(
+          (step) => step.do === "start_secret",
+        ),
+      );
+      return found.map(
+        ({ cannot, effect }) =>
+          cannot?.because ?? effect!.steps.map((step) => step.do).join(" "),
+      );
+    };
+    expect(at([0], "f9")[0]).toBe("start_secret");
+    expect(at([0], "f9", "send_key:tab")).toEqual(["send_key start_secret"]);
+    expect(at([0], "f9", "start_recording")).toEqual(["startsHere"]);
+    // A command holds nothing down, nor does a key that goes up.
+    expect(at([0], null)).toEqual(["onlyToHold"]);
+    expect(at([4], "space")).toEqual(["onlyToHold"]);
+    expect(at([2], "f9", "", "secret")).toEqual(["recordsAlready"]);
+    expect(
+      effectsOfCommand(editing, { circles: [0], phase: "idle" }, true).flatMap(
+        (one) => one.steps.map((step) => step.do),
+      ),
+    ).not.toContain("start_secret");
+  }
+});
+
+test("where no key goes on to the app in front, none is let through, and it says so", async () => {
+  await show(ALONE);
+  setOsType("windows");
+  await newAt("Space Ahead");
+  const { can, cannot } = await offered();
+  expect(can).toContain("discard text recording");
+  expect(can.join()).not.toContain("through");
+  expect(cannot["let the key through"]).toBe(
+    "That only works where a text recording started ahead is discarded, and only on the Mac.",
+  );
+});
+
+test("a command lets through the key held down, and no key of its own", () => {
+  const lets = (circle: number, passesKeys = true) =>
+    effectsOfCommand(
+      editingOf(AHEAD),
+      { circles: [circle], phase: "secret" },
+      passesKeys,
+    )
+      .map(({ steps: does }) =>
+        does.flatMap((step) => (step.do === "pass_key" ? [step.key] : [])),
+      )
+      .filter((keys) => keys.length > 0);
+  expect(lets(1)).toEqual([["return"]]);
+  expect(lets(2)).toEqual([["space"]]);
+  // Nor any where no key goes on to the app in front.
+  expect(lets(1, false)).toEqual([]);
+});
+
+test("a command, which gets no action one by one, takes over what others in such a state do", () => {
+  const workflow = editingOf(
+    made([
+      [0, "press", "f9", 1, "start_recording"],
+      [1, "press", "f9", 0, INSERTS],
+      [1, "press", "f8", 2, "send_key:tab"],
+      [1, "command", "toggle", 0, `${INSERTS} send_key:f6`],
+    ]),
+  );
+  const there = effectsOfCommand(
+    workflow,
+    { circles: [1], phase: "text" },
+    true,
+  );
+  const like = (does: string) =>
+    there
+      .filter((one) => one.steps.map((step) => step.do).join(" ") === does)
+      .map(
+        (one) => workflow.exits.find(({ id }) => id === one.like)?.on ?? null,
+      );
+  expect(like(INSERTS)).toEqual(["press"]);
+  expect(like("send_key")).toEqual([null]);
+  // Also an end that only another command has: it gets none of its own.
+  expect(like(`${INSERTS} send_key`)).toEqual(["command"]);
 });
 
 test("in German, with no raw text", async () => {

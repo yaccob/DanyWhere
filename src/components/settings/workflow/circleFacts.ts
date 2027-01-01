@@ -5,12 +5,7 @@
  * there says `possibleHere.ts`. Read from the
  * stored workflow (`get_workflow_editing`), never from the picture.
  */
-import type {
-  EditableExit,
-  Lacks,
-  StatePhase,
-  WorkflowEditing,
-} from "@/bindings";
+import type { Lacks, StatePhase, WorkflowEditing } from "@/bindings";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { hasTypingGuard } from "@/lib/keyRegistration";
 import { phaseThrough } from "./boxActions";
@@ -51,12 +46,7 @@ export const onlyWaits = <
   );
 };
 
-/** Where `exit` leads: rest too, where only releases are still to come. */
-export const leadsTo = (
-  editing: Pick<WorkflowEditing, "exits">,
-  exit: EditableExit,
-): number => (isOnTheWay(editing, exit.to) ? 0 : exit.to);
-
+/** Whether only releases are still to come between `circle` and rest. */
 const isOnTheWay = (
   editing: Pick<WorkflowEditing, "exits">,
   circle: number,

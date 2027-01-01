@@ -160,8 +160,14 @@ export const filled = (
   const { on, keys, more = [], to } = form;
   const down = surelyDownAt(editing, here.called);
   const { earlier_dictations: earlier } = editing.defaults;
+  // Let go of, the key held down goes on once, not also as the one beside it.
+  const own = passing(form.own ?? [], keys, "").filter(
+    ({ do: does, key }, at, all) =>
+      does !== "pass_key" ||
+      all.slice(0, at).every((one) => one.do !== does || one.key !== key),
+  );
   const does =
-    (form.own && doing(form.own, earlier)) ??
+    (form.own && doing(own, earlier)) ??
     effectsOf(editing, here).find(({ id }) => id === form.does) ??
     doing([], earlier);
   return {

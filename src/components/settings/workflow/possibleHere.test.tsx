@@ -820,10 +820,11 @@ test("what a key does stands there once and in words, never as a command", async
     like: null,
   }) as Pretended;
   // A command ends it only as an end there is does.
-  const own = effectsOfCommand(editingOf(command), {
-    circles: [5],
-    phase: "text",
-  }).filter(({ steps }) => steps.some((step) => step.do === "stop_recording"));
+  const own = effectsOfCommand(
+    editingOf(command),
+    { circles: [5], phase: "text" },
+    true,
+  ).filter(({ steps }) => steps.some((step) => step.do === "stop_recording"));
   expect(own.length).toBe(1);
   expect(own[0].like === null).toBe(false);
   await show(command);

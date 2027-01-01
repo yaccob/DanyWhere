@@ -68,6 +68,20 @@ export const surelyDownAt = (
   called: readonly number[],
 ): KeyDownAt[] => keysDownAt(editing, called).filter((key) => key.always);
 
+/** The one key held down in `circles` beside `pressed` on every way there; null
+ * where there is none, or nobody can say which. */
+export const heldBeside = (
+  editing: Keys,
+  circles: readonly number[],
+  pressed: string | null,
+): string | null => {
+  const called = circles.flatMap((circle) => allCalled(editing, circle));
+  const beside = surelyDownAt(editing, called).filter(
+    (key) => !sameKey(key, pressed ?? ""),
+  );
+  return beside.length === 1 ? beside[0].keys : null;
+};
+
 /** The keys of which `on` may be said where `down` are down; for a key that
  * is up, tapped or pressed, the person names one. */
 export const keysFor = (on: string, down: readonly KeyDownAt[]): KeyDownAt[] =>

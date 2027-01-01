@@ -336,14 +336,15 @@ describe("the row in a circle's field", () => {
   });
 
   test("the missing command is added doing what the one there does, and the field stays", async () => {
-    await show(view, [FINISH("c2", one, "toggle")]);
+    // An end no key has.
+    const steps = ["stop_recording", "recognize", "history", "clipboard"];
+    await show(view, [exit("c2", one, "command", "toggle", 0, steps)]);
     await drawnThere();
     await clickCircle("1");
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
     await chooseThere("Command", /^--toggle-post-process$/);
-    // What the command there does is the first of what can be.
-    await chooseThere("Does");
+    await chooseThere("Does", /clipboard/);
     await chooseThere(LEADS, /rest/);
     await press(row().getByRole("button", { name: "Add" }));
     expect(commandsStored()).toEqual([
@@ -353,7 +354,7 @@ describe("the row in a circle's field", () => {
     expect(edits()[0]).toMatchObject({
       op: "add_exit",
       like: "c2",
-      steps: [{ do: "stop_recording" }, { do: "insert" }],
+      steps: steps.map((step) => ({ do: step })),
     });
     expectSame(screen.queryByTestId("workflow-add-command"), null);
     await waitFor(() =>
@@ -576,7 +577,7 @@ describe("the sentence under the closed row", () => {
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
     await chooseThere("Command", /^--toggle-transcription$/);
-    await chooseThere("Does");
+    await chooseThere("Does", /^finish text recording, insert/);
     await chooseThere(LEADS, /rest/);
     await press(row().getByRole("button", { name: "Add" }));
     expect(commandsStored().length).toBe(2);

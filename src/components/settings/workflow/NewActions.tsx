@@ -40,8 +40,10 @@ export const NewActions: React.FC<
   // Of several, or where several lead, nobody can say which was pressed.
   const isOne = now.all.length < 2 && !from.oneOf?.flat().includes(keys);
   const around = { ...given, own: isOne ? keys : "" };
-  // A tap's key goes up out of a state that has no number yet.
-  const here = isBothHalves(now.on) ? { ...from, circles: [] } : from;
+  // A tap's key goes up out of a state that has no number yet and isn't rest.
+  const here = isBothHalves(now.on)
+    ? { ...from, circles: from.circles.filter(Boolean) }
+    : from;
   const onSteps = (own: Step[]) => put({ does: "", own });
   // Only one that has to name the exit it is like goes by its name: the steps
   // of another by that name may have a key or a text this one still lacks.
