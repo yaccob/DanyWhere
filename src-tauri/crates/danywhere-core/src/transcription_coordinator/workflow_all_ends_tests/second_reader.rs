@@ -105,6 +105,8 @@ fn by_state(
 struct Ended {
     in_a: bool,
     asks: bool,
+    /// The end it is in the profile in front, as History names it.
+    by: String,
 }
 
 /// A recording begun in A with [`HERE`], `held` all along or tapped, that goes on to a
@@ -160,8 +162,11 @@ fn ended(settings: &AppSettings, held: bool, comes: Comes, spoken: bool, end: En
         false => snapshot,
     };
     assert_eq!(snapshot.profile_id, DEFAULT_PROFILE_ID, "the one in front");
-    let asks = snapshot.post_process;
-    Ended { in_a, asks }
+    Ended {
+        in_a,
+        asks: snapshot.post_process,
+        by: snapshot.end.id,
+    }
 }
 
 /// Every way `key` can end a recording in B, drawn there to ask as `there` says, while A
@@ -193,18 +198,17 @@ fn wrong_ends(key: &(On, &'static str), end: End, there: AskIn, press: bool) -> 
             (false, Comes::Unheard),
         ] {
             for spoken in [false, true] {
-                let asks = there[usize::from(spoken)];
-                // Where it ends nothing in front, the recording runs on, but for one
-                // that stays in A's workflow.
-                let runs_on = asks.is_none() && comes != Comes::Waiting;
+                // Where it ends nothing in front, the recording runs on.
+                let Some(asks) = there[usize::from(spoken)] else {
+                    continue;
+                };
                 // Linux registers no instruction shortcut during a recording.
                 let unheard = spoken && !is_heard(End::Instruction(INSTRUCT_HERE));
-                if runs_on || unheard || (!held && end == End::LetGo) {
+                if unheard || (!held && end == End::LetGo) {
                     continue;
                 }
                 let found = ended(&settings, held, comes, spoken, end);
                 in_a += u32::from(found.in_a);
-                let asks = asks.unwrap_or(press);
                 if found.asks != asks {
                     wrong.push(format!(
                         "A {a_drawn:?}, B {b_drawn:?}, held {held}, {comes:?}, in the instruction \
@@ -264,9 +268,116 @@ fn letting_go_asks_only_in_the_dictation_in_front() {
     all_right(&BY_LETTING_GO, End::LetGo, [Some(true), Some(false)], false);
 }
 
-/// The key ends only the instruction in front: a dictation ends as by a key that one
-/// doesn't have.
+/// The key ends only the instruction in front: a dictation runs on
+/// (`a_dictation_runs_on_where_return_ends_only_the_instruction_in_front`).
 #[test]
 fn return_ends_only_the_instruction_in_front() {
     all_right(&BY_RETURN, End::Press(RETURN), [None, Some(true)], false);
+}
+
+/// The profile in front with each end of [`RETURN`] drawn anew: it asks a language model
+/// where `asks` says so of the keys down in its circle, whose release that waits for, and of
+/// whether an instruction is spoken there, and is gone where that says nothing.
+pub(super) fn with_returns(
+    settings: AppSettings,
+    asks: impl Fn(&[&str], bool) -> Option<bool>,
+) -> AppSettings {
+    let (platform, library) = (KeyPlatform::current(), settings.keyboard_implementation);
+    let made = &app::workflow_for(rules(), &keys_of(&settings, None), platform, library).made;
+    let exits = || made.workflow.exits.iter();
+    let ends = exits().filter(|exit| {
+        let ends = matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
+        ends && exit.on == On::Press && exit.keys.as_deref() == Some(RETURN)
+    });
+    let (mut drawn, mut gone) = (Vec::new(), Vec::new());
+    for exit in ends {
+        let goes_up = exits().filter(|one| one.from == exit.from && one.on == On::Release);
+        let down: Vec<_> = goes_up.filter_map(|one| one.keys.as_deref()).collect();
+        let mut steps = exit.steps.iter();
+        let spoken = steps.any(|step| step.action == Action::PostProcessWithInstruction);
+        let model = match spoken {
+            true => Action::PostProcessWithInstruction,
+            false => Action::PostProcess,
+        };
+        if let Some(asks) = asks(&down, spoken) {
+            let first = [Action::StopRecording, Action::Recognize];
+            let does = first.into_iter().chain(asks.then_some(model));
+            let does = does.chain([Action::History, Action::Insert]);
+            drawn.push(Edit::AddExit {
+                from: Target::Circle(exit.from),
+                on: On::Press,
+                keys: Some(RETURN.to_string()),
+                ms: None,
+                to: Target::Circle(exit.to),
+                steps: does.map(WorkflowStep::of).collect(),
+                like: None,
+            });
+        }
+        gone.push(Edit::RemoveExit {
+            exit: exit.id.clone(),
+        });
+    }
+    drawn.append(&mut gone);
+    drawn_in(settings, [Some(WORK), None], [Vec::new(), drawn])
+}
+
+/// Return ends a recording in B otherwise while B's key is down than while none is, and A's
+/// key that began it means nothing in B. So none of B's keys is down, whether A's is or not,
+/// and what counts is the end of B's state without one: no language model is asked that it
+/// doesn't name, and none is left out.
+fn ends_as_with_no_key_down(ways: &[(bool, Comes, bool)]) {
+    if KeyPlatform::current() == KeyPlatform::Linux {
+        return;
+    }
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    for asks in [false, true] {
+        let there = returns(on(ELSEWHERE, NO), false);
+        let settings = profiles(returns(on(HERE, NO), !asks), there);
+        let states = std::cell::RefCell::new(Vec::new());
+        let settings = with_returns(settings, |down, spoken| {
+            let none = down.is_empty();
+            states.borrow_mut().push((spoken, none));
+            Some(none == asks)
+        });
+        for state in [(false, false), (false, true), (true, false), (true, true)] {
+            assert!(states.borrow().contains(&state), "{state:?}: no such end");
+        }
+        for (held, comes, spoken) in ways {
+            all += 1;
+            let found = ended(&settings, *held, *comes, *spoken, End::Press(RETURN));
+            if found.asks != asks {
+                let of = if found.in_a { "A" } else { "B" };
+                wrong.push(format!(
+                    "held {held}, {comes:?}, in the instruction {spoken}: as {}, taken in {of}'s \
+                     workflow, which asks {}; B's state with no key down asks {asks}",
+                    found.by, found.asks
+                ));
+            }
+        }
+    }
+    let no = wrong.len();
+    assert!(wrong.is_empty(), "{no} of {all}:\n{}", wrong.join("\n"));
+}
+
+#[test]
+fn return_ends_as_the_state_in_front_says_which_doesn_t_know_the_key_held() {
+    ends_as_with_no_key_down(&[
+        (true, Comes::During, false),
+        (true, Comes::During, true),
+        (true, Comes::Waiting, false),
+        (true, Comes::Waiting, true),
+        (false, Comes::During, false),
+        (false, Comes::Waiting, false),
+    ]);
+}
+
+/// The same where the run hears of B only after the end.
+#[test]
+fn return_ends_as_the_state_in_front_says_where_the_run_hears_later() {
+    ends_as_with_no_key_down(&[
+        (true, Comes::Unheard, false),
+        (true, Comes::Unheard, true),
+        (false, Comes::Unheard, false),
+        (false, Comes::Unheard, true),
+    ]);
 }

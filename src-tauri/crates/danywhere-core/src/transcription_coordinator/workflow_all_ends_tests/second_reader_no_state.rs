@@ -2,6 +2,7 @@
 //! workflow has no state for one. It ends once, by a key that counts in front, nothing of
 //! it is dropped, and its text goes to no language model the way doesn't name.
 
+use super::second_reader::with_returns;
 use super::*;
 use Do::*;
 
@@ -290,11 +291,10 @@ fn a_dictation_held_into_a_profile_that_instructs_by_its_key_is_no_instruction()
 }
 
 /// Return ends a dictation [`HERE`] holds otherwise than any other, and another hold
-/// shortcut of B has the lower state. After a start that waited the recording is in A's
-/// workflow while its key is down, and Return ends it as B's lowest state says: that is how
-/// it is, not how it is meant.
+/// shortcut of B has the lower state: what counts is the key that holds it, after a start
+/// that waited too.
 #[test]
-fn return_ends_as_the_key_held_says_but_after_a_start_that_waited() {
+fn return_ends_as_the_key_held_says() {
     if KeyPlatform::current() == KeyPlatform::Linux {
         return;
     }
@@ -302,54 +302,49 @@ fn return_ends_as_the_key_held_says_but_after_a_start_that_waited() {
     for asks in [false, true] {
         let b = returns(and_holds(on(ELSEWHERE, NO), false), false);
         let settings = profiles(returns(on(HERE, NO), !asks), b);
-        let library = settings.keyboard_implementation;
-        let platform = KeyPlatform::current();
-        let made = &app::workflow_for(rules(), &keys_of(&settings, None), platform, library).made;
-        let exits = || made.workflow.exits.iter();
-        let is = |exit: &Exit, on: On, key: &str| {
-            let ends = matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
-            ends && exit.on == on && exit.keys.as_deref() == Some(key)
-        };
-        let holds: Vec<_> = exits().filter(|exit| is(exit, On::Release, HERE)).collect();
-        let mut edits = Vec::new();
-        for exit in exits().filter(|exit| is(exit, On::Press, RETURN)) {
-            let held = holds.iter().any(|hold| hold.from == exit.from);
-            let model = match exit
-                .steps
-                .iter()
-                .any(|step| step.action == Action::PostProcessWithInstruction)
-            {
-                true => Action::PostProcessWithInstruction,
-                false => Action::PostProcess,
-            };
-            let model = (held == asks).then_some(model);
-            let first = [Action::StopRecording, Action::Recognize];
-            let does = first
-                .into_iter()
-                .chain(model)
-                .chain([Action::History, Action::Insert]);
-            edits.push(Edit::AddExit {
-                from: Target::Circle(exit.from),
-                on: On::Press,
-                keys: Some(RETURN.to_string()),
-                ms: None,
-                to: Target::Circle(exit.to),
-                steps: does.map(WorkflowStep::of).collect(),
-                like: None,
-            });
-        }
-        for exit in exits().filter(|exit| is(exit, On::Press, RETURN)) {
-            edits.push(Edit::RemoveExit {
-                exit: exit.id.clone(),
-            });
-        }
-        let settings = drawn_in(settings, [Some(WORK), None], [Vec::new(), edits]);
+        let settings = with_returns(settings, |down, _| Some(down.contains(&HERE) == asks));
         for comes in [Comes::During, Comes::Waiting] {
             let found = played(&settings, Begun::Held, comes, End::Press(RETURN));
-            let of_another = comes == Comes::Waiting;
-            let to = if asks != of_another { To::ModelOfB } else { To::Nobody };
+            let to = if asks { To::ModelOfB } else { To::Nobody };
             if found != to {
                 wrong.push(format!("{comes:?}: {found:?}, not {to:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Return ends only the instruction in B: a dictation runs on, after a start that waited
+/// too, and letting go of the key that holds it ends it as that key does in B.
+#[test]
+fn a_dictation_runs_on_where_return_ends_only_the_instruction_in_front() {
+    if KeyPlatform::current() == KeyPlatform::Linux {
+        return;
+    }
+    let mut wrong = Vec::new();
+    for asks in [false, true] {
+        let b = returns(and_holds(on(ELSEWHERE, NO), asks), !asks);
+        let settings = profiles(returns(on(HERE, NO), !asks), b);
+        let settings = with_returns(settings, |_, spoken| spoken.then_some(true));
+        for comes in [Comes::During, Comes::Waiting] {
+            let by_return = play(&settings, Begun::Held, comes, End::Press(RETURN));
+            let (mut desk, [began, front]) = (by_return.desk, by_return.ways);
+            if !desk.records() || by_return.ended != 0 {
+                let by = ends_with(&desk, began, front).end.id;
+                wrong.push(format!("{comes:?}: Return ended it as {by}"));
+                continue;
+            }
+            let before = desk.shared.app().ended.len();
+            desk.release(RETURN);
+            desk.until(desk.now + 2 * HOLD_MS);
+            desk.release(HERE);
+            let ended = desk.shared.app().ended.len() - before;
+            let found = ends_with(&desk, began, front);
+            if desk.records() || ended != 1 || found.post_process != asks {
+                let (by, does) = (found.end.id, found.post_process);
+                wrong.push(format!(
+                    "{comes:?}: let go of it ended {ended} times, as {by}, which asks {does}"
+                ));
             }
         }
     }
