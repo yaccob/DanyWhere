@@ -26,6 +26,8 @@ use crate::transcription_coordinator::FlowStep;
 use crate::typed_keys::TypedKeys;
 use crate::workflow::{Action, Step};
 
+mod next_dictation;
+
 /// The flow's ports as far as a delivery uses them: every call as words.
 struct Ports {
     calls: Arc<Mutex<Vec<String>>>,
@@ -772,25 +774,36 @@ impl Sluice {
                     self.calls.lock().unwrap().push(format!("typed {key}"));
                 }
             }
+            KeeperAction::ReleaseUntil(until) => self.release(until),
             KeeperAction::Nothing | KeeperAction::Close | KeeperAction::Refresh => {}
         }
     }
 
     fn phase(&self, phase: crate::transcription_coordinator::RecordingPhase) {
-        let action = self.forwarding.lock().unwrap().on_phase(
-            phase,
-            1,
-            || true,
-            std::time::Instant::now(),
-            &self.surface,
-        );
+        self.phase_of(phase, 1, Instant::now());
+    }
+
+    /// `phase` of the recording of `session`, a start's as it was asked for.
+    fn phase_of(
+        &self,
+        phase: crate::transcription_coordinator::RecordingPhase,
+        session: u64,
+        at: Instant,
+    ) {
+        let mut forwarding = self.forwarding.lock().unwrap();
+        let action = forwarding.on_phase(phase, session, || true, at, &self.surface);
+        drop(forwarding);
         self.run(action);
     }
 
     /// The person types `key`.
     fn type_key(&self, key: &'static str) {
+        self.type_key_at(key, Instant::now());
+    }
+
+    fn type_key_at(&self, key: &'static str, at: Instant) {
         if self.forwarding.lock().unwrap().holding() {
-            self.held.lock().unwrap().push((Instant::now(), key));
+            self.held.lock().unwrap().push((at, key));
         } else {
             self.calls.lock().unwrap().push(format!("typed {key}"));
         }
@@ -798,11 +811,13 @@ impl Sluice {
 
     /// The dictation's pipeline finished.
     fn finished(&self) {
-        let action = self.forwarding.lock().unwrap().on_finished(
-            1,
-            std::time::Instant::now(),
-            &self.surface,
-        );
+        self.finished_of(1);
+    }
+
+    fn finished_of(&self, session: u64) {
+        let mut forwarding = self.forwarding.lock().unwrap();
+        let action = forwarding.on_finished(session, Instant::now(), &self.surface);
+        drop(forwarding);
         self.run(action);
     }
 }

@@ -30,13 +30,19 @@ struct App {
     /// The workflow of the profile that comes to the front while the
     /// microphone opens.
     comes: Option<Arc<Kept>>,
-    /// Whether the next start holds back what is typed, as told.
-    typed: Option<bool>,
+    /// Since when the next start holds back what is typed, if it does, as told.
+    typed: Option<Option<Instant>>,
     /// What each start that showed was told.
-    held: Vec<Option<bool>>,
+    held: Vec<Option<Option<Instant>>>,
 }
 
 impl App {
+    /// Whether each start that showed was told to hold back what is typed.
+    fn holds(&self) -> Vec<Option<bool>> {
+        let held = self.held.iter();
+        held.map(|told| told.map(|since| since.is_some())).collect()
+    }
+
     fn closes(&mut self, by: &str) {
         self.did.push(by.to_string());
         self.open &= self.stuck;
@@ -64,8 +70,8 @@ impl EffectRunner for App {
     fn cancel(&mut self, _: &Cancelling) {
         self.closes("cancel");
     }
-    fn holds_typed(&mut self, holds: bool) {
-        self.typed = Some(holds);
+    fn holds_typed(&mut self, since: Option<Instant>) {
+        self.typed = Some(since);
     }
     fn phase(&mut self, phase: RecordingPhase) {
         if phase == RecordingPhase::Started {
@@ -370,7 +376,7 @@ fn a_dictation_holds_back_what_is_typed_as_the_workflow_it_follows() {
         thread.control.runner.kept = appending(|_| began, kept(|_| {}));
         thread.control.runner.comes = Some(appending(|_| comes, kept(|_| {})));
         thread.tap();
-        assert_eq!(thread.control.runner.held, [Some(began)]);
+        assert_eq!(thread.control.runner.holds(), [Some(began)]);
     }
 }
 
@@ -396,7 +402,7 @@ fn a_recording_that_shows_later_is_told_what_it_holds_back_then() {
             };
             thread.take(Some(Command::TapThrough { input, phase }));
         }
-        assert_eq!(thread.control.runner.held, [Some(appends)]);
+        assert_eq!(thread.control.runner.holds(), [Some(appends)]);
     }
 }
 
@@ -411,10 +417,53 @@ fn a_service_s_dictation_holds_back_what_is_typed_as_the_profile_in_front() {
         thread.take(Some(Command::WorkflowChanged));
         let binding_id = "transcribe".to_string();
         thread.take(Some(Command::StartLocked { binding_id }));
-        assert_eq!(thread.control.runner.held.pop(), Some(Some(appends)));
+        assert_eq!(thread.control.runner.holds(), [Some(appends)]);
+        thread.control.runner.held.clear();
         thread.take(Some(Command::Finish { end: None }));
         thread.worked();
     }
+}
+
+/// What is typed for a dictation begins with the key that asks for it, also
+/// where its recording waits until the one before is worked through, and where
+/// it shows only once that key is held.
+#[test]
+fn what_is_typed_is_a_dictation_s_from_the_press_of_its_key_on() {
+    let just_after =
+        |since: Instant, press: Instant| since >= press && since < press + Duration::from_millis(1);
+    let mut thread = Thread::new();
+    thread.tap();
+    thread.tap();
+    let press = thread.now + Duration::from_millis(100);
+    thread.tap();
+    assert_eq!(thread.control.runner.held.len(), 1, "it waits");
+    thread.worked();
+    let Some(Some(Some(since))) = thread.control.runner.held.pop() else {
+        panic!("it holds back what is typed");
+    };
+    assert!(just_after(since, press), "{:?}", since - press);
+
+    let mut thread = Thread::new();
+    thread.control.runner.kept = kept_with(KeyboardImplementation::HandyKeys, |settings| {
+        settings.hold_keys[0].shortcut = "space".to_string();
+    });
+    let press = thread.now;
+    for phase in [TapThroughPhase::Pressed, TapThroughPhase::Held] {
+        let input = InputEvent {
+            binding_id: "start".to_string(),
+            hotkey_string: "space".to_string(),
+            is_pressed: true,
+            hold_threshold: Duration::from_millis(300),
+            external: None,
+            received_at: press,
+            roles: Default::default(),
+        };
+        thread.take(Some(Command::TapThrough { input, phase }));
+    }
+    let Some(Some(Some(since))) = thread.control.runner.held.pop() else {
+        panic!("it holds back what is typed");
+    };
+    assert!(just_after(since, press), "{:?}", since - press);
 }
 
 /// Two exits of one end may do something else, so a stop is told which one the

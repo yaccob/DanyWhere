@@ -1435,9 +1435,9 @@ pub trait EffectRunner: Send + 'static {
     /// DanyWhere: whether the recording that shows now holds back what is
     /// typed meanwhile (`workflow::Kept::holds_typed`): as the workflow it
     /// follows says, and where no exit began it (a service, DanyWhere's own
-    /// field), the one whose keys apply. Told right before
-    /// [`RecordingPhase::Started`].
-    fn holds_typed(&mut self, _holds: bool) {}
+    /// field), the one whose keys apply; and since when, which is when its
+    /// start was asked for. Told right before [`RecordingPhase::Started`].
+    fn holds_typed(&mut self, _since: Option<Instant>) {}
     /// Tell the windows that follow along (onboarding's Try it).
     fn phase(&mut self, phase: RecordingPhase);
     /// DanyWhere: the recording of `binding_id` came to count as tapped by

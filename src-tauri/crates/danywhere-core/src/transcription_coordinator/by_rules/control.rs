@@ -396,7 +396,9 @@ impl<R: EffectRunner> Control<R> {
 
     fn started(&mut self, started: bool) -> Option<Heard> {
         if started {
-            self.runner.holds_typed(self.rules.holds_typed());
+            let since = self.rules.orders.typed_since().unwrap_or(self.now);
+            let since = self.rules.holds_typed().then_some(since);
+            self.runner.holds_typed(since);
         }
         self.runner.phase(match started {
             true => RecordingPhase::Started,

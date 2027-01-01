@@ -450,7 +450,7 @@ pub const TURN_WAIT: Duration = Duration::from_secs(10);
 /// recordings: a later dictation whose work was quicker (a short
 /// post-processing beside a long one, or none) goes in before an earlier
 /// one, which nobody waits for. The keys typed meanwhile wait for every
-/// text either way (`typed_keys::Keeper`).
+/// text that is on its way either way (`typed_keys::Keeper`).
 ///
 /// A delivery that waited [`TURN_WAIT`] in vain runs beside the one that
 /// holds the turn, without taking it; once that one is done the next in
