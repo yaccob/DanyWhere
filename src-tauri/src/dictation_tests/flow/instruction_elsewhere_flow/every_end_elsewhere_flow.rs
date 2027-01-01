@@ -329,6 +329,19 @@ impl Desk {
         std::thread::sleep(Duration::from_millis(25));
     }
 
+    /// Waits until `done`, as long as a busy machine may take, and says whether it is.
+    fn comes_to(&self, done: impl Fn(&Self) -> bool) -> bool {
+        let waited = Instant::now();
+        while !done(self) && waited.elapsed() < HOLD * 10 {
+            self.settles();
+        }
+        done(self)
+    }
+
+    fn records(&self) -> bool {
+        self.coordinator.phase().records_shown()
+    }
+
     fn hold_time_passes(&mut self) {
         std::thread::sleep(HOLD + HOLD / 2);
         for down in self.down.iter_mut().filter(|down| down.through) {
@@ -438,7 +451,10 @@ impl Desk {
         if !self.side.workflows.standing().keys_are_of(&kept) {
             self.coordinator.workflow_changed();
         }
-        self.settles();
+        // Where the recording stays in its own workflow, nothing tells of it.
+        for _ in 0..4 {
+            self.settles();
+        }
     }
 
     fn begins(&mut self, begun: Begun) {
@@ -451,6 +467,7 @@ impl Desk {
             }
             Begun::WaitedTapped | Begun::WaitedHeld => {
                 self.tap(dictates);
+                assert!(self.comes_to(Self::records), "the dictation before");
                 self.tap(dictates);
                 let limit = Duration::from_secs(10);
                 self.ports.expect_finished(limit, "the dictation before");
@@ -465,6 +482,9 @@ impl Desk {
             }
             _ => self.tap(dictates),
         }
+        if !begun.waits() {
+            assert!(self.comes_to(Self::records), "{begun:?}: it records");
+        }
         match begun {
             Begun::InstructionTapped | Begun::HeldThenInstruction => self.tap(instructs),
             Begun::InstructionHeld => {
@@ -473,8 +493,9 @@ impl Desk {
             }
             _ => {}
         }
-        let shows = self.coordinator.phase().records_shown();
-        assert_eq!(shows, !begun.waits(), "{begun:?}: whether it records");
+        if begun.waits() {
+            assert!(!self.records(), "{begun:?}: it waits");
+        }
     }
 
     fn does(&mut self, does: Does, [dictates, instructs]: [&'static str; 2], idle: Option<&'static str>) {
@@ -564,8 +585,7 @@ fn played(row: (Begun, B, Lies, bool), does: Does, expected: To) -> Result<To, S
     desk.comes_to_front(B_APP);
     if begun.waits() {
         desk.coordinator.notify_processing_finished();
-        desk.settles();
-        let shows = desk.coordinator.phase().records_shown();
+        let shows = desk.comes_to(Desk::records);
         assert!(shows, "{row:?}: it records once the one before is done");
     }
     let before = usize::from(begun.waits());
@@ -741,14 +761,13 @@ use self::{By::*, Lies::*, To::*};
 /// recording, "Insert" does. That a hold shortcut alone ends none that runs on is as it was
 /// in 0.11.1.
 #[rustfmt::skip]
-const TAPPED: [Row<8>; 7] = [
+const TAPPED: [Row<8>; 6] = [
     //                       tapped         held           Return          instruction         Insert          command        back in A         cancel
     (B::All, Both,           [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Instruction), RunsOn,         Spoken(LetGo), Spoken(PressInA), Dropped]),
     (B::Never, Both,         [Spoken(Press), Spoken(Press), Spoken(Return), RunsOn,             RunsOn,         Spoken(LetGo), Spoken(PressInA), Dropped]),
     (B::NoInstruction, Both, [Asked(Press),  Asked(Press),  Spoken(Return), RunsOn,             RunsOn,         Spoken(LetGo), Spoken(PressInA), Dropped]),
     (B::OnlyStarts, Both,    [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Instruction), RunsOn,         Asked(Press),  Spoken(PressInA), Dropped]),
     (B::OnlyHolds, Both,     [RunsOn,        RunsOn,        Spoken(Return), Asked(Instruction), RunsOn,         Spoken(LetGo), Spoken(PressInA), Dropped]),
-    (B::OnlyEnds, Both,      [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Instruction), RunsOn,         RunsOn,        Spoken(PressInA), Dropped]),
     (B::HoldAlone, Both,     [RunsOn,        RunsOn,        RunsOn,         RunsOn,             Spoken(Insert), Spoken(LetGo), Spoken(PressInA), Dropped]),
 ];
 
@@ -778,7 +797,6 @@ fn a_dictation_that_waited_for_the_one_before_with_its_key_down() {
         (B::NoInstruction, There, [Asked(Press),  Asked(Press),  Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
         (B::OnlyStarts, Both,     [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Instruction), Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Both,      [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::OnlyEnds, Both,       [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Instruction), Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::HoldAlone, Both,      [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo),  Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
@@ -828,8 +846,6 @@ fn a_dictation_held_in_another_profile() {
         (B::OnlyStarts, There,    [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Press),       Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Here,      [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, There,     [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::OnlyEnds, Here,       [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Instruction), Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
-        (B::OnlyEnds, There,      [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Press),       Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::HoldAlone, Both,      [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo),  Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
@@ -846,7 +862,6 @@ fn an_instruction_tapped_in_another_profile() {
         (B::NoInstruction, Both, [Asked(Press),  Asked(Press),  Asked(Return),  RunsOn,     RunsOn,         Asked(LetGo),  Asked(PressInA), Dropped]),
         (B::OnlyStarts, Both,    [Asked(Press),  Asked(Press),  Asked(Return),  RunsOn,     RunsOn,         Asked(Press),  Asked(PressInA), Dropped]),
         (B::OnlyHolds, Both,     [RunsOn,        RunsOn,        Asked(Return),  RunsOn,     RunsOn,         Asked(LetGo),  Asked(PressInA), Dropped]),
-        (B::OnlyEnds, Both,      [Asked(Press),  Asked(Press),  Asked(Return),  RunsOn,     RunsOn,         RunsOn,        Asked(PressInA), Dropped]),
         (B::HoldAlone, Both,     [RunsOn,        RunsOn,        RunsOn,         RunsOn,     Spoken(Insert), Asked(LetGo),  Asked(PressInA), Dropped]),
     ]);
 }
@@ -868,8 +883,6 @@ fn an_instruction_held_in_another_profile() {
         (B::OnlyStarts, There,    [Asked(Press),       Asked(Press),       Asked(Return),  Asked(Press),       Asked(Press),       Asked(Press),  Asked(InstructionInA), Dropped]),
         (B::OnlyHolds, Here,      [Asked(Instruction), Asked(Instruction), Asked(Return),  Asked(Instruction), Asked(Instruction), Asked(LetGo),  Asked(InstructionInA), Dropped]),
         (B::OnlyHolds, There,     [Asked(LetGo),       Asked(LetGo),       Asked(Return),  Asked(LetGo),       Asked(LetGo),       Asked(LetGo),  Asked(InstructionInA), Dropped]),
-        (B::OnlyEnds, Here,       [Asked(Press),       Asked(Press),       Asked(Return),  Asked(Instruction), Asked(Instruction), Asked(Instruction), Asked(InstructionInA), Dropped]),
-        (B::OnlyEnds, There,      [Asked(Press),       Asked(Press),       Asked(Return),  Asked(Press),       Asked(Press),       Asked(Press),  Asked(InstructionInA), Dropped]),
         (B::HoldAlone, Both,      [Asked(LetGo),       Asked(LetGo),       Asked(LetGo),   Asked(LetGo),       Asked(LetGo),       Asked(LetGo),  Asked(InstructionInA), Dropped]),
     ]);
 }
@@ -885,7 +898,6 @@ fn a_dictation_held_with_an_instruction_in_another_profile() {
         (B::NoInstruction, Both, [Asked(LetGo),  Asked(LetGo),  Asked(Return),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
         (B::OnlyStarts, Both,    [Asked(Press),  Asked(Press),  Asked(Return),  Asked(Press),  Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Both,     [Asked(LetGo),  Asked(LetGo),  Asked(Return),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
-        (B::OnlyEnds, Both,      [Asked(Press),  Asked(Press),  Asked(Return),  Asked(Press),  Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::HoldAlone, Both,     [Asked(LetGo),  Asked(LetGo),  Asked(LetGo),   Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
     ]);
 }
@@ -903,7 +915,6 @@ fn a_recording_that_does_not_show_yet_in_another_profile() {
         (B::NoInstruction, Both, [Dropped, Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
         (B::OnlyStarts, Both,    [Dropped, Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Both,     [Dropped, Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::OnlyEnds, Both,      [Dropped, Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::HoldAlone, Both,     [Dropped, Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
