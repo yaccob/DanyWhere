@@ -51,6 +51,7 @@ use danywhere_core::workflow::keys_at::StatePhase;
 use danywhere_core::workflow::registration::by_state::{self, How, KeysNow};
 use danywhere_core::workflow::registration::At;
 use danywhere_core::workflow::{Kept, KeptWorkflows};
+use danywhere_transcription::transcription::TranscriptionManager;
 
 /// What is registered, by binding id.
 pub type Registered = BTreeMap<String, ShortcutBinding>;
@@ -972,6 +973,12 @@ fn carry_out(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, Stri
     // DanyWhere: the local model is warmed up for the profile that applies
     // now (`local_llm::prewarm`).
     crate::commands::local_llm::tell_profile_now(app, &now);
+    // DanyWhere: the recording that runs would end in the front's profile,
+    // also where a held key keeps the keys of the one it began in.
+    if let Some(tm) = app.try_state::<std::sync::Arc<TranscriptionManager>>() {
+        let ends_with = danywhere_core::app_profiles::settings_now(&settings, front.as_deref());
+        tm.profile_in_front(&ends_with);
+    }
     crate::dictation_place::front_seen(app, &settings, front);
     let Some(failures) = failures else {
         return Vec::new();

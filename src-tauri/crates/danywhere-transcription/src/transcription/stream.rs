@@ -82,6 +82,9 @@ pub struct StreamRouter {
     hold_back_next: AtomicBool,
     /// DanyWhere: the running stream's gate.
     gate: Mutex<Option<Arc<ServerGate>>>,
+    /// DanyWhere: whether a recording may end on this computer in the profile
+    /// in front (`TranscriptionManager::profile_in_front`).
+    may_end_here: AtomicBool,
 }
 
 /// One streaming worker's command channel.
@@ -103,6 +106,7 @@ impl StreamRouter {
             holding: AtomicBool::new(false),
             hold_back_next: AtomicBool::new(false),
             gate: Mutex::new(None),
+            may_end_here: AtomicBool::new(false),
         }
     }
 
@@ -574,6 +578,13 @@ impl TranscriptionManager {
         if let Some(gate) = self.router.gate() {
             gate.open();
         }
+    }
+
+    /// DanyWhere: `settings` are those of the profile in front, which a
+    /// recording that ended now would end with.
+    pub fn profile_in_front(&self, settings: &AppSettings) {
+        let here = danywhere_core::step_models::stays_while_spoken(settings);
+        self.router.may_end_here.store(here, Ordering::Release);
     }
 
     /// DanyWhere: waits on the stream worker until the held-back recording
