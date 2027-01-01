@@ -59,6 +59,8 @@ const way = (
     .filter(Boolean)
     .map((action) => ({ do: action })),
 });
+/** `exit` on those keys too, any of which does it. */
+const orOn = (exit: Exit, more_keys: string[]) => ({ ...exit, more_keys });
 /** F9 tapped starts a recording that runs on in state 2. */
 const STARTS = [
   way("w1", 0, "press", "f9", 1, "start_recording"),
@@ -205,6 +207,50 @@ describe.each([false, true])("with the compact view %p", (compact) => {
       grey: true,
       says: "The key isn't pressed here. It has to be pressed first.",
     });
+  });
+
+  // A press puts one of them down, so each is down on some ways there only.
+  const BOTH = ["f9", "f12"];
+  test.each([
+    ["each of its keys leads there", BOTH, BOTH, "F9 or F12"],
+    ["only its first key leads there", ["f9"], BOTH, "F9 or F12"],
+    ["only its second key leads there", ["f12"], BOTH, "F9 or F12"],
+    ["another key leads there too", BOTH, ["f12"], "F12"],
+  ])(
+    "at a release tap is grey, since the key is down: %s",
+    async (_name, [down, ...more], [up, ...others], keys) => {
+      const exits = [
+        orOn(way("w1", 0, "press", down, 1, "start_recording"), more),
+        orOn(way("w2", 1, "release", up, 0, ENDS), others),
+      ];
+      await show(pretended({ exits }), compact);
+      await open(`release ${keys}`);
+      const all = await offered();
+      const says = `${keys} is already down here.`;
+      expect(all.slice(0, 2)).toEqual([
+        { on: "tap", grey: true, says },
+        { on: "press down", grey: true, says },
+      ]);
+      expect(all.slice(2).map(({ on, grey }) => [on, grey])).toEqual([
+        ["hold", false],
+        ["let go", false],
+      ]);
+      expect(rawTextIn()).toEqual([]);
+    },
+  );
+
+  test("at a press tap stays to be chosen where its key is down on some ways only", async () => {
+    await show(
+      pretended({
+        exits: [
+          orOn(way("w1", 0, "press", "f9", 1, "start_recording"), ["f12"]),
+          way("w2", 1, "press", "f12", 2, "discard_recording"),
+        ],
+      }),
+      compact,
+    );
+    await open("press F12");
+    expect((await eventNamed("tap")).grey).toBe(false);
   });
 });
 
