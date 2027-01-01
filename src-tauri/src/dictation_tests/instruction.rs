@@ -347,6 +347,9 @@ impl Transcribe for ValuesSeen {
         None
     }
     fn cancel_stream(&self) {}
+    fn may_end_here(&self) -> bool {
+        false
+    }
     fn transcribe(
         &self,
         _samples: Vec<f32>,

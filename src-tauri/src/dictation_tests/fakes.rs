@@ -86,6 +86,8 @@ pub struct Script {
     pub insert: InsertSide,
     /// Something typed during the dictation waits (`typed_keys`).
     pub typed_waits: bool,
+    /// The profile in front may end the recording on this computer.
+    pub may_end_here: bool,
     /// What stopping the recording gives.
     pub recording: Option<Recording>,
     /// The recording is written, but reading it back gives something else
@@ -305,6 +307,7 @@ impl Default for Script {
         Self {
             insert: InsertSide::default(),
             typed_waits: false,
+            may_end_here: false,
             recording: Some(Recording {
                 samples: samples(),
                 input_silent: false,
@@ -1137,6 +1140,11 @@ impl Transcribe for FakePorts {
     fn cancel_stream(&self) {
         let _visit = self.0.whereabouts.enter("cancel_stream");
         self.record(Event::CancelStream);
+    }
+
+    fn may_end_here(&self) -> bool {
+        let _visit = self.0.whereabouts.enter("may_end_here");
+        self.script().may_end_here
     }
 
     fn drop_live(&self) -> Option<danywhere_core::history_versions::StepServer> {

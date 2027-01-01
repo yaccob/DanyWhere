@@ -304,6 +304,9 @@ pub trait Transcribe {
     /// Tears down a live stream, so its channel doesn't leak and block the
     /// next one.
     fn cancel_stream(&self);
+    /// DanyWhere: whether the recording that runs may end on this computer
+    /// by the profile in front, whichever it began in.
+    fn may_end_here(&self) -> bool;
     /// DanyWhere: ends the live side of a recording that isn't transcribed
     /// (only the app's own sound was heard in it) as
     /// [`cancel_stream`](Self::cancel_stream) does, and says what a server

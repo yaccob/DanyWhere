@@ -56,6 +56,9 @@ impl Transcribe for Ear {
         None
     }
     fn cancel_stream(&self) {}
+    fn may_end_here(&self) -> bool {
+        false
+    }
     fn transcribe(
         &self,
         samples: Vec<f32>,

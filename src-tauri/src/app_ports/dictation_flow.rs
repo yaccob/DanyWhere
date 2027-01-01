@@ -150,6 +150,10 @@ impl Transcribe for AppPorts {
         self.tm.cancel_stream();
     }
 
+    fn may_end_here(&self) -> bool {
+        self.tm.may_end_here()
+    }
+
     fn drop_live(&self) -> Option<danywhere_core::history_versions::StepServer> {
         self.tm.drop_live()
     }
