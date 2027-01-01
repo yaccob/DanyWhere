@@ -651,17 +651,38 @@ const onlyRemoves = (edit: WorkflowEdit): boolean =>
     ? edit.edits.length > 0 && edit.edits.every(onlyRemoves)
     : edit.op === "remove_exit";
 
-/** What `edit`, which left `exits`, leaves in the end: where it deletes and does
- * nothing else, what one gets to from rest (`change::leave_reached`). */
+/** The exits that can happen: whose key is down, or up, on some way to their
+ * state (`happening.rs`). */
+const happening = (exits: EditableExit[]): Set<string> => {
+  const places = placesOf(exits);
+  return new Set(
+    exits
+      .filter((exit) =>
+        places.some((at) => at.circle === exit.from && stepTo(exit, at)),
+      )
+      .map(({ id }) => id),
+  );
+};
+
+/** What `edit`, which left `exits` of those `before`, leaves in the end: where it
+ * deletes and does nothing else, what one gets to from rest, and no release or
+ * hold time that could come before and can't any more
+ * (`change::leave_possible`). */
 export const leftBy = (
   edit: WorkflowEdit,
+  before: EditableExit[],
   exits: EditableExit[],
 ): EditableExit[] => {
   if (!onlyRemoves(edit)) return exits;
+  const [came, comes] = [happening(before), happening(exits)];
   const reached = new Set([0]);
   for (const at of reached)
     for (const { from, to } of exits) if (from === at) reached.add(to);
-  return exits.filter(({ from }) => reached.has(from));
+  return exits.filter(
+    ({ id, on, from }) =>
+      reached.has(from) &&
+      (!["release", "time"].includes(on) || !came.has(id) || comes.has(id)),
+  );
 };
 
 /** `workflow` after `edit`, or the code it is refused with. */
@@ -794,7 +815,7 @@ export const editedBy = (
   make(edit);
   if (refused !== null) return refused;
   if (missing !== null) return `circle-not-found:${missing}`;
-  exits = leftBy(edit, exits);
+  exits = leftBy(edit, workflow.exits, exits);
   const twice = keyTwice(workflow.exits).length > 0 ? [] : keyTwice(exits);
   const there = twice.find((exit) =>
     workflow.exits.some(

@@ -46,5 +46,52 @@
     "ways": ["0 press f5 1", "1 press f6 2", "7 press f7 8", "8 press f8 0"],
     "deleted": ["1 press f6 2"],
     "left": ["0 press f5 1"]
+  },
+  {
+    "name": "a state two keys lead to loses the release of the one that goes",
+    "ways": [
+      "0 press f5 1",
+      "0 press f9 1",
+      "1 release f5 0",
+      "1 release f9 0"
+    ],
+    "deleted": ["0 press f5 1"],
+    "left": ["0 press f9 1", "1 release f9 0"]
+  },
+  {
+    "name": "its hold time there goes as well",
+    "ways": [
+      "0 press f5 1",
+      "0 press f9 1",
+      "1 time f5 2",
+      "1 release f9 2",
+      "2 press f7 0"
+    ],
+    "deleted": ["0 press f5 1"],
+    "left": ["0 press f9 1", "1 release f9 2", "2 press f7 0"]
+  },
+  {
+    "name": "where another way still brings the key, its release stays",
+    "ways": [
+      "0 press f5 1",
+      "0 command toggle 2",
+      "2 press f5 1",
+      "1 release f5 0"
+    ],
+    "deleted": ["0 press f5 1"],
+    "left": ["0 command toggle 2", "2 press f5 1", "1 release f5 0"]
+  },
+  {
+    "name": "a release and a hold time that couldn't come before stay",
+    "ways": [
+      "0 press f5 1",
+      "0 press f9 1",
+      "1 release f5 0",
+      "1 release f9 0",
+      "1 release f8 0",
+      "1 time f7 0"
+    ],
+    "deleted": ["0 press f5 1"],
+    "left": ["0 press f9 1", "1 release f9 0", "1 release f8 0", "1 time f7 0"]
   }
 ]

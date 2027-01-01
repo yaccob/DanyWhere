@@ -13,6 +13,7 @@ use crate::settings::{KeyboardImplementation, SystemFacts};
 use crate::workflow::change::apply;
 use crate::workflow::checks::check;
 use crate::workflow::complete::{circles_of, COMPLETE};
+use crate::workflow::happening::happening;
 use crate::workflow::{
     errors, from_lists, Action, After, RuleOverride, Step, PRESSED_KEY, TOGGLE, TOGGLE_POST_PROCESS,
 };
@@ -1013,6 +1014,46 @@ fn a_deletion_leaves_what_one_gets_to_from_rest_with_its_names_and_marks() {
         names.remove(&REST);
         assert_eq!(now.circle_names.len(), names.len(), "{}", case.name);
     }
+}
+
+/// Nobody drew at a state that loses a release that way: it only waits still, and
+/// an end that leads there is one to rest for the lists too.
+#[test]
+fn a_state_that_only_waits_is_marked_so_without_a_release_that_went() {
+    let ways = [
+        "0 press f8 1",
+        "0 command toggle 1",
+        "1 press f6 2",
+        "2 release f8 2",
+        "2 release f6 0",
+    ];
+    let workflow = made_of(&ways.map(str::to_string));
+    let exit = id_of(&workflow, ways[0]);
+    let now = after_edit(&workflow, Edit::RemoveExit { exit });
+    let left: Vec<String> = now.exits.iter().map(way_of).collect();
+    assert_eq!(left, [ways[1], ways[2], ways[4]]);
+    assert_eq!(circles_of(&now.extra[COMPLETE]), Some(vec![1, 2]));
+}
+
+/// With more keys down in more orders than can be looked through, nobody knows
+/// which release comes: each one stays.
+#[test]
+#[ignore = "long: run on purpose, with --ignored"]
+fn a_deletion_leaves_every_release_where_there_are_too_many_ways_to_look_through() {
+    let mut ways = vec!["0 press f20 1".to_string(), "0 press f21 1".to_string()];
+    ways.extend(["1 release f20 0", "1 release f21 0"].map(str::to_string));
+    for key in 1..=10 {
+        for (at, to) in [(1, 2), (2, 1)] {
+            ways.push(format!("{at} press f{key} {to}"));
+            ways.push(format!("{at} time f{key} {at}"));
+        }
+    }
+    let workflow = made_of(&ways);
+    let exit = id_of(&workflow, &ways[0]);
+    let now = after_edit(&workflow, Edit::RemoveExit { exit });
+    let left: Vec<String> = now.exits.iter().map(way_of).collect();
+    assert_eq!(left, ways[1..]);
+    assert_eq!(happening(&now), None, "so many ways");
 }
 
 /// Only a deletion does: what leads elsewhere, moves on another key or is there

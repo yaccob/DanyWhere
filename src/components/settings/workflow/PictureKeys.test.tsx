@@ -148,7 +148,11 @@ const show = async (editable = true, os: "macos" | "windows" = "macos") => {
     const before = structuredClone(view);
     change(edit as Record<string, unknown>);
     const { exits } = editingOf(view);
-    const left = leftBy(edit as unknown as WorkflowEdit, exits!);
+    const left = leftBy(
+      edit as unknown as WorkflowEdit,
+      editingOf(before).exits!,
+      exits!,
+    );
     view.diagram.transitions = view.diagram.transitions.filter(
       ({ exit }) => !exit || left.some(({ id }) => id === exit),
     );

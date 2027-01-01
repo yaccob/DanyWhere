@@ -70,6 +70,10 @@ fn second_end_of(of: &str) -> MemoryFile {
     memory
 }
 
+fn defaults_second_end() -> MemoryFile {
+    second_end_of(DEFAULT_PROFILE_ID)
+}
+
 /// The changed workflow of the profile, without its notes.
 fn drawn(settings: &AppSettings) -> Workflow {
     bare(&workflow_of(&layer(settings, FOLLOWS)))
@@ -118,21 +122,62 @@ fn deleted_there(memory: &MemoryFile) -> Workflow {
     drawn(&after)
 }
 
-/// Makes `change`, one the window asks about before, of settings whose
-/// defaults have the second end, and holds what the profile's changed workflow
-/// is then against what deleting the end there leaves, and "Undo".
+/// [`second_end_of`] the defaults, where the profile's diagram leads both ends of
+/// one state into a new one that waits for either key to go up.
+fn both_into_one_state() -> MemoryFile {
+    let memory = second_end_of(DEFAULT_PROFILE_ID);
+    let exits = drawn(&crate::settings::load(&memory)).exits;
+    let pressed = |keys: &str, from: Option<u32>| {
+        let mut exits = exits.iter();
+        let its = |exit: &&crate::workflow::Exit| {
+            exit.on == On::Press
+                && exit.keys.as_deref() == Some(keys)
+                && from.is_none_or(|from| exit.from == from)
+        };
+        exits.find(its).unwrap().clone()
+    };
+    let first = pressed("f5", None);
+    let second = pressed("f6", Some(first.from));
+    let both = Target::New(0);
+    let mut edits = Vec::new();
+    for end in [first, second] {
+        edits.push(Edit::SetTarget {
+            exit: end.id,
+            to: both,
+        });
+        edits.push(Edit::AddExit {
+            from: both,
+            on: On::Release,
+            keys: end.keys,
+            ms: None,
+            to: Target::Circle(REST),
+            steps: Vec::new(),
+            like: None,
+        });
+    }
+    change_stored(&memory, FOLLOWS, Edit::Several { edits });
+    memory
+}
+
+/// Makes `change`, one the window asks about before, of the settings of `setup`,
+/// whose defaults have the second end, and holds what the profile's changed
+/// workflow is then against what deleting the end there leaves, and "Undo".
 fn goes_as_if_deleted_there(
+    setup: impl Fn() -> MemoryFile,
     planned: PlannedChange,
     change: impl Fn(&mut AppSettings) -> Result<(), String>,
-) {
-    let memory = second_end_of(DEFAULT_PROFILE_ID);
+) -> Workflow {
+    let memory = setup();
     let before = crate::settings::load(&memory);
     let replaced = replaced_by(&before, None, &[planned], platform());
     assert_eq!(replaced.carried, [FOLLOWS], "{replaced:?}");
     crate::settings::update(&memory, |settings| change(settings)).unwrap();
     let after = drawn(&crate::settings::load(&memory));
     assert_eq!(loose(&after), Vec::<u32>::new());
-    assert_eq!(after, deleted_there(&second_end_of(DEFAULT_PROFILE_ID)));
+    let there = deleted_there(&setup());
+    assert_eq!(after, there);
+    let bytes = |workflow: &Workflow| serde_json::to_string(&workflow.to_json()).unwrap();
+    assert_eq!(bytes(&after), bytes(&there));
 
     crate::settings::update(&memory, |settings| {
         page::undo_template(settings, &replaced.undo)
@@ -142,6 +187,7 @@ fn goes_as_if_deleted_there(
     for id in [FOLLOWS, DEFAULT_PROFILE_ID] {
         assert_eq!(of_layer(&back, id), of_layer(&before, id), "{id}");
     }
+    after
 }
 
 #[test]
@@ -152,7 +198,7 @@ fn an_end_deleted_in_the_defaults_diagram_leaves_nothing_loose_in_a_profiles_own
         scope: Scope::Defaults,
         edit: edit.clone(),
     };
-    goes_as_if_deleted_there(planned, |settings| {
+    goes_as_if_deleted_there(defaults_second_end, planned, |settings| {
         page::edit(settings, &Scope::Defaults, &edit, platform()).map(|_| ())
     });
 }
@@ -164,9 +210,31 @@ fn a_template_for_the_defaults_leaves_nothing_loose_in_a_profiles_own() {
         scope: Scope::Defaults,
         template,
     };
-    goes_as_if_deleted_there(planned, |settings| {
+    goes_as_if_deleted_there(defaults_second_end, planned, |settings| {
         page::apply_template(settings, &Scope::Defaults, template, platform()).map(|_| ())
     });
+}
+
+/// Where both keys are let go of in one state, the one that ends nothing any more
+/// isn't any longer: its release goes with the end, the other one stays.
+#[test]
+fn an_end_deleted_takes_its_release_out_of_a_state_it_shared() {
+    let settings = crate::settings::load(&both_into_one_state());
+    let edit = deletion(&settings, DEFAULT_PROFILE_ID, "f6");
+    let planned = PlannedChange::EditWorkflow {
+        scope: Scope::Defaults,
+        edit: edit.clone(),
+    };
+    let after = goes_as_if_deleted_there(both_into_one_state, planned, |settings| {
+        page::edit(settings, &Scope::Defaults, &edit, platform()).map(|_| ())
+    });
+    let on = |keys: &str| {
+        let exits = after.exits.iter();
+        let its = exits.filter(|exit| exit.keys.as_deref() == Some(keys));
+        its.map(|exit| exit.on.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(on("f6"), Vec::<On>::new());
+    assert_eq!(on("f5"), [On::Press, On::Release]);
 }
 
 /// "Reset" at an end of the profile's own, on the profile's overview.

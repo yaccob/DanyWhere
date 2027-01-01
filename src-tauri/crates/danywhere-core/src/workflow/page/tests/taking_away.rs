@@ -8,6 +8,7 @@ use std::ops::Range;
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
+use crate::workflow::happening::happening;
 use crate::workflow::runnable::Lacks;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
@@ -177,6 +178,57 @@ fn the_last_box_of_a_branch_goes_and_then_the_one_before_it() {
     });
 }
 
+/// Two keys lead into one state, which waits for either to go up. One of them
+/// changed, the release of the old one stands there still with its actions, though
+/// it can't come any more; what is deleted beside it then takes along only what
+/// could come until then, as was said before.
+#[test]
+fn a_deletion_takes_no_release_along_that_didnt_come_before() {
+    each(|mut page| {
+        let way = |from: Value, on: &str, keys: &str, to: Value, steps: Value| {
+            json!({ "op": "add_exit", "from": from, "on": on, "keys": keys,
+                    "to": to, "steps": steps, "like": null })
+        };
+        let (rest, both) = (json!({ "circle": 0 }), json!({ "new": 0 }));
+        let passes = json!([{ "do": "pass_key", "key": "ctrl+f7" }]);
+        page.made(json!({ "op": "several", "edits": [
+            way(rest.clone(), "press", "ctrl+f6", both.clone(), json!([])),
+            way(rest.clone(), "press", "ctrl+f7", both.clone(), json!([])),
+            way(both.clone(), "release", "ctrl+f6", rest.clone(), json!([])),
+            way(both, "release", "ctrl+f7", rest, passes),
+        ] }));
+        let (first, second) = (page.press(0, "ctrl+f6"), page.press(0, "ctrl+f7"));
+        let state = first.to;
+        let releases = |page: &Page| -> Vec<EditableExit> {
+            let mut exits = page.reads().exits;
+            exits.retain(|exit| exit.from == state && exit.on == "release");
+            exits
+        };
+        let [gone, stays] = &releases(&page)[..] else {
+            panic!("setup: two releases");
+        };
+        page.made(
+            json!({ "op": "set_event", "exit": second.id, "on": "press", "keys": "ctrl+f8" }),
+        );
+        let (before, exits) = (page.holds(), page.reads().exits.len());
+        let remove = json!({ "op": "remove_exit", "exit": first.id });
+        let said = tried(&page.settings, &page.scope, &remove, page.platform);
+        let mut along = said.unwrap();
+        along.sort();
+        let mut both = [first.id, gone.id.clone()];
+        both.sort();
+        assert_eq!(along, both, "said before");
+        let undo = page.made(remove).undo.unwrap();
+        let [left] = &releases(&page)[..] else {
+            panic!("one release stays");
+        };
+        assert!(left == stays, "with its actions: {left:?}");
+        assert_eq!(page.reads().exits.len(), exits - 2);
+        page.made(undo);
+        assert_eq!(page.holds(), before);
+    });
+}
+
 /// What is added still has to lead back to rest, but for a new state with a key
 /// down, which is let go of next, and one that leads where there was no way on
 /// before. A box only led elsewhere may leave a state without one, as a box
@@ -314,7 +366,7 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         };
         let exit = exits[at].clone();
         let what = format!("{what}, {order:?}, {exit:?}");
-        let before = page.holds();
+        let (before, workflow) = (page.holds(), page.workflow());
         let edit = json!({ "op": "remove_exit", "exit": exit.id });
         let said = tried(&page.settings, &page.scope, &edit, page.platform);
         let done = page
@@ -324,13 +376,26 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         let ids = |exits: Vec<EditableExit>| -> Vec<String> {
             exits.into_iter().map(|one| one.id).collect()
         };
+        let mut gone = ids(exits.clone());
         let mut others = exits;
         others.remove(at);
+        // A release or a hold time goes where it came before and comes no more, and
+        // all behind it.
+        let comes = happening(&workflow).expect("few places");
+        let still = happening(&page.workflow()).expect("few places");
+        others.retain(|other| {
+            let waits = ["release", "time"].contains(&other.on.as_str());
+            !waits || !comes.contains(&other.id) || still.contains(&other.id)
+        });
         let reached = reached_by(&others);
         others.retain(|other| reached.contains(&other.from));
-        assert_eq!(ids(now.exits), ids(others), "{what}");
-        let (left, gone): (Vec<u32>, Vec<u32>) =
-            circles.into_iter().partition(|at| reached.contains(at));
+        let others = ids(others);
+        assert_eq!(ids(now.exits), others, "{what}");
+        let left: Vec<u32> = circles
+            .into_iter()
+            .filter(|at| reached.contains(at))
+            .collect();
+        gone.retain(|id| !others.contains(id));
         assert_eq!(said, Ok(gone), "{what}: said before");
         assert_eq!(BTreeSet::from_iter(now.circles), BTreeSet::from_iter(left));
         assert!(now.runs, "{what}: what is stored runs");

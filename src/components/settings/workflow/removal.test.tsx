@@ -169,6 +169,26 @@ describe("on the page", () => {
     expect(stored).toEqual(was);
   });
 
+  test("a release that can't come any more goes along from a state that stays", async () => {
+    await show(
+      made([
+        [0, "press", "f5", 1],
+        [0, "press", "f7", 1],
+        [1, "release", "f5", 0],
+        [1, "release", "f7", 0, "cancel_recording"],
+      ]),
+    );
+    const was = stored;
+    await openPart("box", "press F7");
+    expect(along()).toBe("also deletes 1 transition");
+    await press(field().getByRole("button", { name: "Delete Transition" }));
+    await settle();
+    expect(waysOf(stored)).toEqual(["0 press f5 1", "1 release f5 0"]);
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
+    await settle();
+    expect(stored).toEqual(was);
+  });
+
   test("in either diagram the button counts what one sees go", async () => {
     const drawn = () => {
       const at = screen.getByTestId("workflow-picture");

@@ -715,28 +715,29 @@ const BRANCH: Way[] = [
 ];
 
 test("a box that stops elsewhere is named where the way it needs was deleted, until the state is opened anew", async () => {
-  // Without F6 in state 1 one comes to state 2 from rest alone, where F5 is up.
+  // Without F6 in rest one comes to state 2 from state 1 alone, where F5 is down.
   await show(
     made([
       [0, "press", "f5", 1],
       [1, "release", "f5", 0],
       [0, "press", "f6", 2],
       [1, "press", "f6", 2],
-      [2, "release", "f5", 2],
+      [2, "press", "f5", 0],
+      [2, "release", "f5", 0],
       [2, "release", "f6", 1],
     ]),
   );
-  await open("state", "1");
+  await open("state", "0");
   expect(elsewhere()).toEqual([]);
-  await open("box", "press F6", 1);
+  await open("box", "press F6", 0);
   await press(field().getByRole("button", { name: "Delete Transition" }));
   await settle();
   expect(elsewhere()).toEqual([
-    "“release F5” in state 2 Doesn’t run yet: F6 is down here, not F5.",
+    "“press F5” in state 2 Doesn’t run yet: F5 is already down here.",
   ]);
   expect(rawTextIn()).toEqual([]);
   await open("state", "2");
-  await open("state", "1");
+  await open("state", "0");
   expect(elsewhere()).toEqual([]);
 });
 

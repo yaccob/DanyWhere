@@ -171,7 +171,7 @@ const showSaved = async (view: WorkflowView) => {
     if (back.exits_before) saved.exits = back.exits_before;
     else {
       store(edit as WorkflowEdit);
-      saved.exits = leftBy(edit as WorkflowEdit, saved.exits);
+      saved.exits = leftBy(edit as WorkflowEdit, before, saved.exits);
     }
     return ok({
       told: { kind: "changed" as const },

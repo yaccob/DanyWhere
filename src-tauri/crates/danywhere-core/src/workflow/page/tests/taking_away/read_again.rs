@@ -21,7 +21,7 @@ const USERS: &str = "the user's keys";
 
 impl Page {
     /// The workflow as it is used once read.
-    fn workflow(&self) -> Workflow {
+    pub(super) fn workflow(&self) -> Workflow {
         let values = values_of(&self.settings, &self.scope).unwrap();
         let stored = Workflow::from_json(values.workflow.as_ref().unwrap()).unwrap();
         crate::workflow::complete::whole(&stored)
