@@ -197,7 +197,9 @@ fn wrong_ends(key: &(On, &'static str), end: End, there: AskIn, press: bool) -> 
                 // Where it ends nothing in front, the recording runs on, but for one
                 // that stays in A's workflow.
                 let runs_on = asks.is_none() && comes != Comes::Waiting;
-                if runs_on || (!held && end == End::LetGo) {
+                // Linux registers no instruction shortcut during a recording.
+                let unheard = spoken && !is_heard(End::Instruction(INSTRUCT_HERE));
+                if runs_on || unheard || (!held && end == End::LetGo) {
                     continue;
                 }
                 let found = ended(&settings, held, comes, spoken, end);
