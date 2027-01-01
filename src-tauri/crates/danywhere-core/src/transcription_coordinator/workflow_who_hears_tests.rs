@@ -97,9 +97,35 @@ fn boxes(settings: &AppSettings, layer: Option<&str>, models: Models) -> Vec<Edi
     }
 }
 
-/// The profiles `a` and `b` with those models, A as [`WORK`], B the defaults.
-fn with_models([a, b]: [(Has, Models); 2]) -> AppSettings {
+/// Linux hears an instruction shortcut only on the combination of a start or hold
+/// shortcut, as a new installation has it there (`instruction_keys`): each profile of
+/// `settings` whose lists make its workflow gets such a hold shortcut, its last one.
+fn hear_the_instruction(settings: &mut AppSettings, [a, b]: [Has; 2]) {
+    let hold = |values: &mut ProfileValues| {
+        let mut hold = values.hold_keys[0].clone();
+        hold.id = "instructs".to_string();
+        hold.shortcut = values.instruction_keys[0].shortcut.clone();
+        values.hold_keys.push(hold);
+    };
+    if a.drawn == Drawn::No {
+        let work = settings.profiles.iter_mut().find(|one| one.id == WORK);
+        hold(&mut work.expect("the other profile").values);
+    }
+    if b.drawn == Drawn::No {
+        let mut values = ProfileValues::from_settings(settings);
+        hold(&mut values);
+        values.apply_to(settings);
+        settings.default_values = Some(ProfileValues::from_settings(settings));
+    }
+}
+
+/// The profiles `a` and `b` with those models, A as [`WORK`], B the defaults; where the
+/// recording goes on to an instruction (`instructs`), with its shortcut heard.
+fn with_models([a, b]: [(Has, Models); 2], instructs: bool) -> AppSettings {
     let mut settings = profiles(a.0, b.0);
+    if instructs && KeyPlatform::current() == KeyPlatform::Linux {
+        hear_the_instruction(&mut settings, [a.0, b.0]);
+    }
     crate::workflow::stored::settle(&mut settings, KeyPlatform::current(), None);
     let drawn = [
         boxes(&settings, Some(WORK), a.1),
@@ -146,6 +172,8 @@ enum Hears {
     Here,
     /// A server may.
     Server,
+    /// Nobody yet: the recording runs on.
+    Nobody,
 }
 
 fn hears(here: bool) -> Hears {
@@ -161,24 +189,35 @@ type Heard = [Hears; 2];
 fn heard(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> Heard {
     let played = play(settings, begun, comes, end);
     let [began, front] = played.ways;
-    assert_eq!((played.desk.records(), played.ended), (false, 1), "{end:?}");
     let spoken = with_values(settings, Some(&values(settings, began)));
-    let ended = ends_with(&played.desk, began, front);
-    [
-        hears(stays_while_spoken(&spoken)),
-        hears(only_here(&ended.settings.selected_model)),
-    ]
+    let after = match (played.desk.records(), played.ended) {
+        (true, 0) => Hears::Nobody,
+        (false, 1) => {
+            let ended = ends_with(&played.desk, began, front);
+            hears(only_here(&ended.settings.selected_model))
+        }
+        other => panic!("{end:?}: {other:?}"),
+    };
+    [hears(stays_while_spoken(&spoken)), after]
 }
 
 /// The profiles with their models, how the recording begins and ends, who hears it, and
 /// what the row is about.
 type HeardRow = ([(Has, Models); 2], Begun, Comes, End, Heard, &'static str);
 
+/// Plays `rows`, and says which of them go elsewhere than they say. Where the key of the
+/// end isn't heard ([`is_heard`]), the recording runs on; that of an instruction is
+/// ([`hear_the_instruction`]).
 fn check(rows: &[HeardRow]) {
     let mut wrong = Vec::new();
     for (profiles, begun, comes, end, said, why) in rows {
-        let found = heard(&with_models(*profiles), *begun, *comes, *end);
-        if found != *said {
+        let instructs = matches!(end, End::Instruction(_));
+        let found = heard(&with_models(*profiles, instructs), *begun, *comes, *end);
+        let said = match is_heard(*end) || instructs {
+            true => *said,
+            false => [said[0], Hears::Nobody],
+        };
+        if found != said {
             wrong.push(format!(
                 "{why} ({begun:?}, {end:?}): {found:?}, not {said:?}"
             ));
@@ -317,7 +356,7 @@ fn a_command_while_the_instruction_is_spoken_keeps_it_here_where_the_boxes_do() 
     };
     let mut wrong = Vec::new();
     for (models, said) in [(ALL, STAYS), (here, STAYS), (NONE, GOES)] {
-        let settings = with_models([(returns(NEW, true), models); 2]);
+        let settings = with_models([(returns(NEW, true), models); 2], true);
         for by in [Spoken::Held, Spoken::Tapped] {
             for command in [TOGGLE, TOGGLE_POST_PROCESS] {
                 let found = heard_with_an_instruction(&settings, by, command);

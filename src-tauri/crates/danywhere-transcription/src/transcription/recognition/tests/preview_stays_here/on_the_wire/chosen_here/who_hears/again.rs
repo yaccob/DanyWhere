@@ -23,6 +23,7 @@ use danywhere_core::settings::{RecordingStorageLimit, SettingsFile};
 use danywhere_core::word_list_check::{Asker, CheckAnswer, CheckFailed, CheckNames};
 use danywhere_core::workflow::edit::{Edit, Target};
 use danywhere_core::workflow::stored::{edit_layer, settle};
+use danywhere_core::workflow::Step;
 use danywhere_storage::history::HistoryManager;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -32,7 +33,8 @@ mod in_front;
 const WORK: &str = "profile_1795300000001";
 const WORKS_APP: &str = "com.example.work";
 const OTHER_APP: &str = "com.example.other";
-/// The key of a transition a person added.
+/// The key of a transition a person added; it starts there too, since Linux hears no
+/// other key's end.
 const ADDED: &str = "ctrl+f9";
 
 /// A post-processing that changes nothing.
@@ -132,16 +134,22 @@ fn with_an_end_added(mut settings: AppSettings, layer: &str) -> AppSettings {
             step.values.insert("selected_model".to_string(), here);
         }
     }
-    let add = Edit::AddExit {
-        from: Target::Circle(exit.from),
+    let pressed = |[from, to]: [u32; 2], steps| Edit::AddExit {
+        from: Target::Circle(from),
         on: On::Press,
         keys: Some(ADDED.to_string()),
         ms: None,
-        to: Target::Circle(REST),
+        to: Target::Circle(to),
         steps,
         like: None,
     };
-    edit_layer(&mut settings, layer, &add, append_platform()).expect("it is added");
+    let starts = vec![Step::of(Action::StartRecording)];
+    let edits = vec![
+        pressed([REST, exit.from], starts),
+        pressed([exit.from, REST], steps),
+    ];
+    let add = Edit::Several { edits };
+    edit_layer(&mut settings, layer, &add, append_platform()).expect("they are added");
     settle(&mut settings, system_platform(), None);
     in_use(&settings)
 }

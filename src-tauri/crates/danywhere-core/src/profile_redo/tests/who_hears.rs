@@ -16,7 +16,8 @@ use crate::workflow::{Action, Exit, On, Origin, Step, Workflow, REST};
 use testing::{FakeRedo, RedoCall};
 
 const MAIL: &str = "mail";
-/// The key of an end that the defaults' workflow alone has.
+/// The key of an end that the defaults' workflow alone has; it starts there too, since
+/// Linux hears no other key's end (`workflow::view::END_NOT_ON_LINUX`).
 const ADDED: &str = "ctrl+f9";
 
 /// The boxes of a profile that recognize on this computer; the others name no
@@ -119,17 +120,23 @@ fn two_and_an_end(there: Here) -> AppSettings {
             Step::of(Action::PostProcess),
         );
     }
-    let add = Edit::AddExit {
-        from: Target::Circle(like.from),
+    let pressed = |[from, to]: [u32; 2], steps| Edit::AddExit {
+        from: Target::Circle(from),
         on: On::Press,
         keys: Some(ADDED.to_string()),
         ms: None,
-        to: Target::Circle(REST),
+        to: Target::Circle(to),
         steps,
         like: None,
     };
+    let starts = vec![Step::of(Action::StartRecording)];
+    let edits = vec![
+        pressed([REST, like.from], starts),
+        pressed([like.from, REST], steps),
+    ];
     let platform = KeyPlatform::current();
-    edit_layer(&mut settings, DEFAULT_PROFILE_ID, &add, platform).expect("it is added");
+    let add = Edit::Several { edits };
+    edit_layer(&mut settings, DEFAULT_PROFILE_ID, &add, platform).expect("they are added");
     settle(&mut settings, platform, None);
     let held = settings.default_values.clone();
     crate::app_profiles::with_values(&settings, held.as_ref())
@@ -150,7 +157,15 @@ fn made_by(settings: &AppSettings, it: impl Fn(&Exit) -> bool, spoken: bool) -> 
         let mut steps = exit.steps.iter();
         steps.any(|step| step.action == Action::StartInstruction)
     };
-    let instruction: Vec<u32> = exits.iter().filter(begins).map(|exit| exit.to).collect();
+    let mut instruction: Vec<u32> = exits.iter().filter(begins).map(|exit| exit.to).collect();
+    // And where it goes on: on Linux a press ends only once the instruction's key is up.
+    let goes_on = |states: &[u32]| {
+        let mut on = exits.iter().filter(|exit| states.contains(&exit.from));
+        on.find_map(|exit| Some(exit.to).filter(|to| *to != REST && !states.contains(to)))
+    };
+    while let Some(state) = goes_on(&instruction) {
+        instruction.push(state);
+    }
     let taken = exits.iter().find_map(|exit| {
         let it = it(exit) && ends_a_recording(exit);
         match made.origins.get(&exit.id) {
