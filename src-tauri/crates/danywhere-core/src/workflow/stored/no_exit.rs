@@ -56,12 +56,13 @@ use super::super::model::{
 use super::super::runnable::Lacks;
 use super::super::step_values::{post_processes, Along};
 use super::super::view::END_NOT_ON_LINUX;
-use super::taken::TakenExit;
+use super::check_names::{changed, MadeBy};
+use super::{what_runs, TakenExit};
 use crate::append_text::KeyPlatform;
 use crate::end_keys::{choice_of_id, resolve, EndChoice, EndKey};
 use crate::end_steps::{checks_names, delivery_steps, steps_of, ExitSteps};
 use crate::profiles::ProfileValues;
-use crate::settings::PostProcessMode;
+use crate::settings::{AppSettings, PostProcessMode};
 
 /// Whether `choice` ends a recording by no key and no command, so that no
 /// exit stands for it; after an instruction shortcut too.
@@ -278,6 +279,32 @@ pub(super) fn steps_for(
         steps: delivering(says.steps, delivery),
         pieces: says.pieces,
     })
+}
+
+/// The boxes that say where the end `choice` of a dictation with `values`,
+/// their workflow among them, is recognized (`step_models::keep_here`): those that stand for it and, where no
+/// key's does, the key's whose box says what it does. Any box where there is
+/// none, and where nobody chose the end, as where the microphone closes by
+/// itself. `None` where the lists' workflow runs.
+pub(crate) fn heard_as(
+    settings: &AppSettings,
+    values: &ProfileValues,
+    choice: &EndChoice,
+    spoken: bool,
+    taken: Option<&TakenExit>,
+) -> Option<Vec<Exit>> {
+    let (made, _) = what_runs(changed(values, &MadeBy::of(settings))?);
+    let made = with_unheard_ends(&made, values).unwrap_or(made);
+    let mut boxes = standing_for(&made, choice, spoken, taken);
+    if boxes.iter().all(|exit| exit.on == On::Command) {
+        let entry = resolve(values, choice, "");
+        let key = Ends::of(&made, spoken).of_a_key(whose_key_says_it(values, &entry));
+        match key.filter(|_| *choice != EndChoice::AsSpoken) {
+            Some(key) => boxes.push(key),
+            None => boxes.extend(&made.workflow.exits),
+        }
+    }
+    Some(boxes.into_iter().cloned().collect())
 }
 
 /// What `exit` says itself.

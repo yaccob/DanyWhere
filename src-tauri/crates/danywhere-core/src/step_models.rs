@@ -7,9 +7,15 @@
 use serde_json::Value;
 
 use crate::model_choice::only_here;
-use crate::profiles::DEFAULT_PROFILE_ID;
+use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
-use crate::workflow::{stored::of_layer, Stored};
+use crate::workflow::{stored::of_layer, Exit, ExitValues, Step, Stored};
+
+/// The speech models `steps` name.
+fn named_by(steps: &[Step]) -> impl Iterator<Item = &str> {
+    let named = steps.iter().map(|step| step.values.get("selected_model"));
+    named.filter_map(|model| model?.as_str())
+}
 
 /// The speech models the steps of `workflow` name, as it is stored. One of a
 /// newer form doesn't run here and names none.
@@ -17,12 +23,14 @@ fn named_in(workflow: &Value) -> Vec<String> {
     let Stored::Known(workflow) = Stored::read(workflow) else {
         return Vec::new();
     };
-    let steps = workflow.exits.iter().flat_map(|exit| &exit.steps);
-    steps
-        .filter_map(|step| step.values.get("selected_model")?.as_str())
-        .filter(|model| !model.is_empty())
-        .map(str::to_string)
-        .collect()
+    let exits = workflow.exits.iter();
+    let named = exits.flat_map(|exit| named_by(&exit.steps));
+    named.map(str::to_string).collect()
+}
+
+/// Whether a step of `workflow` names a model for this computer alone.
+fn names_one_here(workflow: Option<&Value>) -> bool {
+    workflow.is_some_and(|workflow| named_in(workflow).iter().any(|model| only_here(model)))
 }
 
 /// The speech models the steps of every layer's workflow name.
@@ -48,8 +56,30 @@ pub fn stays_while_spoken(settings: &AppSettings) -> bool {
 /// it is spoken, so until then nothing of it may go to a server, whatever
 /// its profile's model is.
 pub fn an_end_stays_here(settings: &AppSettings) -> bool {
-    let workflow = settings.workflow.as_ref();
-    workflow.is_some_and(|workflow| named_in(workflow).iter().any(|model| only_here(model)))
+    names_one_here(settings.workflow.as_ref())
+}
+
+/// Has the end that runs with `end`, of a dictation with `values`, recognize on
+/// this computer where one of its `boxes` (`workflow::stored::heard_as`) does by
+/// the model that counts there, its own or else the profile's; never the other
+/// way round. Nothing but the model changes.
+pub fn keep_here(
+    end: &mut ExitValues,
+    values: &ProfileValues,
+    boxes: impl FnOnce() -> Option<Vec<Exit>>,
+) {
+    let own = values.selected_model.as_str();
+    // Cheap first: most dictations name no model for this computer at all.
+    let may_stay = only_here(own) || names_one_here(values.workflow.as_ref());
+    if only_here(&end.values.selected_model) || !may_stay {
+        return;
+    }
+    let counts = |exit: Exit| named_by(&exit.steps).next().unwrap_or(own).to_string();
+    let mut models = boxes().into_iter().flatten().map(counts);
+    if let Some(model) = models.find(|model| only_here(model)) {
+        end.values.selected_model = model;
+        end.own = true;
+    }
 }
 
 #[cfg(test)]
