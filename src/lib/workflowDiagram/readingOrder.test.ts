@@ -6,7 +6,10 @@
 // where the file is wrong this says what belongs into it. The pictures are
 // those of the complete workflow, with the releases before rest. A state no
 // line leads into stands beside this order, with the last number: on Linux one
-// that only a command from outside leads to, which is no box of the picture.
+// that only a command from outside leads to, which is no box of the picture. Two
+// states stand the other way round (`OTHER_WAY_ROUND`) since the presses that do
+// nothing are in the picture: laying it out without them first, for the order
+// alone, took a large workflow a good third longer.
 // Run with: bun src/lib/workflowDiagram/readingOrder.test.ts
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -29,6 +32,11 @@ const numbers = read(
 ) as Record<string, number[]>;
 assert.deepEqual(Object.keys(pictures).sort(), Object.keys(numbers).sort());
 
+/** Two states of one column of which the later stands above the earlier. */
+const OTHER_WAY_ROUND: Record<string, [number, number]> = {
+  "macos-handy_keys": [8, 9],
+  "windows-handy_keys": [8, 9],
+};
 const base = new Map(keptViews());
 const LOCALES = "../../i18n/locales";
 const wrong = new Map<string, string>();
@@ -68,7 +76,10 @@ for (const language of readdirSync(join(import.meta.dir, LOCALES))) {
         : a.at.y - b.at.y,
     );
     const all = inOrder.map((state) => state.number);
-    const order = all.filter((number) => !loose(number));
+    const [one, other] = OTHER_WAY_ROUND[name] ?? [];
+    const asNumbered = (number: number) =>
+      number === one ? other : number === other ? one : number;
+    const order = all.filter((number) => !loose(number)).map(asNumbered);
     if (order.every((number, i) => number === i)) continue;
     const file = [0, ...(numbers[name] ?? [])];
     const wanted = order.map((number) => file[number] ?? number).slice(1);

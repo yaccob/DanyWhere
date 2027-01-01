@@ -7,10 +7,18 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import i18next from "i18next";
 import type { IgnoredKey, WorkflowView } from "@/bindings";
-import { BULLET, type DrawnBox } from "./draw";
+import { BULLET, draw as drawWith, type DrawnBox } from "./draw";
 import { drawView } from "./drawView";
-import { ignoredWords } from "./fromView";
+import {
+  drawWords,
+  graphOf,
+  ignoredWords,
+  keyNames,
+  startOrder,
+} from "./fromView";
+import { layouter } from "./layouter";
 import { keptViews } from "./testdata/pictures";
+import widths from "./widths.json";
 
 const LANGUAGES = ["en", "de"];
 await i18next.init({
@@ -164,6 +172,29 @@ for (const [language, one, expected] of [
   const says = (exit: string) => ignoredWords(view, [exit], "says", "macos", t);
   assert.deepEqual(says("nothing"), expected);
   assert.deepEqual(says("start"), []);
+}
+
+// The picture is laid out once, with these boxes among the others.
+{
+  const view = viewOf(["f6"], [{ keys: "f6", ...CAUGHT }]);
+  const t = i18next.getFixedT("en");
+  let layouts = 0;
+  await drawWith(
+    {
+      graph: graphOf(view, "macos", t),
+      names: keyNames("macos", t),
+      words: drawWords(view, "macos", t),
+      widths,
+      startOrder: startOrder(view),
+    },
+    {
+      layout: (graph) => {
+        layouts++;
+        return layouter.layout(graph);
+      },
+    },
+  );
+  assert.equal(layouts, 1);
 }
 
 // Every way the core draws stands in the picture, and each of these says what

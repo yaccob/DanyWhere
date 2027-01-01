@@ -181,8 +181,8 @@ assert.equal(
   VIEWS["users-keys"].diagram.transitions.length,
 );
 for (const [drawn, most] of [
-  [factory, 9],
-  [large, 19],
+  [factory, 10],
+  [large, 20],
 ] as const) {
   const far = presses(drawn);
   assert.equal(far.size, drawn.boxes.length + drawn.states.length);

@@ -7,11 +7,11 @@
 //!   ([`in_reading_order`]). Only the drawer knows where a circle stands, so
 //!   `factory-numbers.json` holds what comes of it, and
 //!   `src/lib/workflowDiagram/readingOrder.test.ts` draws the pictures and
-//!   says the file's lists wherever they aren't the ones read there. The
-//!   picture is that of the complete workflow; the older form
-//!   ([`super::complete::whole`]) has the same numbers, so nothing changes its
-//!   own on the way back. The circles that wait for a release stand last, so
-//!   none is missing there.
+//!   says the file's lists wherever they aren't the ones read there, and
+//!   which two states stand the other way round. The picture is that of the
+//!   complete workflow; the older form ([`super::complete::whole`]) has the
+//!   same numbers, so nothing changes its own on the way back. The circles
+//!   that wait for a release stand last, so none is missing there.
 //! - Any other keeps the numbers it has. Where its lists make it anew, a
 //!   circle that is still there keeps its number and a new one gets the next
 //!   free one ([`numbered_like`]), as a change on the page does. So which

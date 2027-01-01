@@ -1448,26 +1448,6 @@ export async function draw(
   );
 }
 
-/** Has `graph` lie as it does without the boxes that lead back to the circle
- * they leave: each of them then finds its place beside that one, and moves no
- * other out of its order. */
-async function asWithoutLoops(graph: ElkNode, boxes: Box[], elk: Layouter) {
-  const loops = boxes.filter((b) => b.to === b.from).map((b) => b.k!);
-  if (loops.length === 0) return;
-  const stays = ({ id }: { id: string }) =>
-    id.startsWith("s") || !loops.includes(parseInt(id.slice(1)));
-  const children = graph.children!.filter(stays);
-  const edges = graph.edges!.filter(stays);
-  const without = structuredClone({ ...graph, children, edges });
-  // Only the order counts, which comes before the slowest step, the placing.
-  without.layoutOptions!["elk.layered.nodePlacement.strategy"] = "SIMPLE";
-  const laid = (await elk.layout(without)).children!;
-  children.forEach((n, i) => {
-    n.layoutOptions!["elk.position"] = `(${laid[i].x},${laid[i].y})`;
-  });
-  graph.layoutOptions!["layered.crossingMinimization.semiInteractive"] = "true";
-}
-
 /** Lays the graph out and draws it. */
 async function drawLaidOut(
   input: DrawInput,
@@ -1476,7 +1456,6 @@ async function drawLaidOut(
   boxes: Box[],
   elk: Layouter,
 ): Promise<Drawn> {
-  await asWithoutLoops(graph, boxes, elk);
   let L: ElkNode;
   if (input.asLaidOut) L = await elk.layout(graph);
   else if (elk.layoutStraight) L = await elk.layoutStraight(graph, JUMP_ROOM);
