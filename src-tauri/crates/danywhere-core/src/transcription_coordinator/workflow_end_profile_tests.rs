@@ -393,6 +393,19 @@ fn does(snapshot: &DictationSnapshot) -> (&str, &str, bool, bool) {
 /// counts: neither in the one it began in nor on the other key in front.
 #[test]
 fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
+    is_another_end_in_front(false);
+}
+
+/// The same where the dictation's end lies on that other key as well: the one that
+/// was held says which end it is, and in front none lies on it.
+#[test]
+fn an_end_on_several_keys_is_another_end_where_the_one_held_is_none_of_its_keys() {
+    is_another_end_in_front(true);
+}
+
+/// [`HERE`] held into the other profile, whose end of that number lies on
+/// [`ELSEWHERE`], the one it is held in on that one as well where `several`.
+fn is_another_end_in_front(several: bool) {
     each_way(|library, ways, asks, name| {
         let [began, front] = ways;
         let drawn = [held(HERE, asks), held(ELSEWHERE, !asks)];
@@ -403,6 +416,12 @@ fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
             own_end_on(&settings, front, ELSEWHERE),
             "{name}: a copy"
         );
+        let on_both = Edit::SetKeys {
+            exit: Some(end),
+            keys: vec![ELSEWHERE.to_string(), HERE.to_string()],
+        };
+        let on_both = several.then_some(on_both).into_iter().collect();
+        let settings = drawn_in(settings, ways, [on_both, Vec::new()]);
         let mut desk = Desk::new(&settings, KeyPlatform::current(), library);
         desk.profile(began);
         desk.press(HERE);
