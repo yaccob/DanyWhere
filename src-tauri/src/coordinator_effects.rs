@@ -112,8 +112,7 @@ impl AppEffects {
     /// [`Self::read_keys_now`] with the id of the profile whose keys apply
     /// now: the one the application in front chooses, else the one in use
     /// (`EffectRunner::workflow_layer`). A held key that keeps the keys of
-    /// the profile its recording began in keeps that one's workflow too,
-    /// whatever the id says.
+    /// the profile its recording began in keeps that one's workflow and id too.
     fn read_keys_and_layer(&self) -> (AppSettings, Arc<Kept>, String) {
         keys_and_layer_now(&self.app)
     }

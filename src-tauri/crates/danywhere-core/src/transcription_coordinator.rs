@@ -273,7 +273,8 @@ enum Effect {
         /// or as a press of a start shortcut for the services and remote
         /// control.
         end: EndChoice,
-        /// The exit it ends through, where the run by the rules says it
+        /// The exit it ends through, where the run by the rules says it, with its
+        /// workflow; empty where a key that has none there says the end
         /// ([`EffectRunner::ended_through`]).
         exit: Option<(crate::workflow::Followed, String)>,
     },

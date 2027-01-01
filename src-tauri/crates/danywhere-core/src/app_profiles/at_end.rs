@@ -11,7 +11,7 @@
 //! (`end_keys::followed`, [`in_the_profile_it_ends_in`]).
 
 use super::{choose_at_end, CurrentDictation, DictationProfile};
-use crate::end_keys::{followed, EndChoice, Followed};
+use crate::end_keys::{followed, EndChoice};
 use crate::profiles::ProfileValues;
 use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
@@ -19,7 +19,7 @@ use crate::start_keys::service_end;
 use crate::surface::Surface;
 use crate::workflow::complete::switched_on;
 use crate::workflow::stored::check_names::End;
-use crate::workflow::{Followed as Ran, On};
+use crate::workflow::{Followed, On};
 
 /// Chooses the dictation's profile again from the stored settings and the
 /// application in front at its end (`frontmost`), and carries out a
@@ -35,7 +35,7 @@ pub fn settle_at_end(
     surface: &dyn Surface,
     transcribe_whole_with: &dyn Fn(&str),
     end: &EndChoice,
-    ended: Option<&(Ran, String)>,
+    ended: Option<&(Followed, String)>,
 ) -> Settled {
     let start = current.own();
     let change = choose_at_end(stored, start.as_ref(), frontmost);
@@ -73,7 +73,8 @@ pub fn settle_at_end(
 /// `end` in the profile `own`, which the dictation ends in; it began in
 /// `start` (`None` for either: the active one). It was read there where no key
 /// made it (a command, a service, a button), or where the workflow it took its
-/// exit in (`ended`) is that profile's: then it counts as it is. Else it is the
+/// exit in (`ended`; an empty one where the key has none there) is that
+/// profile's: then it counts as it is. Else it is the
 /// end of the same key there (A239, 4). Where that means nothing there, the
 /// profile it was read in only said that the key ends the recording: the end is
 /// `own`'s as a press of its first start shortcut (`end_keys::fallback_end`), by
@@ -83,7 +84,7 @@ pub(crate) fn in_the_profile_it_ends_in(
     stored: &AppSettings,
     [start, own]: [Option<&DictationProfile>; 2],
     end: &EndChoice,
-    ended: Option<&(Ran, String)>,
+    ended: Option<&(Followed, String)>,
 ) -> EndChoice {
     // With the workflow a profile that follows the defaults' stores no copy of.
     let values_of = |profile: Option<&DictationProfile>| {
@@ -95,24 +96,23 @@ pub(crate) fn in_the_profile_it_ends_in(
     };
     let its = own.map_or(&stored.active_profile_id, |own| &own.id);
     let elsewhere = ended.filter(|(ran, exit)| {
-        let mut exits = ran.kept.made.workflow.exits.iter();
-        ran.layer != *its && exits.any(|one| one.id == *exit && one.on != On::Command)
+        let by = (ran.kept.made.workflow.exits.iter()).find(|one| one.id == *exit);
+        ran.layer != *its && (exit.is_empty() || by.is_some_and(|one| one.on != On::Command))
     });
-    // The older way says an end in the ids of the profile it began in, a pressed
-    // end shortcut in those of the one in front.
-    let older = !switched_on() && start != own && !matches!(end, EndChoice::Key(_));
+    // The older way says an end in the ids of the profile it began in, a press in
+    // those of the one in front.
+    let older = !switched_on() && start != own && !end.is_a_press();
     let read = match elsewhere {
         Some((ran, _)) => ran.kept.values.clone(),
         None if older => values_of(start),
         None => return end.clone(),
     };
     let own = values_of(own);
-    let began = match followed(&read, &own, end) {
-        Followed::In(end) => return end,
-        Followed::Began(end) => end,
-    };
+    if let Some(end) = followed(&read, &own, end) {
+        return end;
+    }
     let first = service_end(&own, false).unwrap_or(EndChoice::Start(String::new()));
-    match began.after_instruction_key() {
+    match end.after_instruction_key() {
         true => first.by_no_key().with_instruction_key(),
         false => first.by_no_key(),
     }
@@ -269,7 +269,7 @@ mod tests {
     }
 
     /// The exit a key takes in the workflow of the profile in use that ends as `end`.
-    fn taken(settings: &AppSettings, end: &EndChoice) -> Option<(Ran, String)> {
+    fn taken(settings: &AppSettings, end: &EndChoice) -> Option<(Followed, String)> {
         let ran = crate::workflow::stored::taken::testing::followed(settings);
         let mut exits = ran.kept.made.workflow.exits.iter();
         let is_it = |exit: &&crate::workflow::Exit| {

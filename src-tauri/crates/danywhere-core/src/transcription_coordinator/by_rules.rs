@@ -35,7 +35,7 @@ use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
 use crate::workflow::stored::what_runs;
-use crate::workflow::{from_lists, phases_of, Action, Exit, Kept, Made, On, Phases};
+use crate::workflow::{from_lists, phases_of, Action, Exit, Followed, Kept, Made, On, Phases};
 
 pub(super) mod beside;
 pub(super) mod control;
@@ -254,6 +254,9 @@ pub(super) struct ByRules {
     held_since_it_waited: bool,
     /// The recording that belongs to no workflow.
     own: Option<Own>,
+    /// The workflow the key or the service was read in that the recording began
+    /// with: its binding has that one's id.
+    begun_in: Option<Followed>,
     /// What this press may do where it has no exit: end a recording whose
     /// end keys another app holds back (`key_lock`).
     way_out: bool,
@@ -295,6 +298,7 @@ impl Default for ByRules {
             asked_in: None,
             held_since_it_waited: false,
             own: None,
+            begun_in: None,
             way_out: false,
             reports: KeyReports::new(LostRelease::ReleaseFirst),
             orders: Orders::default(),
@@ -787,6 +791,7 @@ impl ByRules {
                 let binding_id = started.unwrap_or_else(own);
                 let hotkey_string = from.keys.clone().unwrap_or_default();
                 let hidden = recording == Recording::Secret && self.is_held_back(&hotkey_string);
+                self.begun_in = self.read_in();
                 self.runs = Some(Runs {
                     nr,
                     binding_id: binding_id.clone(),

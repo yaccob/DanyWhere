@@ -644,6 +644,12 @@ impl EndChoice {
         }
     }
 
+    /// Whether it is a press, or said as one: of an end or a start shortcut.
+    pub(crate) fn is_a_press(&self) -> bool {
+        matches!(self, Self::Key(_) | Self::Start(_))
+            || matches!(self, Self::ByNoKey(said) if said.is_a_press())
+    }
+
     /// This end where neither a key nor a command from outside made it: a
     /// press or a release only said, as [`EndChoice::ByNoKey`]; one that
     /// says itself what it does (inserting only, with post-processing) stays
@@ -1682,7 +1688,7 @@ pub fn r_holds_stored() -> serde_json::Value {
 }
 
 mod followed;
-pub use followed::{as_begun, followed, instruction_means_something, means_something, Followed};
+pub use followed::{as_begun, followed, instruction_means_something, means_something};
 
 #[cfg(test)]
 mod tests;

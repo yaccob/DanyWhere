@@ -600,13 +600,13 @@ impl Today {
         // The end follows its key into the profile in use now, or stays in
         // the one it began in (`app_profiles::settle_at_end`).
         let began = self.began.clone().unwrap_or_else(|| self.values.clone());
-        let there = match end {
-            EndChoice::Key(_) => crate::end_keys::Followed::In(end.clone()),
-            _ => crate::end_keys::followed(&began, &self.values, end),
+        let there = match end.is_a_press() {
+            true => Some(end.clone()),
+            false => crate::end_keys::followed(&began, &self.values, end),
         };
         let (values, end) = match there {
-            crate::end_keys::Followed::In(end) => (self.values.clone(), end),
-            crate::end_keys::Followed::Began(end) => (began, end),
+            Some(end) => (self.values.clone(), end),
+            None => (began, end.clone()),
         };
         outcome_in(&values, self.platform, binding_id, &end, self.instruction)
     }

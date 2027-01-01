@@ -20,8 +20,8 @@ pub(super) struct Own {
     /// It records the spoken instruction.
     instructs: bool,
     /// The key that cut it to its instruction, as long as it is down and no
-    /// tap: its id, the key, and since when.
-    cut_by: Option<(String, String, u64)>,
+    /// tap: its id, the key, since when, and the workflow it was read in.
+    cut_by: Option<(String, String, u64, Option<Followed>)>,
 }
 
 impl Own {
@@ -32,12 +32,12 @@ impl Own {
 
     /// The key that cut it, as long as it is down and no tap, and since when.
     pub(super) fn cut_since(&self) -> Option<(&str, u64)> {
-        let (_, keys, since_ms) = self.cut_by.as_ref()?;
+        let (_, keys, since_ms, _) = self.cut_by.as_ref()?;
         Some((keys, *since_ms))
     }
 
     pub(super) fn cut_since_mut(&mut self) -> Option<(&str, &mut u64)> {
-        let (_, keys, since_ms) = self.cut_by.as_mut()?;
+        let (_, keys, since_ms, _) = self.cut_by.as_mut()?;
         Some((keys, since_ms))
     }
 
@@ -131,6 +131,7 @@ impl ByRules {
             // Only what a person asks for again is waited for.
             (None, false) if self.orders.at_work() => {}
             (_, false) => {
+                self.begun_in = self.read_in();
                 self.own = Some(Own {
                     binding_id,
                     began: None,
@@ -170,13 +171,13 @@ impl ByRules {
         let (Some(ready), Some(own)) = (self.ready.clone(), self.own.clone()) else {
             return false;
         };
-        if let (Happening::Release(keys), Some((id, cut_by, since_ms))) = (event, &own.cut_by) {
+        if let (Happening::Release(keys), Some((id, cut_by, since, ran))) = (event, &own.cut_by) {
             if crate::key_sides::same_press(cut_by, keys) {
                 if let Some(own) = &mut self.own {
                     own.cut_by = None;
                 }
-                if at_ms - since_ms >= ready.whole.workflow.hold_ms {
-                    let by = Some(cut_by.clone());
+                if at_ms - since >= ready.whole.workflow.hold_ms {
+                    let by = Some((ran.clone(), cut_by.clone()));
                     self.end_from_outside(EndChoice::Instruction(id.clone()), by, effects);
                 }
                 return true;
@@ -209,10 +210,11 @@ impl ByRules {
             Some(Decision::Instruction { id }) => Some(id.clone()),
             _ => None,
         });
+        let read_in = self.read_in();
         if let Some(id) = cuts {
             if let Some(running) = self.own.as_mut().filter(|own| !own.instructs) {
                 running.instructs = true;
-                running.cut_by = Some((id.clone(), keys.to_string(), at_ms));
+                running.cut_by = Some((id.clone(), keys.to_string(), at_ms, read_in));
                 let steps = [
                     Action::StopRecording,
                     Action::Recognize,
@@ -236,22 +238,26 @@ impl ByRules {
         });
         // One that starts but ends nothing leaves it alone, as in a recording.
         if let Some((end, by)) = end {
-            self.end_from_outside(end, by, effects);
+            self.end_from_outside(end, by.map(|by| (read_in, by)), effects);
         }
         true
     }
 
-    /// A service ends what records.
+    /// A service ends what records, or "Copy Last Transcript", which says no end:
+    /// it is that of the key the recording began with, read where that was.
     pub(super) fn finish(&mut self, end: Option<EndChoice>, effects: &mut Vec<Effect>) {
         let own = self.own.as_ref().and_then(Own::binding_id);
         let binding_id = own.or(self.runs.as_ref().map(|runs| runs.binding_id.clone()));
         let Some(binding_id) = binding_id else {
             return;
         };
+        let by = end
+            .is_none()
+            .then(|| (self.begun_in.clone(), String::new()));
         let end = end
             .or_else(|| crate::start_keys::end_as_press(&binding_id))
             .unwrap_or(EndChoice::Start(binding_id));
-        self.end_from_outside(end.by_no_key(), None, effects);
+        self.end_from_outside(end.by_no_key(), by, effects);
     }
 
     /// The microphone and the run are apart: the recording of `binding_id`
@@ -279,15 +285,19 @@ impl ByRules {
         self.way_out && [records, instructs].contains(&self.orders.recorder()) && !self.is_held()
     }
 
-    /// The recording that runs ends with `end`, which no exit stands for, or
-    /// the one on the key `by` where no workflow began it; the workflow is
-    /// where a recording that breaks off leads.
+    /// The recording that runs ends with `end`, which no exit stands for; where a
+    /// key says it, `by` is the workflow that was read in and the key, if it was
+    /// pressed for that. Whoever settles the end follows it from there
+    /// (`app_profiles::settle_at_end`). The workflow is where a recording that
+    /// breaks off leads.
     pub(super) fn end_from_outside(
         &mut self,
         end: EndChoice,
-        by: Option<String>,
+        by: Option<(Option<Followed>, String)>,
         effects: &mut Vec<Effect>,
     ) {
+        let (read_in, keys) = by.unwrap_or_default();
+        let exit = read_in.zip(Some(String::new()));
         if let Some(own) = self.own.take() {
             let orders = self.takes_outside(&[Action::StopRecording]);
             let ended = orders.into_iter().find_map(|order| match order {
@@ -298,20 +308,20 @@ impl ByRules {
                 self.at_work = Some(nr);
                 effects.push(Effect::Stop {
                     binding_id: own.binding_id,
-                    hotkey_string: by.unwrap_or_default(),
+                    hotkey_string: keys,
                     kept,
                     end,
-                    exit: None,
+                    exit,
                 });
             }
             return;
         }
         let orders = self.takes_outside(&[Action::StopRecording]);
-        let mut ended = Vec::new();
+        let (mut ended, said) = (Vec::new(), (end, exit));
         self.carry_out(orders, &mut ended);
         for effect in &mut ended {
-            if let Effect::Stop { end: of, .. } = effect {
-                *of = end.clone();
+            if let Effect::Stop { end, exit, .. } = effect {
+                (*end, *exit) = said.clone();
             }
         }
         effects.extend(ended);

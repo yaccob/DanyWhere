@@ -6,7 +6,8 @@
 //! ([`HeldKey::keys_settings`], asked by `shortcut::profile_sync` and by the
 //! coordinator's roles), as the workflow's run stays in its workflow where
 //! the other one has no circle of the same meaning (`workflow::same_state`);
-//! the dictation's end stays in that profile too (`end_keys::followed`).
+//! what becomes of the text, the profile in front says
+//! (`app_profiles::settle_at_end`).
 //! Where the key means something in the profile in front, nothing is kept:
 //! that profile's keys apply, as before. An instruction key that cut the
 //! recording holds it the same way until the dictation ends

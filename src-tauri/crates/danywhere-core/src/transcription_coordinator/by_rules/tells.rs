@@ -5,7 +5,7 @@ use super::*;
 use crate::append_text::KeyPlatform;
 use crate::transcription_coordinator::standing::KeysOf;
 use crate::workflow::registration::by_state::{with_more, KeysNow};
-use crate::workflow::{Followed, REST};
+use crate::workflow::REST;
 
 impl ByRules {
     /// Whether a dictation is worked on.
@@ -63,8 +63,12 @@ impl ByRules {
 
     /// The workflow the recording follows.
     pub(super) fn followed(&self) -> Option<Followed> {
+        self.runs.as_ref().and(self.read_in())
+    }
+
+    /// The workflow in which is read what happens now.
+    pub(super) fn read_in(&self) -> Option<Followed> {
         let ready = self.ready.as_ref()?;
-        self.runs.as_ref()?;
         Some(Followed {
             layer: self.layer.clone()?,
             kept: ready.kept.clone(),
