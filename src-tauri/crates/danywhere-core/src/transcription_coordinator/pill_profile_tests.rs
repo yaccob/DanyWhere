@@ -163,6 +163,7 @@ impl World {
             &RecordingSurface::default(),
             &|_| {},
             end,
+            "",
         );
         let own = current.own();
         let found = Names {

@@ -18,6 +18,7 @@ use crate::workflow::from_lists::Origin;
 use crate::workflow::keys::same_key;
 use crate::workflow::model::{Action, Exit, On, Step, Trigger, Workflow, OTHER_KEY};
 use crate::workflow::runnable::Lacks;
+use crate::workflow::stored::TakenExit;
 
 /// The end of its own `exit` is, where it ends a recording by a key and is
 /// like no other.
@@ -93,30 +94,48 @@ pub(crate) fn is_in(values: &ProfileValues, id: &str) -> bool {
     find(values, id).is_some()
 }
 
-/// Whether an exit of the workflow of `values` that stands for `end`, one of the
-/// lists or its own, has `keys` among its keys: a release and a hold time go by
-/// the main key.
-pub(crate) fn is_on(values: &ProfileValues, end: &EndChoice, keys: &str) -> bool {
-    let workflow = values.workflow.as_ref();
-    let Some(workflow) = workflow.and_then(|stored| Workflow::from_json(stored).ok()) else {
-        return false;
-    };
+/// The key pressed as `keys` of those the workflow of `values` has for `end`, one of
+/// the lists or its own, as it is written there: a release and a hold time go by the
+/// main key. None where `keys` are none of them.
+pub(crate) fn pressed(values: &ProfileValues, end: &EndChoice, keys: &str) -> Option<String> {
+    let workflow = Workflow::from_json(values.workflow.as_ref()?).ok()?;
     let noted = super::noted_origins(&workflow).unwrap_or_default();
-    let mut every = workflow.triggers();
-    every.any(|key| {
-        let origin = noted.get(&key.id).cloned().or_else(|| of(&key));
-        let same = |own| same_press(own, keys) || key.on != On::Press && same_key(own, keys);
-        origin == Some(Origin::Ends(end.clone())) && key.keys.is_some_and(same)
-    })
+    let its = workflow.triggers().filter(|key| {
+        let origin = noted.get(&key.id).cloned().or_else(|| of(key));
+        origin == Some(Origin::Ends(end.clone())) && is_key(*key, keys)
+    });
+    let exactly = |key: &Trigger| key.keys.is_some_and(|own| same_press(own, keys));
+    its.max_by_key(exactly)?.keys.map(str::to_string)
+}
+
+/// Whether `key` is the one pressed as `keys`.
+fn is_key(key: Trigger, keys: &str) -> bool {
+    let same = |own| same_press(own, keys) || key.on != On::Press && same_key(own, keys);
+    key.keys.is_some_and(same)
+}
+
+/// Whether the exit `id` of the workflow of `values` is the end of its own a
+/// recording ended by on `keys`: one of its keys is that press, or, on others
+/// since, it still does what that end did (`taken`). Every workflow counts its
+/// exits alike, a copy takes them all and the number of one that is gone is given
+/// again, so the number alone says nothing.
+pub(crate) fn is(values: &ProfileValues, id: &str, keys: &str, taken: Option<&TakenExit>) -> bool {
+    // None is named where any other key ends it, as the entry says it then.
+    let first = key_of(values, id).unwrap_or_default();
+    let its = pressed(values, &EndChoice::OfBox(id.to_string()), keys);
+    let on = same_press(&first, keys) || its.is_some();
+    find(values, id).is_some_and(|exit| on || taken.is_some_and(|taken| taken.is(&exit)))
 }
 
 /// Whether the exit `id` is the same end of its own in the workflows of `a` and
-/// `b`: at the same event of the same press. Every workflow counts its exits
+/// `b`: at the same event of the same press, of several keys in `a` of `keys`, the
+/// one pressed (any, where that is none of them). Every workflow counts its exits
 /// alike and a copy takes them all, so the number alone says nothing.
-pub(crate) fn is_same_in(a: &ProfileValues, b: &ProfileValues, id: &str) -> bool {
-    let (Some(a), Some(b)) = (find(a, id), find(b, id)) else {
+pub(crate) fn is_same_in(a: &ProfileValues, b: &ProfileValues, id: &str, keys: &str) -> bool {
+    let (Some(mut a), Some(b)) = (find(a, id), find(b, id)) else {
         return false;
     };
+    a.keep_keys(|key| is_key(key, keys));
     same_event(&a, &b)
 }
 

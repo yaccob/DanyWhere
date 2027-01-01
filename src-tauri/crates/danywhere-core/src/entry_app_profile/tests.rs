@@ -7,6 +7,9 @@ use crate::profiles::{ensure_profiles, profile_for_test, ProfileValues, DEFAULT_
 use crate::prompt_library::PromptOrderEntry;
 use crate::settings::PostProcessMode;
 
+mod changed_since;
+mod drawn_ends;
+
 const OUTLOOK: &str = "com.microsoft.Outlook";
 const NOTES: &str = "com.apple.Notes";
 const MAIL: &str = "profile_1795300000001";

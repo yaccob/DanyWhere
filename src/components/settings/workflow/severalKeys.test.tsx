@@ -29,6 +29,12 @@ import {
 } from "./testdata/pretendCore";
 import type { WorkflowEdit } from "./workflowEdits";
 import type { WorkflowView } from "@/bindings";
+import { combosOf } from "@/lib/workflowDiagram/draw";
+import { drawView } from "@/lib/workflowDiagram/drawView";
+import type { T } from "@/lib/workflowDiagram/fromView";
+import i18n, { SUPPORTED_LANGUAGES } from "@/test/i18n";
+import { boxTitle } from "./circleNames";
+import { shownEvent } from "./wayWords";
 import { WorkflowSettings } from "./WorkflowSettings";
 
 setDefaultTimeout(120_000);
@@ -561,6 +567,97 @@ test("that one of several doesn't work is said at its sign, in the list, where t
   await openState(2);
   expect(screen.getByTestId("workflow-field").textContent).toContain(why);
   expect(rawTextIn()).toEqual([]);
+});
+
+/** What the row of the list whose transition is `event` says of its key. */
+const listedAt = (event: string) =>
+  [...screen.getByTestId("workflow-list").querySelectorAll("tbody tr")]
+    .map((row) =>
+      saidText(row.querySelector("td"), (name) => `[${name}]`)
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
+    .find((said) => said.startsWith(event));
+
+/** Which of its keys doesn't run yet: one, two, or the whole transition. */
+const NOT_YET: { ways: Way[]; stand: string; listed: string }[] = [
+  {
+    ways: [...HIS.slice(0, 3), [3, "release", "return", 0, ENDS]],
+    stand: "Press Enter, Shift+Enter, or Space, Space (doesn’t run yet): ",
+    listed: "press [↩][⇧↩][Space], [Space] (doesn’t run yet)",
+  },
+  {
+    ways: [
+      ...HIS.slice(0, 2),
+      [2, "press", "return f6 space", 3],
+      [3, "release", "return", 0, ENDS],
+    ],
+    stand:
+      "Press Enter, F6, or Space, F6 (doesn’t run yet), Space (doesn’t run yet): ",
+    listed:
+      "press [↩][F6][Space], [F6] (doesn’t run yet), [Space] (doesn’t run yet)",
+  },
+  {
+    ways: HIS.slice(0, 3),
+    stand: "Press Enter, Shift+Enter, or Space (doesn’t run yet): ",
+    listed: "press [↩][⇧↩][Space] (doesn’t run yet)",
+  },
+  {
+    ways: HIS,
+    stand: "Press Enter, Shift+Enter, or Space: ",
+    listed: "press [↩][⇧↩][Space]",
+  },
+];
+
+test("in the sentence above the diagram a key that doesn't run yet stands apart from the event before it", async () => {
+  for (const { ways, stand } of NOT_YET) {
+    await show(ways);
+    await open(
+      boxes().find(({ event }) => event.startsWith("press ↩"))!.event,
+    );
+    expect(screen.getByTestId("workflow-stand").textContent).toStartWith(stand);
+    cleanup();
+  }
+});
+
+test("in the list a key that doesn't run yet stands apart from the event before it", async () => {
+  for (const { ways, listed } of NOT_YET) {
+    await show(ways);
+    expect(listedAt("press [↩]")).toBe(listed);
+    cleanup();
+  }
+});
+
+test("the title has no quotation marks around keys that stand one below the other, and has them around one, in every language", async () => {
+  await show(HIS);
+  const title = () =>
+    saidText(
+      screen.getByTestId("workflow-field").querySelector("[data-field-title]"),
+      (name) => `[${name}]`,
+    );
+  await open(PRESS);
+  expect(title()).toBe("press [↩][⇧↩][Space] in state 2");
+  await open("press F8");
+  expect(title()).toBe("“press [F8]” in state 2");
+  for (const { code } of SUPPORTED_LANGUAGES) {
+    const t = i18n.getFixedT(code) as unknown as T;
+    const drawn = await drawView(viewOf(stored), "macos", t, undefined, true);
+    const says = drawn.boxes
+      .filter(({ from, on }) => from === 2 && on === "press")
+      .map((box) => {
+        const event = shownEvent(box, t);
+        const shown = boxTitle(box, drawn, t, true);
+        expect([code, shown.includes(event)]).toEqual([code, true]);
+        const quoted = /[\p{Pi}\p{Pf}\p{Ps}\p{Pe}]/u.test(
+          shown.replace(event, ""),
+        );
+        return [combosOf(box).length, quoted];
+      });
+    expect([code, Object.fromEntries(says)]).toEqual([
+      code,
+      { 3: false, 1: true },
+    ]);
+  }
 });
 
 test("the search finds a state by each key one of which is down there", async () => {

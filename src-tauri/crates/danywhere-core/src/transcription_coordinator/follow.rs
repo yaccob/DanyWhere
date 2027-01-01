@@ -604,7 +604,7 @@ impl Follow {
     pub(super) fn end_as_begun(&self, end: EndChoice) -> EndChoice {
         match (&self.began, &self.kept) {
             (Some(began), Some(kept)) if !Arc::ptr_eq(began, kept) => {
-                crate::end_keys::as_begun(&began.values, &kept.values, &end).unwrap_or(end)
+                crate::end_keys::as_begun(&began.values, &kept.values, &end, "").unwrap_or(end)
             }
             _ => end,
         }
@@ -624,7 +624,7 @@ impl Follow {
         if Arc::ptr_eq(began, kept) {
             return done;
         }
-        match crate::end_keys::as_begun(&began.values, &kept.values, end) {
+        match crate::end_keys::as_begun(&began.values, &kept.values, end, "") {
             Some(end) => Done::Stop(end),
             None => {
                 info!("The workflow's end names no end of the profile the recording began in");

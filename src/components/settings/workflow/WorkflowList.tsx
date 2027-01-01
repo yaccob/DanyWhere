@@ -108,7 +108,6 @@ export const WorkflowList: React.FC<{
                 <KeyedText text={shownEvent(box, t)} />
                 {(!!box.lacks?.length || box.stopped) && (
                   <span className="text-ink-2">
-                    {" "}
                     <KeyedText text={notRunningShort(box, t, marked)} />
                   </span>
                 )}

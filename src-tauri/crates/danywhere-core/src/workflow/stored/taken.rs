@@ -37,7 +37,7 @@ impl TakenExit {
     }
 
     /// Whether `exit` does what it did.
-    pub(super) fn is(&self, exit: &Exit) -> bool {
+    pub(crate) fn is(&self, exit: &Exit) -> bool {
         *self == Self::of(exit)
     }
 }

@@ -1,11 +1,15 @@
 import type { EditableExit, WorkflowEditing } from "@/bindings";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import {
+  combosOf,
+  type Drawn,
+  type DrawnBox,
+} from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { either } from "@/lib/keyedText";
 import { keysOfExit } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { oneTapOf } from "./landing";
-import { actionsInWords, boxEvent } from "./wayWords";
+import { actionsInWords, boxEvent, shownEvent } from "./wayWords";
 import { commandAsTyped } from "./workflowEdits";
 
 /** Where a circle's name stands: alone, or after the words "leads to",
@@ -139,6 +143,27 @@ export const exitName = (
       : box.event;
   const keys = keysOfExit(exit).map((one) => formatKeyCombination(one, os, t));
   return `${t(`settings.workflow.edit.events.${exit.on}`)} ${either(keys)}`;
+};
+
+/** The title of the field at `box`: what one clicked, as it stands there;
+ * `shown`: with its keys marked. Several of them stand one below the other, and
+ * a quotation mark would stand beside the middle one alone: they have none. */
+export const boxTitle = (
+  box: DrawnBox,
+  drawn: Drawn,
+  t: T,
+  shown = false,
+): string => {
+  const title = (event: string) =>
+    t("settings.workflow.edit.boxIn", {
+      event,
+      circle: drawnName(box.from, drawn, t, "in"),
+    });
+  const event = shown ? shownEvent(box, t) : box.event;
+  // Which marks they are, and whether a space goes with them, the language says.
+  return shown && combosOf(box).length > 1
+    ? title("\uFFFC").replace(/\p{P}\s?\uFFFC\s?\p{P}/u, () => event)
+    : title(event);
 };
 
 /** The boxes of `exits` in the picture, each once, by what happens and the

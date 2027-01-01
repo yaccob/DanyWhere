@@ -39,7 +39,7 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
   const stopped = notRunningShort(box, t, spoken);
   return {
     event: stopped
-      ? `${event} ${stopped}`
+      ? `${event}${stopped}`
       : box.muted
         ? `${event} ${t("settings.workflow.list.notHere")}`
         : event,
