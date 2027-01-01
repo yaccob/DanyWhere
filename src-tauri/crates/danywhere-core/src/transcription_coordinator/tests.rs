@@ -1019,6 +1019,9 @@ mod workflow_dead_end;
 #[path = "workflow_events_tests.rs"]
 mod workflow_events;
 
+#[path = "workflow_key_let_through_tests.rs"]
+mod workflow_key_let_through;
+
 #[path = "workflow_decide_tests.rs"]
 mod workflow_decide;
 

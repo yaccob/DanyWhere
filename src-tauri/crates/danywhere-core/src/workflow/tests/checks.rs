@@ -450,6 +450,29 @@ fn a_key_goes_on_only_where_the_system_hands_it_on() {
     }
 }
 
+/// The key of the exit's own press is a shortcut's on every system, which takes
+/// it, so it is sent (`Exit::passes_its_press`).
+#[test]
+fn the_key_of_its_own_press_goes_on_everywhere() {
+    for (platform, library) in [
+        (KeyPlatform::Windows, KeyboardImplementation::HandyKeys),
+        (KeyPlatform::Macos, KeyboardImplementation::Tauri),
+        (KeyPlatform::Linux, KeyboardImplementation::HandyKeys),
+    ] {
+        let needed = |passed: &[&str]| {
+            let drops = [Step::of(Action::DiscardRecording)].into_iter();
+            let passed = passed.iter();
+            let passed = passed.map(|keys| Step::with_key(Action::PassKey, keys));
+            let context = CheckContext::new(platform, library);
+            needs(4, drops.chain(passed).collect(), 0, context)
+        };
+        let name = format!("{platform:?} {library:?}");
+        assert_eq!(needed(&["f9"]), vec![], "{name}");
+        let of_the_held = vec![Need::PassingKeys];
+        assert_eq!(needed(&["f1", "f9"]), of_the_held, "{name}");
+    }
+}
+
 #[test]
 fn every_problem_has_its_code() {
     let problem = Problem::StepNeeds {
