@@ -12,7 +12,7 @@ use crate::profile_layers::Scope;
 use crate::profile_redo::testing::{FakeRedo, RedoCall};
 use crate::start_keys::StartKey;
 use crate::workflow::edit::{Edit, Target};
-use crate::workflow::stored::{change_layer, edit_layer, settle};
+use crate::workflow::stored::{change_layer, edit_layer, keep_changed, settle};
 use crate::workflow::templates::Template;
 use crate::workflow::{page, Action, Exit, Followed, KeptWorkflows, On, Origin, Step, REST};
 use std::sync::Arc;
@@ -344,12 +344,15 @@ fn moved(settings: &AppSettings, layer: &str, kind: Kind) -> Changed {
     with(settings, layer, vec![edit])
 }
 
-/// `settings` where the lists of Mail are as `change` leaves them.
+/// `settings` where the lists of Mail are as `change` leaves them, stored as every
+/// change of them is (`settings::update`): a drawn workflow is told it.
 fn listed(settings: &AppSettings, change: impl FnOnce(&mut ProfileValues)) -> Changed {
     let mut now = settings.clone();
     let mut profiles = now.profiles.iter_mut();
     let mail = profiles.find(|profile| profile.id == MAIL).expect("Mail");
     change(&mut mail.values);
+    let blocked = keep_changed(settings, &mut now, platform()).blocked;
+    assert!(blocked.is_empty(), "the workflow stays");
     settle(&mut now, platform(), None);
     Ok(now)
 }
@@ -626,7 +629,11 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
                 assert_eq!(*end, format!("box:{}", anew[0].id), "{since}: its number");
             }
             let old = asked(&now, &from_before(&entry));
-            let (asked, expected) = (asked(&now, &entry), expected(kind));
+            // A box on an event that can't happen there doesn't run, as if it were gone.
+            let mut its = boxes(&now, MAIL, kind).into_iter();
+            let runs = since != "its event" || its.any(|exit| exit.on != On::Command);
+            let expected = if runs { expected(kind) } else { IN_USE };
+            let asked = asked(&now, &entry);
             let put_in = asked_put_in(&now, OUTLOOK, &entry, &made);
             // A file from before knows a drawn one by its key alone.
             let moved = kind == Kind::Drawn && since.starts_with("its key");
@@ -640,8 +647,11 @@ fn a_text_asks_whom_its_end_names_today_wherever_that_lies() {
             let end = made.recorded_end();
             let there = resolve(&now, Some(OUTLOOK), MAIL, Some(&end), made.spoken);
             let there = there.map(|run| run.end.is_some());
-            // One that is gone gives a job in the application's profile nothing either.
-            let mistaken = since.starts_with("gone,") && !follows && there == Ok(true);
+            // One that is gone gives a job in the application's profile nothing either;
+            // the lists keep their entry where only its boxes went.
+            let went = kind == Kind::Drawn || since.contains("in the lists");
+            let went = went && since.starts_with("gone") && !follows;
+            let mistaken = went && there == Ok(true);
             // One that is there still is that profile's, also in the defaults it follows.
             let same = since.starts_with("nothing") || since.starts_with("its key");
             let mistaken = mistaken || same && expected != IN_USE && there != Ok(true);
