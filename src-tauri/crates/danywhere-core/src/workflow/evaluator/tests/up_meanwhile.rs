@@ -2,6 +2,8 @@
 //! than lead on from the state the recording began in: nobody carries that
 //! out, and no state is left waiting for a key that is up.
 
+use std::collections::HashSet;
+
 use super::*;
 
 /// A tap of F7 starts a recording, and so does holding it. F9 leads to 10,
