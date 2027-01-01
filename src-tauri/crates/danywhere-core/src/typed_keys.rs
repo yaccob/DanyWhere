@@ -35,7 +35,8 @@
 //! when it lets go; it never sees a key, only how many wait:
 //!
 //! - [`Keeper`]: holds from the visible start of a recording, keeps holding
-//!   while the dictation runs and lets everything out once it is over;
+//!   while the dictation runs and lets everything out once it is over, or
+//!   what was typed before the next one's start where that one runs already;
 //! - [`Delivering`]: a paste thread's part, which lets go only once what it
 //!   put in arrived ([`TypedKeys::wait_until_in`]);
 //! - [`availability`]: where keys can be held at all;
@@ -372,6 +373,8 @@ pub enum KeeperAction {
     Close,
     /// Still at work: keep holding.
     Refresh,
+    /// Let out what was typed until then, and go on holding.
+    ReleaseUntil(Instant),
     /// Let everything out and stop holding.
     ReleaseAll,
 }
@@ -381,6 +384,7 @@ pub enum KeeperAction {
 #[derive(Debug)]
 struct Held {
     session: u64,
+    /// When its start was asked for: what is typed from then on is typed for it.
     started: Instant,
     /// Whether its recording ran at the last sign ([`Keeper::on_sign`]).
     recording: bool,
@@ -433,8 +437,9 @@ impl Held {
 /// limit (its steps are told with its recording session), so neither cuts
 /// the other's short or stretches it, and the keys are held while any of
 /// them may still bring its text: what was typed comes after the text of
-/// the dictation in whose time it was typed, and after any text still
-/// going in, never in the middle of one.
+/// the dictation in whose time it was typed, before the one of the next, and
+/// never in the middle of one: once a later text is on its way already, after
+/// that.
 #[derive(Debug, Default)]
 pub struct Keeper {
     /// The dictations held, oldest first.
@@ -447,11 +452,11 @@ pub struct Keeper {
 }
 
 impl Keeper {
-    /// The recording of session `session` began to show (the coordinator's
-    /// phase `Started`): its keys are held. The library is closed at every
-    /// start, also where an earlier dictation is still held: its sluice
-    /// may have opened by itself after a step that hung, and stays open
-    /// until closed again.
+    /// The recording of session `session`, asked for at `now`, began to show
+    /// (the coordinator's phase `Started`): its keys are held. The library is
+    /// closed at every start, also where an earlier dictation is still held:
+    /// its sluice may have opened by itself after a step that hung, and stays
+    /// open until closed again.
     pub fn on_started(&mut self, now: Instant, session: u64) -> KeeperAction {
         self.held.retain(|held| held.session != session);
         self.held.push(Held {
@@ -594,8 +599,9 @@ impl Keeper {
         self.held.iter_mut().find(|held| held.session == session)
     }
 
-    /// After a dictation moved on: the dictations that are done go; where
-    /// none that remains may still bring its text (none remains, or each
+    /// After a dictation moved on: the dictations that are done go, and what
+    /// was typed before the oldest that remains goes out; where none that
+    /// remains may still bring its text (none remains, or each
     /// ran past its time, a paste thread that hangs, say), everything goes
     /// out; a dictation whose flow still runs stays held and holds again
     /// once it moves on, as after [`Keeper::tick`].
@@ -607,8 +613,12 @@ impl Keeper {
     /// [`Keeper::settle`], where `held_any` says whether the library held
     /// before the change that led to it.
     fn settle_after(&mut self, now: Instant, held_any: bool) -> KeeperAction {
+        let before = self.held.len();
         self.held.retain(|held| !held.done());
-        if self.any_moving(now) {
+        if let Some(next) = self.held.iter().find(|held| held.moving(now)) {
+            if self.held.len() < before && !next.delivering() {
+                return KeeperAction::ReleaseUntil(next.started);
+            }
             return KeeperAction::Nothing;
         }
         // A dictation whose paste thread still runs stays known, given up,
@@ -1179,7 +1189,7 @@ mod tests {
         );
         assert_eq!(
             k.on_delivery_ends(next + secs(6), 1),
-            KeeperAction::Nothing,
+            KeeperAction::ReleaseUntil(next),
             "the next dictation still works"
         );
         assert_eq!(
@@ -1262,7 +1272,10 @@ mod tests {
             Some(1),
             crate::delivery::insert_limit("a short text", ""),
         );
-        assert_eq!(k.on_delivery_ends(t + secs(15), 1), KeeperAction::Nothing);
+        assert_eq!(
+            k.on_delivery_ends(t + secs(15), 1),
+            KeeperAction::ReleaseUntil(next)
+        );
         assert_eq!(
             k.tick(post_processing + secs(300)),
             KeeperAction::Refresh,
@@ -1366,7 +1379,7 @@ mod tests {
         );
         assert_eq!(
             k.on_delivery_ends(next + secs(20), 1),
-            KeeperAction::Nothing
+            KeeperAction::ReleaseUntil(next)
         );
         assert_eq!(k.tick(next + secs(203) + RESERVE), KeeperAction::Nothing);
     }

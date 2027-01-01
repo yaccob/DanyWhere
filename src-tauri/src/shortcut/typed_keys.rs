@@ -138,22 +138,22 @@ impl AppTypedKeys {
     }
 
     /// The coordinator reported `phase` (`EffectRunner::phase`) of a
-    /// dictation whose workflow holds back what is typed, or not.
-    pub fn on_phase(&self, phase: RecordingPhase, holds_typed: bool) {
+    /// dictation whose workflow holds back what is typed since then, or not.
+    pub fn on_phase(&self, phase: RecordingPhase, holds_typed: Option<Instant>) {
         let surface = AppSide::of(&self.app);
         // Read before the lock, and only at a start: nothing else needs it.
         // The focused field isn't asked here: the guard asks it, and the
         // gate stays shut until it answered.
         let applies = phase == RecordingPhase::Started && {
             let settings = crate::settings_store::get_settings(&self.app);
-            typed_keys::applies(holds_typed, &settings, KeyPlatform::current())
+            typed_keys::applies(holds_typed.is_some(), &settings, KeyPlatform::current())
         };
         // The newest recording session is the one whose phase this is: a
         // start begins it before `Started` (`actions::begin_recording_session`).
         let session = crate::actions::current_recording_session(&self.app);
-        self.act(|forwarding| {
-            forwarding.on_phase(phase, session, || applies, Instant::now(), &surface)
-        });
+        let asked = holds_typed.filter(|_| applies);
+        let now = asked.unwrap_or_else(Instant::now);
+        self.act(|forwarding| forwarding.on_phase(phase, session, || applies, now, &surface));
     }
 
     /// The coordinator's phase changed (a flow step too): a sign that the
@@ -408,6 +408,7 @@ impl AppTypedKeys {
                 }
             }
             KeeperAction::Refresh => SluiceOp::Refresh,
+            KeeperAction::ReleaseUntil(until) => return self.release(until),
             KeeperAction::ReleaseAll => {
                 info!("Forward typed keys: letting the held keys out");
                 SluiceOp::OpenAll

@@ -55,7 +55,8 @@ pub struct Forwarding {
 impl Forwarding {
     /// The coordinator reported `phase` of recording session `session`
     /// (the newest); `applies` says whether its workflow holds this
-    /// dictation's keys (asked at its start only).
+    /// dictation's keys (asked at its start only). `now` is when a start was
+    /// asked for.
     pub fn on_phase(
         &mut self,
         phase: RecordingPhase,
@@ -213,7 +214,8 @@ impl Forwarding {
                 self.last_refresh = None;
                 self.show(0, surface);
             }
-            KeeperAction::Nothing | KeeperAction::Refresh => {}
+            // The clock's next question says how many still wait.
+            KeeperAction::Nothing | KeeperAction::Refresh | KeeperAction::ReleaseUntil(_) => {}
         }
         action
     }

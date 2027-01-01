@@ -545,6 +545,11 @@ impl Orders {
         }
     }
 
+    /// Since when what is typed is typed for the recording that runs.
+    pub fn typed_since(&self) -> Option<Instant> {
+        self.open.as_ref()?.kept.since
+    }
+
     /// Whether a dictation is worked on, so that a start would wait.
     pub fn at_work(&self) -> bool {
         !self.at_work.is_empty()
