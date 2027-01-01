@@ -33,7 +33,8 @@
 //!   runs that show the same but go on otherwise (a hold time that already
 //!   passed, or that passes before another one) are states of their own;
 //! - the commands from outside aren't drawn, as the drawing left them out
-//!   (they start a recording at rest and end it where it shows).
+//!   (they start a recording at rest and end it where it shows), but the
+//!   circles they leave and lead to are.
 //!
 //! A state carries its keys down twice: as the workflow names them, and as
 //! their main keys alone, since a combination ends with its main key. A
@@ -578,12 +579,14 @@ pub(super) fn that_happens(workflow: &Workflow, commands: bool) -> WorkflowDiagr
 }
 
 /// Draws the boxes of `workflow` no run took, in the first state of `drawn`
-/// that shows their circle. Whether one runs says [`super::runnable`].
+/// that shows their circle, and the circles only commands lead to. Whether one
+/// runs says [`super::runnable`].
 fn draw_the_others(workflow: &Workflow, drawn: &mut WorkflowDiagram) {
     let ways = drawn.transitions.iter();
     let there: HashSet<String> = ways.filter_map(|way| way.exit.clone()).collect();
     let by_key = |exit: &&Exit| matches!(exit.on, On::Press | On::Release | On::Time);
-    for exit in workflow.exits.iter().filter(by_key) {
+    let commands = workflow.exits.iter().filter(|exit| exit.on == On::Command);
+    for exit in workflow.exits.iter().filter(by_key).chain(commands) {
         let label = label_of(workflow, Some(&exit.id), None);
         let Some(label) = label.filter(|_| !there.contains(&exit.id)) else {
             continue;
@@ -604,7 +607,9 @@ fn draw_the_others(workflow: &Workflow, drawn: &mut WorkflowDiagram) {
         };
         let from = place(exit.from);
         let to = (exit.to != REST).then(|| place(exit.to));
-        drawn.transitions.push(label.leading(from, to));
+        if exit.on != On::Command {
+            drawn.transitions.push(label.leading(from, to));
+        }
     }
     drawn.transitions.sort_by_key(|way| way.from);
 }

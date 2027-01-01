@@ -48,7 +48,7 @@ import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import type { AddedExit } from "./NewCommandField";
 import { capStyle } from "@/lib/workflowDiagram/caps";
-import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
+import type { DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { releaseBeside, type Releasing } from "./stateExit";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { NotDoneYet } from "./notDoneYet";
@@ -817,6 +817,19 @@ export const WorkflowSettings: React.FC = () => {
       text: t(`settings.workflow.unheard.${view.keys_unheard}`),
       wrong: false,
     });
+  // Where no line leads into a state, why it is there.
+  for (const { number, circles } of (editing && drawn?.states) || []) {
+    const into = commandsOf(editing!).filter(({ to }) => circles.includes(to));
+    const isLedTo = ({ from, to }: DrawnBox) => to === number && from !== to;
+    if (!number || !into.length || drawn!.boxes.some(isLedTo)) continue;
+    const n = String(into.length);
+    const count = t("settings.workflow.edit.commandsCount", { n });
+    const short = into.every(({ id }) => lacksShown(id).length > 0)
+      ? ` ${t("settings.workflow.notRunning.short")}`
+      : "";
+    const text = `${drawnTitle(number, drawn!, t)}: ${count}${short}`;
+    states.push({ text, wrong: false });
+  }
   const notes = view
     ? [
         // Where a box has a field, it says so there.
