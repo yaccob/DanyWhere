@@ -39,6 +39,7 @@
 - **Verlauf:** Wähl die App, das Fenster oder das Profil, deren Diktate du sehen willst. **Leeren …** löscht alle Einträge, alte oder nur die Aufnahmen, und du kannst es zehn Sekunden lang zurücknehmen; eine gelöschte Fassung kommt genauso zurück. Steht ein Diktat bei der falschen App oder dem falschen Fenster, ordnest du es der richtigen zu. Beendest du DanyWhere mitten in einer Aufnahme, steht sie beim nächsten Start im Verlauf.
 - **Unter jedem Prompt sagt ein Satz, was DanyWhere außer ihm mitschickt.** Klick auf einen Teil, um den genauen Wortlaut zu lesen.
 - **Fällt ein Server aus, kommt der Text schneller.** Bricht die Verbindung während eines Diktats ab oder ist der Server überlastet, übernimmt nach rund vier Sekunden die Spracherkennung auf deinem Computer; bisher konnte es eine Minute dauern.
+- **Wechselst du in eine App, deren Profil auf diesem Computer erkennt, hört der Server nichts mehr, solange diese App vorn ist.** Das gilt auch mitten im Diktat: Die Live-Wörter bleiben dann stehen, und am Ende bekommst du trotzdem alles, was du gesagt hast.
 - **Der Startton und das Geräusch eines Raums werden nur noch selten zu Wörtern,** wenn du mit einer Anweisung beginnst oder nichts sagst.
 - **Namen:** Passt ein Nachname auf zwei Personen in deinem Kontext oder sagst du nur den Nachnamen, ergänzt DanyWhere nur noch selten einen Vornamen, der falsch sein kann.
 - **Unter Linux mit Wayland kommen Diktate auch in Programmen an, die mit GTK 3 gebaut sind.** Bisher sagte der Verlauf „eingefügt“, und nichts war da.

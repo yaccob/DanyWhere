@@ -39,6 +39,7 @@
 - **History:** choose the app, the window or the profile whose dictations you want to see. **Clear…** deletes all entries, old ones or only the recordings, and you have ten seconds to undo it; a deleted version comes back the same way. If a dictation is filed under the wrong app or window, you can move it to the right one. If you quit DanyWhere in the middle of a recording, the recording is in History at the next start.
 - **Below each prompt, one sentence says what DanyWhere sends along with it.** Click a part to read the exact words.
 - **The text comes faster when a server fails.** If the connection breaks off during a dictation or the server is too busy, speech recognition on your computer takes over after about four seconds; until now, it could take a minute.
+- **If you switch to an app whose profile recognizes speech on this computer, the server hears nothing more while that app is in front.** This also holds in the middle of a dictation: the live words stop then, and at the end you still get everything you said.
 - **The start sound and the noise of a room rarely turn into words now** when you start with an instruction or say nothing.
 - **Names:** if a surname fits two people in your context, or you say only the surname, DanyWhere now rarely adds a first name that may be wrong.
 - **On Linux with Wayland, dictations now arrive in apps made with GTK 3 too.** Until now, History said “inserted”, and nothing was there.
