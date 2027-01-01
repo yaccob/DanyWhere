@@ -215,8 +215,12 @@ export const useDrawnWorkflow = (
     const [shown, chosen] = [shownNow.current, chosenNow.current];
     const box = boxOf(shown?.drawn, chosen ?? standNow.current?.at ?? null);
     const laid = laidNow.current?.();
-    if (box && laid && !undoes)
-      worked.set(`${shown?.scopeKey} ${box.exits[0]}`, { from: box.at, laid });
+    if (box && laid && !undoes) {
+      const at = `${shown?.scopeKey} ${box.exits[0]}`;
+      // Set anew, it is the last of the map: the one worked at latest.
+      worked.delete(at);
+      worked.set(at, { from: box.at, laid });
+    }
     pending.current = shown?.drawn
       ? { drawn: shown.drawn, chosen, renamed, answered: false, undoes }
       : null;
@@ -388,7 +392,11 @@ export const useDrawnWorkflow = (
       // What a change adds is new, also with the number of one that was there.
       const kept =
         change?.undoes === false ? drawn.boxes : [...follow.boxes.values()];
-      const back = drawn.boxes.find((box) => !kept.includes(box) && lay(box));
+      // Of several that come back, the one worked at latest says where.
+      const latest = [...worked.values()].reverse();
+      const back = drawn.boxes
+        .filter((box) => !kept.includes(box) && lay(box))
+        .sort((a, b) => latest.indexOf(lay(a)!) - latest.indexOf(lay(b)!))[0];
       const stepsBefore = stepsIn(before.editing, boxOf(before.drawn, chosen));
       const stepsAfter = stepsIn(editing, boxOf(drawn, next));
       setShown({

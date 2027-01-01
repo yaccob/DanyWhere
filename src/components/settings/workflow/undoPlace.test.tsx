@@ -28,7 +28,7 @@ import {
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
-import type { WorkflowEdit } from "./workflowEdits";
+import type { WorkflowEdit, WorkflowTarget } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 
 setDefaultTimeout(120_000);
@@ -36,6 +36,24 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
 });
+
+/** `LARGE` with a transition for `w` that is reached through the one for `q`
+ * alone, from a state with the lower number: the picture lists it first. */
+const CHAIN = ((): Pretended => {
+  const add = (from: WorkflowTarget, keys: string, to: WorkflowTarget) => ({
+    op: "add_exit" as const,
+    ...{ from, on: "press", keys, to, steps: [], like: null },
+  });
+  const [first, second] = [{ new: 1 }, { new: 2 }];
+  const edits = [
+    add(first, "w", { circle: 0 }),
+    add({ circle: 0 }, "f10", second),
+    add(second, "q", first),
+  ];
+  const made = editedBy(LARGE, { op: "several", edits });
+  if (typeof made === "string") throw new Error(made);
+  return made;
+})();
 
 const FRAME = { width: 1000, height: 600 };
 const CARD = { width: 340, height: 330 };
@@ -63,9 +81,9 @@ const frameHas = ({ width, height }: typeof FRAME) =>
       offsetHeight: CARD.height,
     },
   });
-const show = async (compact: boolean) => {
+const show = async (compact: boolean, workflow = LARGE) => {
   setOsType("macos");
-  stored = LARGE;
+  stored = workflow;
   toldFirst = false;
   localStorage.setItem("danywhere.workflow.compact", String(compact));
   frameHas(FRAME);
@@ -301,6 +319,29 @@ for (const compact of [true, false])
       expect(apart(other, lies(second))).toBeLessThan(1);
       await undoes(all(compact));
       expect(apart(one, lies(first))).toBeLessThan(1);
+    });
+
+    test("with one that went with it worked at since, it lies where it lay", async () => {
+      await show(compact, CHAIN);
+      const total = boxes().length;
+      const of = (cap: string) =>
+        boxes().findIndex((box) =>
+          [...box.querySelectorAll("text")].some((t) => t.textContent === cap),
+        );
+      const [through, behind] = [of("Q"), of("W")];
+      // Worked at before, the one deleted below first of all.
+      for (const k of [through, behind]) {
+        await open(k, 480, 200);
+        await deletes();
+        await undoes(total);
+        await key("Escape");
+      }
+      await open(through, 300, 120);
+      const before = lies(through);
+      await deletes();
+      expect(boxes().length).toBe(total - 2);
+      await undoes(total);
+      expect(apart(before, lies(through))).toBeLessThan(1);
     });
 
     test("scrolled away and made larger meanwhile, it is in sight", async () => {
