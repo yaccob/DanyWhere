@@ -232,9 +232,15 @@ fn an_end_the_page_shows_no_model_for_follows_the_key_s_box_that_says_what_it_do
         (hold, Tapped, Alone, Press(HERE), AFTER, "only letting go is here: pressed"),
         (hold, Tapped, Alone, TOGGLES, STAYS, "only letting go is here: the command"),
         (hold, Tapped, Alone, Button, AFTER, "only letting go is here: the button"),
+        (press, Tapped, Alone, Instruction(INSTRUCT_HERE), AFTER, "only a press is here: an instruction let go of"),
+        (hold, Tapped, Alone, Instruction(INSTRUCT_HERE), STAYS, "only letting go is here: the same"),
         (none, Tapped, Alone, Press(HERE), GOES, "no box is here: pressed"),
         (none, Tapped, Alone, TOGGLES, GOES, "no box is here: the command"),
         (none, Tapped, Alone, Button, GOES, "no box is here: the button"),
+        // Nobody chose how it ends: here as long as any key's end may be.
+        (press, Tapped, Alone, MicrophoneClosed, STAYS, "only a press is here: the microphone closed by itself"),
+        (hold, Tapped, Alone, MicrophoneClosed, STAYS, "only letting go is here: the same"),
+        (none, Tapped, Alone, MicrophoneClosed, GOES, "no box is here: the same"),
     ]);
 }
 
