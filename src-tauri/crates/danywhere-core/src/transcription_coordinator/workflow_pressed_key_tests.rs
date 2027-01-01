@@ -785,9 +785,9 @@ fn another_shortcut_pressed_at_any_other_key_goes_in_with_the_text_once() {
                 desk.tap(keys);
                 assert_eq!(desk.reached().is_empty(), is_taken, "{what}");
                 desk.release(HOLD);
-                // One nobody can send here doesn't keep the text from going in.
-                let kept = (sends && is_taken && key_of(keys).is_some())
-                    .then(|| format!("keys with the text {:?}", [keys]));
+                // One nobody can send here is kept all the same, for the end to
+                // tell of it.
+                let kept = (sends && is_taken).then(|| format!("keys with the text {:?}", [keys]));
                 let did: Vec<String> = kept.into_iter().chain(["stop".to_string()]).collect();
                 assert_eq!(with_keys(&mut desk), did, "{what}");
             }

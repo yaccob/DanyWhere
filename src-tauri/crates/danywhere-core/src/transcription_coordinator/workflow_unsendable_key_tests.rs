@@ -17,7 +17,7 @@ use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::orders::KeptKeys;
-use crate::workflow::{Action, On, Step as WorkflowStep, PRESSED_KEY};
+use crate::workflow::{Action, On, Step as WorkflowStep, OTHER_KEY, PRESSED_KEY};
 
 /// The combinations pressed, each on the main key the release is drawn for.
 const PRESSED: [&str; 4] = ["return", "shift+return", "option+return", "fn+return"];
@@ -303,4 +303,68 @@ fn no_key_follows_one_that_cant_be_sent_in_any_part() {
     assert_eq!(keys_in(&kept(&["tab", "tab"]), &steps), [0, 1, 2, 1]);
     assert_eq!(keys_in(&kept(&["tab", cant]), &steps), [0, 1, 1, 0]);
     assert_eq!(keys_in(&kept(&[cant, cant]), &steps), [0, 1, 0]);
+}
+
+/// A shortcut pressed at any other key, which that presses, is the same key as at
+/// any other exit: where it can't be sent, the one of the end doesn't follow it,
+/// and it stays the one that is told of.
+#[test]
+fn no_key_follows_one_pressed_at_any_other_key_that_cant_be_sent() {
+    // A key held records, so that the shortcuts of where it was pressed stay.
+    const HOLD: &str = "alt+space";
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        // Under Wayland neither can be sent, elsewhere the one with Fn by
+        // nobody but a Mac.
+        for keys in ["alt+f5", "ctrl+fn+f5"] {
+            let what = format!("{name}, {keys}");
+            let mut boxes = switches();
+            // A shortcut of its own, which records there.
+            let records = Target::New(12);
+            boxes.extend([
+                doing(
+                    exit(TWO, On::Press, keys, records),
+                    &[Action::StartRecording],
+                ),
+                doing(exit(records, On::Release, keys, TWO), &ENDING),
+                doing(exit(TWO, On::Press, HOLD, THREE), &[Action::StartRecording]),
+                doing(exit(THREE, On::Release, HOLD, TWO), &ENDING),
+                sending(exit(THREE, On::Press, OTHER_KEY, THREE), &[]),
+                sending(exit(THREE, On::Press, "return", TWO), &ENDING),
+            ]);
+            let settings = factory(platform, library);
+            let settings = drawn_on_the_page(&settings, DEFAULT_PROFILE_ID, boxes, platform);
+            let mut desk = Desk::new(&settings, platform, library);
+            desk.tap(SWITCH);
+            desk.press(HOLD);
+            desk.until(desk.now + 1_000);
+            assert!(desk.records(), "{what}: begun");
+            // Not every library and system hears a key with Fn.
+            if desk.hears(keys).is_none() {
+                assert!(keys.contains("fn"), "{what}");
+                continue;
+            }
+            desk.tap(keys);
+            desk.tap("return");
+            desk.release(HOLD);
+            desk.until(desk.now + 1_000);
+            assert!(!desk.records(), "{what}: ended");
+            desk.finish();
+            let kept = desk.shared.app().kept.pop().expect(&what);
+            assert_eq!(desk.shared.app().ended_with, ["return"], "{what}");
+            let mut steps = ENDING.map(WorkflowStep::of).to_vec();
+            steps.push(WorkflowStep::with_key(Action::SendKey, PRESSED_KEY));
+            let plan = plan_after(&steps, key_of("return"), &kept.untimed()).expect(&what);
+            let part = plan.one_part().expect("the text with its keys");
+            assert_eq!(part.text, Some(Goes::Insert), "{what}: the text goes in");
+            // The first that can't be sent is left in, for `own_keys` to tell of.
+            let follow = match key_of(keys) {
+                Some(key) => vec![key, AppendKey::Enter],
+                None => vec![AppendKey::named(keys).expect(&what)],
+            };
+            assert_eq!(part.keys, follow, "{what}");
+        }
+    });
 }
