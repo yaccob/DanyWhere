@@ -317,7 +317,7 @@ mod tests {
     fn a_key_held_that_means_nothing_in_the_new_profile_ends_as_that_one_ends_without_a_key() {
         // Mail holds on Space and starts on F5: ⌃Space means nothing there. Its release
         // ends the recording all the same, and the dictation is Mail's, its
-        // end too.
+        // end too: letting go stays letting go (A569).
         let mut space = crate::workflow::tests::users_keys::users_keys().hold_keys;
         space.retain(|hold| !crate::key_sides::same_press(&hold.shortcut, "ctrl+space"));
         assert!(!space.is_empty());
@@ -335,7 +335,7 @@ mod tests {
             taken(&settings, &EndChoice::Held(held)).as_ref(),
         );
         let mail = current.own().expect("Mail's").values;
-        let first = EndChoice::Start(mail.start_keys[0].id.clone());
+        let first = EndChoice::Held(mail.hold_keys[0].id.clone());
         assert_eq!(settled.end, first.by_no_key());
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
         assert!(!surface.take().is_empty(), "the pills name it");

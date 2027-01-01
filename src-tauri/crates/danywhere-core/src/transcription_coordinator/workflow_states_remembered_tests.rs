@@ -6,6 +6,7 @@
 //! comes, so nothing goes on without it.
 
 use super::*;
+use crate::app_profiles::{in_the_profile_it_ends_in, DictationProfile};
 
 /// A key that only the profile it is pressed in has.
 const ONLY_HERE: &str = "ctrl+f7";
@@ -686,27 +687,26 @@ fn while_one_is_worked_on(
     desk
 }
 
-/// The dictation is the profile's that applies as its recording begins, and
-/// the app looks its end up there: letting go of the key ends it as that key
-/// ends one there, not as no key does, which may send a text to a language
-/// model the key's own end never sends.
+/// Letting go of the key ends the dictation as that key ends one in the profile
+/// in front, whichever workflow the end was read in, not as no key does, which
+/// may send a text to a language model the key's own end never sends.
 #[test]
-fn a_remembered_hold_ends_as_its_key_does_in_the_profile_its_dictation_is_of() {
-    ends_as_its_key_does([("once it runs", false), ("never", false)]);
+fn a_remembered_hold_ends_as_its_key_does_in_the_profile_in_front() {
+    ends_as_its_key_does([("once it runs", [false, true]), ("never", [false, false])]);
 }
 
-/// The same where the profile changes before the recording begins.
+/// The same where the profile changes before the recording begins (A559).
 #[test]
-fn a_remembered_hold_ends_as_its_key_does_in_the_profile_it_begins_in() {
+fn a_remembered_hold_ends_as_its_key_does_in_the_profile_in_front_since_before_it_begins() {
     ends_as_its_key_does([
-        ("before it begins", true),
-        ("before it begins and back", true),
+        ("before it begins", [true, true]),
+        ("before it begins and back", [true, false]),
     ]);
 }
 
-/// `orders`: where the profile changes, and whether the dictation is the other
-/// profile's.
-fn ends_as_its_key_does(orders: [(&str, bool); 2]) {
+/// `orders`: where the profile changes, and whether the dictation begins in the
+/// other profile and whether it ends there.
+fn ends_as_its_key_does(orders: [(&str, [bool; 2]); 2]) {
     everywhere(|platform, library, name| {
         if library == KeyboardImplementation::None {
             return;
@@ -714,12 +714,16 @@ fn ends_as_its_key_does(orders: [(&str, bool); 2]) {
         for alone in [false, true] {
             let settings = with_ids_of_its_own(alone, platform, library);
             let hold = settings.hold_keys[0].clone();
+            let work = DictationProfile {
+                id: WORK.to_string(),
+                values: crate::profiles::values_of(&settings, WORK).expect("a profile"),
+            };
             for (order, there) in orders {
                 let name = format!("{name}, hold keys alone: {alone}, {order}");
                 let mut desk = while_one_is_worked_on(&settings, platform, library);
                 desk.press(&hold.shortcut);
                 desk.until(desk.now + 2 * HOLD_MS);
-                if there {
+                if there[0] {
                     desk.profile(Some(WORK));
                 }
                 desk.finish();
@@ -729,14 +733,12 @@ fn ends_as_its_key_does(orders: [(&str, bool); 2]) {
                     _ => {}
                 }
                 desk.release(&hold.shortcut);
-                let id = format!("{}{}", hold.id, if there { "_there" } else { "" });
-                let end = EndChoice::Held(id);
-                let did = desk.did();
-                assert_eq!(
-                    did.last(),
-                    Some(&format!("stop_recording as {end:?}")),
-                    "{name}"
-                );
+                let id = format!("{}{}", hold.id, if there[1] { "_there" } else { "" });
+                let last = desk.shared.app().ended.last().cloned();
+                let (end, ended, _) = last.unwrap_or_else(|| panic!("{name}: it runs on"));
+                let ways = there.map(|there| there.then_some(&work));
+                let end = in_the_profile_it_ends_in(&settings, ways, &end, ended.as_ref());
+                assert_eq!(end, EndChoice::Held(id), "{name}");
                 assert_eq!(desk.differed(), 0, "{name}");
             }
         }

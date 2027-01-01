@@ -37,6 +37,7 @@ struct Has {
     /// A hold shortcut on the key of the other profile, and whether that asks.
     hold_on_other: Option<bool>,
     no_start: bool,
+    no_hold: bool,
     /// Where its hold shortcut lies, which is `key` but in one that only starts with that.
     holds_on: &'static str,
     mode: PostProcessMode,
@@ -55,6 +56,7 @@ const fn on(key: &'static str, [press, hold]: [bool; 2]) -> Has {
         return_first: false,
         hold_on_other: None,
         no_start: false,
+        no_hold: false,
         holds_on: key,
         mode: WithInstructionKey,
         changed: false,
@@ -96,6 +98,9 @@ impl Has {
         .to_string();
         if self.no_start {
             values.start_keys.clear();
+        }
+        if self.no_hold {
+            values.hold_keys.clear();
         }
         let ends = values.hold_keys.iter_mut().chain(&mut values.end_keys);
         let ids = ends.map(|key| &mut key.id);
@@ -281,11 +286,20 @@ fn played(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> To {
     }
 }
 
-/// Plays `rows`, and says which of them go elsewhere than they say.
+/// Whether DanyWhere hears the key of `end`: on Linux only what starts a dictation is
+/// registered during a recording, and no [`RETURN`] and no instruction shortcut here does.
+fn is_heard(end: End) -> bool {
+    let starts = !matches!(end, End::Press(RETURN) | End::Instruction(_));
+    starts || KeyPlatform::current() != KeyPlatform::Linux
+}
+
+/// Plays `rows`, and says which of them go elsewhere than they say. Where the key isn't
+/// heard, the recording runs on.
 fn check(rows: &[Row]) {
     let mut wrong = Vec::new();
     for (a, b, begun, comes, end, to, why) in rows {
         let found = played(&profiles(*a, *b), *begun, *comes, *end);
+        let to = if is_heard(*end) { to } else { &To::RunsOn };
         if found != *to {
             let row = format!("{begun:?}, {comes:?}, {end:?}");
             wrong.push(format!("{why} ({row}): {found:?}, not {to:?}"));
@@ -366,6 +380,7 @@ fn a_key_ends_as_the_profile_in_front_says() {
     let raw = on(ELSEWHERE, NO);
     let asks = on(ELSEWHERE, YES);
     let only_starts = Has { holds_on: ELSEWHERE, ..NEW };
+    let only_presses = Has { no_hold: true, ..asks };
     check(&[
         (NEW, NEW, Tapped, Alone, Press(HERE), ModelOfA, "alone, a press asks"),
         (NEW, NEW, Held, Alone, LetGo, Nobody, "alone, letting go doesn't"),
@@ -375,13 +390,16 @@ fn a_key_ends_as_the_profile_in_front_says() {
         (NEW, TURNED, Held, During, LetGo, ModelOfB, "the same key let go of, B asks and A doesn't"),
         (TURNED, NEW, Held, During, LetGo, Nobody, "the same key let go of, A asks and B doesn't"),
         (TURNED, changed(own_ids(NEW)), Held, During, LetGo, Nobody, "the same under ids of B's own, changed"),
-        (on(HERE, NO), only_starts, Held, During, LetGo, ModelOfB, "letting go ends nothing in B: as a press of its first start shortcut"),
-        (on(HERE, NO), THERE, Held, During, LetGo, ModelOfB, "no key of B: as a press of its first start shortcut"),
-        (on(HERE, NO), changed(THERE), Held, During, LetGo, ModelOfB, "no key of B, changed"),
-        (on(HERE, YES), changed(on(ELSEWHERE, [false, true])), Held, During, LetGo, Nobody, "no key of B, whose hold shortcut of the same id asks, changed"),
-        (on(HERE, NO), THERE, Held, Unheard, LetGo, ModelOfB, "no key of B, and the run hears of B only later"),
+        (on(HERE, YES), only_starts, Held, During, LetGo, Nobody, "letting go ends nothing in B: as its first hold shortcut, not as a press of the key (A569)"),
+        (on(HERE, YES), THERE, Held, During, LetGo, Nobody, "no key of B: as its first hold shortcut, not as a press (A569)"),
+        (on(HERE, YES), changed(THERE), Held, During, LetGo, Nobody, "no key of B, changed (A569)"),
+        (on(HERE, NO), changed(own_ids(on(ELSEWHERE, [false, true]))), Held, During, LetGo, ModelOfB, "no key of B, whose first hold shortcut asks and whose start doesn't, changed (A569)"),
+        (on(HERE, YES), THERE, Held, Unheard, LetGo, Nobody, "no key of B, and the run hears of B only later (A569)"),
+        (on(HERE, NO), only_presses, Held, During, LetGo, ModelOfB, "no key of B, which has no hold shortcut: as a press of its first start shortcut (A569)"),
+        (on(HERE, NO), changed(only_presses), Held, During, LetGo, ModelOfB, "no key of B, which has no hold shortcut, changed (A569)"),
         (on(HERE, NO), asks, Tapped, During, Press(HERE), RunsOn, "no key of B pressed: the recording runs on"),
-        (on(HERE, NO), asks, Tapped, During, Press(ELSEWHERE), ModelOfB, "B's own key pressed asks"),
+        (on(HERE, NO), THERE, Tapped, During, Press(ELSEWHERE), ModelOfB, "B's own key pressed asks, though letting go of it doesn't (A569)"),
+        (returns(on(HERE, NO), false), THERE, Held, During, Press(RETURN), ModelOfB, "an end shortcut B doesn't have pressed: as a press of its first start shortcut, not as its hold shortcut (A569)"),
         (on(HERE, YES), and_holds(asks, false), Held, During, LetGo, Nobody, "another hold shortcut of B on the key doesn't"),
         (on(HERE, NO), raw, Tapped, During, Instruction(INSTRUCT_ELSEWHERE), InstructionOfB, "B's instruction"),
         (on(HERE, NO), raw, Held, During, Instruction(INSTRUCT_HERE), ModelOfB, "A's instruction while A's key is down"),
@@ -392,8 +410,8 @@ fn a_key_ends_as_the_profile_in_front_says() {
         (returns(on(HERE, NO), true), own_ids(returns(asks, false)), Held, During, Press(RETURN), Nobody, "the same while A's key is down, whose keys are registered still"),
         (returns(on(HERE, NO), false), changed(own_ids(returns(raw, true))), Held, During, Press(RETURN), ModelOfB, "the same, B asks, changed"),
         (NEW, TURNED, Held, Waiting, LetGo, ModelOfB, "the start waited: the dictation is B's"),
-        (on(HERE, NO), THERE, Held, Waiting, LetGo, ModelOfB, "the start waited, no key of B: as where it ran already (A559)"),
-        (on(HERE, NO), changed(THERE), Held, Waiting, LetGo, ModelOfB, "the start waited, no key of B, changed (A559)"),
+        (on(HERE, YES), THERE, Held, Waiting, LetGo, Nobody, "the start waited, no key of B: as where it ran already (A559, A569)"),
+        (on(HERE, YES), changed(THERE), Held, Waiting, LetGo, Nobody, "the start waited, no key of B, changed (A559, A569)"),
     ]);
 }
 

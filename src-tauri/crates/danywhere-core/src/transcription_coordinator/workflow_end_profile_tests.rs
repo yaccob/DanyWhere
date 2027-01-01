@@ -105,6 +105,14 @@ fn values(settings: &AppSettings, layer: Option<&str>) -> ProfileValues {
     crate::profiles::values_of(settings, id).expect("a profile")
 }
 
+/// How letting go of a key a profile doesn't have ends there: as its first hold
+/// shortcut, and only without one as a press (A569).
+fn let_go_of_no_key(values: &ProfileValues) -> crate::end_keys::EndKey {
+    let hold = values.hold_keys.first();
+    let hold = hold.and_then(|hold| crate::end_keys::hold_end(values, &hold.id));
+    hold.unwrap_or_else(|| crate::end_keys::fallback_end(values))
+}
+
 /// What the end of the last recording at `desk` runs with: the dictation began
 /// in the profile `began`, and `front` is the one of the application in front.
 fn ends_with(desk: &Desk, began: Option<&str>, front: Option<&str>) -> DictationSnapshot {
@@ -416,7 +424,7 @@ fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
         desk.release(HERE);
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
-        let end = crate::end_keys::fallback_end(&values(&settings, front));
+        let end = let_go_of_no_key(&values(&settings, front));
         let (profile, asks) = (front.unwrap_or(DEFAULT_PROFILE_ID), end.post_processes);
         assert_eq!(does(&snapshot), (profile, &*end.id, asks, false), "{name}");
         let (to, found) = ([provider_of(front)], sent(&desk, [began, front, front]));
@@ -441,7 +449,7 @@ fn a_start_that_waits_ends_by_another_profile_s_key_as_one_that_ran() {
         desk.release(HERE);
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, front, front);
-        let end = crate::end_keys::fallback_end(&values(&settings, front));
+        let end = let_go_of_no_key(&values(&settings, front));
         let (profile, asks) = (front.unwrap_or(DEFAULT_PROFILE_ID), end.post_processes);
         assert_eq!(does(&snapshot), (profile, &*end.id, asks, false), "{name}");
     });
@@ -488,7 +496,7 @@ fn an_end_drawn_at_another_event_in_front_ends_as_the_one_in_front_does_without_
         assert!(!desk.records(), "{name}: it runs on");
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
-        let end = crate::end_keys::fallback_end(&values(&settings, front));
+        let end = let_go_of_no_key(&values(&settings, front));
         let (profile, asks) = (front.unwrap_or(DEFAULT_PROFILE_ID), end.post_processes);
         assert_eq!(does(&snapshot), (profile, &*end.id, asks, false), "{name}");
         let (to, found) = ([provider_of(front)], sent(&desk, [began, front, front]));
@@ -540,7 +548,7 @@ fn around_a_follower(ways: [Option<&str>; 2], defaults: &str, work: Option<&str>
             let end = own_end_on(&settings, front, key);
             assert_eq!(end, own_end_on(&settings, began, HERE), "{name}: a number");
             let end = format!("box:{end}");
-            let without = crate::end_keys::fallback_end(&values(&settings, front));
+            let without = let_go_of_no_key(&values(&settings, front));
             let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
             let expected = if key == HERE {
                 (profile, &*end, asks, asks)
