@@ -3526,7 +3526,7 @@
           "release": "spustitev"
         },
         "eventIs": {
-          "tap": "Tipko pritisneš in takoj spustiš.",
+          "tap": "Tipko pritisneš in takoj spustiš. Dejanja se zgodijo ob spustitvi.",
           "press": "Samo pritisk, kadar naj se ob držanju in ob spustitvi tipke zgodi vsakič kaj drugega.",
           "time": "Tipka ostane spodaj, dokler ne poteče čas držanja; nato se zgodi, kar izbereš tukaj.",
           "release": "Tipka se spet dvigne."
@@ -3577,9 +3577,9 @@
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
           "holdFromUp": "Tipka tukaj ni pritisnjena. Za snemanje med držanjem izberi »{{press}}«, ki vodi v ločeno stanje, ne v mirovanje, in nato »{{release}}«.",
           "holdOver": "Čas držanja je tukaj že potekel.",
-          "holdRecording": "Tu snemanje že teče, zato držanje ne začne nobenega.",
-          "twoBoxes": "Brez možnosti »Strnjen pogled« sta to dva prehoda: pritisk in spustitev."
+          "releasedBehind": "Za tem prehodom je že prehod za spustitev tipke. Spremeni tistega, če naj se ob spustitvi zgodi kaj drugega."
         },
+        "twoBoxes": "Brez možnosti »Strnjen pogled« sta to dva prehoda: pritisk in spustitev.",
         "addRelease": "Dodaj spustitev",
         "stillMissing": "Izbrati je treba še: {{what}}.",
         "notSaved": "Še ni shranjeno",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} To velja za: {{boxes}}.",
         "short": "(še ne deluje)",
         "release": "V {{circle}} manjka »{{release}}«.",
-        "releaseAtRest": "V mirovanju bi bila {{key}} še pritisnjena. Vmes manjka stanje, iz katerega »{{release}}« vodi v mirovanje.",
+        "releaseAtRest": "V mirovanju bi bila {{key}} še pritisnjena. Naj prehod vodi v novo stanje; od tam »{{release}}« vodi v mirovanje.",
         "noKeyEnds": "V {{circle}} nobena tipka ne konča snemanja.",
         "endOfRecording": "Snemanje bi se nadaljevalo. Manjka »{{finish}}« ali »{{discard}}«.",
         "wayToRest": "Iz {{circle}} nobena pot ne vodi nazaj v mirovanje.",

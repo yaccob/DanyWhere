@@ -3526,7 +3526,7 @@
           "release": "lepas"
         },
         "eventIs": {
-          "tap": "Tekan tombol, lalu langsung lepas.",
+          "tap": "Tekan tombol, lalu langsung lepas. Tindakan terjadi saat tombol dilepas.",
           "press": "Hanya saat ditekan, jika menahan dan melepas tombol harus melakukan hal yang berbeda.",
           "time": "Tombol tetap ditekan sampai waktu tahan habis; lalu terjadi apa yang kamu pilih di sini.",
           "release": "Tombol naik kembali."
@@ -3577,9 +3577,9 @@
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
           "holdFromUp": "Tombol ini tidak sedang ditekan di sini. Untuk merekam selama tombol ditahan, pilih “{{press}}” yang menuju keadaan tersendiri, bukan diam, lalu “{{release}}”.",
           "holdOver": "Waktu tahan sudah lewat di sini.",
-          "holdRecording": "Sudah ada rekaman yang berjalan di sini, jadi menahan tombol tidak memulai rekaman.",
-          "twoBoxes": "Tanpa “Tampilan Ringkas”, ini dua transisi: tekan dan lepas."
+          "releasedBehind": "Setelah transisi ini sudah ada transisi untuk melepas tombol. Ubah transisi itu jika saat dilepas harus terjadi hal lain."
         },
+        "twoBoxes": "Tanpa “Tampilan Ringkas”, ini dua transisi: tekan dan lepas.",
         "addRelease": "Tambah Pelepasan",
         "stillMissing": "Masih harus dipilih: {{what}}.",
         "notSaved": "Belum disimpan",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Ini berlaku untuk {{boxes}}.",
         "short": "(belum berjalan)",
         "release": "“{{release}}” belum ada di {{circle}}.",
-        "releaseAtRest": "Dalam keadaan diam, {{key}} masih akan ditekan. Belum ada keadaan di antaranya, yang darinya “{{release}}” menuju diam.",
+        "releaseAtRest": "Dalam keadaan diam, {{key}} masih akan ditekan. Arahkan transisi ke keadaan baru; dari sana “{{release}}” menuju diam.",
         "noKeyEnds": "Tidak ada tombol yang mengakhiri rekaman di {{circle}}.",
         "endOfRecording": "Rekaman akan terus berjalan. “{{finish}}” atau “{{discard}}” belum ada.",
         "wayToRest": "Tidak ada jalan dari {{circle}} kembali ke diam.",

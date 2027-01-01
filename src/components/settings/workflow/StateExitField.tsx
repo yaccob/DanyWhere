@@ -17,12 +17,7 @@ import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
 import { NewStateForm } from "./NewStateForm";
-import {
-  eventsForNew,
-  isBothHalves,
-  keysDownAt,
-  keysFor,
-} from "./possibleHere";
+import { eventsFor, isBothHalves, keysDownAt, keysFor } from "./possibleHere";
 import {
   addingOf,
   filled,
@@ -119,7 +114,7 @@ export const StateExitField: React.FC<
     why === null && code !== null ? refusalSentence(code, t) : null;
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, called);
-  const events = eventsForNew(downHere, keys, runs);
+  const events = eventsFor(downHere, keys, runs);
   const cannot = events.find((event) => event.on === on)?.cannot ?? null;
   const lacks = lacking(now);
   const choosesKey = isBothHalves(on) || on === "press";

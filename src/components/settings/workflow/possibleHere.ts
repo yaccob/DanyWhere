@@ -127,8 +127,7 @@ export type EventCannot =
   | "isUp"
   | "holdFromUp"
   | "holdOver"
-  | "holdRecording"
-  | "twoBoxes";
+  | "releasedBehind";
 
 /** One thing that can happen to a key, or why it can't. */
 export interface EventHere {
@@ -136,59 +135,32 @@ export interface EventHere {
   cannot: EventCannot | null;
 }
 
-/** All that can happen to a key. */
-const inOrder = (cannot: Record<FormEvent, EventCannot | null>): EventHere[] =>
-  (["tap", "press", "time", "release"] as const).map((on) => ({
-    on,
-    cannot: cannot[on],
-  }));
-
-/** Why a key that is up can't be held where `runs` runs: held to record, it is
- * pressed down first and let go of by a box of its own. */
-const heldFromUp = (runs: string): EventCannot =>
-  runs === "idle" ? "holdFromUp" : "holdRecording";
-
-/** What can happen to a new key where `down` are down, all of it: `keys` is
- * the one chosen; empty for none, and then what can happen to any. A hold time
- * runs out only for one that is down; where something is recorded already
- * (`runs`), no recording is begun by holding one either. */
-export const eventsForNew = (
+/** What can happen to a key where `down` are down, all of it: `keys` is the
+ * one chosen; empty for none, and then what can happen to any. A hold time
+ * runs out only for one that is down; where nothing is recorded yet (`runs`),
+ * why not says how to record by holding one. Of a transition that is `there`
+ * with that key, what happens to it now is never in question, and it is no tap
+ * where the release behind it is one of its own already (`released`). */
+export const eventsFor = (
   down: readonly KeyDownAt[],
   keys: string,
   runs: CirclePhase,
+  there?: { on: string; released: boolean },
 ): EventHere[] => {
   const those = keys ? down.filter((key) => sameKey(key, keys)) : down;
   const pressed = keys && stillDown(down, keys) ? "alreadyDown" : null;
   const timed = keysFor("time", those).length > 0;
-  return inOrder({
-    tap: pressed,
+  const heldFromUp = runs === "idle" ? "holdFromUp" : "isUp";
+  const cannot: Record<FormEvent, EventCannot | null> = {
+    tap: pressed ?? (there?.released ? "releasedBehind" : null),
     press: pressed,
-    time: timed ? null : pressed ? "holdOver" : heldFromUp(runs),
+    time: timed ? null : keys && those.length ? "holdOver" : heldFromUp,
     release: those.length ? null : "isUp",
-  });
-};
-
-/** What can happen instead at the box of the exit `of` with its key as it is,
- * what does among it, where `runs` runs. A tap is two boxes, a press and a
- * release. */
-export const eventsForBox = (
-  down: readonly KeyDownAt[],
-  of: { on: string; keys: string | null },
-  runs: CirclePhase,
-): EventHere[] => {
-  const keys = of.keys ?? "";
-  const key = down.find((one) => sameKey(one, keys));
-  return inOrder({
-    tap: "twoBoxes",
-    press: of.on === "press" || !stillDown(down, keys) ? null : "alreadyDown",
-    time:
-      of.on === "time" || (key && !key.held)
-        ? null
-        : key
-          ? "holdOver"
-          : heldFromUp(runs),
-    release: of.on === "release" || key ? null : "isUp",
-  });
+  };
+  return (["tap", "press", "time", "release"] as const).map((on) => ({
+    on,
+    cannot: on === there?.on ? null : cannot[on],
+  }));
 };
 
 /** `events` at a tap or a hold of the compact picture, whose press does nothing:

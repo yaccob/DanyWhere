@@ -3526,7 +3526,7 @@
           "release": "släpp"
         },
         "eventIs": {
-          "tap": "Tryck på tangenten och släpp den direkt.",
+          "tap": "Tryck på tangenten och släpp den direkt. Åtgärderna sker när den släpps.",
           "press": "Bara själva nedtryckningen, när olika saker ska hända när du håller ned tangenten och när du släpper den.",
           "time": "Tangenten är nere tills hålltiden har gått; sedan händer det du väljer här.",
           "release": "Tangenten går upp igen."
@@ -3577,9 +3577,9 @@
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",
           "holdFromUp": "Tangenten är inte nedtryckt här. För att spela in medan den hålls nedtryckt väljer du ”{{press}}”, som leder till ett eget tillstånd, inte till vila, och sedan ”{{release}}”.",
           "holdOver": "Hålltiden har redan gått ut här.",
-          "holdRecording": "Här pågår redan en inspelning, så att hålla ned tangenten startar ingen.",
-          "twoBoxes": "Utan ”Kompakt vy” är det här två övergångar: tryck ned och släpp."
+          "releasedBehind": "Efter den här övergången finns det redan en för att släppa tangenten. Ändra den om något annat ska hända när tangenten släpps."
         },
+        "twoBoxes": "Utan ”Kompakt vy” är det här två övergångar: tryck ned och släpp.",
         "addRelease": "Lägg till släppet",
         "stillMissing": "Kvar att välja: {{what}}.",
         "notSaved": "Inte sparat än",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Det gäller {{boxes}}.",
         "short": "(körs inte än)",
         "release": "”{{release}}” saknas i {{circle}}.",
-        "releaseAtRest": "I vila skulle {{key}} fortfarande vara nedtryckt. Det saknas ett tillstånd däremellan, från vilket ”{{release}}” leder till vila.",
+        "releaseAtRest": "I vila skulle {{key}} fortfarande vara nedtryckt. Låt övergången leda till ett nytt tillstånd; därifrån leder ”{{release}}” till vila.",
         "noKeyEnds": "Ingen tangent avslutar inspelningen i {{circle}}.",
         "endOfRecording": "Inspelningen skulle fortsätta. ”{{finish}}” eller ”{{discard}}” saknas.",
         "wayToRest": "Ingen väg leder från {{circle}} tillbaka till vila.",

@@ -3526,7 +3526,7 @@
           "release": "loslassen"
         },
         "eventIs": {
-          "tap": "Drücken und gleich wieder loslassen.",
+          "tap": "Drücken und gleich wieder loslassen. Die Aktionen geschehen beim Loslassen.",
           "press": "Nur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
           "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist; dann geschieht, was du hier wählst.",
           "release": "Die Taste geht wieder nach oben."
@@ -3577,9 +3577,9 @@
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
           "holdFromUp": "Die Taste ist hier nicht gedrückt. Um beim Festhalten aufzunehmen, wähl „{{press}}“, das zu einem eigenen Zustand führt, nicht in die Ruhe, und danach „{{release}}“.",
           "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
-          "holdRecording": "Hier läuft schon eine Aufnahme, beim Festhalten beginnt also keine.",
-          "twoBoxes": "Ohne „Kompakte Darstellung“ sind das zwei Übergänge: drücken und loslassen."
+          "releasedBehind": "Für das Loslassen der Taste gibt es dahinter schon einen Übergang. Ändere ihn, wenn beim Loslassen etwas anderes geschehen soll."
         },
+        "twoBoxes": "Ohne „Kompakte Darstellung“ sind das zwei Übergänge: drücken und loslassen.",
         "addRelease": "Loslassen dazu anlegen",
         "stillMissing": "Noch zu wählen: {{what}}.",
         "notSaved": "Noch nicht gespeichert",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Das betrifft {{boxes}}.",
         "short": "(läuft noch nicht)",
         "release": "Es fehlt „{{release}}“ in {{circle}}.",
-        "releaseAtRest": "In der Ruhe wäre {{key}} noch gedrückt. Dazwischen fehlt ein Zustand, von dem „{{release}}“ in die Ruhe führt.",
+        "releaseAtRest": "In der Ruhe wäre {{key}} noch gedrückt. Lass den Übergang zu einem neuen Zustand führen; von dort führt „{{release}}“ in die Ruhe.",
         "noKeyEnds": "In {{circle}} beendet keine Taste die Aufnahme.",
         "endOfRecording": "Die Aufnahme liefe weiter. Es fehlt „{{finish}}“ oder „{{discard}}“.",
         "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",

@@ -27,7 +27,7 @@ import { drawnName } from "./circleNames";
 
 /** The box that lets go of the key of `box` where that leads; the main key
  * tells, since the modifiers pressed with it may be up by then. */
-const releaseOf = (drawn: Drawn, box: DrawnBox): DrawnBox | undefined =>
+export const releaseOf = (drawn: Drawn, box: DrawnBox): DrawnBox | undefined =>
   box.on === "release" || !box.to
     ? undefined
     : drawn.boxes.find(

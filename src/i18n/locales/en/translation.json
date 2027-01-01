@@ -3526,7 +3526,7 @@
           "release": "let go"
         },
         "eventIs": {
-          "tap": "Press it and let go again at once.",
+          "tap": "Press it and let go again at once. The actions happen as it goes up.",
           "press": "Only the press, where holding the key and letting it go are to do different things.",
           "time": "The key stays down until the hold time is over; then what you choose here happens.",
           "release": "The key goes up again."
@@ -3577,9 +3577,9 @@
           "isUp": "The key isn't pressed here. It has to be pressed first.",
           "holdFromUp": "The key isn't pressed here. To record while it is held, choose “{{press}}”, leading to a state of its own, not to rest, and then “{{release}}”.",
           "holdOver": "The hold time is already over here.",
-          "holdRecording": "A recording is already running here, so holding the key starts none.",
-          "twoBoxes": "Without “Compact View” these are two transitions: press down and let go."
+          "releasedBehind": "Behind this transition there is already one for letting go of the key. Change that one if something else is to happen as the key goes up."
         },
+        "twoBoxes": "Without “Compact View” these are two transitions: press down and let go.",
         "addRelease": "Add the Release",
         "stillMissing": "Still to choose: {{what}}.",
         "notSaved": "Not saved yet",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} This applies to {{boxes}}.",
         "short": "(doesn’t run yet)",
         "release": "“{{release}}” is missing in {{circle}}.",
-        "releaseAtRest": "At rest {{key}} would still be down. A state in between is missing, from which “{{release}}” leads to rest.",
+        "releaseAtRest": "At rest {{key}} would still be down. Have the transition lead to a new state; from there “{{release}}” leads to rest.",
         "noKeyEnds": "No key ends the recording in {{circle}}.",
         "endOfRecording": "The recording would go on. “{{finish}}” or “{{discard}}” is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",

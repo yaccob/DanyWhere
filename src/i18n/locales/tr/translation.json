@@ -3526,7 +3526,7 @@
           "release": "bırakma"
         },
         "eventIs": {
-          "tap": "Tuşa basıp hemen bırakmak.",
+          "tap": "Tuşa basıp hemen bırakmak. Eylemler bırakınca gerçekleşir.",
           "press": "Yalnızca basma anı; tuşu basılı tutmak ile bırakmak farklı şeyler yapacaksa.",
           "time": "Tuş, basılı tutma süresi bitene kadar basılı kalır; sonra burada seçtiğin olur.",
           "release": "Tuş yeniden yukarı kalkar."
@@ -3577,9 +3577,9 @@
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",
           "holdFromUp": "Tuş burada basılı değil. Basılı tutarken kayıt yapmak için beklemeye değil, ayrı bir duruma götüren “{{press}}” seçeneğini, ardından “{{release}}” seçeneğini seç.",
           "holdOver": "Basılı tutma süresi burada zaten doldu.",
-          "holdRecording": "Burada zaten bir kayıt sürüyor, bu yüzden basılı tutmak kayıt başlatmaz.",
-          "twoBoxes": "“Kompakt Görünüm” olmadan bunlar iki geçiştir: basma ve bırakma."
+          "releasedBehind": "Bu geçişin ardında tuşu bırakmak için zaten bir geçiş var. Bırakınca başka bir şey olacaksa onu değiştir."
         },
+        "twoBoxes": "“Kompakt Görünüm” olmadan bunlar iki geçiştir: basma ve bırakma.",
         "addRelease": "Bırakmayı Ekle",
         "stillMissing": "Henüz seçilecekler: {{what}}.",
         "notSaved": "Henüz kaydedilmedi",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Bu, şunlar için geçerli: {{boxes}}.",
         "short": "(henüz çalışmıyor)",
         "release": "{{circle}} “{{release}}” eksik.",
-        "releaseAtRest": "Beklemede {{key}} hâlâ basılı olurdu. Arada, “{{release}}” ile beklemeye geçilen bir durum eksik.",
+        "releaseAtRest": "Beklemede {{key}} hâlâ basılı olurdu. Geçişi yeni bir duruma götür; oradan “{{release}}” ile beklemeye geçilir.",
         "noKeyEnds": "{{circle}} hiçbir tuş kaydı bitirmiyor.",
         "endOfRecording": "Kayıt sürmeye devam ederdi. “{{finish}}” ya da “{{discard}}” eksik.",
         "wayToRest": "{{circle}} beklemeye dönen hiçbir yol yok.",

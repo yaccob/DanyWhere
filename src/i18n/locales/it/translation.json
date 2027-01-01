@@ -3526,7 +3526,7 @@
           "release": "rilasciare"
         },
         "eventIs": {
-          "tap": "Premere il tasto e rilasciarlo subito.",
+          "tap": "Premere il tasto e rilasciarlo subito. Le azioni avvengono al rilascio.",
           "press": "Solo il momento in cui si preme, quando tenere premuto il tasto e rilasciarlo devono fare cose diverse.",
           "time": "Il tasto resta premuto finché non scade il tempo di pressione; poi succede ciò che scegli qui.",
           "release": "Il tasto torna su."
@@ -3577,9 +3577,9 @@
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",
           "holdFromUp": "Il tasto qui non è premuto. Per registrare finché è tenuto premuto, scegli «{{press}}», che porti a uno stato proprio, non a riposo, e poi «{{release}}».",
           "holdOver": "Qui il tempo di pressione è già trascorso.",
-          "holdRecording": "Qui è già in corso una registrazione, quindi tenere premuto non ne avvia un'altra.",
-          "twoBoxes": "Senza «Vista compatta» sono due transizioni: premere e rilasciare."
+          "releasedBehind": "Dopo questa transizione ce n'è già una per il rilascio del tasto. Modifica quella se al rilascio deve succedere altro."
         },
+        "twoBoxes": "Senza «Vista compatta» sono due transizioni: premere e rilasciare.",
         "addRelease": "Aggiungi il rilascio",
         "stillMissing": "Ancora da scegliere: {{what}}.",
         "notSaved": "Non ancora salvato",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Riguarda {{boxes}}.",
         "short": "(non funziona ancora)",
         "release": "Manca «{{release}}» {{circle}}.",
-        "releaseAtRest": "A riposo {{key}} sarebbe ancora premuto. Manca uno stato intermedio da cui «{{release}}» porti a riposo.",
+        "releaseAtRest": "A riposo {{key}} sarebbe ancora premuto. Fai portare la transizione a un nuovo stato; da lì «{{release}}» porta a riposo.",
         "noKeyEnds": "Nessun tasto termina la registrazione {{circle}}.",
         "endOfRecording": "La registrazione continuerebbe. Manca «{{finish}}» o «{{discard}}».",
         "wayToRest": "Nessun percorso riporta {{circle}} a riposo.",

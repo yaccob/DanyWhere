@@ -179,7 +179,7 @@ export const filled = (
 /** Why what `form` says can't be, said in its place: the key has its exit
  * (`by`) for that already. What a box still lacks to run is said at the box
  * once it is there (`notRunning.ts`). That a key which is down isn't pressed
- * the list of events says (`eventsForNew`). */
+ * the list of events says (`eventsFor`). */
 export type Impossible = { kind: "taken"; keys: string; by: string };
 
 export const impossible = (
@@ -233,6 +233,25 @@ export const tapping = (
   ...starts.flatMap((from) => exit(from, "press", keys, pressed, null)),
   ...exit(pressed, "release", keys, to, does),
 ];
+
+/** The change that makes a tap of a box there is, as `tapping` adds one: each of
+ * its `exits` stays the entry it is and only leads to a new state. The release
+ * there does what they did, with their rule for the pieces and as the same entry
+ * of the lists, and leads where they led. */
+export const tapped = (exits: readonly EditableExit[]): WorkflowEdit[] => {
+  const pressed = { new: 0 };
+  const [of] = exits;
+  const does = { steps: stepsOf(of), like: of.id };
+  return [
+    ...exit(pressed, "release", keysOfExit(of), { circle: of.to }, does),
+    stepsOfBox(exits, []),
+    ...exits.map(({ id }) => ({
+      op: "set_target" as const,
+      exit: id,
+      to: pressed,
+    })),
+  ];
+};
 
 const target = (to: string): WorkflowTarget =>
   to === NEW ? { new: 0 } : { circle: Number(to) };

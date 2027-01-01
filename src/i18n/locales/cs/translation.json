@@ -3526,7 +3526,7 @@
           "release": "puštění"
         },
         "eventIs": {
-          "tap": "Stisknout klávesu a hned ji zase pustit.",
+          "tap": "Stisknout klávesu a hned ji zase pustit. Akce proběhnou při puštění.",
           "press": "Jen stisknutí, když se při podržení a při puštění má stát pokaždé něco jiného.",
           "time": "Klávesa zůstane dole, dokud neuplyne doba podržení; pak se stane to, co tu vybereš.",
           "release": "Klávesa jde zase nahoru."
@@ -3577,9 +3577,9 @@
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
           "holdFromUp": "Klávesa tady není stisknutá. Chceš-li nahrávat při podržení, vyber „{{press}}“, které vede do samostatného stavu, ne do klidu, a potom „{{release}}“.",
           "holdOver": "Doba podržení tady už uplynula.",
-          "holdRecording": "Tady už nahrávání běží, podržení tedy žádné nezačne.",
-          "twoBoxes": "Bez volby „Kompaktní zobrazení“ jsou to dva přechody: stisknutí a puštění."
+          "releasedBehind": "Za tímto přechodem už je další, pro puštění klávesy. Změň ten, pokud se má při puštění stát něco jiného."
         },
+        "twoBoxes": "Bez volby „Kompaktní zobrazení“ jsou to dva přechody: stisknutí a puštění.",
         "addRelease": "Přidat puštění",
         "stillMissing": "Ještě je třeba vybrat: {{what}}.",
         "notSaved": "Zatím neuloženo",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Týká se to: {{boxes}}.",
         "short": "(zatím neběží)",
         "release": "Chybí „{{release}}“ {{circle}}.",
-        "releaseAtRest": "V klidu by {{key}} byla pořád stisknutá. Chybí mezi tím stav, ze kterého „{{release}}“ vede do klidu.",
+        "releaseAtRest": "V klidu by {{key}} byla pořád stisknutá. Nech přechod vést do nového stavu; odtud „{{release}}“ vede do klidu.",
         "noKeyEnds": "Žádná klávesa neukončí nahrávání {{circle}}.",
         "endOfRecording": "Nahrávání by běželo dál. Chybí „{{finish}}“ nebo „{{discard}}“.",
         "wayToRest": "Zpět do klidu {{circle}} nevede žádná cesta.",

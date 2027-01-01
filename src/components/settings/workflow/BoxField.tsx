@@ -21,12 +21,12 @@ import type { Chosen } from "./followPicture";
 import { GoesAlong } from "./GoesAlong";
 import { HoldTime } from "./HoldTime";
 import { KeyForm } from "./KeyForm";
-import { entriesOf, keysNow } from "./landing";
+import { entriesOf, keysNow, releaseOf } from "./landing";
 import { LeadsTo } from "./LeadsTo";
 import { circleNumbered, phaseAt } from "./pictureWalk";
 import {
   allCalled,
-  eventsForBox,
+  eventsFor,
   eventsOfWhole,
   isBothHalves,
   keysDownAt,
@@ -35,7 +35,7 @@ import {
 import { missingOf, stoppedKeys } from "./notRunning";
 import { RemoveBox } from "./RemoveBox";
 import { RunsHere } from "./RunsHere";
-import { leadingTo, NEW, restAndNewFirst } from "./stateExit";
+import { leadingTo, NEW, restAndNewFirst, tapped } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { WarningSign } from "./WarningSign";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
@@ -164,21 +164,27 @@ export const BoxField: React.FC<
   const called = press
     ? allCalled(editing, exit.from)
     : (circleNumbered(drawn, box.from)?.called ?? []);
-  const events = eventsForBox(keysDownAt(editing, called), exit, runs);
+  const events = eventsFor(keysDownAt(editing, called), exit.keys ?? "", runs, {
+    on: exit.on,
+    released: releaseOf(drawn, box) !== undefined,
+  });
+  /** A tap shown as one is changed at its release; of any other box that is to
+   * be one, the press is what stays. */
   const eventEdit = (to: FormEvent): WorkflowEdit =>
-    several(
-      exits.flatMap(({ id, keys, more_keys }): WorkflowEdit[] => [
+    several([
+      ...(isBothHalves(to) && !press ? tapped(exits) : []),
+      ...exits.flatMap(({ id, keys, more_keys }): WorkflowEdit[] => [
         {
           op: "set_event",
           exit: id,
-          on: isBothHalves(to) ? "release" : to,
+          on: !isBothHalves(to) ? to : press ? "release" : "press",
           keys,
         },
         ...(more_keys?.length
           ? [{ op: "set_keys" as const, exit: id, keys: [keys!, ...more_keys] }]
           : []),
       ]),
-    );
+    ]);
   const changeEvent = (edit: WorkflowEdit) =>
     void onEdit(edit).then((done) => {
       if (done) onOpened({ ...opened, steps: [] });

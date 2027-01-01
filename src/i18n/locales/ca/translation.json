@@ -3526,7 +3526,7 @@
           "release": "deixar anar"
         },
         "eventIs": {
-          "tap": "Prémer la tecla i deixar-la anar de seguida.",
+          "tap": "Prémer la tecla i deixar-la anar de seguida. Les accions passen en deixar-la anar.",
           "press": "Només el moment de prémer, quan mantenir la tecla premuda i deixar-la anar han de fer coses diferents.",
           "time": "La tecla es queda premuda fins que s'acaba el temps de manteniment; llavors passa el que trieu aquí.",
           "release": "La tecla torna a pujar."
@@ -3577,9 +3577,9 @@
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",
           "holdFromUp": "La tecla aquí no està premuda. Per enregistrar mentre es manté premuda, tria «{{press}}», que porti a un estat propi, no al repòs, i després «{{release}}».",
           "holdOver": "Aquí el temps de manteniment ja ha passat.",
-          "holdRecording": "Aquí ja hi ha una gravació en marxa; mantenir premut no n'inicia cap.",
-          "twoBoxes": "Sense «Vista compacta» són dues transicions: prémer i deixar anar."
+          "releasedBehind": "Darrere d'aquesta transició ja n'hi ha una per a deixar anar la tecla. Canvia aquella si en deixar-la anar ha de passar una altra cosa."
         },
+        "twoBoxes": "Sense «Vista compacta» són dues transicions: prémer i deixar anar.",
         "addRelease": "Afegeix el moment de deixar anar",
         "stillMissing": "Encara cal triar: {{what}}.",
         "notSaved": "Encara no s'ha desat",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Això afecta {{boxes}}.",
         "short": "(encara no funciona)",
         "release": "Falta «{{release}}» a {{circle}}.",
-        "releaseAtRest": "En repòs, {{key}} encara estaria premuda. Falta un estat intermedi des del qual «{{release}}» porti al repòs.",
+        "releaseAtRest": "En repòs, {{key}} encara estaria premuda. Fes que la transició porti a un estat nou; des d'allà «{{release}}» porta al repòs.",
         "noKeyEnds": "A {{circle}} cap tecla no acaba l'enregistrament.",
         "endOfRecording": "L'enregistrament continuaria. Falta «{{finish}}» o «{{discard}}».",
         "wayToRest": "Cap camí no torna de {{circle}} al repòs.",

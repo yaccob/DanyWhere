@@ -3526,7 +3526,7 @@
           "release": "felengedés"
         },
         "eventIs": {
-          "tap": "A billentyű lenyomása és azonnali felengedése.",
+          "tap": "A billentyű lenyomása és azonnali felengedése. A műveletek felengedéskor történnek.",
           "press": "Csak a lenyomás, ha nyomva tartáskor és felengedéskor más-más dolognak kell történnie.",
           "time": "A billentyű lenyomva marad, amíg a tartási idő le nem jár; utána az történik, amit itt választasz.",
           "release": "A billentyű újra felemelkedik."
@@ -3577,9 +3577,9 @@
           "isUp": "A billentyű itt nincs lenyomva. Előbb le kell nyomni.",
           "holdFromUp": "A billentyű itt nincs lenyomva. Ha nyomva tartás közben szeretnél felvenni, válaszd ezt: „{{press}}”, amely külön állapotba vezet, nem nyugalomba, majd ezt: „{{release}}”.",
           "holdOver": "A nyomva tartás ideje itt már letelt.",
-          "holdRecording": "Itt már fut egy felvétel, a nyomva tartás ezért nem indít újat.",
-          "twoBoxes": "„Tömör nézet” nélkül ez két átmenet: lenyomás és felengedés."
+          "releasedBehind": "Az átmenet után már van egy másik a billentyű felengedésére. Azt módosítsd, ha felengedéskor másnak kell történnie."
         },
+        "twoBoxes": "„Tömör nézet” nélkül ez két átmenet: lenyomás és felengedés.",
         "addRelease": "Felengedés hozzáadása",
         "stillMissing": "Még ki kell választani: {{what}}.",
         "notSaved": "Még nincs mentve",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Ez a következőkre vonatkozik: {{boxes}}.",
         "short": "(még nem fut le)",
         "release": "A(z) {{circle}} hiányzik a(z) „{{release}}”.",
-        "releaseAtRest": "Nyugalomban a(z) {{key}} még le lenne nyomva. Hiányzik egy közbülső állapot, amelyből a(z) „{{release}}” nyugalomba vezet.",
+        "releaseAtRest": "Nyugalomban a(z) {{key}} még le lenne nyomva. Vezesd az átmenetet egy új állapotba; onnan a(z) „{{release}}” nyugalomba vezet.",
         "noKeyEnds": "Egyetlen billentyű sem fejezi be a felvételt {{circle}}.",
         "endOfRecording": "A felvétel tovább futna. Hiányzik ez: „{{finish}}” vagy „{{discard}}”.",
         "wayToRest": "A(z) {{circle}} nem vezet út vissza nyugalomba.",

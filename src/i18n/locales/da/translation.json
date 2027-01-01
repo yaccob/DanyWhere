@@ -3526,7 +3526,7 @@
           "release": "slip"
         },
         "eventIs": {
-          "tap": "Tryk på tasten, og slip den med det samme.",
+          "tap": "Tryk på tasten, og slip den med det samme. Handlingerne sker, når du slipper.",
           "press": "Kun selve trykket, når der skal ske noget forskelligt, når du holder tasten, og når du slipper den.",
           "time": "Tasten bliver nede, til holdetiden er gået; så sker det, du vælger her.",
           "release": "Tasten går op igen."
@@ -3577,9 +3577,9 @@
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",
           "holdFromUp": "Tasten er ikke trykket ned her. For at optage, mens den holdes nede, skal du vælge »{{press}}«, der fører til en særskilt tilstand, ikke til hvile, og derefter »{{release}}«.",
           "holdOver": "Holdetiden er allerede gået her.",
-          "holdRecording": "Her kører allerede en optagelse, så at holde tasten nede starter ingen.",
-          "twoBoxes": "Uden »Kompakt visning« er det to overgange: tryk ned og slip."
+          "releasedBehind": "Efter denne overgang er der allerede en for at slippe tasten. Ret den, hvis der skal ske noget andet, når du slipper."
         },
+        "twoBoxes": "Uden »Kompakt visning« er det to overgange: tryk ned og slip.",
         "addRelease": "Tilføj slip af tasten",
         "stillMissing": "Mangler at blive valgt: {{what}}.",
         "notSaved": "Ikke gemt endnu",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Det gælder {{boxes}}.",
         "short": "(kører ikke endnu)",
         "release": "»{{release}}« mangler i {{circle}}.",
-        "releaseAtRest": "I hvile ville {{key}} stadig være trykket ned. Der mangler en tilstand imellem, hvorfra »{{release}}« fører til hvile.",
+        "releaseAtRest": "I hvile ville {{key}} stadig være trykket ned. Lad overgangen føre til en ny tilstand; derfra fører »{{release}}« til hvile.",
         "noKeyEnds": "Ingen tast afslutter optagelsen i {{circle}}.",
         "endOfRecording": "Optagelsen ville fortsætte. »{{finish}}« eller »{{discard}}« mangler.",
         "wayToRest": "Ingen vej fører fra {{circle}} tilbage til hvile.",

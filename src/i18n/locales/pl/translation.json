@@ -3526,7 +3526,7 @@
           "release": "puszczenie"
         },
         "eventIs": {
-          "tap": "Naciśnięcie klawisza i puszczenie go od razu.",
+          "tap": "Naciśnięcie klawisza i puszczenie go od razu. Akcje są wykonywane przy puszczeniu.",
           "press": "Samo naciśnięcie, gdy przytrzymanie i puszczenie klawisza mają robić co innego.",
           "time": "Klawisz pozostaje wciśnięty, aż minie czas przytrzymania; wtedy dzieje się to, co tu wybierzesz.",
           "release": "Klawisz wraca do góry."
@@ -3577,9 +3577,9 @@
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
           "holdFromUp": "Klawisz nie jest tu wciśnięty. Aby nagrywać, gdy jest przytrzymany, wybierz „{{press}}”, które prowadzi do osobnego stanu, a nie do spoczynku, a potem „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
-          "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
-          "twoBoxes": "Gdy „Widok kompaktowy” jest wyłączony, to są dwa przejścia: naciśnięcie i puszczenie."
+          "releasedBehind": "Za tym przejściem jest już przejście dla puszczenia klawisza. Zmień tamto, jeśli przy puszczeniu ma się dziać coś innego."
         },
+        "twoBoxes": "Gdy „Widok kompaktowy” jest wyłączony, to są dwa przejścia: naciśnięcie i puszczenie.",
         "addRelease": "Dodaj puszczenie",
         "stillMissing": "Do wybrania pozostaje: {{what}}.",
         "notSaved": "Jeszcze nie zapisano",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Dotyczy to: {{boxes}}.",
         "short": "(jeszcze nie działa)",
         "release": "W {{circle}} brakuje „{{release}}”.",
-        "releaseAtRest": "W spoczynku {{key}} byłby nadal wciśnięty. Brakuje stanu pośredniego, z którego „{{release}}” prowadzi do spoczynku.",
+        "releaseAtRest": "W spoczynku {{key}} byłby nadal wciśnięty. Niech przejście prowadzi do nowego stanu; stamtąd „{{release}}” prowadzi do spoczynku.",
         "noKeyEnds": "W {{circle}} żaden klawisz nie kończy nagrania.",
         "endOfRecording": "Nagrywanie trwałoby dalej. Brakuje „{{finish}}” lub „{{discard}}”.",
         "wayToRest": "Ze {{circle}} żadna droga nie prowadzi z powrotem do spoczynku.",

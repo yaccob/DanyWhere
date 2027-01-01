@@ -3526,7 +3526,7 @@
           "release": "soltar"
         },
         "eventIs": {
-          "tap": "Pressionar a tecla e soltá-la logo em seguida.",
+          "tap": "Pressionar a tecla e soltá-la logo em seguida. As ações acontecem ao soltar.",
           "press": "Só o momento de pressionar, quando segurar a tecla e soltá-la devem fazer coisas diferentes.",
           "time": "A tecla fica pressionada até o tempo de espera acabar; então acontece o que você escolher aqui.",
           "release": "A tecla volta a subir."
@@ -3577,9 +3577,9 @@
           "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",
           "holdFromUp": "A tecla não está pressionada aqui. Para gravar enquanto ela é mantida pressionada, escolha “{{press}}”, que leve a um estado próprio, não ao repouso, e depois “{{release}}”.",
           "holdOver": "Aqui o tempo de segurar já passou.",
-          "holdRecording": "Já há uma gravação em andamento aqui; segurar não inicia nenhuma.",
-          "twoBoxes": "Sem “Visualização compacta”, são duas transições: pressionar e soltar."
+          "releasedBehind": "Depois desta transição já há uma para soltar a tecla. Altere essa se algo diferente deve acontecer ao soltar."
         },
+        "twoBoxes": "Sem “Visualização compacta”, são duas transições: pressionar e soltar.",
         "addRelease": "Adicionar o momento de soltar",
         "stillMissing": "Ainda falta escolher: {{what}}.",
         "notSaved": "Ainda não salvo",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Isso se aplica a {{boxes}}.",
         "short": "(ainda não funciona)",
         "release": "Falta “{{release}}” {{circle}}.",
-        "releaseAtRest": "Em repouso, {{key}} ainda estaria pressionada. Falta um estado intermediário a partir do qual “{{release}}” leve ao repouso.",
+        "releaseAtRest": "Em repouso, {{key}} ainda estaria pressionada. Faça a transição levar a um novo estado; de lá “{{release}}” leva ao repouso.",
         "noKeyEnds": "Nenhuma tecla termina a gravação {{circle}}.",
         "endOfRecording": "A gravação continuaria. Falta “{{finish}}” ou “{{discard}}”.",
         "wayToRest": "Nenhum caminho leva {{circle}} de volta ao repouso.",

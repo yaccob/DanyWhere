@@ -3526,7 +3526,7 @@
           "release": "relâchement"
         },
         "eventIs": {
-          "tap": "Appuyer sur la touche et la relâcher aussitôt.",
+          "tap": "Appuyer sur la touche et la relâcher aussitôt. Les actions ont lieu au relâchement.",
           "press": "Seulement l'appui, quand maintenir la touche et la relâcher doivent faire des choses différentes.",
           "time": "La touche reste enfoncée jusqu'à la fin de la durée de maintien ; ensuite se produit ce que vous choisissez ici.",
           "release": "La touche remonte."
@@ -3577,9 +3577,9 @@
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",
           "holdFromUp": "La touche n'est pas enfoncée ici. Pour enregistrer pendant qu'elle est maintenue, choisissez « {{press}} », qui mène à un état distinct, pas au repos, puis « {{release}} ».",
           "holdOver": "Le temps de maintien est déjà écoulé ici.",
-          "holdRecording": "Un enregistrement est déjà en cours ici, le maintien n'en démarre donc aucun.",
-          "twoBoxes": "Sans « Vue compacte », ce sont deux transitions : appui et relâchement."
+          "releasedBehind": "Après cette transition, il y en a déjà une pour le relâchement de la touche. Modifiez celle-là si autre chose doit se produire au relâchement."
         },
+        "twoBoxes": "Sans « Vue compacte », ce sont deux transitions : appui et relâchement.",
         "addRelease": "Ajouter le relâchement",
         "stillMissing": "Reste à choisir : {{what}}.",
         "notSaved": "Pas encore enregistré",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Cela concerne {{boxes}}.",
         "short": "(ne fonctionne pas encore)",
         "release": "Il manque « {{release}} » dans {{circle}}.",
-        "releaseAtRest": "Au repos, {{key}} serait encore enfoncée. Il manque un état intermédiaire à partir duquel « {{release}} » mène au repos.",
+        "releaseAtRest": "Au repos, {{key}} serait encore enfoncée. Faites mener la transition à un nouvel état ; de là, « {{release}} » mène au repos.",
         "noKeyEnds": "Aucune touche ne termine l'enregistrement dans {{circle}}.",
         "endOfRecording": "L'enregistrement continuerait. Il manque « {{finish}} » ou « {{discard}} ».",
         "wayToRest": "Aucun chemin ne ramène de {{circle}} au repos.",

@@ -3526,7 +3526,7 @@
           "release": "nhả"
         },
         "eventIs": {
-          "tap": "Nhấn phím rồi nhả ra ngay.",
+          "tap": "Nhấn phím rồi nhả ra ngay. Các hành động xảy ra khi nhả phím.",
           "press": "Chỉ riêng lúc nhấn, khi giữ phím và nhả phím cần làm những việc khác nhau.",
           "time": "Phím vẫn được giữ cho đến khi hết thời gian giữ; sau đó điều bạn chọn ở đây sẽ xảy ra.",
           "release": "Phím bật lên trở lại."
@@ -3577,9 +3577,9 @@
           "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",
           "holdFromUp": "Phím không được nhấn ở đây. Để ghi âm trong lúc giữ phím, hãy chọn “{{press}}” dẫn đến một trạng thái riêng, không phải nghỉ, rồi chọn “{{release}}”.",
           "holdOver": "Thời gian giữ ở đây đã hết.",
-          "holdRecording": "Ở đây đã có bản ghi âm đang chạy, nên giữ phím không bắt đầu bản nào.",
-          "twoBoxes": "Không có “Chế độ xem gọn” thì đây là hai chuyển tiếp: nhấn xuống và nhả ra."
+          "releasedBehind": "Sau chuyển tiếp này đã có một chuyển tiếp cho việc nhả phím. Hãy thay đổi chuyển tiếp đó nếu khi nhả phím cần xảy ra việc khác."
         },
+        "twoBoxes": "Không có “Chế độ xem gọn” thì đây là hai chuyển tiếp: nhấn xuống và nhả ra.",
         "addRelease": "Thêm lúc nhả phím",
         "stillMissing": "Còn phải chọn: {{what}}.",
         "notSaved": "Chưa lưu",
@@ -3611,7 +3611,7 @@
         "atBoxes": "{{why}} Điều này áp dụng cho {{boxes}}.",
         "short": "(chưa chạy)",
         "release": "Thiếu “{{release}}” trong {{circle}}.",
-        "releaseAtRest": "Khi nghỉ, {{key}} vẫn còn được nhấn. Thiếu một trạng thái ở giữa, từ đó “{{release}}” dẫn đến nghỉ.",
+        "releaseAtRest": "Khi nghỉ, {{key}} vẫn còn được nhấn. Hãy cho chuyển tiếp dẫn đến một trạng thái mới; từ đó “{{release}}” dẫn đến nghỉ.",
         "noKeyEnds": "Không phím nào kết thúc bản ghi âm trong {{circle}}.",
         "endOfRecording": "Bản ghi âm sẽ tiếp tục chạy. Còn thiếu “{{finish}}” hoặc “{{discard}}”.",
         "wayToRest": "Không có đường nào từ {{circle}} quay về nghỉ.",
