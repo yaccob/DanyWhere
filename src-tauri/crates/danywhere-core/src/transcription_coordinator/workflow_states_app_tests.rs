@@ -87,6 +87,8 @@ pub struct App {
     pub by_lists: bool,
     /// Whether the microphone opens.
     pub opens: bool,
+    /// Whether it is open, where a test says so.
+    pub microphone: Option<bool>,
     pub did: Vec<String>,
     /// The key each recording was stopped with, as the app is told it.
     pub ended_with: Vec<String>,
@@ -153,6 +155,7 @@ impl App {
             by_rules,
             by_lists: false,
             opens: true,
+            microphone: None,
             did: Vec::new(),
             ended_with: Vec::new(),
             ended: Vec::new(),

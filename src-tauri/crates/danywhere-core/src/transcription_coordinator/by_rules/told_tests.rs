@@ -582,6 +582,9 @@ impl EffectRunner for Shared {
             "cancel".into()
         });
     }
+    fn records(&mut self) -> Option<bool> {
+        self.app().microphone
+    }
     fn phase(&mut self, phase: RecordingPhase) {
         self.app().hears(Word::Phase(phase));
         if phase == RecordingPhase::StartFailed {
