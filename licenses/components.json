@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "2efc8973538c4eec6e0a99393dad72ffced519738e5770db47b7d4bd66fd5d03"
+    "sha256": "df201cb70ba6dd9a5390559796466abef4570c5d72d7c86ec555f9c8397dedac"
   },
   "cargo": {
     "targets": [
@@ -2870,7 +2870,7 @@
       },
       {
         "name": "zbus",
-        "version": "5.19.2",
+        "version": "5.19.3",
         "license": "MIT"
       },
       {
