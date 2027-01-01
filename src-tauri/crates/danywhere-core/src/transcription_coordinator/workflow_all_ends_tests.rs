@@ -9,7 +9,7 @@
 //! the profile comes to the front. Nothing A says makes one, so A says the opposite.
 
 use super::*;
-use crate::start_keys::service_end;
+use crate::start_keys::{service_end, service_start_binding};
 use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 use PostProcessMode::{Always, Never, WithInstructionKey};
 
@@ -113,6 +113,8 @@ enum Begun {
     /// Its key is still down as the recording ends.
     Held,
     ByCommand,
+    /// By a service of the system, so the recording belongs to no workflow.
+    ByService,
 }
 
 /// When the profile B comes to the front.
@@ -121,6 +123,8 @@ enum Comes {
     /// Not at all: A is in front all along.
     Alone,
     During,
+    /// While the instruction shortcut that ends the recording is down.
+    WhileDown,
     /// During the recording, and the run hears of it only after the end.
     Unheard,
     /// Before the recording begins, whose start waits for the dictation at work.
@@ -156,6 +160,8 @@ enum To {
     /// The language model of A or of B makes what goes in.
     ModelOfA,
     ModelOfB,
+    /// That of B, by the entry of its instruction shortcut.
+    InstructionOfB,
     /// The recording goes on: that ends none.
     RunsOn,
     /// Whatever else.
@@ -206,11 +212,14 @@ fn played(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> To {
             Begun::Tapped => desk.tap(HERE),
             Begun::Held => desk.press(HERE),
             Begun::ByCommand => desk.commanded(TOGGLE),
+            Begun::ByService => desk.command(Command::StartLocked {
+                binding_id: service_start_binding(&values(settings, a), false).expect("a start"),
+            }),
         }
     }
     desk.until(desk.now + 2 * HOLD_MS);
     match comes {
-        Comes::Alone => {}
+        Comes::Alone | Comes::WhileDown => {}
         Comes::During => desk.profile(b),
         Comes::Unheard => {
             let mut app = desk.shared.app();
@@ -232,6 +241,9 @@ fn played(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> To {
         End::Instruction(key) => {
             desk.press(key);
             desk.until(desk.now + 2 * HOLD_MS);
+            if comes == Comes::WhileDown {
+                desk.profile(b);
+            }
             desk.release(key);
         }
         End::Command(name) => desk.commanded(name),
@@ -254,9 +266,13 @@ fn played(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> To {
         (true, 0) => To::RunsOn,
         (false, 1) => {
             let Sent { to, reworked } = sent(&desk, [began, front, front]);
+            let instruction = &values(settings, b).instruction_keys[0].id;
+            let by = ends_with(&desk, began, front).end.id;
+            let by_it = by == format!("instruction:{instruction}");
             match (to.as_slice(), reworked) {
                 ([], false) => To::Nobody,
                 ([to], true) if to == provider_of(a) => To::ModelOfA,
+                ([to], true) if to == provider_of(b) && by_it => To::InstructionOfB,
                 ([to], true) if to == provider_of(b) => To::ModelOfB,
                 _ => To::Otherwise,
             }
@@ -367,8 +383,10 @@ fn a_key_ends_as_the_profile_in_front_says() {
         (on(HERE, NO), asks, Tapped, During, Press(HERE), RunsOn, "no key of B pressed: the recording runs on"),
         (on(HERE, NO), asks, Tapped, During, Press(ELSEWHERE), ModelOfB, "B's own key pressed asks"),
         (on(HERE, YES), and_holds(asks, false), Held, During, LetGo, Nobody, "another hold shortcut of B on the key doesn't"),
-        (on(HERE, NO), raw, Tapped, During, Instruction(INSTRUCT_ELSEWHERE), ModelOfB, "B's instruction"),
+        (on(HERE, NO), raw, Tapped, During, Instruction(INSTRUCT_ELSEWHERE), InstructionOfB, "B's instruction"),
         (on(HERE, NO), raw, Held, During, Instruction(INSTRUCT_HERE), ModelOfB, "A's instruction while A's key is down"),
+        (on(HERE, NO), own_ids(on(HERE, NO)), ByService, WhileDown, Instruction(INSTRUCT_HERE), InstructionOfB, "begun by a service: A's instruction, whose key is B's under another id"),
+        (on(HERE, NO), raw, ByService, WhileDown, Instruction(INSTRUCT_HERE), ModelOfB, "begun by a service: A's instruction, whose id is another key in B"),
         (NEW, never(asks), Tapped, During, Instruction(INSTRUCT_ELSEWHERE), RunsOn, "B never asks and has no instruction"),
         (returns(on(HERE, NO), true), own_ids(returns(asks, false)), Tapped, During, Press(RETURN), Nobody, "B's end shortcut on a key A has one on, too"),
         (returns(on(HERE, NO), true), own_ids(returns(asks, false)), Held, During, Press(RETURN), Nobody, "the same while A's key is down, whose keys are registered still"),
@@ -429,6 +447,10 @@ fn an_end_without_a_key_ends_as_the_profile_in_front_says() {
         (a, changed(return_first), Tapped, During, Button, Nobody, "the button, changed: B's first end shortcut, not its dictation's key"),
         (plain, asks, Tapped, During, Copy, ModelOfB, "copied: as a press of B's start shortcut"),
         (a, changed(raw), Held, During, Copy, Nobody, "copied, changed, A's key still down"),
+        (plain, own_ids(return_first), Tapped, During, Copy, ModelOfB, "copied, ids of B's own: as a press of its start shortcut, not by its first end shortcut"),
+        (only_holds(a), on(ELSEWHERE, [false, true]), Held, During, Copy, Nobody, "copied, A only holds: not as the hold shortcut of the same id on B's key"),
+        (only_holds(plain), own_ids(and_holds(raw, true)), Held, During, Copy, ModelOfB, "copied, A only holds: as B's hold shortcut on that key"),
+        (only_holds(plain), own_ids(and_holds(raw, true)), Held, Waiting, Copy, ModelOfB, "the same, the start waited"),
         (plain, asks, Tapped, During, Service(false), ModelOfB, "a service: as a press of B's start shortcut"),
         (a, changed(raw), Tapped, During, Service(false), Nobody, "a service, changed"),
         (plain, raw, Held, During, Service(true), ModelOfB, "the service that asks by itself"),
