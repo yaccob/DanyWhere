@@ -7,6 +7,7 @@
 //! A key reaches DanyWhere only where it is registered at that moment, as `profile_sync` says.
 
 use super::*;
+use danywhere_core::end_keys::end_id_of;
 use danywhere_core::instruction_keys::instruction_id_of;
 use danywhere_core::key_sides::same_press;
 
@@ -34,6 +35,8 @@ enum Instructs {
     Held,
     /// Held, and the dictation key goes up first.
     HeldLonger,
+    /// As `Tapped`; where the recording runs on, Return ends it, not the dictation key.
+    TappedThenReturn,
     /// Not at all: the dictation key goes up.
     Not,
 }
@@ -143,7 +146,10 @@ fn dictated(b: B, own_ids: bool, way: Instructs) -> String {
         let Some(binding) = binding else { return };
         match instruction_id_of(binding) {
             Some(id) => coordinator.send_instruction_key(id, keys, down, HOLD, now),
-            None => coordinator.send_input(binding, keys, down, HOLD, now),
+            None => match end_id_of(binding) {
+                Some(id) => coordinator.send_end_key(id, keys, down, HOLD, now),
+                None => coordinator.send_input(binding, keys, down, HOLD, now),
+            },
         }
     };
     let [dictates, instructs] = KEYS_OF_A;
@@ -169,6 +175,16 @@ fn dictated(b: B, own_ids: bool, way: Instructs) -> String {
         edge(binding, keys, false);
         long();
     }
+    let ran_on = if records() { "runs on, then " } else { "" };
+    if records() {
+        let keys = match way {
+            Instructs::TappedThenReturn => "return",
+            _ => dictates,
+        };
+        let ends = heard_by(keys);
+        edge(&ends, keys, true);
+        edge(&ends, keys, false);
+    }
     ports.expect_finished(Duration::from_secs(10), &format!("{b:?}, {way:?}"));
     let put_in = ports
         .take_events()
@@ -184,7 +200,7 @@ fn dictated(b: B, own_ids: bool, way: Instructs) -> String {
     assert_eq!(ports.entries().len(), 1, "{b:?}, {way:?}: it ends once");
     let instruction = entry.spoken_instruction;
     format!(
-        "{} + {}",
+        "{ran_on}{} + {}",
         put_in.unwrap_or_default(),
         instruction.unwrap_or_default()
     )
@@ -232,4 +248,13 @@ fn an_instruction_begins_in_another_profile_while_the_dictation_key_is_down() {
         (Elsewhere, HeldLonger, BY_B),
         (Never, Held, "hello + "),
     ]);
+}
+
+/// The recording hangs on the dictation key, which only starts one in B. Letting go of it
+/// ends the recording after an instruction that was tapped as well, as it did in 0.11.1.
+/// Where it runs on, the dictation key and Return are tried, one each.
+#[test]
+fn letting_go_of_the_dictation_key_ends_an_instruction_tapped_in_another_profile() {
+    use {Instructs::*, B::*};
+    check(&[(NoHold, Tapped, DONE), (NoHold, TappedThenReturn, DONE)]);
 }
