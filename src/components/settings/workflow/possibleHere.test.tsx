@@ -29,7 +29,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
 import { effectsOfCommand } from "./boxActions";
-import { eventsForNew, keysDownAt } from "./possibleHere";
+import { eventsFor, keysDownAt } from "./possibleHere";
 import { filled, impossible, NOTHING_CHOSEN } from "./stateExit";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -433,7 +433,7 @@ describe("what can happen to a key", () => {
       keys: "alt_left",
     });
     expect(
-      eventsForNew(keysDownAt(editing, [1]), form.keys, "idle").map(
+      eventsFor(keysDownAt(editing, [1]), form.keys, "idle").map(
         ({ on, cannot }) => [on, cannot],
       ),
     ).toEqual([
@@ -1160,7 +1160,7 @@ test("in German, with the user's keys", async () => {
   await click(field().getByRole("button", { name: "Übergang hinzufügen" }));
   await press(list("Ereignis"));
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
-    "tippenDrücken und gleich wieder loslassen. Ohne „Kompakte Darstellung“ sind das zwei Übergänge: drücken und loslassen.",
+    "tippenDrücken und gleich wieder loslassen. Die Aktionen geschehen beim Loslassen. Ohne „Kompakte Darstellung“ sind das zwei Übergänge: drücken und loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
     "festhaltenDie Taste ist hier nicht gedrückt. Um beim Festhalten aufzunehmen, wähl „niederdrücken“, das zu einem eigenen Zustand führt, nicht in die Ruhe, und danach „Loslassen dazu anlegen“.",
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
@@ -1194,7 +1194,7 @@ test("a key that is down on some ways only, as in an older workflow, isn't in th
   expect(impossible(editing, here, form)).toBe(null);
   // At rest every key is up.
   expect(
-    eventsForNew(keysDownAt(editing, [0]), "", "idle").flatMap((one) =>
+    eventsFor(keysDownAt(editing, [0]), "", "idle").flatMap((one) =>
       one.cannot === null ? [one.on] : [],
     ),
   ).toEqual(["tap", "press"]);

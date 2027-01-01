@@ -692,6 +692,8 @@ export const editedBy = (
         const ends = (one.steps as { do: string }[]).some(
           (step) => step.do === "stop_recording",
         );
+        // As the one it is like, with its rule for the pieces and its entry.
+        const liked = exits.find((exit) => exit.id === one.like);
         exits.push({
           id,
           from,
@@ -700,11 +702,9 @@ export const editedBy = (
           ms: null,
           to,
           steps: one.steps as JsonValue,
-          pieces: null,
-          end: ends
-            ? (exits.find((exit) => exit.id === one.like)?.end ?? `own ${id}`)
-            : null,
-          entry: null,
+          pieces: liked?.pieces ?? null,
+          end: ends ? (liked?.end ?? `own ${id}`) : null,
+          entry: ends ? (liked?.entry ?? null) : null,
         });
         return;
       }
@@ -748,6 +748,7 @@ export const editedBy = (
                 ...exit,
                 steps: of,
                 end: !ends ? null : end !== null && !isTaken(end) ? end : own,
+                entry: ends ? exit.entry : null,
               }
             : exit,
         );

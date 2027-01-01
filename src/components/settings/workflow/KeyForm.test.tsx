@@ -424,13 +424,20 @@ describe("a box is one entry", () => {
 
   test("the field shows the box that was clicked, not the other half of its tap", async () => {
     await show(PLAN);
-    for (const [clicked, name, on, to] of [
-      ["press ⌥ Space", "“press ⌥ Space” in rest (0)", "press down", "state 1"],
+    for (const [clicked, name, on, to, why] of [
+      [
+        "press ⌥ Space",
+        "“press ⌥ Space” in rest (0)",
+        "press down",
+        "state 1",
+        "there is already one for letting go of the key",
+      ],
       [
         "release ⌥ Space",
         "“release ⌥ Space” in state 1",
         "let go",
         "state 2 · Off",
+        "⌥ Space is already down here.",
       ],
     ]) {
       await openBox(clicked);
@@ -438,7 +445,7 @@ describe("a box is one entry", () => {
       expect(screen.getAllByTestId("box-steps").length).toBe(1);
       const tap = await optionNamed(list("Event"), "tap");
       expect(tap.grey).toBe(true);
-      expect(tap.text).toContain("these are two transitions");
+      expect(tap.text).toContain(why);
     }
     expect(edits()).toBe(0);
     expect(rawTextIn()).toEqual([]);
@@ -736,7 +743,7 @@ describe("a new box", () => {
     ]);
   });
 
-  test("where a recording runs already, holding a key isn't said to start one", async () => {
+  test("where a recording runs already, holding a key isn't said to record", async () => {
     await show(PLAN);
     await openState("5");
     await press(button("Add a Transition"));
@@ -745,8 +752,9 @@ describe("a new box", () => {
     const hold = await optionNamed(list("Event"), "hold");
     expect(hold.grey).toBe(true);
     expect(hold.text).toContain(
-      "A recording is already running here, so holding the key starts none.",
+      "The key isn't pressed here. It has to be pressed first.",
     );
+    expect(hold.text).not.toContain("To record");
   });
 
   test("no text is proposed, also at a key that types a letter", async () => {

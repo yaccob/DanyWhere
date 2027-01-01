@@ -459,6 +459,7 @@ mod previous;
 mod release_instead;
 mod shared_release;
 mod taking_away;
+mod tap_instead;
 mod to_be_continued;
 mod undone_form;
 mod unheard_ends;

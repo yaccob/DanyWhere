@@ -612,7 +612,7 @@ describe("a new box", () => {
     expect(doesNow()).toBe(ONLY_LEADS);
   });
 
-  test("can't be held to start a recording where one runs, and that is why", async () => {
+  test("can't be held while it is up, and that is why, where a recording runs too", async () => {
     await show(PLAN);
     await newBox(5);
     await chooseKey("F9");
@@ -620,10 +620,10 @@ describe("a new box", () => {
     const hold = options().find((one) => labelOf(one) === "hold")!;
     expect(hold.getAttribute("aria-disabled")).toBe("true");
     expect(hold.textContent).toContain(
-      "A recording is already running here, so holding the key starts none.",
+      "The key isn't pressed here. It has to be pressed first.",
     );
-    // Nothing to be started is advised where a recording runs already.
-    expect(hold.textContent).not.toContain("start the recording");
+    // No recording is advised where one runs already.
+    expect(hold.textContent).not.toContain("To record");
   });
 
   test("pressed down, is open once it is added, and no form for what comes next", async () => {

@@ -627,11 +627,11 @@ test("a key left down at rest is said with the box that leads there", async () =
   );
   await open("box", "press F5");
   expect(said()).toBe(
-    "Doesn’t run yet: “press F6” in state 1 doesn’t run. At rest F6 would still be down. A state in between is missing, from which “release F6” leads to rest.",
+    "Doesn’t run yet: “press F6” in state 1 doesn’t run. At rest F6 would still be down. Have the transition lead to a new state; from there “release F6” leads to rest.",
   );
   await open("box", "press F6");
   expect(said()).toBe(
-    "Doesn’t run yet: At rest F6 would still be down. A state in between is missing, from which “release F6” leads to rest.",
+    "Doesn’t run yet: At rest F6 would still be down. Have the transition lead to a new state; from there “release F6” leads to rest.",
   );
 });
 
@@ -646,7 +646,7 @@ test("an end into rest lacks the state in between, also with its key's release d
   );
   await open("box", "press F9");
   expect(said()).toBe(
-    "Doesn’t run yet: At rest F9 would still be down. A state in between is missing, from which “release F9” leads to rest.",
+    "Doesn’t run yet: At rest F9 would still be down. Have the transition lead to a new state; from there “release F9” leads to rest.",
   );
   cleanup();
   await switchTestLanguage("de");
@@ -659,7 +659,7 @@ test("an end into rest lacks the state in between, also with its key's release d
   );
   await open("box", "F9");
   expect(said()).toBe(
-    "Läuft noch nicht: In der Ruhe wäre F9 noch gedrückt. Dazwischen fehlt ein Zustand, von dem „F9 loslassen“ in die Ruhe führt.",
+    "Läuft noch nicht: In der Ruhe wäre F9 noch gedrückt. Lass den Übergang zu einem neuen Zustand führen; von dort führt „F9 loslassen“ in die Ruhe.",
   );
 });
 

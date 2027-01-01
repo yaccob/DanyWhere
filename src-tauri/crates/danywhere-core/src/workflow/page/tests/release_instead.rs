@@ -75,9 +75,9 @@ impl Change {
 }
 
 /// Boxes by their id.
-type Boxes = BTreeMap<String, EditableExit>;
+pub(super) type Boxes = BTreeMap<String, EditableExit>;
 
-fn boxes(page: &Page) -> Boxes {
+pub(super) fn boxes(page: &Page) -> Boxes {
     let exits = page.reads().exits.into_iter();
     exits.map(|exit| (exit.id.clone(), exit)).collect()
 }
@@ -90,7 +90,10 @@ fn others(boxes: &Boxes, changed: &str) -> Boxes {
 }
 
 /// A new installation's workflow on `platform` and each template's, by name.
-fn workflows(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(String, Page)> {
+pub(super) fn workflows(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<(String, Page)> {
     let named = |name: &str| format!("{name} on {platform:?} {library:?}");
     let factory = Page::new(platform, library);
     let mut found = vec![(named("factory"), factory.copy())];
@@ -105,7 +108,7 @@ fn workflows(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(Str
 
 /// Those of `boxes` that wait for a press which can be a release as well: "any
 /// other key" can't.
-fn presses(boxes: &Boxes) -> impl Iterator<Item = &EditableExit> {
+pub(super) fn presses(boxes: &Boxes) -> impl Iterator<Item = &EditableExit> {
     boxes
         .values()
         .filter(|exit| exit.on == "press" && exit.keys.as_deref() != Some(OTHER_KEY))
@@ -119,7 +122,7 @@ fn let_go(page: &Page, press: &EditableExit) -> Page {
 }
 
 /// Runs `check` as on each system, beside each other.
-fn on_each_system(check: impl Fn(KeyPlatform) + Sync) {
+pub(super) fn on_each_system(check: impl Fn(KeyPlatform) + Sync) {
     std::thread::scope(|scope| {
         for platform in SYSTEMS {
             let check = &check;

@@ -1,0 +1,830 @@
+[
+  {
+    "name": "one key, to rest",
+    "open": "w3",
+    "before": [
+      {
+        "id": "w1",
+        "from": 0,
+        "on": "press",
+        "keys": "f9",
+        "to": 1,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "from": 1,
+        "on": "release",
+        "keys": "f9",
+        "to": 2
+      },
+      {
+        "id": "w3",
+        "from": 2,
+        "on": "press",
+        "keys": "return",
+        "to": 0,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          },
+          {
+            "do": "append_typed"
+          }
+        ],
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      }
+    ],
+    "edit": {
+      "op": "several",
+      "edits": [
+        {
+          "op": "add_exit",
+          "from": {
+            "new": 0
+          },
+          "on": "release",
+          "keys": "return",
+          "to": {
+            "circle": 0
+          },
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "append_typed"
+            }
+          ],
+          "like": "w3"
+        },
+        {
+          "op": "set_steps_of_end",
+          "exit": "w3",
+          "steps": []
+        },
+        {
+          "op": "set_target",
+          "exit": "w3",
+          "to": {
+            "new": 0
+          }
+        },
+        {
+          "op": "set_event",
+          "exit": "w3",
+          "on": "press",
+          "keys": "return"
+        }
+      ]
+    },
+    "after": [
+      {
+        "id": "w1",
+        "from": 0,
+        "on": "press",
+        "keys": "f9",
+        "to": 1,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "from": 1,
+        "on": "release",
+        "keys": "f9",
+        "to": 2
+      },
+      {
+        "id": "w3",
+        "from": 2,
+        "on": "press",
+        "keys": "return",
+        "to": 3,
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      },
+      {
+        "id": "w4",
+        "from": 3,
+        "on": "release",
+        "keys": "return",
+        "to": 0,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          },
+          {
+            "do": "append_typed"
+          }
+        ],
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "two keys, to rest",
+    "open": "w3",
+    "before": [
+      {
+        "id": "w1",
+        "from": 0,
+        "on": "press",
+        "keys": "f9",
+        "to": 1,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "from": 1,
+        "on": "release",
+        "keys": "f9",
+        "to": 2
+      },
+      {
+        "id": "w3",
+        "from": 2,
+        "on": "press",
+        "keys": "return",
+        "more_keys": ["space"],
+        "to": 0,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          },
+          {
+            "do": "append_typed"
+          }
+        ],
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      }
+    ],
+    "edit": {
+      "op": "several",
+      "edits": [
+        {
+          "op": "add_exit",
+          "from": {
+            "new": 0
+          },
+          "on": "release",
+          "keys": "return",
+          "to": {
+            "circle": 0
+          },
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "append_typed"
+            }
+          ],
+          "like": "w3"
+        },
+        {
+          "op": "set_keys",
+          "keys": ["return", "space"]
+        },
+        {
+          "op": "set_steps_of_end",
+          "exit": "w3",
+          "steps": []
+        },
+        {
+          "op": "set_target",
+          "exit": "w3",
+          "to": {
+            "new": 0
+          }
+        },
+        {
+          "op": "set_event",
+          "exit": "w3",
+          "on": "press",
+          "keys": "return"
+        },
+        {
+          "op": "set_keys",
+          "exit": "w3",
+          "keys": ["return", "space"]
+        }
+      ]
+    },
+    "after": [
+      {
+        "id": "w1",
+        "from": 0,
+        "on": "press",
+        "keys": "f9",
+        "to": 1,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "from": 1,
+        "on": "release",
+        "keys": "f9",
+        "to": 2
+      },
+      {
+        "id": "w3",
+        "from": 2,
+        "on": "press",
+        "keys": "return",
+        "more_keys": ["space"],
+        "to": 3,
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      },
+      {
+        "id": "w4",
+        "from": 3,
+        "on": "release",
+        "keys": "return",
+        "more_keys": ["space"],
+        "to": 0,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          },
+          {
+            "do": "append_typed"
+          }
+        ],
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "one key, to a state with further ways out",
+    "open": "w3",
+    "before": [
+      {
+        "id": "w1",
+        "from": 0,
+        "on": "press",
+        "keys": "f9",
+        "to": 1,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "from": 1,
+        "on": "release",
+        "keys": "f9",
+        "to": 2
+      },
+      {
+        "id": "w3",
+        "from": 2,
+        "on": "press",
+        "keys": "return",
+        "to": 3,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          },
+          {
+            "do": "append_typed"
+          }
+        ],
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      },
+      {
+        "id": "w4",
+        "from": 3,
+        "on": "press",
+        "keys": "f7",
+        "to": 4
+      },
+      {
+        "id": "w5",
+        "from": 4,
+        "on": "release",
+        "keys": "f7",
+        "to": 0
+      },
+      {
+        "id": "w6",
+        "from": 3,
+        "on": "press",
+        "keys": "f8",
+        "to": 5,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w7",
+        "from": 5,
+        "on": "release",
+        "keys": "f8",
+        "to": 2
+      }
+    ],
+    "edit": {
+      "op": "several",
+      "edits": [
+        {
+          "op": "add_exit",
+          "from": {
+            "new": 0
+          },
+          "on": "release",
+          "keys": "return",
+          "to": {
+            "circle": 3
+          },
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "append_typed"
+            }
+          ],
+          "like": "w3"
+        },
+        {
+          "op": "set_steps_of_end",
+          "exit": "w3",
+          "steps": []
+        },
+        {
+          "op": "set_target",
+          "exit": "w3",
+          "to": {
+            "new": 0
+          }
+        },
+        {
+          "op": "set_event",
+          "exit": "w3",
+          "on": "press",
+          "keys": "return"
+        }
+      ]
+    },
+    "after": [
+      {
+        "id": "w1",
+        "from": 0,
+        "on": "press",
+        "keys": "f9",
+        "to": 1,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "from": 1,
+        "on": "release",
+        "keys": "f9",
+        "to": 2
+      },
+      {
+        "id": "w3",
+        "from": 2,
+        "on": "press",
+        "keys": "return",
+        "to": 6,
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      },
+      {
+        "id": "w4",
+        "from": 3,
+        "on": "press",
+        "keys": "f7",
+        "to": 4
+      },
+      {
+        "id": "w5",
+        "from": 4,
+        "on": "release",
+        "keys": "f7",
+        "to": 0
+      },
+      {
+        "id": "w6",
+        "from": 3,
+        "on": "press",
+        "keys": "f8",
+        "to": 5,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w7",
+        "from": 5,
+        "on": "release",
+        "keys": "f8",
+        "to": 2
+      },
+      {
+        "id": "w8",
+        "from": 6,
+        "on": "release",
+        "keys": "return",
+        "to": 3,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          },
+          {
+            "do": "append_typed"
+          }
+        ],
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "two keys, to a state with further ways out",
+    "open": "w3",
+    "before": [
+      {
+        "id": "w1",
+        "from": 0,
+        "on": "press",
+        "keys": "f9",
+        "to": 1,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "from": 1,
+        "on": "release",
+        "keys": "f9",
+        "to": 2
+      },
+      {
+        "id": "w3",
+        "from": 2,
+        "on": "press",
+        "keys": "return",
+        "more_keys": ["space"],
+        "to": 3,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          },
+          {
+            "do": "append_typed"
+          }
+        ],
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      },
+      {
+        "id": "w4",
+        "from": 3,
+        "on": "press",
+        "keys": "f7",
+        "to": 4
+      },
+      {
+        "id": "w5",
+        "from": 4,
+        "on": "release",
+        "keys": "f7",
+        "to": 0
+      },
+      {
+        "id": "w6",
+        "from": 3,
+        "on": "press",
+        "keys": "f8",
+        "to": 5,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w7",
+        "from": 5,
+        "on": "release",
+        "keys": "f8",
+        "to": 2
+      }
+    ],
+    "edit": {
+      "op": "several",
+      "edits": [
+        {
+          "op": "add_exit",
+          "from": {
+            "new": 0
+          },
+          "on": "release",
+          "keys": "return",
+          "to": {
+            "circle": 3
+          },
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            },
+            {
+              "do": "append_typed"
+            }
+          ],
+          "like": "w3"
+        },
+        {
+          "op": "set_keys",
+          "keys": ["return", "space"]
+        },
+        {
+          "op": "set_steps_of_end",
+          "exit": "w3",
+          "steps": []
+        },
+        {
+          "op": "set_target",
+          "exit": "w3",
+          "to": {
+            "new": 0
+          }
+        },
+        {
+          "op": "set_event",
+          "exit": "w3",
+          "on": "press",
+          "keys": "return"
+        },
+        {
+          "op": "set_keys",
+          "exit": "w3",
+          "keys": ["return", "space"]
+        }
+      ]
+    },
+    "after": [
+      {
+        "id": "w1",
+        "from": 0,
+        "on": "press",
+        "keys": "f9",
+        "to": 1,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "from": 1,
+        "on": "release",
+        "keys": "f9",
+        "to": 2
+      },
+      {
+        "id": "w3",
+        "from": 2,
+        "on": "press",
+        "keys": "return",
+        "more_keys": ["space"],
+        "to": 6,
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      },
+      {
+        "id": "w4",
+        "from": 3,
+        "on": "press",
+        "keys": "f7",
+        "to": 4
+      },
+      {
+        "id": "w5",
+        "from": 4,
+        "on": "release",
+        "keys": "f7",
+        "to": 0
+      },
+      {
+        "id": "w6",
+        "from": 3,
+        "on": "press",
+        "keys": "f8",
+        "to": 5,
+        "steps": [
+          {
+            "do": "start_recording"
+          }
+        ]
+      },
+      {
+        "id": "w7",
+        "from": 5,
+        "on": "release",
+        "keys": "f8",
+        "to": 2
+      },
+      {
+        "id": "w8",
+        "from": 6,
+        "on": "release",
+        "keys": "return",
+        "more_keys": ["space"],
+        "to": 3,
+        "steps": [
+          {
+            "do": "stop_recording"
+          },
+          {
+            "do": "recognize"
+          },
+          {
+            "do": "history"
+          },
+          {
+            "do": "insert"
+          },
+          {
+            "do": "append_typed"
+          }
+        ],
+        "pieces": {
+          "text": {
+            "along": false
+          }
+        }
+      }
+    ]
+  }
+]

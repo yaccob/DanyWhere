@@ -714,7 +714,7 @@ test("what each of several keys lacks is said once for all of them", async () =>
   });
   await open("press ↩ or Space");
   expect(field().getByTestId("box-runs").textContent!.trim()).toBe(
-    "Doesn’t run yet: At rest ↩ or Space would still be down. A state in between is missing, from which “release ↩ or Space” leads to rest.",
+    "Doesn’t run yet: At rest ↩ or Space would still be down. Have the transition lead to a new state; from there “release ↩ or Space” leads to rest.",
   );
   cleanup();
   await show(HIS.slice(0, 3));
