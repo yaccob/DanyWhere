@@ -224,10 +224,11 @@ pub fn applies(holds_typed: bool, settings: &AppSettings, platform: KeyPlatform)
 /// in, then acts.
 pub fn switch_keys(platform: KeyPlatform) -> &'static [&'static str] {
     match platform {
-        // The app switcher, the next window of the app in front, and the
-        // Spaces of Mission Control. A click, the Dock or a gesture switches
-        // too: a click sends what is held first as well, the others are not
-        // seen (the text then goes in where the user went, the keys after it).
+        // The app switcher, the next window of the app in front, the Spaces
+        // of Mission Control and Force Quit. A click, the Dock or a gesture
+        // switches too: a click sends what is held first as well, the others
+        // are not seen (the text then goes in where the user went, the keys
+        // after it).
         KeyPlatform::Macos => &[
             "Cmd+Tab",
             "Cmd+Shift+Tab",
@@ -237,18 +238,22 @@ pub fn switch_keys(platform: KeyPlatform) -> &'static [&'static str] {
             "Ctrl+Right",
             "Ctrl+Up",
             "Ctrl+Down",
+            "Cmd+Alt+Escape",
         ],
         // The switcher (Ctrl+Alt+Tab keeps it open), the next window without
-        // it, Task View, the virtual desktops, the taskbar's programs by
-        // their place and the desktop. Win alone (Start) is a modifier's tap,
-        // no combination: it is held like any key, so Start opens after the
-        // text. A click switches too and sends what is held first.
+        // it, Start and the Task Manager by their keys with Escape, Task View,
+        // the virtual desktops, the taskbar's programs by their place and the
+        // desktop. Win alone (Start) is a modifier's tap, no combination: it
+        // is held like any key, so Start opens after the text. A click
+        // switches too and sends what is held first.
         KeyPlatform::Windows => &[
             "Alt+Tab",
             "Alt+Shift+Tab",
             "Ctrl+Alt+Tab",
             "Alt+Escape",
             "Alt+Shift+Escape",
+            "Ctrl+Escape",
+            "Ctrl+Shift+Escape",
             "Super+Tab",
             "Super+Ctrl+Left",
             "Super+Ctrl+Right",
@@ -283,6 +288,12 @@ pub fn switch_keys(platform: KeyPlatform) -> &'static [&'static str] {
             "Alt+Shift+Escape",
             "Ctrl+Alt+Tab",
             "Ctrl+Alt+Shift+Tab",
+            // The same at once (GNOME), closing a window by force (KDE until
+            // Plasma 5.24; later with Super).
+            "Ctrl+Alt+Escape",
+            "Ctrl+Alt+Shift+Escape",
+            // KDE until Plasma 5: what runs on the system (now with Super).
+            "Ctrl+Escape",
             // Workspaces: GNOME's older keys, KDE's desktops.
             "Ctrl+Alt+Left",
             "Ctrl+Alt+Right",
