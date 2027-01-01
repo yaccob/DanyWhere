@@ -597,18 +597,20 @@ impl Today {
     /// whose post-processing notice was never told (`not_set_up_notice`
     /// decides outside the keys).
     fn outcome(&self, binding_id: &str, end: &EndChoice) -> Outcome {
-        // The end follows its key into the profile in use now, or stays in
-        // the one it began in (`app_profiles::settle_at_end`).
-        let began = self.began.clone().unwrap_or_else(|| self.values.clone());
-        let there = match end.is_a_press() {
-            true => Some(end.clone()),
-            false => crate::end_keys::followed(&began, &self.values, end),
+        // The end follows its key into the profile in use now, which has it in
+        // every case here (`app_profiles::settle_at_end`).
+        let began = self.began.as_ref().unwrap_or(&self.values);
+        let end = match end.is_a_press() {
+            true => end.clone(),
+            false => crate::end_keys::followed(began, &self.values, end).expect("the same key"),
         };
-        let (values, end) = match there {
-            Some(end) => (self.values.clone(), end),
-            None => (began, end.clone()),
-        };
-        outcome_in(&values, self.platform, binding_id, &end, self.instruction)
+        outcome_in(
+            &self.values,
+            self.platform,
+            binding_id,
+            &end,
+            self.instruction,
+        )
     }
 
     fn took(&mut self, effect: Option<Effect>) {

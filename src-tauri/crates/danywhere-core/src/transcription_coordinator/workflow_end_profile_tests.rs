@@ -105,12 +105,12 @@ fn values(settings: &AppSettings, layer: Option<&str>) -> ProfileValues {
     crate::profiles::values_of(settings, id).expect("a profile")
 }
 
-/// How letting go of a key a profile doesn't have ends there: as its first hold
-/// shortcut, and only without one as a press (A569).
-fn let_go_of_no_key(values: &ProfileValues) -> crate::end_keys::EndKey {
-    let hold = values.hold_keys.first();
-    let hold = hold.and_then(|hold| crate::end_keys::hold_end(values, &hold.id));
-    hold.unwrap_or_else(|| crate::end_keys::fallback_end(values))
+/// How letting go of a key the profile `front` doesn't have ends there (A569): as
+/// its first hold shortcut, which asks no language model in a new installation.
+fn let_go_of_no_key(settings: &AppSettings, front: Option<&str>) -> String {
+    let hold = values(settings, front).hold_keys[0].clone();
+    assert!(!hold.post_processes, "as in a new installation");
+    format!("hold:{}", hold.id)
 }
 
 /// What the end of the last recording at `desk` runs with: the dictation began
@@ -424,12 +424,11 @@ fn an_end_drawn_on_another_key_in_a_copy_is_another_end() {
         desk.release(HERE);
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
-        let end = let_go_of_no_key(&values(&settings, front));
-        let (profile, asks) = (front.unwrap_or(DEFAULT_PROFILE_ID), end.post_processes);
-        assert_eq!(does(&snapshot), (profile, &*end.id, asks, false), "{name}");
-        let (to, found) = ([provider_of(front)], sent(&desk, [began, front, front]));
-        let to = &to[..usize::from(asks)];
-        assert_eq!(unless(found, to, asks), None, "{name}");
+        let end = let_go_of_no_key(&settings, front);
+        let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
+        assert_eq!(does(&snapshot), (profile, &*end, false, false), "{name}");
+        let found = sent(&desk, [began, front, front]);
+        assert_eq!(unless(found, &[], false), None, "{name}");
     });
 }
 
@@ -449,9 +448,9 @@ fn a_start_that_waits_ends_by_another_profile_s_key_as_one_that_ran() {
         desk.release(HERE);
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, front, front);
-        let end = let_go_of_no_key(&values(&settings, front));
-        let (profile, asks) = (front.unwrap_or(DEFAULT_PROFILE_ID), end.post_processes);
-        assert_eq!(does(&snapshot), (profile, &*end.id, asks, false), "{name}");
+        let end = let_go_of_no_key(&settings, front);
+        let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
+        assert_eq!(does(&snapshot), (profile, &*end, false, false), "{name}");
     });
 }
 
@@ -496,12 +495,11 @@ fn an_end_drawn_at_another_event_in_front_ends_as_the_one_in_front_does_without_
         assert!(!desk.records(), "{name}: it runs on");
         assert_eq!(desk.differed(), 0, "{name}");
         let snapshot = ends_with(&desk, began, front);
-        let end = let_go_of_no_key(&values(&settings, front));
-        let (profile, asks) = (front.unwrap_or(DEFAULT_PROFILE_ID), end.post_processes);
-        assert_eq!(does(&snapshot), (profile, &*end.id, asks, false), "{name}");
-        let (to, found) = ([provider_of(front)], sent(&desk, [began, front, front]));
-        let to = &to[..usize::from(asks)];
-        assert_eq!(unless(found, to, asks), None, "{name}");
+        let end = let_go_of_no_key(&settings, front);
+        let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
+        assert_eq!(does(&snapshot), (profile, &*end, false, false), "{name}");
+        let found = sent(&desk, [began, front, front]);
+        assert_eq!(unless(found, &[], false), None, "{name}");
     });
 }
 
@@ -548,12 +546,12 @@ fn around_a_follower(ways: [Option<&str>; 2], defaults: &str, work: Option<&str>
             let end = own_end_on(&settings, front, key);
             assert_eq!(end, own_end_on(&settings, began, HERE), "{name}: a number");
             let end = format!("box:{end}");
-            let without = let_go_of_no_key(&values(&settings, front));
+            let without = let_go_of_no_key(&settings, front);
             let profile = front.unwrap_or(DEFAULT_PROFILE_ID);
             let expected = if key == HERE {
                 (profile, &*end, asks, asks)
             } else {
-                (profile, &*without.id, without.post_processes, false)
+                (profile, &*without, false, false)
             };
             let snapshot = ends_with(&desk, began, front);
             if does(&snapshot) != expected {

@@ -347,7 +347,7 @@ mod tests {
         );
         let mail = current.own().expect("Mail's").values;
         let first = EndChoice::Held(mail.hold_keys[0].id.clone());
-        assert_eq!(settled.end, first.by_no_key());
+        assert_eq!(settled.end, first, "with all it says, an Enter too (A578)");
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
         assert!(!surface.take().is_empty(), "the pills name it");
         // As they did while the key was down.

@@ -40,9 +40,26 @@ struct Has {
     no_hold: bool,
     /// Where its hold shortcut lies, which is `key` but in one that only starts with that.
     holds_on: &'static str,
+    /// Whether its hold shortcuts append an Enter; nothing else of it does.
+    hold_enters: bool,
     mode: PostProcessMode,
-    /// Whether the workflow is one changed on the page, else the lists' own.
-    changed: bool,
+    drawn: Drawn,
+}
+
+/// What of its workflow a person changed on the page.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Drawn {
+    /// Nothing: it is the lists' own.
+    No,
+    /// Only the hold time, so every end is where the lists have it.
+    HoldTime,
+    /// Letting go of its key ends as its end shortcut on [`RETURN`] does.
+    LetGoAsReturn,
+    /// [`RETURN`] pressed while its key is down ends as letting go of that does.
+    ReturnAsLetGo,
+    /// Letting go of [`HERE`] is an end of its own, which asks a language model; the second
+    /// one in a profile that dictates on another key, and so of another number.
+    OwnLetGo,
 }
 
 /// The dictation on `key`, by the lists.
@@ -58,8 +75,9 @@ const fn on(key: &'static str, [press, hold]: [bool; 2]) -> Has {
         no_start: false,
         no_hold: false,
         holds_on: key,
+        hold_enters: false,
         mode: WithInstructionKey,
-        changed: false,
+        drawn: Drawn::No,
     }
 }
 
@@ -90,6 +108,10 @@ impl Has {
             hold.post_processes = asks;
             values.hold_keys.push(hold);
         }
+        if self.hold_enters {
+            let holds = values.hold_keys.iter_mut();
+            holds.for_each(|hold| hold.append_text = " {Enter}".to_string());
+        }
         values.instruction_keys.truncate(1);
         values.instruction_keys[0].shortcut = match self.key {
             HERE => INSTRUCT_HERE,
@@ -111,10 +133,67 @@ impl Has {
     }
 }
 
+/// The changes that make `has` of the workflow of the profile `layer`.
+fn changes(settings: &AppSettings, layer: Option<&str>, has: Has) -> Vec<Edit> {
+    let (platform, library) = (KeyPlatform::current(), settings.keyboard_implementation);
+    let made = &app::workflow_for(rules(), &keys_of(settings, layer), platform, library).made;
+    let ends = |exit: &&Exit, on: On, key: &str| {
+        let ends = matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
+        ends && exit.on == on && exit.keys.as_deref() == Some(key)
+    };
+    let key = match has.drawn {
+        Drawn::OwnLetGo => HERE,
+        _ => has.holds_on,
+    };
+    let exits = || made.workflow.exits.iter();
+    let let_go = || exits().filter(|exit| ends(exit, On::Release, key));
+    let of_return = || exits().find(|exit| ends(exit, On::Press, RETURN));
+    let adds = |from: &Exit, on: On, key: &str, like: Option<&Exit>| Edit::AddExit {
+        from: Target::Circle(from.from),
+        on,
+        keys: Some(key.to_string()),
+        ms: None,
+        to: Target::Circle(from.to),
+        steps: match like {
+            Some(like) => like.steps.clone(),
+            None => REWORKED[..5]
+                .iter()
+                .cloned()
+                .map(WorkflowStep::of)
+                .collect(),
+        },
+        like: like.map(|like| like.id.clone()),
+    };
+    let instead = |like: Option<&Exit>| {
+        let gone = let_go().map(|exit| Edit::RemoveExit {
+            exit: exit.id.clone(),
+        });
+        let new = let_go().map(|exit| adds(exit, On::Release, key, like));
+        new.chain(gone).collect::<Vec<_>>()
+    };
+    let edits = match has.drawn {
+        Drawn::No => return Vec::new(),
+        Drawn::HoldTime => vec![Edit::SetHoldMs { ms: HOLD_MS + 50 }],
+        Drawn::LetGoAsReturn => instead(Some(of_return().expect("an end shortcut on it"))),
+        Drawn::ReturnAsLetGo => let_go()
+            .map(|exit| adds(exit, On::Press, RETURN, Some(exit)))
+            .collect(),
+        Drawn::OwnLetGo => {
+            let first = let_go().filter(|_| has.key != HERE);
+            let first = first.map(|exit| adds(exit, On::Press, "ctrl+f7", None));
+            first.chain(instead(None)).collect()
+        }
+    };
+    assert!(!edits.is_empty(), "nothing to change for {:?}", has.drawn);
+    edits
+}
+
 /// How the recording was begun, in the profile A with its key [`HERE`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Begun {
     Tapped,
+    /// Tapped while the start waits, and its key goes up with B in front already.
+    TappedInto,
     /// Its key is still down as the recording ends.
     Held,
     ByCommand,
@@ -169,6 +248,8 @@ enum To {
     InstructionOfB,
     /// The recording goes on: that ends none.
     RunsOn,
+    /// One of these, and an Enter is pressed after the text.
+    AndEnter(&'static To),
     /// Whatever else.
     Otherwise,
 }
@@ -192,15 +273,12 @@ fn profiles(a: Has, b: Has) -> AppSettings {
         values.instruction_keys = factory.instruction_keys.clone();
         a.set(values);
     });
-    let change = |has: Has| match has.changed {
-        true => vec![Edit::SetHoldMs { ms: HOLD_MS + 50 }],
-        false => Vec::new(),
-    };
-    drawn_in(
-        asking_apart(settings),
-        [Some(WORK), None],
-        [change(a), change(b)],
-    )
+    let ways = [Some(WORK), None];
+    let drawn = [
+        changes(&settings, ways[0], a),
+        changes(&settings, ways[1], b),
+    ];
+    drawn_in(asking_apart(settings), ways, drawn)
 }
 
 /// A recording played to its end.
@@ -224,14 +302,16 @@ fn play(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> Played 
     if end != End::MicrophoneOpen {
         match begun {
             Begun::Tapped => desk.tap(HERE),
-            Begun::Held => desk.press(HERE),
+            Begun::Held | Begun::TappedInto => desk.press(HERE),
             Begun::ByCommand => desk.commanded(TOGGLE),
             Begun::ByService => desk.command(Command::StartLocked {
                 binding_id: service_start_binding(&values(settings, a), false).expect("a start"),
             }),
         }
     }
-    desk.until(desk.now + 2 * HOLD_MS);
+    if begun != Begun::TappedInto {
+        desk.until(desk.now + 2 * HOLD_MS);
+    }
     match comes {
         Comes::Alone | Comes::WhileDown => {}
         Comes::During => desk.profile(b),
@@ -242,6 +322,9 @@ fn play(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> Played 
         }
         Comes::Waiting => {
             desk.profile(b);
+            if begun == Begun::TappedInto {
+                desk.release(HERE);
+            }
             desk.finish();
         }
     }
@@ -296,18 +379,34 @@ fn played(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> To {
         (false, 1) => {
             let Sent { to, reworked } = sent(&desk, [began, front, front]);
             let instruction = &values(settings, b).instruction_keys[0].id;
-            let by = ends_with(&desk, began, front).end.id;
-            let by_it = by == format!("instruction:{instruction}");
-            match (to.as_slice(), reworked) {
-                ([], false) => To::Nobody,
-                ([to], true) if to == provider_of(a) => To::ModelOfA,
-                ([to], true) if to == provider_of(b) && by_it => To::InstructionOfB,
-                ([to], true) if to == provider_of(b) => To::ModelOfB,
-                _ => To::Otherwise,
+            let snapshot = ends_with(&desk, began, front);
+            let by_it = snapshot.end.id == format!("instruction:{instruction}");
+            let to = match (to.as_slice(), reworked) {
+                ([], false) => &To::Nobody,
+                ([to], true) if to == provider_of(a) => &To::ModelOfA,
+                ([to], true) if to == provider_of(b) && by_it => &To::InstructionOfB,
+                ([to], true) if to == provider_of(b) => &To::ModelOfB,
+                _ => &To::Otherwise,
+            };
+            match presses_a_key(&snapshot, matches!(end, End::Instruction(_))) {
+                true => To::AndEnter(to),
+                false => *to,
             }
         }
         _ => To::Otherwise,
     }
+}
+
+/// Whether a key is pressed after the text, which ended after a `spoken` instruction or
+/// without: as the steps drawn say, else as the entry of its end.
+fn presses_a_key(snapshot: &DictationSnapshot, spoken: bool) -> bool {
+    let drawn = match spoken {
+        true => &snapshot.carried_after_instruction,
+        false => &snapshot.carried,
+    };
+    let listed = || crate::end_steps::delivery_steps(&snapshot.end, KeyPlatform::current());
+    let steps = drawn.clone().unwrap_or_else(listed);
+    steps.iter().any(|step| step.action == Action::SendKey)
 }
 
 /// Whether DanyWhere hears the key of `end`: on Linux only what starts a dictation is
@@ -343,8 +442,17 @@ const NO: [bool; 2] = [false, false];
 const YES: [bool; 2] = [true, true];
 
 const fn changed(has: Has) -> Has {
+    drawn(has, Drawn::HoldTime)
+}
+
+const fn drawn(has: Has, drawn: Drawn) -> Has {
+    Has { drawn, ..has }
+}
+
+/// Whose hold shortcuts append an Enter.
+const fn enters(has: Has) -> Has {
     Has {
-        changed: true,
+        hold_enters: true,
         ..has
     }
 }
@@ -405,6 +513,7 @@ fn a_key_ends_as_the_profile_in_front_says() {
     let asks = on(ELSEWHERE, YES);
     let only_starts = Has { holds_on: ELSEWHERE, ..NEW };
     let only_presses = Has { no_hold: true, ..asks };
+    let only_ends = Has { no_start: true, no_hold: true, ..asks };
     check(&[
         (NEW, NEW, Tapped, Alone, Press(HERE), ModelOfA, "alone, a press asks"),
         (NEW, NEW, Held, Alone, LetGo, Nobody, "alone, letting go doesn't"),
@@ -436,6 +545,62 @@ fn a_key_ends_as_the_profile_in_front_says() {
         (NEW, TURNED, Held, Waiting, LetGo, ModelOfB, "the start waited: the dictation is B's"),
         (on(HERE, YES), THERE, Held, Waiting, LetGo, Nobody, "the start waited, no key of B: as where it ran already (A559, A569)"),
         (on(HERE, YES), changed(THERE), Held, Waiting, LetGo, Nobody, "the start waited, no key of B, changed (A559, A569)"),
+        (on(HERE, NO), only_ends, Held, During, LetGo, ModelOfB, "no key of B, which has neither a start nor a hold shortcut: as its first end shortcut"),
+        (returns(on(HERE, NO), false), changed(THERE), Held, During, Press(RETURN), ModelOfB, "an end shortcut B doesn't have pressed, changed: as a press of its first start shortcut (A569)"),
+    ]);
+}
+
+/// What the key does says the transition it took, whatever end that is like: let go of is
+/// let go of, pressed is pressed, and in B it is what B has at the same event of that key.
+#[rustfmt::skip]
+#[test]
+fn a_key_drawn_otherwise_ends_by_what_the_key_did() {
+    use {Begun::*, Comes::*, End::*, To::*};
+    let raw = on(HERE, NO);
+    let as_return = drawn(returns(raw, false), Drawn::LetGoAsReturn);
+    let as_let_go = drawn(raw, Drawn::ReturnAsLetGo);
+    let own = drawn(raw, Drawn::OwnLetGo);
+    let own_later = drawn(and_holds(on(ELSEWHERE, NO), false), Drawn::OwnLetGo);
+    check(&[
+        (as_return, NEW, Held, Alone, LetGo, Nobody, "alone, let go of as Return ends, which asks nobody"),
+        (as_return, returns(THERE, true), Held, During, LetGo, Nobody, "let go of as A's Return ends, no key of B: as B's first hold shortcut, not as B's Return"),
+        (as_return, changed(returns(THERE, true)), Held, During, LetGo, Nobody, "the same, B changed"),
+        (as_return, returns(NEW, true), Held, Waiting, LetGo, Nobody, "the start waited, let go of as A's Return ends: as letting go of that key in B, not as B's Return"),
+        (as_let_go, THERE, Held, During, Press(RETURN), ModelOfB, "pressed as letting go ends in A, no key of B: as a press"),
+        (as_let_go, returns(THERE, true), Held, During, Press(RETURN), ModelOfB, "pressed as letting go ends in A: as B's end shortcut on that key"),
+        (own, own_later, Held, Waiting, LetGo, ModelOfB, "the start waited, an end of its own in both, under another number in B"),
+        (raw, own_later, Held, Waiting, LetGo, ModelOfB, "the start waited, an end of its own only in B"),
+        (own, and_holds(on(ELSEWHERE, NO), true), Held, Waiting, LetGo, ModelOfB, "the start waited, an end of its own only in A: as B's hold shortcut on that key, not its first"),
+    ]);
+}
+
+/// Letting go of a key B doesn't have does all that letting go says in B, an Enter after the
+/// text too, by the lists and drawn alike (A578); an end without any key presses none. The
+/// command from outside ends as letting go does, and what it presses is its own.
+#[rustfmt::skip]
+#[test]
+fn letting_go_of_a_key_presses_the_enter_a_hold_shortcut_appends() {
+    use {Begun::*, Comes::*, End::*, To::*};
+    let (raw, toggle) = (on(HERE, NO), End::Command(TOGGLE));
+    let (there, alone) = (enters(THERE), enters(NEW));
+    let by_instruction = enters(on(ELSEWHERE, NO));
+    check(&[
+        (alone, NEW, Held, Alone, LetGo, AndEnter(&Nobody), "alone, let go of"),
+        (changed(alone), NEW, Held, Alone, LetGo, AndEnter(&Nobody), "alone, let go of, changed"),
+        (raw, there, Held, During, LetGo, AndEnter(&Nobody), "no key of B"),
+        (raw, changed(there), Held, During, LetGo, AndEnter(&Nobody), "no key of B, changed"),
+        (returns(raw, false), there, Held, During, Press(RETURN), ModelOfB, "pressed, no key of B: as a press, which appends nothing"),
+        (returns(raw, false), changed(there), Held, During, Press(RETURN), ModelOfB, "the same, changed"),
+        (raw, by_instruction, Held, During, Instruction(INSTRUCT_HERE), AndEnter(&ModelOfB), "an instruction shortcut B doesn't have, let go of: as B's first hold shortcut, after an instruction"),
+        (raw, changed(by_instruction), Held, During, Instruction(INSTRUCT_HERE), AndEnter(&ModelOfB), "the same, changed"),
+        (alone, NEW, Held, Alone, Button, Nobody, "alone, the button"),
+        (changed(alone), NEW, Held, Alone, Button, ModelOfA, "alone, the button, changed"),
+        (alone, NEW, Held, Alone, Copy, ModelOfA, "alone, copied"),
+        (changed(alone), NEW, Held, Alone, Copy, ModelOfA, "alone, copied, changed"),
+        (alone, NEW, Held, Alone, Service(false), ModelOfA, "alone, a service"),
+        (changed(alone), NEW, Held, Alone, Service(false), ModelOfA, "alone, a service, changed"),
+        (alone, NEW, Held, Alone, toggle, AndEnter(&Nobody), "alone, a command"),
+        (changed(alone), NEW, Held, Alone, toggle, AndEnter(&Nobody), "alone, a command, changed"),
     ]);
 }
 
@@ -493,6 +658,7 @@ fn an_end_without_a_key_ends_as_the_profile_in_front_says() {
         (only_holds(a), on(ELSEWHERE, [false, true]), Held, During, Copy, Nobody, "copied, A only holds: not as the hold shortcut of the same id on B's key"),
         (only_holds(plain), own_ids(and_holds(raw, true)), Held, During, Copy, ModelOfB, "copied, A only holds: as B's hold shortcut on that key"),
         (only_holds(plain), own_ids(and_holds(raw, true)), Held, Waiting, Copy, ModelOfB, "the same, the start waited"),
+        (plain, own_ids(Has { key: HERE, holds_on: HERE, ..return_first }), TappedInto, Waiting, Copy, ModelOfB, "copied, the start waited and its key went up in B, ids of B's own: as B's start shortcut on that key, not by its first end shortcut"),
         (plain, asks, Tapped, During, Service(false), ModelOfB, "a service: as a press of B's start shortcut"),
         (a, changed(raw), Tapped, During, Service(false), Nobody, "a service, changed"),
         (plain, raw, Held, During, Service(true), ModelOfB, "the service that asks by itself"),
