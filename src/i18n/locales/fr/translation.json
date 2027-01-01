@@ -3554,7 +3554,7 @@
           "caught_here": "aucune action, la touche est interceptée"
         },
         "says": {
-          "to_app": "Ne fait rien ici et va à l'application au premier plan.",
+          "to_app": "Ne fait rien ici. L'application au premier plan reçoit la touche.",
           "caught": "Ne fait rien ici. L'application au premier plan ne reçoit pas la touche, car elle fait quelque chose dans un autre état.",
           "caught_here": "Ne fait rien ici. L'application au premier plan ne reçoit pas la touche."
         },

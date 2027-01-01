@@ -3239,7 +3239,7 @@
           "recording": "Womit „Aufnahme starten“ aufnimmt und was man dabei sieht und hört.",
           "recognize": "Womit „erkennen“ aus der Aufnahme Text macht.",
           "postProcess": "Womit „nachbearbeiten“ den Text an ein Sprachmodell gibt.",
-          "insert": "Wie „einfügen“ den Text in die App vorne bringt.",
+          "insert": "Wie „einfügen“ den Text in die App vorn bringt.",
           "pieces": "Was mit deinen Bausteinen geschieht, einmal für den ganzen Workflow. Ein Übergang kann abweichen; dann steht es bei ihm.",
           "time": "Wann aus einem Druck ein Festhalten wird. Ein Übergang „… festhalten“ kann abweichen."
         },
@@ -3389,19 +3389,19 @@
           "start_secret": "Mikrofon an; das Overlay zeigt noch nichts.",
           "reveal_recording": "Das Overlay zeigt die Aufnahme.",
           "discard_recording": "Die Aufnahme ist weg: nichts erkannt, nichts im Verlauf.",
-          "pass_key": "Die Taste geht weiter an die App vorne.",
+          "pass_key": "Die Taste geht weiter an die App vorn.",
           "stop_recording": "Mikrofon aus.",
           "recognize": "Sprache wird Text.",
           "start_instruction": "Von hier an ist die Aufnahme die gesprochene Anweisung.",
           "post_process": "Der ganze Text, alle Textbausteine samt Diktat in ihrer Reihenfolge, geht an das Sprachmodell.",
           "post_process_with_instruction": "Der ganze Text geht mit der gesprochenen Anweisung an das Sprachmodell.",
           "history": "Ein Eintrag im Verlauf.",
-          "insert": "Der ganze Text in die App vorne.",
+          "insert": "Der ganze Text in die App vorn.",
           "clipboard": "Der ganze Text in die Zwischenablage.",
           "type_text": "Fügt nach dem Diktat einen festen Text an.",
-          "send_key": "Ein Tastendruck an die App vorne.",
+          "send_key": "Ein Tastendruck an die App vorn.",
           "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war.",
-          "append_typed": "Alles, was du seit Aufnahmebeginn oder seit der letzten solchen Aktion gedrückt hast und was keinen eigenen Übergang hat, kommt in der App vorne an, in deiner Reihenfolge und nur einmal. Wird eine Aufnahme ohne diese Aktion abgeschlossen, geht es verloren. Wird sie abgebrochen oder verworfen, kommt es in der App vorne an."
+          "append_typed": "Alles, was du seit Aufnahmebeginn oder seit der letzten solchen Aktion gedrückt hast und was keinen eigenen Übergang hat, kommt in der App vorn an, in deiner Reihenfolge und nur einmal. Wird eine Aufnahme ohne diese Aktion abgeschlossen, geht es verloren. Wird sie abgebrochen oder verworfen, kommt es in der App vorn an."
         },
         "textMissing": "Noch nicht gespeichert: Text fehlt.",
         "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
@@ -3665,7 +3665,7 @@
         }
       },
       "typedKeys": {
-        "notHere": "Wirkt auf diesem Computer nicht; was du tippst, geht sofort an die App vorne.",
+        "notHere": "Wirkt auf diesem Computer nicht; was du tippst, geht sofort an die App vorn.",
         "needsAccessibility": "Nur mit Bedienungshilfen: Ohne sie sieht DanyWhere die Tasten nicht, die du tippst.",
         "needsKeyboardLibrary": "Nur mit „{{option}}“.",
         "notYetOnThisSystem": "Auf diesem System noch nicht verfügbar.",
