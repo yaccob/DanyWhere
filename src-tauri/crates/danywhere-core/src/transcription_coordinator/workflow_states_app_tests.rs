@@ -27,6 +27,19 @@ pub fn rules_decide() -> bool {
     DecidedBy::chosen() == DecidedBy::Rules
 }
 
+thread_local! {
+    /// The workflows worked out on this thread, kept as the app keeps them: for
+    /// the coordinator, and for the rules, which complete them.
+    static WORKED_OUT: [KeptWorkflows; 2] = Default::default();
+}
+
+/// What `ask` is told of the workflows kept for the one of the two that decides
+/// ([`worked_out`]).
+fn of_those_kept<T>(by_rules: bool, ask: impl FnOnce(&KeptWorkflows) -> T) -> T {
+    let ask = || WORKED_OUT.with(|kept| ask(&kept[usize::from(by_rules)]));
+    worked_out(by_rules, ask)
+}
+
 /// The workflow of `keys` for the one of the two that decides ([`worked_out`]).
 pub fn workflow_for(
     by_rules: bool,
@@ -34,9 +47,7 @@ pub fn workflow_for(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Arc<Kept> {
-    worked_out(by_rules, || {
-        KeptWorkflows::default().of(keys, platform, library)
-    })
+    of_those_kept(by_rules, |kept| kept.of(keys, platform, library))
 }
 
 /// The app around the coordinator, as `coordinator_effects` and
@@ -267,9 +278,8 @@ impl App {
     /// Whether some layer still has the workflow of `before`
     /// (`KeptWorkflows::is_followed`).
     pub fn is_followed(&self, before: &Kept) -> bool {
-        worked_out(self.by_rules, || {
-            let (settings, platform) = (&self.settings, self.platform);
-            KeptWorkflows::default().is_followed(settings, platform, self.library, before)
+        of_those_kept(self.by_rules, |kept| {
+            kept.is_followed(&self.settings, self.platform, self.library, before)
         })
     }
 

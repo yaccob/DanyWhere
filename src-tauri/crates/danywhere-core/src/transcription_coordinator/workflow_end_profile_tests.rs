@@ -3,11 +3,14 @@
 //! way the app goes (`actions::stop_transcription`). The profile changes while
 //! a start waits, and in the middle of a dictation.
 
+use std::cell::{Cell, RefCell};
+use std::sync::OnceLock;
+
 use super::*;
 use crate::app_profiles::{settle_at_end, CurrentDictation, DictationProfile};
 use crate::dictation_snapshot::{build_at_end, DictationSnapshot, SnapshotInputs};
 use crate::settings::PostProcessMode;
-use crate::workflow::{Followed, Origin};
+use crate::workflow::{Followed, Origin, Workflow};
 
 #[path = "workflow_end_own_tests.rs"]
 mod own_ends;
@@ -963,21 +966,24 @@ const WHERE_IT_BEGAN: &str = " where it began";
 
 /// `settings` of [`held_only_here`], `drawn` against its lists: every end a key
 /// makes asks a language model where its profile `asks`, and those of the
-/// profile it begins in press ↩ after the text.
+/// profile it begins in press ↩ after the text. Changed on the page in both
+/// profiles, then stored and read again once.
 fn drawn_against_the_lists(
     mut settings: AppSettings,
     platform: KeyPlatform,
     ways: [Option<&str>; 2],
     asks: [bool; 2],
 ) -> AppSettings {
-    let library = settings.keyboard_implementation;
     let mut drawn: Vec<_> = ways.into_iter().zip(asks).collect();
     // The defaults' last, as in `drawn_in_both`.
     drawn.sort_by_key(|(layer, _)| layer.is_none());
     for (layer, asks) in drawn {
-        let kept = app::workflow_for(rules(), &keys_of(&settings, layer), platform, library);
+        let id = layer.unwrap_or(DEFAULT_PROFILE_ID);
+        // The stored one: the run has transitions the page doesn't show.
+        let shown = stored::of_layer(&settings, id).expect("a workflow");
+        let shown = Workflow::from_json(shown).expect("a workflow that reads");
         let mut edits = Vec::new();
-        for exit in &kept.made.workflow.exits {
+        for exit in &shown.exits {
             let has = |action: Action| exit.steps.iter().any(|step| step.action == action);
             let instructed = has(Action::PostProcessWithInstruction);
             if exit.on == On::Command || !has(Action::Insert) || instructed {
@@ -998,44 +1004,105 @@ fn drawn_against_the_lists(
             let exit = exit.id.clone();
             edits.push(Edit::SetSteps { exit, steps });
         }
-        let id = layer.unwrap_or(DEFAULT_PROFILE_ID);
-        // The run has boxes the page doesn't show.
-        edits.retain(|edit| stored::edit_layer(&mut settings.clone(), id, edit, platform).is_ok());
         assert!(!edits.is_empty(), "no end of a key");
-        settings = edited(&settings, id, edits, platform);
+        stored::edit_layer(&mut settings, id, &Edit::Several { edits }, platform)
+            .unwrap_or_else(|refused| panic!("the page takes the steps: {refused}"));
     }
-    settings
+    stored_and_read(settings, platform)
+}
+
+/// What tells the settings apart that [`each_with_a_model`] plays.
+#[derive(Clone, Copy, PartialEq)]
+struct Version {
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    /// The dictation begins in the defaults, else in [`WORK`].
+    from_defaults: bool,
+    asks: [bool; 2],
+    starts: bool,
+    drawn: bool,
+}
+
+impl Version {
+    fn ways(self) -> [Option<&'static str>; 2] {
+        match self.from_defaults {
+            true => [None, Some(WORK)],
+            false => [Some(WORK), None],
+        }
+    }
+
+    /// Its settings, made once for all tests that play them.
+    fn settings(self) -> AppSettings {
+        type Slot = Arc<OnceLock<AppSettings>>;
+        static MADE: Mutex<Vec<(Version, Slot)>> = Mutex::new(Vec::new());
+        let slot = {
+            let mut made = MADE.lock().unwrap_or_else(PoisonError::into_inner);
+            match made.iter().find(|(version, _)| *version == self) {
+                Some((_, slot)) => slot.clone(),
+                None => {
+                    made.push((self, Slot::default()));
+                    made[made.len() - 1].1.clone()
+                }
+            }
+        };
+        slot.get_or_init(|| self.make()).clone()
+    }
+
+    fn make(self) -> AppSettings {
+        let (on, ways) = ((self.platform, self.library), self.ways());
+        let settings = held_only_here(on, ways, self.asks, self.starts, self.drawn);
+        match self.drawn {
+            true => drawn_against_the_lists(settings, self.platform, ways, self.asks),
+            false => settings,
+        }
+    }
 }
 
 /// What `check` finds wrong in each way by the rules of each system, whether the
 /// key only starts in front or is none there; `models`: which of the two profiles
 /// has a language model, by its mode or, `drawn`, by the boxes of its workflow.
+/// How many cases it played.
+#[must_use]
 fn each_with_a_model(
     models: &[[bool; 2]],
     drawn: &[bool],
     check: impl Fn(&Desk, [Option<&str>; 2], [bool; 2]) -> Option<String>,
-) {
-    let wrong = std::cell::RefCell::new(Vec::new());
-    let cases = models
-        .iter()
-        .flat_map(|asks| drawn.iter().map(move |drawn| (*asks, *drawn)))
-        .flat_map(|(asks, drawn)| SYSTEMS.map(|platform| (asks, drawn, platform)));
-    for (asks, drawn, platform) in cases {
+) -> usize {
+    let (wrong, played) = (RefCell::new(Vec::new()), Cell::new(0));
+    for platform in SYSTEMS {
         each_way(|library, ways, starts, name| {
-            let mut settings = held_only_here((platform, library), ways, asks, starts, drawn);
-            if drawn {
-                settings = drawn_against_the_lists(settings, platform, ways, asks);
-            }
-            let name = format!("{platform:?}, {name}, drawn: {drawn}");
-            let desk = Desk::new(&settings, platform, library);
-            if let Some(what) = check(&desk, ways, asks) {
-                wrong.borrow_mut().push(format!(
-                    "{name}, starts: {starts}, a model: {asks:?}: {what}"
-                ));
+            // Those with a profile in common one after the other: its workflow
+            // is kept (`app::workflow_for`).
+            for (drawn, asks) in drawn
+                .iter()
+                .flat_map(|drawn| models.iter().map(move |asks| (*drawn, *asks)))
+            {
+                let version = Version {
+                    platform,
+                    library,
+                    from_defaults: ways[0].is_none(),
+                    asks,
+                    starts,
+                    drawn,
+                };
+                let desk = Desk::new(&version.settings(), platform, library);
+                if let Some(what) = check(&desk, ways, asks) {
+                    wrong.borrow_mut().push(format!(
+                        "{platform:?}, {name}, drawn: {drawn}, starts: {starts}, a model: {asks:?}: {what}"
+                    ));
+                }
+                played.set(played.get() + 1);
             }
         });
     }
-    assert_eq!(wrong.into_inner(), Vec::<String>::new());
+    let (wrong, played) = (wrong.into_inner(), played.get());
+    let all = wrong.join("\n");
+    assert!(
+        wrong.is_empty(),
+        "{} of {played} cases:\n{all}",
+        wrong.len()
+    );
+    played
 }
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
@@ -1084,7 +1151,7 @@ fn unless(found: Sent, to: &[&str], reworked: bool) -> Option<String> {
 #[test]
 fn a_text_whose_key_ends_nothing_in_front_goes_to_the_model_of_the_profile_in_front_alone() {
     let models = [[true, true], [false, true], [true, false], [false, false]];
-    each_with_a_model(
+    let played = each_with_a_model(
         &models,
         &[false, true],
         |desk, [began, front], [_, asks]| {
@@ -1097,6 +1164,7 @@ fn a_text_whose_key_ends_nothing_in_front_goes_to_the_model_of_the_profile_in_fr
             )
         },
     );
+    assert_eq!(played, 192, "cases");
 }
 
 /// What is drawn after the text where it began stays away: no ↩ is pressed. The
@@ -1107,7 +1175,7 @@ fn a_text_whose_key_ends_nothing_in_front_goes_in_as_the_profile_in_front_says()
     use crate::profile_redo::{for_insert_outside_dictation, testing::FakeRedo};
     use crate::settings::PasteMethod;
     let models = [[true, true], [true, false]];
-    each_with_a_model(&models, &[true], |desk, [began, front], _| {
+    let played = each_with_a_model(&models, &[true], |desk, [began, front], _| {
         let mut desk = desk.clone();
         let mut settings = desk.shared.app().settings.clone();
         let (here, there) = (PasteMethod::ShiftInsert, PasteMethod::CtrlShiftV);
@@ -1139,6 +1207,7 @@ fn a_text_whose_key_ends_nothing_in_front_goes_in_as_the_profile_in_front_says()
         let expected = ((vec![IN_FRONT], false, true), (there, there), (None, 0));
         (found != expected).then(|| format!("{found:?}"))
     });
+    assert_eq!(played, 48, "cases");
 }
 
 /// Held and let go of in the profile it began in, drawn as it is: that one's
@@ -1146,11 +1215,12 @@ fn a_text_whose_key_ends_nothing_in_front_goes_in_as_the_profile_in_front_says()
 #[test]
 fn a_text_that_stays_in_its_profile_goes_to_the_model_drawn_there() {
     let models = [[true, false], [false, true]];
-    each_with_a_model(&models, &[false, true], |desk, [began, _], [asks, _]| {
+    let played = each_with_a_model(&models, &[false, true], |desk, [began, _], [asks, _]| {
         let desk = held_into(desk, [began, began]);
         let to = [provider_of(began)];
         unless(sent(&desk, [began; 3]), &to[..usize::from(asks)], asks)
     });
+    assert_eq!(played, 96, "cases");
 }
 
 /// An instruction key that has none of its press in front: the spoken
@@ -1245,7 +1315,7 @@ fn a_text_goes_to_nobody_where_the_profile_in_front_has_nothing_but_ends_of_its_
 #[test]
 fn a_text_that_goes_into_another_profile_after_its_end_is_made_again_for_that() {
     let models = [[true, true], [true, false], [false, true]];
-    each_with_a_model(&models, &[false], |desk, [began, front], [here, there]| {
+    let played = each_with_a_model(&models, &[false], |desk, [began, front], [here, there]| {
         let desk = held_into(desk, [began, began]);
         let to: Vec<_> = [(here, began), (there, front)]
             .into_iter()
@@ -1254,6 +1324,7 @@ fn a_text_that_goes_into_another_profile_after_its_end_is_made_again_for_that() 
             .collect();
         unless(sent(&desk, [began, began, front]), &to, there)
     });
+    assert_eq!(played, 72, "cases");
 }
 
 /// The recording [`HERE`] held in `ways[0]` made, by the rules of each system, where
@@ -1363,13 +1434,14 @@ fn a_text_put_in_later_goes_as_it_ended_where_nothing_is_drawn_in_front() {
 #[test]
 fn a_held_key_s_text_put_in_later_goes_as_the_hold_shortcut_of_its_id_there_says() {
     let models = [[true, true], [true, false], [false, true], [false, false]];
-    each_with_a_model(&models, &[true], |desk, [began, front], [here, there]| {
+    let played = each_with_a_model(&models, &[true], |desk, [began, front], [here, there]| {
         let desk = held_into(desk, [began, began]);
         let to = [(here, began), (there, front)].into_iter();
         let to = to.filter(|(asks, _)| *asks);
         let to: Vec<_> = to.map(|(_, layer)| provider_of(layer)).collect();
         unless(sent(&desk, [began, began, front]), &to, there)
     });
+    assert_eq!(played, 96, "cases");
 }
 
 /// Its end lies on another key since, in the profile it was dictated in: the text goes

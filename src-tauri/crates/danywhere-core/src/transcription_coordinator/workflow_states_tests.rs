@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use super::today::HOLD_MS;
 use super::workflow_proof::{facts, library_name, system_name, LIBRARIES, SYSTEMS};
@@ -699,8 +699,22 @@ impl Desk {
 
 // ---- The workflows, built on the page ----------------------------------------
 
-/// The factory's settings on `platform`, stored, with a second profile.
+/// The factory's settings on `platform`, stored, with a second profile. Most
+/// tests begin with them, so they are made once for whoever decides.
 pub(super) fn factory(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
+    type Of = (KeyPlatform, KeyboardImplementation, DecidedBy);
+    static MADE: Mutex<Vec<(Of, AppSettings)>> = Mutex::new(Vec::new());
+    let of = (platform, library, DecidedBy::chosen());
+    let mut made = MADE.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((_, settings)) = made.iter().find(|(one, _)| *one == of) {
+        return settings.clone();
+    }
+    let settings = factory_anew(platform, library);
+    made.push((of, settings.clone()));
+    settings
+}
+
+fn factory_anew(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
     let mut settings = crate::settings::get_default_settings_for(&facts(platform));
     settings.keyboard_implementation = library;
     settings.hold_threshold_ms = HOLD_MS;
@@ -751,6 +765,11 @@ fn edited_by(
     let mut settings = settings.clone();
     changes(&mut settings, layer, &Edit::Several { edits }, platform)
         .unwrap_or_else(|refused| panic!("the page takes the boxes: {refused}"));
+    stored_and_read(settings, platform)
+}
+
+/// `settings`, changed on the page, stored and read again.
+pub(super) fn stored_and_read(mut settings: AppSettings, platform: KeyPlatform) -> AppSettings {
     stored::settle(&mut settings, platform, None);
     let file = serde_json::to_string(&settings).unwrap();
     let mut read: AppSettings = serde_json::from_str(&file).unwrap();
