@@ -448,7 +448,7 @@ const mainKeysOf = ({ main_key, more = [] }: WorkflowTransition) => [
 
 /** The taps the core names in a picture (`workflow/diagram/taps.rs`), none at the
  * states `unseen`: those with a name, and those a release is missing in. */
-const tapsIn = (
+export const tapsIn = (
   { states, transitions }: WorkflowView["diagram"],
   unseen: ReadonlySet<number>,
 ): WorkflowView["taps"] =>
