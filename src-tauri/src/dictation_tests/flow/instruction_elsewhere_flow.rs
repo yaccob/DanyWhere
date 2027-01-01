@@ -22,6 +22,7 @@ use danywhere_core::transcription_coordinator::{Cancelling, DictationPhase, Phas
 use danywhere_core::workflow::edit::Edit;
 use danywhere_core::workflow::{stored, Exit, Followed, Kept, KeptWorkflows, On, Workflow};
 
+mod dictation_key_down_flow;
 mod every_end_elsewhere_flow;
 
 const HOLD: Duration = Duration::from_millis(120);
