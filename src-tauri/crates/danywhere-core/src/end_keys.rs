@@ -847,17 +847,26 @@ pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
     find(values, id).cloned()
 }
 
-/// The end of id `id` in `values` ([`find_end`]) where it lies on `keys`, the
-/// key a dictation ended by, which it names then: an end drawn on
-/// another key, in another profile or since then, may have the number of that
-/// dictation's and is none of it.
-/// `values` with the workflow they follow (`workflow::stored::followed`).
-pub fn find_end_on(values: &ProfileValues, id: &str, keys: &str) -> Option<EndKey> {
-    let there = pressed_as(values, find_end(values, id)?, keys);
-    crate::key_sides::same_press(&there.shortcut, keys).then_some(there)
+/// The end a dictation took, as `values` have it now, on whatever key: that of
+/// the id `id` ([`find_end`]), which an entry of the lists keeps for good. A box's
+/// own has only a number, which another box may have in another profile or since
+/// then: it is that one by `keys`, the key the dictation ended by, or by `taken`,
+/// what it did (`workflow::edit::own_end::is`). That one is found only in `values`
+/// that hold the workflow they follow (`workflow::stored::followed`). It names
+/// `keys` where it still lies on them ([`pressed_as`]).
+pub fn find_end_taken(
+    values: &ProfileValues,
+    id: &str,
+    keys: &str,
+    taken: Option<&crate::workflow::stored::TakenExit>,
+) -> Option<EndKey> {
+    let its = |exit| crate::workflow::edit::own_end::is(values, exit, keys, taken);
+    let there = find_end(values, id);
+    let there = there.filter(|_| id.strip_prefix(OF_BOX_PREFIX).is_none_or(its))?;
+    Some(pressed_as(values, there, keys))
 }
 
-/// `end` of `values`, as in [`find_end_on`], with `keys` for its combination where
+/// `end` of `values`, as in [`find_end_taken`], with `keys` for its combination where
 /// they are among those the workflow has for it. Any other says nothing: a
 /// command's name, or a key that was typed.
 pub fn pressed_as(values: &ProfileValues, mut end: EndKey, keys: &str) -> EndKey {

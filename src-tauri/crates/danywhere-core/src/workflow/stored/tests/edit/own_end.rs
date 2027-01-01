@@ -213,7 +213,7 @@ fn history_keeps_the_key_of_the_box_a_dictation_ended_at() {
 }
 
 /// An end the lists have, with another key added in the diagram: History keeps the
-/// one that was pressed, and by it, as by the entry's own, the end is found again.
+/// one that was pressed, and the end is found again by its id and names it.
 #[test]
 fn history_keeps_the_key_that_was_pressed_of_an_end_of_the_lists() {
     let memory = fresh();
@@ -233,7 +233,7 @@ fn history_keeps_the_key_that_was_pressed_of_an_end_of_the_lists() {
     let end = EndChoice::Key(entry.id.clone());
     let follows = crate::profiles::values_of(&settings, FOLLOWS).unwrap();
     let values = crate::workflow::stored::followed(&settings, follows);
-    let found = |keys: &str| crate::end_keys::find_end_on(&values, &entry.id, keys);
+    let found = |keys: &str| crate::end_keys::find_end_taken(&values, &entry.id, keys, None);
     let kept = |pressed: &str| {
         let snapshot = ended(&settings, Some(FOLLOWS), &end);
         snapshot
@@ -249,7 +249,7 @@ fn history_keeps_the_key_that_was_pressed_of_an_end_of_the_lists() {
     // One that isn't the end's says nothing, as where a command ended it.
     assert_eq!(kept("g").shortcut, own);
     assert_eq!(kept("toggle").shortcut, own);
-    assert!(found("g").is_none());
+    assert_eq!(found("g"), Some(entry.clone()));
 }
 
 /// Of an end on several keys it is the one that was pressed, and the end is found
