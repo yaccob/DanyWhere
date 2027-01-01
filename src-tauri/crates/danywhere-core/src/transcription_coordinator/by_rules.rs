@@ -791,7 +791,8 @@ impl ByRules {
                 let binding_id = started.unwrap_or_else(own);
                 let hotkey_string = from.keys.clone().unwrap_or_default();
                 let hidden = recording == Recording::Secret && self.is_held_back(&hotkey_string);
-                self.begun_in = self.read_in();
+                let kept = ready.kept.clone();
+                self.begun_in = from.layer.map(|layer| Followed { layer, kept });
                 self.runs = Some(Runs {
                     nr,
                     binding_id: binding_id.clone(),

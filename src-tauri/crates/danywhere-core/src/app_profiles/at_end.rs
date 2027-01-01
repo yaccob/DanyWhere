@@ -7,18 +7,18 @@
 //!
 //! An end counts as it was read, in the profile whose workflow said it. Only
 //! where a key made it in the workflow of another profile than the one the
-//! dictation ends in is it followed there, once, by its key
-//! (`end_keys::followed`, [`in_the_profile_it_ends_in`]).
+//! dictation ends in is it followed there, once, by what that key did
+//! (`end_keys::at_event`, [`in_the_profile_it_ends_in`]).
 
 use super::{choose_at_end, CurrentDictation, DictationProfile};
-use crate::end_keys::{followed, EndChoice};
+use crate::end_keys::{at_event, followed, EndChoice};
 use crate::profiles::ProfileValues;
 use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
 use crate::start_keys::service_end;
 use crate::surface::Surface;
 use crate::workflow::complete::switched_on;
-use crate::workflow::stored::check_names::End;
+use crate::workflow::stored::check_names::{End, MadeBy};
 use crate::workflow::{Followed, On};
 
 /// Chooses the dictation's profile again from the stored settings and the
@@ -74,13 +74,14 @@ pub fn settle_at_end(
 /// `start` (`None` for either: the active one). It was read there where no key
 /// made it (a command, a service, a button), or where the workflow it took its
 /// exit in (`ended`; an empty one where the key has none there) is that
-/// profile's: then it counts as it is. Else it is the
-/// end of the same key there. Where that means nothing there, the profile it was
-/// read in only said that the key ends the recording, and the end is `own`'s
-/// (A526), by no key of it ([`EndChoice::ByNoKey`]): letting go of a key that held
-/// the recording as its first hold shortcut, a press, and letting go where it has
-/// none, as its first start shortcut (A569), after an instruction where that key
-/// was one.
+/// profile's: then it counts as it is. Else it is what the same event of the same
+/// key ends one as there; where it took no exit, the end of that key's entry. Where
+/// that means nothing there, the profile it was read in only said that the key ends
+/// the recording, and the end is `own`'s (A526): letting go of a key as letting go
+/// of its first hold shortcut, with all that says (A569, A578), a press, and letting
+/// go where it has none, as its first start shortcut, by no key of it
+/// ([`EndChoice::ByNoKey`]); after an instruction where that key was one. Whether the
+/// key was let go of says the exit it took, whatever end that is like.
 pub(crate) fn in_the_profile_it_ends_in(
     stored: &AppSettings,
     [start, own]: [Option<&DictationProfile>; 2],
@@ -96,11 +97,11 @@ pub(crate) fn in_the_profile_it_ends_in(
         crate::workflow::stored::followed(stored, values)
     };
     let its = own.map_or(&stored.active_profile_id, |own| &own.id);
-    let on = ended.and_then(|(ran, exit)| {
+    let taken = ended.and_then(|(ran, exit)| {
         let mut exits = ran.kept.made.workflow.exits.iter();
-        exits.find(|one| one.id == *exit).map(|one| &one.on)
+        exits.find(|one| one.id == *exit)
     });
-    let by_key = |exit: &str| exit.is_empty() || on.is_some_and(|on| *on != On::Command);
+    let by_key = |exit: &str| exit.is_empty() || taken.is_some_and(|one| one.on != On::Command);
     let elsewhere = ended.filter(|(ran, exit)| ran.layer != *its && by_key(exit));
     // The older way says an end in the ids of the profile it began in, a press in
     // those of the one in front.
@@ -111,21 +112,23 @@ pub(crate) fn in_the_profile_it_ends_in(
         None => return end.clone(),
     };
     let own = values_of(own);
-    if let Some(end) = followed(&read, &own, end) {
+    let taken = elsewhere.and(taken);
+    let there = match taken {
+        Some(taken) => at_event(&own, taken, &MadeBy::of(stored)),
+        None => followed(&read, &own, end),
+    };
+    if let Some(end) = there {
         return end;
     }
-    let let_go = match end {
-        EndChoice::Held(_) => true,
-        EndChoice::OfBox(_) => on == Some(&On::Release),
-        _ => false,
-    };
+    let by_kind = matches!(end, EndChoice::Held(_) | EndChoice::Instruction(_));
+    let let_go = taken.map_or(by_kind, |taken| taken.on == On::Release);
     let hold = own.hold_keys.first().filter(|_| let_go);
+    let as_press = || service_end(&own, false).unwrap_or(EndChoice::Start(String::new()));
     let first = hold.map(|hold| EndChoice::Held(hold.id.clone()));
-    let first = first.or_else(|| service_end(&own, false));
-    let first = first.unwrap_or(EndChoice::Start(String::new()));
+    let first = first.unwrap_or_else(|| as_press().by_no_key());
     match end.after_instruction_key() {
-        true => first.by_no_key().with_instruction_key(),
-        false => first.by_no_key(),
+        true => first.with_instruction_key(),
+        false => first,
     }
 }
 

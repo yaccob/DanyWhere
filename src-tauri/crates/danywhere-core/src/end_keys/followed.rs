@@ -12,7 +12,7 @@
 use super::EndChoice;
 use crate::key_sides::same_press;
 use crate::profiles::ProfileValues;
-use crate::workflow::edit::own_end;
+use crate::workflow::{edit::own_end, stored::check_names::MadeBy, Exit, Origin};
 
 /// Whether `keys` mean something in `values` while they hold a recording:
 /// a start or hold shortcut of the same press, whose release the system
@@ -75,6 +75,22 @@ pub fn followed(read: &ProfileValues, own: &ProfileValues, end: &EndChoice) -> O
     let mut there = there.iter();
     let there = there.find(|one| same(&one.shortcut, &key.shortcut))?;
     Some(of(there.id.clone()))
+}
+
+/// What the key of `taken`, an exit of another profile's workflow, ends a recording
+/// as in the workflow of `own` at the same event; of several there as the one of its
+/// number, if that is one of them. `None` where it ends none there.
+pub fn at_event(own: &ProfileValues, taken: &Exit, by: &MadeBy) -> Option<EndChoice> {
+    let made = crate::workflow::make(own, by.hold_ms, by.platform, by.library).made;
+    let key = taken.keys.as_deref()?;
+    let same_key = |one: &Exit| one.keys.as_deref().is_some_and(|it| same_press(it, key));
+    let same = |one: &&Exit| one.on == taken.on && same_key(one);
+    let ends = |one: &Exit| match made.origins.get(&one.id)? {
+        Origin::Ends(end) => Some((one.id != taken.id, end.clone())),
+        _ => None,
+    };
+    let there = made.workflow.exits.iter().filter(same).filter_map(ends);
+    Some(there.min_by_key(|(is_another, _)| *is_another)?.1)
 }
 
 /// Whether the end of a box's own `exit` of `start` isn't one of `other`,
