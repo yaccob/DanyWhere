@@ -852,8 +852,7 @@ pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
 /// own has only a number, which another box may have in another profile or since
 /// then: it is that one by `keys`, the key the dictation ended by, or by `taken`,
 /// what it did (`workflow::edit::own_end::is`). That one is found only in `values`
-/// that hold the workflow they follow (`workflow::stored::followed`). It names
-/// `keys` where it still lies on them ([`pressed_as`]).
+/// that hold the workflow they follow (`workflow::stored::followed`).
 pub fn find_end_taken(
     values: &ProfileValues,
     id: &str,
@@ -861,17 +860,15 @@ pub fn find_end_taken(
     taken: Option<&crate::workflow::stored::TakenExit>,
 ) -> Option<EndKey> {
     let its = |exit| crate::workflow::edit::own_end::is(values, exit, keys, taken);
-    let there = find_end(values, id);
-    let there = there.filter(|_| id.strip_prefix(OF_BOX_PREFIX).is_none_or(its))?;
-    Some(pressed_as(values, there, keys))
+    find_end(values, id).filter(|_| id.strip_prefix(OF_BOX_PREFIX).is_none_or(its))
 }
 
 /// `end` of `values`, as in [`find_end_taken`], with `keys` for its combination where
-/// they are among those the workflow has for it. Any other says nothing: a
+/// they are one of those the workflow has for it. Any other says nothing: a
 /// command's name, or a key that was typed.
 pub fn pressed_as(values: &ProfileValues, mut end: EndKey, keys: &str) -> EndKey {
     let choice = choice_of_id(values, &end.id);
-    if crate::workflow::edit::own_end::is_on(values, &choice, keys) {
+    if crate::workflow::edit::own_end::pressed(values, &choice, keys).is_some() {
         end.shortcut = keys.to_string();
     }
     end

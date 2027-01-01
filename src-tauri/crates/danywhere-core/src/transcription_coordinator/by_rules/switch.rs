@@ -160,7 +160,7 @@ impl ByRules {
         let began = self.runs.as_ref().map(|runs| &runs.began);
         match (began, here) {
             (Some(began), Some(here)) if !Arc::ptr_eq(began, here) => {
-                crate::end_keys::as_begun(&began.values, &here.values, &end).unwrap_or(end)
+                crate::end_keys::as_begun(&began.values, &here.values, &end, "").unwrap_or(end)
             }
             _ => end,
         }

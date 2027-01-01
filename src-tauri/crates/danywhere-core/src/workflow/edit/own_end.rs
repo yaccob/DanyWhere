@@ -94,20 +94,18 @@ pub(crate) fn is_in(values: &ProfileValues, id: &str) -> bool {
     find(values, id).is_some()
 }
 
-/// Whether an exit of the workflow of `values` that stands for `end`, one of the
-/// lists or its own, has `keys` among its keys: a release and a hold time go by
-/// the main key.
-pub(crate) fn is_on(values: &ProfileValues, end: &EndChoice, keys: &str) -> bool {
-    let workflow = values.workflow.as_ref();
-    let Some(workflow) = workflow.and_then(|stored| Workflow::from_json(stored).ok()) else {
-        return false;
-    };
+/// The key pressed as `keys` of those the workflow of `values` has for `end`, one of
+/// the lists or its own, as it is written there: a release and a hold time go by the
+/// main key. None where `keys` are none of them.
+pub(crate) fn pressed(values: &ProfileValues, end: &EndChoice, keys: &str) -> Option<String> {
+    let workflow = Workflow::from_json(values.workflow.as_ref()?).ok()?;
     let noted = super::noted_origins(&workflow).unwrap_or_default();
-    let mut every = workflow.triggers();
-    every.any(|key| {
-        let origin = noted.get(&key.id).cloned().or_else(|| of(&key));
-        origin == Some(Origin::Ends(end.clone())) && is_key(key, keys)
-    })
+    let its = workflow.triggers().filter(|key| {
+        let origin = noted.get(&key.id).cloned().or_else(|| of(key));
+        origin == Some(Origin::Ends(end.clone())) && is_key(*key, keys)
+    });
+    let exactly = |key: &Trigger| key.keys.is_some_and(|own| same_press(own, keys));
+    its.max_by_key(exactly)?.keys.map(str::to_string)
 }
 
 /// Whether `key` is the one pressed as `keys`.
@@ -124,7 +122,8 @@ fn is_key(key: Trigger, keys: &str) -> bool {
 pub(crate) fn is(values: &ProfileValues, id: &str, keys: &str, taken: Option<&TakenExit>) -> bool {
     // None is named where any other key ends it, as the entry says it then.
     let first = key_of(values, id).unwrap_or_default();
-    let on = same_press(&first, keys) || is_on(values, &EndChoice::OfBox(id.to_string()), keys);
+    let its = pressed(values, &EndChoice::OfBox(id.to_string()), keys);
+    let on = same_press(&first, keys) || its.is_some();
     find(values, id).is_some_and(|exit| on || taken.is_some_and(|taken| taken.is(&exit)))
 }
 

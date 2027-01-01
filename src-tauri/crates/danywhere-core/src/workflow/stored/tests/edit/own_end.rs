@@ -213,7 +213,7 @@ fn history_keeps_the_key_of_the_box_a_dictation_ended_at() {
 }
 
 /// An end the lists have, with another key added in the diagram: History keeps the
-/// one that was pressed, and the end is found again by its id and names it.
+/// one that was pressed, and the end is found again by its id, whatever that was.
 #[test]
 fn history_keeps_the_key_that_was_pressed_of_an_end_of_the_lists() {
     let memory = fresh();
@@ -243,8 +243,7 @@ fn history_keeps_the_key_that_was_pressed_of_an_end_of_the_lists() {
     for pressed in [&*own, "f5"] {
         let kept = kept(pressed);
         assert_eq!((&*kept.id, &*kept.shortcut), (&*entry.id, pressed));
-        let found = found(pressed).expect("the end");
-        assert_eq!((&found.id, &*found.shortcut), (&entry.id, pressed));
+        assert_eq!(found(pressed), Some(entry.clone()));
     }
     // One that isn't the end's says nothing, as where a command ended it.
     assert_eq!(kept("g").shortcut, own);
