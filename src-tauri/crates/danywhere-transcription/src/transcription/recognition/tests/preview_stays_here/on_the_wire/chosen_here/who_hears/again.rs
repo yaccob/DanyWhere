@@ -27,6 +27,8 @@ use danywhere_storage::history::HistoryManager;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+mod in_front;
+
 const WORK: &str = "profile_1795300000001";
 const WORKS_APP: &str = "com.example.work";
 const OTHER_APP: &str = "com.example.other";

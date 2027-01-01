@@ -843,11 +843,12 @@ fn on_this_computer(dictation: &AppSettings) -> AppSettings {
 #[test]
 fn once_the_profile_in_front_may_end_it_here_the_server_gets_no_more_and_the_end_all_of_it() {
     let mut wrong = Vec::new();
-    for (may_end_here, after, ends_here, text) in [
-        (false, 1, false, RecordingRuns::AHEAD_TEXT),
-        (true, 1, false, SERVER_TEXT),
-        (true, 1, true, RecordingRuns::TEXT),
-        (true, 0, true, RecordingRuns::TEXT),
+    for (may_end_here, after, back, ends_here, text) in [
+        (false, 1, 0, false, RecordingRuns::AHEAD_TEXT),
+        (true, 1, 0, false, SERVER_TEXT),
+        (true, 1, 1, false, SERVER_TEXT),
+        (true, 1, 0, true, RecordingRuns::TEXT),
+        (true, 0, 0, true, RecordingRuns::TEXT),
     ] {
         let (with, preview, dictation) = previewed_in_the_server();
         let manager = &with.test.manager;
@@ -861,7 +862,12 @@ fn once_the_profile_in_front_may_end_it_here_the_server_gets_no_more_and_the_end
         ));
 
         manager.profile_in_front(if may_end_here { &here } else { &dictation });
-        let recorded = before + record(&with, after);
+        let there = record(&with, after);
+        if back > 0 {
+            manager.profile_in_front(&dictation);
+        }
+        let back = record(&with, back);
+        let recorded = before + there + back;
         let ends_with = if ends_here { &here } else { &dictation };
         if ends_here {
             manager.load_wanted_model_after_current(&here.selected_model, true);
@@ -878,21 +884,26 @@ fn once_the_profile_in_front_may_end_it_here_the_server_gets_no_more_and_the_end
             [preview.samples(), ahead()],
             [samples(&with.remote), samples(&with.test.runs)],
         );
-        let spoken = if may_end_here { before } else { recorded };
+        // Back in the first profile the words show again, the pieces stay out.
+        let went = if may_end_here {
+            [before + back, before]
+        } else {
+            [recorded, recorded]
+        };
         let all = |it: bool| if it { vec![recorded] } else { vec![] };
         let said = (
             text.to_string(),
-            [spoken, spoken],
+            went,
             [all(may_end_here && !ends_here), all(ends_here)],
         );
         if found != said {
-            let row = (may_end_here, after, ends_here);
+            let row = (may_end_here, after, back, ends_here);
             wrong.push(format!("{row:?}: {found:?}, not {said:?}"));
         }
     }
     assert!(
         wrong.is_empty(),
-        "{} of 4:\n{}",
+        "{} of 5:\n{}",
         wrong.len(),
         wrong.join("\n")
     );

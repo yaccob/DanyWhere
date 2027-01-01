@@ -548,29 +548,53 @@ fn at_a_server(here: bool) -> danywhere_core::settings::AppSettings {
     settings
 }
 
-/// Which box a dictation ends through shows only at its end: where one may
-/// recognize on this computer, what was said before the instruction goes to no
+/// Which box a dictation ends through shows only at its end, and in which profile
+/// too: where one may recognize on this computer, in the profile it began in or in
+/// the one in front at the cut, what was said before the instruction goes to no
 /// server while the instruction is spoken. It is heard at the end, as the end
-/// says. Where no box does, it is transcribed at the cut, as ever.
+/// says. Where no box does, or where this computer hears it, it is transcribed at
+/// the cut, as ever.
 #[test]
 fn the_text_before_an_instruction_waits_for_the_end_where_that_may_be_here() {
-    for here in [false, true] {
+    let mut heard_here = at_a_server(false);
+    heard_here.selected_model =
+        danywhere_core::model_choice::on_this_computer(&heard_here.selected_model);
+    for (row, settings, may_end_here, waits) in [
+        ("no end is here", at_a_server(false), false, false),
+        ("its ends are here", at_a_server(true), true, true),
+        (
+            "begun where an end is here, now in front of none",
+            at_a_server(true),
+            false,
+            true,
+        ),
+        ("this computer hears it", heard_here, true, false),
+        (
+            "begun where no end is here, now in front of one",
+            at_a_server(false),
+            true,
+            true,
+        ),
+    ] {
         let (url, _requests) = llm_server(vec![("200 OK", POLISHED)]);
-        let ports = FakePorts::new(script(tone(SAMPLES), tone(SAID), POLISH));
+        let ports = FakePorts::new(Script {
+            may_end_here,
+            ..script(tone(SAMPLES), tone(SAID), POLISH)
+        });
         let slot = slot();
-        assert!(press_with(&ports, slot, false, at_a_server(here)));
+        assert!(press_with(&ports, slot, false, settings));
         let at_the_cut = Event::TranscribeTextSection { samples: SAMPLES };
-        let limit = if here {
+        let limit = if waits {
             Duration::from_millis(200)
         } else {
             LONG
         };
         let gone = ports.wait_for(&at_the_cut, limit);
-        assert_eq!(gone, !here, "at the cut, here: {here}");
+        assert_eq!(gone, !waits, "at the cut: {row}");
         let ready = ports
             .take_events()
             .contains(&instruction_overlay(true, None));
-        assert!(!(here && ready), "no check mark while the text waits");
+        assert!(!(waits && ready), "no check mark while the text waits");
 
         end(&ports, slot, ended_without_post_processing(&url, "", false));
         let at_the_end = Event::Transcribe {
@@ -578,11 +602,19 @@ fn the_text_before_an_instruction_waits_for_the_end_where_that_may_be_here() {
             load_end_model: false,
         };
         let events = ports.take_events();
-        assert_eq!(events.contains(&at_the_end), here, "{events:#?}");
+        assert_eq!(events.contains(&at_the_end), waits, "{row}: {events:#?}");
         let entry = &ports.entries()[0];
-        assert_eq!(entry.transcription_text, "hello", "here: {here}");
+        assert_eq!(entry.transcription_text, "hello", "{row}");
         assert_eq!(entry.post_processed_text.as_deref(), Some("polished"));
     }
+}
+
+/// The app's ports need the app itself, so their text is read: the cut asks who
+/// hears the recording, which is told the profile in front.
+#[test]
+fn the_cut_asks_who_hears_the_recording_whether_it_may_end_here() {
+    let ports = include_str!("../../app_ports/dictation_flow.rs");
+    assert!(ports.contains("self.tm.may_end_here()"));
 }
 
 #[test]
