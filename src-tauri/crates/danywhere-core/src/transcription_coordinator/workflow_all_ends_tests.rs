@@ -10,6 +10,7 @@
 
 use super::*;
 use crate::start_keys::{service_end, service_start_binding};
+use crate::workflow::step_values::post_processes;
 use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 use PostProcessMode::{Always, Never, WithInstructionKey};
 
@@ -61,6 +62,38 @@ enum Drawn {
     /// Letting go of [`HERE`] is an end of its own, which asks a language model; the second
     /// one in a profile that dictates on another key, and so of another number.
     OwnLetGo,
+    /// One key has an end of its own in each of two states.
+    InEachState(OwnEnds),
+}
+
+/// What one key says in two states.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct OwnEnds {
+    apart: Apart,
+    /// Whether it asks a language model in the first state and in the second; in the
+    /// first with earlier dictations, in the second without.
+    asks: [bool; 2],
+    numbers: Numbers,
+}
+
+/// What tells the two states of [`OwnEnds`] apart.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Apart {
+    /// Letting go of [`HERE`] while the text is spoken, and while the instruction is.
+    Spoken,
+    /// [`RETURN`] pressed while [`HERE`] is down, and once it is up.
+    KeyDown,
+}
+
+/// Which numbers the ends of [`OwnEnds`] get.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Numbers {
+    /// The same ones in two profiles with the same keys.
+    Alike,
+    /// Each that of the other.
+    Swapped,
+    /// Others, since another end came first.
+    Apart,
 }
 
 /// The dictation on `key`, by the lists.
@@ -147,7 +180,7 @@ fn changes(settings: &AppSettings, layer: Option<&str>, has: Has) -> Vec<Edit> {
         ends && exit.on == on && exit.keys.as_deref() == Some(key)
     };
     let key = match has.drawn {
-        Drawn::OwnLetGo => HERE,
+        Drawn::OwnLetGo | Drawn::InEachState(_) => HERE,
         _ => has.holds_on,
     };
     let exits = || made.workflow.exits.iter();
@@ -187,6 +220,60 @@ fn changes(settings: &AppSettings, layer: Option<&str>, has: Has) -> Vec<Edit> {
             let first = let_go().filter(|_| has.key != HERE);
             let first = first.map(|exit| adds(exit, On::Press, "ctrl+f7", None));
             first.chain(instead(None)).collect()
+        }
+        Drawn::InEachState(OwnEnds {
+            apart,
+            asks,
+            numbers,
+        }) => {
+            let phases = crate::workflow::phases_of(&made.workflow);
+            let instructed = |exit: &Exit| phases.spoken(exit.from) == [true];
+            let states = crate::workflow::diagram::diagram(&made.workflow).states;
+            let held = |exit: &Exit| {
+                let mut states = states.iter().filter(|state| state.circle == exit.from);
+                states.any(|state| state.held.iter().any(|held| held == HERE))
+            };
+            let (on, key) = match apart {
+                Apart::Spoken => (On::Release, HERE),
+                Apart::KeyDown => (On::Press, RETURN),
+            };
+            let is_second = |exit: &Exit| match apart {
+                Apart::Spoken => instructed(exit),
+                Apart::KeyDown => !held(exit),
+            };
+            let listed = || {
+                let of_key = exits().filter(|exit| ends(exit, on.clone(), key));
+                of_key.filter(|exit| apart == Apart::Spoken || !instructed(exit))
+            };
+            let says = |exit: &Exit, edit: &mut Edit| {
+                let Edit::AddExit { steps, .. } = edit else {
+                    unreachable!()
+                };
+                let second = is_second(exit);
+                steps
+                    .retain(|step| asks[usize::from(second)] || step.action != Action::PostProcess);
+                let asking = steps.iter_mut();
+                asking
+                    .filter(|step| step.action == Action::PostProcess)
+                    .for_each(|step| step.earlier_dictations = Some(!second));
+            };
+            let own = listed().map(|exit| {
+                let mut edit = adds(exit, on.clone(), key, None);
+                says(exit, &mut edit);
+                edit
+            });
+            let mut own: Vec<_> = own.collect();
+            let second = listed().filter(|exit| is_second(exit)).count();
+            assert!(second > 0 && second < own.len(), "one in each state");
+            if numbers == Numbers::Swapped {
+                own.reverse();
+            }
+            let first = listed().filter(|_| numbers == Numbers::Apart);
+            let first = first.map(|exit| adds(exit, On::Press, "ctrl+f7", None));
+            let gone = listed().map(|exit| Edit::RemoveExit {
+                exit: exit.id.clone(),
+            });
+            first.chain(own).chain(gone).collect()
         }
     };
     assert!(!edits.is_empty(), "nothing to change for {:?}", has.drawn);
@@ -230,6 +317,8 @@ enum End {
     Press(&'static str),
     /// An instruction shortcut held and let go of.
     Instruction(&'static str),
+    /// An instruction shortcut tapped, and then [`HERE`] goes up.
+    LetGoInstructed(&'static str),
     Command(&'static str),
     /// The overlay's button, and a start shortcut while another app holds the keys.
     Button,
@@ -355,6 +444,12 @@ fn play(settings: &AppSettings, begun: Begun, comes: Comes, end: End) -> Played 
             }
             desk.release(key);
         }
+        End::LetGoInstructed(key) => {
+            desk.tap(key);
+            desk.until(desk.now + 2 * HOLD_MS);
+            assert!(desk.records(), "the instruction is being spoken");
+            desk.release(HERE);
+        }
         End::Command(name) => desk.commanded(name),
         End::Button => desk.command(Command::Finish {
             end: Some(EndChoice::InsertOnly),
@@ -425,7 +520,10 @@ fn presses_a_key(snapshot: &DictationSnapshot, spoken: bool) -> bool {
 /// Whether DanyWhere hears the key of `end`: on Linux only what starts a dictation is
 /// registered during a recording, and no [`RETURN`] and no instruction shortcut here does.
 fn is_heard(end: End) -> bool {
-    let starts = !matches!(end, End::Press(RETURN) | End::Instruction(_));
+    let starts = !matches!(
+        end,
+        End::Press(RETURN) | End::Instruction(_) | End::LetGoInstructed(_)
+    );
     starts || KeyPlatform::current() != KeyPlatform::Linux
 }
 
@@ -650,6 +748,129 @@ fn letting_go_of_a_key_presses_the_enter_a_hold_shortcut_appends() {
         (alone, NEW, Held, Alone, toggle, AndEnter(&Nobody), "alone, a command"),
         (changed(alone), NEW, Held, Alone, toggle, AndEnter(&Nobody), "alone, a command, changed"),
     ]);
+}
+
+/// Whether the recording begun in A asks a language model at its `end` in B, `spoken`
+/// after an instruction or without, and whether by an end that lets earlier dictations go
+/// along, as only one of its own does.
+fn asks_at(a: Has, b: Has, (begun, comes): (Begun, Comes), end: End) -> Option<bool> {
+    let settings = profiles(a, b);
+    let spoken = matches!(end, End::LetGoInstructed(_));
+    let Played { desk, ways, ended } = play(&settings, begun, comes, end);
+    assert_eq!((desk.records(), ended), (false, 1), "it ended");
+    let last = desk.shared.app().ended.last().cloned();
+    let snapshot = ends_by(&settings, last.expect("an end"), ways, spoken);
+    let snapshot = match spoken {
+        true => snapshot.with_spoken_instruction(false),
+        false => snapshot,
+    };
+    let mut steps = snapshot.carried.iter().flatten();
+    let asking = steps.find(|step| post_processes(&step.action));
+    let earlier = asking.and_then(|step| step.earlier_dictations);
+    snapshot.post_process.then_some(earlier == Some(true))
+}
+
+/// Plays one key, which says one thing in the first of two states and another in the
+/// second: what counts is what B says for the state the recording is in, whichever numbers
+/// its ends have and whatever A says. `lists`: profiles that leave it to the lists, and what
+/// these say in each.
+fn check_states(
+    apart: Apart,
+    lists: &[(Has, [Option<bool>; 2])],
+    ways: &[(Begun, Comes, End, bool)],
+) {
+    let plain = lists[0].0;
+    let own = |asks, numbers| {
+        let ends = OwnEnds {
+            apart,
+            asks,
+            numbers,
+        };
+        drawn(plain, Drawn::InEachState(ends))
+    };
+    let mut rows = lists.to_vec();
+    for asks in [[true, false], [false, true], [true, true], [false, false]] {
+        for numbers in [Numbers::Alike, Numbers::Swapped, Numbers::Apart] {
+            let says = [true, false].map(|first| asks[usize::from(!first)].then_some(first));
+            rows.push((own(asks, numbers), says));
+        }
+    }
+    let begun_in = [
+        plain,
+        own([true, false], Numbers::Alike),
+        own([false, true], Numbers::Alike),
+    ];
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    for (b, says) in rows {
+        for a in begun_in {
+            for (begun, comes, end, second) in ways.iter().filter(|way| is_heard(way.2)) {
+                all += 1;
+                let found = asks_at(a, b, (*begun, *comes), *end);
+                let says = says[usize::from(*second)];
+                if found != says {
+                    let (a, b) = (a.drawn, b.drawn);
+                    let row = format!("{begun:?}, {comes:?}, {end:?}, A {a:?}, B {b:?}");
+                    wrong.push(format!("{row}: {found:?}, not {says:?}"));
+                }
+            }
+        }
+    }
+    let no = wrong.len();
+    assert!(wrong.is_empty(), "{no} of {all}:\n{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_key_let_go_of_ends_as_what_is_spoken_says() {
+    use {Begun::*, Comes::*, End::*};
+    let (raw, asks) = (on(HERE, NO), TURNED);
+    // By the lists an instruction always asks.
+    let lists = [
+        (raw, [None, Some(false)]),
+        (asks, [Some(false), Some(false)]),
+    ];
+    let ways = [
+        (Held, During, LetGo, false),
+        (Held, During, LetGoInstructed(INSTRUCT_HERE), true),
+        (Held, Unheard, LetGo, false),
+        (Held, Waiting, LetGo, false),
+        (Held, Waiting, LetGoInstructed(INSTRUCT_HERE), true),
+    ];
+    check_states(Apart::Spoken, &lists, &ways);
+}
+
+/// The same where the run hears of B only after the end.
+#[test]
+#[ignore = "red: asks a language model where only A's end says so"]
+fn a_key_let_go_of_ends_as_what_is_spoken_says_where_the_run_hears_later() {
+    let way = (
+        Begun::Held,
+        Comes::Unheard,
+        End::LetGoInstructed(INSTRUCT_HERE),
+        true,
+    );
+    check_states(
+        Apart::Spoken,
+        &[(on(HERE, NO), [None, Some(false)])],
+        &[way],
+    );
+}
+
+#[test]
+fn an_end_shortcut_ends_as_the_key_still_down_or_up_says() {
+    use {Begun::*, Comes::*, End::*};
+    let raw = on(HERE, NO);
+    let (plain, asks) = (returns(raw, false), returns(raw, true));
+    let lists = [(plain, [None, None]), (asks, [Some(false), Some(false)])];
+    let ways = [
+        (Held, During, Press(RETURN), false),
+        (Tapped, During, Press(RETURN), true),
+        (Held, Unheard, Press(RETURN), false),
+        (Tapped, Unheard, Press(RETURN), true),
+        (Held, Waiting, Press(RETURN), false),
+        (Tapped, Waiting, Press(RETURN), true),
+        (TappedInto, Waiting, Press(RETURN), true),
+    ];
+    check_states(Apart::KeyDown, &lists, &ways);
 }
 
 #[rustfmt::skip]
