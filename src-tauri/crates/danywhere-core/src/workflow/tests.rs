@@ -13,6 +13,7 @@ mod drawn_templates;
 mod ends;
 mod file_form;
 mod from_lists;
+pub(crate) mod ignored_presses;
 mod kept;
 mod keys_at;
 pub(crate) mod many_keys;

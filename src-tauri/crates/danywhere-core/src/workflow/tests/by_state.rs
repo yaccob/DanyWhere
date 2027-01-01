@@ -42,7 +42,7 @@ fn places(evaluator: &Evaluator, most: usize) -> Vec<Place> {
 }
 
 /// Each of `names`, alone and with every set of modifiers added.
-fn pressable(names: &[&str]) -> BTreeSet<String> {
+pub(super) fn pressable(names: &[&str]) -> BTreeSet<String> {
     let mut all = BTreeSet::new();
     for name in names {
         all.insert(name.to_string());
