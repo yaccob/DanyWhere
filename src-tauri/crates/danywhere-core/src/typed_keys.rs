@@ -19,7 +19,7 @@
 //! alledem"), and what is typed after the end key always does. A key behind the
 //! step waits until what was typed until the end is in ([`TypedKeys::let_out`]).
 //! An end that lacks the step throws away what was typed in its recording since
-//! the last exit that has it (`workflow::orders::KeptKeys::unappended`).
+//! the last exit that has it (`dictation_snapshot::DictationSnapshot::dropped_typed`).
 //!
 //! A hold shortcut's key tapped meanwhile (Space or Return, whose short
 //! press passes through as its character, `transcription_coordinator::
@@ -81,6 +81,8 @@ pub trait TypedKeys: HeldEvents {
     fn delivery_ends(&self, session: u64);
     /// Lets out what was typed until `until`; the rest waits on.
     fn release(&self, until: Instant);
+    /// What was typed after `since` and until `until` goes nowhere.
+    fn drop_typed(&self, since: Instant, until: Instant);
     /// Whether something let out is still on its way to the application.
     fn draining(&self) -> bool;
     /// Lets out what was typed until `until`, behind what went in so far, and
@@ -1698,6 +1700,7 @@ mod tests {
 
     impl TypedKeys for Counted {
         fn release(&self, _until: Instant) {}
+        fn drop_typed(&self, _since: Instant, _until: Instant) {}
         fn draining(&self) -> bool {
             false
         }

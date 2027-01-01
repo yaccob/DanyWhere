@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::append_text::KeyPlatform;
+use crate::dictation_snapshot::{build_at_end, SnapshotInputs};
 use crate::settings::KeyboardImplementation;
 use crate::workflow::{Exit, Followed, KeptWorkflows};
 
@@ -25,6 +26,8 @@ struct App {
     told: Option<(Followed, String)>,
     /// The one each stop so far was told.
     ended: Vec<Option<(Followed, String)>>,
+    /// What each stop took along (`EffectRunner::keep_keys`).
+    kept_keys: KeptKeys,
     /// Since when and until when what was typed goes nowhere.
     dropped: Vec<(Instant, Instant)>,
     /// The workflow of the profile that comes to the front while the
@@ -62,7 +65,27 @@ impl EffectRunner for App {
         true
     }
     fn stop(&mut self, binding_id: &str, _: &str, end: &EndChoice) {
-        self.ended.push(self.told.take());
+        let told = self.told.take();
+        self.ended.push(told.clone());
+        let stored = &crate::settings::AppSettings {
+            active_profile_id: self.layer.to_string(),
+            ..Default::default()
+        };
+        let inputs = SnapshotInputs {
+            stored,
+            own_profile: None,
+            end,
+            binding_id,
+            transcribed_with_end_values: false,
+            streaming: false,
+            session: self.session,
+            cancel_generation: 0,
+            collected: &crate::context_collection::NoCollection,
+            recording_began_ms: 0,
+        };
+        let snapshot = build_at_end(inputs, told, None, false);
+        let snapshot = snapshot.ended_by("", std::mem::take(&mut self.kept_keys));
+        self.dropped.extend(snapshot.dropped_typed());
         self.closes(&format!("stop {binding_id} {end:?}"));
         assert!(!std::mem::take(&mut self.panics), "as asked");
     }
@@ -93,8 +116,8 @@ impl EffectRunner for App {
     fn ended_through(&mut self, followed: Followed, exit: String) {
         self.told = Some((followed, exit));
     }
-    fn drop_typed(&mut self, since: Instant, until: Instant) {
-        self.dropped.push((since, until));
+    fn keep_keys(&mut self, kept: KeptKeys) {
+        self.kept_keys = kept;
     }
     fn begin_instruction(&mut self, _: &str, _: &str, pressed_at: Instant) -> bool {
         self.did.push("cut".to_string());
@@ -163,6 +186,7 @@ impl Thread {
             did: Vec::new(),
             told: None,
             ended: Vec::new(),
+            kept_keys: KeptKeys::default(),
             dropped: Vec::new(),
             comes: None,
             typed: None,

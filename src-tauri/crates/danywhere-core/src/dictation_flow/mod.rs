@@ -56,6 +56,7 @@ pub mod after_start_sound;
 // DanyWhere: a dictation between the end of its recording and its entry.
 /// The dictation under way when the app ends.
 pub mod at_exit;
+mod at_stop;
 pub mod in_progress;
 // DanyWhere: the end of a dictation with a spoken instruction.
 pub mod nothing_back;
@@ -75,6 +76,7 @@ mod way;
 pub(crate) use text_pieces::PiecesHeld;
 use way::delivery_way;
 
+pub use at_stop::stopped;
 use in_progress::{in_progress_from_now, DictationInProgress, DictationNote, InProgressStage};
 use ports::{Deliver, DictationPorts, History, InProgress, Overlay, Recording, Report, Session};
 
@@ -107,45 +109,6 @@ pub struct Dictation {
     /// (`app_ports::dictation_flow::begin_instruction`); `None`: dictated as
     /// before. The recording stopped now is then the instruction's section.
     pub instruction: Option<instruction::InstructionPart>,
-}
-
-/// What the user sees and hears right when the recording of `snapshot`'s
-/// dictation stops, before it is finished in the background.
-pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
-    // Stop should give immediate visual feedback. Live streaming can keep
-    // the larger panel, but it still switches from listening to a working
-    // spinner while the stream finalizes. Non-streaming paths use the
-    // compact transcribing pill (None no-ops in show_*).
-    // DanyWhere: the dictation's profile's style; the snapshot read
-    // whether a stream runs before it is finalized, so every later
-    // working state targets the same overlay that was shown for this
-    // transcription.
-    ports.overlay(Overlay::Working {
-        working: Working::Transcribing,
-        streaming: snapshot.use_streaming_overlay,
-    });
-
-    // Unmute before playing audio feedback so the stop sound is audible
-    ports.stop_sound();
-
-    // DanyWhere: the end shortcut it ended with, in the profile it ends
-    // with (`end_keys`, resolved in the snapshot).
-    log::info!("The recording ends with end shortcut {}", snapshot.end.id);
-    ports.sends_context(snapshot.with_context);
-    // DanyWhere: its pill keeps the collected pieces it took from here on.
-    ports.collected_context(
-        snapshot.session,
-        crate::collected_pill::Goes {
-            text: snapshot.text_goes(),
-            context: snapshot.pieces_go(),
-        },
-        Some(snapshot.taken_tallies()),
-    );
-    // DanyWhere: ➤ follows the end it took (`server_sign::told`).
-    ports.text_decided(snapshot.session, snapshot.post_process);
-    // DanyWhere: the window this dictation ends in, for context from
-    // earlier dictations there (`dictation_context`). In the background.
-    ports.begin_window_capture(&snapshot.settings);
 }
 
 /// DanyWhere: the dictation's hold on DanyWhere's input source

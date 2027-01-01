@@ -526,9 +526,6 @@ impl EffectRunner for Shared {
     fn ended_through(&mut self, followed: Followed, exit: String) {
         self.app().through = Some((followed, exit));
     }
-    fn drop_typed(&mut self, since: Instant, until: Instant) {
-        self.app().dropped.push((since, until));
-    }
     fn keep_keys(&mut self, kept: crate::workflow::orders::KeptKeys) {
         self.app().kept.push(kept.clone());
         let keys: Vec<String> = kept.keys.into_iter().filter_map(|(key, _)| key).collect();

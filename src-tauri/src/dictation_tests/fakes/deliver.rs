@@ -18,6 +18,9 @@ impl TypedKeys for FakePorts {
     fn release(&self, _until: Instant) {
         self.record(Event::LetTypedOut);
     }
+    fn drop_typed(&self, since: Instant, until: Instant) {
+        self.record(Event::DroppedTyped(since, until));
+    }
     fn draining(&self) -> bool {
         false
     }

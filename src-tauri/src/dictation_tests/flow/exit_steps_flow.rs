@@ -565,6 +565,37 @@ fn a_key_that_cant_be_sent_follows_the_text_to_where_that_is_told() {
     }
 }
 
+/// What its end throws away is gone as the recording stops, before anything of
+/// the dictation goes out.
+#[test]
+fn what_an_end_throws_away_goes_first() {
+    let (url, _requests) = llm_server(vec![]);
+    let (since, until) = (std::time::Instant::now(), std::time::Instant::now());
+    let kept = danywhere_core::workflow::orders::KeptKeys {
+        since: Some(since),
+        until: Some(until),
+        ..Default::default()
+    };
+    for drops_typed in [false, true] {
+        let snapshot = ended_through(
+            post_process_settings(&url),
+            EndChoice::Key(PLAIN.to_string()),
+            without(Action::AppendTyped),
+        );
+        let ports = FakePorts::new(Script::default());
+        let snapshot = DictationSnapshot {
+            drops_typed,
+            ..snapshot.ended_by("space", kept.clone())
+        };
+        finish(&ports, snapshot);
+        let events = ports.take_events();
+        let dropped = Event::DroppedTyped(since, until);
+        let at = events.iter().position(|event| *event == dropped);
+        assert_eq!(at, drops_typed.then_some(0), "{events:?}");
+        assert_eq!(pastes(&events).len(), 1);
+    }
+}
+
 /// An end as every one is out of the box, whatever was typed: one insertion,
 /// and nothing is asked for it. Only a key behind the typed ones waits for them.
 #[test]

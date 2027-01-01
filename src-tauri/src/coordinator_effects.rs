@@ -168,12 +168,6 @@ impl EffectRunner for AppEffects {
         self.ended = Some((followed, exit));
     }
 
-    fn drop_typed(&mut self, since: Instant, until: Instant) {
-        if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
-            typed.drop_typed(since, until);
-        }
-    }
-
     fn press_keys(&mut self, keys: Vec<String>) {
         crate::app_ports::own_keys::press_now(&self.app, &keys);
     }

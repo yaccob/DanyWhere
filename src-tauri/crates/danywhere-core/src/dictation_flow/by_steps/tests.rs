@@ -842,6 +842,10 @@ impl TypedKeys for Sluice {
             draining.store(false, SeqCst);
         });
     }
+    fn drop_typed(&self, since: Instant, until: Instant) {
+        let mut held = self.held.lock().unwrap();
+        held.retain(|(at, _)| *at <= since || *at > until);
+    }
     fn draining(&self) -> bool {
         self.draining.load(std::sync::atomic::Ordering::SeqCst)
     }
@@ -880,19 +884,19 @@ fn typed_and_waited_around_the_end(steps: &[Step], stored: &str) -> Vec<String> 
 }
 
 /// [`typed_and_waited_around_the_end`], where the end `drops` what was typed
-/// before it (`Kept::drops_typed`); without `steps`, no text comes of it.
+/// before it (`DictationSnapshot::dropped_typed`); without `steps`, no text comes of it.
 fn around_the_end(steps: Option<&[Step]>, stored: &str, drops: bool) -> Vec<String> {
     use crate::transcription_coordinator::RecordingPhase;
     let mut ports = Ports::new();
     let sluice = Arc::new(Sluice::new(Arc::clone(&ports.calls)));
     ports.typed = Some(Arc::clone(&sluice) as Arc<dyn TypedKeys>);
+    let since = Instant::now();
     sluice.phase(RecordingPhase::Started);
     sluice.type_key("!");
     // The end key: the recording stops.
     let until = Instant::now();
     if drops {
-        let mut held = sluice.held.lock().unwrap();
-        held.retain(|(at, _)| *at > until);
+        sluice.drop_typed(since, until);
     }
     sluice.phase(RecordingPhase::Stopped);
     sluice.type_key("?");

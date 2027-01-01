@@ -171,14 +171,6 @@ impl AppTypedKeys {
         self.act(|forwarding| forwarding.on_step(Instant::now(), session, limit, &surface));
     }
 
-    /// What was typed after `since` and until `until` goes nowhere
-    /// (`EffectRunner::drop_typed`); the clock tells the overlay what is left.
-    pub fn drop_typed(&self, since: Instant, until: Instant) {
-        info!("Forward typed keys: this end doesn't append what was typed; dropping it");
-        let typed = (Bound::Excluded(since), Bound::Included(until));
-        handy_keys::sluice(&self.app, SluiceOp::Release(Release::Drop, typed));
-    }
-
     /// The pipeline of the dictation of recording session `session`
     /// finished (`Session::finished`).
     pub fn on_finished(&self, session: u64) {
@@ -446,6 +438,13 @@ impl TypedKeys for AppTypedKeys {
     fn release(&self, until: Instant) {
         let typed = (Bound::Unbounded, Bound::Included(until));
         handy_keys::sluice(&self.app, SluiceOp::Release(Release::Replay, typed));
+    }
+
+    /// The clock tells the overlay what is left.
+    fn drop_typed(&self, since: Instant, until: Instant) {
+        info!("Forward typed keys: this end doesn't append what was typed; dropping it");
+        let typed = (Bound::Excluded(since), Bound::Included(until));
+        handy_keys::sluice(&self.app, SluiceOp::Release(Release::Drop, typed));
     }
 
     /// Without an answer it may be.

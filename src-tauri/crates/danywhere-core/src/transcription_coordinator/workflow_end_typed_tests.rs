@@ -87,8 +87,10 @@ fn thrown_away(
     desk.release(key);
     assert!(!desk.records(), "it runs on");
     assert_eq!(desk.differed(), 0);
-    let thrown_away = !desk.shared.app().dropped.is_empty();
-    thrown_away
+    let kept = desk.shared.app().kept.last().cloned().expect("it ended");
+    // A start that waited is a dictation of the profile it begins in.
+    let snapshot = ends_with(&desk, if waits { front } else { began }, front);
+    snapshot.ended_by(key, kept).dropped_typed().is_some()
 }
 
 /// What is wrong by the rules of each system with each library, whichever of

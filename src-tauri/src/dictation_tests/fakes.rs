@@ -460,6 +460,8 @@ pub enum Event {
     /// How much of what was typed waits was asked.
     AskedForTyped,
     LetTypedOut,
+    /// What was typed between the two moments goes nowhere.
+    DroppedTyped(std::time::Instant, std::time::Instant),
     Overlay(Overlay),
     StopSound,
     InstructionSound,

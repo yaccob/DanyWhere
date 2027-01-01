@@ -22,15 +22,18 @@
 //! carries them). The paste still reads values no profile holds (e.g. the
 //! paste delays) when it runs.
 
+use std::time::Instant;
+
 use crate::collected_context::ContextPiece;
 use crate::context_collection::{CollectedPieces, SpokenPart, Tally, TextPieces};
 use crate::end_keys::{EndChoice, EndKey};
+use crate::end_steps::ExitSteps;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
 use crate::workflow::orders::KeptKeys;
 use crate::workflow::stored::check_names::{End, MadeBy};
 use crate::workflow::stored::TakenExit;
-use crate::workflow::{On, Origin};
+use crate::workflow::{Action, On, Origin, Step};
 
 /// What the end of one dictation runs with.
 #[derive(Debug, Clone)]
@@ -142,6 +145,11 @@ pub struct DictationSnapshot {
     /// DanyWhere: the keys that exits taken during its recording press, which
     /// go out with its end's own (`end_run::plan_after`). Never logged.
     pub kept: KeptKeys,
+    /// DanyWhere: whether its end throws away what was typed in its recording
+    /// ([`DictationSnapshot::dropped_typed`]): the exit it ended through, as the
+    /// profile it ends with has that end, doesn't append it, and another there
+    /// does (`workflow::Kept::drops_typed`).
+    pub drops_typed: bool,
 }
 
 impl DictationSnapshot {
@@ -156,6 +164,12 @@ impl DictationSnapshot {
             kept,
             ..self
         }
+    }
+
+    /// What was typed in its recording and goes nowhere, if any: pressed after
+    /// the first moment, and not after the second (`typed_keys`).
+    pub fn dropped_typed(&self) -> Option<(Instant, Instant)> {
+        self.kept.unappended().filter(|_| self.drops_typed)
     }
 
     /// What the dictation saved as History entry `entry_id` was made with,
@@ -585,6 +599,18 @@ fn build_from(
     // of the instruction's circle where the recording went on to a spoken
     // instruction.
     let read = if spoken { changed_after } else { changed };
+    // What was typed goes as the same steps say; an end no exit made (a service,
+    // the overlay's button) throws nothing away.
+    let drops_typed = ended.is_some_and(|ended| match kept_here {
+        Some(followed) => followed.kept.drops_typed(ended),
+        None => {
+            let by = MadeBy::of(inputs.stored);
+            let here = || crate::workflow::make(entry_from, by.hold_ms, by.platform, by.library);
+            let appends = |step: &Step| step.action == Action::AppendTyped;
+            let lacks = |exit: &ExitSteps| !exit.steps.iter().any(appends);
+            read.as_ref().is_some_and(lacks) && here().holds_typed()
+        }
+    });
     let exit = exit.unwrap_or_else(|| {
         let listed = crate::end_steps::ExitSteps::of_end(&end, layer.post_process_mode);
         match read {
@@ -680,6 +706,7 @@ fn build_from(
         carried_after_instruction,
         pressed: None,
         kept: KeptKeys::default(),
+        drops_typed,
     }
 }
 
