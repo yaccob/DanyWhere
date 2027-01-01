@@ -717,15 +717,13 @@ impl ByRules {
         let is_it =
             |keys: &str| named.is_some_and(|one| crate::workflow::keys::same_key(keys, one));
         let down = self.place.down.iter().find(|down| is_it(&down.keys));
-        // One that can't be sent leaves it to the exit's.
-        let sent = down.filter(|down| crate::end_run::key_of(&down.keys).is_some());
         Actions {
             from: Source {
                 layer: self.layer.clone(),
                 exit: exit.id.clone(),
                 on: exit.on.clone(),
                 keys: exit.keys.map(str::to_string),
-                pressed: sent.map(|down| down.keys.clone()),
+                pressed: down.map(|down| down.keys.clone()),
                 start: self.start_of(exit),
             },
             steps: exit.steps.clone(),

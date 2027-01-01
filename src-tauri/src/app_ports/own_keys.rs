@@ -11,7 +11,6 @@ use tauri::{AppHandle, Manager};
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::append_text::{AppendKey, KeyPlatform};
 use danywhere_core::dictation_state::DictationState;
-use danywhere_core::end_run::key_of;
 use danywhere_core::main_key::MainKeyReleases;
 use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
 use danywhere_core::own_keys::{
@@ -200,7 +199,10 @@ fn not_there(own: Option<&OwnKeys>) -> Notice {
 /// Presses `keys`, a workflow's, in the app in front, which has to be the same
 /// still; on a thread of its own, behind a text that is just going in.
 pub fn press_now(app: &AppHandle, keys: &[String]) {
-    let keys: Vec<AppendKey> = keys.iter().filter_map(|key| key_of(key)).collect();
+    let keys: Vec<AppendKey> = keys
+        .iter()
+        .filter_map(|key| AppendKey::named(key))
+        .collect();
     let (host, app) = (super::platform::host(app), app.clone());
     let window = danywhere_platform::own_keys_out::front_window();
     std::thread::spawn(move || {

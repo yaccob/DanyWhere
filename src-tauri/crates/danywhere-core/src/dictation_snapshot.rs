@@ -148,7 +148,7 @@ impl DictationSnapshot {
     /// It, ended by the key `keys` with the keys `kept`, as the coordinator
     /// names them.
     pub fn ended_by(self, keys: &str, kept: KeptKeys) -> Self {
-        let pressed = crate::end_run::key_of(keys);
+        let pressed = crate::append_text::AppendKey::named(keys);
         let values = crate::workflow::stored::followed(&self.settings, self.values.clone());
         Self {
             end: crate::end_keys::pressed_as(&values, self.end, keys),

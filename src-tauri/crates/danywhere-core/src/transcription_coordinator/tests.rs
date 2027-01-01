@@ -1010,6 +1010,9 @@ mod workflow_key_of_box;
 #[path = "workflow_pressed_key_tests.rs"]
 mod workflow_pressed_key;
 
+#[path = "workflow_unsendable_key_tests.rs"]
+mod workflow_unsendable_key;
+
 #[path = "workflow_several_keys_tests.rs"]
 mod workflow_several_keys;
 

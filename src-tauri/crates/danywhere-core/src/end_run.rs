@@ -203,6 +203,12 @@ pub fn sent_here(name: &str) -> Result<AppendKey, CantSend> {
     AppendKey::sent_as(name, KeyPlatform::current(), crate::env_vars::is_wayland())
 }
 
+/// Whether DanyWhere can't send `key` on this computer.
+pub fn cant_send_here(key: AppendKey) -> bool {
+    key.cant_send(KeyPlatform::current(), crate::env_vars::is_wayland())
+        .is_some()
+}
+
 /// The last of `parts`; where that holds something and `anew`, a new one.
 fn last_of(parts: &mut Vec<Part>, anew: bool) -> &mut Part {
     if parts.last().is_none_or(|part| anew && !part.is_empty()) {
@@ -226,7 +232,7 @@ fn press_kept(parts: &mut Vec<Part>, kept: &KeptKeys) -> Result<(), Refused> {
     for (name, typed) in &kept.keys {
         let_out(parts, *typed);
         let Some(name) = name else { continue };
-        let key = key_of(name).ok_or_else(|| Refused::UnknownKey(name.clone()))?;
+        let key = AppendKey::named(name).ok_or_else(|| Refused::UnknownKey(name.clone()))?;
         last_of(parts, false).keys.push(key);
     }
     Ok(())
@@ -242,7 +248,9 @@ pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
 /// ([`Step::presses_its_key`]). Where none did (a command, a service, the
 /// overlay's button), the text goes in all the same and no key follows. The
 /// keys `kept` during the recording follow the text it inserts, before what
-/// the end itself types and presses; else they come before its own keys.
+/// the end itself types and presses; else they come before its own keys. A key
+/// pressed that can't be sent here stays the last one: none goes out in its
+/// place or after it, and that is told once (`own_keys`).
 pub fn plan_after(
     steps: &[Step],
     pressed: Option<AppendKey>,
@@ -300,6 +308,14 @@ pub fn plan_after(
         }
     }
     parts.extend(after);
+    let mut stopped = false;
+    for part in &mut parts {
+        part.keys.retain(|key| {
+            let goes = !stopped;
+            stopped |= cant_send_here(*key);
+            goes
+        });
+    }
     parts.retain(|part| !part.is_empty());
     Ok(Plan { parts })
 }

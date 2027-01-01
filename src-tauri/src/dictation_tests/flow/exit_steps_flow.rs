@@ -548,6 +548,23 @@ fn the_keys_of_a_dictation_go_out_once_its_end_is_done_and_without_a_text_not_at
     }
 }
 
+/// The text goes in, and the key is handed on where it is refused and told of
+/// (`OwnKeys::send`), once, whatever else would follow.
+#[test]
+fn a_key_that_cant_be_sent_follows_the_text_to_where_that_is_told() {
+    // Modifiers alone go out on no system.
+    let cant = danywhere_core::append_text::AppendKey::named("option").expect("modifiers");
+    assert!(danywhere_core::end_run::cant_send_here(cant));
+    let asked = ("asked", vec![]);
+    for (ended_by, kept) in [("option", vec![]), ("space", vec!["option", "option"])] {
+        let said = |went: WentOut| went.into_iter().filter(|one| *one != asked);
+        let inserts = went_out(Some(Action::Insert), ended_by, &kept, Script::default());
+        assert!(said(inserts).eq([("pasted", vec![cant])]), "{ended_by}");
+        let history = went_out(None, ended_by, &kept, Script::default());
+        assert!(said(history).eq([("pressed", vec![cant])]), "{ended_by}");
+    }
+}
+
 /// An end as every one is out of the box, whatever was typed: one insertion,
 /// and nothing is asked for it. Only a key behind the typed ones waits for them.
 #[test]

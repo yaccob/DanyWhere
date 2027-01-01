@@ -431,6 +431,9 @@ impl OwnKeys {
                 keys: keys[index..].to_vec(),
                 why,
             };
+            if crate::end_run::cant_send_here(*key) {
+                return Err(unsent(Why::Failed("it can't be sent here".into())));
+            }
             let going = Going::Key(*key);
             loop {
                 let mut held = || {

@@ -351,6 +351,29 @@ fn a_dictation_cancelled_while_its_key_waits_sends_none() {
     assert!(!script.calls().iter().any(pressed), "{:?}", script.calls());
 }
 
+/// The system is never asked for it: under Wayland another window could get it.
+#[test]
+fn a_key_that_cant_be_sent_here_stops_the_keys_there() {
+    // Modifiers alone go out on no system.
+    let alone = AppendKey::Other("option".parse().expect("modifiers"));
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script::default();
+        let keys = [AppendKey::Tab, alone, AppendKey::Enter];
+        let unsent = send_with(&script, &OwnKeys::new(), &keys, reach).expect_err("one can't");
+        assert_eq!(unsent.keys, keys[1..], "{reach:?}");
+        assert!(matches!(unsent.why, Why::Failed(_)), "{:?}", unsent.why);
+        let calls = script.calls().into_iter();
+        let pressed = calls.filter_map(|call| match call {
+            Press(key, _) | TakeOff(key) => Some(key),
+            _ => None,
+        });
+        assert!(pressed.eq(match reach {
+            Reach::Taken => vec![AppendKey::Tab; 2],
+            _ => vec![AppendKey::Tab],
+        }));
+    }
+}
+
 #[test]
 fn a_key_that_waited_for_the_person_goes_only_into_the_same_window() {
     for (after, sent) in [

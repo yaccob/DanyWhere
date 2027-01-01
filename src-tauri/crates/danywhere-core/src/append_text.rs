@@ -176,10 +176,15 @@ const OTHER: &str = "key:";
 
 impl AppendKey {
     /// The key press `keys`, as a workflow's exit writes its own, or why
-    /// DanyWhere can't send it on `platform`. Under Wayland that is each one
-    /// but those named above, which the desktop's tools send.
+    /// DanyWhere can't send it on `platform` ([`Self::cant_send`]).
     pub fn sent_as(keys: &str, platform: KeyPlatform, wayland: bool) -> Result<Self, CantSend> {
-        let mut keys: Hotkey = keys.parse().map_err(|_| CantSend::NotHere)?;
+        let key = Self::named(keys).ok_or(CantSend::NotHere)?;
+        key.cant_send(platform, wayland).map_or(Ok(key), Err)
+    }
+
+    /// The key press `keys`, whether DanyWhere can send it or not.
+    pub fn named(keys: &str) -> Option<Self> {
+        let mut keys: Hotkey = keys.parse().ok()?;
         keys.modifiers = one_side(keys.modifiers);
         let named = [
             Self::Enter,
@@ -188,20 +193,25 @@ impl AppendKey {
             Self::CmdEnter,
             Self::CtrlEnter,
         ];
-        let named = named
-            .into_iter()
-            .find(|key| crate::own_keys::combination_of(*key) == keys);
-        if let Some(named) = named {
-            return Ok(named);
-        }
+        let mut named = named.into_iter();
+        let named = named.find(|key| crate::own_keys::combination_of(*key) == keys);
+        Some(named.unwrap_or(Self::Other(keys)))
+    }
+
+    /// Why DanyWhere can't send it on `platform`. Under Wayland that is each one
+    /// but those named above, which the desktop's tools send.
+    pub fn cant_send(self, platform: KeyPlatform, wayland: bool) -> Option<CantSend> {
+        let Self::Other(keys) = self else {
+            return None;
+        };
         if keys.key.is_none() {
-            return Err(CantSend::ModifiersAlone);
+            return Some(CantSend::ModifiersAlone);
         }
         if wayland {
-            return Err(CantSend::Wayland);
+            return Some(CantSend::Wayland);
         }
         let pressed = pressed_for(&keys, &KeysHere::by_place(platform));
-        pressed.map(|_| Self::Other(keys)).ok_or(CantSend::NotHere)
+        pressed.is_none().then_some(CantSend::NotHere)
     }
 
     /// The key press as `platform` writes it in the stored value, without
