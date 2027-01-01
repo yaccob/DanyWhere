@@ -106,7 +106,8 @@ const together = <One>(
 const drawnFor = (circle: number, { drawn, editing }: Around): number =>
   drawn.states.some(({ circles }) => circles.includes(circle))
     ? circle
-    : (editing.exits.find(({ to }) => to === circle)?.from ?? circle);
+    : (editing.exits.find(({ to, on }) => to === circle && on !== "command")
+        ?.from ?? circle);
 
 /** What is missing in a state that the program names. */
 type LacksInState = Extract<Lacks, { state: number }>;

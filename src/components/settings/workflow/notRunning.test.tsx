@@ -10,6 +10,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import i18n from "i18next";
 import type {
   Lacks,
   OtherKey,
@@ -23,8 +24,10 @@ import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
-import { graphOf } from "@/lib/workflowDiagram/fromView";
+import type { Drawn } from "@/lib/workflowDiagram/draw";
+import { graphOf, type T } from "@/lib/workflowDiagram/fromView";
 import { KeepsHeight } from "./KeepsHeight";
+import { commandAt, notRunningSentence } from "./notRunning";
 import { WorkflowSettings } from "./WorkflowSettings";
 import states from "./testdata/states.json";
 
@@ -168,6 +171,35 @@ test("its form says what is missing and draws it only as one presses the button"
   // The new box, at the state named, with its key and nothing stored yet.
   expect(field().getByTestId("workflow-add").textContent).toContain("Space");
   expect(callsOf("editWorkflow")).toEqual([]);
+});
+
+// Only a tap leaves out the state in between, where its press is meant.
+test("a release missing where only a command leads is missing there, not where the command is given", () => {
+  const exit = {
+    ...FIRST.editing.exits[0],
+    id: "aside",
+    from: AFTER.circle,
+    on: "command",
+    keys: "toggle",
+    to: 99,
+  } as WorkflowEditing["exits"][number];
+  const t = i18n.getFixedT("en") as unknown as T;
+  const says = notRunningSentence(
+    commandAt(exit, undefined, [{ kind: "release", keys: ["f9"], state: 99 }]),
+    {
+      drawn: {
+        states: [{ circles: [AFTER.circle], number: AFTER.circle }],
+        boxes: [],
+        missing: [],
+      } as unknown as Drawn,
+      editing: { ...FIRST.editing, exits: [...FIRST.editing.exits, exit] },
+      scope: DEFAULTS_SCOPE,
+      os: "linux",
+      t,
+      language: "en",
+    },
+  );
+  expect(says).toContain("99");
 });
 
 // What an action lacks, and at which box, is in `missingInWords.test.tsx`.
