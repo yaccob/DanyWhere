@@ -1,20 +1,21 @@
-// A line alone at one side of a circle meets it in the middle, whether it leads
-// there or away: in the factory's workflows, the templates, the user's keys, and
-// in workflows that tap and hold one combination (`testdata/holdAndTap.ts`), the
-// last as the compact picture too. The others have no tap to draw as one.
+// The lines' ends at one side of a circle lie around its middle, so a line alone
+// there meets it in the middle, whether it leads there or away: in every picture
+// of `testdata/pictures.ts`, and in workflows that tap and hold one combination
+// (`testdata/holdAndTap.ts`), these as the compact picture too. The others have
+// no tap to draw as one.
 // Run with: bun src/lib/workflowDiagram/middle.test.ts [--table]
-// (`--table` prints how many lines miss the middle in each set of pictures, and
-// by how much).
+// (`--table` prints for each set of pictures how many sides miss the middle, how
+// many of them have a line alone, and by how much at most).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import ELK from "elkjs/lib/elk.bundled.js";
 import i18next from "i18next";
-import type { WorkflowView } from "@/bindings";
-import type { Drawn } from "./draw";
+import { draw, type Drawn } from "./draw";
 import { drawView } from "./drawView";
 import { holdAndTap } from "./testdata/holdAndTap";
 import { linesOf } from "./testdata/lineCounts";
-import { systemOf, testViews } from "./testdata/pictures";
+import { pictures } from "./testdata/pictures";
 
 await i18next.init({
   lng: "de",
@@ -32,9 +33,15 @@ await i18next.init({
 });
 const t = i18next.getFixedT("de");
 
-/** Each line alone at its side of a circle, and how far below the circle's
- * middle it ends. */
-function alone(drawn: Drawn): { name: string; below: number }[] {
+interface Side {
+  lines: string[];
+  /** How far its ends lie from being around the circle's middle. */
+  away: number;
+}
+
+/** Each side of a circle with a line, and how far all of its ends lie above the
+ * middle or below it. */
+function sidesOf(drawn: Drawn): Side[] {
   const sides = new Map<string, { name: string; below: number }[]>();
   linesOf(drawn).forEach(({ name, points }, i) => {
     const { into } = drawn.lines[i];
@@ -50,48 +57,62 @@ function alone(drawn: Drawn): { name: string; below: number }[] {
     const end = { name, below: y - at.y - at.height / 2 };
     sides.set(side, [...(sides.get(side) ?? []), end]);
   });
-  return [...sides.values()].flatMap((ends) => (ends.length > 1 ? [] : ends));
+  return [...sides.values()].map((ends) => {
+    const below = ends.map((end) => end.below);
+    return {
+      lines: ends.map((end) => end.name),
+      away: Math.max(0, Math.min(...below), -Math.max(...below)),
+    };
+  });
 }
 
-const views = (kind: RegExp) => testViews().filter(([name]) => kind.test(name));
-const sets: [string, [string, WorkflowView][], boolean][] = [
-  ["factory", views(/^factory-/), false],
-  ["templates", views(/^template-/), false],
-  ["the user's keys", views(/^users-keys$/), false],
-  ["tap and hold", holdAndTap(), false],
-  ["tap and hold, compact", holdAndTap(), true],
+type Pictures = [string, () => Promise<Drawn>][];
+const elk = new ELK();
+const tapAndHold = (compact: boolean): Pictures =>
+  holdAndTap().map(([name, view]) => [
+    name,
+    () =>
+      drawView(
+        view,
+        "macos",
+        t,
+        undefined,
+        false,
+        undefined,
+        undefined,
+        compact,
+      ),
+  ]);
+const sets: [string, Pictures][] = [
+  [
+    "every picture",
+    pictures(t).map(([name, input]) => [name, () => draw(input, elk)]),
+  ],
+  ["tap and hold", tapAndHold(false)],
+  ["tap and hold, compact", tapAndHold(true)],
 ];
 const wrong: string[] = [];
-for (const [set, all, compact] of sets) {
-  let lines = 0;
-  const missed: number[] = [];
-  for (const [name, view] of all) {
-    const os = systemOf(name);
-    const drawn = await drawView(
-      view,
-      os,
-      t,
-      undefined,
-      false,
-      undefined,
-      [],
-      compact,
-    );
-    for (const { name: line, below } of alone(drawn)) {
-      lines++;
-      if (Math.abs(below) < 0.01) continue;
-      missed.push(Math.abs(below));
-      wrong.push(`${set}, ${name}: ${line} by ${below.toFixed(1)}`);
+for (const [set, all] of sets) {
+  let sides = 0;
+  const missed: Side[] = [];
+  for (const [name, drawn] of all)
+    for (const side of sidesOf(await drawn())) {
+      sides++;
+      if (side.away < 0.01) continue;
+      missed.push(side);
+      wrong.push(
+        `${set}, ${name}: ${side.lines.join(" and ")} by ${side.away.toFixed(1)}`,
+      );
     }
-  }
-  assert.ok(lines > 30, `${set}: lines alone`);
+  assert.ok(sides > 400, `${set}: sides with a line`);
   if (process.argv.includes("--table"))
     console.log(
-      `| ${set} | ${all.length} | ${missed.length} of ${lines} ` +
-        `| ${Math.max(0, ...missed).toFixed(1)} |`,
+      `| ${set} | ${all.length} | ${missed.length} of ${sides} ` +
+        `| ${missed.filter(({ lines }) => lines.length === 1).length} ` +
+        `| ${Math.max(0, ...missed.map(({ away }) => away)).toFixed(1)} |`,
     );
 }
 assert.deepEqual(wrong, []);
-console.log("lines alone meet the middle: ok");
+console.log("ends around the middle: ok");
 // ELK's bundled worker keeps the process open.
 process.exit(0);

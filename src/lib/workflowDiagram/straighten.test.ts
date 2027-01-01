@@ -11,8 +11,14 @@ import { join } from "node:path";
 import ELK from "elkjs/lib/elk.bundled.js";
 import i18next from "i18next";
 import { draw, type Drawn } from "./draw";
-import { countsOf, crossingPairs, touching } from "./testdata/lineCounts";
-import { pictures } from "./testdata/pictures";
+import {
+  cornersOf,
+  countsOf,
+  crossingPairs,
+  linesOf,
+  touching,
+} from "./testdata/lineCounts";
+import { pictures, usersKeysModel } from "./testdata/pictures";
 
 const read = (path: string) =>
   JSON.parse(readFileSync(join(import.meta.dir, path), "utf8"));
@@ -74,6 +80,34 @@ const MAY_BE_LEFT: Record<string, { needless: number; twice: number }> = {
 };
 
 const elk = new ELK();
+
+// The double bend the user named (2026-12-23: "Wenn vom Knoten 1 die obere
+// Linie vertikal ein bisschen weiter nach oben gehen würde, könnte sie ab dort
+// gerade durchgehen"): in the picture of the user's keys the upper line out of
+// circle 1 climbs to its box, and from there goes straight on.
+/** How many steps the upper line out of circle 1 has up to its box, and from
+ * there to the next circle. */
+function upperLineOutOf1(drawn: Drawn): [number, number] {
+  const out = drawn.boxes.filter(({ from }) => from === 1).map(({ k }) => k);
+  const [upper] = drawn.lines
+    .filter(({ k, into }) => into && out.includes(k))
+    .sort((a, b) => a.points[0][1] - b.points[0][1]);
+  const steps = (toBox: boolean) =>
+    cornersOf(
+      linesOf(drawn).filter((_, i) => {
+        const { k, into } = drawn.lines[i];
+        return k === upper.k && into === toBox;
+      }),
+    ) / 2;
+  return [steps(true), steps(false)];
+}
+const named = usersKeysModel();
+assert.deepEqual(
+  upperLineOutOf1(await draw({ ...named, asLaidOut: true }, elk)),
+  [1, 1],
+);
+assert.deepEqual(upperLineOutOf1(await draw(named, elk)), [1, 0]);
+
 const wrong: string[] = [];
 const all = pictures(i18next.getFixedT("de"));
 const sum = { before: 0, after: 0, needless: 0, left: 0 };

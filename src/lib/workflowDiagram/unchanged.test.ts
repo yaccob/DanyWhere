@@ -9,7 +9,9 @@
 // routes them (`asLaidOut`) each picture was still that commit's. On
 // 2026-12-27 the views' pictures changed on the user's word: one action per
 // bullet with what it is done with below it, nothing said where nothing is
-// done, the states' own numbers, more room between two circles.
+// done, the states' own numbers, more room between two circles. On
+// 2027-01-01 the lines moved on the user's word: one alone at a side of a
+// circle meets it in the middle.
 // `testdata/unchanged.json` holds each picture's SHA-256 and size; only a
 // change of the drawing on purpose writes it anew:
 //   bun src/lib/workflowDiagram/unchanged.test.ts --write

@@ -221,8 +221,8 @@ const REACH = 0.9;
  * The lines with two corners that needn't be: two of its level pieces lie
  * at one height as soon as the upright one between them is moved away,
  * by moving one of them (a piece within the line, or one at a circle, whose
- * end moves along the circle and lets the ends beside it give way), with no
- * crossing more and nothing touched.
+ * end moves along the circle and lets the ends beside it give way, all of
+ * them around the circle's middle), with no crossing more and nothing touched.
  */
 export function needlessCorners(drawn: Drawn): string[] {
   const lines = linesOf(drawn),
@@ -314,7 +314,7 @@ function endAt(
 
 /** The lines that change when line `i` goes the way `way`: itself, and those
  * whose ends beside its own have to give way, in their order; null where one
- * of them can't. */
+ * of them can't, or where all lie above the circle's middle or below it. */
 function givingWay(
   all: Point[][],
   i: number,
@@ -341,7 +341,12 @@ function givingWay(
       last = least;
     }
   }
-  return changed;
+  // The ends at one side of a circle lie around its middle.
+  const middle = circle.y + circle.height / 2;
+  const row = [i, ...besides].map((j) => end(changed.get(j) ?? all[j]));
+  const around =
+    Math.min(...row) < middle + 0.01 && Math.max(...row) > middle - 0.01;
+  return around ? changed : null;
 }
 
 /** The ways of a line with two corners less: a level piece moved to the
