@@ -965,6 +965,71 @@ test("where only the key held goes on, the one pressed can too, each once", () =
   expect(then("discard_recording pass_key:f9")).toEqual(["standsAlready"]);
 });
 
+/** `ALONE`, where one of `keys` pressed beside the space bar discards the
+ * recording and lets `passed` through. */
+const besideSpace = (passed: string, ...keys: string[]): Pretended => {
+  const result = editedBy(ALONE, {
+    op: "several",
+    edits: [
+      {
+        op: "add_exit",
+        from: { circle: 2 },
+        on: "press",
+        keys: keys[0],
+        to: { circle: 0 },
+        steps: steps(`discard_recording pass_key:${passed}`),
+        like: null,
+      },
+      { op: "set_keys", keys },
+    ],
+  });
+  if (typeof result === "string") throw new Error(result);
+  return result;
+};
+
+test.each([
+  ["the second of two keys", "f9", ["f8", "f9"]],
+  ["the last of three keys", "f9", ["f7", "f8", "f9"]],
+  ["a key written another way", "alt+f9", ["f8", "option+f9"]],
+])(
+  "a transition that lets its own key through is offered that no second time, whichever it names: %s",
+  async (_what, passed, keys) => {
+    await show(besideSpace(passed, ...keys));
+    await openBox("press F");
+    const { can, cannot } = await offered();
+    expect(can.filter((one) => one.includes("through"))).toEqual([]);
+    expect(cannot["let the key through"]).toBe("Already here.");
+  },
+);
+
+test("where only the key held goes on, a transition on several keys can let its own through, once", async () => {
+  await show(besideSpace("space", "f8", "f9"));
+  await openBox("press F");
+  expect((await offered()).can).toContain("let the key through");
+  await act1("let the key through");
+  expect(letThrough(2, "press", "f8")).toEqual(["space", "f8"]);
+  expect((await offered()).cannot["let the key through"]).toBe("Already here.");
+});
+
+test.each(["windows", "linux"] as const)(
+  "a transition that lets a key through already gets other actions also where none goes on, but no second key: %s",
+  async (os) => {
+    for (const passed of ["f9", "space"]) {
+      await show(besideSpace(passed, "f9"));
+      setOsType(os);
+      await openBox("press F9");
+      const { can, cannot } = await offered();
+      expect(can).toEqual(["press a key", PRESSED_TOO]);
+      expect(cannot["let the key through"]).toBe("Already here.");
+      await act1(PRESSED_TOO);
+      expect(does(2, "press", "f9")).toEqual([
+        0,
+        "discard_recording pass_key send_key",
+      ]);
+    }
+  },
+);
+
 test.each(["pass_key:alt+space pass_key:", "pass_key: pass_key:alt+space"])(
   "the key let go of goes on once, however it is written and in either order: %s",
   (passes) => {
@@ -1018,6 +1083,30 @@ test("a second start beside a key held is taken over only where it is the same k
   expect(starts(2)).toEqual([]);
   // Nor where that key holds a recording that shows: it is held back no more.
   expect(starts(1, "text")).toEqual([]);
+});
+
+test("nor is it where that is another combination of the same key", () => {
+  const editing = editingOf(
+    made([
+      [0, "press", "ctrl+return", 1, "start_secret"],
+      [
+        1,
+        "press",
+        "f8",
+        3,
+        "discard_recording pass_key:ctrl+return start_recording",
+      ],
+      [0, "press", "return", 2, "start_secret"],
+    ]),
+  );
+  const passed = (circle: number, keys: string | null) =>
+    effectsOf(editing, { circles: [circle], phase: "secret" }, keys).flatMap(
+      (one) =>
+        one.steps.flatMap((step) => (step.do === "pass_key" ? [step.key] : [])),
+    );
+  expect(new Set(passed(2, "f9"))).toEqual(new Set(["return", "f9"]));
+  expect(new Set(passed(2, null))).toEqual(new Set(["return"]));
+  expect(passed(1, null)).toContain("ctrl+return");
 });
 
 // ---- a recording started ahead ----------------------------------------------------------
