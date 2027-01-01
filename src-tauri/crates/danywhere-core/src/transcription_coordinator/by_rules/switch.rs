@@ -5,9 +5,8 @@
 //! Where nothing is recorded each workflow stays where it is ([`Homes`]) and
 //! goes on hearing the releases of its keys. During a recording the other
 //! one's keys apply at once, in its state that means the same
-//! ([`ByRules::counterpart`]); where it has none the recording ends in the
-//! workflow it is in, and the other applies after it. So does the changed
-//! workflow of the same layer.
+//! ([`ByRules::counterpart`]), so that its keys end it, whatever is recorded.
+//! The changed workflow of the same layer applies after the recording.
 
 use super::*;
 use crate::key_reports::Waits;
@@ -342,6 +341,9 @@ impl ByRules {
     /// The place of `other` that means what the run's does in `here`: the
     /// same is recorded, with the most of the keys down and no other one;
     /// first where each is held or not as it is now, then the lowest number.
+    /// Where `other` records no such thing (an instruction, without a shortcut
+    /// for one), it is where that records what it has, and the instruction goes
+    /// along with the end: the keys that apply end every recording that shows.
     /// Another combination on the same main key is another key: what it holds
     /// may be let go of differently. A recording that ends as the keys down go
     /// up goes on only where its text comes of that: elsewhere it would run on
@@ -354,9 +356,10 @@ impl ByRules {
         let same = crate::key_sides::same_press;
         let of = |keys: &str| mine.down.iter().find(|down| same(&down.keys, keys));
         let held = self.is_held();
+        let shows = |place: &Place| StatePhase::from(place.recording) != StatePhase::Secret;
         let alike = other.places().iter().filter(|place| {
             let mut down = place.down.iter();
-            place.recording == mine.recording
+            (place.recording == mine.recording || shows(place) && shows(mine))
                 && down.all(|down| of(&down.keys).is_some())
                 && (!held || other.is_held(place, true))
         });
@@ -365,6 +368,7 @@ impl ByRules {
             let as_now =
                 as_now.filter(|down| of(&down.keys).is_some_and(|mine| mine.held == down.held));
             (
+                place.recording != mine.recording,
                 std::cmp::Reverse(place.down.len()),
                 std::cmp::Reverse(as_now.count()),
                 place.state,
