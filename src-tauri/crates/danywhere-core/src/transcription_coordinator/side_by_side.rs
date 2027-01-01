@@ -24,6 +24,8 @@
 //!   and where it may; a difference anywhere else is a failure.
 //! - [`exact`]: those of them that change nothing about a dictation, told by
 //!   their cause and by exactly what differs.
+//! - [`ignored`]: a press that does nothing and stays in its state, with it and
+//!   without it.
 //! - [`faults`]: known faults of the new flow, each a test that fails until it
 //!   is put right.
 //! - [`open_end`]: a recording begun as its key goes up, and one with another
@@ -64,6 +66,8 @@ mod fast;
 mod faults;
 #[path = "side_by_side/files.rs"]
 mod files;
+#[path = "side_by_side/ignored.rs"]
+mod ignored;
 #[path = "side_by_side/lost.rs"]
 mod lost;
 #[path = "side_by_side/meant.rs"]
