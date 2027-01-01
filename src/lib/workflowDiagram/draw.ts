@@ -1076,9 +1076,9 @@ export interface Drawn {
   states: DrawnCircle[];
   /** The lines, each by the box it leads to (`into`) or away from. */
   lines: DrawnLine[];
-  /** The colours of the lines' heads, by whether a line ever happens, for a
-   * page that draws paler ones. */
-  heads: { line: string; dead: string };
+  /** The colours it is drawn in, for what a page draws like it: paler heads of
+   * its lines, and the key of a transition's form. */
+  palette: Palette;
   /** What didn't fit the drawing's rules (none for a good picture). */
   problems: string[];
 }
@@ -1503,10 +1503,7 @@ async function drawLaidOut(
         !!boxes[Number(id.slice(1, -1))].dead ||
         stops(boxes[Number(id.slice(1, -1))]),
     })),
-    heads: {
-      line: palette.line,
-      dead: palette.mutedInk,
-    },
+    palette,
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
     missing: boxes
       .filter((b) => b.missing)

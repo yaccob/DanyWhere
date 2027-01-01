@@ -734,7 +734,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   const headIds = useMemo(
     () => ({
       line: `${headId}line`,
-      dead: `${headId}dead`,
+      mutedInk: `${headId}mutedInk`,
       missing: `${headId}missing`,
     }),
     [headId],

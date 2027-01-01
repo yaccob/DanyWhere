@@ -3,7 +3,7 @@
 // there, and a fitted diagram stays fitted as the window's own size changes.
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import { LIGHT, type Drawn, type DrawnBox } from "@/lib/workflowDiagram/draw";
 import { withSizes } from "@/test/layout";
 import { WorkflowPicture } from "./WorkflowPicture";
 
@@ -20,7 +20,7 @@ const drawn = (height: number): Drawn => ({
   lines: [],
   missing: [],
   problems: [],
-  heads: { line: "", dead: "" },
+  palette: LIGHT,
 });
 
 const frame = () => screen.getByTestId("workflow-picture");

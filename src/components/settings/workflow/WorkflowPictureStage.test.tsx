@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { sidebarIn, WINDOW_SIZES } from "@/lib/windowSize";
 import { useWorkflowPage } from "@/stores/workflowPageStore";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import { LIGHT, type Drawn, type DrawnBox } from "@/lib/workflowDiagram/draw";
 import { withSizes } from "@/test/layout";
 import type { Chosen } from "./followPicture";
 import { WorkflowPicture } from "./WorkflowPicture";
@@ -38,7 +38,7 @@ const drawn = (height: number, ...places: [number, number][]): Drawn => ({
   lines: [],
   missing: [],
   problems: [],
-  heads: { line: "", dead: "" },
+  palette: LIGHT,
 });
 
 const real = {

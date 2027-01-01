@@ -4,6 +4,7 @@ import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { useOsType } from "@/hooks/useOsType";
 import type { Scope } from "@/lib/profileScope";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
+import { LIGHT } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { canBeLedTo } from "./circleFacts";
@@ -33,7 +34,7 @@ const NO_PICTURE: Drawn = {
   missing: [],
   states: [],
   lines: [],
-  heads: { line: "", dead: "" },
+  palette: LIGHT,
   problems: [],
 };
 

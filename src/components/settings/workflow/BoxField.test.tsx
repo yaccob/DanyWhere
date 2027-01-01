@@ -16,11 +16,12 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import type { EditableExit } from "@/bindings";
-import type {
-  DrawAction,
-  Drawn,
-  DrawnBox,
-  DrawnCircle,
+import {
+  LIGHT,
+  type DrawAction,
+  type Drawn,
+  type DrawnBox,
+  type DrawnCircle,
 } from "@/lib/workflowDiagram/draw";
 import type { OSType } from "@/lib/utils/keyboard";
 import { fieldSaved } from "@/lib/fieldSaves";
@@ -79,7 +80,7 @@ const DRAWN: Drawn = {
   states: [],
   missing: [],
   problems: [],
-  heads: { line: "", dead: "" },
+  palette: LIGHT,
   lines: [],
 };
 

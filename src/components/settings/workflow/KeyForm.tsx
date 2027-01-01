@@ -4,6 +4,8 @@ import { KeyedText } from "@/components/shared/KeyedText";
 import { marked } from "@/lib/keyedText";
 import { identicalPress } from "@/lib/keyPress";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { capStyle } from "@/lib/workflowDiagram/caps";
+import type { Palette } from "@/lib/workflowDiagram/draw";
 import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
@@ -40,6 +42,8 @@ export const KeyForm: React.FC<{
   events: readonly EventHere[];
   /** Empty while none is chosen. */
   on: FormEvent | "";
+  /** The picture's colours, in which its key is drawn by that event. */
+  palette: Palette;
   onEvent: (on: FormEvent) => void;
   /** Whether the key is taken from the app in front while the state applies. */
   taken: boolean;
@@ -59,6 +63,7 @@ export const KeyForm: React.FC<{
   noteOf,
   events,
   on,
+  palette,
   onEvent,
   taken,
   os,
@@ -91,6 +96,7 @@ export const KeyForm: React.FC<{
         ].join(" "),
     disabled: cannot !== null,
   }));
+  const look = on ? capStyle(palette, on) : undefined;
   const change = t("settings.workflow.edit.changeKey");
   const pressKeys = t("settings.workflow.edit.pressKeys");
   /** Whether its key is one of a list, those that are down there. */
@@ -113,7 +119,7 @@ export const KeyForm: React.FC<{
             compact
             options={among.map((value) => ({
               value,
-              label: <KeyedText text={marked(value)} />,
+              label: <KeyedText text={marked(value)} look={look} />,
               text: named(value),
             }))}
             selectedValue={keys}
@@ -138,7 +144,7 @@ export const KeyForm: React.FC<{
                   ) : fromList ? (
                     change
                   ) : (
-                    <KeyedText text={marked(one)} />
+                    <KeyedText text={marked(one)} look={look} />
                   )
                 }
                 name={
@@ -157,7 +163,7 @@ export const KeyForm: React.FC<{
                 onCapturingChange={onCapturing}
               />
             ) : (
-              <KeyedText text={marked(one)} />
+              <KeyedText text={marked(one)} look={look} />
             )}
             {all.length > 1 && (
               <button

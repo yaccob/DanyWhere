@@ -10,7 +10,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import { LIGHT, type Drawn, type DrawnBox } from "@/lib/workflowDiagram/draw";
 import { withSizes } from "@/test/layout";
 import type { Chosen } from "./followPicture";
 import { EDGE, GAP, LEAST, SHOWN } from "./placeField";
@@ -97,7 +97,7 @@ const drawnWith = (at: Rect): Drawn => ({
   lines: [],
   missing: [],
   problems: [],
-  heads: { line: "", dead: "" },
+  palette: LIGHT,
 });
 
 const frame = () => screen.getByTestId("workflow-picture");

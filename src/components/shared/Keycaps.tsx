@@ -21,6 +21,8 @@ interface KeycapsProps {
   /** Raise the keys on hover/focus of a parent `group/keycaps` control. */
   lift?: boolean;
   className?: string;
+  /** What each key looks like instead, in the form of a transition. */
+  look?: React.CSSProperties;
 }
 
 const SIZES = {
@@ -38,6 +40,7 @@ export const Keycaps: React.FC<KeycapsProps> = ({
   partial = false,
   lift = false,
   className = "",
+  look,
 }) => {
   const { t } = useTranslation();
   const labels = keycapLabels(binding, osType, t);
@@ -61,6 +64,7 @@ export const Keycaps: React.FC<KeycapsProps> = ({
         <span
           key={i}
           aria-hidden="true"
+          style={look}
           className={`relative inline-flex items-center justify-center border font-display font-semibold leading-none select-none transition-[transform,box-shadow,background-color] duration-[70ms] ease-out ${SIZES[size]} ${state}`}
         >
           {label}

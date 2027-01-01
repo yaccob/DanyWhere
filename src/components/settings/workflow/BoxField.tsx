@@ -272,6 +272,7 @@ export const BoxField: React.FC<
         noteOf={noteOf}
         events={press ? eventsOfWhole(events) : events}
         on={on}
+        palette={drawn.palette}
         onEvent={(to) => changeEvent(eventEdit(to))}
         taken={first.on === "press" && first.from !== 0 && !!first.keys}
         os={os}

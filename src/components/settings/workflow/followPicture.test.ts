@@ -4,7 +4,7 @@
 // Run with: bun src/components/settings/workflow/followPicture.test.ts
 import assert from "node:assert/strict";
 import type { WorkflowEditing } from "@/bindings";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import { LIGHT, type Drawn, type DrawnBox } from "@/lib/workflowDiagram/draw";
 import {
   changedBoxes,
   chosenThere,
@@ -37,7 +37,7 @@ const picture = (
   circles: circles.map((_, i) => i),
   missing: [],
   problems: [],
-  heads: { line: "", dead: "" },
+  palette: LIGHT,
   lines: [],
   states: circles.map(([circle, held], number) => ({
     id: ids(number),

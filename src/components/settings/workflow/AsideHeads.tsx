@@ -8,12 +8,12 @@ import type { HeadIds } from "./restAside";
  * stays as the drawer wrote it.
  */
 export const AsideHeads: React.FC<{ drawn: Drawn; ids: HeadIds }> = ({
-  drawn,
+  drawn: { palette },
   ids,
 }) => (
   <svg aria-hidden="true" className="absolute" width={0} height={0}>
     <defs>
-      {(["line", "dead"] as const).map((kind) => (
+      {(["line", "mutedInk"] as const).map((kind) => (
         <marker
           key={kind}
           id={ids[kind]}
@@ -24,7 +24,7 @@ export const AsideHeads: React.FC<{ drawn: Drawn; ids: HeadIds }> = ({
           markerHeight="7"
           orient="auto"
         >
-          <path data-aside="" d="M0,0 L10,5 L0,10 z" fill={drawn.heads[kind]} />
+          <path data-aside="" d="M0,0 L10,5 L0,10 z" fill={palette[kind]} />
         </marker>
       ))}
     </defs>

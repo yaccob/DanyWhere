@@ -100,6 +100,18 @@ const quarter = (ink: string, fill: string) => {
   return `#${mixed.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 };
 
+/** How a cap of the page looks that `on` happens to, as one in the picture. */
+export const capStyle = (palette: Palette, on: Moves) => {
+  const [ink, fill, left = fill] = COLOURS[LEVELS[on]].map((c) => palette[c]);
+  return {
+    color: ink,
+    borderColor: palette.capEdge,
+    backgroundImage: `linear-gradient(90deg, ${left} 50%, ${fill} 50%)`,
+    boxShadow: isUp(LEVELS[on]) ? `0 3px 0 0 ${palette.capEdge}` : "none",
+    translate: isUp(LEVELS[on]) ? "none" : "0 3px",
+  };
+};
+
 /** The SVG of a row of caps from (x, y), its line's top left corner. */
 export function drawCaps(
   widths: Widths,

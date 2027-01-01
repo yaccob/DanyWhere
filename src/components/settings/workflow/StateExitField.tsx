@@ -250,6 +250,7 @@ export const StateExitField: React.FC<
       }}
       events={events}
       on={on}
+      palette={drawn.palette}
       onEvent={(value) => put({ on: value })}
       taken={!atRest && choosesKey && keys !== "" && !why}
       os={os}
