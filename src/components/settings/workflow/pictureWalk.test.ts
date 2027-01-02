@@ -465,7 +465,15 @@ for (const [view, os] of [
     const leads = end === null ? "Leads back to rest" : `Leads to state ${end}`;
     const between = passes ? ` (while the key is down: state ${box.to})` : "";
     assert.ok(text.includes(` ${leads}${between}. Transition `), text);
-    assert.equal(text.includes("(doesn't work here)"), box.muted);
+    // What is drawn pale says so in words too: that it doesn't run yet where
+    // the core says what it lacks, else that it doesn't work here.
+    const lacks = !!box.lacks?.length;
+    assert.equal(text.includes("(doesn’t run yet)"), lacks, text);
+    assert.equal(
+      text.includes("(doesn't work here)"),
+      box.muted && !lacks,
+      text,
+    );
     if (os === "macos") continue;
     assert.ok(text.toLowerCase().startsWith(box.event.toLowerCase()), text);
     for (const step of box.steps) assert.ok(text.includes(step), text);

@@ -193,10 +193,8 @@ const reckoned = (edges: Edge[], start: string, rest: string) => {
     }
     for (const stop of reached) stops.add(stop);
   }
-  return { lines: [...lit].sort(), stops: [...stops].filter(isPart).sort() };
+  return { lines: [...lit].sort(), stops: [...stops].sort() };
 };
-/** The place of a missing end is no part of the picture one can mean. */
-const isPart = (stop: string) => !stop.startsWith("place ");
 /** What the app lights for `meant`, written the same way. */
 const shown = (drawn: Drawn, meant: Meant) => {
   const ways = waysOf(drawn, meant);
@@ -287,7 +285,6 @@ const checkPicture = (name: string, drawn: Drawn) => {
       stops: edges
         .filter((edge) => edge.name === nameOf(line))
         .flatMap(({ from, to }) => [from, to])
-        .filter(isPart)
         .sort(),
     });
     // On the middle of its longest piece, whatever runs beside it.
@@ -323,13 +320,7 @@ assert.ok(lines > 500);
 
 // Workflows of any shape, not laid out: parts nothing leads to, ways that run
 // in a circle, a box that leads back to its own circle, one circle alone.
-// `open` are the circles an end is missing at, their places counted on from
-// the boxes.
-const joined = (
-  circles: number,
-  ways: [number, number | null][],
-  open: number[] = [],
-): Drawn => {
+const joined = (circles: number, ways: [number, number | null][]): Drawn => {
   const at = { x: 0, y: 0, width: 1, height: 1 };
   const line = (k: number, into: boolean) => ({
     k,
@@ -348,14 +339,10 @@ const joined = (
       at,
     })),
     boxes: ways.map(([from, to], k) => ({ k, from, to, at })),
-    missing: open.map((from, i) => ({ k: ways.length + i, from, at })),
-    lines: [
-      ...ways.flatMap(([, to], k) => [
-        line(k, true),
-        ...(to === null ? [] : [line(k, false)]),
-      ]),
-      ...open.map((_, i) => line(ways.length + i, true)),
-    ],
+    lines: ways.flatMap(([, to], k) => [
+      line(k, true),
+      ...(to === null ? [] : [line(k, false)]),
+    ]),
   } as unknown as Drawn;
 };
 let seed = 757;
@@ -393,35 +380,6 @@ for (let i = 0; i < 1500; i++) {
   }
 }
 assert.ok(compared > 10_000);
-// The place of a missing end lies on the ways to it, with the line up to it
-// and no other; nothing leads on from there, so not back to rest either.
-const unended = joined(
-  3,
-  [
-    [0, 1],
-    [0, 2],
-    [2, null],
-  ],
-  [1],
-);
-for (const [meant, lines, stops] of [
-  [
-    { kind: "box", k: 0 },
-    ["into 0", "into 3", "out of 0"],
-    ["box 0", "circle 1", "circle 2"],
-  ],
-  [
-    { kind: "circle", id: 1 },
-    ["into 0", "into 3", "out of 0"],
-    ["box 0", "circle 1", "circle 2"],
-  ],
-  [
-    { kind: "box", k: 1 },
-    ["into 1", "into 2", "out of 1", "out of 2"],
-    ["box 1", "box 2", "circle 0", "circle 2"],
-  ],
-] as [Meant, string[], string[]][])
-  assert.deepEqual(shown(unended, meant), { lines, stops });
 // A way over tens of thousands of steps that ends where it began.
 const LONG = 20_000;
 const long = joined(
