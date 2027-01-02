@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Ezen az úton {{box}} nem fut le. {{why}}",
         "atBoxes": "{{why}} Ez a következőkre vonatkozik: {{boxes}}.",
         "short": "(még nem fut le)",
-        "release": "A(z) {{circle}} hiányzik a(z) „{{release}}”, vagyis az, hogy mi történik, ha a billentyűt ott rögtön felengedik.",
+        "release": "A(z) {{circle}} hiányzik a(z) „{{release}}”, vagyis az, hogy mi történik, ha a billentyűt ott felengedik.",
         "releaseAtRest": "Nyugalomban a(z) {{key}} még le lenne nyomva. Vezesd az átmenetet egy új állapotba; onnan a(z) „{{release}}” nyugalomba vezet.",
         "noKeyEnds": "Egyetlen billentyű sem fejezi be a felvételt {{circle}}.",
         "endOfRecording": "A felvétel tovább futna. Hiányzik ez: „{{finish}}” vagy „{{discard}}”.",

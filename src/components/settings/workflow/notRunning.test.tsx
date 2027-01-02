@@ -162,7 +162,7 @@ test("its form says what is missing and draws it only as one presses the button"
   await openStopped();
   const says = field().getByTestId("box-runs");
   expect(says.textContent).toMatch(
-    /Doesn’t run yet: “release .+” is missing in state \d+: what happens when the key is let go of there right away\./,
+    /Doesn’t run yet: “release .+” is missing in state \d+: what happens when the key is let go of there\./,
   );
   expect(rawTextIn()).toEqual([]);
   expect(callsOf("editWorkflow")).toEqual([]);

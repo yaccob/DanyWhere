@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Ad denne vej kører {{box}} ikke. {{why}}",
         "atBoxes": "{{why}} Det gælder {{boxes}}.",
         "short": "(kører ikke endnu)",
-        "release": "»{{release}}« mangler i {{circle}}, altså hvad der sker, når tasten slippes dér med det samme.",
+        "release": "»{{release}}« mangler i {{circle}}, altså hvad der sker, når tasten slippes dér.",
         "releaseAtRest": "I hvile ville {{key}} stadig være trykket ned. Lad overgangen føre til en ny tilstand; derfra fører »{{release}}« til hvile.",
         "noKeyEnds": "Ingen tast afslutter optagelsen i {{circle}}.",
         "endOfRecording": "Optagelsen ville fortsætte. »{{finish}}« eller »{{discard}}« mangler.",

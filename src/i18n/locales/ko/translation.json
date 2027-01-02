@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "이 경로에서는 {{box}}이(가) 실행되지 않습니다. {{why}}",
         "atBoxes": "{{why}} 해당하는 곳: {{boxes}}.",
         "short": "(아직 실행되지 않음)",
-        "release": "{{circle}}에 “{{release}}”이(가) 없습니다. 즉, 그곳에서 키를 바로 뗐을 때의 동작이 없습니다.",
+        "release": "{{circle}}에 “{{release}}”이(가) 없습니다. 즉, 그곳에서 키를 뗐을 때의 동작이 없습니다.",
         "releaseAtRest": "대기에서 {{key}}이(가) 여전히 눌려 있게 됩니다. 전환이 새 상태로 이어지게 하세요. 거기에서 “{{release}}”가 대기로 이어집니다.",
         "noKeyEnds": "{{circle}}에서 녹음을 끝내는 키가 없습니다.",
         "endOfRecording": "녹음이 계속 진행됩니다. “{{finish}}” 또는 “{{discard}}”이(가) 빠져 있습니다.",

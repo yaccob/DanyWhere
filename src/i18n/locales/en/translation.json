@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "On this way {{box}} doesn’t run. {{why}}",
         "atBoxes": "{{why}} This applies to {{boxes}}.",
         "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}: what happens when the key is let go of there right away.",
+        "release": "“{{release}}” is missing in {{circle}}: what happens when the key is let go of there.",
         "releaseAtRest": "At rest {{key}} would still be down. Have the transition lead to a new state; from there “{{release}}” leads to rest.",
         "noKeyEnds": "No key ends the recording in {{circle}}.",
         "endOfRecording": "The recording would go on. “{{finish}}” or “{{discard}}” is missing.",

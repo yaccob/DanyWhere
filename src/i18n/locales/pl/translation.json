@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Tą drogą {{box}} nie działa. {{why}}",
         "atBoxes": "{{why}} Dotyczy to: {{boxes}}.",
         "short": "(jeszcze nie działa)",
-        "release": "W {{circle}} brakuje „{{release}}”, czyli tego, co się dzieje, gdy klawisz zostanie tam od razu puszczony.",
+        "release": "W {{circle}} brakuje „{{release}}”, czyli tego, co się dzieje, gdy klawisz zostanie tam puszczony.",
         "releaseAtRest": "W spoczynku {{key}} byłby nadal wciśnięty. Niech przejście prowadzi do nowego stanu; stamtąd „{{release}}” prowadzi do spoczynku.",
         "noKeyEnds": "W {{circle}} żaden klawisz nie kończy nagrania.",
         "endOfRecording": "Nagrywanie trwałoby dalej. Brakuje „{{finish}}” lub „{{discard}}”.",

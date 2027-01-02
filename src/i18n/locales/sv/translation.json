@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Den här vägen körs {{box}} inte. {{why}}",
         "atBoxes": "{{why}} Det gäller {{boxes}}.",
         "short": "(körs inte än)",
-        "release": "”{{release}}” saknas i {{circle}}, alltså vad som händer när tangenten släpps där direkt.",
+        "release": "”{{release}}” saknas i {{circle}}, alltså vad som händer när tangenten släpps där.",
         "releaseAtRest": "I vila skulle {{key}} fortfarande vara nedtryckt. Låt övergången leda till ett nytt tillstånd; därifrån leder ”{{release}}” till vila.",
         "noKeyEnds": "Ingen tangent avslutar inspelningen i {{circle}}.",
         "endOfRecording": "Inspelningen skulle fortsätta. ”{{finish}}” eller ”{{discard}}” saknas.",
