@@ -3645,7 +3645,7 @@
           "also": "Beroende på vägen hit är även {{down}} nedtryckt.",
           "none": "Ingen tangent är nedtryckt här, alltså inte {{key}} heller.",
           "holdOver": "Hålltiden för {{key}} har redan gått ut här.",
-          "nobodyComes": "Ingen övergång som körs leder till {{circle}}."
+          "nobodyComes": "Ingen övergång som körs och som den här kan följa på leder till {{circle}}."
         },
         "behind": "Fortfarande med {{old}}:",
         "before": "Före detta, fortfarande med {{old}}:",

@@ -642,7 +642,10 @@ describe("a key tapped or held that doesn't run yet", () => {
       "nobody comes to the state it is pressed in",
       [...WAYS, [8, "press", "f9", 9], [9, "release", "f9", 0]],
       {},
-      { "tap F9": "No transition that runs leads to state 8." },
+      {
+        "tap F9":
+          "No transition that runs and that this one can follow leads to state 8.",
+      },
     ],
   ] as [string, Way[], Stops, Record<string, string>][])(
     "what it lacks is said of what the picture draws: %s",

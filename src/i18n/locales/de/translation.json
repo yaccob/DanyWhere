@@ -3645,7 +3645,7 @@
           "also": "Je nach Weg ist auch {{down}} gedrückt.",
           "none": "Hier ist keine Taste gedrückt, auch {{key}} nicht.",
           "holdOver": "Die Haltezeit von {{key}} ist hier schon abgelaufen.",
-          "nobodyComes": "Zu {{circle}} führt kein Übergang, der läuft."
+          "nobodyComes": "Zu {{circle}} führt kein Übergang, der läuft und auf den dieser folgen kann."
         },
         "behind": "Noch auf {{old}}:",
         "before": "Davor steht noch {{old}}:",

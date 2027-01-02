@@ -66,6 +66,6 @@ test("in Slovenian a state has the case the words before it ask for, in a transi
   );
   const circle = drawnName(number, drawn, t, "to");
   expect(t("settings.workflow.notRunning.never.nobodyComes", { circle })).toBe(
-    `V stanje ${number} · Letters ne vodi noben prehod, ki deluje.`,
+    `V stanje ${number} · Letters ne vodi noben prehod, ki deluje in mu ta lahko sledi.`,
   );
 });

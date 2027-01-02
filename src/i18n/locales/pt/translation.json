@@ -3645,7 +3645,7 @@
           "also": "Dependendo do caminho até aqui, {{down}} também está pressionada.",
           "none": "Nenhuma tecla está pressionada aqui, então {{key}} também não.",
           "holdOver": "O tempo de segurar de {{key}} já acabou aqui.",
-          "nobodyComes": "Nenhuma transição que funciona leva {{circle}}."
+          "nobodyComes": "Nenhuma transição que funciona e que esta possa seguir leva {{circle}}."
         },
         "behind": "Ainda com {{old}}:",
         "before": "Antes disso, ainda com {{old}}:",

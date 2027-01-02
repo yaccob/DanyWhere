@@ -3645,7 +3645,7 @@
           "also": "Afhængigt af vejen hertil er {{down}} også trykket ned.",
           "none": "Ingen tast er trykket ned her, altså heller ikke {{key}}.",
           "holdOver": "Holdetiden for {{key}} er allerede udløbet her.",
-          "nobodyComes": "Ingen overgang, der kører, fører til {{circle}}."
+          "nobodyComes": "Ingen overgang, der kører, og som denne kan følge efter, fører til {{circle}}."
         },
         "behind": "Stadig med {{old}}:",
         "before": "Før dette, stadig med {{old}}:",

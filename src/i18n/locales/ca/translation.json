@@ -3645,7 +3645,7 @@
           "also": "Segons el camí fins aquí, també està premuda {{down}}.",
           "none": "Aquí no hi ha cap tecla premuda, i per tant {{key}} tampoc.",
           "holdOver": "Aquí el temps de manteniment de {{key}} ja ha passat.",
-          "nobodyComes": "Cap transició que funcioni porta a {{circle}}."
+          "nobodyComes": "Cap transició que funcioni i que aquesta pugui seguir porta {{circle}}."
         },
         "behind": "Encara amb {{old}}:",
         "before": "Abans d'això, encara amb {{old}}:",

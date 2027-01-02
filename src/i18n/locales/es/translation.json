@@ -3645,7 +3645,7 @@
           "also": "Según el camino hasta aquí, también está pulsada {{down}}.",
           "none": "Aquí no hay ninguna tecla pulsada, así que {{key}} tampoco.",
           "holdOver": "Aquí el tiempo de pulsación de {{key}} ya ha terminado.",
-          "nobodyComes": "Ninguna transición que se ejecute lleva a {{circle}}."
+          "nobodyComes": "Ninguna transición que se ejecute y a la que esta pueda seguir lleva {{circle}}."
         },
         "behind": "Aún con {{old}}:",
         "before": "Antes de esto, aún con {{old}}:",

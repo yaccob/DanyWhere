@@ -3645,7 +3645,7 @@
           "also": "Tergantung jalan ke sini, {{down}} juga ditekan.",
           "none": "Di sini tidak ada tombol yang ditekan, jadi {{key}} juga tidak.",
           "holdOver": "Waktu tahan {{key}} sudah habis di sini.",
-          "nobodyComes": "Tidak ada transisi berjalan yang menuju {{circle}}."
+          "nobodyComes": "Tidak ada transisi berjalan yang menuju {{circle}} dan dapat diikuti oleh transisi ini."
         },
         "behind": "Masih memakai {{old}}:",
         "before": "Sebelum ini, masih memakai {{old}}:",

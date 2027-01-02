@@ -3645,7 +3645,7 @@
           "also": "視經由的路徑而定，{{down}} 也已按下。",
           "none": "這裡沒有按下任何按鍵，{{key}} 也沒有。",
           "holdOver": "{{key}} 的按住時間在這裡已經結束。",
-          "nobodyComes": "沒有會執行的轉換通向{{circle}}。"
+          "nobodyComes": "沒有既會執行、又能由這個轉換接續的轉換通向{{circle}}。"
         },
         "behind": "仍使用 {{old}}：",
         "before": "在此之前，仍使用 {{old}}：",

@@ -3645,7 +3645,7 @@
           "also": "A seconda del percorso fin qui, è premuto anche {{down}}.",
           "none": "Qui non è premuto alcun tasto, quindi nemmeno {{key}}.",
           "holdOver": "Qui il tempo di pressione di {{key}} è già trascorso.",
-          "nobodyComes": "Nessuna transizione che funziona porta {{circle}}."
+          "nobodyComes": "Nessuna transizione che funziona e che questa può seguire porta {{circle}}."
         },
         "behind": "Ancora su {{old}}:",
         "before": "Prima di questo, ancora su {{old}}:",

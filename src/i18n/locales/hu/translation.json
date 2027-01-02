@@ -3645,7 +3645,7 @@
           "also": "Az odavezető úttól függően {{down}} is le van nyomva.",
           "none": "Itt egyetlen billentyű sincs lenyomva, így {{key}} sem.",
           "holdOver": "{{key}} tartási ideje itt már lejárt.",
-          "nobodyComes": "Egyetlen működő átmenet sem vezet {{circle}}."
+          "nobodyComes": "Egyetlen olyan működő átmenet sem vezet {{circle}}, amelyet ez követhet."
         },
         "behind": "Még {{old}} billentyűvel:",
         "before": "Előtte még {{old}} billentyűvel:",

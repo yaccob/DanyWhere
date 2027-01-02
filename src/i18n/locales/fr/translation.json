@@ -3645,7 +3645,7 @@
           "also": "Selon le chemin suivi, {{down}} est aussi enfoncée ici.",
           "none": "Aucune touche n'est enfoncée ici, donc {{key}} non plus.",
           "holdOver": "La durée de maintien de {{key}} est déjà écoulée ici.",
-          "nobodyComes": "Aucune transition qui fonctionne ne mène à {{circle}}."
+          "nobodyComes": "Aucune transition qui fonctionne et que celle-ci peut suivre ne mène à {{circle}}."
         },
         "behind": "Encore avec {{old}} :",
         "before": "Avant celle-ci, encore avec {{old}} :",

@@ -3645,7 +3645,7 @@
           "also": "Tùy đường đến đây, {{down}} cũng đang được nhấn.",
           "none": "Ở đây không có phím nào được nhấn, nên {{key}} cũng không.",
           "holdOver": "Ở đây thời gian giữ của {{key}} đã hết.",
-          "nobodyComes": "Không có chuyển tiếp nào đang chạy dẫn đến {{circle}}."
+          "nobodyComes": "Không có chuyển tiếp nào đang chạy mà chuyển tiếp này có thể theo sau dẫn đến {{circle}}."
         },
         "behind": "Vẫn dùng {{old}}:",
         "before": "Trước đó, vẫn dùng {{old}}:",

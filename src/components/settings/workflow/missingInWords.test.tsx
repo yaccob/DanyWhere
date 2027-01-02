@@ -750,7 +750,7 @@ test("a branch left loose by another target stays, and says that nobody comes th
   await settle();
   await open("box", "release F7");
   expect(said()).toBe(
-    "Doesn’t run yet: No transition that runs leads to state 3.",
+    "Doesn’t run yet: No transition that runs and that this one can follow leads to state 3.",
   );
   expect(rawTextIn()).toEqual([]);
 });
@@ -836,11 +836,11 @@ test("behind a box that doesn't run nothing is said of keys", async () => {
   );
   await open("box", "release F6");
   expect(said()).toBe(
-    "Doesn’t run yet: No transition that runs leads to state 2.",
+    "Doesn’t run yet: No transition that runs and that this one can follow leads to state 2.",
   );
   await open("box", "press F7");
   expect(said()).toBe(
-    "Doesn’t run yet: No transition that runs leads to state 3.",
+    "Doesn’t run yet: No transition that runs and that this one can follow leads to state 3.",
   );
 });
 

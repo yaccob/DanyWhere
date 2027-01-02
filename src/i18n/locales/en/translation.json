@@ -3645,7 +3645,7 @@
           "also": "Depending on the way here, {{down}} is down too.",
           "none": "No key is down here, so {{key}} isn’t either.",
           "holdOver": "The hold time of {{key}} is already over here.",
-          "nobodyComes": "No transition that runs leads to {{circle}}."
+          "nobodyComes": "No transition that runs and that this one can follow leads to {{circle}}."
         },
         "behind": "Still on {{old}}:",
         "before": "Before this, still on {{old}}:",

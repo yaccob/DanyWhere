@@ -3645,7 +3645,7 @@
           "also": "Zależnie od drogi tutaj wciśnięty jest też {{down}}.",
           "none": "Tu nie jest wciśnięty żaden klawisz, więc {{key}} też nie.",
           "holdOver": "Czas przytrzymania {{key}} już tu minął.",
-          "nobodyComes": "Do {{circle}} nie prowadzi żadne działające przejście."
+          "nobodyComes": "Do {{circle}} nie prowadzi żadne działające przejście, po którym może nastąpić to."
         },
         "behind": "Nadal z {{old}}:",
         "before": "Wcześniej, nadal z {{old}}:",

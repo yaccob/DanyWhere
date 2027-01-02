@@ -3645,7 +3645,7 @@
           "also": "Podle toho, kudy se sem přijde, je stisknutá i {{down}}.",
           "none": "Tady není stisknutá žádná klávesa, ani {{key}}.",
           "holdOver": "Doba držení klávesy {{key}} tady už uplynula.",
-          "nobodyComes": "Do {{circle}} nevede žádný přechod, který běží."
+          "nobodyComes": "Do {{circle}} nevede žádný přechod, který běží a na který může navázat tento."
         },
         "behind": "Stále s {{old}}:",
         "before": "Předtím stále s {{old}}:",

@@ -3645,7 +3645,7 @@
           "also": "Buraya gelinen yola göre ayrıca {{down}} basılı.",
           "none": "Burada hiçbir tuş basılı değil, {{key}} tuşu da değil.",
           "holdOver": "{{key}} tuşunun basılı tutma süresi burada zaten doldu.",
-          "nobodyComes": "{{circle}} çalışan hiçbir geçiş götürmüyor."
+          "nobodyComes": "{{circle}} çalışan ve bu geçişin ardından gelebileceği hiçbir geçiş götürmüyor."
         },
         "behind": "Hâlâ {{old}} ile:",
         "before": "Bundan önce, hâlâ {{old}} ile:",

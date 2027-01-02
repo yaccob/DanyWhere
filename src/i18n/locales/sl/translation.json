@@ -3645,7 +3645,7 @@
           "also": "Odvisno od poti je pritisnjena tudi {{down}}.",
           "none": "Tu ni pritisnjena nobena tipka, torej tudi {{key}} ne.",
           "holdOver": "Čas držanja za {{key}} je tu že potekel.",
-          "nobodyComes": "V {{circle}} ne vodi noben prehod, ki deluje."
+          "nobodyComes": "V {{circle}} ne vodi noben prehod, ki deluje in mu ta lahko sledi."
         },
         "behind": "Še vedno na {{old}}:",
         "before": "Pred tem še vedno na {{old}}:",

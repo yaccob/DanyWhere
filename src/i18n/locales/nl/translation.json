@@ -3645,7 +3645,7 @@
           "also": "Afhankelijk van de weg hierheen is ook {{down}} ingedrukt.",
           "none": "Hier is geen toets ingedrukt, dus {{key}} ook niet.",
           "holdOver": "De houdtijd van {{key}} is hier al voorbij.",
-          "nobodyComes": "Geen werkende overgang leidt naar {{circle}}."
+          "nobodyComes": "Geen werkende overgang waarop deze kan volgen, leidt naar {{circle}}."
         },
         "behind": "Nog op {{old}}:",
         "before": "Daarvoor nog op {{old}}:",
