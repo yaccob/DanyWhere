@@ -243,6 +243,9 @@ struct App {
     ports: FakePorts,
     slot: &'static InstructionSlot,
     ended: Option<(Followed, String)>,
+    /// The profile of the workflow last asked for: both are of one moment, as in
+    /// `coordinator_effects`, though the application in front changes in between.
+    layer_now: Option<String>,
 }
 
 impl EffectRunner for App {
@@ -366,11 +369,13 @@ impl EffectRunner for App {
     }
 
     fn workflow(&mut self) -> Option<Arc<Kept>> {
-        Some(self.side.keys().1)
+        let (_, kept, layer) = self.side.keys();
+        self.layer_now = Some(layer);
+        Some(kept)
     }
 
     fn workflow_layer(&mut self) -> Option<String> {
-        Some(self.side.keys().2)
+        self.layer_now.take()
     }
 
     fn is_followed(&mut self, before: &Kept) -> bool {
@@ -416,6 +421,7 @@ fn dictated(settings: AppSettings, requests: impl Fn() -> Vec<String>, way: Way)
         ports: ports.clone(),
         slot: slot(),
         ended: None,
+        layer_now: None,
     });
     let wait = || std::thread::sleep(HOLD / 2);
     let long = || std::thread::sleep(HOLD * 2);

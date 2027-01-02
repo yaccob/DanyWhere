@@ -593,6 +593,7 @@ fn played(row: (Begun, B, Lies, bool), does: Does, expected: To) -> Result<To, S
             ports: ports.clone(),
             slot: slot(),
             ended: None,
+            layer_now: None,
         }),
         side,
         ports: ports.clone(),

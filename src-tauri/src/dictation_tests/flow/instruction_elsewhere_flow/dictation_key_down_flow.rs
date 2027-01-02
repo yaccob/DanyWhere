@@ -127,6 +127,7 @@ fn dictated(b: B, own_ids: bool, way: Instructs) -> String {
         ports: ports.clone(),
         slot: slot(),
         ended: None,
+        layer_now: None,
     });
     let records = || coordinator.phase().records_shown();
     let long = || std::thread::sleep(HOLD * 2);
