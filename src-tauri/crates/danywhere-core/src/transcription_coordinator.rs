@@ -1479,7 +1479,8 @@ pub trait EffectRunner: Send + 'static {
     /// DanyWhere: the recording was cut to its instruction by the press of
     /// instruction key `instruction_id` as its own binding: its release
     /// sends the dictation, so it holds the recording
-    /// (`app_profiles::HeldKey`, A239, 4).
+    /// (`app_profiles::HeldKey`, A239, 4). By the rules nobody tells it: the
+    /// run itself knows which key holds its recording.
     fn instruction_key_holds(&mut self, _instruction_id: &str) {}
     /// DanyWhere: the instruction key told by
     /// [`EffectRunner::instruction_key_holds`] no longer holds the

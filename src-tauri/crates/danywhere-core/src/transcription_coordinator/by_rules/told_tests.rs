@@ -33,8 +33,6 @@ pub(in super::super) enum Word {
     Offered(Option<u32>, String, bool),
     HoldBack(bool),
     MayGo,
-    KeyHolds(String),
-    KeyLetGo,
     Followed(Option<Followed>),
     /// The state shown of the workflow whose keys apply, and why it changed.
     Stands(u32, Option<CircleChange>),
@@ -48,7 +46,7 @@ pub(in super::super) enum Word {
 pub(in super::super) type Kind = &'static str;
 
 /// Those a recorder can leave out, so that a test sees each one missed.
-const KINDS: [Kind; 14] = [
+const KINDS: [Kind; 12] = [
     "phase",
     "phase_changed",
     "tapped",
@@ -58,8 +56,6 @@ const KINDS: [Kind; 14] = [
     "insert_offered",
     "hold_back_server_audio",
     "server_audio_may_go",
-    "instruction_key_holds",
-    "instruction_key_let_go",
     "workflow_followed",
     "stands",
     "end_if_let_go",
@@ -78,8 +74,6 @@ impl Word {
             Self::Offered(..) => "insert_offered",
             Self::HoldBack(_) => "hold_back_server_audio",
             Self::MayGo => "server_audio_may_go",
-            Self::KeyHolds(_) => "instruction_key_holds",
-            Self::KeyLetGo => "instruction_key_let_go",
             Self::Followed(_) => "workflow_followed",
             Self::Stands(..) => "stands",
             Self::Panicked => "panicked",
@@ -93,7 +87,7 @@ impl Word {
             Self::Phase(phase) => *phase == RecordingPhase::Locked,
             Self::Changed(from, to) => !from.locked() && to.locked(),
             Self::Offered(_, _, before) => !before,
-            Self::Tapped(_) | Self::Stands(..) | Self::KeyLetGo => true,
+            Self::Tapped(_) | Self::Stands(..) => true,
             _ => false,
         }
     }
@@ -345,7 +339,15 @@ const BOUNCE_MS: u64 = 15;
 /// of every end (`workflow_all_ends_tests.rs`) has it.
 fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
     let field = || done.iter().filter(|does| **does == Does::Field).count() > 1;
-    let cut = |word: &(u64, Word)| matches!(word.1, Word::KeyHolds(_));
+    let cut = || {
+        let words = both.new.words();
+        let did = words.iter().filter_map(|(_, word)| match word {
+            Word::Does(what) => Some(what),
+            _ => None,
+        });
+        // After another start: one that begins with the instruction is no cut.
+        did.skip(1).any(|what| what == "start_instruction")
+    };
     let at_once = || {
         let words = both.old.words();
         let mut held = words.iter();
@@ -371,7 +373,7 @@ fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
         "hold_back_server_audio" => both.waited && at_once(),
         "server_audio_may_go" if both.waited && at_once() => true,
         "workflow_followed" => both.waited || field(),
-        "server_audio_may_go" => both.new.words().iter().any(cut),
+        "server_audio_may_go" => cut(),
         _ => false,
     }
 }
@@ -679,12 +681,10 @@ impl EffectRunner for Shared {
     }
     fn instruction_key_holds(&mut self, instruction_id: &str) {
         let mut app = self.app();
-        app.hears(Word::KeyHolds(instruction_id.to_string()));
         let key = app.key(Key::Instruction, instruction_id);
         app.hears_of(key);
     }
     fn instruction_key_let_go(&mut self) {
-        self.app().hears(Word::KeyLetGo);
         self.app().hears_of(Key::InstructionLetGo);
     }
     fn discard_secret(&mut self, binding_id: &str) {

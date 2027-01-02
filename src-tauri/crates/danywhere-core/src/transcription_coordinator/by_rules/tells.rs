@@ -33,16 +33,6 @@ impl ByRules {
         (text && self.is_locked()).then(|| runs.binding_id.clone())
     }
 
-    /// The key that went down last and still is.
-    pub(super) fn last_down(&self) -> Option<String> {
-        self.place.down.last().map(|down| down.keys.clone())
-    }
-
-    pub(super) fn is_down(&self, keys: &str) -> bool {
-        let same = |down: &str| crate::workflow::keys::same_key(down, keys);
-        self.place.down.iter().any(|down| same(&down.keys))
-    }
-
     /// Whether letting go of a key now would drop the recording.
     pub(super) fn would_drop(&self) -> bool {
         self.after_letting_go().any(|answer| {
@@ -175,6 +165,9 @@ impl ByRules {
                 || !keys_heard
                 || !ready.kept.runs
                 || self.a_key_ends_own(ready);
+        }
+        if self.is_held() {
+            return true;
         }
         let evaluator = &ready.evaluator;
         let heard = |exit: &Exit| match exit.on {

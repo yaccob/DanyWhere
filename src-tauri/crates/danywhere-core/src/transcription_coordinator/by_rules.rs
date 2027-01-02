@@ -415,16 +415,22 @@ impl ByRules {
     /// one does (an instruction key that holds it on).
     fn is_locked(&self) -> bool {
         let held = self.runs.as_ref().is_some_and(|runs| runs.held);
-        let is_down = self.place.down.iter().any(|down| down.began);
-        !(held && is_down)
+        let is_down = |place: &Place| place.down.iter().any(|down| down.began);
+        !(held && self.held_at().any(|(_, place)| is_down(place)))
     }
 
     /// Whether a key holds the recording: letting go of the keys down, now
     /// or once their hold times passed, ends it, here or where it was pressed.
     fn is_held(&self) -> bool {
-        let held = self.homes.held.as_ref();
-        held.is_some_and(|(ready, _, place)| ready.is_held(place))
-            || (self.ready.as_ref()).is_some_and(|ready| ready.is_held(&self.place))
+        self.held_at().any(|(ready, place)| ready.is_held(place))
+    }
+
+    /// Where a key may hold it: where the run is, and where it was pressed.
+    fn held_at(&self) -> impl Iterator<Item = (&Arc<Ready>, &Place)> {
+        let pressed = self.homes.held.iter();
+        let pressed = pressed.map(|(ready, _, place)| (ready, place));
+        let here = self.ready.iter().map(|ready| (ready, &self.place));
+        here.chain(pressed)
     }
 
     /// The state it is in, one that only waits for a release too.

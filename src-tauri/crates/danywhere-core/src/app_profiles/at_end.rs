@@ -8,10 +8,12 @@
 //! An end counts as it was read, in the profile whose workflow said it. Only
 //! where a key made it in the workflow of another profile than the one the
 //! dictation ends in is it followed there, once ([`in_the_profile_it_ends_in`]):
-//! the key that held the recording went up, which means nothing there.
+//! the key that held the recording went up, which means nothing there, or that
+//! profile came to the front only after it.
 
 use super::{choose_at_end, CurrentDictation, DictationProfile};
-use crate::end_keys::{followed, EndChoice};
+use crate::end_keys::{followed, EndChoice, EndKey};
+use crate::key_sides::same_press;
 use crate::profiles::ProfileValues;
 use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
@@ -75,8 +77,7 @@ pub fn settle_at_end(
 /// made it (a command, a service, a button), or where the workflow it took its
 /// exit in (`ended`; an empty one where the key has none there) is that
 /// profile's: then it counts as it is. Else it is the end of that key's entry there.
-/// Where that means nothing there, as letting go of a key does that the run asked the
-/// workflow in front about first, the profile it was read in only said that the key ends
+/// Where that key means nothing there, the profile it was read in only said that it ends
 /// the recording, and the end is `own`'s (A526): letting go of a key as letting go
 /// of its first hold shortcut, with all that says (A569, A578), a press, and letting
 /// go where it has none, as its first start shortcut, by no key of it
@@ -113,13 +114,16 @@ pub(crate) fn in_the_profile_it_ends_in(
     };
     let own = values_of(own);
     let taken = elsewhere.and(taken);
-    let went_up = taken.is_some_and(|taken| taken.on == On::Release);
-    if let Some(end) = followed(&read, &own, end).filter(|_| !went_up) {
-        return end;
-    }
     let by_kind = matches!(end, EndChoice::Held(_) | EndChoice::Instruction(_));
     let let_go = taken.map_or(by_kind, |taken| taken.on == On::Release);
-    let hold = own.hold_keys.first().filter(|_| let_go);
+    // Letting go is followed as that key's entry, not as another's it is drawn as.
+    if let Some(end) = followed(&read, &own, end).filter(|_| by_kind || !let_go) {
+        return end;
+    }
+    let keys = taken.and_then(|taken| taken.keys.as_deref());
+    let same = |hold: &&EndKey| keys.is_some_and(|keys| same_press(&hold.shortcut, keys));
+    let hold = own.hold_keys.iter().find(same).or(own.hold_keys.first());
+    let hold = hold.filter(|_| let_go);
     let as_press = || service_end(&own, false).unwrap_or(EndChoice::Start(String::new()));
     let first = hold.map(|hold| EndChoice::Held(hold.id.clone()));
     let first = first.unwrap_or_else(|| as_press().by_no_key());

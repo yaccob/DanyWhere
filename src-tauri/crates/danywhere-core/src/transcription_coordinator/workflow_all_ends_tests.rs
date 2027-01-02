@@ -3,7 +3,8 @@
 //! of it written out.
 //!
 //! What can make a difference, each with a row of its own: what ends it; whether its key
-//! is down still, since the keys registered stay A's then; whether the profile in front
+//! is down still, since A's workflow says then that letting go of it ends the recording;
+//! whether the profile in front
 //! has that key, another one or another shortcut on it, and under which ids; whether its
 //! workflow was changed, where an end without an exit is looked up otherwise; and when
 //! the profile comes to the front. Nothing A says makes one, so A says the opposite.
@@ -944,6 +945,8 @@ fn an_end_without_a_key_ends_as_the_profile_in_front_says() {
     ]);
 }
 
+#[path = "workflow_all_ends_tests/around_the_change.rs"]
+mod around_the_change;
 #[path = "workflow_all_ends_tests/second_reader.rs"]
 mod second_reader;
 #[path = "workflow_all_ends_tests/second_reader_no_state.rs"]

@@ -50,8 +50,9 @@ fn keys_now(
 }
 
 /// DanyWhere: the settings the keys follow now (those of the profile that
-/// applies now, or of the profile a recording began in while the key that
-/// holds it means nothing there, `HeldKey::keys_settings`, A239, 4), the
+/// applies now, or, where the coordinator of before decides, of the profile a
+/// recording began in while the key that holds it means nothing there,
+/// `HeldKey::keys_settings`, A239, 4), the
 /// layer they are of (the profile whose keys apply: the one the
 /// application in front chooses, else the one in use, or the one a held
 /// key keeps, `HeldKey::keys_layer`) and the application in front where it

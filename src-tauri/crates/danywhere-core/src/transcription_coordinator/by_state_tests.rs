@@ -1182,29 +1182,12 @@ fn another_profile_in_front_registers_its_keys_at_once() {
         stored::settle(&mut settings, platform, None);
         settings
     };
-    let wrong = on_each(made, |desk, platform, library| {
+    let wrong = on_each(made, |desk, platform, _| {
         desk.press("ctrl+space");
         is("⌃Space", heard(desk), &["start_recording"], &[])?;
         desk.profile(Some(WORK));
         if !desk.keys().iter().any(|keys| keys == "ctrl+space") {
             return Err(format!("⌃Space is down: {:?}", desk.keys()));
-        }
-        if platform == KeyPlatform::Linux {
-            // ⌃Space means nothing in the other profile there, so the one it
-            // was pressed in keeps its keys while it is down
-            // (`app_profiles::HeldKey`).
-            let today = Desk::new(&made(platform, library), platform, library);
-            let mut today = today.by_the_older_way();
-            today.press("ctrl+space");
-            today.profile(Some(WORK));
-            heard(&mut today);
-            today.tap("ctrl+return");
-            desk.tap("ctrl+return");
-            let (today, now) = (heard(&mut today), heard(desk));
-            return match today == now {
-                true => Ok(()),
-                false => Err(format!("⌃↩: {now:?}, today {today:?}")),
-            };
         }
         desk.tap("ctrl+return");
         is(
@@ -1213,6 +1196,10 @@ fn another_profile_in_front_registers_its_keys_at_once() {
             &[],
             &["ctrl+return"],
         )?;
+        // Linux registers no instruction shortcut during a recording.
+        if platform == KeyPlatform::Linux {
+            return Ok(());
+        }
         desk.press("tab");
         is("⇥ of both", heard(desk), &["start_instruction"], &[])
     });

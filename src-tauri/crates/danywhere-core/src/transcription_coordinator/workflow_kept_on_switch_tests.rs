@@ -156,11 +156,11 @@ fn a_dictation_held_into_a_profile_without_the_release_box_ends_where_it_began()
     assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
 }
 
-/// A command from outside meets the dictation where the held key keeps it: it
-/// ends it with its text, whether the other profile has the command there or
-/// not, and the key let go of afterwards does nothing more.
+/// A command from outside means what it does in the profile in front: it ends
+/// the dictation with its text where that has it. Where it doesn't, letting go
+/// of the key does, and after the command that does nothing more.
 #[test]
-fn a_command_ends_a_dictation_held_into_another_profile_where_it_began() {
+fn a_command_ends_a_dictation_held_into_another_profile_that_has_it() {
     let wrong = wrong_on(|platform, library| {
         let mut wrong = Vec::new();
         for drawn in [true, false] {
@@ -170,7 +170,9 @@ fn a_command_ends_a_dictation_held_into_another_profile_where_it_began() {
             let after = (keyboard.phase(), ended_and_dropped(&keyboard));
             keyboard.release("ctrl+x");
             let ended = (keyboard.phase(), ended_and_dropped(&keyboard));
-            if [after, ended] != [((false, false), (1, 0)); 2] {
+            let over = ((false, false), (1, 0));
+            let by_command = if drawn { over } else { ((true, true), (0, 0)) };
+            if [after, ended] != [by_command, over] {
                 let did = &keyboard.did;
                 wrong.push(format!("drawn {drawn}: {after:?}, then {ended:?}, {did:?}"));
             } else if !the_next_one_works(&mut keyboard) {

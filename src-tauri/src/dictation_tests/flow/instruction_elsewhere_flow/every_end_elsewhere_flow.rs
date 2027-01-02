@@ -824,8 +824,7 @@ fn a_dictation_that_waited_for_the_one_before_with_its_key_down() {
         (B::NoInstruction, Both, [Spoken(Return), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
         (B::OnlyStarts, Both,    [Spoken(Return), Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Both,     [Spoken(Return), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, There, [Spoken(LetGo), Spoken(Insert), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, Both,     [Spoken(LetGo),  Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
 
@@ -858,7 +857,8 @@ fn a_recording_back_in_the_profile_it_began_in() {
 }
 
 /// B's keys apply at once. Else A's dictation key ends the recording as it goes up, as
-/// B's hold shortcut does, else as its first start shortcut.
+/// B's hold shortcut does, else as its first start shortcut; no "Insert" is offered
+/// until then, since letting go is the end.
 #[rustfmt::skip]
 #[test]
 fn a_dictation_held_in_another_profile() {
@@ -874,8 +874,7 @@ fn a_dictation_held_in_another_profile() {
         (B::OnlyStarts, There, [Asked(Press), Asked(Press), Spoken(Return), Asked(Instruction), Asked(Press), Asked(Press), Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, There, [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, There, [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(Insert), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, Both, [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
 
@@ -904,7 +903,7 @@ fn an_instruction_held_in_another_profile() {
         //                        tapped              held                Return          instruction         Insert              command        back in A              cancel
         (B::All, Here, [Asked(Press), Asked(Press), Asked(Return), Asked(Instruction), Asked(Instruction), Asked(LetGo), Asked(InstructionInA), Dropped]),
         (B::All, There, [Asked(Press), Asked(Press), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
-        (B::Never, Here, [Spoken(Press), Spoken(Press), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(InstructionInA), Dropped]),
+        (B::Never, Here, [Spoken(Press), Spoken(Press), Spoken(Return), Spoken(Instruction), Spoken(Instruction), Spoken(LetGo), Asked(InstructionInA), Dropped]),
         (B::Never, There, [Spoken(Press), Spoken(Press), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(InstructionInA), Dropped]),
         (B::NoInstruction, Here, [Asked(Press), Asked(Press), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
         (B::NoInstruction, There, [Asked(Press), Asked(Press), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
@@ -912,8 +911,7 @@ fn an_instruction_held_in_another_profile() {
         (B::OnlyStarts, There,    [Asked(Press),       Asked(Press),       Asked(Return),  Asked(Press),       Asked(Press),       Asked(Press),  Asked(InstructionInA), Dropped]),
         (B::OnlyHolds, Here,      [Asked(Instruction), Asked(Instruction), Asked(Return),  Asked(Instruction), Asked(Instruction), Asked(LetGo),  Asked(InstructionInA), Dropped]),
         (B::OnlyHolds, There,     [Asked(LetGo),       Asked(LetGo),       Asked(Return),  Asked(LetGo),       Asked(LetGo),       Asked(LetGo),  Asked(InstructionInA), Dropped]),
-        (B::HoldAlone, Here, [Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Spoken(Insert), Asked(LetGo), Asked(InstructionInA), Dropped]),
-        (B::HoldAlone, There, [Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Spoken(Insert), Asked(LetGo), Asked(InstructionInA), Dropped]),
+        (B::HoldAlone, Both, [Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
     ]);
 }
 
@@ -931,8 +929,7 @@ fn a_dictation_held_with_an_instruction_in_another_profile() {
         (B::NoInstruction, There, [Asked(Press), Asked(Press), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGoInA), Dropped]),
         (B::OnlyStarts, Both,    [Asked(Press),  Asked(Press),  Asked(Return),  Asked(Press),  Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Both,     [Asked(LetGo),  Asked(LetGo),  Asked(Return),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, Here, [Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, There, [Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Spoken(Insert), Asked(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, Both,     [Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
     ]);
 }
 
