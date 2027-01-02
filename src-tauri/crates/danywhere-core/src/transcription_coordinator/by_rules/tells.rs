@@ -41,13 +41,21 @@ impl ByRules {
         })
     }
 
-    /// What letting go of each key that is down would do, the last one first.
+    /// What letting go of each key that is down would do, the last one first, in
+    /// the workflow that decides it ([`Self::is_let_go_of`]). Where a key was pressed
+    /// in another one its hold time has passed by the clock alone, once no release
+    /// from before it can still come.
     fn after_letting_go(&self) -> impl Iterator<Item = Answer> + '_ {
-        let down = self.place.down.iter().rev();
-        down.filter_map(|down| {
-            let ready = self.ready.as_ref()?;
-            let release = Happening::Release(down.keys.clone());
-            Some(ready.evaluator.step(&self.place, &release, down.since_ms))
+        let by_clock = self.homes.held.is_some() && !self.reports.is_going_up();
+        let passed_ms = by_clock.then(|| self.now_ms.saturating_sub(GRACE_MS));
+        let places = self.held_at().map(|(_, place)| place);
+        let down = places.flat_map(|place| place.down.iter().rev());
+        down.filter_map(move |down| {
+            let at_ms = down.since_ms.max(passed_ms.unwrap_or_default());
+            let (mut run, release) = (self.clone(), Happening::Release(down.keys.clone()));
+            run.is_let_go_of(&release, at_ms);
+            let evaluator = &run.ready.as_ref()?.evaluator;
+            Some(evaluator.step(&run.place, &release, at_ms))
         })
     }
 

@@ -377,7 +377,12 @@ impl ByRules {
                 .is_some_and(|answer| !answer.acts.is_empty());
             next.at_ms + if does { 0 } else { GRACE_MS }
         });
-        let due = released.into_iter().chain(held).min()?;
+        // That of a key pressed in another workflow only says what its release does.
+        let pressed = self.homes.held.iter();
+        let pressed = pressed.filter_map(|(ready, _, place)| ready.evaluator.next_hold(place));
+        let pressed = pressed.map(|next| next.at_ms + GRACE_MS);
+        let pressed = pressed.filter(|at_ms| *at_ms > self.now_ms);
+        let due = released.into_iter().chain(held).chain(pressed).min()?;
         self.clock.at(due)
     }
 

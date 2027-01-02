@@ -333,6 +333,10 @@ const BOUNCE_MS: u64 = 15;
 /// the recording: one that ends nothing itself waits for a bounce by the rules
 /// ([`BOUNCE_MS`]), and as long as every other one for the coordinator.
 ///
+/// A recording goes on in the workflow in front at once by the rules, a held one too,
+/// which the coordinator leaves where its key was pressed. So that one is followed
+/// from then on, and "Insert" isn't offered where a key of it ends the recording.
+///
 /// What letting go would end as is said as it is read, so by the rules in the ids
 /// of the other profile once that is in front, and by the coordinator in those of
 /// the one the recording began in. What becomes of the text is the same: the table
@@ -367,12 +371,34 @@ fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
                 .zip(&new)
                 .all(|(old, new)| old.1 == new.1 && (new.0..=new.0 + most).contains(&old.0))
     };
+    let in_front = || {
+        let followed = |desk: &Desk| -> Vec<(u64, Word)> {
+            let mut words = desk.words();
+            words.retain(|(_, word)| matches!(word, Word::Followed(_)));
+            words
+        };
+        let (old, new) = (followed(&both.old), followed(&both.new));
+        done.contains(&Does::Switch) && old.iter().all(|word| new.contains(word))
+    };
+    let ends_in_front = || {
+        let mut words = both.new.words().into_iter();
+        let offered = words.any(|(_, word)| word.kind() == kind);
+        let ends = |key: &String| {
+            let mut desk = both.new.on_its_own_board();
+            let recorded = desk.phase().records_shown();
+            desk.press(key);
+            desk.release(key);
+            desk.until(desk.now + 2 * HOLD_MS);
+            recorded && !desk.phase().records_shown()
+        };
+        done.contains(&Does::Switch) && !offered && keys_of(&both.new).iter().any(ends)
+    };
     match kind {
-        "insert_offered" => a_little_earlier(),
+        "insert_offered" => a_little_earlier() || ends_in_front(),
         "end_if_let_go" => done.contains(&Does::Switch),
         "hold_back_server_audio" => both.waited && at_once(),
         "server_audio_may_go" if both.waited && at_once() => true,
-        "workflow_followed" => both.waited || field(),
+        "workflow_followed" => both.waited || field() || in_front(),
         "server_audio_may_go" => cut(),
         _ => false,
     }
@@ -849,6 +875,38 @@ fn up(keys: &str) -> Does {
 
 fn is_held_off(word: &Word) -> bool {
     matches!(word, Word::StartHeld(_))
+}
+
+/// A key is let go of within its hold time while another profile is in front: that
+/// drops the recording, and nothing of it went to a server. Held on, it goes there
+/// once the hold time has passed, though the profile in front knows no such key.
+#[test]
+fn what_a_key_of_another_profile_may_drop_goes_to_no_server() {
+    let with = With {
+        switch: true,
+        ..KEYS_ALONE
+    };
+    let key = "ctrl+return";
+    let tauri = (KeyPlatform::Linux, KeyboardImplementation::Tauri);
+    for on in [LINUX, tauri] {
+        let desk = desk_of(on, the_user_s_and_the_factory_s);
+        let told = |done: &[Does]| {
+            let mut both = Both::at(&desk, with);
+            done.iter().for_each(|does| both.does(does));
+            let words = both.new.words();
+            let is = |word: &Word| words.iter().any(|(_, told)| told == word);
+            let dropped = is(&Word::Does("discard_recording".into()));
+            (dropped, is(&Word::MayGo))
+        };
+        let released = |ms| told(&[down(key), Does::Switch, Does::Gap(ms), up(key), Does::Wait]);
+        assert_eq!(released(0), (true, false), "{on:?}");
+        for ms in (50..400).step_by(50) {
+            assert_ne!(released(ms), (true, true), "{on:?}, {ms} ms");
+        }
+        assert_eq!(released(400), (false, true), "{on:?}");
+        let held = told(&[down(key), Does::Switch, Does::Wait]);
+        assert_eq!(held, (false, true), "{on:?}");
+    }
 }
 
 /// While an update is installed a start key says so at once, and nothing
