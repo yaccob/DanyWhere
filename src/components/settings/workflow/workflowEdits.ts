@@ -159,6 +159,8 @@ export const refusalSentence = (
     case "key-not-found":
     case "layer-not-found":
       return r("gone");
+    case "exit-without-key":
+      return r("breaks.missingKey");
     case "key-without-insert":
       return r("keyWithoutInsert", {
         insert: t("settings.workflow.box.actions.insert"),

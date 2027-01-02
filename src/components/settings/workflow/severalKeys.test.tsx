@@ -384,7 +384,30 @@ test("in the compact diagram a tap's release names what its press does, also two
   expect(both()).toEqual(["space shift+enter", "space shift+enter"]);
 });
 
-test("in the compact diagram a release that goes by the main key names the keys pressed once one changes", async () => {
+test("in the compact diagram a changed key brings the release and the hold none that only another press names", async () => {
+  await show(
+    [
+      ...SHARED.slice(0, 4),
+      [4, "press", "shift+f9", 3],
+      [3, "release", "f9 f10", 0, ENDS],
+      [3, "time", "f9 f10", 5],
+    ],
+    { compact: true },
+  );
+  const both = () => [keysOn(3, "release"), keysOn(3, "time")];
+  await open("tap F9 or F10");
+  await press(button("Change Key: F10"));
+  await pressKeys("F7");
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["f9 f7", "f8"]);
+  expect(both()).toEqual([["f9 f7"], ["f9 f7"]]);
+  await press(button("Remove “F7”"));
+  await settle();
+  expect(both()).toEqual([["f9"], ["f9"]]);
+  expect(keysOn(4, "press")).toEqual(["shift+f9"]);
+});
+
+test("in the compact diagram a release gets the key added to the tap, no other it lacks, and keeps its last", async () => {
   await show(
     [
       ...HIS.slice(0, 2),
@@ -393,11 +416,19 @@ test("in the compact diagram a release that goes by the main key names the keys 
     ],
     { compact: true },
   );
+  const both = () => [keysOn(2, "press")[0], keysOn(3, "release")[0]];
   await open("tap ↩ or ⇧↩");
   await press(button("Remove “↩”"));
   await settle();
-  expect(keysOn(2, "press")).toEqual(["shift+return"]);
-  expect(keysOn(3, "release")).toEqual(["shift+return"]);
+  expect(both()).toEqual(["return shift+return", "return"]);
+  expect(message()).toBe("Not saved: the transition needs a key.");
+  await press(button("+ Key"));
+  await pressKeys("F7");
+  await settle();
+  expect(both()).toEqual(["return shift+return f7", "return f7"]);
+  await press(button("Remove “↩”"));
+  await settle();
+  expect(both()).toEqual(["shift+return f7", "f7"]);
 });
 
 test("a tap made of a press on several keys lets go of each of them", async () => {

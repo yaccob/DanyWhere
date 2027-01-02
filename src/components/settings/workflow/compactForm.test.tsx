@@ -330,7 +330,6 @@ describe("the form of a key that is tapped", () => {
     )!;
     await changeKey("F9");
     const pressed = from === "rest" ? 0 : 2;
-    const both = pressed === 0 ? "f9|f6" : "f6|f9";
     expect(since(was)).toEqual({
       went: [
         `${pressed} press f6 1`,
@@ -339,8 +338,8 @@ describe("the form of a key that is tapped", () => {
       ].sort(),
       came: [
         `${pressed} press f9 1`,
-        `1 release ${both} 2 discard_recording`,
-        `1 time ${both} 3`,
+        "1 release f9|f6 2 discard_recording",
+        "1 time f9|f6 3",
       ].sort(),
     });
     await undo();

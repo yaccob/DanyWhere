@@ -137,23 +137,28 @@ export const entriesOf = (
   };
 };
 
-/** The combinations of `half`, one of the `onKey` of a box, once the press among
- * them has `next`: of a tap or a hold shown as one, the release and the hold name
- * each that is pressed into their state, and then those that are their own. */
+/** The combinations of `half`, one of the `onKey` of a box, once that box has
+ * `next` in the place of `all`. The release and the hold of one shown with its
+ * press get what is added there and lose what is taken away there, unless another
+ * press into their state is on it; whatever else they have or lack stays so. */
 export const keysNow = (
   half: EditableExit,
   next: readonly string[],
+  all: readonly string[],
   onKey: readonly EditableExit[],
   exits: readonly EditableExit[],
 ): string[] => {
   if (half.on === "press" || !onKey.some(({ on }) => on === "press"))
     return [...next];
-  const into = exits.filter(({ on, to }) => on === "press" && to === half.from);
-  const had = into.flatMap(keysOfExit);
+  const had = keysOfExit(half);
+  const others = exits
+    .filter((one) => one.on === "press" && one.to === half.from)
+    .flatMap((one) => (onKey.includes(one) ? [] : keysOfExit(one)));
+  const stays = (key: string) => !isAmong(all, key) || isAmong(others, key);
   return [
-    ...into.flatMap((one) => (onKey.includes(one) ? next : keysOfExit(one))),
-    ...keysOfExit(half).filter((key) => !isAmong(had, key)),
-  ].filter((key, at, all) => !isAmong(all.slice(0, at), key));
+    ...next.filter((key) => isAmong(had, key) || !isAmong(all, key)),
+    ...had.filter((key) => !isAmong(next, key) && stays(key)),
+  ];
 };
 
 /** Where `box` leads: to where letting go of its key does, if that is the one
