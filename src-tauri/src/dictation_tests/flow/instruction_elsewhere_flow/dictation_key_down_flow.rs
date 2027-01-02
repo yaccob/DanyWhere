@@ -1,8 +1,7 @@
 //! DanyWhere: a dictation held in the profile A, whose dictation key is still down when the
 //! application of the profile B comes to the front, and then the instruction shortcut, which
-//! both have on the same keys. Where B holds no recording by that dictation key, the recording
-//! stays in A's workflow, whose shortcut has an id of A's; B takes the press all the same,
-//! whether it calls its own so or not.
+//! both have on the same keys. The recording goes on in B's workflow, whether B
+//! calls its shortcut as A does or not, and the key that is down is heard to go up.
 //!
 //! A key reaches DanyWhere only where it is registered at that moment, as `profile_sync` says.
 

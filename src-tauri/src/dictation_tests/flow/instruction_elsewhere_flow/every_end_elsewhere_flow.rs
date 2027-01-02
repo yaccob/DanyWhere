@@ -144,10 +144,6 @@ enum To {
     Asked(By),
     /// The text goes in as it was spoken, and no language model is asked.
     Spoken(By),
-    /// The first by the lists; the second where B's workflow was changed. That is how it is
-    /// today where a key of A's ends the recording that B has nothing for, not how it is
-    /// meant; nothing is lost, since History has the instruction.
-    AskedByLists(By),
     RunsOn,
     /// The recording goes, and History has nothing of it.
     Dropped,
@@ -749,18 +745,13 @@ fn check<const N: usize>(begun: Begun, all: [Does; N], rows: &[Row<N>]) {
         let places = both
             .into_iter()
             .filter(|one| *lies == Lies::Both || lies == one);
-        let today = |to: To, changed: bool| match to {
-            To::AskedByLists(by) if changed => To::Spoken(by),
-            To::AskedByLists(by) => To::Asked(by),
-            to => to,
-        };
         for (place, changed) in places.flat_map(|one| [(one, false), (one, true)]) {
             for (does, to) in all.into_iter().zip(expected) {
                 if !heard(does) {
                     continue;
                 }
                 of += 1;
-                let to = today(*to, changed);
+                let to = *to;
                 let found = played((begun, *b, place, changed), does, to);
                 if found != Ok(to) {
                     let drawn = if changed { "changed" } else { "lists" };
@@ -833,7 +824,8 @@ fn a_dictation_that_waited_for_the_one_before_with_its_key_down() {
         (B::NoInstruction, Both, [Spoken(Return), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
         (B::OnlyStarts, Both,    [Spoken(Return), Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Both,     [Spoken(Return), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, Both,     [Spoken(LetGo),  Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, There, [Spoken(LetGo), Spoken(Insert), Spoken(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
 
@@ -865,23 +857,25 @@ fn a_recording_back_in_the_profile_it_began_in() {
     check(Begun::InstructionTapped, all, &of_every(instruction));
 }
 
-/// A's keys stay registered until its dictation key goes up, which ends the recording as
+/// B's keys apply at once. Else A's dictation key ends the recording as it goes up, as
 /// B's hold shortcut does, else as its first start shortcut.
-/// So B's own keys are heard only where they lie on A's.
 #[rustfmt::skip]
 #[test]
 fn a_dictation_held_in_another_profile() {
     check(Begun::Held, ALL, &[
         //                        tapped         held           Return          instruction         Insert         command        back in A        cancel
-        (B::All, Here,            [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::All, There,           [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::Never, Both,          [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::NoInstruction, Both,  [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::OnlyStarts, Here,     [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Instruction), Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
-        (B::OnlyStarts, There,    [Asked(Press),  Asked(Press),  Spoken(Return), Asked(Press),       Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
-        (B::OnlyHolds, Here,      [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::OnlyHolds, There,     [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, Both,      [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo),  Spoken(LetGo),      Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::All, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::All, There, [Asked(Press), Asked(Press), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::Never, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::Never, There, [Spoken(Press), Spoken(Press), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::NoInstruction, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::NoInstruction, There, [Asked(Press), Asked(Press), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::OnlyStarts, Here, [Asked(Press), Asked(Press), Spoken(Return), Asked(Instruction), Asked(Press), Asked(Press), Asked(LetGoInA), Dropped]),
+        (B::OnlyStarts, There, [Asked(Press), Asked(Press), Spoken(Return), Asked(Instruction), Asked(Press), Asked(Press), Asked(LetGoInA), Dropped]),
+        (B::OnlyHolds, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::OnlyHolds, There, [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Asked(Instruction), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, There, [Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Spoken(Insert), Spoken(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
 
@@ -901,41 +895,44 @@ fn an_instruction_tapped_in_another_profile() {
     ]);
 }
 
-/// A's keys stay registered until its instruction shortcut goes up, which ends the
-/// recording as B's on the same combination, else as letting go of any key B doesn't have.
+/// B's keys apply at once. Else A's instruction shortcut ends the recording as it goes up,
+/// as B's on the same combination, else as letting go of any key B doesn't have.
 #[rustfmt::skip]
 #[test]
 fn an_instruction_held_in_another_profile() {
     check(Begun::InstructionHeld, ALL, &[
         //                        tapped              held                Return          instruction         Insert              command        back in A              cancel
-        (B::All, Here,            [Asked(Press),       Asked(Press),       Asked(Return),  Asked(Instruction), Asked(Instruction), Asked(LetGo),  Asked(InstructionInA), Dropped]),
-        (B::All, There,           [Asked(LetGo),       Asked(LetGo),       Asked(Return),  Asked(LetGo),       Asked(LetGo),       Asked(LetGo),  Asked(InstructionInA), Dropped]),
-        (B::Never, Here,          [Spoken(Press),      Spoken(Press),      Spoken(Return), Spoken(LetGo),      Spoken(LetGo),      Spoken(LetGo), Asked(InstructionInA), Dropped]),
-        (B::Never, There,         [Spoken(LetGo),      Spoken(LetGo),      Spoken(Return), Spoken(LetGo),      Spoken(LetGo),      Spoken(LetGo), Asked(InstructionInA), Dropped]),
-        (B::NoInstruction, Here,  [Asked(Press),       Asked(Press),       Asked(Return),  Asked(LetGo),       Asked(LetGo),       Asked(LetGo),  Asked(InstructionInA), Dropped]),
-        (B::NoInstruction, There, [Asked(LetGo),       Asked(LetGo),       Asked(Return),  Asked(LetGo),       Asked(LetGo),       Asked(LetGo),  Asked(InstructionInA), Dropped]),
+        (B::All, Here, [Asked(Press), Asked(Press), Asked(Return), Asked(Instruction), Asked(Instruction), Asked(LetGo), Asked(InstructionInA), Dropped]),
+        (B::All, There, [Asked(Press), Asked(Press), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
+        (B::Never, Here, [Spoken(Press), Spoken(Press), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(InstructionInA), Dropped]),
+        (B::Never, There, [Spoken(Press), Spoken(Press), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(InstructionInA), Dropped]),
+        (B::NoInstruction, Here, [Asked(Press), Asked(Press), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
+        (B::NoInstruction, There, [Asked(Press), Asked(Press), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
         (B::OnlyStarts, Here,     [Asked(Press),       Asked(Press),       Asked(Return),  Asked(Instruction), Asked(Instruction), Asked(Press),  Asked(InstructionInA), Dropped]),
         (B::OnlyStarts, There,    [Asked(Press),       Asked(Press),       Asked(Return),  Asked(Press),       Asked(Press),       Asked(Press),  Asked(InstructionInA), Dropped]),
         (B::OnlyHolds, Here,      [Asked(Instruction), Asked(Instruction), Asked(Return),  Asked(Instruction), Asked(Instruction), Asked(LetGo),  Asked(InstructionInA), Dropped]),
         (B::OnlyHolds, There,     [Asked(LetGo),       Asked(LetGo),       Asked(Return),  Asked(LetGo),       Asked(LetGo),       Asked(LetGo),  Asked(InstructionInA), Dropped]),
-        (B::HoldAlone, Here,      [AskedByLists(LetGo), AskedByLists(LetGo), AskedByLists(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
-        (B::HoldAlone, There,     [Asked(LetGo), Asked(LetGo), AskedByLists(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(InstructionInA), Dropped]),
+        (B::HoldAlone, Here, [Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Spoken(Insert), Asked(LetGo), Asked(InstructionInA), Dropped]),
+        (B::HoldAlone, There, [Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Spoken(Insert), Asked(LetGo), Asked(InstructionInA), Dropped]),
     ]);
 }
 
-/// A's dictation key is down, so its keys stay registered, and letting go of it ends.
+/// A's dictation key is down, and letting go of it ends where none of B's keys did.
 #[rustfmt::skip]
 #[test]
 fn a_dictation_held_with_an_instruction_in_another_profile() {
     check(Begun::HeldThenInstruction, ALL, &[
         //                       tapped         held           Return          instruction    Insert         command        back in A        cancel
-        (B::All, Both,           [Asked(LetGo),  Asked(LetGo),  Asked(Return),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
-        (B::Never, Both,         [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
-        (B::NoInstruction, Both, [Asked(LetGo),  Asked(LetGo),  Asked(Return),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
+        (B::All, Here, [Asked(LetGo), Asked(LetGo), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGoInA), Dropped]),
+        (B::All, There, [Asked(Press), Asked(Press), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGoInA), Dropped]),
+        (B::Never, Here, [Spoken(LetGo), Spoken(LetGo), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::Never, There, [Spoken(Press), Spoken(Press), Spoken(Return), Spoken(LetGo), Spoken(LetGo), Spoken(LetGo), Asked(LetGoInA), Dropped]),
+        (B::NoInstruction, Here, [Asked(LetGo), Asked(LetGo), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGoInA), Dropped]),
+        (B::NoInstruction, There, [Asked(Press), Asked(Press), Asked(Return), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGoInA), Dropped]),
         (B::OnlyStarts, Both,    [Asked(Press),  Asked(Press),  Asked(Return),  Asked(Press),  Asked(Press),  Asked(Press),  Asked(LetGoInA), Dropped]),
         (B::OnlyHolds, Both,     [Asked(LetGo),  Asked(LetGo),  Asked(Return),  Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, Here,     [Asked(LetGo),  Asked(LetGo),  Asked(LetGo),   Asked(LetGo),  Asked(LetGo),  Asked(LetGo),  Asked(LetGoInA), Dropped]),
-        (B::HoldAlone, There,    [Asked(LetGo),  Asked(LetGo),  AskedByLists(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, Here, [Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGoInA), Dropped]),
+        (B::HoldAlone, There, [Asked(LetGo), Asked(LetGo), Asked(LetGo), Asked(LetGo), Spoken(Insert), Asked(LetGo), Asked(LetGoInA), Dropped]),
     ]);
 }
 

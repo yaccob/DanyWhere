@@ -131,6 +131,16 @@ fn the_keys_of_a_recording_cover_no_other_key_and_nothing_else() {
 }
 
 #[test]
+fn the_keys_in_front_while_another_is_held_cover_no_other_key() {
+    let both = Both::showing("35");
+    both.shows("35");
+    both.finds(1, takes("f12"));
+    both.finds(1, |one| one.stands.keys.clear());
+    both.finds(1, ends_by_itself);
+    both.finds(2, takes("f12"));
+}
+
+#[test]
 fn another_combination_on_a_key_down_covers_no_other_key() {
     let both = Both::showing("33");
     let numbers = both.numbers();

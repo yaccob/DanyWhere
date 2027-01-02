@@ -158,7 +158,8 @@ impl Side {
             Arc::new(crate::app_profiles::with_values(settings, values))
         });
         let applies = applies.clone();
-        self.holds.key.keys_layer(&applies, self.front())
+        let key = &self.holds.key;
+        worked_out(self.app.by_rules, || key.keys_layer(&applies, self.front()))
     }
 
     /// One pass of the shortcuts, for the keys that apply now.

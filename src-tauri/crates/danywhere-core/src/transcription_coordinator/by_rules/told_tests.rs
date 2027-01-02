@@ -175,7 +175,8 @@ impl App {
         let applies = crate::app_profiles::with_values(&self.settings, own.map(|one| &one.values));
         let default = || DEFAULT_PROFILE_ID.to_string();
         let front = self.front.clone().unwrap_or_else(default);
-        let layer = self.holds.key.keys_layer(&applies, front);
+        let key = &self.holds.key;
+        let layer = worked_out(self.by_rules, || key.keys_layer(&applies, front));
         self.layer = (layer != DEFAULT_PROFILE_ID).then_some(layer);
         self.sync();
     }

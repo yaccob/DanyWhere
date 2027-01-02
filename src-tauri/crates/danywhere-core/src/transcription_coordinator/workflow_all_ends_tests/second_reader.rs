@@ -228,7 +228,6 @@ fn all_right(key: &(On, &'static str), end: End, there: AskIn, press: bool) {
         return;
     }
     let (wrong, in_a) = wrong_ends(key, end, there, press);
-    assert!(in_a > 0, "none ended in the other workflow");
     let all = wrong.len();
     assert!(
         wrong.is_empty(),

@@ -453,6 +453,7 @@ pub(super) fn meant(
         one("29", &new, "a command ends it while the key is down, and another app", "0 press $key, 500 command toggle, 700 profile other keys, 1000 release $key, 1500 finished"),
         // Only there no key of the user's ends a recording that a service began.
         one("30", &of_linux, "begun by a service, and ended by its key", "0 service starts one, 1000 service ends it, 1500 finished"),
+        one("35", &new, "held, and another app that doesn't know the key", "0 press $key, 500 profile other keys, 1000 release $key, 1500 finished"),
     ]
 }
 

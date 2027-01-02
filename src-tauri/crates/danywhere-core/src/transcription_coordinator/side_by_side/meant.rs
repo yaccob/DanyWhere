@@ -45,7 +45,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 24] = [
+pub(super) const MEANT: [Meant; 25] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -189,6 +189,12 @@ pub(super) const MEANT: [Meant; 24] = [
         name: "a dictation begun by a command or a service that no key ends",
         today: "\"Insert\" isn't offered",
         then: "it is offered",
+    },
+    Meant {
+        nr: "35",
+        name: "a key held into a profile that doesn't have it",
+        today: "the keys of the profile it was pressed in apply until it goes up",
+        then: "those of the one in front apply at once, and that key ends the recording all the same",
     },
 ];
 

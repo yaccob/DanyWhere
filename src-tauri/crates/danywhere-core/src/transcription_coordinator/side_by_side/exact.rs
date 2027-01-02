@@ -236,6 +236,20 @@ pub(super) fn exactly(
                 less.cloned().collect()
             };
             let (less, more) = (missing(today, new), missing(new, today));
+            let front = super::meant::workflow(setup, hands.layer);
+            let front = front.made.workflow.exits.iter();
+            let front: Vec<&str> = front.filter_map(|exit| exit.keys.as_deref()).collect();
+            let in_front = |keys: &str| front.iter().any(|one| names(one, keys, &down));
+            let left = |keys: &String| !in_front(keys) && !down.contains(&keys.as_str());
+            if then.held
+                && hands.layer != hands.began
+                && !down.iter().any(|keys| in_front(keys))
+                && less.iter().all(left)
+                && !more.is_empty()
+                && more.iter().all(|keys| in_front(keys))
+            {
+                return Some(here("35"));
+            }
             let still = |keys: &str| {
                 let up = hands
                     .just_up
