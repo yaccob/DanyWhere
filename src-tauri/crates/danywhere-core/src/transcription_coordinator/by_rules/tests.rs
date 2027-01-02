@@ -131,6 +131,9 @@ struct Compared {
     told: told::Found,
     /// How often [`Both::begins_as_if_it_stayed`].
     as_if_it_stayed: usize,
+    /// How often only the keys of the profile in front say what the last press does
+    /// ([`Both::goes_by_the_keys_in_front`]).
+    by_the_keys_in_front: usize,
 }
 
 impl Compared {
@@ -154,6 +157,10 @@ impl Compared {
             lines.push(format!(
                 "as meant {times} x begun as if the app in front stayed"
             ));
+        }
+        if self.by_the_keys_in_front > 0 {
+            let times = self.by_the_keys_in_front;
+            lines.push(format!("as meant {times} x by the keys in front"));
         }
         for (what, (times, shortest)) in &self.differ {
             lines.push(format!("{times} x {what}\n    {shortest:?}"));
@@ -184,6 +191,9 @@ struct Both {
     stayed: Option<Desk>,
     /// And another key's press made that one a tap and began a recording.
     begun_over: bool,
+    /// Where the other profile is in front and a key was pressed last: the rules'
+    /// desk without that press.
+    unpressed: Option<Desk>,
 }
 
 impl Both {
@@ -201,6 +211,7 @@ impl Both {
             waited: false,
             stayed: None,
             begun_over: false,
+            unpressed: None,
         }
     }
 
@@ -214,6 +225,8 @@ impl Both {
         if matches!(does, Does::Worked | Does::HandsOver) {
             self.waited |= self.old.coordinator().pending_press.is_some();
         }
+        let in_front = matches!(does, Does::Press(_)) && self.new.shared.app().front.is_some();
+        self.unpressed = in_front.then(|| self.new.on_its_own_board());
         self.happens(does);
         self.begun_over |= self.stayed.is_some() && self.new.begins_over_a_tap();
         self.stayed
@@ -372,8 +385,18 @@ fn go(
             found.as_if_it_stayed += 1;
             return;
         }
+        let by_the_keys_in_front = desk.goes_by_the_keys_in_front(down);
+        if by_the_keys_in_front == Some(false) {
+            found.differs("not by the keys in front".to_string(), done);
+            return;
+        }
         if let Some(what) = desk.differ() {
-            found.differs(what, done);
+            if by_the_keys_in_front.is_some() && what.starts_with("did: ") {
+                found.by_the_keys_in_front += 1;
+                found.told.what_went_is_kept(&desk.new, done);
+            } else {
+                found.differs(what, done);
+            }
             return;
         }
         found.alike = found.alike.max(desk.old.reported.beside.alike);

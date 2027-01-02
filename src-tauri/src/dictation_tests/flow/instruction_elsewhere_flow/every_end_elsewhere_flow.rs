@@ -375,8 +375,8 @@ impl Desk {
         Some((heard.id, heard.current_binding))
     }
 
-    fn edge(&self, (binding, keys): &(String, String), down: bool) {
-        let (now, coordinator) = (Instant::now(), &self.coordinator);
+    fn edge(&self, (binding, keys): &(String, String), down: bool, now: Instant) {
+        let coordinator = &self.coordinator;
         if let Some(id) = end_id_of(binding) {
             coordinator.send_end_key(id, keys, down, HOLD, now);
         } else if let Some(id) = instruction_id_of(binding) {
@@ -394,7 +394,6 @@ impl Desk {
         while self.pressed_at.is_some_and(|at| at.elapsed() < soon) {
             self.settles();
         }
-        self.pressed_at = Some(Instant::now());
         let heard = self.heard_by(keys);
         let library = self.side.settings.keyboard_implementation;
         let through = heard.as_ref().is_some_and(|(binding, keys)| {
@@ -403,12 +402,16 @@ impl Desk {
                 && how == KeyRegistration::TapThrough
                 && !self.coordinator.phase().records_shown()
         });
+        // When it is said to go down, not when its way began: two presses closer together
+        // than a hand's count as one.
+        let now = Instant::now();
+        self.pressed_at = Some(now);
         match &heard {
             Some((binding, keys)) if through => {
-                let (phase, now) = (TapThroughPhase::Pressed, Instant::now());
+                let phase = TapThroughPhase::Pressed;
                 self.coordinator.send_tap_through(binding, keys, phase, now);
             }
-            Some(heard) => self.edge(heard, true),
+            Some(heard) => self.edge(heard, true, now),
             None => {}
         }
         self.down.push(Down {
@@ -420,6 +423,10 @@ impl Desk {
     }
 
     fn let_go(&mut self, keys: &str) {
+        self.let_go_at(keys, Instant::now());
+    }
+
+    fn let_go_at(&mut self, keys: &str, now: Instant) {
         let Some(at) = self.down.iter().position(|down| down.keys == keys) else {
             return;
         };
@@ -430,10 +437,9 @@ impl Desk {
                     true => TapThroughPhase::Released,
                     false => TapThroughPhase::Tapped,
                 };
-                let now = Instant::now();
                 self.coordinator.send_tap_through(binding, keys, phase, now);
             }
-            Some(heard) => self.edge(heard, false),
+            Some(heard) => self.edge(heard, false, now),
             None => {}
         }
         self.settles();
@@ -441,8 +447,15 @@ impl Desk {
 
     fn tap(&mut self, keys: &'static str) {
         if !self.is_down(keys) {
+            // The coordinator asks for the workflow at each edge: so it hears of both before
+            // it goes on, and the key is down so briefly, however busy the machine is.
+            let side = Arc::clone(&self.side);
+            let asks = side.looks.lock().unwrap();
             self.press(keys);
-            self.let_go(keys);
+            let pressed = self.pressed_at.unwrap_or_else(Instant::now);
+            self.let_go_at(keys, Instant::now().min(pressed + HOLD / 10));
+            drop(asks);
+            self.settles();
         }
     }
 
@@ -459,7 +472,15 @@ impl Desk {
         *self.side.front.lock().unwrap() = app;
         let (_, kept, _) = self.side.keys();
         if !self.side.workflows.standing().keys_are_of(&kept) {
+            // Told twice, as a pass of the shortcuts may: as the coordinator looks for the
+            // second time, it is done with the first.
             self.coordinator.workflow_changed();
+            self.coordinator.workflow_changed();
+            let looked = self.comes_to(|desk| {
+                let (front, often) = *desk.side.looks.lock().unwrap();
+                front == app && often > 1
+            });
+            assert!(looked, "the coordinator looks at what is in front");
         }
         // Where the recording stays in its own workflow, nothing tells of it.
         self.within(HOLD * 3, |desk| {
@@ -585,6 +606,7 @@ fn played(row: (Begun, B, Lies, bool), does: Does, expected: To) -> Result<To, S
         workflows: KeptWorkflows::new(),
         current: CurrentDictation::default(),
         offered: Mutex::new(None),
+        looks: Mutex::new(("", 0)),
         settings: two_profiles(&url, b, lies, changed, begun == Begun::Secret),
     });
     let mut desk = Desk {

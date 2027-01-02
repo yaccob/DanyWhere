@@ -501,9 +501,13 @@ impl Running {
         locked(&self.phases).clone()
     }
 
-    /// What was told of an instruction key that holds the recording, once
-    /// the coordinator's thread took what it was sent.
-    fn instruction_holds(&self) -> Vec<String> {
+    /// What was told of an instruction key that holds the recording: waits
+    /// for so `many`, and then whether more comes.
+    fn instruction_holds(&self, many: usize) -> Vec<String> {
+        let waited = Instant::now();
+        while locked(&self.instruction_holds).len() < many && waited.elapsed() < ACTS_WITHIN {
+            std::thread::sleep(Duration::from_millis(5));
+        }
         std::thread::sleep(QUIET_FOR);
         locked(&self.instruction_holds).clone()
     }
@@ -656,6 +660,14 @@ fn the_thread_tells_that_a_tapped_instruction_key_no_longer_holds() {
     // has none on it; tapped, it locked the instruction and holds nothing
     // any more, as a tapped start shortcut, so the keys follow the profile
     // in front again (`app_profiles::HeldKey::instruction_let_go`).
+    // By the rules the keys are those of the profile in front whether a key
+    // is held or not (`app_profiles::HeldKey::keys_layer`), so nobody is told
+    // of either. What ends an instruction tapped here once the other profile
+    // is in front holds `an_instruction_tapped_in_another_profile` of the app.
+    let told = |words: &[&str]| -> Vec<String> {
+        let told = words.iter().filter(|_| WHO != DecidedBy::Rules);
+        told.map(|word| word.to_string()).collect()
+    };
     let run = running(&[], &[]);
     let threshold = Duration::from_secs(2);
     run.hold_time(threshold);
@@ -664,12 +676,14 @@ fn the_thread_tells_that_a_tapped_instruction_key_no_longer_holds() {
     run.coordinator
         .send_instruction_key("tab", "tab", true, threshold, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
-    assert_eq!(run.instruction_holds(), vec!["holds tab".to_string()]);
+    let holds = told(&["holds tab"]);
+    assert_eq!(run.instruction_holds(holds.len()), holds);
     run.coordinator
         .send_instruction_key("tab", "tab", false, threshold, Instant::now());
+    let let_go = told(&["holds tab", "let go"]);
     assert_eq!(
-        run.instruction_holds(),
-        vec!["holds tab".to_string(), "let go".to_string()],
+        run.instruction_holds(let_go.len()),
+        let_go,
         "tapped, it holds nothing"
     );
     // Its next press and release, during the locked instruction, tell
@@ -678,7 +692,7 @@ fn the_thread_tells_that_a_tapped_instruction_key_no_longer_holds() {
         .send_instruction_key("tab", "tab", true, threshold, Instant::now());
     run.coordinator
         .send_instruction_key("tab", "tab", false, threshold, Instant::now());
-    assert_eq!(run.instruction_holds().len(), 2);
+    assert_eq!(run.instruction_holds(let_go.len()), let_go);
     run.end_key("send");
     assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
 }

@@ -120,6 +120,7 @@ fn dictated(b: B, own_ids: bool, way: Instructs) -> String {
         workflows: KeptWorkflows::new(),
         current: CurrentDictation::default(),
         offered: Mutex::new(None),
+        looks: Mutex::new(("", 0)),
         settings: two_profiles(&url, b, own_ids),
     });
     let coordinator = TranscriptionCoordinator::with_runner(App {

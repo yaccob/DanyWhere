@@ -200,6 +200,9 @@ struct Side {
     current: CurrentDictation,
     /// The offer "Insert" the overlay shows.
     offered: Mutex<Option<u32>>,
+    /// The application last in front as the coordinator asked for the workflow, and how
+    /// often in a row it was that one.
+    looks: Mutex<(&'static str, usize)>,
 }
 
 impl Side {
@@ -369,6 +372,9 @@ impl EffectRunner for App {
     }
 
     fn workflow(&mut self) -> Option<Arc<Kept>> {
+        let (front, mut looks) = (self.side.front(), self.side.looks.lock().unwrap());
+        *looks = (front, if looks.0 == front { looks.1 + 1 } else { 1 });
+        drop(looks);
         let (_, kept, layer) = self.side.keys();
         self.layer_now = Some(layer);
         Some(kept)
@@ -409,6 +415,7 @@ fn dictated(settings: AppSettings, requests: impl Fn() -> Vec<String>, way: Way)
         workflows: KeptWorkflows::new(),
         current: CurrentDictation::default(),
         offered: Mutex::new(None),
+        looks: Mutex::new(("", 0)),
         settings,
     });
     let of = |layer: &str| {

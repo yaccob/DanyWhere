@@ -291,8 +291,56 @@ impl Clone for Both {
             new: self.new.on_its_own_board(),
             known: self.known.clone(),
             stayed: self.stayed.as_ref().map(Desk::on_its_own_board),
+            unpressed: self.unpressed.as_ref().map(Desk::on_its_own_board),
             ..*self
         }
+    }
+}
+
+impl Both {
+    /// Where a recording shows and the other profile is in front: whether the last press
+    /// does what the keys of that profile say, and nothing else. After a change of the
+    /// application in front during a recording the keys of the profile that applies now
+    /// count (decided on 2026-11-19); to the coordinator a key that holds the recording
+    /// keeps those of the profile it began in.
+    ///
+    /// What they say is what the same press does to a recording begun in that profile.
+    /// Where that is nothing, the app is told, until every key is up and all is done,
+    /// what it is told without the press: so a key that ends nothing here leaves neither
+    /// a recording that runs on nor sound held back.
+    pub(super) fn goes_by_the_keys_in_front(&self, down: &[String]) -> Option<bool> {
+        let unpressed = self.unpressed.as_ref()?;
+        let (pressed, held) = down.split_last()?;
+        if !unpressed.phase().records_shown() {
+            return None;
+        }
+        let later = |desk: &Desk, up: &[String]| {
+            let mut desk = desk.on_its_own_board();
+            desk.until(self.new.now);
+            up.iter().for_each(|keys| desk.release(keys));
+            desk.until(desk.now + 5_000);
+            desk
+        };
+        let mut there = self.old.on_its_own_board();
+        there.command(Command::Cancel);
+        let mut there = later(&there, down);
+        there.commanded(TOGGLE);
+        there.until(there.now + 400);
+        there.did();
+        there.press(pressed);
+        let does = later(&there, &[]).did();
+        if !does.is_empty() {
+            let mut did = later(unpressed, &[]).did();
+            did.extend(does);
+            return Some(later(&self.new, &[]).did() == did);
+        }
+        let told = |desk: Desk| {
+            let mut words = desk.words();
+            // The test's own question, which the desk without the press isn't asked.
+            words.retain(|(_, word)| !matches!(word, Word::IfLetGo(_)));
+            words
+        };
+        Some(told(later(&self.new, down)) == told(later(unpressed, held)))
     }
 }
 
@@ -324,7 +372,8 @@ const BOUNCE_MS: u64 = 15;
 ///
 /// What was held back from a server goes there once letting go of the key
 /// drops nothing any more: also as soon as the recording is cut to its
-/// instruction, where the coordinator waits for the hold time all the same.
+/// instruction, where the coordinator waits for the hold time all the same. Beside
+/// the cuts both let it go in the same moments.
 /// And where the hold time of a key passed before its recording could begin,
 /// nothing is held back at all: the coordinator holds it back and lets it go
 /// in the same moment.
@@ -334,8 +383,11 @@ const BOUNCE_MS: u64 = 15;
 /// ([`BOUNCE_MS`]), and as long as every other one for the coordinator.
 ///
 /// A recording goes on in the workflow in front at once by the rules, a held one too,
-/// which the coordinator leaves where its key was pressed. So that one is followed
-/// from then on, and "Insert" isn't offered where a key of it ends the recording.
+/// which the coordinator leaves where its key was pressed: after a change of the
+/// application in front the keys of the profile that applies now count (decided on
+/// 2026-11-19), whether one key or two are down as it changes. So that one is followed
+/// from then on, which is all that is told beside, and "Insert" isn't offered where a
+/// key of it ends the recording.
 ///
 /// What letting go would end as is said as it is read, so by the rules in the ids
 /// of the other profile once that is in front, and by the coordinator in those of
@@ -344,13 +396,24 @@ const BOUNCE_MS: u64 = 15;
 fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
     let field = || done.iter().filter(|does| **does == Does::Field).count() > 1;
     let cut = || {
-        let words = both.new.words();
-        let did = words.iter().filter_map(|(_, word)| match word {
-            Word::Does(what) => Some(what),
-            _ => None,
-        });
-        // After another start: one that begins with the instruction is no cut.
-        did.skip(1).any(|what| what == "start_instruction")
+        let (mut records, mut cuts) = (false, Vec::new());
+        for (at, word) in both.new.words() {
+            let Word::Does(what) = word else { continue };
+            // One that begins with the instruction is no cut.
+            if what == "start_instruction" && records {
+                cuts.push(at);
+            }
+            let ends = ["stop", "discard", "cancel the recording"];
+            let ends = ends.iter().any(|ends| what.starts_with(ends));
+            records = !ends && (records || what.starts_with("start"));
+        }
+        let beside_the_cuts = |desk: &Desk, later: u64| -> Vec<u64> {
+            let words = desk.words().into_iter();
+            let went = words.filter(|(_, word)| *word == Word::MayGo);
+            let of_a_cut = |at: &u64| cuts.iter().any(|cut| (*cut..=cut + later).contains(at));
+            went.map(|(at, _)| at).filter(|at| !of_a_cut(at)).collect()
+        };
+        beside_the_cuts(&both.old, HOLD_MS + GRACE_MS) == beside_the_cuts(&both.new, 0)
     };
     let at_once = || {
         let words = both.old.words();
@@ -372,13 +435,21 @@ fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
                 .all(|(old, new)| old.1 == new.1 && (new.0..=new.0 + most).contains(&old.0))
     };
     let in_front = || {
-        let followed = |desk: &Desk| -> Vec<(u64, Word)> {
-            let mut words = desk.words();
+        let followed = |mut words: Vec<(u64, Word)>| {
             words.retain(|(_, word)| matches!(word, Word::Followed(_)));
             words
         };
-        let (old, new) = (followed(&both.old), followed(&both.new));
-        done.contains(&Does::Switch) && old.iter().all(|word| new.contains(word))
+        let old = followed(without_the_rest_between(both.old.words()));
+        let new = followed(both.new.words());
+        let goes_over = |two: &[(u64, Word)]| match (&two[0].1, &two[1].1) {
+            (Word::Followed(Some(from)), Word::Followed(Some(to))) => from.layer != to.layer,
+            _ => false,
+        };
+        let told = |word: &(u64, Word)| old.contains(word);
+        done.contains(&Does::Switch)
+            && old.iter().all(|word| new.contains(word))
+            && new.first().is_none_or(told)
+            && new.windows(2).all(|two| told(&two[1]) || goes_over(two))
     };
     let ends_in_front = || {
         let mut words = both.new.words().into_iter();
