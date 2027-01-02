@@ -11,7 +11,7 @@
 // bullet with what it is done with below it, nothing said where nothing is
 // done, the states' own numbers, more room between two circles. On
 // 2027-01-01 the lines moved on the user's word: one alone at a side of a
-// circle meets it in the middle.
+// circle meets it in the middle; a day later too: a circle's ends are symmetric.
 // That day every press that does nothing and stays came into them too, on the
 // user's word.
 // `testdata/unchanged.json` holds each picture's SHA-256 and size; only a

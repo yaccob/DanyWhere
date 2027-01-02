@@ -1,8 +1,9 @@
 // The drawer gives the approved picture of the user's keys byte for byte
 // (`users-keys.svg`, drawn on 2026-12-18 from the model in main,
 // `users-keys-model.json`, and again when the needless steps of its lines
-// went and when a line alone at a circle's side met it in the middle,
-// `straighten.ts`), with the drawing's own German words.
+// went, when a line alone at a circle's side met it in the middle and when all
+// ends at a circle became symmetric, `straighten.ts`), with the drawing's own
+// German words.
 // Run with: bun src/lib/workflowDiagram/draw.test.ts
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
