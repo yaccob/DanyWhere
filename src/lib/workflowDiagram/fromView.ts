@@ -635,7 +635,6 @@ export function graphOf(
 ): LinedGraph {
   const unregistered = new Set(view.unregistered);
   const deadStates = new Set(view.unreached_states);
-  const deadTransitions = new Set(view.unreached_transitions);
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
   const phases = view.diagram.states.map(({ phase }) => phaseShown(phase));
   const named = namedStates(view.diagram.states, names);
@@ -730,7 +729,7 @@ export function graphOf(
       steps: lines,
       actions,
       muted,
-      dead: deadTransitions.has(index),
+      dead: muted || deadStates.has(transition.from),
       ...(lack.length > 0 && { lacks: lack }),
       exit: transition.exit,
       ...(tapped.has(index) && { tap: true }),
@@ -757,33 +756,20 @@ export function graphOf(
   const all = missed.flat();
   const places = [...new Set(all.map(({ from }) => from))].flatMap((from) => {
     const keys = all.flatMap((one) => (one.from === from ? one.keys : []));
-    return pressedTogether(keys, from, lined).map(
-      ([key, ...more]): LinedTransition => ({
-        from,
-        on: "release",
-        key,
-        ...(more.length > 0 && { more }),
-        other: false,
-        to: null,
-        sig: "missing release",
-        text: "",
-        steps: [],
-        actions: [],
-        muted: false,
-        dead: deadStates.has(from),
-        missing: true,
-      }),
-    );
+    return pressedTogether(keys, from, lined).map(([keys, ...more]) => ({
+      from,
+      keys,
+      ...(more.length > 0 && { more }),
+    }));
   });
-  const ways = lined.map((way, at): LinedTransition => {
-    const releases = places
-      .filter((place) =>
-        missed[at].some(
-          ({ from, keys }) =>
-            from === place.from && combosOf(place).includes(keys),
-        ),
-      )
-      .map(({ from, key, more }) => ({ from, keys: key, more }));
+  const trans = lined.map((way, at): LinedTransition => {
+    const releases = places.filter((place) =>
+      missed[at].some(
+        ({ from, keys }) =>
+          from === place.from &&
+          [place.keys, ...(place.more ?? [])].includes(keys),
+      ),
+    );
     return releases.length > 0 ? { ...way, releases } : way;
   });
   const graph: LinedGraph = {
@@ -796,7 +782,7 @@ export function graphOf(
       phase: state.phase,
       dead: deadStates.has(index),
     })),
-    trans: [...ways, ...places],
+    trans,
   };
   return compact ? compacted(graph, taps) : graph;
 }

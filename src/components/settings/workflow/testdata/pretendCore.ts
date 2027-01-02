@@ -580,7 +580,6 @@ export const viewOf = ({ exits, names }: Pretended): WorkflowView => {
     prompts: [],
     unregistered: [],
     unreached_states: [],
-    unreached_transitions: [],
     left_out: [],
     cancel_keys: "escape",
     keys_unheard: null,

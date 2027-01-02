@@ -77,7 +77,6 @@ const viewOf = (all: string[], unregistered: string[] = []): WorkflowView => {
     taps: [],
     unregistered,
     unreached_states: [],
-    unreached_transitions: [],
     exit_pieces: [],
     not_running: [],
   };

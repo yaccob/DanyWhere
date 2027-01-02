@@ -141,11 +141,11 @@ test("a box in a state only a command leads to is drawn with what it lacks", () 
       { id: "aside", state: 99, down: [], phase: "text", lacks: [F9] },
     ];
     const { trans } = graphOf(one, "linux", (key: string) => key);
+    const aside = trans.find(({ exit }) => exit === "aside")!;
+    const releases = aside.releases ?? [];
     return [
-      trans.find(({ exit }) => exit === "aside")!.lacks ?? null,
-      trans.flatMap(({ missing, from: at, key }) =>
-        missing ? [[at, key]] : [],
-      ),
+      aside.lacks ?? null,
+      releases.map(({ from: at, keys }) => [at, keys]),
     ];
   };
   expect(drawn([])).toEqual([[F9], [[START.to!, "f9"]]]);

@@ -217,13 +217,10 @@ const checkPicture = (name: string, drawn: Drawn) => {
   const [first] = [...drawn.states].sort((s, o) => s.at.x - o.at.x);
   assert.equal(first.number, 0, name);
   const rest = `circle ${first.id}`;
-  /** The one box, circle or place of a missing end with `p` on its edge. */
+  /** The one box or circle with `p` on its edge. */
   const partOn = (p: [number, number]) => {
     const on = [
       ...drawn.boxes.filter((b) => onEdge(p, b.at)).map(({ k }) => `box ${k}`),
-      ...drawn.missing
-        .filter((m) => onEdge(p, m.at))
-        .map(({ k }) => `place ${k}`),
       ...drawn.states
         .filter((s) => onCircle(p, s.at))
         .map(({ id }) => `circle ${id}`),

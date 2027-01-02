@@ -138,7 +138,7 @@ fn a_stored_workflow_the_lists_cant_say_runs_with_the_entries_its_exits_stand_fo
 fn not_carried_out(settings: &AppSettings) -> Vec<String> {
     let (made, source) = what_runs(settings, DEFAULT_PROFILE_ID);
     assert_eq!(source, Source::Stored);
-    let runnable = crate::workflow::stored::runnable(&made);
+    let runnable = crate::workflow::stored::runnable(&made, None);
     let shown = |id: &String| {
         let exit = id.clone();
         let own = Lacks::NotCarriedOut { exit };
@@ -856,7 +856,7 @@ fn an_end_after_an_instruction_may_drop_its_post_processing_and_stops_with_a_tex
     assert_eq!(source, Source::Stored);
     let mut exits = made.workflow.exits.iter();
     let kept = exits.find(|exit| exit.id == instruction.id).unwrap();
-    assert!(!runnable(&made).runs_somewhere(kept.triggers().next().unwrap()));
+    assert!(!runnable(&made, None).runs_somewhere(kept.triggers().next().unwrap()));
     // The text recording's steps, without post-processing: the end sends
     // no instruction to a language model, and the app carries that out.
     let edit = alike(

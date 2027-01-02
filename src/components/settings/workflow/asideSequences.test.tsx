@@ -30,12 +30,6 @@ const stays = (drawn: Drawn, on: Meant | null): Set<string> | null => {
       { line: `into ${k}`, from: `circle ${from}`, to: `box ${k}` },
       { line: `out of ${k}`, from: `box ${k}`, to: `circle ${to ?? rest}` },
     ]),
-    // Nothing leads on from the place of a missing end.
-    ...drawn.missing.map(({ k, from }) => ({
-      line: `into ${k}`,
-      from: `circle ${from}`,
-      to: `place ${k}`,
-    })),
   ];
   if (on.kind === "line") {
     const line = `${on.into ? "into" : "out of"} ${on.k}`;
@@ -81,10 +75,7 @@ const faults = (drawn: Drawn, on: Meant | null): string[] => {
   for (const el of holder().querySelector("svg")!.children) {
     const box = el.getAttribute("data-box");
     const circle = el.getAttribute("data-state");
-    const place = el.getAttribute("data-place");
-    if (place !== null) {
-      check(`place ${place}`, el, recedes(`place ${place}`));
-    } else if (box !== null) {
+    if (box !== null) {
       check(`box ${box}`, el, recedes(`box ${box}`));
       if (drawn.boxes.find(({ k }) => `${k}` === box)!.to !== null) continue;
       for (const part of [...el.children].slice(-2))

@@ -13,9 +13,7 @@ use serde::Serialize;
 use specta::Type;
 
 use super::checks::{check, CheckContext, Need, Problem};
-use super::diagram::{
-    diagram, taps, unreached, Unreached, WorkflowDiagram, WorkflowState, WorkflowTap,
-};
+use super::diagram::{diagram, taps, WorkflowDiagram, WorkflowState, WorkflowTap};
 use super::from_lists::Made;
 use super::model::{After, Exit, On, PieceRule, Pieces, Workflow};
 use super::runnable::{Lacks, NotRunning};
@@ -48,14 +46,11 @@ pub struct WorkflowView {
     // `default` last: only so specta makes the field optional.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub unregistered_keys: Vec<ExitKey>,
-    /// The states of [`Self::diagram`] nothing leads to here: no key that
-    /// comes to DanyWhere on this system, and no command from outside
-    /// ([`unreached`]). Drawn grey, with the lines there.
+    /// The states of [`Self::diagram`] nobody comes to here: no box that runs
+    /// leads there, by a key that comes to DanyWhere on this system or by a
+    /// command from outside ([`super::runnable`]). Drawn grey, with the lines
+    /// there.
     pub unreached_states: Vec<u32>,
-    /// The transitions of [`Self::diagram`] that never happen here: a press
-    /// that isn't registered, and every way out of a state nothing leads
-    /// to. Drawn grey.
-    pub unreached_transitions: Vec<u32>,
     /// The boxes that don't run, each where it doesn't, with what it lacks
     /// ([`super::runnable`]).
     pub not_running: Vec<super::runnable::NotRunning>,
@@ -421,7 +416,6 @@ pub(super) struct Drawing {
     /// `registration::by_state::heard` where the run by the rules decides).
     pub heard: HashSet<String>,
     pub diagram: WorkflowDiagram,
-    pub unreached: Unreached,
 }
 
 impl Drawing {
@@ -444,7 +438,6 @@ impl Drawing {
             None => super::registration::heard(&values, &made, platform, drawn_with),
         };
         let diagram = diagram(&made.workflow);
-        let unreached = unreached(&made.workflow, &diagram, &heard);
         Some(Self {
             values,
             made,
@@ -452,7 +445,6 @@ impl Drawing {
             keys_unheard,
             heard,
             diagram,
-            unreached,
         })
     }
 }
@@ -481,7 +473,7 @@ pub fn view_by(
     by_rules: bool,
 ) -> Option<WorkflowView> {
     let drawing = Drawing::of(settings, scope, platform, wayland, by_rules)?;
-    let runnable = super::stored::runnable(&drawing.made);
+    let runnable = super::stored::runnable(&drawing.made, Some(&drawing.heard));
     // The boxes of the picture that say themselves what is wrong with them.
     let drawn = drawing.diagram.transitions.iter();
     let drawn: HashSet<&str> = drawn.filter_map(|way| way.exit.as_deref()).collect();
@@ -499,11 +491,6 @@ pub fn view_by(
         keys_unheard,
         heard,
         diagram,
-        unreached:
-            Unreached {
-                states: unreached_states,
-                transitions: unreached_transitions,
-            },
     } = drawing;
     let ends_never_heard: Vec<(String, String)> = match keys_unheard {
         // No key is heard: that is said of all of them.
@@ -607,6 +594,13 @@ pub fn view_by(
         command: None,
     }));
     let not_running = as_drawn(&workflow, &diagram, runnable.not_running());
+    let led_to = |circle: u32| {
+        let come_to = runnable.come_to.as_ref();
+        come_to.is_none_or(|come_to| come_to.contains(&circle))
+    };
+    let states = (0u32..).zip(&diagram.states);
+    let unreached_states = states.filter(|(_, state)| !led_to(state.circle));
+    let unreached_states = unreached_states.map(|(at, _)| at).collect();
     let defaults = workflow.default_pieces();
     let exit_pieces = workflow
         .exits
@@ -629,7 +623,6 @@ pub fn view_by(
         unregistered: unregistered.into_iter().collect(),
         unregistered_keys: unregistered_keys(&workflow, &heard),
         unreached_states,
-        unreached_transitions,
         not_running,
         other_keys: runnable.other_keys.clone(),
         left_out: left_out

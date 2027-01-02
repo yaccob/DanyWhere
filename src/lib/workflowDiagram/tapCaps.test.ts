@@ -116,7 +116,6 @@ const onSeveral = (view: WorkflowView): WorkflowView => {
 const neverRunning = (view: WorkflowView): WorkflowView => ({
   ...view,
   unreached_states: view.diagram.states.map((_, i) => i),
-  unreached_transitions: view.diagram.transitions.map((_, i) => i),
 });
 
 const views = testViews()

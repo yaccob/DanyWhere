@@ -547,8 +547,6 @@ describe("a new box", () => {
     expect(said()).toBe(
       "Doesn’t run yet: No key ends the recording in state 1.",
     );
-    // The picture has the place for it at that state too.
-    expect(picture().querySelectorAll("svg [data-place]")).toHaveLength(1);
     await press(hint().getByRole("button", { name: "Add the Release" }));
     await pick(list("Leads to"), /^rest/);
     await press(button("Add"));

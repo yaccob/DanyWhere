@@ -17,7 +17,7 @@ const ballOf = (box: Element): Element[] => {
 export interface Standing {
   /** "into 3" or "out of 3", by the box. */
   lines: string[];
-  /** "box 3", "circle 1", or "place 3" for that of a missing release. */
+  /** "box 3", "circle 1". */
   parts: string[];
 }
 
@@ -30,17 +30,13 @@ export const standing = (): Standing | null => {
   const paths = [...svg.querySelectorAll(":scope > path")];
   const lines: string[] = [];
   const parts: string[] = [];
-  const boxes = [
-    ...svg.querySelectorAll(":scope > [data-box], :scope > [data-place]"),
-  ].map((el) => ({
+  const boxes = [...svg.querySelectorAll(":scope > [data-box]")].map((el) => ({
     el,
-    place: el.hasAttribute("data-place"),
-    k: Number(el.getAttribute("data-box") ?? el.getAttribute("data-place")),
+    k: Number(el.getAttribute("data-box")),
   }));
-  for (const { el: box, place, k } of boxes.sort((a, b) => a.k - b.k)) {
-    if (!marked(box)) parts.push(`${place ? "place" : "box"} ${k}`);
+  for (const { el: box, k } of boxes.sort((a, b) => a.k - b.k)) {
+    if (!marked(box)) parts.push(`box ${k}`);
     if (!marked(paths.shift()!)) lines.push(`into ${k}`);
-    if (place) continue;
     const ball = ballOf(box);
     const out = ball.length ? ball : [paths.shift()!];
     if (!out.some(marked)) lines.push(`out of ${k}`);

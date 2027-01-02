@@ -167,9 +167,6 @@ export interface DrawTransition {
   tap?: boolean;
   /** It begins a recording where none runs, or ends the one that runs. */
   recording?: "begins" | "ends";
-  /** No way out but the place of a release a box lacks and nothing is stored
-   * for: drawn empty and dashed with nothing behind it. */
-  missing?: boolean;
 }
 
 export interface Graph {
@@ -626,7 +623,6 @@ function lowerLines(b: DrawTransition, names: KeyNames): BoxLine[] {
     parts: lineParts(names, text),
     indent,
   });
-  if (b.missing) return [];
   if (b.actions?.length)
     return b.actions.flatMap((action) => [
       line(BULLET + (action.says ?? action.does)),
@@ -772,7 +768,7 @@ function elkGraph(
     );
     b.bw = w;
     b.bh = h;
-    const ball = b.to === null && !b.missing;
+    const ball = b.to === null;
     const ports = [
       { id: `b${k}i`, layoutOptions: { "elk.port.side": "WEST" } },
     ];
@@ -995,7 +991,7 @@ export interface DrawnBox {
   /** What it lacks to run in the state it leaves; none where it runs. */
   lacks?: Lacks[];
   /** The releases missing by that, each with the circle it is missing at, by its
-   * number: there is its place (`Drawn.missing`). */
+   * number. */
   releases?: LackedRelease[];
   /** Its index, as `data-box` names it in a picture drawn with `ids`. */
   k: number;
@@ -1050,21 +1046,6 @@ export interface DrawnCircle {
   at: DrawnAt;
 }
 
-/** The place of a release a box lacks: no box, nothing is stored for it. */
-export interface DrawnMissing {
-  /** The circle it is missing at, by its number in the picture. */
-  from: number;
-  /** The key that would go up, as the workflow names it, or one of several. */
-  key: string;
-  more?: string[];
-  /** Its line. */
-  text: string;
-  /** Its index, as `data-place` names it in a picture drawn with `ids`, and
-   * as its line has it. */
-  k: number;
-  at: DrawnAt;
-}
-
 /** A line as a page that lets the others recede reads it. */
 export interface DrawnLine {
   k: number;
@@ -1085,8 +1066,8 @@ export interface Drawn {
   circles: number[];
   /** Every box, by the circle it leaves, in the picture's numbers. */
   boxes: DrawnBox[];
-  /** The places of missing releases, which are none of the boxes. */
-  missing: DrawnMissing[];
+  /** The releases the boxes lack (`DrawnBox.releases`), each once. */
+  missing: LackedRelease[];
   /** Every circle, by its number. */
   states: DrawnCircle[];
   /** The lines, each by the box it leads to (`into`) or away from. */
@@ -1274,7 +1255,7 @@ function render(
     const [stroke, dash, head] =
       box?.dead || stops(box)
         ? [palette.mutedInk, DASHED, "g"]
-        : [palette.line, box?.missing ? DASHED : "", "a"];
+        : [palette.line, "", "a"];
     parts.push(
       `<path d="${LN.path}" fill="none" stroke="${stroke}" stroke-width="1.2"${dash} marker-end="url(#${head})"/>`,
     );
@@ -1283,9 +1264,8 @@ function render(
     const x = n.x! + ox,
       y = n.y! + oy;
     if (ids) {
-      const place = boxes.get(Number(nid.slice(1)))?.missing ? "place" : "box";
       parts.push(
-        `<g data-${nid.startsWith("s") ? "state" : place}="${nid.slice(1)}">`,
+        `<g data-${nid.startsWith("s") ? "state" : "box"}="${nid.slice(1)}">`,
       );
     }
     if (nid.startsWith("s")) {
@@ -1323,15 +1303,12 @@ function render(
       const w = b.bw!,
         h = b.bh!;
       const grey = isGrey(b) || stops(b);
-      // An empty place is no box: no fill, no line under its first words.
-      const empty = !!b.missing;
-      const fill = empty ? "none" : grey ? palette.mutedFill : palette.boxFill;
+      const fill = grey ? palette.mutedFill : palette.boxFill;
       const ink = grey ? palette.mutedInk : palette.ink;
-      const dash = grey || empty ? DASHED : "";
-      const placed = empty ? palette.line : palette.boxStroke;
-      const stroke = grey ? palette.mutedInk : placed;
+      const dash = grey ? DASHED : "";
+      const stroke = grey ? palette.mutedInk : palette.boxStroke;
       parts.push(
-        `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${empty ? ` rx="6"` : ""}${dash}/>`,
+        `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${dash}/>`,
       );
       let top = y;
       b.lines!.forEach((line, i) => {
@@ -1362,7 +1339,7 @@ function render(
         });
         top += lineHeight(line);
       });
-      if (b.to === null && !empty) {
+      if (b.to === null) {
         const cy = y + h / 2;
         parts.push(
           `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${b.dead || stops(b) ? palette.mutedInk : palette.line}" stroke-width="1.2"/>`,
@@ -1493,6 +1470,10 @@ async function drawLaidOut(
   const numbered = (s: number) => r.num.get(s)!;
   const palette = input.palette ?? LIGHT;
   const nodes = new Map(L.children!.map((n) => [n.id, n]));
+  const lacked = boxes
+    .flatMap(({ releases = [] }) => releases)
+    .map((one) => ({ ...one, from: numbered(one.from) }))
+    .map((one) => [`${one.from} ${one.keys}`, one] as const);
   const place = (id: string, width?: number, height?: number): DrawnAt => {
     const n = nodes.get(id)!;
     return {
@@ -1519,18 +1500,8 @@ async function drawLaidOut(
     })),
     palette,
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
-    missing: boxes
-      .filter((b) => b.missing)
-      .map((b) => ({
-        from: numbered(b.from),
-        key: b.key,
-        ...(b.more && { more: b.more }),
-        text: b.event!,
-        k: b.k!,
-        at: place(`b${b.k}`, b.bw, b.bh),
-      })),
+    missing: [...new Map(lacked).values()],
     boxes: boxes
-      .filter((b) => !b.missing)
       .map((b) => ({
         from: numbered(b.from),
         event: b.event!,

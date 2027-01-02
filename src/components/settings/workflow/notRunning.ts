@@ -135,18 +135,18 @@ const releasesOf = (
   box: Stopped,
   { drawn }: Around,
 ): Missing["releases"] =>
-  (box.k === NO_BOX
-    ? drawn.missing.map(({ key: keys, ...one }) => ({ ...one, keys }))
-    : (box.releases ?? [])
-  ).flatMap(({ from, keys, more = [] }) => {
-    const circle = circleNumbered(drawn, from);
-    const isLacked = (key: string) => keysMissed(lack).includes(key);
-    const all = [keys, ...more];
-    if (!circle?.circles.includes(lack.state) || !all.some(isLacked)) return [];
-    // At one of several keys, that one's release alone.
-    const [first, ...others] = box.only ? all.filter(isLacked) : all;
-    return [{ circle, keys: first, more: others }];
-  });
+  (box.k === NO_BOX ? drawn.missing : (box.releases ?? [])).flatMap(
+    ({ from, keys, more = [] }) => {
+      const circle = circleNumbered(drawn, from);
+      const isLacked = (key: string) => keysMissed(lack).includes(key);
+      const all = [keys, ...more];
+      if (!circle?.circles.includes(lack.state) || !all.some(isLacked))
+        return [];
+      // At one of several keys, that one's release alone.
+      const [first, ...others] = box.only ? all.filter(isLacked) : all;
+      return [{ circle, keys: first, more: others }];
+    },
+  );
 
 /** Where the picture draws what `lack` of `box` names: the state with the place
  * of the release that is missing; without one those where the sentence holds:

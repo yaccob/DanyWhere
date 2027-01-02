@@ -88,10 +88,10 @@ for (const [name, view] of Object.entries(views)) {
     const t = i18next.getFixedT(language);
     for (const [look, palette] of LOOKS) {
       // As if a key led everywhere; grey changes colours only.
-      const led = { ...view, unreached_states: [], unreached_transitions: [] };
+      const led = { ...view, unreached_states: [] };
       const drawn = await drawView(led, systemOf(name), t, palette, true);
       pictures[`${name} ${language} ${look}`] = print(drawn.svg);
-      if (view.unreached_transitions.length === 0) continue;
+      if (view.unreached_states.length === 0) continue;
       const grey = await drawView(view, systemOf(name), t, palette, true);
       assert.ok(places(grey.svg) === places(drawn.svg), `${name}: the places`);
       greyed++;

@@ -835,7 +835,7 @@ export const WorkflowSettings: React.FC = () => {
         // Where a box has a field, it says so there.
         ...(!clickable &&
         !view.keys_unheard &&
-        view.unreached_transitions.length > 0
+        view.unreached_states.length + view.unregistered.length > 0
           ? [t("settings.workflow.grey")]
           : []),
         ...view.left_out.map((entry) => leftOutSentence(entry, os, t)),
@@ -966,10 +966,6 @@ export const WorkflowSettings: React.FC = () => {
               label={t("settings.workflow.picture.label")}
               takes={takes}
               onPick={onPick}
-              onMissing={({ from, key, more }) => {
-                const at = drawn?.states.find(({ number }) => number === from);
-                if (at) newBoxAt(at, { keys: key, more });
-              }}
               onAdd={(at) => openToAdd(at, true)}
               chosen={openAt}
               changed={changed}

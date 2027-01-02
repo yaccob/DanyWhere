@@ -187,7 +187,7 @@ fn a_release_that_doesnt_run_counts_as_one_that_isnt_there() {
         ] {
             let stopped = is_stopped.then(|| (end.to_string(), lacks.clone()));
             let stopped: Stopped = stopped.into_iter().collect();
-            let found = Runnable::but(&flow(boxes), &stopped);
+            let found = Runnable::but(&flow(boxes), &stopped, None);
             // What the press lacks where nothing else ends is the same.
             let of_press = [lacks.clone()];
             let of_press = &of_press[..usize::from(!others.is_empty())];

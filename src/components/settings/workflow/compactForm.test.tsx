@@ -667,10 +667,6 @@ describe("a key tapped or held that doesn't run yet", () => {
     expect(drawnNow()).toEqual(
       expect.arrayContaining(["press F9", "release F9", "tap F6", "tap F7"]),
     );
-    const places = screen
-      .getByTestId("workflow-picture")
-      .querySelectorAll("svg [data-place]");
-    expect(places).toHaveLength(1);
     await openBox("press F9");
     expect(runs()).toMatch(
       /^Doesn’t run yet: “release F6” is missing in state \d+: what happens when the key is let go of there\./,

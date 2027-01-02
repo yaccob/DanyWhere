@@ -53,7 +53,6 @@ const view: WorkflowView = {
   exit_pieces: [],
   unregistered: [],
   unreached_states: [],
-  unreached_transitions: [],
   diagram: {
     states: [
       state(0, "idle"),

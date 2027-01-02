@@ -245,9 +245,14 @@ describe("the page Workflow", () => {
     expect(await notes()).not.toContain("Grey and dashed");
     const state = view.diagram.states.findIndex((s) => s.held.length > 0);
     view.unreached_states = [state];
-    view.unreached_transitions = view.diagram.transitions.flatMap((way, i) =>
-      way.from === state ? [i] : [],
-    );
+    // As the program says it of every way out of such a state.
+    const { circle, held: down, phase } = view.diagram.states[state];
+    view.not_running = view.diagram.transitions
+      .filter(({ from }) => from === state)
+      .map(({ exit }) => {
+        const lacks = [{ kind: "nobody-comes" as const }];
+        return { id: exit!, state: circle, down, phase, lacks };
+      });
     expect(view.unregistered).toEqual([]);
     await show(view);
     expect(await notes()).toContain("Grey and dashed: no key leads there");
@@ -255,7 +260,7 @@ describe("the page Workflow", () => {
     await press(screen.getByText("As a List"));
     expect(
       within(screen.getByTestId("workflow-list")).getAllByText(
-        "(doesn't work here)",
+        "(doesn’t run yet)",
       ).length > 0,
     ).toBe(true);
   });

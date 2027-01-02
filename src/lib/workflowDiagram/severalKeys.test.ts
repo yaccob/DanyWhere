@@ -83,7 +83,6 @@ const viewOf = (
   taps: [],
   unregistered: [],
   unreached_states: [],
-  unreached_transitions: [],
   exit_pieces: [],
   not_running: [],
   ...rest,
@@ -249,7 +248,7 @@ assert.deepEqual(headOf(space.svg, space.boxes[1]).rows, [
   "Space-",
 ]);
 assert.deepEqual(
-  space.missing.map(({ from, key, more }) => [from, key, more]),
+  space.missing.map(({ from, keys, more }) => [from, keys, more]),
   [[2, "space", undefined]],
 );
 // A state drawn once for two keys that may be down in it says what one of
@@ -311,27 +310,22 @@ const eachAlone = await draw(
   ),
 );
 assert.deepEqual(
-  eachAlone.missing.map(({ key, more }) => [key, more]),
+  eachAlone.missing.map(({ keys, more }) => [keys, more]),
   [["return", THREE.slice(1)]],
 );
 assert.deepEqual(
   eachAlone.boxes.map(({ releases }) => releases?.length),
   [1, 1],
 );
-// None of them has its release: one place for the three.
+// None of them has its release: one for the three.
 const none = await draw(
   lacking([], [{ lacks: [{ kind: "release", keys: THREE, state: 2 }] }]),
 );
 assert.equal(none.boxes[1].lacks?.length, 1);
 assert.deepEqual(
-  none.missing.map(({ key, more }) => [key, more]),
+  none.missing.map(({ keys, more }) => [keys, more]),
   [["return", THREE.slice(1)]],
 );
-assert.deepEqual(headOf(none.svg, none.missing[0], "place").rows, [
-  "↩",
-  "⇧ ↩",
-  "Space",
-]);
 
 // Two presses of one key each lead there, and only elsewhere one press is on
 // both: that says nothing of this state. Of a key pressed on the way there it
@@ -360,7 +354,7 @@ const placesAt = async (last: WorkflowTransition[], keys: string[]) => {
       },
     ),
   );
-  return missing.map(({ key, more = [] }) => [key, ...more]);
+  return missing.map(({ keys: key, more = [] }) => [key, ...more]);
 };
 assert.deepEqual(
   await placesAt(
