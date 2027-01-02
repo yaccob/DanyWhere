@@ -5,6 +5,14 @@ use clap::Parser;
 use danywhere_app_lib::CliArgs;
 
 fn main() {
+    // The keyboard library starts this program once more as its watchman, a
+    // second process that gives the keyboard back when this one stands still;
+    // in that process the call never returns. First, so that nothing of the
+    // app runs there. Without it the library takes no keyboard on Linux, and
+    // the shortcuts' keys reach the application in front too.
+    #[cfg(target_os = "linux")]
+    handy_keys::run_watchman_if_asked();
+
     // Let users pick GTK's display backend even inside the AppImage, whose
     // launch hook forces GDK_BACKEND=x11 over the user's own value (#1729,
     // #2034; hook workaround for tauri-apps/tauri#8541), and give the

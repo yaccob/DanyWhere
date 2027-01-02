@@ -1,0 +1,153 @@
+name: "Linux keys watchman"
+
+# Whether the keyboard comes back under Linux when the program that holds it stands still (stopped, in a debugger,
+# frozen, crashing with a dump), and whether the program takes it again. The keys come from a virtual keyboard (uinput)
+# inside a small virtual machine on the runner (scripts/ci/linux-keys-watchman/).
+#
+# The change is scripts/ci/linux-keys-watchman/handy-keys-watchman.patch, on top of the keyboard library at the revision
+# DanyWhere pins. Two things are played beside each other, and neither waits for the other or stops at its first fault:
+#   - the library alone, without the patch, where the standstills have to come out bad, and with it
+#   - the app under Xorg and under sway, at rest and in the middle of a recording: the released package, where the
+#     keyboard has to stay dead, and the same package with this commit's program built with the patched library; and
+#     how much memory the second process takes
+#
+# Started by the push of the branch measure/linux-keys-watchman-app only; it knows no secret, and its token only reads.
+on:
+  push:
+    branches: [measure/linux-keys-watchman-app]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  library:
+    name: "The library alone"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Build the library without and with the watchman
+        run: |
+          set -euo pipefail
+          mkdir -p keys-watchman
+          bash scripts/ci/linux-keys-watchman/build-library-checks.sh "$RUNNER_TEMP/programs" | tee keys-watchman/build.txt
+
+      - name: Check in a virtual machine
+        run: bash scripts/ci/linux-keys-watchman/run-in-vm.sh "$RUNNER_TEMP/programs" keys-watchman
+
+      # Also after a failed run: the logs say why.
+      - name: The tables
+        if: always()
+        run: cat keys-watchman/tables.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Keep the tables and the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-keys-watchman-library
+          path: keys-watchman
+          if-no-files-found: warn
+          retention-days: 30
+
+  build:
+    name: "The app with the patched library"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - name: Install the build's packages
+        timeout-minutes: 15
+        run: bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell-dev
+
+      - name: Build the pages
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: Use the patched library
+        run: bash scripts/ci/linux-keys-watchman/patched-library.sh "$RUNNER_TEMP/handy-keys" --for-the-app
+
+      # The program of the package, as Tauri builds it; the helpers and the resources are the released package's.
+      - name: Build the program
+        working-directory: src-tauri
+        run: cargo build --locked --release -p danywhere --bin danywhere --features tauri/custom-protocol
+
+      - name: Keep the program
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: danywhere-with-watchman
+          path: src-tauri/target/release/danywhere
+          if-no-files-found: error
+          retention-days: 30
+
+  app:
+    name: "The app, ${{ matrix.system }}"
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ["x11", "wayland"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 210
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Get the program
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: danywhere-with-watchman
+          path: program
+
+      - name: Download the released package, the model and the recording
+        run: |
+          set -euo pipefail
+          get() { curl --fail --silent --show-error --location --retry 3 -o "$1" "$2"; echo "$3  $1" | sha256sum -c -; }
+          get "$RUNNER_TEMP/released.deb" \
+            https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.12.0/DanyWhere_0.12.0_amd64.deb \
+            0c9effdceff078596bf0d0c03e59dd548b25b655b5e602b81ec75aeff68bdbc2
+          bash scripts/ci/live-host-speech-fetch.sh "$RUNNER_TEMP/speech" jfk.wav
+          get "$RUNNER_TEMP/speech/whisper-tiny.en-Q8_0.gguf" \
+            https://huggingface.co/handy-computer/whisper-tiny.en-gguf/resolve/becb8bcb804405dc97b380a523d9975888820986/whisper-tiny.en-Q8_0.gguf \
+            e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa
+
+      - name: Measure in a virtual machine
+        env:
+          MODEL_FILE: whisper-tiny.en-Q8_0.gguf
+          MODEL_ID: handy-computer/whisper-tiny.en-gguf/whisper-tiny.en-Q8_0.gguf
+          SYSTEM: ${{ matrix.system }}
+        run: |
+          bash scripts/ci/linux-keys-watchman/app-in-vm.sh "$RUNNER_TEMP/released.deb" program/danywhere \
+            "$RUNNER_TEMP/speech" keys-app "^$SYSTEM"
+
+      - name: The table
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/linux-keys-watchman/app-table.py keys-app/out > keys-app/table.md || code=$?
+          cat keys-app/table.md | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${code:-0}"
+
+      # Also after a failed run: the logs say why.
+      - name: Keep the logs and the table
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-keys-watchman-${{ matrix.system }}
+          path: keys-app
+          if-no-files-found: warn
+          retention-days: 30
