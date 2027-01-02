@@ -13,6 +13,7 @@ use serde_json::Value;
 use super::{as_carried_out, origins_of, own_end, read_as, LIKE, STANDS_FOR};
 use crate::end_keys::EndChoice;
 use crate::workflow::checks::phases_of;
+use crate::workflow::decide;
 use crate::workflow::from_lists::{Made, Origin};
 use crate::workflow::model::{Exit, On, PiecesOverride, Step, Workflow};
 
@@ -110,44 +111,36 @@ fn saying_otherwise<'a>(before: &'a Workflow, now: &'a Workflow) -> impl Iterato
 }
 
 /// Gives each box of `now` whose steps or pieces differ from those it had in
-/// `before`, or that is new there, an end of its own where the others of its
-/// end say something else, or where it ends no recording any more: its note
+/// `before`, or that is new there, back to itself where what it is bound to no
+/// longer fits them: where it does the same without that, or nothing with it
+/// ([`decide::by`]), and where the others of its end say something else. Its note
 /// ([`super::STANDS_FOR`]) and the box it is like ([`super::LIKE`]) go, for it
 /// alone. A command from outside has no end of its own, so its box stays with
 /// the others.
 pub(in crate::workflow) fn untie(before: &Workflow, now: &mut Workflow, lists: &Made) {
-    let changed: Vec<String> = saying_otherwise(before, now)
-        .filter(|exit| exit.on != On::Command)
-        .map(|exit| exit.id.clone())
-        .collect();
-    for id in changed {
-        let origins = origins_of(now, lists);
-        let Some(Origin::Ends(end)) = origins.get(&id) else {
-            continue;
-        };
-        if matches!(end, EndChoice::OfBox(_)) {
-            continue;
-        }
-        let Some(at) = now.exits.iter().position(|exit| exit.id == id) else {
-            continue;
-        };
-        let mut alone = now.exits[at].clone();
-        alone.extra.remove(LIKE);
-        let ends = own_end::of(&alone).is_some();
+    let changed = saying_otherwise(before, now).filter(|exit| exit.on != On::Command);
+    let changed: Vec<Exit> = changed.cloned().collect();
+    for mut exit in changed {
+        let origin = origins_of(now, lists).remove(&exit.id);
+        let does = decide::by(origin.as_ref(), &exit);
+        let fits = does.is_ok() && does != decide::by(None, &exit);
         let groups = end_groups(now, lists);
-        let differs = now
-            .exits
-            .iter()
-            .any(|other| groups.get(&other.id) == groups.get(&id) && says(other) != says(&alone));
-        if ends && !differs {
+        let end = groups.get(&exit.id);
+        let alike = |other: &Exit| groups.get(&other.id) != end || says(other) == says(&exit);
+        if fits && (end.is_none() || now.exits.iter().all(alike)) {
             continue;
         }
-        if let Some(end) = serde_json::to_value(end).ok().filter(|_| ends) {
-            alone.extra.insert(ENDED_AS.to_string(), end);
+        exit.extra.remove(LIKE);
+        if let (Some(Origin::Ends(end)), Some(_)) = (origin, own_end::of(&exit)) {
+            let end = serde_json::to_value(end).unwrap_or(Value::Null);
+            exit.extra.insert(ENDED_AS.to_string(), end);
         }
-        now.exits[at] = alone;
         if let Some(Value::Object(noted)) = now.extra.get_mut(STANDS_FOR) {
-            noted.remove(&id);
+            noted.remove(&exit.id);
+        }
+        let mut exits = now.exits.iter_mut();
+        if let Some(one) = exits.find(|one| one.id == exit.id) {
+            *one = exit;
         }
     }
 }

@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use super::*;
 use crate::end_keys::EndChoice;
 use crate::workflow::edit::of_end::end_groups;
+use crate::workflow::edit::{LIKE, STANDS_FOR};
 use crate::workflow::{page, Exit};
 
 /// How the recording of the new branch ends: at a press, a release or a hold
@@ -499,4 +500,136 @@ fn a_file_with_a_box_that_isn_t_carried_out_keeps_the_keys_it_draws() {
     end.steps.swap(kept, inserted);
     *stored = Some(workflow.to_json());
     assert_eq!(registered(&settings), drawn);
+}
+
+/// The defaults' box `id`: whether it runs, the entry it stands for, and whether
+/// the file names one for it or a box it is like.
+fn bound(memory: &MemoryFile, id: &str) -> (bool, Option<Origin>, bool) {
+    let settings = crate::settings::load(memory);
+    let (made, _) = what_runs(&settings, DEFAULT_PROFILE_ID);
+    let stands_for = made.origins.get(id).cloned();
+    let (running, _) = crate::workflow::stored::what_runs(made);
+    let runs = running.workflow.exits.iter().any(|exit| exit.id == id);
+    let stored = settings.default_values.unwrap().workflow.unwrap();
+    let mut exits = stored["exits"].as_array().unwrap().iter();
+    let exit = exits.find(|exit| exit["id"] == json!(id)).unwrap();
+    let named = exit.get(LIKE).is_some() || stored[STANDS_FOR].get(id).is_some();
+    (runs, stands_for, named)
+}
+
+/// The first box of `memory`'s defaults that `is` one.
+fn first(memory: &MemoryFile, is: impl Fn(&Exit) -> bool) -> Exit {
+    let (made, _) = what_runs(&crate::settings::load(memory), DEFAULT_PROFILE_ID);
+    let mut exits = made.workflow.exits.into_iter();
+    exits.find(|exit| is(exit)).expect("there is one")
+}
+
+fn does(exit: &Exit, action: Action) -> bool {
+    exit.steps.iter().any(|step| step.action == action)
+}
+
+/// What a key does that goes on from a recording to a spoken instruction.
+fn spoken(exit: &Exit) -> bool {
+    exit.on == On::Press
+        && does(exit, Action::StopRecording)
+        && does(exit, Action::StartInstruction)
+}
+
+/// The release that ends the recording of [`branch`].
+fn lets_go(exit: &Exit) -> bool {
+    exit.on == On::Release && exit.keys.as_deref() == Some("space")
+}
+
+fn does_now(id: &str, actions: &[&str]) -> Value {
+    json!({ "op": "set_steps_of_end", "exit": id, "steps": steps(actions) })
+}
+
+/// What a box stands for is what it does now, however it came about: a release
+/// begun as a spoken instruction and then given the actions of an end, at once or
+/// emptied first, ends the recording like one added so; that end made an
+/// instruction as the page does it, and back; and a start emptied only leads on,
+/// and starts as before once it does so again.
+#[test]
+fn a_box_stands_for_what_it_does_now_however_it_came_about() {
+    let an_end = |id: &str| {
+        let end = EndChoice::OfBox(id.to_string());
+        (true, Some(Origin::Ends(end)), false)
+    };
+    let mut wrong = Vec::new();
+    let mut is = |what: &str, found: (bool, Option<Origin>, bool), wanted| {
+        if found != wanted {
+            wrong.push(format!("{what}: {found:?}, not {wanted:?}"));
+        }
+    };
+    for emptied in [false, true] {
+        let memory = fresh();
+        make(&memory, &branch("release", "start_recording", &TEXT)).unwrap();
+        is("added so", bound(&memory, "w4"), an_end("w4"));
+        let of = first(&memory, spoken);
+        for ending in [&TEXT[..], &TEXT_REWORKED] {
+            let was = first(&memory, lets_go);
+            let instructs = json!({ "op": "several", "edits": [
+                { "op": "add_exit", "from": { "circle": was.from }, "on": "release", "keys": "space",
+                  "to": { "new": 0 }, "steps": of.steps, "like": of.id },
+                { "op": "remove_exit", "exit": was.id }] });
+            make(&memory, &instructs).unwrap();
+            let id = first(&memory, lets_go).id;
+            let (_, stands_for, named) = bound(&memory, &id);
+            assert!(named && matches!(stands_for, Some(Origin::Instructs { .. })));
+            if emptied {
+                make(&memory, &does_now(&id, &[])).unwrap();
+                is("emptied", bound(&memory, &id), (false, None, false));
+            }
+            make(&memory, &does_now(&id, ending)).unwrap();
+            let home = json!({ "op": "set_target", "exit": id, "to": { "circle": 0 } });
+            make(&memory, &home).unwrap();
+            is("then an end", bound(&memory, &id), an_end(&id));
+        }
+    }
+    let memory = fresh();
+    let starts = |exit: &Exit| {
+        exit.from == REST && exit.on == On::Press && does(exit, Action::StartRecording)
+    };
+    let id = first(&memory, starts).id;
+    let was = bound(&memory, &id);
+    make(&memory, &does_now(&id, &[])).unwrap();
+    let (_, stands_for, named) = bound(&memory, &id);
+    is(
+        "a start emptied",
+        (true, stands_for, named),
+        (true, None, false),
+    );
+    make(&memory, &does_now(&id, &["start_recording"])).unwrap();
+    is("a start again", bound(&memory, &id), was);
+    assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
+}
+
+/// A file an earlier build left such a box in, still named a spoken instruction's
+/// and an end by its actions: read, it stays as it is written, and so it does
+/// when something else changes; once its actions change it stands for what it does.
+#[test]
+fn a_box_still_named_for_what_it_was_runs_once_its_actions_change() {
+    let memory = fresh();
+    make(&memory, &branch("release", "start_recording", &TEXT)).unwrap();
+    let (id, of) = (first(&memory, lets_go).id, first(&memory, spoken).id);
+    let mut settings = crate::settings::load(&memory);
+    let defaults = settings.default_values.as_mut().unwrap();
+    let stored = defaults.workflow.as_mut().unwrap();
+    stored[STANDS_FOR][&id] = stored[STANDS_FOR][&of].clone();
+    let mut exits = stored["exits"].as_array_mut().unwrap().iter_mut();
+    exits.find(|exit| exit["id"] == json!(id)).unwrap()[LIKE] = json!(of);
+    let written = stored.clone();
+    let memory = MemoryFile::holding(serde_json::to_value(settings).unwrap());
+    let read = crate::settings::load(&memory)
+        .default_values
+        .unwrap()
+        .workflow;
+    assert_eq!(read, Some(written), "read, it is as it was written");
+    let was = bound(&memory, &id);
+    assert!(!was.0 && was.2, "{was:?}");
+    make(&memory, &json!({ "op": "set_hold_ms", "ms": 700 })).unwrap();
+    assert_eq!(bound(&memory, &id), was, "another change is not of it");
+    make(&memory, &does_now(&id, &TEXT_REWORKED)).unwrap();
+    let own = Origin::Ends(EndChoice::OfBox(id.clone()));
+    assert_eq!(bound(&memory, &id), (true, Some(own), false));
 }

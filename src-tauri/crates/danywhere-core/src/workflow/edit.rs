@@ -18,7 +18,8 @@
 //! starts under a binding of its own (`decide::own_binding`), and so do those a workflow
 //! stored earlier notes one entry for. A changed workflow notes the entry each
 //! exit stands for ([`STANDS_FOR`]), so it stays that entry whatever the
-//! lists' numbering of their exits is later; undo ([`Edit::Replace`])
+//! lists' numbering of their exits is later, as long as what it does asks for
+//! one (`of_end::untie`); undo ([`Edit::Replace`])
 //! carries the entries a change took away from the lists
 //! ([`ListEntry`]), which come back with it, and that a profile followed
 //! the defaults' workflow, which it then follows again. An exit that ends a recording
