@@ -17,10 +17,9 @@
  * near. ELK sets the ends at a circle symmetric, and they slide only
  * together, so they stay symmetric, and one alone meets the circle in its
  * middle. A move is made only where the picture has fewer corners after it, no
- * more crossings, and every distance ELK was asked for. So no picture gets
- * worse by it. The nodes keep their column and their order in it, thus the
- * circles their numbers, the lines their uprights' places, and the picture its
- * size.
+ * more crossings, and every distance ELK was asked for. The nodes keep their
+ * column and their order in it, thus the circles their numbers, the lines
+ * their uprights' places, and the picture its size.
  */
 import type { ElkNode } from "./draw";
 
@@ -99,7 +98,8 @@ interface Move {
   slides: Map<Line, number>;
   lines: Map<Line, Shape>;
 }
-type Todo = [Node, number][];
+/** Nodes and how far each goes, with a line only if its end can't slide. */
+type Todo = [Node, number, Line?][];
 
 const same = (a: number, b: number) => Math.abs(a - b) < E;
 
@@ -380,8 +380,9 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
     for (let i = row.indexOf(l); by * side > E; i += side) {
       const j = row.length - 1 - i,
         offs = [offOf(m, row[i]) + by, offOf(m, row[j]) - by];
-      if (i === j || Math.max(...offs.map(Math.abs)) > reachOf(l) + E)
-        return false;
+      const gap = (offs[1] - offs[0]) * Math.sign(j - i);
+      if (m.slides.has(row[i]) || gap < SPACING.port - E) return false;
+      if (Math.max(...offs.map(Math.abs)) > reachOf(l) + E) return false;
       for (const r of [left, right])
         if (r.length === row.length) slides.set(r[i], by).set(r[j], -by);
       const next = row[i + side];
@@ -394,33 +395,36 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
     return true;
   }
 
-  /** Moves each node of `todo`, with every node on a straight line that can't
-   * slide along its circle, and every node above and below as far as it has to
-   * give way. */
+  /** Moves each node of `todo`, with what hangs on it by straight lines whose
+   * ends can't slide, and what has to give way above and below. */
   function carry(m: Move, todo: Todo): boolean {
-    for (let next = todo.pop(); next; next = todo.pop()) {
-      const [n, by] = next,
+    while (todo.length) {
+      // The longest way first: what gives way to it goes far enough for all.
+      const [n, by, end] = todo.sort(([, a], [, b]) => a * a - b * b).pop()!,
         y = n.y + by;
-      if (m.nodes.has(n) && same(goes(m, n), by)) continue;
+      if (end && (m.nodes.has(n) || slide(m, end, by, 0, todo))) continue;
+      if (m.nodes.has(n) && by * (goes(m, n) - by) > -E) continue;
       if (m.nodes.has(n) || !staysInside(n, y)) return false;
       m.nodes.set(n, by);
       for (const l of [...n.left, ...n.right]) {
         if (l.xs.length) continue;
         if (n.circle) todo.push([boxOf(l), by + slid(m, l)]);
-        else if (m.nodes.has(circleOf(l)) || m.slides.has(l)) continue;
-        else if (!slide(m, l, by, 0, todo)) todo.push([circleOf(l), by]);
+        // Last of all: a neighbour may have moved the circle by then.
+        else if (!m.slides.has(l)) todo.unshift([circleOf(l), by, l]);
       }
-      for (const { o, least } of n.above)
-        if (heightIn(m, o) > y - least + E) todo.push([o, y - least - o.y]);
-      for (const { o, least } of n.below)
-        if (heightIn(m, o) < y + least - E) todo.push([o, y + least - o.y]);
+      for (const way of [-1, 1])
+        for (const { o, least } of way < 0 ? n.above : n.below) {
+          const far = y + way * least - o.y;
+          if ((far - goes(m, o)) * way < E) continue;
+          if (m.nodes.has(o)) return false;
+          todo.push([o, far]);
+        }
     }
     return true;
   }
 
   /** Draws the lines at all that moved, and `l` with its stretches `j` and
-   * `j + 1` at `y`. Whether the straight ones stay straight and the ends at
-   * each circle apart. */
+   * `j + 1` at `y`. Whether the straight ones stay straight. */
   function drawn(m: Move, l: Line, j: number, y: number): boolean {
     const moved = [...m.nodes.keys()].flatMap((n) => [...n.left, ...n.right]);
     return [...new Set([l, ...m.slides.keys(), ...moved])].every((o) => {
@@ -433,9 +437,7 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
       ys[0] = o.ys[0] + from;
       ys[last] = o.ys[last] + to;
       m.lines.set(o, joined({ ys, xs: o.xs }));
-      const offs = rowOf(o).map((p) => offOf(m, p));
-      const apart = (i: number) => offs[i] - offs[i - 1] > SPACING.port - E;
-      return offs.every((_, i) => !i || apart(i)) && (!!last || same(from, to));
+      return last > 0 || same(from, to);
     });
   }
 
@@ -506,9 +508,8 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
         for (const after of ways(j + 1, y)) {
           const m = { nodes: new Map(), slides: new Map(), lines: new Map() };
           const todo: Todo = [];
-          if (!before(m, todo) || !after(m, todo)) continue;
-          if (!carry(m, todo) || !drawn(m, l, j, y)) continue;
-          if (bends(m) < 0) found.push(m);
+          if (!before(m, todo) || !after(m, todo) || !carry(m, todo)) continue;
+          if (drawn(m, l, j, y) && bends(m) < 0) found.push(m);
         }
     return found.sort((a, b) => bends(a) - bends(b) || cost(a) - cost(b));
   }
