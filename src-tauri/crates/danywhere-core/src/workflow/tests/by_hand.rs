@@ -15,7 +15,7 @@ use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::complete::testing::as_in_the_files;
-use crate::workflow::view::view;
+use crate::workflow::view::view_by;
 use crate::workflow::{page, stored};
 
 /// One change: as the page hands it over, or the taking back of an earlier
@@ -113,7 +113,8 @@ fn noted(settings: &AppSettings, hands: &mut Hands, known: &Hands) -> String {
         serde_json::to_value(page::editing(settings, &Scope::Defaults, platform).unwrap()).unwrap();
     hands.parameters = editing["parameters"].take();
     editing.as_object_mut().unwrap().remove("parameters");
-    let view = view(settings, &Scope::Defaults, platform, false).unwrap();
+    // As the app asks: the run by the rules decides which keys are heard.
+    let view = view_by(settings, &Scope::Defaults, platform, false, true).unwrap();
     hands
         .states
         .insert(state.clone(), json!({ "view": view, "editing": editing }));

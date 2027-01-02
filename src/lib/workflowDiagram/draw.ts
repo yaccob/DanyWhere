@@ -1046,19 +1046,6 @@ export interface DrawnCircle {
   at: DrawnAt;
 }
 
-/** The circle it is missing at, by its number in the picture. */
-  from: number;
-  /** The key that would go up, as the workflow names it, or one of several. */
-  key: string;
-  more?: string[];
-  /** Its line. */
-  text: string;
-  /** Its index, as `data-place` names it in a picture drawn with `ids`, and
-   * as its line has it. */
-  k: number;
-  at: DrawnAt;
-}
-
 /** A line as a page that lets the others recede reads it. */
 export interface DrawnLine {
   k: number;
@@ -1352,7 +1339,7 @@ function render(
         });
         top += lineHeight(line);
       });
-      if (b.to === null && !empty) {
+      if (b.to === null) {
         const cy = y + h / 2;
         parts.push(
           `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${b.dead || stops(b) ? palette.mutedInk : palette.line}" stroke-width="1.2"/>`,
@@ -1514,7 +1501,8 @@ async function drawLaidOut(
     palette,
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
     missing: [...new Map(lacked).values()],
-    boxes: boxes.map((b) => ({
+    boxes: boxes
+      .map((b) => ({
         from: numbered(b.from),
         event: b.event!,
         text: b.text,

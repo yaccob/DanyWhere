@@ -49,7 +49,7 @@ export const setRestAside = (
   // The drawer writes the lines in the order it names them.
   let i = 0;
   for (const el of svg.children) {
-    const box = el.getAttribute("data-box") ?? el.getAttribute("data-place");
+    const box = el.getAttribute("data-box");
     const circle = el.getAttribute("data-state");
     if (box !== null) {
       const k = Number(box);

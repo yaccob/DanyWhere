@@ -1249,3 +1249,22 @@ fn one_way_more_into_a_state_changes_no_end_of_the_others() {
     assert!(every.iter().all(|way| ways.contains(way)), "{ways:?}");
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+/// A key that only ends a recording, as the page's test leaves one
+/// (`WorkflowByHand.test.tsx`, "small", after its sixth change): nothing of
+/// the picture is said not to run, and played, everything does what it shows.
+#[test]
+fn a_key_that_only_ends_a_recording_runs_as_it_is_drawn() {
+    let (on, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let mut all = crate::workflow::tests::by_hand::settings_after_each_change().into_iter();
+    let (_, settings) = all
+        .find(|(name, _)| name == "small, after change 6")
+        .unwrap();
+    let shown = Shown::of(&settings, on, library);
+    let view = &shown.view;
+    assert!(view.not_running.is_empty(), "{:?}", view.not_running);
+    assert!(view.unregistered.is_empty() && view.unreached_states.is_empty());
+    let keys = ["space", "ctrl+m", "option+space", "ctrl+space"];
+    let played = played_in(&shown, &keys.map(str::to_string).into());
+    none_wrong("its picture", played.boxes, &played.wrong);
+}

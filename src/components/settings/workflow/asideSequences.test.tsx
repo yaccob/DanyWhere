@@ -75,10 +75,7 @@ const faults = (drawn: Drawn, on: Meant | null): string[] => {
   for (const el of holder().querySelector("svg")!.children) {
     const box = el.getAttribute("data-box");
     const circle = el.getAttribute("data-state");
-    const place = el.getAttribute("data-place");
-    if (place !== null) {
-      check(`place ${place}`, el, recedes(`place ${place}`));
-    } else if (box !== null) {
+    if (box !== null) {
       check(`box ${box}`, el, recedes(`box ${box}`));
       if (drawn.boxes.find(({ k }) => `${k}` === box)!.to !== null) continue;
       for (const part of [...el.children].slice(-2))

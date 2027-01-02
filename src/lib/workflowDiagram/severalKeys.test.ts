@@ -354,7 +354,7 @@ const placesAt = async (last: WorkflowTransition[], keys: string[]) => {
       },
     ),
   );
-  return missing.map(({ key, more = [] }) => [key, ...more]);
+  return missing.map(({ keys: key, more = [] }) => [key, ...more]);
 };
 assert.deepEqual(
   await placesAt(

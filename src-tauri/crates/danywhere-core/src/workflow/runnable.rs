@@ -270,11 +270,7 @@ impl Runnable {
 
     /// [`Self::of`], where the exits `stopped` don't run and, for the picture,
     /// only the presses `heard` come to DanyWhere (`registration::heard`).
-    pub fn but(
-        workflow: &Workflow,
-        stopped: &Stopped,
-        heard: Option<&HashSet<String>>,
-    ) -> Self {
+    pub fn but(workflow: &Workflow, stopped: &Stopped, heard: Option<&HashSet<String>>) -> Self {
         let boxes = Boxes::of(workflow, stopped);
         let arrivals = Arrivals::of(&boxes);
         let good = arrivals.good(&boxes);
@@ -285,8 +281,7 @@ impl Runnable {
             let exit = boxes.exits[at];
             exit.on != On::Press || heard.is_none_or(|heard| exit.is_heard(heard))
         };
-        let come_to =
-            arrivals.reached(|from, at| is_heard(at) && arrivals.runs(from, at, &good));
+        let come_to = arrivals.reached(|from, at| is_heard(at) && arrivals.runs(from, at, &good));
         let followed = arrivals.all.len() < MOST_ARRIVALS;
         let led_to = come_to.iter().map(|at| arrivals.all[*at].state);
         let led_to: Option<HashSet<u32>> = followed.then(|| led_to.collect());
