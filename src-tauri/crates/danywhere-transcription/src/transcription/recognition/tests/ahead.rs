@@ -909,6 +909,42 @@ fn once_the_profile_in_front_may_end_it_here_the_server_gets_no_more_and_the_end
     );
 }
 
+/// What was spoken while the profile in front may end the recording here goes to
+/// the server neither then nor later. The first profile can be in front again
+/// before the worker comes to those frames: it waits for the press to be a
+/// dictation, or for the model's load, and it sends a whole piece at a time.
+#[test]
+fn what_is_spoken_while_it_may_end_here_stays_out_however_late_the_worker_comes_to_it() {
+    let mut wrong = Vec::new();
+    for behind in ["the press", "the load"] {
+        let (with, preview, dictation) = previewed_in_the_server();
+        let manager = &with.test.manager;
+        let loading = (behind == "the load").then(|| manager.try_start_loading());
+        manager.hold_back_server_audio(behind == "the press");
+        manager.start_stream(dictation.clone());
+        assert!(wait_until(|| manager.stream_router().holds_back()));
+        let before = record(&with, 1);
+        manager.profile_in_front(&on_this_computer(&dictation));
+        let there = record(&with, 1);
+        manager.profile_in_front(&dictation);
+        let back = record(&with, 1);
+        drop(loading);
+        manager.let_server_audio_go();
+        assert!(wait_until(|| manager.stream_router().previews()));
+
+        // The worker comes to the end only after every frame before it.
+        let end = manager.finalize_live(before + there + back);
+        let live = end.expect("no cancel").outcome.is_some();
+        let ahead: usize = with.remote.ahead().iter().map(|seen| seen.samples).sum();
+        let found = (preview.samples(), ahead, live);
+        let said = (before + back, before, false);
+        if found != said {
+            wrong.push(format!("behind {behind}: {found:?}, not {said:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// What a hold shortcut's press holds back stays here too where another
 /// application came to the front before the press was a dictation.
 #[test]
