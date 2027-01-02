@@ -75,3 +75,42 @@ fn the_main_key_counts_where_no_release_is_drawn_for_the_combination() {
         }
     }
 }
+
+/// One press on several keys and one release on several: whichever went down, that
+/// release comes as it goes up, ⇧ before or after it, also for a combination it
+/// names by its main key alone.
+#[test]
+fn a_release_on_several_keys_comes_for_each_key_pressed() {
+    let pressed = [RETURN, SHIFT_RETURN, "f7"];
+    let ups = [
+        (RETURN, RETURN),
+        (SHIFT_RETURN, SHIFT_RETURN),
+        (SHIFT_RETURN, RETURN),
+        ("f7", "f7"),
+    ];
+    let on_any = |mut exit: Exit, keys: &[&str]| {
+        exit.set_keys(keys.iter().map(|keys| keys.to_string()));
+        exit
+    };
+    for released in [&pressed[..], &[RETURN, "f7"], &["f7", "cmd+return"]] {
+        let start = vec![Step::of(Action::StartRecording)];
+        let workflow = workflow_of(vec![
+            exit("start", 0, On::Press, Some("f8"), 1, start),
+            on_any(exit("down", 1, On::Press, None, 2, vec![]), &pressed),
+            on_any(exit("up", 2, On::Release, None, 0, ending()), released),
+        ]);
+        for (keys, up) in ups {
+            let name = format!("{released:?}: {keys} down, {up} up");
+            let mut run = Run::of(&workflow);
+            run.press("f8");
+            run.release("f8");
+            assert_eq!(run.press(keys).taken.len(), 1, "{name}");
+            let taken = run.release(up).taken;
+            assert!(
+                taken.len() == 1 && taken[0].starts_with("up"),
+                "{name}: {taken:?}"
+            );
+            assert!(run.evaluator.is_rest(&run.place), "{name}");
+        }
+    }
+}

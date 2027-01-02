@@ -377,6 +377,25 @@ fn a_key_without_its_release_does_nothing_and_the_others_go() {
     );
 }
 
+/// ⇧↩ ends by a release that names ↩ alone, or ⌘↩, as it does by one that names
+/// it, and follows the text as it was pressed.
+#[test]
+fn a_combination_ends_by_the_release_that_names_its_main_key() {
+    for released in [&ENDS[..], &["return", "space"], &["space", "cmd+return"]] {
+        desks(
+            || example(&ENDS, released),
+            |mut desk, view, name| {
+                assert_eq!(view.not_running, [], "{name}, {released:?}");
+                desk.tap(SWITCH);
+                for end in ENDS {
+                    dictates(&mut desk, "f8", end, name);
+                }
+                assert_eq!(ended_with(&desk), ENDS, "{name}, {released:?}");
+            },
+        );
+    }
+}
+
 /// The state the press of a list leads to, in the picture `view` shows.
 fn state_of_the_keys(view: &WorkflowView) -> u32 {
     let mut ways = view.diagram.transitions.iter();
@@ -485,7 +504,7 @@ fn the_file_holds_one_transition_for_all_its_keys() {
 #[test]
 fn a_transition_none_of_whose_keys_works_is_said_once() {
     desks(
-        || example(&["return", "space"], &["f6", "f7"]),
+        || example(&ENDS, &["f6", "f7"]),
         |_, view, name| {
             // The start too, whose recording nothing ends, each once and whole.
             let whole = view.not_running.iter().filter(|one| one.keys.is_none());
@@ -496,7 +515,7 @@ fn a_transition_none_of_whose_keys_works_is_said_once() {
                 keys: vec![keys.to_string()],
                 state,
             };
-            let lacks = [release("return"), release("space")];
+            let lacks = ENDS.map(release);
             let press = |one: &&NotRunning| one.lacks == lacks;
             assert_eq!(view.not_running.iter().filter(press).count(), 1, "{name}");
         },

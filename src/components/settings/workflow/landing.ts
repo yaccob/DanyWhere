@@ -17,12 +17,7 @@ import type {
 import { combosOf, ignoresKey } from "@/lib/workflowDiagram/draw";
 import type { EditableExit } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
-import {
-  identicalPress,
-  isAmong,
-  keysOfExit,
-  shareMainKey,
-} from "@/lib/keyPress";
+import { isAmong, keysOfExit, shareMainKey } from "@/lib/keyPress";
 import { drawnName } from "./circleNames";
 
 /** The box that lets go of the key of `box` where that leads; the main key
@@ -143,9 +138,9 @@ export const entriesOf = (
 };
 
 /** The combinations of `half`, one of the `onKey` of a box, once that box has
- * `next` in the place of `all`: one of them changed, gone or added. The release
- * or the hold shown with its press keeps what a press into that state still
- * needs and what was never the box's, and gets what it lacks. */
+ * `next` in the place of `all`. The release and the hold of one shown with its
+ * press get what is added there and lose what is taken away there, unless another
+ * press into their state is on it; whatever else they have or lack stays so. */
 export const keysNow = (
   half: EditableExit,
   next: readonly string[],
@@ -156,23 +151,14 @@ export const keysNow = (
   if (half.on === "press" || !onKey.some(({ on }) => on === "press"))
     return [...next];
   const had = keysOfExit(half);
-  const pressed = exits
-    .filter(({ on, to }) => on === "press" && to === half.from)
-    .flatMap((one) => (onKey.includes(one) ? next : keysOfExit(one)));
-  const now = had.flatMap((key) => {
-    // Its main key alone is enough for one it doesn't name.
-    const isFor = (one: string) =>
-      identicalPress(one, key) ||
-      (shareMainKey([one], [key]) && !isAmong(had, one));
-    const at = all.findIndex(isFor);
-    if (at < 0) return key;
-    const isChanged = next.length === all.length && !isAmong(all, next[at]);
-    const instead = isChanged ? [next[at]] : [];
-    // The one in its place is no reason to keep it.
-    const reasons = pressed.filter((one) => !instead.includes(one));
-    return reasons.some(isFor) ? [key, ...instead] : instead;
-  });
-  return [...now, ...next.filter((key) => !shareMainKey(now, [key]))];
+  const others = exits
+    .filter((one) => one.on === "press" && one.to === half.from)
+    .flatMap((one) => (onKey.includes(one) ? [] : keysOfExit(one)));
+  const stays = (key: string) => !isAmong(all, key) || isAmong(others, key);
+  return [
+    ...next.filter((key) => isAmong(had, key) || !isAmong(all, key)),
+    ...had.filter((key) => !isAmong(next, key) && stays(key)),
+  ];
 };
 
 /** Where `box` leads: to where letting go of its key does, if that is the one
