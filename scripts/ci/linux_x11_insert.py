@@ -6,10 +6,11 @@ stays where it is. DanyWhere then offers "Insert": in the menu of its icon, and 
 for it where it is switched off. Played here: "Insert" and "Cancel" in the menu, and "Insert" on the overlay where no
 panel shows the icon.
 
-The counter-checks, named "…-control": the same rows of keys in the workflow of a new installation, where a key ends
-the recording, and in the drawn workflow with a key that also does something at rest in place of the unheard one.
-There nothing is offered, or no longer, and the overlay stays away. "Insert" and "Cancel" are each other's: the one
-leaves a text and an entry where the other leaves none.
+The counter-checks, named "…-control": the workflow of a new installation, where a key ends the recording, and the
+drawn workflow with a key that also does something at rest in place of the unheard one, where the same two keys lead
+on and end it. There nothing is offered (`ends_by_a_key` in by_rules/tells.rs follows every key that is heard), and
+the overlay stays away. "Insert" and "Cancel" are each other's: the one leaves a text and an entry where the other
+leaves none.
 """
 
 import os
@@ -21,7 +22,9 @@ import linux_x11_tray
 START = linux_x11_keys.HOLD
 LEADS_ON = linux_x11_keys.SECOND_HOLD  # nothing at rest, so Linux never tells DanyWhere of it
 SWITCH = linux_x11_keys.SWITCH  # switches to a state without a recording at rest, so it is heard
-PANEL_ICON = (1459, 12)  # DanyWhere's icon in xfce4-panel, which has no window of its own
+# DanyWhere's icon in xfce4-panel, and "Insert" in the menu that opens under it: neither has a window of its own.
+PANEL_ICON = (1459, 12)
+PANEL_INSERT = (1328, 119)
 
 look = None  # linux-x11-look.py itself
 keys = linux_x11_keys
@@ -118,25 +121,26 @@ def inserted(name, number, kept, watch):
 
 
 def heard(app, speech):
-    """The drawn workflow with a key that is heard: it leads on, "Insert" goes, and the start key ends the recording."""
+    """The drawn workflow with a key that is heard: it leads on, and the start key ends the recording."""
     keys.draw(app, "x18-control", drawn(SWITCH), change=off)
     number = len(keys.rows())
     speak(speech)
-    offered = tray.wait_line(look.pids(), "Insert")
+    time.sleep(2)
+    menu, shown = labels(), keys.overlay()
     look.key(SWITCH)
-    gone = not tray.wait_line(look.pids(), "Insert", there=False)
     time.sleep(1.5)
-    left = keys.overlay()
+    still = keys.records()
     look.key(START)
     said = keys.text_of(number)
     time.sleep(3)
     text = keys.in_gedit().strip()
-    look.check("x18-control-leads-on", "“Insert” is offered until the heard key leads on, then no longer", f"offered {offered}, gone {gone}, overlay {left}", offered and gone and left is None)
-    look.check("x18-control-heard", "the start key then ends the recording, its text once in gedit", repr(text), bool(said) and text == said)
+    look.check("x18-control-menu", "a heard key leads on to an end: “Cancel” in the menu, no “Insert”, no overlay", f"{menu}, {shown}", "Cancel" in menu and "Insert" not in menu and shown is None)
+    look.check("x18-control-heard", "the two keys end the recording, its text once in gedit", f"records {still} after the first; {text!r}", still and bool(said) and text == said)
 
 
 def in_the_menu(app, speech):
-    """The icon's menu, with the overlay switched off: "Insert", then a second recording and "Cancel"."""
+    """The icon's menu, with the overlay switched off: "Insert", as a panel sends the click and where there is a panel
+    with the mouse, then "Cancel"."""
     keys.draw(app, "x18", drawn(LEADS_ON), change=off)
     tray.wait_line(look.pids(), "Open History", wait=15)
     at_rest = labels()
@@ -155,16 +159,20 @@ def in_the_menu(app, speech):
     after = labels()
     look.check("x18-insert-over", "“Insert” and “Cancel” are gone again", after, not {"Insert", "Cancel"} & set(after))
 
+    if look.desk.find("xfce4-panel"):
+        kept = takes()
+        number = stuck(app, speech, "x18-mouse")
+        with look.Watch(look.desk) as watch:
+            look.xdo("mousemove", *PANEL_ICON, "click", 1)
+            time.sleep(1.5)
+            look.xdo("mousemove", *PANEL_INSERT)
+            time.sleep(0.5)
+            look.observe("x18-mouse-menu", "the panel's menu is open, the mouse on “Insert”", look.shot("x18-mouse-menu"))
+            look.xdo("click", 1)
+            inserted("x18-mouse", number, kept, watch)
+
     kept = takes()
     number, at = stuck(app, speech, "x18-cancel"), len(app.log())
-    if look.desk.find("xfce4-panel"):
-        # For a person to see: the menu as the panel draws it.
-        look.xdo("mousemove", *PANEL_ICON, "click", 1)
-        time.sleep(1.5)
-        look.observe("x18-menu-open", "the panel's menu with “Cancel” and “Insert”", look.shot("x18-menu-open"))
-        look.key("Escape")
-        time.sleep(1)
-        look.check("x18-menu-closed", "the recording runs on behind the closed menu", keys.records(), keys.records())
     clicked = tray.click(look.pids(), "Cancel")
     time.sleep(12)
     text, came, files = keys.in_gedit().strip(), len(keys.rows()) - number, [one for one in takes() if one not in kept]
