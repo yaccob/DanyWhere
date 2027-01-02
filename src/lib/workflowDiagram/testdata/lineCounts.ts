@@ -221,8 +221,8 @@ const REACH = 0.9;
  * The lines with two corners that needn't be: two of its level pieces lie
  * at one height as soon as the upright one between them is moved away,
  * by moving one of them (a piece within the line, or one at a circle, whose
- * end moves along the circle and lets the ends beside it give way, all of
- * them around the circle's middle), with no crossing more and nothing touched.
+ * end moves along the circle, and so do the ends that mirror it), with no
+ * crossing more, nothing touched and no step so low that it looks like a slip.
  */
 export function needlessCorners(drawn: Drawn): string[] {
   const lines = linesOf(drawn),
@@ -235,18 +235,26 @@ export function needlessCorners(drawn: Drawn): string[] {
   const all = lines.map((l) => l.points);
   return lines.flatMap((line, i) => {
     const { into } = drawn.lines[i];
-    // The ends beside this one, on the same side of the same circle.
-    const besides = lines.flatMap((_, j) =>
-      j !== i && circles[j] === circles[i] && drawn.lines[j].into === into
-        ? [j]
-        : [],
+    const sides = [into, !into].map((out) =>
+      lines.flatMap((_, j) =>
+        circles[j] === circles[i] && drawn.lines[j].into === out ? [j] : [],
+      ),
     );
     const needless = straighter(line.points, circles[i], into)
-      .map((way) => givingWay(all, i, way, besides, circles[i], into))
+      .map((way) => mirrored(all, i, way, sides, circles[i], into))
       .some((changed) => changed !== null && fine(all, changed, nodes));
     return needless ? [line.name] : [];
   });
 }
+
+/** The height of a line's lowest step, at most the one a step should have. */
+const lowest = (points: Point[]) =>
+  Math.min(
+    8,
+    ...pieces(points)
+      .filter((p) => !flat(p))
+      .map(([a, b]) => Math.abs(a[1] - b[1])),
+  );
 
 /** Whether the picture is as good with the lines `changed`: no crossing
  * more, no two lines that then cross more than once, and they keep their distance from everything. */
@@ -258,6 +266,7 @@ function fine(
   let more = 0;
   for (const [i, points] of changed) {
     const ps = pieces(points);
+    if (lowest(points) < lowest(all[i]) - 0.01) return false;
     for (const n of nodes) {
       const own = ownEnds(points, n.at);
       if (
@@ -312,41 +321,55 @@ function endAt(
   return p;
 }
 
-/** The lines that change when line `i` goes the way `way`: itself, and those
- * whose ends beside its own have to give way, in their order; null where one
- * of them can't, or where all lie above the circle's middle or below it. */
-function givingWay(
+/** The lines that change when line `i` goes the way `way`: itself, and where
+ * its end at the circle moves, those whose ends mirror it, at its side and
+ * where as many are at the other, there too; null where one of them can't, or
+ * where two ends come too near. `sides`: the lines at its side of the circle,
+ * then those at the other. */
+function mirrored(
   all: Point[][],
   i: number,
   way: Point[],
-  besides: number[],
+  sides: number[][],
   circle: DrawnAt,
   into: boolean,
 ): Map<number, Point[]> | null {
-  const end = (points: Point[]) => points[into ? 0 : points.length - 1][1];
+  const end = (points: Point[], out: boolean) =>
+    points[out ? 0 : points.length - 1][1];
   const changed = new Map([[i, way]]);
-  for (const side of [-1, 1]) {
-    let last = end(way);
-    const row = besides
-      .filter((j) => (end(all[j]) - end(all[i])) * side > 0)
-      .sort((a, b) => (end(all[a]) - end(all[b])) * side);
-    for (const j of row) {
-      const least = last + side * ENDS_APART;
-      if ((end(all[j]) - least) * side > -0.01) break;
-      // A line that runs straight to its box can't give way.
+  const by = end(way, into) - end(all[i], into);
+  if (same(by, 0)) return changed;
+  const rows = sides.map((side, at) => {
+    const out = at === 0 ? into : !into;
+    return {
+      out,
+      row: side.sort((a, b) => end(all[a], out) - end(all[b], out)),
+    };
+  });
+  const at = rows[0].row.indexOf(i),
+    across = rows[0].row.length - 1 - at;
+  for (const { out, row } of rows) {
+    if (row.length !== rows[0].row.length) continue;
+    for (const [k, to] of [
+      [at, by],
+      [across, -by],
+    ]) {
+      const j = row[k];
+      if (j === i && to === by) continue;
+      // A line that runs straight to its box can't move its end alone, and
+      // one in the middle mirrors itself.
       const moved =
-        all[j].length > 2 ? endAt(all[j], least, circle, into) : null;
+        j !== i && all[j].length > 2
+          ? endAt(all[j], end(all[j], out) + to, circle, out)
+          : null;
       if (!moved) return null;
       changed.set(j, clean(moved));
-      last = least;
     }
+    const ends = row.map((j) => end(changed.get(j) ?? all[j], out));
+    if (ends.some((y, k) => k && y - ends[k - 1] < ENDS_APART - 0.01))
+      return null;
   }
-  // The ends at one side of a circle lie around its middle.
-  const middle = circle.y + circle.height / 2;
-  const row = [i, ...besides].map((j) => end(changed.get(j) ?? all[j]));
-  const around =
-    Math.min(...row) < middle + 0.01 && Math.max(...row) > middle - 0.01;
-  return around ? changed : null;
+  return changed;
 }
 
 /** The ways of a line with two corners less: a level piece moved to the
