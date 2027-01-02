@@ -172,15 +172,27 @@ impl KeysNow {
             }
             let after = evaluator.once_all_are_up(place);
             if !after.records() {
-                let mut next = Self::at(evaluator, &after, &[], platform);
-                next.keys.retain(|key| {
-                    let typed = crate::key_combo::rules::may_be_typed(&key.combo, platform);
-                    !typed || found.of(&key.combo).is_some()
-                });
-                found.put_next(&next);
+                return found.and_after(evaluator, &after, platform);
             }
         }
         found
+    }
+
+    /// With what is needed at `after`, where letting go of the keys that are down
+    /// leads; but for a key a person types that does nothing here.
+    pub fn and_after(
+        mut self,
+        evaluator: &Evaluator,
+        after: &Place,
+        platform: KeyPlatform,
+    ) -> Self {
+        let mut next = Self::at(evaluator, after, &[], platform);
+        next.keys.retain(|key| {
+            let typed = crate::key_combo::rules::may_be_typed(&key.combo, platform);
+            !typed || self.of(&key.combo).is_some()
+        });
+        self.put_next(&next);
+        self
     }
 
     /// During a recording that belongs to no workflow: the combinations that

@@ -140,7 +140,12 @@ impl ByRules {
             let rests = KeysNow::at(evaluator, &Place::rest(), &[], platform);
             return KeysNow::ending(names, held, &rests);
         }
-        KeysNow::at(evaluator, &self.place, held, platform)
+        let now = KeysNow::at(evaluator, &self.place, held, platform);
+        // Letting go of a key of another workflow leads to rest in this one.
+        match self.homes.held.is_some() && self.is_held() {
+            true => now.and_after(evaluator, &at_the_origin(&self.place), platform),
+            false => now,
+        }
     }
 
     /// Whether a person knows of the recording that runs: it shows, or its
