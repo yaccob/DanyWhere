@@ -253,9 +253,13 @@ fn changes(settings: &AppSettings, layer: Option<&str>, has: Has) -> Vec<Edit> {
                 steps
                     .retain(|step| asks[usize::from(second)] || step.action != Action::PostProcess);
                 let asking = steps.iter_mut();
-                asking
-                    .filter(|step| step.action == Action::PostProcess)
-                    .for_each(|step| step.earlier_dictations = Some(!second));
+                for step in asking.filter(|step| step.action == Action::PostProcess) {
+                    step.earlier_dictations = Some(!second);
+                    // An end after an instruction has a step of its own, or it doesn't run.
+                    if instructed(exit) {
+                        step.action = Action::PostProcessWithInstruction;
+                    }
+                }
             };
             let own = listed().map(|exit| {
                 let mut edit = adds(exit, on.clone(), key, None);
@@ -750,14 +754,17 @@ fn letting_go_of_a_key_presses_the_enter_a_hold_shortcut_appends() {
     ]);
 }
 
-/// Whether the recording begun in A asks a language model at its `end` in B, `spoken`
-/// after an instruction or without, and whether by an end that lets earlier dictations go
-/// along, as only one of its own does.
+/// Whether the recording begun in A asks a language model at its `end` in B, after an
+/// instruction or without, and whether by an end that lets earlier dictations go along, as
+/// only one of its own does.
 fn asks_at(a: Has, b: Has, (begun, comes): (Begun, Comes), end: End) -> Option<bool> {
     let settings = profiles(a, b);
-    let spoken = matches!(end, End::LetGoInstructed(_));
     let Played { desk, ways, ended } = play(&settings, begun, comes, end);
     assert_eq!((desk.records(), ended), (false, 1), "it ended");
+    let instructs = |did: &String| did == "start_instruction";
+    let spoken = desk.shared.app().did.iter().any(instructs);
+    let is_to_be = matches!(end, End::LetGoInstructed(_));
+    assert_eq!(spoken, is_to_be, "an instruction began: {a:?}, {b:?}");
     let last = desk.shared.app().ended.last().cloned();
     let snapshot = ends_by(&settings, last.expect("an end"), ways, spoken);
     let snapshot = match spoken {
@@ -840,7 +847,6 @@ fn a_key_let_go_of_ends_as_what_is_spoken_says() {
 
 /// The same where the run hears of B only after the end.
 #[test]
-#[ignore = "red: asks a language model where only A's end says so"]
 fn a_key_let_go_of_ends_as_what_is_spoken_says_where_the_run_hears_later() {
     let way = (
         Begun::Held,
