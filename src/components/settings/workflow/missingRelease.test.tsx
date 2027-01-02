@@ -103,34 +103,35 @@ const textOf = (part: Element) =>
   drawnTexts(part)
     .map((text) => text.textContent)
     .join(" | ");
-const parts = (of: "box" | "state" | "place") =>
+const parts = (of: "box" | "state") =>
   [...picture().querySelectorAll(`svg [data-${of}]`)].filter((part) =>
     part.querySelector("text"),
   );
-const said = (of: "box" | "state" | "place") => parts(of).map(textOf);
-const marks = () => screen.getByTestId("workflow-marks");
-const areas = () => [...marks().querySelectorAll("[data-missing]")];
+const said = (of: "box" | "state") => parts(of).map(textOf);
 
-test("the release is shown once, at its state, and is no box", async () => {
+test("the picture shows what is stored, and no place for the release", async () => {
   await show(made([STARTS]));
   expect(said("state")).toEqual(["0", "1"]);
   expect(said("box")).toEqual(["press Space | • start text recording"]);
-  expect(said("place")).toEqual(["release Space"]);
-  expect(areas()).toHaveLength(1);
-  const frame = parts("place")[0].querySelector("rect")!;
-  expect(frame.getAttribute("fill")).toBe("none");
-  expect(frame.getAttribute("stroke-dasharray")).toBeTruthy();
-  // The list below the picture has the boxes that are stored, and this is none.
-  expect(document.body.textContent).not.toContain("release Space: ");
+  expect(picture().innerHTML).not.toContain("data-place");
+  expect(picture().textContent).not.toContain("let go of Space");
   expect(rawTextIn()).toEqual([]);
 });
 
-test("a click on it begins the box for the release, with nothing but its key", async () => {
+test("the button at its state begins the box for the release, by the keyboard too", async () => {
   await show(made([STARTS]));
+  const state = parts("state")[1].querySelector("circle")!;
   await act(async () => {
-    const at = { button: 0, clientX: 10, clientY: 10 };
-    fireEvent.pointerDown(areas()[0], at);
-    fireEvent.pointerUp(areas()[0], at);
+    fireEvent.pointerDown(state, { button: 0, clientX: 1, clientY: 1 });
+    fireEvent.pointerUp(state, { button: 0, clientX: 1, clientY: 1 });
+  });
+  await settle();
+  const add = screen.getByRole("button", { name: "Add the Release" });
+  await act(async () => {
+    add.focus();
+    // As a browser does: Enter on a button that has the keyboard clicks it.
+    if (fireEvent.keyDown(document.activeElement!, { key: "Enter" }))
+      fireEvent.click(document.activeElement!);
   });
   await settle();
   const field = within(screen.getByTestId("workflow-field"));

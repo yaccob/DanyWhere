@@ -19,7 +19,8 @@
 //! A box runs where the arrival it leads to is good, none of its steps lacks
 //! what it needs there ([`super::checks`]) and nothing is wrong with the box
 //! itself ([`Stopped`]). Found by taking every arrival for good and striking the
-//! others until nothing changes.
+//! others until nothing changes. Behind one that doesn't run nobody comes, so a
+//! box that would run there doesn't either ([`Lacks::NobodyComes`]).
 //!
 //! A key counts as surely down at rest where it came there down without a
 //! state that has no box for its release: from such a one on it may be up, as
@@ -112,7 +113,7 @@ pub enum Lacks {
     Fault { exit: String, code: String },
     /// Its event can't happen there.
     NeverHappens,
-    /// No box that runs leads to its state.
+    /// No box that runs leads to where it stands.
     NobodyComes,
 }
 
@@ -144,6 +145,8 @@ pub struct Runnable {
     /// The releases that run and drop what their key recorded, however long it
     /// was held, by the exit's id.
     pub only_drops: Vec<String>,
+    /// The states boxes that run lead to; none where that isn't known.
+    pub come_to: Option<HashSet<u32>>,
     stopped: Stopped,
 }
 
@@ -254,7 +257,7 @@ struct Ways {
 impl Runnable {
     /// The boxes of `workflow`, as it is drawn.
     pub fn of(workflow: &Workflow) -> Self {
-        Self::but(workflow, &Stopped::new())
+        Self::but(workflow, &Stopped::new(), None)
     }
 
     /// Every box runs but those of `stopped`.
@@ -265,15 +268,31 @@ impl Runnable {
         }
     }
 
-    /// [`Self::of`], where the exits `stopped` don't run.
-    pub fn but(workflow: &Workflow, stopped: &Stopped) -> Self {
+    /// [`Self::of`], where the exits `stopped` don't run and, for the picture,
+    /// only the presses `heard` come to DanyWhere (`registration::heard`).
+    pub fn but(
+        workflow: &Workflow,
+        stopped: &Stopped,
+        heard: Option<&HashSet<String>>,
+    ) -> Self {
         let boxes = Boxes::of(workflow, stopped);
         let arrivals = Arrivals::of(&boxes);
         let good = arrivals.good(&boxes);
         let mut states: HashMap<u32, State> = HashMap::new();
         // Those the run comes to, and those the picture shows with other keys
         // down: what runs on a way that isn't taken says nothing of one that is.
-        let come_to = arrivals.reached(|from, at| arrivals.runs(from, at, &good));
+        let is_heard = |at: usize| {
+            let exit = boxes.exits[at];
+            exit.on != On::Press || heard.is_none_or(|heard| exit.is_heard(heard))
+        };
+        let come_to =
+            arrivals.reached(|from, at| is_heard(at) && arrivals.runs(from, at, &good));
+        let followed = arrivals.all.len() < MOST_ARRIVALS;
+        let led_to = come_to.iter().map(|at| arrivals.all[*at].state);
+        let led_to: Option<HashSet<u32>> = followed.then(|| led_to.collect());
+        let working = come_to.iter().flat_map(|at| &arrivals.ways[*at].exits);
+        let working = working.filter(|(_, leads)| runs(leads, &good));
+        let working: HashSet<usize> = working.map(|(exit, _)| *exit).collect();
         let drops = come_to.iter();
         let drops = drops.flat_map(|at| arrivals.only_drops(&boxes, *at, &good));
         let drops: BTreeSet<usize> = drops.collect();
@@ -310,9 +329,10 @@ impl Runnable {
             exits: exits
                 .map(|(at, exit)| (exit.name().into_owned(), at))
                 .collect(),
-            not_running: arrivals.not_running(&boxes, &good, &asked),
+            not_running: arrivals.not_running(&boxes, &good, &asked, &working),
             other_keys: boxes.other_keys(&arrivals),
             only_drops,
+            come_to: led_to,
             states,
             keys: boxes.down.keys,
             stopped: stopped.clone(),
@@ -762,8 +782,15 @@ impl Arrivals {
     /// Every box that doesn't run, once for each place of the picture: that
     /// shows every way drawn, those that don't run too, and a state as one with
     /// a key down and up whose release it has no box for. A box that runs with
-    /// one of them runs there; what the other lacks says the way into it.
-    fn not_running(&self, boxes: &Boxes, good: &[bool], asked: &[usize]) -> Vec<NotRunning> {
+    /// one of them runs there; what the other lacks says the way into it. One
+    /// that isn't among the `working` runs nowhere anybody comes.
+    fn not_running(
+        &self,
+        boxes: &Boxes,
+        good: &[bool],
+        asked: &[usize],
+        working: &HashSet<usize>,
+    ) -> Vec<NotRunning> {
         let drawn = self.reached(|_, _| true);
         let happens = drawn.iter().flat_map(|at| &self.ways[*at].exits);
         let happens: HashSet<usize> = happens.map(|(exit, _)| *exit).collect();
@@ -782,7 +809,8 @@ impl Arrivals {
                 if began == Some(false) {
                     by_a_key.insert(here.clone());
                 }
-                if runs(leads, good) && !(began == Some(true) && by_a_key.contains(&here)) {
+                let works = working.contains(exit) && runs(leads, good);
+                if works && !(began == Some(true) && by_a_key.contains(&here)) {
                     known.insert(here);
                 }
             }
@@ -809,6 +837,7 @@ impl Arrivals {
                     Leads::To(to) if !good[*to] => {
                         say(*exit, self.lacking(boxes, (at, *exit), *to, good))
                     }
+                    _ if !working.contains(exit) => say(*exit, vec![Lacks::NobodyComes]),
                     _ => {}
                 }
             }

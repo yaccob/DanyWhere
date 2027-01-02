@@ -700,7 +700,6 @@
       }
     ],
     "unreached_states": [],
-    "unreached_transitions": [],
     "unregistered": []
   },
   "template-one_key_as_spoken-macos": {
@@ -1845,7 +1844,6 @@
       }
     ],
     "unreached_states": [],
-    "unreached_transitions": [],
     "unregistered": []
   },
   "template-one_key_as_spoken-windows": {
@@ -2910,7 +2908,6 @@
       }
     ],
     "unreached_states": [],
-    "unreached_transitions": [],
     "unregistered": []
   },
   "template-one_key_tap_post_processes-linux": {
@@ -3622,7 +3619,6 @@
       }
     ],
     "unreached_states": [],
-    "unreached_transitions": [],
     "unregistered": []
   },
   "template-one_key_tap_post_processes-macos": {
@@ -4775,7 +4771,6 @@
       }
     ],
     "unreached_states": [],
-    "unreached_transitions": [],
     "unregistered": []
   },
   "template-one_key_tap_post_processes-windows": {
@@ -5848,7 +5843,6 @@
       }
     ],
     "unreached_states": [],
-    "unreached_transitions": [],
     "unregistered": []
   },
   "template-separate_keys-linux": {
@@ -6469,7 +6463,6 @@
       }
     ],
     "unreached_states": [],
-    "unreached_transitions": [],
     "unregistered": []
   },
   "template-separate_keys-macos": {
@@ -7653,7 +7646,6 @@
       }
     ],
     "unreached_states": [],
-    "unreached_transitions": [],
     "unregistered": []
   },
   "template-separate_keys-windows": {
@@ -8837,7 +8829,6 @@
       }
     ],
     "unreached_states": [],
-    "unreached_transitions": [],
     "unregistered": []
   }
 }

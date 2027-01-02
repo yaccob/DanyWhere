@@ -63,6 +63,14 @@ fn of_circle(view: &WorkflowView, circle: u32) -> (Vec<u32>, bool) {
     (numbers, !view.not_running.is_empty())
 }
 
+/// The circles of the states nobody comes to.
+fn pale(view: &WorkflowView) -> Vec<u32> {
+    let states = view.unreached_states.iter();
+    states
+        .map(|at| view.diagram.states[*at as usize].circle)
+        .collect()
+}
+
 #[test]
 fn a_state_without_an_end_is_there_once_and_keeps_its_number() {
     for platform in SYSTEMS {
@@ -77,6 +85,7 @@ fn a_state_without_an_end_is_there_once_and_keeps_its_number() {
             let started = shown(&page, platform);
             let missing = (vec![state], true);
             assert_eq!(of_circle(&started, state), missing, "{at}");
+            assert_eq!(pale(&started), [state], "{at}");
             let press = exit_on(&page, "press", KEY).id;
             let waits: Vec<_> = started.not_running.iter().map(|one| &one.id).collect();
             assert_eq!(waits, [&press], "{at}");
@@ -87,6 +96,7 @@ fn a_state_without_an_end_is_there_once_and_keeps_its_number() {
             page.made(end.clone());
             let ended = shown(&page, platform);
             assert_eq!(of_circle(&ended, state), (vec![state], false), "{at}");
+            assert_eq!(pale(&ended), [0; 0], "{at}");
             keeps(&first, &called(&ended.diagram), &at);
 
             // Taken away and added again, the same twice over.
@@ -111,6 +121,7 @@ fn a_state_without_an_end_is_there_once_and_keeps_its_number() {
             page.made(adds(circle(state), "press", OTHER, next, &[]));
             let on = shown(&page, platform);
             assert_eq!(of_circle(&on, state), missing, "{at}");
+            assert_eq!(pale(&on), [state, state + 1], "{at}");
             assert_eq!(exit_on(&page, "press", OTHER).to, state + 1, "{at}");
             keeps(&first, &called(&on.diagram), &at);
         }

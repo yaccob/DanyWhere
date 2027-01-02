@@ -120,7 +120,6 @@ const leave = () =>
     fireEvent.pointerLeave(frame());
   });
 const boxes = () => [...picture().querySelectorAll("[data-box]")];
-const places = () => [...picture().querySelectorAll("[data-place]")];
 const circles = () => [...picture().querySelectorAll("[data-state]")];
 const inBox = (box: Element): Point => {
   const rect = box.querySelector("rect")!;
@@ -154,7 +153,7 @@ const joinsNow = () => {
   const nameOf = (at: Point) => {
     const circle = circles().find((one) => touches(one, at));
     if (circle) return `circle ${circle.getAttribute("data-state")}`;
-    const box = [...boxes(), ...places()].find((one) => {
+    const box = boxes().find((one) => {
       const rect = one.querySelector("rect")!;
       const [x, y] = [n(rect, "x"), n(rect, "y")];
       return (
@@ -165,8 +164,7 @@ const joinsNow = () => {
         at[1] < y + n(rect, "height") + 0.7
       );
     })!;
-    const place = box.getAttribute("data-place");
-    return place ? `place ${place}` : `box ${box.getAttribute("data-box")}`;
+    return `box ${box.getAttribute("data-box")}`;
   };
   // Rest is the leftmost circle.
   const [first] = circles().sort((a, b) => inCircle(a)[0] - inCircle(b)[0]);

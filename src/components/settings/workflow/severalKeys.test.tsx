@@ -480,13 +480,7 @@ test("a missing release is offered once in the form, and its place in the diagra
   expect(
     field().getAllByRole("button", { name: /^Add the Release/ }),
   ).toHaveLength(1);
-  const place = screen
-    .getByTestId("workflow-picture")
-    .querySelector("[data-missing]")!;
-  await act(async () => {
-    fireEvent.pointerDown(place, { button: 0, clientX: 1, clientY: 1 });
-    fireEvent.pointerUp(place, { button: 0, clientX: 1, clientY: 1 });
-  });
+  await press(button(/^Add the Release/));
   await settle();
   expect(keysOn(3, "release")).toEqual(["return shift+return space f5"]);
   expect(screen.queryByTestId("workflow-add") === null).toBe(true);
@@ -549,11 +543,6 @@ test("a new one is added on several keys at once, and its release has one place 
   await settle();
   expect(keysOn(2, "press")).toEqual(["enter space"]);
   // One way behind it, one release for both.
-  const places = screen
-    .getByTestId("workflow-svg")
-    .querySelectorAll("[data-place]");
-  expect(places).toHaveLength(1);
-  expect(drawnTexts(places[0])[0].textContent).toBe("release ↩ or Space");
   await press(button("Add the Release"));
   expect(rows().map((row) => row.replace(/^.*?(?=↩|Space)/, ""))).toEqual([
     "↩×",

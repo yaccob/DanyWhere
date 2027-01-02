@@ -136,7 +136,7 @@ const releasesOf = (
   { drawn }: Around,
 ): Missing["releases"] =>
   (box.k === NO_BOX
-    ? drawn.missing.map(({ key: keys, ...one }) => ({ ...one, keys }))
+    ? drawn.missing
     : (box.releases ?? [])
   ).flatMap(({ from, keys, more = [] }) => {
     const circle = circleNumbered(drawn, from);

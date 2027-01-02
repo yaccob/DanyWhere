@@ -24,9 +24,7 @@ export const AddRelease: React.FC<{
   const { t } = useTranslation();
   const missing =
     only ??
-    drawn.missing
-      .filter(({ from }) => from === circle.number)
-      .map(({ key, more }) => ({ keys: key, more }));
+    drawn.missing.filter(({ from }) => from === circle.number);
   if (missing.length === 0) return null;
   const text = t("settings.workflow.form.addRelease");
   return (

@@ -1,6 +1,8 @@
 //! Which workflow runs for a layer's values, the stored one or the lists',
 //! and what its ends do then.
 
+use std::collections::HashSet;
+
 use super::check_names::MadeBy;
 use super::taken::TakenExit;
 use super::{body, from_lists_of, lists_make, lossless, stands};
@@ -90,13 +92,14 @@ pub fn runs_while(
 }
 
 /// Which boxes of `made`, which [`runs`] gives, run: the one place that works
-/// it out, for the run, the keys registered and the picture. An older one that
+/// it out, for the run, the keys registered and the picture, which says which
+/// presses are `heard` ([`Runnable::but`]). An older one that
 /// couldn't be made complete runs as it always did: every end of such a file
 /// leaves its key down at rest.
-pub fn runnable(made: &Made) -> Runnable {
+pub fn runnable(made: &Made, heard: Option<&HashSet<String>>) -> Runnable {
     let whole = as_it_runs(&made.workflow);
     match is_marked(&whole) {
-        true => Runnable::but(&whole, &made.not_carried_out),
+        true => Runnable::but(&whole, &made.not_carried_out, heard),
         false => Runnable::all_but(&made.not_carried_out),
     }
 }
@@ -104,7 +107,7 @@ pub fn runnable(made: &Made) -> Runnable {
 /// `made` without the boxes that run nowhere and those no other one leads to
 /// any more, and where the others run.
 pub fn what_runs(mut made: Made) -> (Made, Runnable) {
-    let runnable = runnable(&made);
+    let runnable = runnable(&made, None);
     let workflow = &mut made.workflow;
     let exits = &mut workflow.exits;
     exits.retain_mut(|exit| exit.keep_keys(|key| runnable.runs_somewhere(key)));

@@ -439,8 +439,6 @@ type Signature = Vec<(usize, Option<usize>)>;
 struct Runs {
     runs: Vec<Place>,
     ways: Vec<Vec<Way>>,
-    /// There are more runs than [`MOST_RUNS`]: some ways are left out.
-    cut: bool,
 }
 
 /// A key for "any other key": one `workflow` doesn't name.
@@ -453,26 +451,20 @@ pub(super) fn other_key(workflow: &Workflow) -> &'static str {
     other.copied().unwrap_or(OTHER_KEYS[0])
 }
 
-/// The runs of `workflow` from rest, by every key it names; with `heard`,
-/// by the presses of those exits only, of any other key, and by the
-/// commands from outside, as they come to DanyWhere on one system
-/// (`registration::heard`).
-fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
+/// The runs of `workflow` from rest, by every key it names and, with
+/// `commands`, by the commands from outside; at most [`MOST_RUNS`].
+fn runs_of(workflow: &Workflow, commands: bool) -> Runs {
     let evaluator = Evaluator::of(workflow);
     let waited_for = WaitedFor::until_rest(workflow);
     let other = other_key(workflow);
-    // A key that isn't registered here never comes.
-    let unheard =
-        |exit: Trigger| exit.on == On::Press && heard.is_some_and(|heard| !exit.is_heard(heard));
     let rest = drawn_on(Place::rest(), NOW_MS, workflow, &waited_for);
     let mut index: HashMap<Place, usize> = HashMap::from([(rest.clone(), 0)]);
     let mut runs = vec![rest];
     let mut ways: Vec<Vec<Way>> = Vec::new();
-    let mut cut = false;
     while let Some(place) = runs.get(ways.len()).cloned() {
         let mut out = Vec::new();
-        for (event, now_ms) in events(&evaluator, &place, other, heard.is_some()) {
-            let answer = evaluator.step_without(&place, &event, now_ms, unheard);
+        for (event, now_ms) in events(&evaluator, &place, other, commands) {
+            let answer = evaluator.step(&place, &event, now_ms);
             if answer.refused.is_some() {
                 continue;
             }
@@ -491,10 +483,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
             let to = match index.get(&after) {
                 _ if after.state == REST => None,
                 Some(to) => Some(*to),
-                None if runs.len() >= MOST_RUNS => {
-                    cut = true;
-                    continue;
-                }
+                None if runs.len() >= MOST_RUNS => continue,
                 None => {
                     index.insert(after.clone(), runs.len());
                     runs.push(after);
@@ -505,7 +494,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
         }
         ways.push(out);
     }
-    Runs { runs, ways, cut }
+    Runs { runs, ways }
 }
 
 /// The runs the drawing shows as one: each run's first one. A key whose release
@@ -564,7 +553,7 @@ fn as_one(ways: &[Signature], none: impl Fn(usize) -> bool) -> Vec<usize> {
 
 /// `workflow` unfolded by the keys down, from rest.
 pub fn diagram(workflow: &Workflow) -> WorkflowDiagram {
-    let (mut drawn, _) = drawn_from(&runs_of(workflow, None));
+    let mut drawn = drawn_from(&runs_of(workflow, false));
     draw_the_others(workflow, &mut drawn);
     drawn::give(workflow, &mut drawn.states);
     drawn
@@ -574,8 +563,7 @@ pub fn diagram(workflow: &Workflow) -> WorkflowDiagram {
 /// from outside too, for the tests.
 #[cfg(test)]
 pub(super) fn that_happens(workflow: &Workflow, commands: bool) -> WorkflowDiagram {
-    let all = workflow.exits.iter().map(|exit| exit.id.clone()).collect();
-    drawn_from(&runs_of(workflow, commands.then_some(&all))).0
+    drawn_from(&runs_of(workflow, commands))
 }
 
 /// Draws the boxes of `workflow` no run took, in the first state of `drawn`
@@ -631,8 +619,8 @@ fn one_of(labels: &[&Label], is_down: impl Fn(&String) -> bool) -> Vec<Vec<Workf
     found
 }
 
-/// The drawing the runs of a workflow make, and each run's state in it.
-fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
+/// The drawing the runs of a workflow make.
+fn drawn_from(all: &Runs) -> WorkflowDiagram {
     let Runs { runs, ways, .. } = all;
     let mut labels: HashMap<&Label, usize> = HashMap::new();
     let mut label_list: Vec<&Label> = Vec::new();
@@ -734,11 +722,7 @@ fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
             transitions.push(label.leading(from, to));
         }
     }
-    let of_run = one
-        .iter()
-        .map(|at| number.get(&state[at]).copied())
-        .collect();
-    let diagram = WorkflowDiagram {
+    WorkflowDiagram {
         states: shown_from
             .into_iter()
             .filter_map(|at| Some((shown[at].take()?, &downs[at])))
@@ -753,89 +737,6 @@ fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
                 held,
             })
             .collect(),
-        transitions,
-    };
-    (diagram, of_run)
-}
-
-/// What of a drawing is never come to ([`unreached`]), by the indices of its
-/// states and transitions.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Unreached {
-    pub states: Vec<u32>,
-    pub transitions: Vec<u32>,
-}
-
-/// What of `diagram`, the drawing of `workflow`, nothing comes to where
-/// only the presses of the exits `heard` come to DanyWhere
-/// (`registration::heard`): the states neither such a key nor a command
-/// from outside leads to, by any way from rest, and the transitions that
-/// never happen, those out of such a state and the presses not heard. A
-/// state only a command leads to, which the drawing has for a key too, is
-/// come to.
-pub fn unreached(
-    workflow: &Workflow,
-    diagram: &WorkflowDiagram,
-    heard: &HashSet<String>,
-) -> Unreached {
-    let unheard = |transition: &WorkflowTransition| {
-        let mut exits = workflow.exits.iter();
-        let exit = exits.find(|exit| transition.exit.as_ref() == Some(&exit.id));
-        transition.on == WorkflowMoves::Press
-            && exit.is_some_and(|exit| !exit.triggers().any(|key| key.is_heard(heard)))
-    };
-    // Every drawn key is heard: everything drawn is come to.
-    if !diagram.transitions.iter().any(unheard) {
-        return Unreached::default();
-    }
-    let Runs {
-        runs, ways, cut, ..
-    } = runs_of(workflow, Some(heard));
-    // Not followed to the end, nothing is said but that a key isn't heard.
-    let whole = !cut;
-    // The states of the drawing that show a run, by what is seen of it.
-    let mut shown_by: HashMap<Seen, BTreeSet<u32>> = HashMap::new();
-    let all = runs_of(workflow, None);
-    for (run, state) in all.runs.iter().zip(drawn_from(&all).1) {
-        shown_by.entry(seen(run)).or_default().extend(state);
-    }
-    let mut come_to: HashSet<u32> = HashSet::new();
-    let mut happens: HashSet<(u32, &str)> = HashSet::new();
-    // One only a command leads to is in the state drawn for its circle
-    // ([`draw_the_others`]).
-    let on_its_own = |run: &Place| {
-        let mut states = (0u32..).zip(&diagram.states);
-        states.find(|(_, state)| state.circle == run.state)
-    };
-    for (run, ways) in runs.iter().zip(&ways) {
-        let shown = shown_by.get(&seen(run)).cloned();
-        let shown =
-            shown.unwrap_or_else(|| on_its_own(run).map(|(at, _)| at).into_iter().collect());
-        for here in shown {
-            let ways = ways.iter().filter_map(|(way, _)| way.exit.as_deref());
-            happens.extend(ways.map(|exit| (here, exit)));
-            come_to.insert(here);
-        }
-    }
-    let states = (0u32..).take(diagram.states.len());
-    let states = states
-        .filter(|index| whole && !come_to.contains(index))
-        .collect();
-    let transitions = diagram
-        .transitions
-        .iter()
-        .zip(0u32..)
-        .filter(|(transition, _)| {
-            let way = transition
-                .exit
-                .as_deref()
-                .map(|exit| (transition.from, exit));
-            unheard(transition) || (whole && !way.is_some_and(|way| happens.contains(&way)))
-        })
-        .map(|(_, index)| index)
-        .collect();
-    Unreached {
-        states,
         transitions,
     }
 }

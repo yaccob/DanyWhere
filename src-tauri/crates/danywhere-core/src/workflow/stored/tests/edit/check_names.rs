@@ -279,7 +279,7 @@ fn the_check_added_to_an_end_runs_and_elsewhere_stops_it() {
     let mut exits = made.workflow.exits.iter();
     let kept = exits.find(|one| one.id == exit.id).unwrap();
     assert_eq!((&kept.steps, source), (&late, Source::Stored));
-    assert!(!runnable(&made).runs_somewhere(kept.triggers().next().unwrap()));
+    assert!(!runnable(&made, None).runs_somewhere(kept.triggers().next().unwrap()));
 
     let mut settings = three_profiles();
     // Beside a post-processing step: kept, and that end doesn't run.
@@ -297,7 +297,7 @@ fn the_check_added_to_an_end_runs_and_elsewhere_stops_it() {
     .unwrap();
     let (made, source) = what_runs(&settings, DEFAULT_PROFILE_ID);
     assert_eq!(source, Source::Stored);
-    let runnable = runnable(&made);
+    let runnable = runnable(&made, None);
     let mut told = runnable.not_running().iter();
     let told = told.find(|one| one.id == exit.id).unwrap();
     let (code, exit) = ("check-names-beside-post-process".to_string(), exit.id);

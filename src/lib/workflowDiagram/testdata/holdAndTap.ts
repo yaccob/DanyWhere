@@ -167,7 +167,6 @@ function viewOf({ ways, keys, hold, beside }: Built): WorkflowView {
     taps,
     unregistered: [],
     unreached_states: [],
-    unreached_transitions: [],
     exit_pieces: [],
     not_running: [],
   };

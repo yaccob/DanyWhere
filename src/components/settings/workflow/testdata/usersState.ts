@@ -47,7 +47,6 @@ export const USERS_STATE: { view: WorkflowView; editing: WorkflowEditing } = {
     exit_pieces: [],
     left_out: [],
     unreached_states: [],
-    unreached_transitions: [],
     unregistered: [],
   },
   editing: {

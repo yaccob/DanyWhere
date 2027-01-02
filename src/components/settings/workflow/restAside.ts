@@ -42,9 +42,6 @@ export const setRestAside = (
   const any = ways.lines.length > 0;
   const lines = new Set(ways.lines);
   const boxes = new Set(ways.boxes.map(({ k }) => k));
-  // The place of a missing end stays with the line that leads to it.
-  for (const { k } of drawn.missing)
-    if (ways.lines.some((line) => line.k === k)) boxes.add(k);
   const circles = new Set(ways.circles.map(({ id }) => id));
   const balls = new Set<number>();
   for (const line of allLines(drawn))

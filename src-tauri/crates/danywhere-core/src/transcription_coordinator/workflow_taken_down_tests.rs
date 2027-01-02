@@ -843,7 +843,6 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         diagram,
         unregistered,
         unreached_states,
-        unreached_transitions,
         not_running,
         ..
     } = view;
@@ -1102,9 +1101,10 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
             ));
         }
     }
-    for (transition, index) in diagram.transitions.iter().zip(0u32..) {
+    for transition in &diagram.transitions {
         let works = reached.contains(&transition.from) && !grey(transition);
-        let grey = unreached_transitions.contains(&index) || never(transition);
+        let behind = unreached_states.contains(&transition.from);
+        let grey = grey(transition) || behind || never(transition);
         if !unsure(&transition.from) && works == grey {
             out.wrong.push(format!(
                 "{} {}, but {} grey",

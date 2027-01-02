@@ -245,9 +245,6 @@ describe("the page Workflow", () => {
     expect(await notes()).not.toContain("Grey and dashed");
     const state = view.diagram.states.findIndex((s) => s.held.length > 0);
     view.unreached_states = [state];
-    view.unreached_transitions = view.diagram.transitions.flatMap((way, i) =>
-      way.from === state ? [i] : [],
-    );
     expect(view.unregistered).toEqual([]);
     await show(view);
     expect(await notes()).toContain("Grey and dashed: no key leads there");

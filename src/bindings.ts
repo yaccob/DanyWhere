@@ -6522,7 +6522,7 @@ export type Lacks =
  */
 { kind: "never-happens" } | 
 /**
- * No box that runs leads to its state.
+ * No box that runs leads to where it stands.
  */
 { kind: "nobody-comes" }
 /**
@@ -11334,17 +11334,12 @@ unregistered: string[];
  */
 unregistered_keys?: ExitKey[]; 
 /**
- * The states of [`Self::diagram`] nothing leads to here: no key that
- * comes to DanyWhere on this system, and no command from outside
- * ([`unreached`]). Drawn grey, with the lines there.
+ * The states of [`Self::diagram`] nobody comes to here: no box that runs
+ * leads there, by a key that comes to DanyWhere on this system or by a
+ * command from outside ([`super::runnable`]). Drawn grey, with the lines
+ * there.
  */
 unreached_states: number[]; 
-/**
- * The transitions of [`Self::diagram`] that never happen here: a press
- * that isn't registered, and every way out of a state nothing leads
- * to. Drawn grey.
- */
-unreached_transitions: number[]; 
 /**
  * The boxes that don't run, each where it doesn't, with what it lacks
  * ([`super::runnable`]).

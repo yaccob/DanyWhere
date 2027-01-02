@@ -30,12 +30,6 @@ const stays = (drawn: Drawn, on: Meant | null): Set<string> | null => {
       { line: `into ${k}`, from: `circle ${from}`, to: `box ${k}` },
       { line: `out of ${k}`, from: `box ${k}`, to: `circle ${to ?? rest}` },
     ]),
-    // Nothing leads on from the place of a missing end.
-    ...drawn.missing.map(({ k, from }) => ({
-      line: `into ${k}`,
-      from: `circle ${from}`,
-      to: `place ${k}`,
-    })),
   ];
   if (on.kind === "line") {
     const line = `${on.into ? "into" : "out of"} ${on.k}`;

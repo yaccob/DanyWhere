@@ -378,8 +378,14 @@ fn two_keys_down_dont_run_where_one_order_waits_for_ever() {
     let mut boxes = TWO_DOWN.to_vec();
     boxes.remove(4);
     let missing = lacks("1 press f6", &["f5"], release("f6", 2));
-    let nobody = lacks("4 release f5", &[], Lacks::NobodyComes);
-    assert_eq!(not_running(&boxes), [missing, nobody]);
+    // Nor does anyone come where both are down.
+    let nobody = |name: &str, down: &[&str]| lacks(name, down, Lacks::NobodyComes);
+    let behind = [
+        nobody("2 release f5", &["f5"]),
+        nobody("3 release f6", &["f6"]),
+        nobody("4 release f5", &[]),
+    ];
+    assert_eq!(not_running(&boxes), [&[missing][..], &behind].concat());
     // The recording still ends as its own key goes up.
     assert!(runs_at(&boxes, "0 press f5", &[]));
     assert!(runs_at(&boxes, "1 release f5", &[("f5", false)]));
@@ -394,11 +400,38 @@ fn a_start_that_only_its_hold_time_leads_on_from_doesnt_run() {
         (1, On::Time, "f5", 3, NOTHING),
         (3, On::Release, "f5", 0, END),
     ];
+    // Nobody comes behind it, so the boxes there run as little, right as they are.
     let missing = lacks("0 press f5", &[], release("f5", 1));
-    assert_eq!(not_running(&held), [missing]);
+    let hold = lacks("1 time f5", &[], Lacks::NobodyComes);
+    let end = lacks("3 release f5", &["f5"], Lacks::NobodyComes);
+    assert_eq!(not_running(&held), [missing, hold, end]);
     // Beside another end a tap leaves a recording that one ends.
     let both = [&held[..], &DICTATION[1..]].concat();
     assert_all_run(&both);
+}
+
+// The hold begins the recording out of a state come to before. What is right
+// behind the press that lacks its release runs as little as the press.
+#[test]
+fn nobody_comes_behind_a_press_without_its_release() {
+    let boxes = [
+        (0, On::Press, "f6", 1, NOTHING),
+        (1, On::Release, "f6", 38, NOTHING),
+        (38, On::Press, "f6", 2, NOTHING),
+        (2, On::Release, "f6", 0, NOTHING),
+        (38, On::Press, "f5", 62, NOTHING),
+        (62, On::Time, "f5", 79, START),
+        (79, On::Release, "f5", 38, END),
+    ];
+    let expected = [
+        lacks("38 press f5", &[], release("f5", 62)),
+        lacks("62 time f5", &[], Lacks::NobodyComes),
+        lacks("79 release f5", &["f5"], Lacks::NobodyComes),
+    ];
+    assert_eq!(not_running(&boxes), expected);
+    let come_to = Runnable::of(&flow(&boxes)).come_to.unwrap();
+    assert_eq!(come_to, HashSet::from([0, 1, 38, 2]));
+    assert_all_run(&[&boxes[..], &[(62, On::Release, "f5", 38, NOTHING)]].concat());
 }
 
 // Tapped, f5 drops what it recorded; what held it recorded, nothing ends. A way

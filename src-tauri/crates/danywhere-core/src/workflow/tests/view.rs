@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use super::super::diagram::WorkflowMoves;
+use super::super::diagram::{WorkflowMoves, WorkflowTransition};
 use super::super::view::{
     view, PieceRuleView, PiecesView, WorkflowKeysUnheard, WorkflowLeftOut, WorkflowView,
 };
@@ -188,6 +188,14 @@ fn a_press_this_system_doesn_t_register_is_named_and_stays_in_the_drawing() {
     assert!(of(&settings, &Scope::Defaults).unregistered.is_empty());
 }
 
+/// Whether `way` is drawn grey: one out of a state nobody comes to, or a press
+/// that isn't registered here.
+fn is_grey(shown: &WorkflowView, way: &WorkflowTransition) -> bool {
+    let mut exit = way.exit.iter();
+    shown.unreached_states.contains(&way.from)
+        || (way.on == WorkflowMoves::Press && exit.any(|exit| shown.unregistered.contains(exit)))
+}
+
 /// The boxes of `shown`, each exit once, and those of them that are grey
 /// wherever they stand.
 fn boxes(shown: &WorkflowView) -> (BTreeSet<&String>, BTreeSet<&String>) {
@@ -201,9 +209,8 @@ fn boxes(shown: &WorkflowView) -> (BTreeSet<&String>, BTreeSet<&String>) {
         .diagram
         .transitions
         .iter()
-        .zip(0u32..)
-        .filter(|(_, index)| !shown.unreached_transitions.contains(index))
-        .filter_map(|(transition, _)| transition.exit.as_ref())
+        .filter(|transition| !is_grey(shown, transition))
+        .filter_map(|transition| transition.exit.as_ref())
         .collect();
     let grey = all.difference(&works).copied().collect();
     (all, grey)
@@ -283,7 +290,7 @@ fn what_no_working_way_leads_to_is_grey() {
         Workflow::from_json(values.workflow.as_ref().unwrap()).unwrap()
     };
     let whole = of(&settings, &Scope::Defaults);
-    assert!(whole.unreached_states.is_empty() && whole.unreached_transitions.is_empty());
+    assert!(whole.unreached_states.is_empty());
     let holds: Vec<String> = workflow(&settings)
         .exits_from(REST)
         .filter(|exit| exit.on == On::Press)
@@ -316,8 +323,8 @@ fn what_no_working_way_leads_to_is_grey() {
             );
             looks_alive += usize::from(!grey && !led_to.contains(&index));
         }
-        for (transition, index) in shown.diagram.transitions.iter().zip(0u32..) {
-            let grey = shown.unreached_transitions.contains(&index);
+        for transition in &shown.diagram.transitions {
+            let grey = is_grey(&shown, transition);
             let unheard = transition.on == WorkflowMoves::Press
                 && transition
                     .exit

@@ -111,8 +111,6 @@ const stepsOf = (drawn: Drawn): Steps => {
   };
   const boxes = new Map<number, { from: number; to: number | null }>([
     ...drawn.boxes.map((box) => [box.k, box] as const),
-    // Nothing leads on from the place of a missing end, only up to it.
-    ...drawn.missing.map(({ k, from }) => [k, { from, to: null }] as const),
   ]);
   for (const line of allLines(drawn)) {
     const box = boxes.get(line.k);
@@ -146,9 +144,6 @@ export const waysOf = (drawn: Drawn, meant: Meant | null): Ways => {
     const boxes = drawn.boxes.filter(({ k }) => own.some((l) => l.k === k));
     const ends = [
       ...boxes.map(({ from, to }) => (meant.into ? from : (to ?? 0))),
-      ...drawn.missing
-        .filter(({ k }) => own.some((l) => l.k === k))
-        .map(({ from }) => from),
     ];
     return {
       lines: own,

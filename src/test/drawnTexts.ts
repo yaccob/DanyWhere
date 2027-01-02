@@ -46,7 +46,7 @@ const eventIn = (texts: Element[], isCap: (text: Element) => boolean) => {
 export const drawnTexts = (part: Element): { textContent: string }[] => {
   const texts = [...part.querySelectorAll("text")];
   if (texts.length === 0) return [];
-  if (!part.matches("[data-box], [data-place]"))
+  if (!part.matches("[data-box]"))
     return texts.map(({ textContent }) => ({ textContent: textContent ?? "" }));
   const isCap = (text: Element) =>
     !!text.previousElementSibling?.hasAttribute("data-cap");

@@ -13,7 +13,7 @@ import { useOsType } from "@/hooks/useOsType";
 import { keepPlace, useWorkflowPage } from "@/stores/workflowPageStore";
 import { formatWindowKeys } from "@/lib/utils/keyboard";
 import { sidebarIn } from "@/lib/windowSize";
-import type { Drawn, DrawnAt, DrawnMissing } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { circleWithName, plusPlace } from "./addPlace";
 import { atOf, circleOf, type Chosen } from "./followPicture";
 import { AddExitMark } from "./AddExitMark";
@@ -158,8 +158,6 @@ interface Props {
   /** A click (not a drag) on a box or a circle, by their numbers in the
    * picture, or on neither. */
   onPick?: (picked: Chosen | null) => void;
-  /** The place of a missing end was clicked. */
-  onMissing?: (place: DrawnMissing) => void;
   /** The "+" at a circle was pressed; without it there is none. */
   onAdd?: (circle: Chosen) => void;
   /** The box or circle the field is open at. */
@@ -296,7 +294,6 @@ export const WorkflowPicture: React.FC<Props> = ({
   label,
   takes,
   onPick,
-  onMissing,
   onAdd,
   chosen = null,
   changed = NONE,
@@ -1616,11 +1613,6 @@ export const WorkflowPicture: React.FC<Props> = ({
     if (target instanceof HTMLElement && target.dataset.addExit !== undefined)
       return target.click();
     if (!onPick || !(target instanceof Element)) return;
-    const place = target
-      .closest("[data-missing]")
-      ?.getAttribute("data-missing");
-    const missing = drawn?.missing.find(({ k }) => String(k) === place);
-    if (missing) return onMissing?.(missing);
     const marked = target.closest("[data-box],[data-state]");
     const k = marked?.getAttribute("data-box");
     const id = marked?.getAttribute("data-state");

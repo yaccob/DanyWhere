@@ -193,24 +193,6 @@ assert.equal(capsAt("⌃⇥ tippen"), "⌃:tapped ⇥:tapped");
 assert.equal(shown(compact.svg).filter((s) => s === "tippen").length, 2);
 assert.equal((compact.svg.match(/data-clock="1"/g) ?? []).length, 1);
 
-// The place of a missing release names its key as a cap too.
-const place = await draw(
-  input({
-    graph: {
-      states: [{ held: [] }, { held: ["↩"] }],
-      trans: [
-        t(0, "press", "↩", 1, "start"),
-        { ...t(1, "release", "↩", null, "missing"), missing: true },
-      ],
-    },
-    ids: true,
-  }),
-  new ELK(),
-);
-const [atPlace] = /<g data-place[^]*?<\/g>/.exec(place.svg)!;
-assert.ok(atPlace.includes('data-cap="up"') && atPlace.includes(">↩</text>"));
-assert.ok(!shown(place.svg).includes("↩ loslassen"));
-
 // A key an action presses stands in its line as caps, the words around it
 // beside them, below the line before and inside the box.
 const sends = await draw(
