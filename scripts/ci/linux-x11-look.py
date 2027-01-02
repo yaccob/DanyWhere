@@ -1038,8 +1038,11 @@ def update(options, speech):
         json.dump(now, target, indent=1, sort_keys=True)
     changed = {k: (v if len(str(v)) < 90 else "…", now.get(k, "<gone>") if len(str(now.get(k))) < 90 else "…") for k, v in kept.items() if now.get(k, "<gone>") != v}
     say(f"settings that differ: {changed}")
-    for name in ("hold_threshold_ms", "custom_words", "append_trailing_space", "selected_model", "spoken_languages", "onboarding_completed", "post_process_mode"):
+    for name in ("hold_threshold_ms", "custom_words", "append_trailing_space", "spoken_languages", "onboarding_completed", "post_process_mode"):
         check(f"u5-setting-{name}", kept.get(name), now.get(name), kept.get(name) == now.get(name))
+    # No server is in use here, so the update marks the model as this computer's: a server set up later gets no sound unasked.
+    here = f"this-computer/{kept.get('selected_model')}"
+    check("u5-setting-selected_model", here, now.get("selected_model"), now.get("selected_model") == here)
     excluded = now["dictation_context"]["excluded_apps"]
     check("u5-setting-excluded", "Made Up Vault still excluded", "Made Up Vault" in excluded, "Made Up Vault" in excluded)
     rows = history()
