@@ -2,11 +2,11 @@ name: "Linux X11 look"
 
 # The deb and the AppImage used in an X11 session with a window manager and
 # ordinary programs (Mousepad, gedit, Firefox, KeePassXC), the update from the
-# published release, and held, quick and passed-on keys with workflows a person
-# drew (scripts/ci/linux-x11-look.py; linux-x11-look.env says which parts run
-# and with which packages). It builds nothing and
-# knows no secret; its token only reads. Its logs and pictures are public, and
-# every text in them is made up.
+# published release, held, quick and passed-on keys with workflows a person
+# drew, and the ways out of a recording no key ends
+# (scripts/ci/linux-x11-look.py; linux-x11-look.env says which parts run and
+# with which packages). It builds nothing and knows no secret; its token only
+# reads. Its logs and pictures are public, and every text in them is made up.
 on:
   push:
     branches: ["trial/linux-x11-look"]
@@ -78,6 +78,12 @@ jobs:
             kind: "deb"
             wm: "openbox"
           - part: "keys"
+            kind: "appimage"
+            wm: "xfwm4"
+          - part: "insert"
+            kind: "deb"
+            wm: "openbox"
+          - part: "insert"
             kind: "appimage"
             wm: "xfwm4"
     uses: ./.github/workflows/linux-x11-look-one.yml

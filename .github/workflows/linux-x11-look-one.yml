@@ -41,7 +41,7 @@ jobs:
         timeout-minutes: 15
         run: |
           set -euo pipefail
-          if ! bash scripts/ci/apt-install.sh xvfb xfwm4 xfce4-panel openbox x11-utils xclip xsel xdotool xterm imagemagick dbus-x11 pulseaudio pulseaudio-utils mousepad gedit keepassxc python3-xlib libfuse2t64 fonts-dejavu adwaita-icon-theme > "$RUNNER_TEMP/apt.log" 2>&1; then
+          if ! bash scripts/ci/apt-install.sh xvfb xfwm4 xfce4-panel openbox x11-utils xclip xsel xdotool xterm imagemagick dbus-x11 pulseaudio pulseaudio-utils mousepad gedit keepassxc python3-xlib python3-dbus python3-gi libfuse2t64 fonts-dejavu adwaita-icon-theme > "$RUNNER_TEMP/apt.log" 2>&1; then
             tail -40 "$RUNNER_TEMP/apt.log"
             exit 1
           fi

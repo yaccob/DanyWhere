@@ -678,7 +678,8 @@ def fresh(app, package, version):
     look.place(look.desk.find("danywhere"), 760, 60, 820, 560)
 
 
-def keys(main, options, speech):
+def opened(main, options):
+    """The session of this part, and of linux_x11_insert.py: the two editors, and the app to be installed."""
     global look, letter
     look = main
     look.options = options
@@ -690,20 +691,28 @@ def keys(main, options, speech):
     time.sleep(6)
     look.place(look.desk.find("mousepad"), 0, 40, 740, 380)
     look.place(look.desk.find("gedit"), 0, 460, 740, 420)
-    app = look.App(options.kind)
+    return look.App(options.kind)
+
+
+def let_go(app, case):
+    """Whatever a broken `case` left down goes up, and no recording of its runs into the next one."""
+    for one in ("space", "j", "k", "n", "shift", "alt", "ctrl"):
+        look.xdo("keyup", one)
+    time.sleep(1)
+    if records():
+        look.check(f"{case}-leaves-no-recording", "the microphone is free", "a recording runs", False)
+        app.quit()
+        app.start()
+
+
+def keys(main, options, speech):
+    app = opened(main, options)
     fresh(app, options.released, "0.11.1")
     look.part(old_version_loses, app, speech)
     fresh(app, options.package, options.expect)
     BASE.update(look.settings())
     for case in (x4, x5, x6, x7, x12, x9, x10, x13, x15, x8):
         look.part(case, app, speech)
-        # Whatever a broken case left down goes up, and no recording of its runs into the next one.
-        for one in ("space", "j", "k", "n", "shift", "alt", "ctrl"):
-            look.xdo("keyup", one)
-        time.sleep(1)
-        if records():
-            look.check(f"{case.__name__}-leaves-no-recording", "the microphone is free", "a recording runs", False)
-            app.quit()
-            app.start()
+        let_go(app, case.__name__)
     app.quit()
     return app

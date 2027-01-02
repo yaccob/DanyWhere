@@ -4,6 +4,7 @@
     linux-x11-look.py look   --kind deb|appimage --package <file> --speech <folder> --out <folder>
     linux-x11-look.py update --kind deb|appimage --released <file> --package <file> --speech <folder> --out <folder>
     linux-x11-look.py keys   --kind deb|appimage --released <file> --package <file> --speech <folder> --out <folder>
+    linux-x11-look.py insert --kind deb|appimage --package <file> --speech <folder> --out <folder>
 
 It runs inside a session that scripts/ci/linux-x11-look.sh starts (Xvfb, a session bus, PulseAudio with a virtual
 microphone, a window manager). Keys and clicks come from xdotool, which lies in a folder of its own (LOOK_XDOTOOL)
@@ -14,6 +15,8 @@ copied in KeePassXC, an excluded application, whole dictations by a short press 
 update: the published release installed, used and replaced by the new package the way the release's updater does it; its
 data folder as the release left it and after the first and the second start of the new version, in data-*/.
 keys: held, quick and passed-on keys, and workflows a person drew (linux_x11_keys.py), first with the published release.
+insert: a recording no key ends, ended by "Insert" and by "Cancel" in the icon's menu and on the overlay
+(linux_x11_insert.py).
 
 Every check is a line of results.json (id, expected, seen, ok) and of summary.md. Every text here is made up.
 """
@@ -34,6 +37,7 @@ import wave
 
 from Xlib import X, display as xdisplay
 
+import linux_x11_insert
 import linux_x11_keys
 
 XDOTOOL = os.environ.get("LOOK_XDOTOOL", "/opt/look/xdotool")
@@ -1071,7 +1075,7 @@ def update(options, speech):
 def main():
     global out, desk
     parser = argparse.ArgumentParser()
-    parser.add_argument("part", choices=["look", *UPDATES, "keys"])
+    parser.add_argument("part", choices=["look", *UPDATES, "keys", "insert"])
     parser.add_argument("--kind", required=True, choices=["deb", "appimage"])
     parser.add_argument("--package", required=True)
     parser.add_argument("--released")
@@ -1092,6 +1096,8 @@ def main():
     try:
         if options.part == "keys":
             app = linux_x11_keys.keys(sys.modules[__name__], options, speech)
+        elif options.part == "insert":
+            app = linux_x11_insert.insert(sys.modules[__name__], options, speech)
         else:
             app = look(options, speech) if options.part == "look" else update(options, speech)
     except Exception:
