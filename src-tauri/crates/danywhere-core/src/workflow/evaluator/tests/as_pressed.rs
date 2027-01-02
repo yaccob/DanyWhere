@@ -106,7 +106,10 @@ fn a_release_on_several_keys_comes_for_each_key_pressed() {
             run.release("f8");
             assert_eq!(run.press(keys).taken.len(), 1, "{name}");
             let taken = run.release(up).taken;
-            assert!(taken.len() == 1 && taken[0].starts_with("up"), "{name}: {taken:?}");
+            assert!(
+                taken.len() == 1 && taken[0].starts_with("up"),
+                "{name}: {taken:?}"
+            );
             assert!(run.evaluator.is_rest(&run.place), "{name}");
         }
     }
