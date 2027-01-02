@@ -338,8 +338,8 @@ describe("the form of a key that is tapped", () => {
       ].sort(),
       came: [
         `${pressed} press f9 1`,
-        "1 release f6|f9 2 discard_recording",
-        "1 time f6|f9 3",
+        "1 release f9|f6 2 discard_recording",
+        "1 time f9|f6 3",
       ].sort(),
     });
     await undo();

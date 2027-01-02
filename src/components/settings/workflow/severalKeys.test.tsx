@@ -346,7 +346,7 @@ test("in the compact diagram a key another transition into the state is on stays
   await settle();
   expect(keysOn(2, "press")).toEqual(["f7", "f8"]);
   expect(keysOn(4, "press")).toEqual(["f9 f10"]);
-  expect(keysOn(3, "release")).toEqual(["f9 f7 f10"]);
+  expect(keysOn(3, "release")).toEqual(["f7 f9 f10"]);
 });
 
 test("in the detailed diagram × takes a key from the release it stands at, whatever is pressed", async () => {
@@ -365,7 +365,49 @@ test("in the detailed diagram × takes a key from the release it stands at, what
   ]);
 });
 
-test("in the compact diagram a release that goes by the main key stays for a combination that still needs it", async () => {
+test("in the compact diagram a tap's release names what its press does, also two keys with one main key", async () => {
+  const both = () => [keysOn(2, "press")[0], keysOn(3, "release")[0]];
+  const TAPPED: Way[] = [
+    ...HIS.slice(0, 2),
+    [2, "press", "return space", 3],
+    [3, "release", "return space", 0, ENDS],
+  ];
+  await show(TAPPED, { compact: true });
+  await open("tap ↩ or Space");
+  await press(button("+ Key"));
+  await pressKeys("ShiftLeft", "Enter");
+  await settle();
+  const three = "return space shift+enter";
+  expect(both()).toEqual([three, three]);
+  await press(button("Remove “↩”"));
+  await settle();
+  expect(both()).toEqual(["space shift+enter", "space shift+enter"]);
+});
+
+test("in the compact diagram a changed key brings the release and the hold none that only another press names", async () => {
+  await show(
+    [
+      ...SHARED.slice(0, 4),
+      [4, "press", "shift+f9", 3],
+      [3, "release", "f9 f10", 0, ENDS],
+      [3, "time", "f9 f10", 5],
+    ],
+    { compact: true },
+  );
+  const both = () => [keysOn(3, "release"), keysOn(3, "time")];
+  await open("tap F9 or F10");
+  await press(button("Change Key: F10"));
+  await pressKeys("F7");
+  await settle();
+  expect(keysOn(2, "press")).toEqual(["f9 f7", "f8"]);
+  expect(both()).toEqual([["f9 f7"], ["f9 f7"]]);
+  await press(button("Remove “F7”"));
+  await settle();
+  expect(both()).toEqual([["f9"], ["f9"]]);
+  expect(keysOn(4, "press")).toEqual(["shift+f9"]);
+});
+
+test("in the compact diagram a release gets the key added to the tap, no other it lacks, and keeps its last", async () => {
   await show(
     [
       ...HIS.slice(0, 2),
@@ -374,15 +416,35 @@ test("in the compact diagram a release that goes by the main key stays for a com
     ],
     { compact: true },
   );
+  const both = () => [keysOn(2, "press")[0], keysOn(3, "release")[0]];
   await open("tap ↩ or ⇧↩");
   await press(button("Remove “↩”"));
   await settle();
-  expect(keysOn(2, "press")).toEqual(["shift+return"]);
-  expect(keysOn(3, "release")).toEqual(["return"]);
-  await press(button("Change Key: ⇧↩"));
+  expect(both()).toEqual(["return shift+return", "return"]);
+  expect(message()).toBe("Not saved: the transition needs a key.");
+  await press(button("+ Key"));
   await pressKeys("F7");
   await settle();
-  expect([keysOn(2, "press"), keysOn(3, "release")]).toEqual([["f7"], ["f7"]]);
+  expect(both()).toEqual(["return shift+return f7", "return f7"]);
+  await press(button("Remove “↩”"));
+  await settle();
+  expect(both()).toEqual(["shift+return f7", "f7"]);
+});
+
+test("a tap made of a press on several keys lets go of each of them", async () => {
+  await show([
+    ...HIS.slice(0, 2),
+    [2, "press", "return shift+return space", 0, ENDS],
+  ]);
+  await open("press ↩, ⇧↩, or Space");
+  await choose("Event", "tap");
+  await settle();
+  const all = "return shift+return space";
+  const on = (event: string) =>
+    stored.exits
+      .filter((exit) => exit.on === event && exit.keys !== "f9")
+      .map((exit) => keysOfExit(exit).join(" "));
+  expect([on("press"), on("release")]).toEqual([[all], [all]]);
 });
 
 test("in the compact diagram a new key in the place of the only one leaves the release its others", async () => {
