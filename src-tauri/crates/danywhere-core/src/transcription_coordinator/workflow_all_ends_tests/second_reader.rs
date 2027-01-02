@@ -133,7 +133,9 @@ fn ended(settings: &AppSettings, held: bool, comes: Comes, spoken: bool, end: En
     }
     assert!(desk.records(), "it began");
     if spoken {
-        desk.tap(INSTRUCT_HERE);
+        // The keys of the profile in front apply, whatever is held.
+        let front = if comes == Comes::Unheard { a } else { b };
+        desk.tap(&values(settings, front).instruction_keys[0].shortcut);
         desk.until(desk.now + 2 * HOLD_MS);
     }
     if comes == Comes::Unheard {
