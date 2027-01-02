@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Auf diesem Weg läuft {{box}} nicht. {{why}}",
         "atBoxes": "{{why}} Das betrifft {{boxes}}.",
         "short": "(läuft noch nicht)",
-        "release": "Es fehlt „{{release}}“ in {{circle}}.",
+        "release": "Es fehlt „{{release}}“ in {{circle}}, also was geschieht, wenn man die Taste dort loslässt.",
         "releaseAtRest": "In der Ruhe wäre {{key}} noch gedrückt. Lass den Übergang zu einem neuen Zustand führen; von dort führt „{{release}}“ in die Ruhe.",
         "noKeyEnds": "In {{circle}} beendet keine Taste die Aufnahme.",
         "endOfRecording": "Die Aufnahme liefe weiter. Es fehlt „{{finish}}“ oder „{{discard}}“.",
@@ -3645,7 +3645,7 @@
           "also": "Je nach Weg ist auch {{down}} gedrückt.",
           "none": "Hier ist keine Taste gedrückt, auch {{key}} nicht.",
           "holdOver": "Die Haltezeit von {{key}} ist hier schon abgelaufen.",
-          "nobodyComes": "Zu {{circle}} führt kein Übergang, der läuft."
+          "nobodyComes": "Zu {{circle}} führt kein Übergang, der läuft und auf den dieser folgen kann."
         },
         "behind": "Noch auf {{old}}:",
         "before": "Davor steht noch {{old}}:",

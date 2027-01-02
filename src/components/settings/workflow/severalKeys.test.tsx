@@ -225,7 +225,9 @@ test("“+ Key” adds one, whose missing release stands at its row and goes in 
   // Nothing goes along by itself.
   expect(keysOn(3, "release")).toEqual(["return shift+return space"]);
   const said = field().getByTestId("key-stopped");
-  expect(said.textContent).toContain("“release F5” is missing in state 3.");
+  expect(said.textContent).toContain(
+    "“release F5” is missing in state 3: what happens when the key is let go of there.",
+  );
   expect(rows()[3]).toContain("F5×");
   // The others go: the box itself says that it runs.
   expect(field().getByTestId("box-runs").textContent!.trim()).toBe("Runs.");
@@ -607,7 +609,8 @@ test("that one of several doesn't work is said at its sign, in the list, where t
     ...HIS.slice(0, 3),
     [3, "release", "return shift+return", 0, ENDS],
   ]);
-  const why = "“release Space” is missing in state 3.";
+  const why =
+    "“release Space” is missing in state 3: what happens when the key is let go of there.";
   const sign = screen
     .getByTestId("workflow-picture")
     .querySelector("[data-warning] title")!;

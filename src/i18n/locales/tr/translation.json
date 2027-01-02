@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Bu yoldan {{box}} çalışmıyor. {{why}}",
         "atBoxes": "{{why}} Bu, şunlar için geçerli: {{boxes}}.",
         "short": "(henüz çalışmıyor)",
-        "release": "{{circle}} “{{release}}” eksik.",
+        "release": "{{circle}} “{{release}}” eksik, yani tuş orada bırakıldığında ne olacağı.",
         "releaseAtRest": "Beklemede {{key}} hâlâ basılı olurdu. Geçişi yeni bir duruma götür; oradan “{{release}}” ile beklemeye geçilir.",
         "noKeyEnds": "{{circle}} hiçbir tuş kaydı bitirmiyor.",
         "endOfRecording": "Kayıt sürmeye devam ederdi. “{{finish}}” ya da “{{discard}}” eksik.",
@@ -3645,7 +3645,7 @@
           "also": "Buraya gelinen yola göre ayrıca {{down}} basılı.",
           "none": "Burada hiçbir tuş basılı değil, {{key}} tuşu da değil.",
           "holdOver": "{{key}} tuşunun basılı tutma süresi burada zaten doldu.",
-          "nobodyComes": "{{circle}} çalışan hiçbir geçiş götürmüyor."
+          "nobodyComes": "{{circle}} çalışan ve bu geçişin ardından gelebileceği hiçbir geçiş götürmüyor."
         },
         "behind": "Hâlâ {{old}} ile:",
         "before": "Bundan önce, hâlâ {{old}} ile:",

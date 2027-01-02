@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Theo đường này, {{box}} không chạy. {{why}}",
         "atBoxes": "{{why}} Điều này áp dụng cho {{boxes}}.",
         "short": "(chưa chạy)",
-        "release": "Thiếu “{{release}}” trong {{circle}}.",
+        "release": "Thiếu “{{release}}” trong {{circle}}, tức là điều xảy ra khi phím được nhả ở đó.",
         "releaseAtRest": "Khi nghỉ, {{key}} vẫn còn được nhấn. Hãy cho chuyển tiếp dẫn đến một trạng thái mới; từ đó “{{release}}” dẫn đến nghỉ.",
         "noKeyEnds": "Không phím nào kết thúc bản ghi âm trong {{circle}}.",
         "endOfRecording": "Bản ghi âm sẽ tiếp tục chạy. Còn thiếu “{{finish}}” hoặc “{{discard}}”.",
@@ -3645,7 +3645,7 @@
           "also": "Tùy đường đến đây, {{down}} cũng đang được nhấn.",
           "none": "Ở đây không có phím nào được nhấn, nên {{key}} cũng không.",
           "holdOver": "Ở đây thời gian giữ của {{key}} đã hết.",
-          "nobodyComes": "Không có chuyển tiếp nào đang chạy dẫn đến {{circle}}."
+          "nobodyComes": "Không có chuyển tiếp nào đang chạy mà chuyển tiếp này có thể theo sau dẫn đến {{circle}}."
         },
         "behind": "Vẫn dùng {{old}}:",
         "before": "Trước đó, vẫn dùng {{old}}:",

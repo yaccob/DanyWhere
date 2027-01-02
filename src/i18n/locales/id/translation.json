@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Lewat jalan ini, {{box}} tidak berjalan. {{why}}",
         "atBoxes": "{{why}} Ini berlaku untuk {{boxes}}.",
         "short": "(belum berjalan)",
-        "release": "“{{release}}” belum ada di {{circle}}.",
+        "release": "“{{release}}” belum ada di {{circle}}, yaitu apa yang terjadi bila tombol dilepas di sana.",
         "releaseAtRest": "Dalam keadaan diam, {{key}} masih akan ditekan. Arahkan transisi ke keadaan baru; dari sana “{{release}}” menuju diam.",
         "noKeyEnds": "Tidak ada tombol yang mengakhiri rekaman di {{circle}}.",
         "endOfRecording": "Rekaman akan terus berjalan. “{{finish}}” atau “{{discard}}” belum ada.",
@@ -3645,7 +3645,7 @@
           "also": "Tergantung jalan ke sini, {{down}} juga ditekan.",
           "none": "Di sini tidak ada tombol yang ditekan, jadi {{key}} juga tidak.",
           "holdOver": "Waktu tahan {{key}} sudah habis di sini.",
-          "nobodyComes": "Tidak ada transisi berjalan yang menuju {{circle}}."
+          "nobodyComes": "Tidak ada transisi berjalan yang menuju {{circle}} dan dapat diikuti oleh transisi ini."
         },
         "behind": "Masih memakai {{old}}:",
         "before": "Sebelum ini, masih memakai {{old}}:",

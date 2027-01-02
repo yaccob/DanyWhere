@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Par ce chemin, {{box}} ne fonctionne pas. {{why}}",
         "atBoxes": "{{why}} Cela concerne {{boxes}}.",
         "short": "(ne fonctionne pas encore)",
-        "release": "Il manque « {{release}} » dans {{circle}}.",
+        "release": "Il manque « {{release}} » dans {{circle}}, c'est-à-dire ce qui se passe quand la touche y est relâchée.",
         "releaseAtRest": "Au repos, {{key}} serait encore enfoncée. Faites mener la transition à un nouvel état ; de là, « {{release}} » mène au repos.",
         "noKeyEnds": "Aucune touche ne termine l'enregistrement dans {{circle}}.",
         "endOfRecording": "L'enregistrement continuerait. Il manque « {{finish}} » ou « {{discard}} ».",
@@ -3645,7 +3645,7 @@
           "also": "Selon le chemin suivi, {{down}} est aussi enfoncée ici.",
           "none": "Aucune touche n'est enfoncée ici, donc {{key}} non plus.",
           "holdOver": "La durée de maintien de {{key}} est déjà écoulée ici.",
-          "nobodyComes": "Aucune transition qui fonctionne ne mène à {{circle}}."
+          "nobodyComes": "Aucune transition qui fonctionne et que celle-ci peut suivre ne mène à {{circle}}."
         },
         "behind": "Encore avec {{old}} :",
         "before": "Avant celle-ci, encore avec {{old}} :",

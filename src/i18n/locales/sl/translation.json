@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Po tej poti se {{box}} ne izvede. {{why}}",
         "atBoxes": "{{why}} To velja za: {{boxes}}.",
         "short": "(še ne deluje)",
-        "release": "V {{circle}} manjka »{{release}}«.",
+        "release": "V {{circle}} manjka »{{release}}«, torej kaj se zgodi, ko se tipka tam spusti.",
         "releaseAtRest": "V mirovanju bi bila {{key}} še pritisnjena. Naj prehod vodi v novo stanje; od tam »{{release}}« vodi v mirovanje.",
         "noKeyEnds": "V {{circle}} nobena tipka ne konča snemanja.",
         "endOfRecording": "Snemanje bi se nadaljevalo. Manjka »{{finish}}« ali »{{discard}}«.",
@@ -3645,7 +3645,7 @@
           "also": "Odvisno od poti je pritisnjena tudi {{down}}.",
           "none": "Tu ni pritisnjena nobena tipka, torej tudi {{key}} ne.",
           "holdOver": "Čas držanja za {{key}} je tu že potekel.",
-          "nobodyComes": "V {{circle}} ne vodi noben prehod, ki deluje."
+          "nobodyComes": "V {{circle}} ne vodi noben prehod, ki deluje in mu ta lahko sledi."
         },
         "behind": "Še vedno na {{old}}:",
         "before": "Pred tem še vedno na {{old}}:",

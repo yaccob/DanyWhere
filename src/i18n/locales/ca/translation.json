@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Per aquest camí, {{box}} no funciona. {{why}}",
         "atBoxes": "{{why}} Això afecta {{boxes}}.",
         "short": "(encara no funciona)",
-        "release": "Falta «{{release}}» a {{circle}}.",
+        "release": "Falta «{{release}}» a {{circle}}, és a dir, què passa quan la tecla es deixa anar allà.",
         "releaseAtRest": "En repòs, {{key}} encara estaria premuda. Fes que la transició porti a un estat nou; des d'allà «{{release}}» porta al repòs.",
         "noKeyEnds": "A {{circle}} cap tecla no acaba l'enregistrament.",
         "endOfRecording": "L'enregistrament continuaria. Falta «{{finish}}» o «{{discard}}».",
@@ -3645,7 +3645,7 @@
           "also": "Segons el camí fins aquí, també està premuda {{down}}.",
           "none": "Aquí no hi ha cap tecla premuda, i per tant {{key}} tampoc.",
           "holdOver": "Aquí el temps de manteniment de {{key}} ja ha passat.",
-          "nobodyComes": "Cap transició que funcioni porta a {{circle}}."
+          "nobodyComes": "Cap transició que funcioni i que aquesta pugui seguir porta {{circle}}."
         },
         "behind": "Encara amb {{old}}:",
         "before": "Abans d'això, encara amb {{old}}:",

@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Por este caminho, {{box}} não funciona. {{why}}",
         "atBoxes": "{{why}} Isso se aplica a {{boxes}}.",
         "short": "(ainda não funciona)",
-        "release": "Falta “{{release}}” {{circle}}.",
+        "release": "Falta “{{release}}” {{circle}}, ou seja, o que acontece quando a tecla é solta lá.",
         "releaseAtRest": "Em repouso, {{key}} ainda estaria pressionada. Faça a transição levar a um novo estado; de lá “{{release}}” leva ao repouso.",
         "noKeyEnds": "Nenhuma tecla termina a gravação {{circle}}.",
         "endOfRecording": "A gravação continuaria. Falta “{{finish}}” ou “{{discard}}”.",
@@ -3645,7 +3645,7 @@
           "also": "Dependendo do caminho até aqui, {{down}} também está pressionada.",
           "none": "Nenhuma tecla está pressionada aqui, então {{key}} também não.",
           "holdOver": "O tempo de segurar de {{key}} já acabou aqui.",
-          "nobodyComes": "Nenhuma transição que funciona leva {{circle}}."
+          "nobodyComes": "Nenhuma transição que funciona e que esta possa seguir leva {{circle}}."
         },
         "behind": "Ainda com {{old}}:",
         "before": "Antes disso, ainda com {{old}}:",

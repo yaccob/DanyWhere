@@ -511,7 +511,9 @@ test("a missing release is said, offered and drawn only at the drawing of the st
     lacking({ kind: "release", keys: ["f5"], state: 1 }, ["w2"]),
   );
   await open("box", "press F5");
-  expect(said()).toBe("Doesn’t run yet: “release F5” is missing in state 2.");
+  expect(said()).toBe(
+    "Doesn’t run yet: “release F5” is missing in state 2: what happens when the key is let go of there.",
+  );
   const buttons = () =>
     field().queryAllByRole("button", { name: /^Add the Release/ });
   expect(buttons()).toHaveLength(1);
@@ -519,7 +521,7 @@ test("a missing release is said, offered and drawn only at the drawing of the st
   expect([elsewhere(), buttons().length]).toEqual([[], 0]);
   await open("state", "2");
   expect(elsewhere()).toEqual([
-    "“press F5” in rest (0) Doesn’t run yet: “release F5” is missing in state 2.",
+    "“press F5” in rest (0) Doesn’t run yet: “release F5” is missing in state 2: what happens when the key is let go of there.",
   ]);
   expect(buttons()).toHaveLength(1);
 });
@@ -748,7 +750,7 @@ test("a branch left loose by another target stays, and says that nobody comes th
   await settle();
   await open("box", "release F7");
   expect(said()).toBe(
-    "Doesn’t run yet: No transition that runs leads to state 3.",
+    "Doesn’t run yet: No transition that runs and that this one can follow leads to state 3.",
   );
   expect(rawTextIn()).toEqual([]);
 });
@@ -762,7 +764,7 @@ test("a state doesn't name a box that lacked something elsewhere before", async 
   // Where it is missing, the state says so without a change made.
   await open("state", "4");
   expect(elsewhere()).toEqual([
-    "“press F8” in rest (0) Doesn’t run yet: “release F8” is missing in state 4.",
+    "“press F8” in rest (0) Doesn’t run yet: “release F8” is missing in state 4: what happens when the key is let go of there.",
   ]);
 });
 
@@ -780,7 +782,7 @@ test("boxes that lack the same stand together before one sentence", async () => 
   await press(field().getByRole("button", { name: "Delete Transition" }));
   await settle();
   expect(elsewhere()).toEqual([
-    "“press F5” in rest (0), “press F5” in state 2 Doesn’t run yet: “release F5” is missing in state 1.",
+    "“press F5” in rest (0), “press F5” in state 2 Doesn’t run yet: “release F5” is missing in state 1: what happens when the key is let go of there.",
   ]);
 });
 
@@ -834,11 +836,11 @@ test("behind a box that doesn't run nothing is said of keys", async () => {
   );
   await open("box", "release F6");
   expect(said()).toBe(
-    "Doesn’t run yet: No transition that runs leads to state 2.",
+    "Doesn’t run yet: No transition that runs and that this one can follow leads to state 2.",
   );
   await open("box", "press F7");
   expect(said()).toBe(
-    "Doesn’t run yet: No transition that runs leads to state 3.",
+    "Doesn’t run yet: No transition that runs and that this one can follow leads to state 3.",
   );
 });
 

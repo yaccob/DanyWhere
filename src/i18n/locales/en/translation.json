@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "On this way {{box}} doesn’t run. {{why}}",
         "atBoxes": "{{why}} This applies to {{boxes}}.",
         "short": "(doesn’t run yet)",
-        "release": "“{{release}}” is missing in {{circle}}.",
+        "release": "“{{release}}” is missing in {{circle}}: what happens when the key is let go of there.",
         "releaseAtRest": "At rest {{key}} would still be down. Have the transition lead to a new state; from there “{{release}}” leads to rest.",
         "noKeyEnds": "No key ends the recording in {{circle}}.",
         "endOfRecording": "The recording would go on. “{{finish}}” or “{{discard}}” is missing.",
@@ -3645,7 +3645,7 @@
           "also": "Depending on the way here, {{down}} is down too.",
           "none": "No key is down here, so {{key}} isn’t either.",
           "holdOver": "The hold time of {{key}} is already over here.",
-          "nobodyComes": "No transition that runs leads to {{circle}}."
+          "nobodyComes": "No transition that runs and that this one can follow leads to {{circle}}."
         },
         "behind": "Still on {{old}}:",
         "before": "Before this, still on {{old}}:",
