@@ -1792,6 +1792,17 @@ describe("the picture stays where it is", () => {
     return {
       cameAgain: () => tell("pointerOver"),
       moves: () => tell("pointerMove", 1),
+      /** The box it lies over now. */
+      over: () =>
+        boxes().find((one) => {
+          const lies = onScreen(one.querySelector("rect")!);
+          return meet(lies, {
+            x: at.clientX,
+            y: at.clientY,
+            width: 1,
+            height: 1,
+          });
+        }),
     };
   };
   const recedes = (box: Element) => box.hasAttribute("data-aside");
@@ -1823,10 +1834,16 @@ describe("the picture stays where it is", () => {
       });
       return ok({ told: { kind: "changed" as const }, undo: null });
     });
-    // The box furthest to the right lies there after the change too.
-    const far = (box: Element) => onScreen(box.querySelector("rect")!).x;
-    const [last] = boxes().sort((a, b) => far(b) - far(a));
-    const mouse = await restingOver(last);
+    // Of the boxes in sight beside the field, the lowest of those furthest to
+    // the right: after the change another box lies there.
+    const [last] = boxes()
+      .map((box) => ({ box, lies: onScreen(box.querySelector("rect")!) }))
+      .filter(({ lies }) => inFrame(lies) && !meet(lies, fieldLies()))
+      .sort(
+        ({ lies: a }, { lies: b }) =>
+          Math.round(b.x) - Math.round(a.x) || b.y - a.y,
+      );
+    const mouse = await restingOver(last.box);
     const lay = fieldLies();
     const before = drawing();
     await press(inField().getByRole("button", { name: "Add" }));
@@ -1841,10 +1858,14 @@ describe("the picture stays where it is", () => {
     const lies = onScreen(added.querySelector("rect")!);
     expect(inFrame(lies)).toBe(true);
     expect(meet(lies, fieldLies())).toBe(false);
+    const other = mouse.over()!;
+    expect(other !== undefined && other !== added).toBe(true);
     expect(recedes(added)).toBe(false);
+    expect(recedes(other)).toBe(true);
     expect(recedes(tapped())).toBe(true);
     await mouse.moves();
     expect(recedes(added)).toBe(true);
+    expect(recedes(other)).toBe(false);
   });
 
   test("after any change the field stays on the screen, and the mouse that lies still over another box means none", async () => {
