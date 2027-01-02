@@ -164,7 +164,6 @@ impl World {
             &|_| {},
             end,
             None,
-            false,
         );
         let own = current.own();
         let found = Names {

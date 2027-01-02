@@ -12,7 +12,7 @@
 use super::EndChoice;
 use crate::key_sides::same_press;
 use crate::profiles::ProfileValues;
-use crate::workflow::{edit::own_end, phases_of, stored::check_names::MadeBy, Exit, Origin};
+use crate::workflow::edit::own_end;
 
 /// Whether `keys` mean something in `values` while they hold a recording:
 /// a start or hold shortcut of the same press, whose release the system
@@ -75,28 +75,6 @@ pub fn followed(read: &ProfileValues, own: &ProfileValues, end: &EndChoice) -> O
     let mut there = there.iter();
     let there = there.find(|one| same(&one.shortcut, &key.shortcut))?;
     Some(of(there.id.clone()))
-}
-
-/// What the key of `taken`, an exit of another profile's workflow, ends a recording
-/// as in the workflow of `own` at the same event. Of several there first as one that ends
-/// what is recorded, the instruction where `spoken`, then as the one of the lowest state;
-/// a dictation never as an instruction nobody spoke. `None` where it ends none there.
-/// This is for a run that stays in the workflow it began in: one that goes on in `own`'s
-/// (`counterpart` in `transcription_coordinator/by_rules/switch.rs`) ends by the same rule
-/// as the state it stands in says.
-pub fn at_event(own: &ProfileValues, taken: &Exit, spoken: bool, by: &MadeBy) -> Option<EndChoice> {
-    let made = crate::workflow::make(own, by.hold_ms, by.platform, by.library).made;
-    let phases = phases_of(&made.workflow);
-    let key = taken.keys.as_deref()?;
-    let same_key = |one: &Exit| one.keys.as_deref().is_some_and(|it| same_press(it, key));
-    let of_another = |one: &Exit| !phases.ended_by(one).contains(&spoken);
-    let same = |one: &&Exit| one.on == taken.on && same_key(one) && (spoken || !of_another(one));
-    let ends = |one: &Exit| match made.origins.get(&one.id)? {
-        Origin::Ends(end) => Some(((of_another(one), one.from), end.clone())),
-        _ => None,
-    };
-    let there = made.workflow.exits.iter().filter(same).filter_map(ends);
-    Some(there.min_by_key(|(comes, _)| *comes)?.1)
 }
 
 /// Whether the end of a box's own `exit` of `start` isn't one of `other`,

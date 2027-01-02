@@ -737,7 +737,7 @@ fn ends_as_its_key_does(orders: [(&str, [bool; 2]); 2]) {
                 let last = desk.shared.app().ended.last().cloned();
                 let (end, ended, _) = last.unwrap_or_else(|| panic!("{name}: it runs on"));
                 let ways = there.map(|there| there.then_some(&work));
-                let end = in_the_profile_it_ends_in(&settings, ways, &end, ended.as_ref(), false);
+                let end = in_the_profile_it_ends_in(&settings, ways, &end, ended.as_ref());
                 assert_eq!(end, EndChoice::Held(id), "{name}");
                 assert_eq!(desk.differed(), 0, "{name}");
             }

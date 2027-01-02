@@ -1403,7 +1403,6 @@ pub fn stop_transcription(
                     },
                     end,
                     ended.as_ref(),
-                    instruction.is_some(),
                 )
             });
         let end = &settled.end;

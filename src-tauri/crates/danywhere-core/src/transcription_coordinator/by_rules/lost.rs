@@ -100,7 +100,7 @@ impl ByRules {
         let its_release = Again::TheMissingRelease {
             after_ms: ready.quiet_for(keys),
         };
-        match (waiting, self.held_since_it_waited) {
+        match (waiting, self.runs.as_ref().is_some_and(|runs| runs.waited)) {
             (true, _) => Again::PassedOver,
             (_, true) if !ready.ends_somewhere(keys) => Again::PassedOver,
             _ if ready.knows(keys) => its_release,

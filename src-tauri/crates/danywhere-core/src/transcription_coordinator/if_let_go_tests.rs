@@ -214,7 +214,6 @@ fn ends_and_names(settings: &AppSettings) -> (Option<String>, Option<OverlayProf
         &|_| {},
         &end,
         None,
-        false,
     );
     (current.own().map(|own| own.id), named)
 }

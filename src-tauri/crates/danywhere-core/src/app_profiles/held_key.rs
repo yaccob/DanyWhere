@@ -8,6 +8,9 @@
 //! the other one has no circle of the same meaning (`workflow::same_state`);
 //! what becomes of the text, the profile in front says
 //! (`app_profiles::settle_at_end`).
+//! Only the coordinator needs it: the run by the workflow's rules takes the keys
+//! in front at once and asks the workflow a key was pressed in as it goes up
+//! (`transcription_coordinator/by_rules/switch.rs`).
 //! Where the key means something in the profile in front, nothing is kept:
 //! that profile's keys apply, as before. An instruction key that cut the
 //! recording holds it the same way until the dictation ends
@@ -19,6 +22,7 @@ use std::sync::Mutex;
 
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
+use crate::workflow::complete::switched_on;
 
 /// A key down that holds the recording: its combination as stored, and
 /// what it is there.
@@ -167,7 +171,7 @@ impl HeldKey {
             return layer_now;
         };
         let now = ProfileValues::from_settings(settings_now);
-        if keys.iter().all(|key| key.means_something(&now)) {
+        if switched_on() || keys.iter().all(|key| key.means_something(&now)) {
             return layer_now;
         }
         self.1
@@ -187,7 +191,7 @@ impl HeldKey {
             return settings_now;
         };
         let now = ProfileValues::from_settings(&settings_now);
-        if keys.iter().all(|key| key.means_something(&now)) {
+        if switched_on() || keys.iter().all(|key| key.means_something(&now)) {
             return settings_now;
         }
         super::with_values(stored, Some(began))
@@ -197,6 +201,7 @@ impl HeldKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::transcription_coordinator::DecidedBy;
 
     fn stored_with_mail(mail: impl FnOnce(&mut ProfileValues)) -> (AppSettings, AppSettings) {
         let facts = crate::settings::SystemFacts {
@@ -219,6 +224,7 @@ mod tests {
 
     #[test]
     fn a_held_key_that_means_nothing_in_front_keeps_the_keys_it_began_with() {
+        let _back = DecidedBy::Coordinator.decides_here();
         let (stored, in_mail) = stored_with_mail(|values| {
             values.hold_keys.clear();
             values.start_keys[0].shortcut = "f5".to_string();
@@ -239,6 +245,7 @@ mod tests {
 
     #[test]
     fn the_layer_of_the_keys_is_the_one_a_held_key_keeps_and_after_its_lock_the_one_in_front() {
+        let _back = DecidedBy::Coordinator.decides_here();
         // Its workflow and its layer are of one profile, so that the run
         // keeps a change of that layer and follows a real switch after
         // the lock (A239, 4).
@@ -256,6 +263,7 @@ mod tests {
 
     #[test]
     fn a_held_key_that_means_something_in_front_has_the_layer_in_front() {
+        let _back = DecidedBy::Coordinator.decides_here();
         let (stored, in_mail) = stored_with_mail(|values| {
             values.end_keys[0].shortcut = "f6".to_string();
         });
@@ -267,6 +275,7 @@ mod tests {
 
     #[test]
     fn a_held_key_that_means_something_in_front_takes_its_keys() {
+        let _back = DecidedBy::Coordinator.decides_here();
         let (stored, in_mail) = stored_with_mail(|values| {
             values.end_keys[0].shortcut = "f6".to_string();
         });
@@ -278,6 +287,7 @@ mod tests {
 
     #[test]
     fn a_start_shortcut_s_press_alone_holds_nothing() {
+        let _back = DecidedBy::Coordinator.decides_here();
         let (stored, in_mail) = stored_with_mail(|values| {
             values.hold_keys.clear();
             values.start_keys.clear();
@@ -292,6 +302,7 @@ mod tests {
 
     #[test]
     fn an_instruction_key_that_means_nothing_in_front_keeps_the_keys_it_began_with() {
+        let _back = DecidedBy::Coordinator.decides_here();
         // A239, 4 for the instruction: ⇥ cut the recording, Mail has no
         // instruction key on it; its release still sends the dictation.
         let (stored, in_mail) = stored_with_mail(|values| values.instruction_keys.clear());
@@ -320,6 +331,7 @@ mod tests {
 
     #[test]
     fn an_instruction_key_beside_a_held_key_keeps_the_keys_while_either_means_nothing() {
+        let _back = DecidedBy::Coordinator.decides_here();
         // ⌃Space holds, ⇥ cut; Mail has ⌃Space but no ⇥: the keys stay
         // those it began with, and so they do the other way round.
         let (stored, in_mail) = stored_with_mail(|values| values.instruction_keys.clear());
@@ -348,6 +360,7 @@ mod tests {
 
     #[test]
     fn a_lock_lets_go_of_the_held_key_and_keeps_the_instruction_key() {
+        let _back = DecidedBy::Coordinator.decides_here();
         let (stored, in_mail) = stored_with_mail(|values| {
             values.instruction_keys.clear();
             values.hold_keys.clear();
@@ -375,6 +388,7 @@ mod tests {
 
     #[test]
     fn a_tapped_instruction_key_lets_the_keys_follow_the_profile_in_front() {
+        let _back = DecidedBy::Coordinator.decides_here();
         let (stored, in_mail) = stored_with_mail(|values| values.instruction_keys.clear());
         let began = ProfileValues::from_settings(&stored);
         let tab_id = began.instruction_keys[0].id.clone();
@@ -412,6 +426,7 @@ mod tests {
 
     #[test]
     fn an_id_that_is_no_instruction_key_holds_nothing_as_one() {
+        let _back = DecidedBy::Coordinator.decides_here();
         let (stored, in_mail) = stored_with_mail(|values| values.instruction_keys.clear());
         let held = HeldKey::default();
         assert!(!held.instruction_holds("gone", ProfileValues::from_settings(&stored)));
@@ -420,5 +435,18 @@ mod tests {
         assert!(ProfileValues::from_settings(&keys)
             .instruction_keys
             .is_empty());
+    }
+    #[test]
+    fn by_the_rules_the_keys_in_front_apply_though_a_key_is_held() {
+        let (stored, in_mail) = stored_with_mail(|values| {
+            values.hold_keys.clear();
+            values.start_keys[0].shortcut = "f5".to_string();
+        });
+        let held = HeldKey::default();
+        assert!(held.holds("ctrl+space", ProfileValues::from_settings(&stored)));
+        held.began_in("default");
+        assert_eq!(held.keys_layer(&in_mail, "mail".to_string()), "mail");
+        let keys = held.keys_settings(&stored, in_mail);
+        assert!(!holds_on(&keys, "ctrl+space") && holds_on(&keys, "f5"));
     }
 }

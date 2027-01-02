@@ -249,9 +249,6 @@ pub(super) struct ByRules {
     homes: Homes,
     /// The workflow the start that waits was asked for in.
     asked_in: Option<Arc<Ready>>,
-    /// The recording waited, and its key is down since: the workflow it was
-    /// asked for in decides until that is up.
-    held_since_it_waited: bool,
     /// The recording that belongs to no workflow.
     own: Option<Own>,
     /// The workflow the key or the service was read in that the recording began
@@ -296,7 +293,6 @@ impl Default for ByRules {
             place: Place::rest(),
             homes: Homes::default(),
             asked_in: None,
-            held_since_it_waited: false,
             own: None,
             begun_in: None,
             way_out: false,
@@ -424,10 +420,11 @@ impl ByRules {
     }
 
     /// Whether a key holds the recording: letting go of the keys down, now
-    /// or once their hold times passed, ends it.
+    /// or once their hold times passed, ends it, here or where it was pressed.
     fn is_held(&self) -> bool {
-        let ready = self.ready.as_ref();
-        ready.is_some_and(|ready| ready.is_held(&self.place, false, None))
+        let held = self.homes.held.as_ref();
+        held.is_some_and(|(ready, _, place)| ready.is_held(place))
+            || (self.ready.as_ref()).is_some_and(|ready| ready.is_held(&self.place))
     }
 
     /// The state it is in, one that only waits for a release too.
@@ -533,7 +530,6 @@ impl ByRules {
                 self.session = None;
                 if let Some(nr) = self.at_work.take() {
                     let orders = self.orders.worked(nr);
-                    self.held_since_it_waited = !orders.is_empty();
                     self.carry_out(orders, effects);
                     // Nothing was recorded until now.
                     if let Some(runs) = &mut self.runs {
@@ -587,6 +583,7 @@ impl ByRules {
             self.happens(&Happening::Release(keys), at_ms, effects);
         }
         self.waits_no_more_for(event);
+        self.is_let_go_of(event, at_ms);
         let Some(ready) = self.ready.clone() else {
             // Whoever cancels is heard before any key was, too.
             if *event == Happening::Cancel {
@@ -629,7 +626,9 @@ impl ByRules {
         }
         self.note_hold(&answer);
         self.stands_after(answer);
-        self.homes.moved();
+        if !nothing {
+            self.homes.moved();
+        }
         let at = effects.len();
         self.carry_out(orders, effects);
         // An end shows what it ends itself (`EffectRunner::stop`), not before:

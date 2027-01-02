@@ -6,6 +6,8 @@
 //! goes on hearing the releases of its keys. During a recording the other
 //! one's keys apply at once, in its state that means the same
 //! ([`ByRules::counterpart`]), so that its keys end it, whatever is recorded.
+//! The workflow it was in is asked only as the keys go up that were down then
+//! ([`ByRules::is_let_go_of`]): the key that holds a recording always ends it.
 //! The changed workflow of the same layer applies after the recording.
 
 use super::*;
@@ -15,6 +17,9 @@ use crate::workflow::keys_at::StatePhase;
 
 /// The workflow whose keys apply, with its layer.
 type Applies = (Arc<Kept>, Option<String>);
+
+/// Where the run was: in which workflow, its layer and the place.
+type Stood = (Arc<Ready>, Option<String>, Place);
 
 /// Where the workflows are whose keys don't apply.
 #[derive(Debug, Clone, Default)]
@@ -28,7 +33,10 @@ pub(super) struct Homes {
     is_followed: bool,
     /// Where the run was before its workflow changed during the recording,
     /// until something happens in the new one.
-    before: Option<(Arc<Ready>, Option<String>, Place)>,
+    before: Option<Stood>,
+    /// Where a key holds the recording in the workflow it was pressed in, while
+    /// another one's keys apply.
+    pub(super) held: Option<Stood>,
 }
 
 fn same_workflow(a: &Arc<Kept>, b: &Arc<Kept>) -> bool {
@@ -54,7 +62,8 @@ impl Homes {
 
     /// Where each of them is.
     pub(super) fn places(&mut self) -> impl Iterator<Item = &mut Place> {
-        let before = self.before.iter_mut().map(|(_, _, place)| place);
+        let before = self.before.iter_mut().chain(&mut self.held);
+        let before = before.map(|(_, _, place)| place);
         self.homes.iter_mut().map(|(_, place)| place).chain(before)
     }
 
@@ -167,9 +176,7 @@ impl ByRules {
     /// Takes up the workflow that applies, as far as it can now; `newly` is
     /// the one that does from now on.
     pub(super) fn applies(&mut self, newly: Option<Applies>) {
-        // During a recording another one is taken up only when it is said.
-        let anew = newly.is_some();
-        if anew {
+        if newly.is_some() {
             self.homes.applies = newly;
         }
         let Some((kept, layer)) = self.homes.applies.clone() else {
@@ -177,13 +184,8 @@ impl ByRules {
         };
         // A start that waits belongs to the workflow it was asked for in, and
         // its key's release means what it means there.
-        let waits = matches!(self.orders.recorder(), Recorder::Waits(_));
-        let held = self.place.down.iter().any(|down| down.began);
-        self.held_since_it_waited &= held;
-        if self.records() && (waits || self.held_since_it_waited || !anew) {
-            if waits && anew {
-                self.homes.knows(&kept);
-            }
+        if self.records() && matches!(self.orders.recorder(), Recorder::Waits(_)) {
+            self.homes.knows(&kept);
             return;
         }
         let same_layer = self.layer == layer;
@@ -269,8 +271,10 @@ impl ByRules {
     /// The run is at `place` of its workflow from now on.
     pub(super) fn stands_at(&mut self, place: Place) {
         self.place = place;
+        let records = self.records();
+        self.homes.held.take_if(|_| !records);
         // A press after a lost release holds on while something is recorded.
-        self.reports.set_lost_release(match self.records() {
+        self.reports.set_lost_release(match records {
             true => LostRelease::StillHeld,
             false => LostRelease::ReleaseFirst,
         });
@@ -294,7 +298,10 @@ impl ByRules {
                 let mut down = self.place.down.iter();
                 holds && down.any(|down| down.began && down.reported == keys)
             };
-            let waits = ready.evaluator.release_waits(&self.place);
+            let held = self.homes.held.iter();
+            let held = held.flat_map(|(ready, _, place)| ready.evaluator.release_waits(place));
+            let waits = held.chain(ready.evaluator.release_waits(&self.place));
+            let waits: Vec<_> = waits.collect();
             let waits = waits.iter().map(|(keys, waits)| match goes_on(keys) {
                 true => (keys.as_str(), Waits::Long),
                 false => (keys.as_str(), *waits),
@@ -309,9 +316,11 @@ impl ByRules {
             return;
         };
         // Back again with nothing between: where it was.
-        let is_back =
-            |before: &mut (Arc<Ready>, Option<String>, Place)| same_workflow(&before.0.kept, kept);
-        if let Some((before, layer, place)) = self.homes.before.take_if(is_back) {
+        let is_back = |before: &mut Stood| same_workflow(&before.0.kept, kept);
+        if let Some(before) = self.homes.before.take_if(is_back) {
+            // With the keys that went up meanwhile.
+            let held = self.homes.held.take_if(is_back);
+            let (before, layer, place) = held.unwrap_or(before);
             self.ready = Some(before);
             self.layer = layer;
             self.stands_at(place);
@@ -329,13 +338,44 @@ impl ByRules {
         for keys in &let_go {
             self.reports.let_go(keys);
         }
-        let origin = at_the_origin(&self.place);
-        let before = (ready.clone(), self.layer.take(), self.place.clone());
+        let before = (ready, self.layer.clone(), self.place.clone());
+        if self.is_held() {
+            self.homes.held.get_or_insert(before.clone());
+        }
         self.homes.before.get_or_insert(before);
-        self.homes.put(ready, origin);
-        self.ready = Some(other);
+        self.moves_to((other, layer, place));
+    }
+
+    /// The run is there from now on, and the workflow it was in where its
+    /// recording came from.
+    fn moves_to(&mut self, (ready, layer, place): Stood) {
+        if let Some(before) = self.ready.replace(ready) {
+            self.homes.put(before, at_the_origin(&self.place));
+        }
         self.layer = layer;
         self.stands_at(place);
+    }
+
+    /// A key goes up that may hold the recording since before these keys
+    /// applied. Where that ends it in the workflow it was pressed in and brings
+    /// no text in this one, the run is back there for it.
+    pub(super) fn is_let_go_of(&mut self, event: &Happening, at_ms: u64) {
+        let (Happening::Release(_), Some(ready)) = (event, &self.ready) else {
+            return;
+        };
+        let here = ready.evaluator.step(&self.place, event, at_ms);
+        let stops = |act: &Act| act.step.action == Action::StopRecording;
+        let ends_it = |(ready, _, place): &mut Stood| {
+            let after = ready.evaluator.step(place, event, at_ms).place;
+            let ends = !after.records() && !here.acts.iter().any(stops);
+            if !ends {
+                *place = after;
+            }
+            ends
+        };
+        if let Some(held) = self.homes.held.take_if(ends_it) {
+            self.moves_to(held);
+        }
     }
 
     /// The place of `other` that means what the run's does in `here`: the
@@ -345,29 +385,18 @@ impl ByRules {
     /// for one), it is where that records what it has, and the instruction goes
     /// along with the end: the keys that apply end every recording that shows.
     /// Another combination on the same main key is another key: what it holds
-    /// may be let go of differently. A recording that ends as the keys down go
-    /// up goes on only where its text comes of that, and one the key that began
-    /// it holds only where it comes of letting go of that one: elsewhere it
-    /// would run on unnoticed, or be dropped. None where there is none, or where
-    /// the key that holds the recording or one held back would be left out: then
-    /// it ends in the workflow it is in, and `at_event` (`end_keys/followed.rs`)
-    /// says by the same rule as what it ends in `other`.
+    /// may be let go of differently. None where there is none: a secret
+    /// recording stays where it is until it shows.
     /// Cancelled there, the recording leads back to `home`, where `other` is
     /// now, whose keys are down in it as well.
     fn counterpart(&self, other: &Ready, home: &Place) -> Option<(Place, Vec<String>)> {
         let mine = &self.place;
         let same = crate::key_sides::same_press;
         let of = |keys: &str| mine.down.iter().find(|down| same(&down.keys, keys));
-        let held = self.is_held();
-        let here = self.ready.as_ref()?;
-        let holds = |down: &&Down| down.began && here.is_held(mine, false, Some(&down.keys));
-        let by = mine.down.iter().find(holds).map(|down| down.keys.as_str());
         let shows = |place: &Place| StatePhase::from(place.recording) != StatePhase::Secret;
         let alike = other.places().iter().filter(|place| {
             let mut down = place.down.iter();
-            (place.recording == mine.recording || shows(place) && shows(mine))
-                && down.all(|down| of(&down.keys).is_some())
-                && (!held || other.is_held(place, true, by))
+            shows(place) && shows(mine) && down.all(|down| of(&down.keys).is_some())
         });
         let best = alike.min_by_key(|place| {
             let as_now = place.down.iter();
@@ -395,13 +424,8 @@ impl ByRules {
             if known {
                 continue;
             }
-            // The key that holds the recording ends it when it goes up, also
-            // where the profile in front doesn't know it
-            // (`app_profiles::HeldKey` keeps its keys as long).
-            if down.held_back || (down.began && held) {
-                return None;
-            }
-            if !home.down.iter().any(|known| same(&known.keys, &down.keys)) {
+            // The release of one that holds the recording is still to come.
+            if !self.is_held() && !home.down.iter().any(|known| same(&known.keys, &down.keys)) {
                 let_go.push(down.keys.clone());
             }
         }
@@ -423,13 +447,8 @@ const MOST_PLACES: usize = 5_000;
 
 impl Ready {
     /// Whether a key holds the recording at `place`: letting go of the keys
-    /// down, now or once their hold times passed, ends it, `with_text` only
-    /// where its text comes of that, and `by` a key only where letting go of that
-    /// one does.
-    pub(super) fn is_held(&self, place: &Place, with_text: bool, by: Option<&str>) -> bool {
-        let stops = |act: &Act| act.step.action == Action::StopRecording;
-        let counts =
-            |after: &Answer| after.place.records() || !with_text || after.acts.iter().any(stops);
+    /// down, now or once their hold times passed, ends it.
+    pub(super) fn is_held(&self, place: &Place) -> bool {
         let mut open = vec![place.clone()];
         while let Some(place) = open.pop() {
             if !place.records() {
@@ -440,9 +459,7 @@ impl Ready {
                 let up = after(Happening::Release(down.keys.clone()));
                 let held = after(Happening::Hold(down.keys.clone()));
                 let held = Some(held).filter(|held| !held.taken.is_empty());
-                let ends = by.is_none_or(|by| crate::key_sides::same_press(by, &down.keys));
-                let ways = [Some(up), held].into_iter().flatten().filter(counts);
-                let ways = ways.filter(|after| ends || after.place.records());
+                let ways = [Some(up), held].into_iter().flatten();
                 open.extend(ways.map(|after| after.place));
             }
         }

@@ -7,18 +7,18 @@
 //!
 //! An end counts as it was read, in the profile whose workflow said it. Only
 //! where a key made it in the workflow of another profile than the one the
-//! dictation ends in is it followed there, once, by what that key did
-//! (`end_keys::at_event`, [`in_the_profile_it_ends_in`]).
+//! dictation ends in is it followed there, once ([`in_the_profile_it_ends_in`]):
+//! the key that held the recording went up, which means nothing there.
 
 use super::{choose_at_end, CurrentDictation, DictationProfile};
-use crate::end_keys::{at_event, followed, EndChoice};
+use crate::end_keys::{followed, EndChoice};
 use crate::profiles::ProfileValues;
 use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
 use crate::start_keys::service_end;
 use crate::surface::Surface;
 use crate::workflow::complete::switched_on;
-use crate::workflow::stored::check_names::{End, MadeBy};
+use crate::workflow::stored::check_names::End;
 use crate::workflow::{Followed, On};
 
 /// Chooses the dictation's profile again from the stored settings and the
@@ -27,9 +27,7 @@ use crate::workflow::{Followed, On};
 /// the run its sign asks about, and `transcribe_whole_with` gets the model
 /// the recording is transcribed with where the transcription differs (a
 /// live decode made with the start's values no longer fits). `end` is how the
-/// recording ended, `ended` the exit it took, in the workflow the run was in, `spoken`
-/// whether that was the spoken instruction.
-#[allow(clippy::too_many_arguments)]
+/// recording ended, `ended` the exit it took, in the workflow the run was in.
 pub fn settle_at_end(
     stored: &AppSettings,
     current: &CurrentDictation,
@@ -38,12 +36,11 @@ pub fn settle_at_end(
     transcribe_whole_with: &dyn Fn(&str),
     end: &EndChoice,
     ended: Option<&(Followed, String)>,
-    spoken: bool,
 ) -> Settled {
     let start = current.own();
     let change = choose_at_end(stored, start.as_ref(), frontmost);
     let own = (change.as_ref()).map_or(start.as_ref(), |change| change.own.as_ref());
-    let end = in_the_profile_it_ends_in(stored, [start.as_ref(), own], end, ended, spoken);
+    let end = in_the_profile_it_ends_in(stored, [start.as_ref(), own], end, ended);
     let Some(change) = change else {
         return Settled {
             transcription_differs: false,
@@ -77,10 +74,9 @@ pub fn settle_at_end(
 /// `start` (`None` for either: the active one). It was read there where no key
 /// made it (a command, a service, a button), or where the workflow it took its
 /// exit in (`ended`; an empty one where the key has none there) is that
-/// profile's: then it counts as it is. Else it is what the same event of the same
-/// key ends one as there while the same is recorded, the instruction where `spoken`;
-/// where it took no exit, the end of that key's entry. Where
-/// that means nothing there, the profile it was read in only said that the key ends
+/// profile's: then it counts as it is. Else it is the end of that key's entry there.
+/// Where that means nothing there, as letting go of a key does that the run asked the
+/// workflow in front about first, the profile it was read in only said that the key ends
 /// the recording, and the end is `own`'s (A526): letting go of a key as letting go
 /// of its first hold shortcut, with all that says (A569, A578), a press, and letting
 /// go where it has none, as its first start shortcut, by no key of it
@@ -91,7 +87,6 @@ pub(crate) fn in_the_profile_it_ends_in(
     [start, own]: [Option<&DictationProfile>; 2],
     end: &EndChoice,
     ended: Option<&(Followed, String)>,
-    spoken: bool,
 ) -> EndChoice {
     // With the workflow a profile that follows the defaults' stores no copy of.
     let values_of = |profile: Option<&DictationProfile>| {
@@ -118,11 +113,8 @@ pub(crate) fn in_the_profile_it_ends_in(
     };
     let own = values_of(own);
     let taken = elsewhere.and(taken);
-    let there = match taken {
-        Some(taken) => at_event(&own, taken, spoken, &MadeBy::of(stored)),
-        None => followed(&read, &own, end),
-    };
-    if let Some(end) = there {
+    let went_up = taken.is_some_and(|taken| taken.on == On::Release);
+    if let Some(end) = followed(&read, &own, end).filter(|_| !went_up) {
         return end;
     }
     let by_kind = matches!(end, EndChoice::Held(_) | EndChoice::Instruction(_));
@@ -229,7 +221,6 @@ mod tests {
                 &|model| loaded.borrow_mut().push(model.to_string()),
                 &EndChoice::InsertOnly,
                 None,
-                false,
             );
             assert!(settled.transcription_differs);
             assert_eq!(loaded.into_inner(), vec![mail.clone()]);
@@ -253,7 +244,6 @@ mod tests {
             &|_| panic!("nothing loads"),
             &EndChoice::InsertOnly,
             None,
-            false,
         );
         assert!(!settled.transcription_differs);
         assert_eq!(board.told(), vec![]);
@@ -329,7 +319,6 @@ mod tests {
             &|_| {},
             &EndChoice::Held(held.clone()),
             taken(&settings, &EndChoice::Held(held)).as_ref(),
-            false,
         );
         assert_eq!(settled.end, EndChoice::Held(there));
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
@@ -355,7 +344,6 @@ mod tests {
             &|_| {},
             &EndChoice::Held(held.clone()),
             taken(&settings, &EndChoice::Held(held)).as_ref(),
-            false,
         );
         let mail = current.own().expect("Mail's").values;
         let first = EndChoice::Held(mail.hold_keys[0].id.clone());
@@ -394,7 +382,6 @@ mod tests {
             &|_| {},
             &held,
             taken(&settings, &held).as_ref(),
-            false,
         );
         assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
     }
