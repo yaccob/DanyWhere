@@ -779,6 +779,30 @@ describe("the end of a recording", () => {
     ]);
   });
 
+  test("it names no other transition, also where the spoken instruction was chosen before it; only that one does", async () => {
+    const CUTS = ["stop_recording", "recognize", "start_instruction"];
+    const workflow = made([...RUNS, [4, "press", "tab", 5, CUTS]], DICTATE);
+    const cuts = workflow.exits.find(({ keys }) => keys === "tab")!.id;
+    for (const [of, like] of [
+      [["an end"], null],
+      [["the instruction"], cuts],
+      [["the instruction", "an end"], null],
+    ] as const) {
+      await ending(workflow);
+      const spoken = (await optionsOf(DOES)).filter((does) =>
+        does!.includes("start instruction recording"),
+      );
+      expect(spoken.length).toBe(1);
+      for (const one of of)
+        await choose(DOES, one === "an end" ? FINISHES : spoken[0]!);
+      await choose(TARGET, "state 2 · Dictate");
+      await add();
+      expect(JSON.stringify(edits())).toContain(
+        `"like":${JSON.stringify(like)}`,
+      );
+    }
+  });
+
   test("a spoken instruction is post-processed as well, without being asked about", async () => {
     await show(made(TAPPED, DICTATE));
     await openNew("Dictate");

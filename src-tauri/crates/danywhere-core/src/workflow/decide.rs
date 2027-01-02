@@ -157,7 +157,11 @@ pub fn decisions(
 /// What to carry out for `exit`, by its steps alone: where it runs, they say
 /// whether something was recorded before it.
 pub fn of_exit(made: &Made, exit: &Exit) -> Result<Vec<Decision>, Unnamed> {
-    let origin = made.origins.get(&exit.id);
+    by(made.origins.get(&exit.id), exit)
+}
+
+/// What to carry out for `exit` where it stands for `origin`.
+pub(super) fn by(origin: Option<&Origin>, exit: &Exit) -> Result<Vec<Decision>, Unnamed> {
     let unnamed = || Unnamed {
         exit: exit.id.clone(),
     };
