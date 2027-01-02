@@ -357,24 +357,24 @@ impl ByRules {
     }
 
     /// A key goes up that may hold the recording since before these keys
-    /// applied. Where that ends it in the workflow it was pressed in and brings
-    /// no text in this one, the run is back there for it.
+    /// applied. Where that ends it in the workflow it was pressed in, and in this
+    /// one brings no text and leaves no other key that holds it, the run is back
+    /// there for it.
     pub(super) fn is_let_go_of(&mut self, event: &Happening, at_ms: u64) {
         let (Happening::Release(_), Some(ready)) = (event, &self.ready) else {
             return;
         };
         let here = ready.evaluator.step(&self.place, event, at_ms);
         let stops = |act: &Act| act.step.action == Action::StopRecording;
-        let ends_it = |(ready, _, place): &mut Stood| {
-            let after = ready.evaluator.step(place, event, at_ms).place;
-            let ends = !after.records() && !here.acts.iter().any(stops);
-            if !ends {
-                *place = after;
-            }
-            ends
+        let goes_on = here.place.records() && ready.is_held(&here.place);
+        let Some((held, layer, place)) = self.homes.held.take() else {
+            return;
         };
-        if let Some(held) = self.homes.held.take_if(ends_it) {
-            self.moves_to(held);
+        let after = held.evaluator.step(&place, event, at_ms).place;
+        if after.records() {
+            self.homes.held = Some((held, layer, after));
+        } else if !goes_on && !here.acts.iter().any(stops) {
+            self.moves_to((held, layer, place));
         }
     }
 
