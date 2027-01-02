@@ -22,11 +22,15 @@ use danywhere_core::live_preview::PreviewStream;
 use danywhere_core::recognition::Engine;
 use danywhere_core::settings::AppSettings;
 
+/// DanyWhere: a frame, and whether the recording might end on this computer in
+/// the profile in front as it was spoken (`may_end_here`).
+type SpokenFrame = (Vec<f32>, bool);
+
 /// Commands sent to the streaming worker thread. Audio frames and the finalize
 /// request travel the same channel so FIFO ordering guarantees every fed frame
 /// is processed before finalize runs.
 enum StreamCmd {
-    Feed(Vec<f32>),
+    Feed(SpokenFrame),
     /// Flush the live decode and reply with what it decoded, or `None` if
     /// there is no usable live result (caller should fall back to batch
     /// transcription). `Err(Cancelled)` if the finalize itself was cancelled.
@@ -75,7 +79,7 @@ pub struct StreamRouter {
     /// server until it is a dictation ([`held_back`](super::held_back)),
     /// in memory only; `None` while nothing is held back. Its lock is
     /// taken before the preview's.
-    held: Mutex<Option<Vec<Vec<f32>>>>,
+    held: Mutex<Option<Vec<SpokenFrame>>>,
     /// True while frames are held back; checked before its lock.
     holding: AtomicBool,
     /// DanyWhere: whether the next stream holds back what would go to a
@@ -173,8 +177,8 @@ impl StreamRouter {
                     frames.len()
                 );
             }
-            for frame in &frames {
-                self.show(preview.as_mut(), frame);
+            for (frame, here) in &frames {
+                self.show(preview.as_mut(), frame, *here);
             }
         }
         self.holding.store(false, Ordering::Release);
@@ -183,10 +187,11 @@ impl StreamRouter {
         true
     }
 
-    /// DanyWhere: hands `frame` to `preview`, but for one in a server while the
-    /// recording may end on this computer.
-    fn show(&self, preview: &mut dyn PreviewStream, frame: &[f32]) {
-        if !(self.may_end_here.load(Ordering::Acquire) && preview.through_server()) {
+    /// DanyWhere: hands `frame` to `preview`, but for one in a server where the
+    /// recording might end `here` as it was spoken, or may now.
+    fn show(&self, preview: &mut dyn PreviewStream, frame: &[f32], here: bool) {
+        let here = here || self.may_end_here.load(Ordering::Acquire);
+        if !(here && preview.through_server()) {
             preview.feed(frame);
         }
     }
@@ -238,13 +243,14 @@ impl LiveFrames for StreamRouter {
     /// Forward a 16 kHz frame to the active streaming worker. Cheap no-op (a
     /// single relaxed atomic load) when no stream is pending.
     fn feed(&self, frame: &[f32]) {
+        let here = self.may_end_here.load(Ordering::Acquire);
         // DanyWhere: held back for a preview in a server that begins once
         // the recording is a dictation; under the lock its flush takes, so
         // no frame falls between the held ones and the preview.
         let mut kept = false;
         if self.holding.load(Ordering::Acquire) {
             if let Some(frames) = self.held.lock().unwrap().as_mut() {
-                frames.push(frame.to_vec());
+                frames.push((frame.to_vec(), here));
                 kept = true;
             }
         }
@@ -252,14 +258,14 @@ impl LiveFrames for StreamRouter {
         // frame for its helper.
         if !kept && self.previewing.load(Ordering::Relaxed) {
             if let Some(preview) = self.preview.lock().unwrap().as_mut() {
-                self.show(preview.as_mut(), frame);
+                self.show(preview.as_mut(), frame, here);
             }
         }
         if !self.open.load(Ordering::Relaxed) {
             return;
         }
         if let Some(route) = self.route.lock().unwrap().as_ref() {
-            let _ = route.tx.send(StreamCmd::Feed(frame.to_vec()));
+            let _ = route.tx.send(StreamCmd::Feed((frame.to_vec(), here)));
         }
     }
 }
@@ -444,11 +450,14 @@ impl TranscriptionManager {
         while let Ok(cmd) = rx.recv() {
             // DanyWhere: no piece goes to a server any more, nor the last one at
             // the end: all of the recording is transcribed then, where it says.
-            if self.may_end_here() && self.holding_engine() == Some(Engine::Server) {
+            // A frame says what was in front as it was spoken: this thread may
+            // come to it later.
+            let here = matches!(cmd, StreamCmd::Feed((_, true))) || self.may_end_here();
+            if here && self.holding_engine() == Some(Engine::Server) {
                 session = None;
             }
             match cmd {
-                StreamCmd::Feed(pcm) => {
+                StreamCmd::Feed((pcm, _)) => {
                     // Audio queued ahead of a cancel is dropped, not decoded.
                     if cancelled.load(Ordering::Acquire) {
                         continue;
@@ -751,7 +760,7 @@ mod tests {
         let fed: Vec<Vec<f32>> = rx
             .try_iter()
             .filter_map(|command| match command {
-                StreamCmd::Feed(frame) => Some(frame),
+                StreamCmd::Feed((frame, _)) => Some(frame),
                 _ => None,
             })
             .collect();
