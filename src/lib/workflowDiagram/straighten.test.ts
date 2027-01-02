@@ -114,7 +114,11 @@ assert.deepEqual(upperLineOutOf1(await draw(named, elk)), [1, 0]);
 
 const wrong: string[] = [];
 const all = pictures(i18next.getFixedT("de"));
-const sum = { before: 0, after: 0, needless: 0, left: 0 };
+const sum = { before: 0, after: 0, needless: 0, left: 0, low: 0 };
+/** What all pictures had together before the ends at a circle were symmetric:
+ * that costs no corner. And how many steps are so low that they look like a
+ * slip, all of them ELK's own, which nothing has room to take away. */
+const MOST = { corners: 13216, low: 30 };
 for (const [name, input] of all) {
   const laidOut = await draw({ ...input, asLaidOut: true }, elk);
   const shown = await draw(input, elk);
@@ -124,6 +128,11 @@ for (const [name, input] of all) {
   sum.after += after.corners;
   sum.needless += before.needless.length;
   sum.left += after.needless.length;
+  for (const { points } of linesOf(shown))
+    points.slice(1).forEach(([x, y], i) => {
+      const step = x === points[i][0] ? Math.abs(y - points[i][1]) : 0;
+      if (step > 0.01 && step < 8) sum.low += 1;
+    });
   if (process.argv.includes("--table"))
     console.log(
       `| ${name} | ${before.needless.length} → ${after.needless.length} ` +
@@ -150,10 +159,11 @@ for (const [name, input] of all) {
 }
 const counted =
   `${all.length} pictures, needless ${sum.needless} → ${sum.left}, ` +
-  `corners ${sum.before} → ${sum.after}`;
+  `corners ${sum.before} → ${sum.after}, low steps ${sum.low}`;
 console.log(counted);
 assert.deepEqual(wrong, []);
 assert.ok(all.length > 60, counted);
+assert.ok(sum.after <= MOST.corners && sum.low <= MOST.low, counted);
 assert.ok(sum.needless > 0, "ELK's own lines have some to find");
 console.log("straight lines: ok");
 // ELK's bundled worker keeps the process open.

@@ -235,9 +235,16 @@ export function needlessCorners(drawn: Drawn): string[] {
   const all = lines.map((l) => l.points);
   return lines.flatMap((line, i) => {
     const { into } = drawn.lines[i];
-    const sides = [into, !into].map((out) =>
+    // The lines at either side of its circle, its own side first.
+    const sideOf = (j: number) => {
+      const [x] = all[j][drawn.lines[j].into ? 0 : all[j].length - 1];
+      return x > circles[i].x + circles[i].width / 2;
+    };
+    const sides = [true, false].map((own) =>
       lines.flatMap((_, j) =>
-        circles[j] === circles[i] && drawn.lines[j].into === out ? [j] : [],
+        circles[j] === circles[i] && (sideOf(j) === sideOf(i)) === own
+          ? [{ j, out: drawn.lines[j].into }]
+          : [],
       ),
     );
     const needless = straighter(line.points, circles[i], into)
@@ -323,51 +330,47 @@ function endAt(
 
 /** The lines that change when line `i` goes the way `way`: itself, and where
  * its end at the circle moves, those whose ends mirror it, at its side and
- * where as many are at the other, there too; null where one of them can't, or
- * where two ends come too near. `sides`: the lines at its side of the circle,
- * then those at the other. */
+ * where as many are at the other, there too, and the next ones, which give way
+ * as far as they must; null where one of them can't. `sides`: the lines at its
+ * side of the circle, then those at the other, with whether they lead out. */
 function mirrored(
   all: Point[][],
   i: number,
   way: Point[],
-  sides: number[][],
+  sides: { j: number; out: boolean }[][],
   circle: DrawnAt,
   into: boolean,
 ): Map<number, Point[]> | null {
   const end = (points: Point[], out: boolean) =>
     points[out ? 0 : points.length - 1][1];
   const changed = new Map([[i, way]]);
-  const by = end(way, into) - end(all[i], into);
-  if (same(by, 0)) return changed;
-  const rows = sides.map((side, at) => {
-    const out = at === 0 ? into : !into;
-    return {
-      out,
-      row: side.sort((a, b) => end(all[a], out) - end(all[b], out)),
-    };
-  });
-  const at = rows[0].row.indexOf(i),
-    across = rows[0].row.length - 1 - at;
-  for (const { out, row } of rows) {
-    if (row.length !== rows[0].row.length) continue;
-    for (const [k, to] of [
-      [at, by],
-      [across, -by],
-    ]) {
-      const j = row[k];
-      if (j === i && to === by) continue;
-      // A line that runs straight to its box can't move its end alone, and
-      // one in the middle mirrors itself.
-      const moved =
-        j !== i && all[j].length > 2
-          ? endAt(all[j], end(all[j], out) + to, circle, out)
-          : null;
-      if (!moved) return null;
-      changed.set(j, clean(moved));
-    }
-    const ends = row.map((j) => end(changed.get(j) ?? all[j], out));
-    if (ends.some((y, k) => k && y - ends[k - 1] < ENDS_APART - 0.01))
-      return null;
+  let by = end(way, into) - end(all[i], into);
+  const down = Math.sign(by);
+  const rows = sides.map((side) =>
+    side
+      .map((line) => ({ ...line, y: end(all[line.j], line.out) }))
+      .sort((a, b) => a.y - b.y),
+  );
+  const own = rows[0];
+  for (let k = own.findIndex(({ j }) => j === i); by * down > 0.01; k += down) {
+    const across = own.length - 1 - k;
+    // One in the middle mirrors itself, and two keep their distance.
+    const apart = (own[across].y - by - own[k].y - by) * Math.sign(across - k);
+    if (apart < ENDS_APART - 0.01) return null;
+    for (const row of rows.filter(({ length }) => length === own.length))
+      for (const [{ j, out, y }, to] of [
+        [row[k], by],
+        [row[across], -by],
+      ] as const) {
+        if (j === i) continue;
+        // A line that runs straight to its box can't move its end alone.
+        const moved =
+          all[j].length > 2 ? endAt(all[j], y + to, circle, out) : null;
+        if (!moved) return null;
+        changed.set(j, clean(moved));
+      }
+    const next = own[k + down];
+    by = next ? own[k].y + by + down * ENDS_APART - next.y : 0;
   }
   return changed;
 }

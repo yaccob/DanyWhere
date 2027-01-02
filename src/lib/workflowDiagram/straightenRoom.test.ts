@@ -151,28 +151,28 @@ check("two boxes of a column keep apart sideways too", () => {
 });
 
 check("no step gets so low that it looks like a slip", () => {
+  // The upper line would be straight with its end four points higher. The lower
+  // one's goes as far down with it, which leaves it a step of six. The boxes and
+  // the circle have no room to move.
   const { line } = straightened(
-    94,
+    100,
     [
-      node("b0", 0, 0, 60, 20),
-      node("b1", 0, 48, 60, 20),
-      node("b2", 40, 24, 20, 10),
-      node("b3", 130, 5, 40, 30),
-      node("b6", 230, 24, 30, 4),
-      circle("s1", 300, 41.3),
-      node("b4", 300, -10.7, 36, 20),
-      node("b5", 300, 73.3, 36, 20),
+      node("b2", 0, 0, 60, 12),
+      node("b0", 0, 26, 60, 20),
+      node("b1", 0, 60, 60, 20),
+      node("b3", 0, 94, 60, 6),
+      node("b4", 300, 0, 36, 18),
+      circle("s1", 300, 50),
+      node("b5", 300, 82, 36, 18),
     ],
     [
       [
         "b0",
         "s1",
         [
-          [60, 10],
-          [100, 10],
-          [100, 47],
-          [200, 47],
-          [200, 40],
+          [60, 36],
+          [100, 36],
+          [100, 40],
           [300, 40],
         ],
       ],
@@ -180,31 +180,19 @@ check("no step gets so low that it looks like a slip", () => {
         "b1",
         "s1",
         [
-          [60, 58],
-          [220, 58],
-          [220, 50],
-          [300, 50],
-        ],
-      ],
-      [
-        "b6",
-        "s1",
-        [
-          [260, 26],
-          [300, 26],
+          [60, 70],
+          [140, 70],
+          [140, 60],
+          [300, 60],
         ],
       ],
     ],
   );
-  const points = line(1);
-  const steps = points
+  const steps = line(1)
     .slice(1)
-    .map(([, y], i) => Math.abs(y - points[i][1]))
-    .filter((step) => step > 0);
-  assert.ok(
-    steps.every((step) => step > 7.9),
-    `steps of ${steps}`,
-  );
+    .map(([, y], i) => Math.abs(y - line(1)[i][1]))
+    .filter((step) => step > 0.01);
+  assert.ok(Math.min(...steps) >= 8, `steps of ${steps}`);
 });
 
 /** The name below a circle, from 61 to 97 for one around 38. */

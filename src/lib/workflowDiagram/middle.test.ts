@@ -65,8 +65,13 @@ function circlesOf(drawn: Drawn): Circle[] {
   });
   return [...circles].map(([number, { left, right }]) => {
     for (const side of [left, right]) side.sort((a, b) => a - b);
+    // One alone, or between the others, mirrors itself: it meets the middle.
     const mirrored = (side: number[]) =>
-      side.map((y, i) => Math.abs(y + side[side.length - 1 - i]));
+      side.map((y, i) => {
+        const other = side.length - 1 - i;
+        if (i !== other) return Math.abs(y + side[other]);
+        return Math.abs(y) < 0.01 ? 0 : Math.abs(y) + POINT;
+      });
     const beside = left.length === right.length ? left : [];
     return {
       name: `${number} (${[left, right].map((side) => side.map((y) => y.toFixed(1)).join(" ")).join(" | ")})`,
