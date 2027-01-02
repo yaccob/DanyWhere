@@ -670,7 +670,7 @@ describe("a key tapped or held that doesn't run yet", () => {
     expect(places).toHaveLength(1);
     await openBox("press F9");
     expect(runs()).toMatch(
-      /^Doesn’t run yet: “release F6” is missing in state \d+\./,
+      /^Doesn’t run yet: “release F6” is missing in state \d+: what happens when the key is let go of there right away\./,
     );
     await press(button("Add the Release"));
     await settle();

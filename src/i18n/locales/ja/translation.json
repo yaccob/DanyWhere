@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "この経路では {{box}} は動作しません。{{why}}",
         "atBoxes": "{{why}}対象: {{boxes}}。",
         "short": "（まだ動作しません）",
-        "release": "{{circle}}には「{{release}}」がありません。",
+        "release": "{{circle}}には「{{release}}」がありません。つまり、そこでキーをすぐに離したときの動作がありません。",
         "releaseAtRest": "待機では {{key}} がまだ押されたままになります。遷移の行き先を新しい状態にしてください。そこから「{{release}}」で待機へ進みます。",
         "noKeyEnds": "{{circle}}では録音を終えるキーがありません。",
         "endOfRecording": "録音が続いてしまいます。「{{finish}}」または「{{discard}}」がありません。",

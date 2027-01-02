@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Per questo percorso {{box}} non funziona. {{why}}",
         "atBoxes": "{{why}} Riguarda {{boxes}}.",
         "short": "(non funziona ancora)",
-        "release": "Manca «{{release}}» {{circle}}.",
+        "release": "Manca «{{release}}» {{circle}}, cioè che cosa succede quando lì il tasto viene rilasciato subito.",
         "releaseAtRest": "A riposo {{key}} sarebbe ancora premuto. Fai portare la transizione a un nuovo stato; da lì «{{release}}» porta a riposo.",
         "noKeyEnds": "Nessun tasto termina la registrazione {{circle}}.",
         "endOfRecording": "La registrazione continuerebbe. Manca «{{finish}}» o «{{discard}}».",

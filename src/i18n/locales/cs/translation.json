@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Touto cestou {{box}} neběží. {{why}}",
         "atBoxes": "{{why}} Týká se to: {{boxes}}.",
         "short": "(zatím neběží)",
-        "release": "Chybí „{{release}}“ {{circle}}.",
+        "release": "Chybí „{{release}}“ {{circle}}, tedy co se stane, když se tam klávesa hned zase pustí.",
         "releaseAtRest": "V klidu by {{key}} byla pořád stisknutá. Nech přechod vést do nového stavu; odtud „{{release}}“ vede do klidu.",
         "noKeyEnds": "Žádná klávesa neukončí nahrávání {{circle}}.",
         "endOfRecording": "Nahrávání by běželo dál. Chybí „{{finish}}“ nebo „{{discard}}“.",

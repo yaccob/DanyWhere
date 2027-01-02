@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Par ce chemin, {{box}} ne fonctionne pas. {{why}}",
         "atBoxes": "{{why}} Cela concerne {{boxes}}.",
         "short": "(ne fonctionne pas encore)",
-        "release": "Il manque « {{release}} » dans {{circle}}.",
+        "release": "Il manque « {{release}} » dans {{circle}}, c'est-à-dire ce qui se passe quand la touche y est relâchée aussitôt.",
         "releaseAtRest": "Au repos, {{key}} serait encore enfoncée. Faites mener la transition à un nouvel état ; de là, « {{release}} » mène au repos.",
         "noKeyEnds": "Aucune touche ne termine l'enregistrement dans {{circle}}.",
         "endOfRecording": "L'enregistrement continuerait. Il manque « {{finish}} » ou « {{discard}} ».",

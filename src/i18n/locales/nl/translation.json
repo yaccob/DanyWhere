@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "Via deze weg werkt {{box}} niet. {{why}}",
         "atBoxes": "{{why}} Dit geldt voor {{boxes}}.",
         "short": "(werkt nog niet)",
-        "release": "„{{release}}” ontbreekt in {{circle}}.",
+        "release": "„{{release}}” ontbreekt in {{circle}}, oftewel wat er gebeurt als de toets daar meteen weer wordt losgelaten.",
         "releaseAtRest": "In rust zou {{key}} nog ingedrukt zijn. Laat de overgang naar een nieuwe toestand leiden; van daaruit leidt „{{release}}” naar rust.",
         "noKeyEnds": "Geen toets beëindigt de opname in {{circle}}.",
         "endOfRecording": "De opname zou doorlopen. „{{finish}}” of „{{discard}}” ontbreekt.",

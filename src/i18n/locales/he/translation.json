@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "בדרך הזו {{box}} לא פועל. {{why}}",
         "atBoxes": "{{why}} זה חל על {{boxes}}.",
         "short": "(עדיין לא פועל)",
-        "release": "חסר “{{release}}” ב{{circle}}.",
+        "release": "חסר “{{release}}” ב{{circle}}, כלומר מה קורה כשהמקש משוחרר שם מיד.",
         "releaseAtRest": "במנוחה {{key}} עדיין יהיה לחוץ. הובל את המעבר למצב חדש; משם „{{release}}” מוביל למנוחה.",
         "noKeyEnds": "אף מקש לא מסיים את ההקלטה ב{{circle}}.",
         "endOfRecording": "ההקלטה הייתה ממשיכה. חסר “{{finish}}” או “{{discard}}”.",

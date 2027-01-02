@@ -3613,7 +3613,7 @@
         "atBoxThisWay": "經由這條路徑時，{{box}} 不會執行。{{why}}",
         "atBoxes": "{{why}}涉及：{{boxes}}。",
         "short": "（尚無法執行）",
-        "release": "{{circle}}中缺少「{{release}}」。",
+        "release": "{{circle}}中缺少「{{release}}」，也就是在那裡馬上放開按鍵時會發生什麼。",
         "releaseAtRest": "到閒置時，{{key}} 仍會處於按下狀態。讓轉換通向一個新狀態；從那裡「{{release}}」通向閒置。",
         "noKeyEnds": "在{{circle}}中沒有按鍵會結束錄音。",
         "endOfRecording": "錄音會一直持續。缺少「{{finish}}」或「{{discard}}」。",
