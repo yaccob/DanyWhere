@@ -611,6 +611,8 @@ enum InFront {
     DrawnToRunOn,
     /// What it does in the defaults.
     Holds,
+    /// Nothing: no shortcut of the copy lies on it.
+    Nothing,
 }
 
 fn started_and_held(
@@ -635,7 +637,7 @@ fn started_and_held(
         if in_front != InFront::Holds {
             values.hold_keys.retain(|key| key.shortcut != HERE);
         }
-        if in_front == InFront::DrawnToRunOn {
+        if matches!(in_front, InFront::DrawnToRunOn | InFront::Nothing) {
             values.start_keys.retain(|key| key.shortcut != HERE);
         }
     });
@@ -645,6 +647,14 @@ fn started_and_held(
         InFront::DrawnToRunOn => edited(&settings, WORK, tapped(HERE, false), platform),
         _ => settings,
     }
+}
+
+/// `settings`, in whose defaults [`HERE`] only holds: its press records in secret.
+fn only_held(mut settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    settings.start_keys.retain(|key| key.shortcut != HERE);
+    settings.default_values = Some(ProfileValues::from_settings(&settings));
+    stored::settle(&mut settings, platform, None);
+    settings
 }
 
 /// The layers whose workflows the recordings ended in, one after the other.
@@ -666,10 +676,21 @@ fn let_go_of_in_front(
     times: &[(u64, u64)],
     wrong: impl Fn(&mut Desk) -> Option<String>,
 ) {
+    let begun_by = |settings, _| settings;
+    let_go_of_begun(in_front, begun_by, times, wrong);
+}
+
+/// [`let_go_of_in_front`], the defaults made by `begun_by`.
+fn let_go_of_begun(
+    in_front: InFront,
+    begun_by: fn(AppSettings, KeyPlatform) -> AppSettings,
+    times: &[(u64, u64)],
+    wrong: impl Fn(&mut Desk) -> Option<String>,
+) {
     let mut found = Vec::new();
     for platform in SYSTEMS {
         for library in LIBRARIES {
-            let settings = started_and_held(platform, library, in_front);
+            let settings = begun_by(started_and_held(platform, library, in_front), platform);
             let desk = Desk::new(&settings, platform, library);
             for &(change, up) in times {
                 let mut desk = desk.clone();
@@ -713,6 +734,32 @@ fn a_key_that_only_starts_in_front_ends_the_recording_it_holds_where_that_began(
     }
 }
 
+/// Held past its hold time, the key ends the recording whatever it does in front, and
+/// whether that time passed before the profile changed, after, or as it did; the library
+/// holds the press of one that only holds back until then.
+#[test]
+fn a_key_held_past_its_time_ends_the_recording_whatever_it_does_in_front() {
+    const TIMES: [(u64, u64); 4] = [
+        (100, HOLD_MS + 20),
+        (100, 3 * HOLD_MS),
+        (HOLD_MS, HOLD_MS + 20),
+        (2 * HOLD_MS, 3 * HOLD_MS),
+    ];
+    let held_back = std::cell::Cell::new(0);
+    let ends = |desk: &mut Desk| {
+        let (runs, ended) = (desk.records(), ended_in(desk));
+        let did = desk.did();
+        held_back.set(held_back.get() + usize::from(did[0] == "start_secret"));
+        (runs || ended.len() != 1).then(|| format!("runs on: {runs}, ended in {ended:?}, {did:?}"))
+    };
+    for in_front in [InFront::Nothing, InFront::OnlyStarts, InFront::Holds] {
+        let_go_of_in_front(in_front, &TIMES, ends);
+        let_go_of_begun(in_front, only_held, &TIMES, ends);
+    }
+    // By one library of macOS, in each of the three.
+    assert_eq!(held_back.get(), 3 * TIMES.len());
+}
+
 /// Where letting go of it ends the recording in front as well, it ends as the
 /// profile there has it.
 #[test]
@@ -723,17 +770,41 @@ fn a_key_that_holds_in_front_as_well_ends_the_recording_there() {
     });
 }
 
+/// Only tapped, a key that only holds records nothing, and nothing of it is left: the
+/// next press in front begins one.
+#[test]
+fn a_key_that_only_holds_let_go_of_before_its_time_leaves_no_recording() {
+    for in_front in [InFront::Nothing, InFront::OnlyStarts, InFront::Holds] {
+        let times = [(50, 120), (100, HOLD_MS - 20)];
+        let_go_of_begun(in_front, only_held, &times, |desk| {
+            let (phase, ended) = (desk.phase(), ended_in(desk));
+            if phase != DictationPhase::Idle || !ended.is_empty() {
+                return Some(format!("{phase:?}, ended in {ended:?}, {:?}", desk.did()));
+            }
+            desk.until(desk.now + 500);
+            let start = desk.shared.app().settings.start_keys[0].shortcut.clone();
+            desk.tap(&start);
+            (!desk.records()).then(|| "the next press starts none".to_string())
+        });
+    }
+}
+
 /// Only tapped, it locks the recording in both: from then on the keys are those
 /// of the profile in front.
 #[test]
 fn a_recording_a_tap_locked_ends_with_the_keys_in_front() {
-    for in_front in [InFront::OnlyStarts, InFront::DrawnToRunOn, InFront::Holds] {
-        let_go_of_in_front(in_front, &[(50, 120)], |desk| {
+    use InFront::{DrawnToRunOn, Holds, Nothing, OnlyStarts};
+    for in_front in [Nothing, OnlyStarts, DrawnToRunOn, Holds] {
+        let_go_of_in_front(in_front, &[(50, 120), (100, HOLD_MS - 20)], |desk| {
             if !desk.records() {
                 return Some("it doesn't run on".to_string());
             }
             desk.until(desk.now + 500);
-            let end = desk.shared.app().settings.start_keys[0].shortcut.clone();
+            // Drawn to run on, only the next press of that key ends it there.
+            let end = match in_front {
+                DrawnToRunOn => HERE.to_string(),
+                _ => desk.shared.app().settings.start_keys[0].shortcut.clone(),
+            };
             desk.tap(&end);
             let (runs, ended) = (desk.records(), ended_in(desk));
             (runs || ended != [WORK]).then(|| format!("runs on: {runs}, ended in {ended:?}"))
