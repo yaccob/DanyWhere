@@ -158,8 +158,8 @@ const lackedAt = (
   around: Around,
 ): DrawnCircle[] => {
   const { drawn } = around;
-  const releases = releasesOf(lack, box, around);
-  if (releases.length > 0) return releases.map(({ circle }) => circle);
+  const places = releasesOf(lack, box, around).map(({ circle }) => circle);
+  if (places.length > 0) return [...new Set(places)];
   return drawnWhere(
     drawnFor(lack.state, around),
     drawn,

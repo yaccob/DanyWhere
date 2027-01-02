@@ -526,6 +526,21 @@ test("a missing release is said, offered and drawn only at the drawing of the st
   expect(buttons()).toHaveLength(1);
 });
 
+test("a state where the releases of two keys are missing is named once", async () => {
+  await show(
+    made([
+      [0, "press", "f5", 1, "start_recording"],
+      [1, "press", "f6", 2],
+    ]),
+    lacking({ kind: "end-of-recording", keys: ["f5", "f6"], state: 2 }, ["w2"]),
+  );
+  await open("box", "press F6");
+  expect(
+    field().getAllByRole("button", { name: /^Add the Release/ }),
+  ).toHaveLength(2);
+  expect(said()).toBe("Doesn’t run yet: No key ends the recording in state 2.");
+});
+
 /** What `ids` lack, for each of `lacks`. */
 const each =
   (...lacks: [lack: Lacks, ids: string[]][]): Says =>
